@@ -29,8 +29,7 @@ use crate::gate_child_command_runner::{
 /// What:
 ///     `CommitCommandRequest`,
 ///     `CommitCommandRunner`,
-///     `RealCheckoutMarkerProbe` and `commit_lines_of_in`
-///     find the checkout root and format the commit line.
+///     `RealCheckoutMarkerProbe` and `commit_lines_of_in` find the checkout root and format the commit line.
 /// Why:
 ///     only the Git command runner differs from the existing commit line module.
 ///

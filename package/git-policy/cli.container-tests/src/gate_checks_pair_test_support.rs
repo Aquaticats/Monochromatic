@@ -63,7 +63,8 @@ pub(crate) enum ClippyAction {
         /// The thrown message.
         message: String,
     },
-    /// Wait past the deadline but inside the grace, then throw this message.
+    /// Wait past the deadline but inside the grace,
+    /// then throw this message.
     DelayedFail {
         /// The thrown message.
         message: String,

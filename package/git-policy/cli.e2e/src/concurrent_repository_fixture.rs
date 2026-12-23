@@ -56,8 +56,7 @@ use std::path::{
 /// Import the existing helper-program installer and its typed records.
 /// What:
 ///     `HelperProgramSources` names the three built helper executables,
-///     `InstalledPrograms` holds their installed paths and `install_programs`
-///     copies them with executable mode.
+///     `InstalledPrograms` holds their installed paths and `install_programs` copies them with executable mode.
 /// Why:
 ///     The scenario tools directory gets the Rust native hook and editor programs.
 ///
@@ -91,8 +90,9 @@ use crate::concurrent_repository_real_git::{
 
 /// Import the repository model and the path-text helper.
 /// What:
-///     `RepositoryOptions`, `ScenarioRepository`, `ScenarioService` and
-///     `ScenarioServiceBinding` describe creation's inputs and answer.
+///     `RepositoryOptions`,
+/// `ScenarioRepository`,
+/// `ScenarioService` and `ScenarioServiceBinding` describe creation's inputs and answer.
 /// Why:
 ///     Creation turns options and service metadata into the public repository record.
 ///
@@ -111,8 +111,7 @@ use crate::concurrent_repository_model::{
 
 /// Import the seeded-repository and extras setup steps.
 /// What:
-///     `create_seeded_repository` creates the seed commit and
-///     `install_extras` adds signing and config hooks.
+///     `create_seeded_repository` creates the seed commit and `install_extras` adds signing and config hooks.
 /// Why:
 ///     Repository creation composes those setup steps around the worktree shape.
 ///
@@ -160,7 +159,8 @@ pub const WRAPPER_BIN: &str = WRAPPER_NATIVE_BIN_DIRECTORY;
 pub const SYSTEM_PATH: &str = "/usr/local/bin:/usr/bin:/bin";
 
 /// What:
-///  Directory of the image's installed Git, the only Git the suite runs.
+///  Directory of the image's installed Git,
+///  the only Git the suite runs.
 /// Why:
 ///  Setup runs real Git by absolute path under this directory.
 ///

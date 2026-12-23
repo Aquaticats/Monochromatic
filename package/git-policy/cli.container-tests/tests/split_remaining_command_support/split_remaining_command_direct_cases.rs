@@ -32,11 +32,9 @@ const FOUR_DEAD_LINES: [&str; 4] = [
 ];
 
 /// What:
-///  Round nine counts four more findings when the four dead lines are written
-///  back into the folder-rule allow list.
+///  Round nine counts four more findings when the four dead lines are written back into the folder-rule allow list.
 /// Why:
-///  This is the fixture-based relation the TypeScript current-checkout control
-///  asserts.
+///  This is the fixture-based relation the TypeScript current-checkout control asserts.
 #[test]
 fn split_remaining_command_round_nine_counts_four_more_with_dead_lines() {
     let (temporary, root, _case) = materialize_case("unplanted");
@@ -63,11 +61,9 @@ fn split_remaining_command_round_nine_counts_four_more_with_dead_lines() {
 }
 
 /// What:
-///  The one known round thirteen difference is named and maps exactly the
-///  captured program-file count.
+///  The one known round thirteen difference is named and maps exactly the captured program-file count.
 /// Why:
-///  The existing round thirteen reader drops the old index file and the test
-///  target's sidecar,
+///  The existing round thirteen reader drops the old index file and the test target's sidecar,
 ///  and this mapping keeps that difference explicit by name.
 #[test]
 fn split_remaining_command_known_round_thirteen_difference_is_mapped() {
@@ -93,8 +89,7 @@ fn split_remaining_command_known_round_thirteen_difference_is_mapped() {
 /// What:
 ///  The whole reading refuses a tree with no crate source folder.
 /// Why:
-///  TypeScript `readEveryRound` throws before any predicate when the crate
-///  source walk fails,
+///  TypeScript `readEveryRound` throws before any predicate when the crate source walk fails,
 ///  and the Rust port returns the same missing-path refusal.
 #[test]
 fn split_remaining_command_reading_refuses_a_tree_with_no_sources() {

@@ -1754,8 +1754,7 @@ pub(crate) mod workload_shared_edits_recording_standins;
 pub(crate) mod workload_shared_edits_test_support;
 
 /// What:
-///  Repository options and workloads for the interleaved index writers and
-///  replay degradation scenarios.
+///  Repository options and workloads for the interleaved index writers and replay degradation scenarios.
 /// Why:
 ///  Lifecycle dispatches those three TypeScript scenarios by name through one module
 ///  that keeps their seeded decisions,
@@ -2560,8 +2559,7 @@ pub mod check_guest_slot_move_cli;
 ///  The shutdown-unmount guest arm's two script texts,
 ///  markers and shared names.
 /// Why:
-///  The driver's guest build and arm checks use the captured script module
-///  byte for byte.
+///  The driver's guest build and arm checks use the captured script module byte for byte.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2570,11 +2568,9 @@ pub mod check_guest_slot_move_cli;
 pub mod check_guest_shutdown_unmount_scripts;
 
 /// What:
-///  The bridge from the shared guest program runner to the shared machine
-///  listing runner.
+///  The bridge from the shared guest program runner to the shared machine listing runner.
 /// Why:
-///  The create step asks the listing question through the one runner every
-///  other step uses.
+///  The create step asks the listing question through the one runner every other step uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2740,8 +2736,7 @@ pub mod check_guest_removal_force_options;
 ///  arm,
 ///  recipe and whole-run steps over one injected runner.
 /// Why:
-///  The steps call the shared guest operations and stay testable without a
-///  real guest.
+///  The steps call the shared guest operations and stay testable without a real guest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2769,8 +2764,7 @@ pub mod check_guest_removal_force_cli;
 /// What:
 ///  The reusable removal-force guest driver facade.
 /// Why:
-///  Callers and the binary import one module that re-exports the driver's
-///  arm catalog,
+///  Callers and the binary import one module that re-exports the driver's arm catalog,
 ///  scripts,
 ///  options,
 ///  steps and CLI entry points.
@@ -2904,8 +2898,7 @@ pub mod check_guest_forced_act_driver;
 /// Why:
 ///  The build runs beside create,
 ///  prepare,
-///  work and destroy and every step
-///  name reaches its operation through one typed dispatch.
+///  work and destroy and every step name reaches its operation through one typed dispatch.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3421,8 +3414,7 @@ pub mod check_guest_lost_events_driver;
 ///  marker list,
 ///  default paths and time bounds.
 /// Why:
-///  The driver's scripts and cases share these values with the reused
-///  adoption fixture.
+///  The driver's scripts and cases share these values with the reused adoption fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3493,8 +3485,7 @@ pub mod check_guest_propagation_driver;
 ///  Fixed names,
 ///  paths,
 ///  bounds,
-///  markers and log readers of the start-probe
-///  guest driver.
+///  markers and log readers of the start-probe guest driver.
 /// Why:
 ///  Every arm and the driver read the same captured values.
 ///
@@ -3541,8 +3532,7 @@ pub mod check_guest_start_probe_scripts_green;
 /// What:
 ///  The no-configuration arm script.
 /// Why:
-///  The script proves a missing configuration passes and a renamed dataset
-///  blocks.
+///  The script proves a missing configuration passes and a renamed dataset blocks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3668,8 +3658,7 @@ pub mod check_guest_start_probe_build;
 ///  work and destroy lifecycle.
 /// Why:
 ///  The whole run builds the handler,
-///  runs every arm and destroys the guest
-///  even after work refused.
+///  runs every arm and destroys the guest even after work refused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

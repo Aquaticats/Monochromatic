@@ -1,7 +1,8 @@
 //! What:
 //!  The files one target folder holds after the move and the block helpers that read them.
 //! Why:
-//!  A target folder's index order reads each placed file's name, module and text,
+//!  A target folder's index order reads each placed file's name,
+//!  module and text,
 //!  while test-only files and mounted sidecars stay out of the folder list.
 //!  Captured from `package/git-policy/cli/bin/native-source-folder-move-the-files-a-target-folder-holds.ts`.
 //!
@@ -29,7 +30,8 @@ use crate::source_placement_text_lines::lines_of;
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 
-/// The count of lines a `#[cfg(test)]` gate may mount its file on, declaration included.
+/// The count of lines a `#[cfg(test)]` gate may mount its file on,
+/// declaration included.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -50,12 +52,14 @@ pub struct FilesOfTargetFolderInput<'a> {
     pub new_source_text: &'a BTreeMap<String, String>,
     /// The target folder's own name.
     pub target: &'a str,
-    /// The files a test gate mounts, keyed by their standing crate path.
+    /// The files a test gate mounts,
+    /// keyed by their standing crate path.
     pub test_only: &'a BTreeSet<String>,
 }
 
 /// What:
-///  The files one target folder holds after the move, each with its module.
+///  The files one target folder holds after the move,
+///  each with its module.
 /// Why:
 ///  A test file is no entry of an index's list,
 ///  so the folder's own controls stand out of the order the list reads.
@@ -131,8 +135,8 @@ pub struct FilesStandingBesideInput<'a> {
 /// What:
 ///  The files an index standing at a target folder lists that still stand beside it.
 /// Why:
-///  A standing index belongs to earlier moves, so its list names files whose
-///  text tells the merged order.
+///  A standing index belongs to earlier moves,
+///  so its list names files whose text tells the merged order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,7 +178,8 @@ pub fn files_standing_beside(
 }
 
 /// What:
-///  The names one target tree block lists, in the block's own order.
+///  The names one target tree block lists,
+///  in the block's own order.
 /// Why:
 ///  An index report compares its written list with the block's order.
 ///
@@ -196,7 +201,8 @@ pub fn names_of_block(block: Option<&TargetBlock>) -> Vec<String> {
 }
 
 /// What:
-///  The sentence the target tree's block gives one file, or empty.
+///  The sentence the target tree's block gives one file,
+///  or empty.
 /// Why:
 ///  A new index opens with the sentence its file row carries.
 ///
@@ -249,7 +255,8 @@ fn without_trailing_newlines(text: &str) -> String {
     return text[..after_the_texts_last_line(text)].to_string();
 }
 
-/// One file's name without `.rs`, which is the module it declares.
+/// One file's name without `.rs`,
+/// which is the module it declares.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -265,7 +272,8 @@ fn strip_rust_extension(name: &str) -> String {
 /// What:
 ///  One index standing at a target folder with the items a split carried after it.
 /// Why:
-///  The standing index keeps its top doc and list, then one blank line and the carried items.
+///  The standing index keeps its top doc and list,
+///  then one blank line and the carried items.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -283,7 +291,8 @@ pub fn merged_index(
     return format!("{head}\n\n{}\n", carried.join("\n"));
 }
 
-/// Whether one trimmed line is a `#[path = "..."]` attribute, and its value.
+/// Whether one trimmed line is a `#[path = "..."]` attribute,
+/// and its value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -303,7 +312,8 @@ fn path_attribute_value(line: &str) -> Option<String> {
     return Some(inner.to_string());
 }
 
-/// Whether one trimmed line declares a module, and its name.
+/// Whether one trimmed line declares a module,
+/// and its name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -387,7 +397,8 @@ fn is_whitespace(character: char) -> bool {
 }
 
 /// What:
-///  Every file one `#[cfg(test)]` declaration mounts, keyed by its mounting folder.
+///  Every file one `#[cfg(test)]` declaration mounts,
+///  keyed by its mounting folder.
 /// Why:
 ///  A sidecar a production file mounts under a test gate is no module of the folder.
 ///

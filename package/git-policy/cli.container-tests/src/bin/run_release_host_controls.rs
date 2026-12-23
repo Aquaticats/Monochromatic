@@ -1,6 +1,5 @@
 //! What:
-//!  Runs the btrfs host controls on this host through the shared gate and
-//!  prints its verdict.
+//!  Runs the btrfs host controls on this host through the shared gate and prints its verdict.
 //! Why:
 //!  The release host gate's TypeScript entry calls the package's own `pants`
 //!  task with one deadline and judges the printed status lines;
@@ -16,8 +15,7 @@
 //! ```
 
 /// What:
-///  Imports the process argument iterator so this entry reads the words after
-///  its own name.
+///  Imports the process argument iterator so this entry reads the words after its own name.
 ///  The sibling `std::env::args` panics on non-Unicode arguments;
 ///  `args_os` keeps them and the parser receives lossy text like Node's argv.
 /// Why:
@@ -45,8 +43,7 @@ use std::process::ExitCode;
 ///  Its sibling bare seconds would lose the unit;
 ///  the host control runner takes a typed span.
 /// Why:
-///  The requirements ship the deadline in seconds and the runner takes a
-///  duration.
+///  The requirements ship the deadline in seconds and the runner takes a duration.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,8 +67,7 @@ use git_policy_cli_container_tests::release_host_command_arguments::parse_test_f
 ///  The sibling gate's verdict types are returned by the gate;
 ///  the closure result needs the run and runner error types named.
 /// Why:
-///  The closure calls the real host control runner and hands its typed result
-///  to the gate.
+///  The closure calls the real host control runner and hands its typed result to the gate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,8 +81,7 @@ use git_policy_cli_container_tests::smoke_execution_host_control_records::{
 ///  Imports the fixed release deadline constant.
 ///  The sibling literal 10800 in this entry would duplicate the requirement.
 /// Why:
-///  The command gives the real runner the same deadline the TypeScript gate
-///  ships.
+///  The command gives the real runner the same deadline the TypeScript gate ships.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,8 +90,7 @@ use git_policy_cli_container_tests::smoke_execution_host_control_records::{
 use git_policy_cli_container_tests::smoke_execution_host_control_requirements::HOST_CONTROL_LIMIT_SECONDS;
 /// What:
 ///  Imports the real host control runner over `pants`.
-///  The sibling `run_host_controls_with_program` would accept an injected
-///  program name;
+///  The sibling `run_host_controls_with_program` would accept an injected program name;
 ///  the release command runs the host's own `pants` program.
 /// Why:
 ///  This is the runner the release gate waits for.
@@ -111,8 +105,7 @@ use git_policy_cli_container_tests::smoke_execution_host_control_run::run_host_c
 ///  The sibling judge alone does not print or catch a runner failure;
 ///  the gate owns both branches and returns the exit status.
 /// Why:
-///  This entry only connects the typed filter list and real runner to that
-///  gate.
+///  This entry only connects the typed filter list and real runner to that gate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -124,8 +117,7 @@ use git_policy_cli_container_tests::smoke_execution_host_controls::run_host_cont
 ///  `main` reads the command words,
 ///  runs the host controls through the shared gate and returns its exit status.
 /// Why:
-///  This is the executable that replaces the TypeScript release host gate
-///  command.
+///  This is the executable that replaces the TypeScript release host gate command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

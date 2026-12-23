@@ -1,6 +1,5 @@
 //! What:
-//!  Caller behavior tests for the runnable managed-Git-lock guest driver
-//!  executable.
+//!  Caller behavior tests for the runnable managed-Git-lock guest driver executable.
 //! Why:
 //!  They verify the real binary's successful steps,
 //!  provider record reading and recipe refusals with inert native stand-ins.
@@ -48,8 +47,7 @@ use serde_json::Value;
 
 /// What:
 ///  The filesystem helpers that write the provider record.
-///  These borrow paths (sibling owned `String` paths would lose platform
-///  handling).
+///  These borrow paths (sibling owned `String` paths would lose platform handling).
 /// Why:
 ///  The provider-record case writes the record under the disposable home.
 ///
@@ -60,8 +58,7 @@ use serde_json::Value;
 use std::fs;
 /// What:
 ///  The borrowed and owned path types for the provider folder.
-///  `Path` reads paths and `PathBuf` owns joined paths (sibling `String`
-///  would lose path handling).
+///  `Path` reads paths and `PathBuf` owns joined paths (sibling `String` would lose path handling).
 /// Why:
 ///  The default provider folder lives under the case's home.
 ///
@@ -73,8 +70,7 @@ use std::path::PathBuf;
 
 /// What:
 ///  The child process output record.
-///  `Output` holds the status and both captured streams (sibling `ExitStatus`
-///  alone carries no text).
+///  `Output` holds the status and both captured streams (sibling `ExitStatus` alone carries no text).
 /// Why:
 ///  Every assertion reads the binary's exit code and streams.
 ///

@@ -1,7 +1,6 @@
 # Reproducing the split placement tree fixtures
 
-The capture ran from the repository root at source commit
-`66113721af6f77512e14ffd87a215a8da8c31e95`
+The capture ran from the repository root at source commit `66113721af6f77512e14ffd87a215a8da8c31e95`
 with Node `v26.15.1`.
 A Node process imported the two assigned TypeScript modules and their
 supporting modules from `package/git-policy/cli/bin/`,
@@ -19,8 +18,7 @@ Run them through the package's Rust test target:
 pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test.selected -- split_placement_tree
 ```
 
-The live TypeScript unit suites at the same revision that reach these modules
-are:
+The live TypeScript unit suites at the same revision that reach these modules are:
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/split-placement-tree/REPRODUCE.md

@@ -1,13 +1,11 @@
 //! What:
-//!  An inert native stand-in program for the deferred-origin guest driver's
-//!  command-line tests.
+//!  An inert native stand-in program for the deferred-origin guest driver's command-line tests.
 //! Why:
 //!  The TypeScript capture used Node stand-in programs named `node`,
 //!  `mvm` and `tar`.
 //!  Native stand-ins in one fixed PATH replay the same scripted answers
 //!  and record the same calls,
-//!  so the Rust tests need no Node or shell fixture
-//!  program.
+//!  so the Rust tests need no Node or shell fixture program.
 //!  The stand-in starts no guest,
 //!  service or network action.
 //!
@@ -21,8 +19,7 @@
 /// calls and counters.
 /// What:
 ///     `Deserialize` reads the case config,
-/// `Serialize` writes one recorded
-///     call,
+/// `Serialize` writes one recorded call,
 /// and `BTreeMap` orders the per-program queues and counters (sibling
 ///     `HashMap` is unordered and `Vec` would need linear search).
 /// Why:
@@ -45,8 +42,7 @@ use std::collections::BTreeMap;
 /// and `write` stores counters
 ///     (sibling `File::create` uses default mode).
 /// Why:
-///     Calls must accumulate in order and the pulled log's mode must not depend
-///     on the test process's umask.
+///     Calls must accumulate in order and the pulled log's mode must not depend on the test process's umask.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -63,8 +59,7 @@ use std::path::Path;
 
 /// Import `ExitCode` for the scripted status the stand-in answers with.
 /// What:
-///     `ExitCode` returns the status after output flushes (sibling
-///     `process::exit` skips destructors).
+///     `ExitCode` returns the status after output flushes (sibling `process::exit` skips destructors).
 /// Why:
 ///     The driver reads the command's exit status from the child process.
 ///

@@ -180,7 +180,8 @@ pub fn without_comments(text: &str) -> String {
 }
 
 /// What:
-///  The blocks one configuration text holds, in written order.
+///  The blocks one configuration text holds,
+///  in written order.
 /// Why:
 ///  The layout block reader answers every block its shape covers.
 ///

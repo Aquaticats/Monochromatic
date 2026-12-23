@@ -3,8 +3,7 @@
 //!  one file's answer,
 //!  the placement refusal and the prepared folder file record.
 //! Why:
-//!  A caller of one file's placement reads where the file goes through a
-//!  typed record and a named refusal.
+//!  A caller of one file's placement reads where the file goes through a typed record and a named refusal.
 //!  The placement reader collects the files for the same tree it places.
 //!
 //! In TS you'd write (pseudocode):

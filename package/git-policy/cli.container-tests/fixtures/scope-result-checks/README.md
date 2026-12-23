@@ -68,7 +68,8 @@ The boundary covers:
 
 On 2026-12-22 the package `package/git-policy/cli` held no TypeScript any more,
 so its task `lint.oxlint` was removed.
-`answers.json` was edited over its parsed JSON, not recaptured:
+`answers.json` was edited over its parsed JSON,
+not recaptured:
 `recordedCheckTasks` and the default named-checks case lost the third task,
 and that case's name lists the two remaining task names.
 `ran-what-it-says.json` had its two type-check cases' three sentences replaced with what `cargo check` prints,

@@ -39,7 +39,11 @@ use std::path::Path;
 use quick_xml::Reader as XmlReader;
 /// Import the event enum.
 /// What:
-/// `Event` is the enum of XML events: start tags, end tags, text, empty tags and end of file.
+/// `Event` is the enum of XML events:
+/// start tags,
+/// end tags,
+/// text,
+/// empty tags and end of file.
 /// Why:
 /// The depth counter reacts to start and end tags and reads text only inside a `<version>` at depth one.
 ///

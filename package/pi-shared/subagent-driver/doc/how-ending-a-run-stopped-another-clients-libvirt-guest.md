@@ -65,13 +65,17 @@ The final listing and disk check confirmed guest removal.
 ## Starting an idle daemon at 2026-12-21T15:31:12-05:00
 
 Codex counted 196 refusals across 19 retained Pi runs for [issue 7156][start].
-A private job needs its own CPU, task and time limits.
+A private job needs its own CPU,
+task and time limits.
 A shared service can outlive that job.
 The [decision][permission] says
-"Allow only mvm’s exact standard daemon command, arguments and memory ceiling.
+"Allow only mvm’s exact standard daemon command,
+arguments and memory ceiling.
 Keep the guard for every other job."
 The guard at `a2b71ef3654` checks the full request and recomputes the memory ceiling.
-Changing the executable, arguments, slice or ceiling takes the ordinary guarded path.
+Changing the executable,
+arguments,
+slice or ceiling takes the ordinary guarded path.
 
 Codex missed a dependency of the isolated guard in the first implementation.
 Its import worked inside the workspace.
@@ -94,7 +98,8 @@ For [issue 7157][scratch] Pi added a fallback to the user's cache when the proje
 Codex checked the mounted read-only case and merged the change at `2bda4e73e1a`.
 A fresh Pi run in the ordinary read-only checkout with the normal cache logged the fallback
 and completed the listing in 555 ms.
-Codex closed issues 7154, 7156 and 7157 after these runs.
+Codex closed issues 7154,
+7156 and 7157 after these runs.
 No separate acceptance of the scratch change is recorded.
 
 [permission]: ../../../../doc/decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md

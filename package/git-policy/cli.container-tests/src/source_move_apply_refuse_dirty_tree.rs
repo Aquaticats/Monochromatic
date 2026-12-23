@@ -1,9 +1,10 @@
 //! What:
 //!  Refusing a move from a tree whose source root or allow lists hold changed or untracked paths.
 //! Why:
-//!  A move killed between its renames and commit leaves a tree a later run could read as
-//!  finished, so the move reads its tree only when those paths match `HEAD`.
-//!  The refusal names the first few paths, the count and the two commands that restore the tree.
+//!  A move killed between its renames and commit leaves a tree a later run could read as finished,
+//!  so the move reads its tree only when those paths match `HEAD`.
+//!  The refusal names the first few paths,
+//!  the count and the two commands that restore the tree.
 //!  Captured from `native-source-folder-move-refusing-an-uncommitted-tree.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -69,7 +70,8 @@ fn unquoted(text: &str) -> String {
 ///  `porcelain_paths` lists the path each `git status --porcelain` line names.
 ///  Its sibling reading both rename ends would name the old path a reader does not need.
 /// Why:
-///  A rename line names its destination after the arrow, and quoted paths lose their quotes.
+///  A rename line names its destination after the arrow,
+///  and quoted paths lose their quotes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

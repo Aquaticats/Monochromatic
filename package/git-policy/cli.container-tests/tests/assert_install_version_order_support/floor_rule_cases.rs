@@ -4,8 +4,7 @@
 //! Why:
 //!  The TypeScript test pins the floor rule in its source text and proves an
 //!  unlisted newer release answers by its place;
-//!  the Rust control does the same
-//!  against the Rust release module without reading the TypeScript surface.
+//!  the Rust control does the same against the Rust release module without reading the TypeScript surface.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -44,12 +43,10 @@ use std::cmp::Ordering;
 use serde_json::Value;
 
 /// What:
-///  `rust_release_version_source` returns the Rust release module text the
-///  document guard reads.
+///  `rust_release_version_source` returns the Rust release module text the document guard reads.
 /// Why:
 ///  `include_str!` follows the module at compile time,
-///  so the guard cannot drift
-///  to another file and rebuilds when the enclosed rule text changes.
+///  so the guard cannot drift to another file and rebuilds when the enclosed rule text changes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

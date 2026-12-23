@@ -2,8 +2,7 @@
 //!  The `clap` grammar for the removal-force guest driver's command line.
 //! Why:
 //!  The Rust driver takes its documented step and flags through one typed
-//!  parser while keeping the legacy TypeScript defaults and validation in
-//!  the options module.
+//!  parser while keeping the legacy TypeScript defaults and validation in the options module.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -35,8 +34,7 @@ use clap::Parser;
 ///  Optional fields use `Option<String>` so absence stays distinct until the
 ///  defaults are applied (siblings `String` would force a default in clap).
 /// Why:
-///  `run_removal_force_command` takes this typed record and preserves the
-///  TypeScript validation order for backend,
+///  `run_removal_force_command` takes this typed record and preserves the TypeScript validation order for backend,
 ///  arm names and step dispatch.
 ///
 /// In TS you'd write (pseudocode):
@@ -63,8 +61,7 @@ pub struct RemovalForceCommand {
     /// What:
     ///  The step word,
     ///  absent when the command line names none;
-    ///  `Option<String>` keeps absence distinct so the driver reports the
-    ///  captured empty-step sentence.
+    ///  `Option<String>` keeps absence distinct so the driver reports the captured empty-step sentence.
     /// Why:
     ///  The driver dispatches on this word after backend and arm validation.
     ///

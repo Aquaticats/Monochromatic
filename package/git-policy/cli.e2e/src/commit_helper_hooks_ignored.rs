@@ -4,10 +4,8 @@
 //! Why:
 //!  The wrapper supports no external hook program;
 //!  the suite leaves its hook program installed as a canary and expects the
-//!  canary's log to stay empty while each attempt's stderr carries the warning
-//!  event.
-//!  The TypeScript reads the canary log and extracts JSONL policy events from
-//!  stderr;
+//!  canary's log to stay empty while each attempt's stderr carries the warning event.
+//!  The TypeScript reads the canary log and extracts JSONL policy events from stderr;
 //!  this module keeps the same expectations,
 //!  excerpts and rejection.
 //!
@@ -38,8 +36,7 @@ pub const EXTERNAL_HOOKS_CODE: &str = "external-hooks-unsupported";
 /// What:
 ///  Maximum length of a diagnostic excerpt in UTF-16 code units.
 /// Why:
-///  A failure detail quotes the start of the canary log and of the first silent
-///  attempt's stderr,
+///  A failure detail quotes the start of the canary log and of the first silent attempt's stderr,
 ///  as the TypeScript `String.prototype.slice(0, 400)` does.
 ///
 /// In TS you'd write (pseudocode):
@@ -96,8 +93,7 @@ pub struct HookExpectation {
 /// What:
 ///  Tell whether one candidate stderr line carries the external-hooks warning.
 /// Why:
-///  `extractPolicyEvents` accepts only lines starting with `{` that parse as an
-///  object with `schemaVersion` 1,
+///  `extractPolicyEvents` accepts only lines starting with `{` that parse as an object with `schemaVersion` 1,
 ///  a numeric sequence and a string type,
 ///  while skipping trust warnings;
 ///  the warning check then reads type and code.
@@ -163,8 +159,7 @@ pub fn warns_about_hooks(stderr: &str) -> bool {
 ///  The first `maximum_utf16_units` code units of a text as whole scalar values.
 /// Why:
 ///  The TypeScript uses `String.prototype.slice(0, 400)`.
-///  Rust `String` cannot hold a lone surrogate that a slice through an astral
-///  character produces,
+///  Rust `String` cannot hold a lone surrogate that a slice through an astral character produces,
 ///  so this keeps whole scalar values at that one boundary.
 ///
 /// In TS you'd write (pseudocode):
@@ -192,8 +187,7 @@ fn excerpt(
 ///  Read the canary log,
 ///  treating only a missing file as empty.
 /// Why:
-///  `readOptionalText` returns empty text for `ENOENT` and propagates every
-///  other failure,
+///  `readOptionalText` returns empty text for `ENOENT` and propagates every other failure,
 ///  including reading a directory.
 ///
 /// In TS you'd write (pseudocode):
@@ -214,8 +208,7 @@ fn read_optional_text(path: &Path) -> io::Result<String> {
 ///  Build the two expectations for attempts made with configured hooks.
 /// Why:
 ///  The canary must never run,
-///  and every attempt must warn that configured
-///  hooks are unsupported;
+///  and every attempt must warn that configured hooks are unsupported;
 ///  the details quote the log and the first silent attempt's stderr.
 ///
 /// In TS you'd write (pseudocode):

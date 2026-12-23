@@ -44,7 +44,8 @@ pub struct ForwardedScenario {
 /// What:
 ///  Build one forwarded scenario from static strings.
 /// Why:
-///  A const table cannot allocate `String` values, so the public list is built once by a function.
+///  A const table cannot allocate `String` values,
+///  so the public list is built once by a function.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

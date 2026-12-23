@@ -3,8 +3,7 @@
 ## Status
 
 Unapproved and non-final reference capture for issue 6360.
-It records TypeScript behavior before the Rust port of
-`package/git-policy/cli/e2e/zfs-step-22-measurements-guest.ts`,
+It records TypeScript behavior before the Rust port of `package/git-policy/cli/e2e/zfs-step-22-measurements-guest.ts`,
 `package/git-policy/cli/e2e/step-22-arms/`,
 and their shared guest helpers.
 The owner has not accepted the Rust port or these fixtures.
@@ -41,8 +40,7 @@ installer or system state was used.
 
 ## Captured revision
 
-Captured from the checked-out tree at commit
-`6e6ed82e785153f75c33eebc1f583f51b9fa46b2`.
+Captured from the checked-out tree at commit `6e6ed82e785153f75c33eebc1f583f51b9fa46b2`.
 The last change to each captured TypeScript module is:
 
 - `package/git-policy/cli/e2e/zfs-step-22-measurements-guest.ts`:
@@ -76,15 +74,13 @@ The capture ran with Node v26.15.1.
 - `host_shared_log.json`:
   `sharedFile`,
   `lastLineWithText`,
-  `pullSharedLog` and `discardSharedLog`
-  on present,
+  `pullSharedLog` and `discardSharedLog` on present,
   missing,
   empty,
   whitespace,
   trailing-newline and path-normalization inputs.
 - `readers.json`:
-  `readersOfOneRun` for the mounted `libvirt` backend and the
-  guest-asking `ovh` backend,
+  `readersOfOneRun` for the mounted `libvirt` backend and the guest-asking `ovh` backend,
   with the readers' answers,
   the recorded `mvm` calls,
   the pulled file and the shared file state after discard.
@@ -143,8 +139,7 @@ Normalization applied before writing:
   matching the mode TypeScript sets on its own logs,
   because the capture records log modes and must not depend on `mvm`.
 - The `CHECK_HOME` runtime folder keeps its `0700` mode.
-  Other `CHECK_HOME` folders omit modes because Node creates them through
-  the process umask.
+  Other `CHECK_HOME` folders omit modes because Node creates them through the process umask.
 - Shared-folder and machine-file trees record names and contents only,
   not the stand-in's file modes.
 - No timestamp,
@@ -160,21 +155,18 @@ At revision `6e6ed82e785153f75c33eebc1f583f51b9fa46b2`:
 
 1.  Run Node v26.15.1 with a capture script kept outside the repository.
 2.  For each case,
-   create a disposable case root with a temporary copy of the TypeScript
-   import closure under `package/git-policy/cli`,
+   create a disposable case root with a temporary copy of the TypeScript import closure under `package/git-policy/cli`,
    a symlink to the package's `node_modules`,
    and minimal placeholder files for every wrapper snapshot entry.
 3.  Replace the recipe driver `resolve(...)` expression in the temporary copy
    of `package/git-policy/cli/bin/mvm-guest-recipe-step.ts` with the inert
    literal `/step-22-capture-inert/run-fixture.ts`.
 4.  Create executable Node stand-ins named `node`,
-    `mvm` and `tar` in the case's
-   stand-in folder.
+    `mvm` and `tar` in the case's stand-in folder.
    The stand-ins only append JSON call records,
    return scripted statuses,
    and write logs or machine files inside the case root.
-5.  Run the driver module in a Node child with the case's argv and an isolated
-   environment carrying `HOME`,
+5.  Run the driver module in a Node child with the case's argv and an isolated environment carrying `HOME`,
    `CHECK_HOME` when requested,
    `MVM_BACKEND` when requested,
    and the fixed `PATH`.
@@ -182,22 +174,18 @@ At revision `6e6ed82e785153f75c33eebc1f583f51b9fa46b2`:
 6.  Normalize the recorded result as listed above,
    serialize every document with two-space JSON indentation and a final newline,
    and write the four files.
-7.  Run the capture twice into separate output directories and compare with
-   `diff -r`.
+7.  Run the capture twice into separate output directories and compare with `diff -r`.
 
 ## Covered TypeScript tests
 
-The corresponding TypeScript unit test is
-`package/git-policy/cli/e2e/step-22-arms/detached-step.unit.test.ts`.
+The corresponding TypeScript unit test is `package/git-policy/cli/e2e/step-22-arms/detached-step.unit.test.ts`.
 Its two backend arms are captured in `readers.json`:
 the mounted backend reads the host share and makes no `mvm` call,
-and the backend that keeps the folder in the guest asks `mvm` for the last
-line,
+and the backend that keeps the folder in the guest asks `mvm` for the last line,
 pulls with `mvm pull`,
 and discards with `mvm exec ... rm --force`.
 
-The shared guest helper tests in
-`package/git-policy/cli/e2e/` and `package/git-policy/cli/bin/`
+The shared guest helper tests in `package/git-policy/cli/e2e/` and `package/git-policy/cli/bin/`
 remain the authority for the operations this driver imports.
 `cli_cases.json` exercises those imported paths through the driver itself:
 argument scanning,
@@ -218,14 +206,11 @@ multiple failures and `CHECK_HOME` folders.
   ZFS command,
   real `mvm`,
   real recipe or network action.
-- Detached guest scripts are recorded as text in `log_dir` and pushed as
-  arguments;
+- Detached guest scripts are recorded as text in `log_dir` and pushed as arguments;
   the stand-in `mvm` writes their expected logs instead of executing them.
 - The capture script is not committed.
-- `CHECK_HOME` folder modes other than `runtime` are not captured because Node
-  applies the process umask to them.
-- Shared-folder and machine-file modes are not captured because the stand-in
-  writes them.
+- `CHECK_HOME` folder modes other than `runtime` are not captured because Node applies the process umask to them.
+- Shared-folder and machine-file modes are not captured because the stand-in writes them.
 - Git object IDs,
   source paths and commit hashes are fixed text in the inputs and metadata,
   not produced by a live repository or service in the cases.

@@ -1,10 +1,8 @@
 //! What:
-//!  The small linear string matchers the source-move path rewrites use
-//!  instead of regular expressions.
+//!  The small linear string matchers the source-move path rewrites use instead of regular expressions.
 //! Why:
 //!  The crate has no regular-expression dependency,
-//!  and every pattern here is one literal between fixed-width boundary
-//!  checks or one delimited token scan,
+//!  and every pattern here is one literal between fixed-width boundary checks or one delimited token scan,
 //!  so one byte pass preserves every untouched literal and attribute byte.
 //!
 //! In TS you'd write (pseudocode):
@@ -17,7 +15,8 @@ use crate::crate_loop_source_characters::is_name_code;
 /// Import UTF-16 length for JavaScript's string length comparisons.
 use crate::module_index_text_units::utf16_len;
 
-/// The byte of a reverse solidus, which escapes a regular-expression symbol.
+/// The byte of a reverse solidus,
+/// which escapes a regular-expression symbol.
 const REVERSE_SOLIDUS: u8 = b'\\';
 /// The pattern-syntax characters the TypeScript escape helper escapes.
 const REGEXP_SYNTAX: &[u8] = b"$()*+.?[\\]^{|}";
@@ -181,8 +180,7 @@ pub(crate) fn replace_matches(
     return out;
 }
 
-/// Whether one whole occurrence of `needle` stands in `text`
-/// under the named boundary rules.
+/// Whether one whole occurrence of `needle` stands in `text` under the named boundary rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -276,7 +274,8 @@ pub(crate) fn after_js_spaces(
     return cursor;
 }
 
-/// Compare two paths' lengths in UTF-16 units, as JavaScript `.length` does.
+/// Compare two paths' lengths in UTF-16 units,
+/// as JavaScript `.length` does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

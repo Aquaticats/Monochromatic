@@ -1,11 +1,9 @@
 //! What:
-//!  Direct Rust controls for the split dependency uses public surface and
-//!  typed rejections.
+//!  Direct Rust controls for the split dependency uses public surface and typed rejections.
 //! Why:
 //!  These cover the facade exports,
 //!  the typed manifest and lifted crate records,
-//!  the empty readings and a direct unreadable manifest refusal beyond the
-//!  corpus envelope comparison.
+//!  the empty readings and a direct unreadable manifest refusal beyond the corpus envelope comparison.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -4,8 +4,7 @@
 //! work and destroy lifecycle.
 //! Why:
 //! the whole run builds the handler,
-//! runs every arm in design order and
-//! destroys the guest even when work refused.
+//! runs every arm in design order and destroys the guest even when work refused.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
 use crate::check_guest_start_probe_arms::{

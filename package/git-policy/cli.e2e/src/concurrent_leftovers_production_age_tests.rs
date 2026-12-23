@@ -138,7 +138,8 @@ fn rust_source_files_in(
 }
 
 /// What:
-///  Read the abandonment age declared in one source tree, in milliseconds.
+///  Read the abandonment age declared in one source tree,
+///  in milliseconds.
 /// Why:
 ///  The control compares the production declaration with the captured TypeScript value.
 ///

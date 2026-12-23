@@ -1,5 +1,6 @@
 //! What:
-//!  Captured-fixture controls for outcome predicates, expectations and amend verdicts.
+//!  Captured-fixture controls for outcome predicates,
+//!  expectations and amend verdicts.
 //! Why:
 //!  These pure decisions mirror the assigned TypeScript unit test and outcome module.
 //!

@@ -1,13 +1,10 @@
 //! What:
 //!  The sources of the libraries the plan lifts,
-//!  read from their own
-//!  `package/<job>/core-rust/src` folders with the shared crate-split readers.
+//!  read from their own `package/<job>/core-rust/src` folders with the shared crate-split readers.
 //! Why:
-//!  A lifted package is read only when its manifest declares a package and its
-//!  source folder stands,
+//!  A lifted package is read only when its manifest declares a package and its source folder stands,
 //!  and links in a `uses` folder are never followed.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -49,8 +46,7 @@ const FOLDER_SEPARATOR: char = '/';
 /// What:
 ///  One lifted library's sources as the split's rounds take them.
 /// Why:
-///  A package whose folder or manifest does not stand answers empty files and
-///  texts rather than a refusal,
+///  A package whose folder or manifest does not stand answers empty files and texts rather than a refusal,
 ///  which is the state of a lift not yet made.
 ///
 /// In TS you'd write (pseudocode):
@@ -115,8 +111,7 @@ fn stands_in_links_folder(
 ///  in the order the plan lifts them.
 /// Why:
 ///  The decision names the libraries,
-///  and a package folder that does not stand answers no file rather than a
-///  refusal.
+///  and a package folder that does not stand answers no file rather than a refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -180,8 +175,7 @@ pub fn read_lifted_library_sources(
 /// What:
 ///  Every source of every lifted library with its library and text.
 /// Why:
-///  A real file under the direct `uses` folder is left out while a nested one
-///  stays,
+///  A real file under the direct `uses` folder is left out while a nested one stays,
 ///  as the TypeScript filter does.
 ///
 /// In TS you'd write (pseudocode):

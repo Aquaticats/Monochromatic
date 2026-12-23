@@ -4,8 +4,7 @@
 //!  It is the Rust entry equivalent of `e2e/removal-force-guest.ts`:
 //!  it parses the documented flags with `clap`,
 //!  reads the backend environment and provider record folder,
-//!  and drives the reusable removal-force module through the shared program
-//!  supervisor.
+//!  and drives the reusable removal-force module through the shared program supervisor.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -32,8 +31,7 @@ use clap::Parser;
 /// `RemovalForceCliEnvironment`,
 ///     `run_removal_force_command`,
 /// `DEFAULT_GUEST_NAME`,
-///     `default_log_directory` and `package_root_above_crate` are the
-///     driver surface this executable binds.
+///     `default_log_directory` and `package_root_above_crate` are the driver surface this executable binds.
 /// Why:
 ///     The binary stays thin and starts no guest logic of its own.
 ///
@@ -71,8 +69,7 @@ use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorPr
 /// Import the terminal whole-run reporter.
 /// What:
 ///     `TerminalGuestRunReporter` prints kept-guest lines on standard output
-///     and keep/destroy failures on standard error (sibling test reporters
-///     record those lines).
+///     and keep/destroy failures on standard error (sibling test reporters record those lines).
 /// Why:
 ///     The whole run's user-facing lines match the TypeScript console calls.
 ///
@@ -84,8 +81,7 @@ use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunR
 
 /// Import the process exit code type.
 /// What:
-///     `ExitCode` returns a status after standard streams flush (sibling
-///     `std::process::exit` skips destructors).
+///     `ExitCode` returns a status after standard streams flush (sibling `std::process::exit` skips destructors).
 /// Why:
 ///     The binary reports success or a guest driver refusal cleanly.
 ///
@@ -97,8 +93,7 @@ use std::process::ExitCode;
 
 /// What:
 ///  Parse the command line,
-///  run the removal-force driver through the production supervisor and
-///  report one refusal as `ErrorName: message`.
+///  run the removal-force driver through the production supervisor and report one refusal as `ErrorName: message`.
 /// Why:
 ///  The entry keeps the CLI grammar,
 ///  defaults and error text visible while the reusable module owns behavior.

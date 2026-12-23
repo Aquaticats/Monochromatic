@@ -8,13 +8,17 @@ Please pick up everything relevant."
 
 Asked how the [pause on older issues][pause] applies within that scope,
 the owner chose
-"A. Reopen relevant older issues, prioritize active breakage, and respect separate holds (recommended)."
+"A.
+Reopen relevant older issues,
+prioritize active breakage,
+and respect separate holds (recommended)."
 This resumes work on outstanding issues in these areas.
 The assignment does not change the status of unrelated projects or reopen completed GitHub tickets.
 
 Asked about [Windows guests][guests],
 the owner chose
-"A. Include mvm Windows guests and keep native Windows and Mac work on hold (recommended)."
+"A.
+Include mvm Windows guests and keep native Windows and Mac work on hold (recommended)."
 This includes guest transfers in issue 7137 and guest agent verification in issue 1109.
 
 Codex coordinates integration and runs direct checks.
@@ -29,9 +33,12 @@ The [handover][queue] records current work and the evidence needed to finish it.
 
 For [issue 7156](https://github.com/Aquaticats/Monochromatic/issues/7156)
 the owner chose
-"A. Allow only mvm’s exact standard daemon command, arguments and memory ceiling.
+"A.
+Allow only mvm’s exact standard daemon command,
+arguments and memory ceiling.
 Keep the guard for every other job.
-This adds a shared-service exception to maintain. (Recommended)"
+This adds a shared-service exception to maintain.
+(Recommended)"
 
 Codex recorded the [cold start options](../planning/mvm-starting-a-shared-libvirt-daemon-under-the-pi-guard.md).
 The exception is for the standard `virtqemud` invocation with the limit `mvm` calculates for the host.
@@ -41,7 +48,9 @@ The driver's slice and user manager checks still apply.
 ## Stopping verified test services recorded at 2026-12-20T23:27:24-05:00
 
 For the merged prompt worktrees in issue 7135 the owner chose
-"A. Stop only verified orphaned test services after checking identity, inactivity and pending work,
+"A.
+Stop only verified orphaned test services after checking identity,
+inactivity and pending work,
 then retry normal removal (recommended)."
 
 This covered services started by other sessions in disposable test repositories.
@@ -55,14 +64,18 @@ Codex [verified the holders and retried normal removal][holders].
 ## One private registry command recorded at 2026-12-21T11:45:37-05:00
 
 For issue 6660 the owner first chose
-"A. Ship both built commands in the private registry package and test them without source files.
-This adds two release entry points to maintain. (Recommended)"
+"A.
+Ship both built commands in the private registry package and test them without source files.
+This adds two release entry points to maintain.
+(Recommended)"
 
 Asked about the scan,
 the owner then chose
-"A. Replace `mvm-scan-a-branch` with `mvm scan-a-branch` everywhere.
+"A.
+Replace `mvm-scan-a-branch` with `mvm scan-a-branch` everywhere.
 This leaves one command to install.
-Outside scripts using the old name would need updating. (Recommended)"
+Outside scripts using the old name would need updating.
+(Recommended)"
 
 Ship both operations through the single `mvm` executable in the private registry.
 Checkout commands continue to use the TypeScript source.
@@ -75,7 +88,9 @@ Codex implemented the [registry and checkout split][commands] and updated the Pi
 The initial tests failed against the old command.
 The full `mvm` unit suite passed with the new command.
 After the parser cleanup in `185da13501d`,
-Codex rechecked the affected command, scan, checkout and repository launcher tests,
+Codex rechecked the affected command,
+scan,
+checkout and repository launcher tests,
 TypeScript and Oxlint.
 The publisher suite and the Pi driver startup and brief checks passed.
 Running the build and checks together once mixed different generated files in a Pants input.
@@ -84,12 +99,16 @@ The separate invocations completed.
 Codex installed `@monochromatic-dev/mvm-cli@0.0.158` from the [private release][release] outside the checkout.
 The install had no `src` folder.
 Both help commands and the status controls passed.
-The installed program scanned the changes in `06f775dd16f`, `8498e8472ab`, `2461c52f050`,
-`5020ddde9b0`, `302ad584599` and `185da13501d` without findings.
+The installed program scanned the changes in `06f775dd16f`,
+`8498e8472ab`,
+`2461c52f050`,
+`5020ddde9b0`,
+`302ad584599` and `185da13501d` without findings.
 The listing was empty so those scans did not verify live provider labels.
 After `53c7e5be360` clarified the exit statuses and inherited-file checks,
 Codex repeated the fresh install with [the 0.0.159 release][guide].
-That install also contained no package source and passed the clean, finding and refusal controls.
+That install also contained no package source and passed the clean,
+finding and refusal controls.
 Codex removed the obsolete generated shim after matching its target to the retired script
 and closed [issue 6660][use].
 The command choice stands as quoted.
@@ -106,17 +125,25 @@ Codex recorded the decisions on [image and installer verification][verify-guests
 The owner answered each question on [issue 194](https://github.com/Aquaticats/Monochromatic/issues/194).
 
 For old cache entries the answer was
-"A. Verify old downloads before use.
-If the original digest is unavailable, fetch and verify a replacement when online.
-Offline use can be blocked for an old file. (Recommended)"
+"A.
+Verify old downloads before use.
+If the original digest is unavailable,
+fetch and verify a replacement when online.
+Offline use can be blocked for an old file.
+(Recommended)"
 
 For the Windows Server and VirtIO ISOs the answer was
-"A. Compare both cached ISOs to fresh HTTPS downloads and pin matching copies in the repository.
-This costs about 6.9 GB of downloads and requires review when a file changes. (Recommended)"
+"A.
+Compare both cached ISOs to fresh HTTPS downloads and pin matching copies in the repository.
+This costs about 6.9 GB of downloads and requires review when a file changes.
+(Recommended)"
 
 For the moving ReactOS build the answer was
-"A. Keep following nightlies.
-Identify the first download as unverified, then record its digest for later corruption checks. (Recommended)"
+"A.
+Keep following nightlies.
+Identify the first download as unverified,
+then record its digest for later corruption checks.
+(Recommended)"
 
 Preserve the existing file when a replacement fails verification.
 A digest computed from a new nightly does not authenticate that first download.
@@ -127,21 +154,31 @@ The existing checks on the guest agent and serial drivers still apply.
 ## Guest commands and Pi configuration at 2026-12-21T16:03:54-05:00
 
 Codex asked about [the sharing options][share-plan].
-The [guest commands issue][commands] concerns `mvm`, `vmsync` and the mvm MCP server.
+The [guest commands issue][guest-commands-issue] concerns `mvm`,
+`vmsync` and the mvm MCP server.
 
 The owner chose
-"A. Keep separate commands and packages, with one shared name checker.
-This keeps the releases independent and adds a small shared dependency. (Recommended)"
+"A.
+Keep separate commands and packages,
+with one shared name checker.
+This keeps the releases independent and adds a small shared dependency.
+(Recommended)"
 
 For the backend boundary the owner chose
-"A. Share validation, transfer operations, result handling and ready messages.
+"A.
+Share validation,
+transfer operations,
+result handling and ready messages.
 Keep provider-specific steps and the existing MCP byte counts.
-This leaves some repeated command structure. (Recommended)"
+This leaves some repeated command structure.
+(Recommended)"
 
 For the [Pi readers][readers] the owner chose
-"A. Share a lightweight configuration package under `agent-harness-shared`.
+"A.
+Share a lightweight configuration package under `agent-harness-shared`.
 Preserve explicit home overrides and project precedence.
-Each reader gains a workspace dependency. (Recommended)"
+Each reader gains a workspace dependency.
+(Recommended)"
 
 Resolve the normal Pi directory at use time.
 Keep errors useful without retaining the parser input.
@@ -149,7 +186,7 @@ The probes and existing behavior are in [the comparison][share-plan].
 Codex checked the built consumers and recorded the results in [the implementation record][share-plan].
 This decision records the scope and cites no acceptance of the implementation.
 
-[commands]: https://github.com/Aquaticats/Monochromatic/issues/645
+[guest-commands-issue]: https://github.com/Aquaticats/Monochromatic/issues/645
 [readers]: https://github.com/Aquaticats/Monochromatic/issues/624
 [share-plan]: ../planning/sharing-guest-operations-and-pi-configuration-across-commands.md
 
@@ -173,10 +210,14 @@ There is no acceptance of the implementation here.
 
 For [issue 3584](https://github.com/Aquaticats/Monochromatic/issues/3584)
 the owner chose
-"A. Count once per session and event in Pi.
-More repetitions are visible and old rows may be trimmed sooner. (Recommended)"
+"A.
+Count once per session and event in Pi.
+More repetitions are visible and old rows may be trimmed sooner.
+(Recommended)"
 
-Pi includes the session in the identity of a hit along with its event, block, sentence and pattern.
+Pi includes the session in the identity of a hit along with its event,
+block,
+sentence and pattern.
 Keep the existing size limit and the [decision to leave both writers off][writers-off].
 The choice covers Pi.
 It does not change what the Claude Code writer counts.
@@ -192,26 +233,35 @@ separates current problems in [issue 625](https://github.com/Aquaticats/Monochro
 from findings already resolved.
 The owner accepted each of these changes.
 
-"A. Share launch, state updates and result formatting in `agent-harness-shared/agent-spawn`.
-Both hosts gain one dependency. (Recommended)"
+"A.
+Share launch,
+state updates and result formatting in `agent-harness-shared/agent-spawn`.
+Both hosts gain one dependency.
+(Recommended)"
 
-Keep pending results and the host-specific transcript fields, messages and missing-parent behavior.
+Keep pending results and the host-specific transcript fields,
+messages and missing-parent behavior.
 Pi can launch an unlinked child.
 Claude Code requires a parent.
 Only a confirmed launch may advertise an ID.
 Do not lose a claimed result or deliver the same child twice.
 
-"A. Use the workspace commands.
+"A.
+Use the workspace commands.
 Warn when one is missing and stop creating home links.
-Standalone users must put the command on PATH. (Recommended)"
+Standalone users must put the command on PATH.
+(Recommended)"
 
 Both choices preserved existing files and links.
 The choice applies to `spawn-pi` and `spawn-claude`.
 Keep pnpm's workspace commands.
 The owner revised this in [Superseded spawn links](#superseded-spawn-links-at-2026-12-21t193146-0500).
 
-"A. Use the same configurable limit for Pi, with separate Pi and Claude generation counters.
-This allows deeper chains by default. (Recommended)"
+"A.
+Use the same configurable limit for Pi,
+with separate Pi and Claude generation counters.
+This allows deeper chains by default.
+(Recommended)"
 
 Use the [Claude contract](../../package/claude-code-plugin/claude-spawn/README.md#nesting)
 with the existing default of three generations and `MONOCHROMATIC_SPAWN_MAX_DEPTH`.
@@ -224,7 +274,8 @@ This entry cites no acceptance of the implementation.
 ## Superseded spawn links at 2026-12-21T19:31:46-05:00
 
 The owner clarified,
-"Eliminate home links that are wrong, even if existing."
+"Eliminate home links that are wrong,
+even if existing."
 
 This replaces the instruction to leave both existing links untouched.
 Codex checked the named links and pnpm's `cmd-shim-target` in the workspace.

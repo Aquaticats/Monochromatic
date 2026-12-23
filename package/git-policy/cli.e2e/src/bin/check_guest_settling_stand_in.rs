@@ -1,12 +1,9 @@
 //! What:
-//!  An inert native stand-in program for the settling-command fixture and CLI
-//!  tests.
+//!  An inert native stand-in program for the settling-command fixture and CLI tests.
 //! Why:
-//!  The captured TypeScript fixtures replayed inert Node programs named
-//!  `node`,
+//!  The captured TypeScript fixtures replayed inert Node programs named `node`,
 //!  `mvm` and `tar`;
-//!  this binary records each call and replays scripted answers without
-//!  starting Node,
+//!  this binary records each call and replays scripted answers without starting Node,
 //!  a shell,
 //!  a guest or a network action.
 //!

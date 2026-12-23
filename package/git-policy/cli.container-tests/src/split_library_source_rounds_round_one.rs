@@ -6,8 +6,7 @@
 //!  doc line,
 //!  string or `use` line is no declaration,
 //!  and the copy-file change is read against the signature the plan states.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-code-readings.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-code-readings.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -34,8 +33,7 @@ const COPY_FILE_RETURNS: &str = "io::Error";
 /// What:
 ///  One change of step 2 as the round reads it.
 /// Why:
-///  A change is a declaration name and optionally a return spelling its
-///  signature must carry.
+///  A change is a declaration name and optionally a return spelling its signature must carry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,8 +97,7 @@ fn is_declared(
 ///  `refactor/git-policy-cli-split-single-item-moves`:
 ///  the rest of step 2.
 /// Why:
-///  Done means every step 2 name is declared and the copy-file change returns
-///  the stated error type.
+///  Done means every step 2 name is declared and the copy-file change returns the stated error type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

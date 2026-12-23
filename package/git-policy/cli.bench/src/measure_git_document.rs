@@ -55,7 +55,9 @@ use crate::latency_judging::{
     FORWARDED_BOUND_MILLISECONDS,
 };
 /// What:
-///  `SampleSummary`, `PairedDeltaSummary`, `PairedRound` and `ScenarioReport` are the nested report records.
+///  `SampleSummary`,
+///  `PairedDeltaSummary`,
+///  `PairedRound` and `ScenarioReport` are the nested report records.
 /// Why:
 ///  their field order and number spelling define the output artifact.
 ///
@@ -83,7 +85,8 @@ use crate::latency_statistics::{
     SampleSummary,
 };
 /// What:
-///  `Serialize`, `Serializer` and `SerializeStruct` write each record in field order.
+///  `Serialize`,
+///  `Serializer` and `SerializeStruct` write each record in field order.
 ///  Their sibling `SerializeMap` is not used because structs keep declared order.
 /// Why:
 ///  the document bytes match the reference JSON order.
@@ -167,7 +170,8 @@ impl Serialize for JsFloatList<'_> {
 }
 
 /// What:
-///  `JsSampleSummary` writes one side's median, p95 and deviation in reference order.
+///  `JsSampleSummary` writes one side's median,
+///  p95 and deviation in reference order.
 /// Why:
 ///  the report JSON object order is compared byte for byte.
 ///
@@ -223,7 +227,8 @@ impl Serialize for JsSampleSummary<'_> {
 }
 
 /// What:
-///  `JsPairedDeltaSummary` writes the paired delta median, p95 and maximum.
+///  `JsPairedDeltaSummary` writes the paired delta median,
+///  p95 and maximum.
 /// Why:
 ///  commit report lines and documents use that summary object.
 ///
@@ -244,7 +249,8 @@ struct JsPairedDeltaSummary<'a>(&'a PairedDeltaSummary);
 /// ```
 impl Serialize for JsPairedDeltaSummary<'_> {
     /// What:
-    ///  Serialize median, p95 and maximum in order.
+    ///  Serialize median,
+    ///  p95 and maximum in order.
     /// Why:
     ///  the judge and document fixtures read those exact keys.
     ///
@@ -279,7 +285,8 @@ impl Serialize for JsPairedDeltaSummary<'_> {
 }
 
 /// What:
-///  `JsPairedRound` writes one paired round's number, direct and wrapped times.
+///  `JsPairedRound` writes one paired round's number,
+///  direct and wrapped times.
 /// Why:
 ///  the commit judge reads those round objects.
 ///
@@ -523,7 +530,8 @@ impl Serialize for JsScenarioReportList<'_> {
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub struct ReportDocument {
-    /// Document schema version, equal to three.
+    /// Document schema version,
+    /// equal to three.
     pub schema_version: u32,
     /// UTC timestamp with milliseconds.
     pub date: String,

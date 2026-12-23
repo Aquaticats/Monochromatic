@@ -30,7 +30,8 @@ use std::path::{
 
 use super::source_move_apply_recorded_calls::RecordedCall;
 
-/// Rewrite `use  b;` into `use b;` in each selected file, as the capture stand-in does.
+/// Rewrite `use  b;` into `use b;` in each selected file,
+/// as the capture stand-in does.
 fn rewrite_selected_files(request: &FormatRequest) {
     for relative in &request.files {
         let full: PathBuf = request.crate_root.join(relative.as_str());

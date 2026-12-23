@@ -1,8 +1,10 @@
-//! The worker in this test stands for the test process only. No process is started or killed.
+//! The worker in this test stands for the test process only.
+//! No process is started or killed.
 
 /// Exercise the live queue's mapping and its socket read.
 use super::{ConnectionWait, QueueConnection, connection_of, observed};
-/// The worker trait also covers killing and awaiting the child. The queue only observes it.
+/// The worker trait also covers killing and awaiting the child.
+/// The queue only observes it.
 use crate::concurrent_worker_process::{RunningWorkerProcess, WorkerFuture};
 /// Use the ledger outcome required by the worker interface.
 use crate::concurrent_report_ledger_model::ProcessOutcome;
@@ -46,7 +48,8 @@ fn a_deadline_does_not_prove_a_connection_or_an_exit() {
     assert_eq!(observed(ConnectionWait::Settled), QueueConnection::Settled);
 }
 
-/// Obtain a real kernel socket, then mark the same client settled without closing the socket.
+/// Obtain a real kernel socket,
+/// then mark the same client settled without closing the socket.
 #[tokio::test]
 async fn client_exit_overrides_a_socket_still_visible_at_the_same_pid() {
     let _pair = UnixStream::pair().expect("a private connected socket pair");

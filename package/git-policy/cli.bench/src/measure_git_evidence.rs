@@ -31,7 +31,8 @@ use crate::measure_git_error::MeasureGitError;
 /// ```
 use crate::measure_git_json::JsonValue;
 /// What:
-///  `Serialize`, `SerializeMap` and `Serializer` write the ordered evidence map.
+///  `Serialize`,
+///  `SerializeMap` and `Serializer` write the ordered evidence map.
 ///  Their sibling `Deserialize` is not needed because evidence is only produced here.
 /// Why:
 ///  the document's `commitTiming` keys preserve scenario insertion order.
@@ -95,7 +96,8 @@ const TIMING_FILE: &str = "monochromatic-git-policy-cli-commit-timing.jsonl";
 pub struct Evidence {
     /// Timing records of each commit scenario in the repository map's order.
     pub commit_timing: Vec<(String, Vec<JsonValue>)>,
-    /// Service log lines containing `answered request=`, in file order.
+    /// Service log lines containing `answered request=`,
+    /// in file order.
     pub service_landings: Vec<String>,
 }
 

@@ -1,7 +1,6 @@
 //! What:
 //!  Shared fixture materialization,
-//!  outcome normalization and index checks for the split sidecar positions
-//!  corpus.
+//!  outcome normalization and index checks for the split sidecar positions corpus.
 //! Why:
 //!  Every case replays one committed tree against the Rust sidecar,
 //!  old-index and round-seven readings and compares exact envelopes.

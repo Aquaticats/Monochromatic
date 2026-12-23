@@ -82,8 +82,8 @@ and `fresh_build_cli_tasks_cases.rs` holds the package task declarations.
 
 Codex checked the OVH Kubernetes task logs for issue #6446.
 The command was `mise run //package/git-policy/cli:native:build`.
-The task invoked the fresh-build step, now
-`package/git-policy/cli.container-tests/src/bin/build_fresh.rs`,
+The task invoked the fresh-build step,
+now `package/git-policy/cli.container-tests/src/bin/build_fresh.rs`,
 and Cargo compiled `monochromatic-git-policy-cli`
 from `package/git-policy/cli` at both revisions.
 

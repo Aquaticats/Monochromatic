@@ -5,8 +5,7 @@
 //! Why:
 //!  A refusal names the refused input rather than reading a mistyped option
 //!  as a positional word.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-read-from-the-tree.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-read-from-the-tree.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -107,8 +106,7 @@ pub fn parse_options(
 /// What:
 ///  Build the refusal for a command line that names positional words.
 /// Why:
-///  The command takes only options and refuses every positional word with its
-///  usage sentence.
+///  The command takes only options and refuses every positional word with its usage sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,9 +1,12 @@
 //! What:
-//!  The paths one source-folder move writes, worked out before anything changes.
+//!  The paths one source-folder move writes,
+//!  worked out before anything changes.
 //! Why:
-//!  Placements, path rewrites, carried folders, target folder maps and the
-//!  leave-standing split are read from one plan the mover, the apply step and
-//!  the report share.
+//!  Placements,
+//!  path rewrites,
+//!  carried folders,
+//!  target folder maps and the leave-standing split are read from one plan the mover,
+//!  the apply step and the report share.
 //!  Captured from `package/git-policy/cli/bin/native-source-folder-move-the-paths-a-move-writes.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -37,7 +40,8 @@ use crate::source_move_model_files_a_folder_keeps::the_files_a_folder_keeps;
 /// Import the path helpers.
 use crate::source_move_model_path_of_each_move::last_segment;
 use crate::source_move_model_path_of_each_move::without_level;
-/// Import the shared options, move-path and rewrite records.
+/// Import the shared options,
+/// move-path and rewrite records.
 use crate::source_move_model_records::CarriedFolder;
 use crate::source_move_model_records::MoveOptions;
 use crate::source_move_model_records::MovedPath;
@@ -52,8 +56,13 @@ use std::collections::BTreeSet;
 /// What:
 ///  What a move was handed to plan its paths.
 /// Why:
-///  The options, placement answer, target blocks, layout, group record,
-///  planning data, level take and leaving files all cross this boundary.
+///  The options,
+///  placement answer,
+///  target blocks,
+///  layout,
+///  group record,
+///  planning data,
+///  level take and leaving files all cross this boundary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,9 +71,11 @@ use std::collections::BTreeSet;
 pub struct PlanMoveOptions<'a> {
     /// The move's own words.
     pub options: &'a MoveOptions,
-    /// Every file with the rule that placed it, and every split answer.
+    /// Every file with the rule that placed it,
+    /// and every split answer.
     pub answer: &'a PlacementAnswer,
-    /// Each target folder's block, keyed by the folder's name.
+    /// Each target folder's block,
+    /// keyed by the folder's name.
     pub blocks: &'a BTreeMap<String, TargetBlock>,
     /// The crate's source root and program crate.
     pub layout: &'a dyn SourceLayoutFacts,
@@ -74,12 +85,14 @@ pub struct PlanMoveOptions<'a> {
     pub data: &'a PlacementData,
     /// Whether this move also takes the source root's own level.
     pub level_take: bool,
-    /// The files a file move leaves in the folder, when it supplies them.
+    /// The files a file move leaves in the folder,
+    /// when it supplies them.
     pub leaving: Option<&'a TheFilesLeaving>,
 }
 
 /// What:
-///  Every path a move writes, worked out before the mover reads or writes a file.
+///  Every path a move writes,
+///  worked out before the mover reads or writes a file.
 /// Why:
 ///  The apply step and the report read one complete path plan.
 ///
@@ -97,16 +110,20 @@ pub struct TheMovePaths {
     /// The group record whose shelves the crate root's declarations read.
     #[serde(serialize_with = "crate::source_move_model_group_wire::serialize_group")]
     pub group: TheGroupOfEachTargetFolder,
-    /// The old folder's own name, the last segment of its path under `src/`.
+    /// The old folder's own name,
+    /// the last segment of its path under `src/`.
     pub old_folder: String,
-    /// The files this move leaves in the folder, when the whole folder stays.
+    /// The files this move leaves in the folder,
+    /// when the whole folder stays.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub leaving_files: Option<TheFilesLeaving>,
     /// Whether this move carries the whole folder away.
     pub the_folder_goes: bool,
-    /// Every placed file, with the source root's level off its target when it goes.
+    /// Every placed file,
+    /// with the source root's level off its target when it goes.
     pub placements: Vec<FilePlacement>,
-    /// The paths this move renames, one for each placed file it carries.
+    /// The paths this move renames,
+    /// one for each placed file it carries.
     pub placement_moved: Vec<MovedPath>,
     /// The path pairs every line naming a moved file or folder is rewritten by.
     pub paths: Vec<PathRewrite>,
@@ -126,7 +143,8 @@ pub struct TheMovePaths {
     pub folder_paths: BTreeMap<String, String>,
     /// The segments each target folder is named by after the move.
     pub module_paths: BTreeMap<String, String>,
-    /// The target folder of each placed file, keyed by its crate-root path.
+    /// The target folder of each placed file,
+    /// keyed by its crate-root path.
     pub folder_of: BTreeMap<String, String>,
     /// The old path of each moved file mapped to its new path.
     pub new_path_of: BTreeMap<String, String>,
@@ -135,7 +153,9 @@ pub struct TheMovePaths {
 /// What:
 ///  Works out every path a move writes from the placement data and the tree.
 /// Why:
-///  The move must know every rename, rewrite, removal and carried folder
+///  The move must know every rename,
+///  rewrite,
+///  removal and carried folder
 ///  before its first write so a refusal changes nothing on disk.
 ///
 /// In TS you'd write (pseudocode):

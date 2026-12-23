@@ -3,11 +3,9 @@
 //!  re-export lines outside a folder's `mod.rs`,
 //!  counted over the crate and every standing lifted package.
 //! Why:
-//!  A re-export that left the crate with its file stays a finding in the
-//!  package's own files,
+//!  A re-export that left the crate with its file stays a finding in the package's own files,
 //!  and a package folder with no declared manifest is read as not there.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-code-readings.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-code-readings.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -55,8 +53,7 @@ const RE_EXPORTS_LEFT_ALONE_IN: &str = "mod.rs";
 ///  One file of a place round six counts,
 ///  named as the printed line names it.
 /// Why:
-///  Crate files are named under the source folder and package files under the
-///  repository root.
+///  Crate files are named under the source folder and package files under the repository root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,8 +111,7 @@ fn is_left_alone(path: &std::path::Path) -> bool {
 ///  `refactor/git-policy-cli-split-flat-re-exports`:
 ///  step 6's deletion of flat re-exports.
 /// Why:
-///  Done means no file but a folder's `mod.rs` re-exports another file's name
-///  in the crate or any lifted package.
+///  Done means no file but a folder's `mod.rs` re-exports another file's name in the crate or any lifted package.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

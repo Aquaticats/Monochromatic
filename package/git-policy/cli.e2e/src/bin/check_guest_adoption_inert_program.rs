@@ -1,11 +1,9 @@
 //! What:
 //!  A native inert stand-in for the `mvm`,
-//!  `node` and `tar` programs the
-//!  adoption guest driver starts in tests.
+//!  `node` and `tar` programs the adoption guest driver starts in tests.
 //! Why:
 //!  The tests exercise real command construction,
-//!  logs and refusal paths
-//!  without a guest,
+//!  logs and refusal paths without a guest,
 //!  VM,
 //!  container service,
 //!  ZFS tool or network.

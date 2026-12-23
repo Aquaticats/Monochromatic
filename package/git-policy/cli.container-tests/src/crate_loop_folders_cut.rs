@@ -4,8 +4,7 @@
 //!  A file that moves keeps its uses of files it leaves behind,
 //!  so the cut weighs every use among the pair's files,
 //!  not only the two directions between the folders.
-//!  The cut is a least-cost flow whose unusable use costs more than every file
-//!  together.
+//!  The cut is a least-cost flow whose unusable use costs more than every file together.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

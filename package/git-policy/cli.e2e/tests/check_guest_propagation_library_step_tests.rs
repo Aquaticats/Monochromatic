@@ -1,6 +1,5 @@
 //! What:
-//!  Controls replaying captured cases through the reusable `run_the_step`
-//!  entry directly.
+//!  Controls replaying captured cases through the reusable `run_the_step` entry directly.
 //! Why:
 //!  The module API is used by tests and other drivers,
 //!  not only the shipped binary,

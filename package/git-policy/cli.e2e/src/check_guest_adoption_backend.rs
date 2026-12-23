@@ -1,10 +1,8 @@
 //! What:
-//!  The resolved backend and the smaller backend-words record one adoption run
-//!  passes to the shared guest helpers.
+//!  The resolved backend and the smaller backend-words record one adoption run passes to the shared guest helpers.
 //! Why:
 //!  A virtual-provider guest's hostname comes from its provider record,
-//!  while the shared backend-words conversion keeps the recorded provider
-//!  separate from the immutable backend record.
+//!  while the shared backend-words conversion keeps the recorded provider separate from the immutable backend record.
 
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::execution_backend_words_with_provider;
 use git_policy_cli_container_tests::guest_options_backend::{

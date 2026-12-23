@@ -1,14 +1,11 @@
 //! What:
 //!  Integration controls for the compiled concurrent suite's image inputs.
 //! Why:
-//!  The old TypeScript control walked the mounted file's import closure and
-//!  refused an import outside the mounts,
+//!  The old TypeScript control walked the mounted file's import closure and refused an import outside the mounts,
 //!  a missing file and an undeclared package.
 //!  The compiled suite has no Node import closure:
-//!  production compiles its four
-//!  binaries from the source snapshot the image build copies,
-//!  embeds the catalog
-//!  at compile time,
+//!  production compiles its four binaries from the source snapshot the image build copies,
+//!  embeds the catalog at compile time,
 //!  and installs the trace and helper executables at image paths.
 //!  These controls hold the inspected embedded and copied inputs,
 //!  the wrapper snapshot entries and the Containerfile resources to what the image build can see,
@@ -17,10 +14,8 @@
 //! Bound:
 //!  The controls inspect the fixture-listed production inputs,
 //!  the generated Containerfile,
-//!  the base Containerfile and the production run arguments without
-//!  building or starting an image or service.
-//!  A new embedded input must be added to
-//!  the fixture list;
+//!  the base Containerfile and the production run arguments without building or starting an image or service.
+//!  A new embedded input must be added to the fixture list;
 //!  runtime scenario work paths are outside this proof.
 //!
 //! In TS you'd write (pseudocode):
@@ -824,10 +819,8 @@ fn request_for<'context>(
 ///
 /// What:
 ///     loads the inspected compile and embedded inputs from fixture data,
-///     checks each against the source context production `build_image` copies and
-///     every wrapper snapshot entry,
-///     checks the generated and base Containerfiles
-///     install every runtime resource,
+///     checks each against the source context production `build_image` copies and every wrapper snapshot entry,
+///     checks the generated and base Containerfiles install every runtime resource,
 ///     and checks the production run arguments mount no checkout;
 ///     its sibling only checking source text would miss an uncopied embedded fixture.
 /// Why:
@@ -1220,8 +1213,7 @@ fn the_compiled_suite_image_holds_only_files_the_build_copies_can_see_and_inputs
 /// What:
 ///     materializes disposable copied/checkout/outside fixture trees from committed data,
 ///     checks each case's finding kind through the guard,
-///     and checks the combined walk reports
-///     exactly one missing,
+///     and checks the combined walk reports exactly one missing,
 ///     one outside and one undeclared input;
 ///     its sibling only checking the real tree could pass while every failure branch was broken.
 /// Why:

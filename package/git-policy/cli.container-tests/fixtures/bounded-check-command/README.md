@@ -72,7 +72,8 @@ including the rejection cases.
 
 On 2026-12-22 the package `package/git-policy/cli` held no TypeScript any more,
 so its task `lint.oxlint` was removed.
-`check-result-cases.json` was edited over its parsed JSON, not recaptured:
+`check-result-cases.json` was edited over its parsed JSON,
+not recaptured:
 `recordedCheckTasks` lost its third task,
 and the passing type-check case's expected lines now say what `cargo check` prints instead of the
 TypeScript type checker's `TSFILE` line and `--extendedDiagnostics` flag.

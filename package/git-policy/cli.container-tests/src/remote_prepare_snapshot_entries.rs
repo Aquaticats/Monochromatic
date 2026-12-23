@@ -2,8 +2,7 @@
 //!  Snapshot entries and worktree-relative names for the worktree archive a rented machine receives.
 //! Why:
 //!  The wrapper and its path crates,
-//!  the repository root files and the fuzz sidecar are copied by the same list the
-//!  container gate uses,
+//!  the repository root files and the fuzz sidecar are copied by the same list the container gate uses,
 //!  and every name must sit inside the worktree.
 //!  Captured from `package/git-policy/cli/bin/native-rented-machine-worktree-snapshot.ts`.
 //!

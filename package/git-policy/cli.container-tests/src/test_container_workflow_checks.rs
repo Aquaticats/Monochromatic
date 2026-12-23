@@ -2,8 +2,7 @@
 //!  The gate's suite and Clippy checks bound to the workflow's run containers,
 //!  manifest and complete bounds.
 //! Why:
-//!  The workflow computes one pair of bounds for both the manifest and the
-//!  containers,
+//!  The workflow computes one pair of bounds for both the manifest and the containers,
 //!  so it binds the existing pair layers itself instead of letting
 //!  a second bounds computation probe the disk weight again.
 //!
@@ -51,8 +50,7 @@ use crate::test_container_workflow_error::TestContainerWorkflowError;
 /// Why:
 ///  The suite and Clippy bounds both start with removal,
 ///  init,
-///  no network and
-///  the seccomp profile arguments.
+///  no network and the seccomp profile arguments.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,12 +129,10 @@ pub struct TestContainerWorkflowChecksInput<'a> {
 ///
 /// What:
 ///  builds the live pair input record from the workflow's bound values,
-///  runs the existing pair layer implementation with the already computed
-///  bounds,
+///  runs the existing pair layer implementation with the already computed bounds,
 ///  and forwards its refusals as workflow errors.
 /// Why:
-///  Both checks must run beside each other and record IDs before their
-///  callbacks return,
+///  Both checks must run beside each other and record IDs before their callbacks return,
 ///  without probing the disk weight twice.
 ///
 /// In TS you'd write (pseudocode):

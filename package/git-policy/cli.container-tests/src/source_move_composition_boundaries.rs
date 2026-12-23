@@ -3,10 +3,8 @@
 //! Why:
 //!  Path planning,
 //!  new-text rewriting,
-//!  placement reading and plan application
-//!  each declare typed seams,
-//!  and this composition module connects each seam
-//!  to the existing sibling implementation without copying its rules.
+//!  placement reading and plan application each declare typed seams,
+//!  and this composition module connects each seam to the existing sibling implementation without copying its rules.
 
 /// Import sorted sets for child folder records.
 use std::collections::BTreeSet;

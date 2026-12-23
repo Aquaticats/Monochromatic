@@ -1,6 +1,6 @@
-//! Container bounds, identity arguments and fixture-root arguments of the
-//! rented gate's own program, built from the existing gate limits and the
-//! shared mutation container-option library.
+//! Container bounds,
+//! identity arguments and fixture-root arguments of the rented gate's own program,
+//! built from the existing gate limits and the shared mutation container-option library.
 
 use std::path::Path;
 

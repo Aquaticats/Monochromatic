@@ -1,8 +1,9 @@
 //! What:
-//!  Outcomes, predicates and amend verdicts of one concurrent scenario attempt.
+//!  Outcomes,
+//!  predicates and amend verdicts of one concurrent scenario attempt.
 //! Why:
-//!  The runner, the positive controls and the scenario expectations accept
-//!  landing,
+//!  The runner,
+//!  the positive controls and the scenario expectations accept landing,
 //!  reported replay conflicts,
 //!  already committed bytes,
 //!  bounded retries and pruned content by these pure rules.
@@ -254,7 +255,8 @@ fn is_accepted_non_landing(attempt: &AttemptRecord) -> bool {
 /// What:
 ///  Expectation that every attempt landed or ended in an accepted outcome.
 /// Why:
-///  Concurrent scenarios accept conflicts, already-committed bytes and bounded retries.
+///  Concurrent scenarios accept conflicts,
+///  already-committed bytes and bounded retries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -308,7 +310,8 @@ pub struct AmendLandingFacts {
     pub requested_base: String,
     /// Base commit the amend recorded at invocation as `HEAD`.
     pub observed_base: String,
-    /// Parents of the requested base, empty for a root commit.
+    /// Parents of the requested base,
+    /// empty for a root commit.
     pub requested_base_parents: Vec<String>,
     /// Parents of the landed commit carrying the amend token.
     pub observed_parents: Vec<String>,
@@ -320,7 +323,8 @@ pub struct AmendLandingFacts {
     pub changed_against_requested_base: Vec<String>,
     /// Whether the requested base is an ancestor of the observed parent.
     pub requested_base_is_ancestor_of_parent: bool,
-    /// Landed bytes of each selected path, with match status.
+    /// Landed bytes of each selected path,
+    /// with match status.
     pub selected_path_bytes: Vec<SelectedPathBytes>,
 }
 
@@ -338,7 +342,8 @@ pub struct AmendLandingFacts {
 pub struct AmendLandingVerdict {
     /// Whether the landing satisfies the specification.
     pub holds: bool,
-    /// What failed, empty when the landing holds.
+    /// What failed,
+    /// empty when the landing holds.
     pub detail: String,
 }
 
@@ -381,7 +386,8 @@ fn distinct_sorted_paths(paths: &[String]) -> Vec<String> {
 /// What:
 ///  Whether two path lists name the same distinct paths in any order.
 /// Why:
-///  An amend changes exactly its selected paths, regardless of report order.
+///  An amend changes exactly its selected paths,
+///  regardless of report order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -510,7 +516,8 @@ pub fn amend_landing_verdict(facts: &AmendLandingFacts) -> AmendLandingVerdict {
 }
 
 /// What:
-///  Unit controls for outcome predicates, expectations and amend verdicts.
+///  Unit controls for outcome predicates,
+///  expectations and amend verdicts.
 /// Why:
 ///  Keeps test functions in a sidecar file as the repository's Rust rules require.
 ///

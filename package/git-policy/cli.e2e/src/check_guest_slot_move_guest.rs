@@ -1,11 +1,9 @@
 //! What:
 //!  One guest script run through `mvm exec` with the provider-aware backend words.
 //! Why:
-//!  The shared guest hook takes the backend record whose virtual-provider hostname
-//!  has no record input,
+//!  The shared guest hook takes the backend record whose virtual-provider hostname has no record input,
 //!  while a `local-beam-gcloud` guest hosted on libvirt answers its own name.
-//!  This helper uses the shared command-line and argument-word builders with the
-//!  resolved backend words instead.
+//!  This helper uses the shared command-line and argument-word builders with the resolved backend words instead.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

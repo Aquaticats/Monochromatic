@@ -1,8 +1,7 @@
 //! What:
 //!  The Linux signal names Node prints for a process ended by a signal.
 //! Why:
-//!  The podman query failure sentence names the signal as the TypeScript's
-//!  child process `signal` field does,
+//!  The podman query failure sentence names the signal as the TypeScript's child process `signal` field does,
 //!  such as `SIGTERM` rather than its number.
 //!
 //! In TS you'd write (pseudocode):

@@ -1,10 +1,8 @@
 //! What:
 //!  The scratch repository,
-//!  worktree script and background caller lines the
-//!  reload proof runs inside its disposable machine.
+//!  worktree script and background caller lines the reload proof runs inside its disposable machine.
 //! Why:
-//!  The repository's `/work` folder must be handed to the container user before
-//!  the first Git call,
+//!  The repository's `/work` folder must be handed to the container user before the first Git call,
 //!  and the caller line is what the four-at-once step runs.
 //!
 //! In TS you'd write (pseudocode):
@@ -28,8 +26,7 @@ use crate::service_manager_proof_machine_types::Machine;
 ///  and its second worktree.
 /// Why:
 ///  The first line hands `/work` to the container user,
-///  and the hand-over
-///  precedes every Git call.
+///  and the hand-over precedes every Git call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

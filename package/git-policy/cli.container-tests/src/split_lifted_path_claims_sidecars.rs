@@ -4,8 +4,7 @@
 //! Why:
 //!  A sidecar the lift lost has no row of its own,
 //!  so its name follows its subject's placement name and its folder.
-//!  Captured from
-//!  `the-crate-split-rounds-left-the-path-a-lifted-file-stands-at.ts`
+//!  Captured from `the-crate-split-rounds-left-the-path-a-lifted-file-stands-at.ts`
 //!  (`holdSidecarOf`).
 //!
 //! In TS you'd write (pseudocode):
@@ -32,11 +31,9 @@ use crate::split_lifted_path_claims_types::{
 use std::path::Path;
 
 /// What:
-///  The placed path of a sidecar whose declaring file stands in the program
-///  crate and is given to the library.
+///  The placed path of a sidecar whose declaring file stands in the program crate and is given to the library.
 /// Why:
-///  The sidecar's own name follows its subject's new name when it carries the
-///  subject's ending,
+///  The sidecar's own name follows its subject's new name when it carries the subject's ending,
 ///  and its folder is the one the declaring file's row places.
 ///
 /// In TS you'd write (pseudocode):

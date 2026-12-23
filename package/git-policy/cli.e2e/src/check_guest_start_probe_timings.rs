@@ -4,8 +4,7 @@
 //! Why:
 //! the arm reboots the guest,
 //! polls until it answers,
-//! and then runs the
-//! boot-first script;
+//! and then runs the boot-first script;
 //! the wait is injectable so tests do not sleep.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;

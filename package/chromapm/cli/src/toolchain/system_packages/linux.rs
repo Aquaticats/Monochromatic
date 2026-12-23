@@ -12,11 +12,6 @@ use super::super::observe::package_name;
 use super::LockedTool;
 /// Aliases name an executable within the same row.
 use super::primary;
-/// Mount flags distinguish read-only image roots from ordinary writable package installations.
-use rustix::fs::{
-    StatVfsMountFlags,
-    statvfs,
-};
 /// Requested commands and observed owners.
 use std::collections::{
     BTreeMap,
@@ -37,82 +32,21 @@ use std::path::{
 
 /// Local package records on Debian-family systems and Alpine.
 mod package_lists;
+/// Finding the package manager a root holds and whether its system tree is mutable.
+mod finding_the_package_manager;
+
+/// Re-exports the package manager enum,
+/// the check that a root's system tree is writable,
+/// and the lookup of the manager a root holds.
+pub(in crate::toolchain::system_packages) use self::finding_the_package_manager::{
+    PackageManager,
+    mutable_root,
+    package_manager,
+    system_program,
+};
 
 /// Maps a declared command to its owning package and upstream version.
 type Owners = BTreeMap<String, (String, String)>;
-
-/// The distribution package manager whose installed records this host holds.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum PackageManager {
-    /// pacman's ALPM local database.
-    Arch,
-    /// dpkg's installed status and file lists.
-    Debian,
-    /// apk's installed database.
-    Alpine,
-}
-
-/// The commands each package manager uses to install one package.
-impl PackageManager {
-    /// The program this manager installs with.
-    pub(super) fn program(self) -> &'static str {
-        return match self {
-            PackageManager::Arch => "pacman",
-            PackageManager::Debian => "apt-get",
-            PackageManager::Alpine => "apk",
-        };
-    }
-
-    /// The arguments that install `package` without asking a question.
-    pub(super) fn install_args(
-        self,
-        package: &str,
-    ) -> Vec<String> {
-        let mut args: Vec<String> = match self {
-            PackageManager::Arch => vec![
-                "--sync".to_string(),
-                "--needed".to_string(),
-                "--noconfirm".to_string(),
-            ],
-            PackageManager::Debian => vec!["install".to_string(), "--yes".to_string()],
-            PackageManager::Alpine => vec!["add".to_string(), "--no-cache".to_string()],
-        };
-        args.push(package.to_string());
-        return args;
-    }
-}
-
-/// Whether a distribution keeps its package files on one writable system tree.
-/// Read-only image roots and OSTree deployments keep the managed installers.
-pub(super) fn mutable_root(root: &Path) -> bool {
-    if root.join("run/ostree-booted").try_exists().unwrap_or(false)
-        || root.join("sysroot/ostree").try_exists().unwrap_or(false)
-    {
-        return false;
-    }
-    let usr: PathBuf = root.join("usr");
-    return match statvfs(&usr) {
-        Ok(status) => !status.f_flag.contains(StatVfsMountFlags::RDONLY),
-        Err(_) => false,
-    };
-}
-
-/// The package manager whose installed records and program this root holds.
-pub(super) fn package_manager(root: &Path) -> Option<PackageManager> {
-    let usr: PathBuf = root.join("usr");
-    let bin: PathBuf = usr.join("bin");
-    let owner: u32 = root.metadata().ok()?.uid();
-    if system_program(&bin.join("pacman"), &usr, owner) {
-        return Some(PackageManager::Arch);
-    }
-    if system_program(&bin.join("dpkg-query"), &usr, owner) {
-        return Some(PackageManager::Debian);
-    }
-    if system_program(&root.join("sbin/apk"), root, owner) {
-        return Some(PackageManager::Alpine);
-    }
-    return None;
-}
 
 /// A competing owner makes the evidence ambiguous.
 fn insert_owner(
@@ -130,29 +64,6 @@ fn insert_owner(
         return None;
     }
     return Some(());
-}
-
-/// The file must be a normal executable under the system tree.
-/// A user-writable executable
-/// or a symlink outside that tree does not establish an installed system command.
-fn system_program(
-    path: &Path,
-    usr: &Path,
-    owner: u32,
-) -> bool {
-    let Ok(target) = path.canonicalize() else {
-        return false;
-    };
-    if !target.starts_with(usr) {
-        return false;
-    }
-    let Ok(meta) = target.metadata() else {
-        return false;
-    };
-    return meta.is_file()
-        && meta.uid() == owner
-        && meta.mode() & 0o022 == 0
-        && meta.mode() & 0o001 != 0;
 }
 
 /// Bound individual package records separately from an entire system index.

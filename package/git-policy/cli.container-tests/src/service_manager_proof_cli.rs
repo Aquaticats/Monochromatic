@@ -2,11 +2,9 @@
 //!  Clap-backed raw argument collection for the two proof command entries.
 //! Why:
 //!  The package parses command arguments with clap,
-//!  while the TypeScript pair
-//!  readers are the compatibility contract for accepted flags,
+//!  while the TypeScript pair readers are the compatibility contract for accepted flags,
 //!  last-wins repeats and negative paths;
-//!  clap receives the process words and the pair
-//!  reader interprets them.
+//!  clap receives the process words and the pair reader interprets them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,8 +19,7 @@ use clap::{
 };
 
 /// What:
-///  `raw_command_arguments` parses the process arguments with clap into the
-///  raw word list.
+///  `raw_command_arguments` parses the process arguments with clap into the raw word list.
 /// Why:
 ///  Using clap for argument collection keeps the command entry on the shared
 ///  parser while preserving the TypeScript pair semantics exactly.

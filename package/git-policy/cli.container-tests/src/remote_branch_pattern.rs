@@ -1,8 +1,7 @@
 //! What:
 //!  The known-failure pattern reader of the branch settings file.
 //! Why:
-//!  TypeScript compiles each `known` entry as a Unicode RegExp and tests it
-//!  against failed test names.
+//!  TypeScript compiles each `known` entry as a Unicode RegExp and tests it against failed test names.
 //!  This package has no declared regex crate,
 //!  so the Rust port supports the anchored literal forms the corpus records
 //!  and refuses other constructs explicitly instead of silently accepting them.

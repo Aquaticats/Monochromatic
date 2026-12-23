@@ -25,6 +25,12 @@
 #[path = "../a_search_path_without_an_installed_async_prompt/mod.rs"]
 mod a_search_path_without_an_installed_async_prompt;
 
+/// Stop the service while the test repository still names it.
+/// A commit through the repository's Git policy wrapper starts a service that outlives the test,
+/// and a service still running keeps a worktree from being removed.
+#[path = "../finish_fixture_commit/mod.rs"]
+mod finish_fixture_commit;
+
 /// Import the sorted environment map.
 /// What:
 /// `BTreeMap` owns its keys and keeps them sorted;
@@ -1346,16 +1352,19 @@ impl ScreenReadingScratch {
         working_folder: &Path,
         arguments: &[&str],
     ) -> Output {
-        // `Command::new("git")` finds plain `git` on `PATH`.
-        let mut command: Command = Command::new("git");
-        command
-            .args(arguments)
-            .current_dir(working_folder)
-            .stdin(Stdio::null())
-            .env_clear()
-            .envs(&self.environment);
-        // `.output()` waits for the command and collects its status and streams.
-        return command.output().expect("run plain git");
+        // Reuse this fixture's environment when asking a commit service to retire.
+        return finish_fixture_commit::run(arguments, |words| {
+            // `Command::new("git")` finds plain `git` on `PATH`.
+            let mut command: Command = Command::new("git");
+            command
+                .args(words)
+                .current_dir(working_folder)
+                .stdin(Stdio::null())
+                .env_clear()
+                .envs(&self.environment);
+            // `.output()` waits for the command and collects its status and streams.
+            return command.output().expect("run plain git");
+        });
     }
 
     /// What:

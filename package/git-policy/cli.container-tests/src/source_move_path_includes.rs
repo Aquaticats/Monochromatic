@@ -84,7 +84,8 @@ fn after_spaces(
     return cursor;
 }
 
-/// The relative `include_str!`, `include_bytes!` and `include!` paths one file needs rewritten.
+/// The relative `include_str!`,
+/// `include_bytes!` and `include!` paths one file needs rewritten.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

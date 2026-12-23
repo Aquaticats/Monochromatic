@@ -1,8 +1,7 @@
 //! What:
 //!  The scope caps one gate's checks unit carries and their validation.
 //! Why:
-//!  `native-gate-checks-start.ts` calls `checkedScopeCaps` from
-//!  `native-capped-scope-command.ts`,
+//!  `native-gate-checks-start.ts` calls `checkedScopeCaps` from `native-capped-scope-command.ts`,
 //!  which uses `textCapProblem` and `wholeCapProblem` from `native-gate-caps.ts`;
 //!  those helpers refuse unusable values before any record or unit is started.
 //!
@@ -104,8 +103,7 @@ pub fn default_checks_unit_caps() -> ScopeCaps {
 /// Format one TypeScript number as its decimal text.
 ///
 /// What:
-///  Rust's `Display` for `f64` prints whole values without a `.0` and finite
-///  fractions in shortest decimal form,
+///  Rust's `Display` for `f64` prints whole values without a `.0` and finite fractions in shortest decimal form,
 ///  matching `String(number)` for these bounds.
 /// Why:
 ///  refusal sentences and unit properties quote the number the caller gave.
@@ -122,8 +120,7 @@ fn number_text(value: f64) -> String {
 /// or nothing when systemd can read it.
 ///
 /// What:
-///  returns one sentence when the text is empty or holds a character outside
-///  letters,
+///  returns one sentence when the text is empty or holds a character outside letters,
 ///  digits,
 ///  `.` and `%`.
 /// Why:
@@ -228,8 +225,7 @@ pub fn scope_caps_problems(caps: &ScopeCaps) -> Vec<String> {
 /// naming every unusable one.
 ///
 /// What:
-///  returns the caps unchanged when every check passes and one refusal joined
-///  by newlines otherwise.
+///  returns the caps unchanged when every check passes and one refusal joined by newlines otherwise.
 /// Why:
 ///  `startChecksBesideGate` validates caps before writing the start record.
 ///

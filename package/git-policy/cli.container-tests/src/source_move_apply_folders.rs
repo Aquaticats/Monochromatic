@@ -51,11 +51,12 @@ pub fn answers_with_one_of(
 }
 
 /// What:
-///  `is_there` tells whether a file, folder or link stands at a path.
+///  `is_there` tells whether a file,
+///  folder or link stands at a path.
 ///  Its sibling `std::fs::symlink_metadata` does not follow a link.
 /// Why:
-///  The TypeScript `stat` follows links, so a broken link answers absent and
-///  a link to a folder answers present.
+///  The TypeScript `stat` follows links,
+///  so a broken link answers absent and a link to a folder answers present.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,7 +84,8 @@ pub fn is_there(path: &Path) -> Result<bool, SourceMoveApplyError> {
 }
 
 /// What:
-///  `folders_to_make` lists every folder a write creates, shallowest first.
+///  `folders_to_make` lists every folder a write creates,
+///  shallowest first.
 ///  Its sibling returning a boolean would hide which folders a stop must remove.
 /// Why:
 ///  Each created folder is recorded before the write so a stop removes exactly them.

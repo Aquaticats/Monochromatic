@@ -1,6 +1,5 @@
 //! What:
-//!  Feeds the captured over-bound commit judge case through the judge and prints
-//!  its violation line.
+//!  Feeds the captured over-bound commit judge case through the judge and prints its violation line.
 //! Why:
 //!  The direct violation line fixture alone does not prove the judge produces a
 //!  complete round and native time for the printed line to name.

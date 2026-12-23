@@ -11,7 +11,10 @@
 //! ```
 
 /// What:
-///  `Serialize`, `Serializer`, `SerializeMap`, `SerializeSeq` and `Deserialize` build the ordered value.
+///  `Serialize`,
+///  `Serializer`,
+///  `SerializeMap`,
+///  `SerializeSeq` and `Deserialize` build the ordered value.
 ///  Their sibling `serde_json::Value` sorts object keys and is therefore not used here.
 /// Why:
 ///  evidence records and report numbers must keep the reference order and spelling.
@@ -126,7 +129,8 @@ impl Serialize for JsFloat {
 
 /// What:
 ///  `JsonValue` is a JSON value whose object members stay in input order.
-///       It owns its strings and lists (siblings `&str`, `&[JsonValue]`) because parsed records outlive the line text.
+///       It owns its strings and lists (siblings `&str`,
+///  `&[JsonValue]`) because parsed records outlive the line text.
 /// Why:
 ///  `JSON.stringify(JSON.parse(line))` keeps member insertion order and JS number spelling.
 ///
@@ -253,7 +257,8 @@ struct JsonValueVisitor;
 /// What:
 ///  `impl Visitor for JsonValueVisitor` handles every JSON value kind.
 /// Why:
-///  serde_json calls these methods with parsed scalars, arrays and maps.
+///  serde_json calls these methods with parsed scalars,
+///  arrays and maps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

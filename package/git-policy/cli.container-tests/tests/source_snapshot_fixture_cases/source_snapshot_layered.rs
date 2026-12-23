@@ -252,10 +252,12 @@ fn metadata_target_for_kinds(
 }
 
 /// What:
-///  Writes a small crate with a real lockfile, builds its stand-in tree with
-///  the real `cargo metadata`, and runs `cargo check` over the stand-ins alone.
+///  Writes a small crate with a real lockfile,
+///  builds its stand-in tree with the real `cargo metadata`,
+///  and runs `cargo check` over the stand-ins alone.
 /// Why:
-///  The captured tree bytes must also be a crate Cargo resolves and checks, not only match a manifest.
+///  The captured tree bytes must also be a crate Cargo resolves and checks,
+///  not only match a manifest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

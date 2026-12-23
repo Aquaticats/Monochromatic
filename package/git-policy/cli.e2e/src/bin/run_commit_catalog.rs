@@ -1,6 +1,7 @@
 //! Run the Git commit catalog in the concurrent image.
 //! The outer command supplies the seed and selection through the existing environment.
-//! Git hooks and editors are sibling binaries. Report lines go to stdout and launch errors to stderr.
+//! Git hooks and editors are sibling binaries.
+//! Report lines go to stdout and launch errors to stderr.
 
 use git_policy_cli_container_tests::concurrent_image_programs::TRACE_PATH;
 use git_policy_cli_container_tests::fuzz_command_environment::process_environment;

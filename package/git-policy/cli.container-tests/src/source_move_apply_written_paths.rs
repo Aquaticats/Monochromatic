@@ -1,5 +1,6 @@
 //! What:
-//!  Every path one apply plan writes, in the order the move touches them.
+//!  Every path one apply plan writes,
+//!  in the order the move touches them.
 //! Why:
 //!  A stop passes this list to the Git unstage query and the caller names it in its report.
 //!  Captured from `native-source-folder-move-undoing-a-stopped-move.ts`.
@@ -13,7 +14,10 @@
 use crate::source_move_apply_plan_types::ApplyPlan;
 
 /// What:
-///  `every_written_path` lists both rename ends, written texts, removals, links and both lists.
+///  `every_written_path` lists both rename ends,
+///  written texts,
+///  removals,
+///  links and both lists.
 ///  Its sibling a deduplicated set would lose the repeat the TypeScript list keeps.
 /// Why:
 ///  The move records each touched path in this order before Git unstages held ones.

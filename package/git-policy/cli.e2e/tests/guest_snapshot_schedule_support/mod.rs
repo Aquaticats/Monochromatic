@@ -1,7 +1,6 @@
 //! What:
 //!  Shared readers,
-//!  disposable case builders and record normalizers for the guest snapshot
-//!  schedule reference tests.
+//!  disposable case builders and record normalizers for the guest snapshot schedule reference tests.
 //! Why:
 //!  Every corpus case and CLI caller test needs the same corpus loader,
 //!  disposable folder and JSON placeholder normalization.
@@ -198,8 +197,7 @@ pub fn cases(document: &Value) -> &Vec<Value> {
 
 /// What:
 ///  Read one required string field from a JSON object.
-///  `value` and `key` are borrowed and the returned string borrows from the
-///  value.
+///  `value` and `key` are borrowed and the returned string borrows from the value.
 /// Why:
 ///  Case names and operations are plain strings in the corpus.
 ///
@@ -365,8 +363,7 @@ pub fn materialize_path_text(
 
 /// What:
 ///  Replace disposable case,
-///  default log and repository root paths with their
-///  fixture placeholders.
+///  default log and repository root paths with their fixture placeholders.
 /// Why:
 ///  Only those documented paths vary between capture runs and tests.
 ///

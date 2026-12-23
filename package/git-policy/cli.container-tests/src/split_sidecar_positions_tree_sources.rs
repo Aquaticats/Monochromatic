@@ -1,10 +1,8 @@
 //! What:
-//!  The typed conversion from the shared source walk record to the tree facts
-//!  source record.
+//!  The typed conversion from the shared source walk record to the tree facts source record.
 //! Why:
 //!  The placement tree,
-//!  folder file lists and sidecar subject readers all take the tree source
-//!  record,
+//!  folder file lists and sidecar subject readers all take the tree source record,
 //!  while the rounds are handed the shared source walk.
 //!
 //! In TS you'd write (pseudocode):

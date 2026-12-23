@@ -6,8 +6,7 @@ The wrapper's `test.unit` task includes this check.
 
 ## Boundary
 
-These fixtures freeze the pure comparisons of
-`package/git-policy/cli/bin/native-release-bins.unit.test.ts`
+These fixtures freeze the pure comparisons of `package/git-policy/cli/bin/native-release-bins.unit.test.ts`
 at commit `4f99689a7756fec443314b6917628f6f9f565143`.
 
 The guard reads four texts:
@@ -38,8 +37,7 @@ The old proposal's `toolchain.lock.json` is not read and is not frozen here.
 
 The manifest reader takes the first `name = "..."` line of each `[[bin]]` table.
 The workflow reader slices from `  gpc-build-binary:` to `  gpc-create-release:`.
-A missing start or end marker throws
-`cargo-publish.yml has no gpc-build-binary: job followed by gpc-create-release:`.
+A missing start or end marker throws `cargo-publish.yml has no gpc-build-binary: job followed by gpc-create-release:`.
 
 Each disagreement line is:
 `<label> <sorted list JSON>, but Cargo.toml declares <sorted manifest JSON>`.
@@ -50,8 +48,7 @@ Each disagreement line is:
   `4f99689a7756fec443314b6917628f6f9f565143`.
 - Source test:
   `package/git-policy/cli/bin/native-release-bins.unit.test.ts`.
-- The capture ran the live TypeScript functions after Node's `stripTypeScriptTypes`
-  stripped only type annotations.
+- The capture ran the live TypeScript functions after Node's `stripTypeScriptTypes` stripped only type annotations.
 - Each case ran twice on disposable copies;
   the two outputs were byte-identical.
 - Nothing was normalized.
@@ -109,13 +106,13 @@ Real manifest evidence:
 - `real-inputs/Cargo.toml.fixture` declares `["monochromatic-git-policy-cli"]`.
 - The live test also asserts the real manifest declares at least one executable;
   `cases.json` records `declaredBinsPositive: true`.
-- `disagreements` itself returns `[]` when the manifest has no `[[bin]]` and all
-  four lists are empty;
+- `disagreements` itself returns `[]` when the manifest has no `[[bin]]` and all four lists are empty;
   the non-empty check is a separate assertion in the live test.
 
 ## Reproduce
 
-For the original TypeScript control, use the capture revision in a prepared checkout.
+For the original TypeScript control,
+use the capture revision in a prepared checkout.
 
 ```sh
 # repository root
@@ -126,8 +123,7 @@ node package/git-policy/cli/bin/native-release-bins.unit.test.ts
 
 - The fixtures freeze the comparison functions and the absent-job error.
   They do not freeze `realSources()` file reads,
-  the separate non-empty manifest test
-  beyond `declaredBinsPositive`,
+  the separate non-empty manifest test beyond `declaredBinsPositive`,
   or the Rust path-pin test in
   `package/git-policy/cli/src/checking_the_source_tree_against_the_rules/release_bins_tests.rs`.
 - `JSON.parse` errors,

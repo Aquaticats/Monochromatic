@@ -344,7 +344,8 @@ fn stop_child(child: &mut Child) {
 /// and a plain `CommandOutput` that cannot say "no result".
 /// Why:
 /// Every command of the four tools goes through one runner,
-/// so the time limit, the environment snapshot and the caller's end switch apply everywhere.
+/// so the time limit,
+/// the environment snapshot and the caller's end switch apply everywhere.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,8 +1,7 @@
 //! What:
 //!  The typed refusals of the gate syscall profile reader and container profile writer.
 //! Why:
-//!  Every refusal branch keeps the inputs it names and prints the exact sentence the
-//!  TypeScript classes print,
+//!  Every refusal branch keeps the inputs it names and prints the exact sentence the TypeScript classes print,
 //!  with the stable class name fixtures record.
 //!
 //! In TS you'd write (pseudocode):

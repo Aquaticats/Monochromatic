@@ -28,7 +28,8 @@ use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import the typed command outcome and shared runner.
 ///
 /// What:
-///     `GateCommandOutcome`, `GateCommandInput` and `run_gate_command` run podman through the shared runner.
+///     `GateCommandOutcome`,
+///     `GateCommandInput` and `run_gate_command` run podman through the shared runner.
 /// Why:
 ///     image store listings and removals are bounded shell-free program starts.
 ///
@@ -266,7 +267,8 @@ pub trait ImageStoreRunner {
 /// type SharedPodmanRunner = { program: string; deadlineMilliseconds: number; environment?: NodeJS.ProcessEnv };
 /// ```
 pub struct SharedPodmanRunner {
-    /// Program to run, `podman` in production.
+    /// Program to run,
+    /// `podman` in production.
     pub program: String,
     /// Deadline in milliseconds for one podman call.
     pub deadline_milliseconds: u64,
@@ -324,7 +326,8 @@ impl ImageStoreRunner for SharedPodmanRunner {
     }
 }
 
-/// Every name of the local image store, read through the given runner.
+/// Every name of the local image store,
+/// read through the given runner.
 ///
 /// What:
 ///     runs `podman images --format {{.ID}} {{.Repository}}:{{.Tag}}`

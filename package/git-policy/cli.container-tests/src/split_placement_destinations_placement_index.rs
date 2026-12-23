@@ -1,6 +1,5 @@
 //! What:
-//!  The placement index and the split and one-target folder rules that
-//!  answer a file placement.
+//!  The placement index and the split and one-target folder rules that answer a file placement.
 //! Why:
 //!  The rows of the plan's data are read once into ordered maps so one file's
 //!  placement is a lookup rather than a walk of every row.

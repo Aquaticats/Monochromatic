@@ -2,8 +2,9 @@
 //!  The step and host command helpers a guest driver calls,
 //!  over the injectable program runner.
 //! Why:
-//!  The TypeScript module `mvm-guest-step-command.ts` runs a command under its
-//!  bound, keeps a failed call's output, reads a log and answers host queries;
+//!  The TypeScript module `mvm-guest-step-command.ts` runs a command under its bound,
+//!  keeps a failed call's output,
+//!  reads a log and answers host queries;
 //!  separating those decisions from the runner keeps both testable.
 //!
 //! In TS you'd write (pseudocode):
@@ -68,7 +69,8 @@ pub fn run_step_command<Runner: ProgramRunner>(
     return runner.run_step(request);
 }
 
-/// Run one step command that must succeed, keeping its failed output beside its log.
+/// Run one step command that must succeed,
+/// keeping its failed output beside its log.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -136,7 +138,8 @@ pub fn run_visible_step_command<Runner: ProgramRunner>(
     return runner.run_visible(request);
 }
 
-/// Read one log back, by its own path.
+/// Read one log back,
+/// by its own path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,7 +180,8 @@ pub fn status_of<Runner: ProgramRunner>(
     return Ok(outcome.status);
 }
 
-/// Run one host command and answer both streams, its status and its timeout flag.
+/// Run one host command and answer both streams,
+/// its status and its timeout flag.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

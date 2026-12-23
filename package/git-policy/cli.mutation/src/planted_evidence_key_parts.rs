@@ -1,4 +1,5 @@
-//! Campaign key parts from controls, runner identity and normalized limits.
+//! Campaign key parts from controls,
+//! runner identity and normalized limits.
 //!
 //! What:
 //!  Returns the controls digest,

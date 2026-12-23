@@ -12,11 +12,9 @@ commit `4a41056d5f0927d0543cc1a8cdb0cb0249f04242`.
    `native-wrapper-snapshot.ts` reads under the copy's `package` root,
    keeping the copied `git-policy/cli/e2e` directory.
 3. In the temporary copy only,
-   replace the `const RECIPE_DRIVER = resolve(...)` expression in
-   `bin/mvm-guest-recipe-step.ts` with the inert literal
+   replace the `const RECIPE_DRIVER = resolve(...)` expression in `bin/mvm-guest-recipe-step.ts` with the inert literal
    `/step-doctor-capture-inert/run-fixture.ts`.
-4. Write one inert local Node stand-in script with mode `0755` and shebang
-   `/usr/bin/node`.
+4. Write one inert local Node stand-in script with mode `0755` and shebang `/usr/bin/node`.
    Symlink it as `mvm`,
    `node` and `tar` inside each case's fixed `PATH` folder.
    The stand-in records the invoked name,
@@ -40,8 +38,7 @@ commit `4a41056d5f0927d0543cc1a8cdb0cb0249f04242`.
    `LC_ALL=C`,
    and optional `MVM_BACKEND`,
    `MVM_PROVIDER_RECORDS_DIR` and `CHECK_HOME`.
-   The wrapper catches an uncaught error and writes
-   `Name: message` on standard error with status one.
+   The wrapper catches an uncaught error and writes `Name: message` on standard error with status one.
 7. Record the exit status,
    both streams,
    ordered calls with selected child environment,
@@ -51,8 +48,6 @@ commit `4a41056d5f0927d0543cc1a8cdb0cb0249f04242`.
    the driver home tree and the optional check-home tree.
 8. Normalize `<default-log-dir>`,
    `<case>` and `<repo>`.
-   Run the capture twice into separate work and output folders and compare
-   both with `diff -rq`.
+   Run the capture twice into separate work and output folders and compare both with `diff -rq`.
    Both runs matched byte for byte.
-9. Write `cases.json` and `constants.json` with two-space indentation and a
-   trailing newline.
+9. Write `cases.json` and `constants.json` with two-space indentation and a trailing newline.

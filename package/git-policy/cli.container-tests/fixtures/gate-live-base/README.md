@@ -16,8 +16,7 @@ owner review and the gate helper wrapper binary binding owned by the integrating
   `Default`,
   `TestBaseLayers::run_command`,
   `TestBaseLayers::create_build_context`,
-  `TestSelectionArguments::select_tests_arguments` and
-  `GateCommandLayer::run`.
+  `TestSelectionArguments::select_tests_arguments` and `GateCommandLayer::run`.
 - `package/git-policy/cli.container-tests/src/lib.rs`:
   the ordered `pub mod gate_live_base;` declaration with its doc comment.
 - `package/git-policy/cli.container-tests/src/bin/gate_live_base_recording_stand_in.rs`:
@@ -29,10 +28,8 @@ owner review and the gate helper wrapper binary binding owned by the integrating
   stand-in helpers,
   the four captured layer replays and edge branch controls.
 
-The `LiveBase` implementation reuses
-`base_image_command_process::run_command`,
-`DefaultGateCommandLayer` and
-`mutation_plan_campaign_pass_commands::select_tests_arguments`.
+The `LiveBase` implementation reuses `base_image_command_process::run_command`,
+`DefaultGateCommandLayer` and `mutation_plan_campaign_pass_commands::select_tests_arguments`.
 The older `campaign_files_build::select_tests_arguments` was checked and left untouched,
 because it trims with Rust rules and returns `CampaignFilesError`.
 
@@ -42,8 +39,7 @@ because it trims with Rust rules and returns `CampaignFilesError`.
   `native-test-base.ts`,
   `native-test-base-the-base-image.ts`,
   `native-test-base-download-control.ts`,
-  `native-verification-process.ts` and
-  `native-container-scratch.ts`:
+  `native-verification-process.ts` and `native-container-scratch.ts`:
   command capture,
   `allowFailure`,
   nonzero and signal outcomes and refusals,
@@ -52,8 +48,7 @@ because it trims with Rust rules and returns `CampaignFilesError`.
   explicit environment and inherited working directory,
   temporary context naming,
   base creation and cleanup on success and failure.
-- `package/git-policy/cli/bin/native-gate-run.unit.test.ts` and
-  `native-gate-run.ts`:
+- `package/git-policy/cli/bin/native-gate-run.unit.test.ts` and `native-gate-run.ts`:
   `runGateCommand` and `runGateCommandOrThrow` over success,
   nonzero,
   timeout,
@@ -63,8 +58,7 @@ because it trims with Rust rules and returns `CampaignFilesError`.
   inherited working directory,
   status and both captured streams,
   timeout flag and `problem` field.
-- `package/git-policy/cli/bin/native-pass-one.unit.test.ts` and
-  `native-pass-one.ts`,
+- `package/git-policy/cli/bin/native-pass-one.unit.test.ts` and `native-pass-one.ts`,
   with `selectTestsArguments` from the mutation engine:
   the slow binary target constant,
   reaching library modules and importer closure,
@@ -78,16 +72,12 @@ because it trims with Rust rules and returns `CampaignFilesError`.
 
 ## Named comparisons
 
-- TypeScript `runCommand` against `LiveBase::run_command` over
-  `cases/test-base-layers.json`,
+- TypeScript `runCommand` against `LiveBase::run_command` over `cases/test-base-layers.json`,
   with the `node -e` shape answered by `gate_live_base_recording_stand_in`.
-- TypeScript `createNativeContext` against `LiveBase::create_build_context` over
-  `cases/context-cleanup.json`.
-- TypeScript `runGateCommand` and `runGateCommandOrThrow` against `LiveBase::run` over
-  `cases/gate-command.json`.
+- TypeScript `createNativeContext` against `LiveBase::create_build_context` over `cases/context-cleanup.json`.
+- TypeScript `runGateCommand` and `runGateCommandOrThrow` against `LiveBase::run` over `cases/gate-command.json`.
 - TypeScript `selectTestsArguments` and `passOneFor` against
-  `LiveBase::select_tests_arguments` and `rust` `pass_one_for` over
-  `cases/selection.json`.
+  `LiveBase::select_tests_arguments` and `rust` `pass_one_for` over `cases/selection.json`.
 - Captured error class names are compared with the trait boundary mapping:
   `CommandStoppedAtItsDeadlineError` maps to `NativeVerificationError`
   while its sentence stays exact,
@@ -101,24 +91,20 @@ The captured source revision is `9d78fe0a37abd263bfef4b5f7e7d4f8239f4a0fb`.
 The corpus freezes the TypeScript execution layers that the ported LiveBase struct implements:
 
 - `package/git-policy/cli/bin/native-test-base.ts`,
-  `native-test-base-the-base-image.ts` and
-  `native-test-base-download-control.ts` with their imported
+  `native-test-base-the-base-image.ts` and `native-test-base-download-control.ts` with their imported
   `native-container-scratch.ts`,
   `native-verification-process.ts`,
   `command-deadline.ts`,
-  `process-group-stop.ts` and
-  `container-limits.ts`:
+  `process-group-stop.ts` and `container-limits.ts`:
   the `runCommand` behavior behind `TestBaseLayers::run_command`,
   and the `createNativeContext` cleanup behind `TestBaseLayers::create_build_context`.
 - `package/git-policy/cli/bin/native-gate-run.ts` with `native-gate-error.ts` and
   `native-release-host-control-requirements.ts`:
   `runGateCommand` and `runGateCommandOrThrow` behind `GateCommandLayer::run`.
-- `package/git-policy/cli/bin/native-pass-one.ts` with
-  `package/mutation-test/cli-cargo-mutants/src/campaign-files.ts`,
+- `package/git-policy/cli/bin/native-pass-one.ts` with `package/mutation-test/cli-cargo-mutants/src/campaign-files.ts`,
   `rust-test-scope.ts`,
   `error.ts`,
-  `excluded-mutants.ts` and
-  `constants.ts`:
+  `excluded-mutants.ts` and `constants.ts`:
   `selectTestsArguments` and `passOneFor` behind `TestSelectionArguments`.
 
 ## Fixture groups
@@ -146,8 +132,7 @@ The corpus freezes the TypeScript execution layers that the ported LiveBase stru
   and `passOneFor` scope,
   filterset,
   command insertion,
-  slow-target exclusion and every validation rejection over the synthetic crate in
-  `inputs/gate-live-base-crate/`.
+  slow-target exclusion and every validation rejection over the synthetic crate in `inputs/gate-live-base-crate/`.
 - `cases/context-cleanup.json`:
   `createNativeContext` base creation,
   prefix placement,

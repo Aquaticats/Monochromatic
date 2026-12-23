@@ -1,4 +1,5 @@
-//! The native image must carry the complete offline runner, including its positive controls.
+//! The native image must carry the complete offline runner,
+//! including its positive controls.
 //! Both stages are inspected separately so the test cannot accept a helper copied but never built.
 
 use git_policy_cli_container_tests::concurrent_image_request::native_image_containerfile;

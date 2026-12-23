@@ -14,8 +14,7 @@
 /// Import clap's parser derive for the raw word list.
 /// What:
 ///     `Parser` derives a command parser from the struct;
-///     the sibling hand-written scan would not use the repository's chosen
-///     parser.
+///     the sibling hand-written scan would not use the repository's chosen parser.
 /// Why:
 ///     The executable collects every word through clap,
 ///     then the shared legacy scanner reads the flags as the TypeScript did.
@@ -28,8 +27,7 @@ use clap::Parser;
 /// Import the reusable driver entry and its environment record.
 /// What:
 ///     `run_check_guest_snapshot_schedule` runs the selected step,
-///     and `CheckGuestSnapshotScheduleEnvironment` carries the home and
-///     provider record override;
+///     and `CheckGuestSnapshotScheduleEnvironment` carries the home and provider record override;
 ///     the sibling failure type carries the printed error name.
 /// Why:
 ///     The binary stays a thin boundary around the tested library module.
@@ -104,8 +102,7 @@ const ARGUMENT_SENTINEL: &str = "check-guest-snapshot-schedule-first-word";
 ///  `words` is one trailing positional list with hyphen values allowed;
 ///  the sibling struct with declared flags could not ignore unknown flags.
 /// Why:
-///  The TypeScript driver treats every word as raw argv and its shared scanner
-///  ignores unknown flags.
+///  The TypeScript driver treats every word as raw argv and its shared scanner ignores unknown flags.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -209,13 +206,11 @@ fn process_words() -> Vec<String> {
 }
 
 /// What:
-///  Resolve the wrapper package folder and repository package root from this
-///  crate's build-time manifest folder.
+///  Resolve the wrapper package folder and repository package root from this crate's build-time manifest folder.
 ///  The pair owns both paths so they outlive the run call.
 /// Why:
 ///  The default log folder sits below the wrapper package folder,
-///  while the wrapper snapshot copies entries below the repository package
-///  root.
+///  while the wrapper snapshot copies entries below the repository package root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

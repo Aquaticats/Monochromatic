@@ -1,9 +1,7 @@
 //! What:
-//!  The captured remaining re-export cases run through the real round six
-//!  function.
+//!  The captured remaining re-export cases run through the real round six function.
 //! Why:
-//!  Each named TypeScript test keeps its own Rust test and compares its whole
-//!  captured reading.
+//!  Each named TypeScript test keeps its own Rust test and compares its whole captured reading.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

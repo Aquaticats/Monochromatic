@@ -1,12 +1,10 @@
 //! What:
 //!  Starts and provisions the disposable proof container,
-//!  waits for its system
-//!  manager and loads the transient units a reload costs time over.
+//!  waits for its system manager and loads the transient units a reload costs time over.
 //! Why:
 //!  Both proofs run against one machine whose manager has thousands of units;
 //!  starting it is the first step of each proof,
-//!  and every command word here
-//!  is part of the captured reference behavior.
+//!  and every command word here is part of the captured reference behavior.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -158,8 +156,7 @@ pub fn machine_setup_script() -> String {
 }
 
 /// What:
-///  `machine_load_units_script` is the script that starts the requested transient
-///  units,
+///  `machine_load_units_script` is the script that starts the requested transient units,
 ///  reloads the manager and counts its listed units.
 /// Why:
 ///  The loaded unit count is what makes a manager-wide reload cost time.
@@ -224,8 +221,7 @@ pub fn wait_for_system_manager(
 /// What:
 ///  `start_machine` starts the container,
 ///  keeps it for cleanup,
-///  waits for its
-///  manager and loads its transient units.
+///  waits for its manager and loads its transient units.
 /// Why:
 ///  The TypeScript `startMachine` is the one entry both proofs use to make a
 ///  disposable machine whose init is a system manager.

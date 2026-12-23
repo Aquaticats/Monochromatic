@@ -1,7 +1,6 @@
 //! What:
 //!  The evidence directory,
-//!  container bounds and line printing shared by the
-//!  assembled gate entry point.
+//!  container bounds and line printing shared by the assembled gate entry point.
 //! Why:
 //!  The TypeScript creates `target/verification/native-<random>` under its working
 //!  directory and mounts the seccomp profile from there;

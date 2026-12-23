@@ -1,4 +1,5 @@
-//! The rented gate command line: clap flags and the real call lifecycle.
+//! The rented gate command line:
+//! clap flags and the real call lifecycle.
 //! Machine and preparation operations whose modules are concurrent are bound
 //! through typed integration points that refuse instead of pretending success.
 
@@ -34,7 +35,8 @@ use git_policy_cli_container_tests::remote_verdict_program::{
     disable_version_flag = true
 )]
 struct RunRemoteGateCommand {
-    /// The backend word, repeated only when the caller repeats it.
+    /// The backend word,
+    /// repeated only when the caller repeats it.
     #[arg(
         long = "backend",
         value_name = "BACKEND",
@@ -50,7 +52,8 @@ struct RunRemoteGateCommand {
         allow_hyphen_values = true
     )]
     prefix: Vec<String>,
-    /// The provider catalogue size, on OVHcloud only.
+    /// The provider catalogue size,
+    /// on OVHcloud only.
     #[arg(
         long = "flavor",
         value_name = "FLAVOR",
@@ -66,7 +69,8 @@ struct RunRemoteGateCommand {
         allow_hyphen_values = true
     )]
     checks_deadline_seconds: Vec<String>,
-    /// Keep the machine after the call, for a caller that will use it again at once.
+    /// Keep the machine after the call,
+    /// for a caller that will use it again at once.
     #[arg(long = "keep-machine", action = ArgAction::SetTrue)]
     keep_machine: bool,
     /// Step word and machine name words.

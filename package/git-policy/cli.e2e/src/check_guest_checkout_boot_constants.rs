@@ -4,8 +4,7 @@
 //!  bounds and marker lines of the checkout boot guest driver.
 //! Why:
 //!  The TypeScript `fixture.ts`,
-//!  `layout.ts` and `migration-layout-names.ts`
-//!  hold one answer for every arm;
+//!  `layout.ts` and `migration-layout-names.ts` hold one answer for every arm;
 //!  one Rust module keeps the scripts and tests on the same words.
 
 /// The guest name a run uses when the command line names none.

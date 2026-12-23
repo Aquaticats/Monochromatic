@@ -3,8 +3,7 @@
 These steps ran on 2026-12-22 with Node `v26.15.1`,
 which runs the TypeScript sources directly.
 All scratch folders sat under `${HOME}/temp/agent` with `HOME`,
-`XDG_RUNTIME_DIR` and `TMPDIR`
-pointing at disposable directories and `DBUS_SESSION_BUS_ADDRESS` unset.
+`XDG_RUNTIME_DIR` and `TMPDIR` pointing at disposable directories and `DBUS_SESSION_BUS_ADDRESS` unset.
 
 1. In `package/git-policy/cli`,
    import the two named modules and their unit-test stand-ins from `bin/`.

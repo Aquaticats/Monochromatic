@@ -2,7 +2,8 @@
 //!  The second read of the allow list's lines against the folders the move leaves.
 //! Why:
 //!  A split makes uses between target folders visible,
-//!  so every line about a pair with a target folder at either end must be kept, added or dropped.
+//!  so every line about a pair with a target folder at either end must be kept,
+//!  added or dropped.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -118,7 +119,8 @@ pub fn refuse_lines_naming_a_folder_the_move_took_away(
     return Ok(());
 }
 
-/// One list's `uses` and `missing-link` lines, read against the folder graph the move leaves.
+/// One list's `uses` and `missing-link` lines,
+/// read against the folder graph the move leaves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

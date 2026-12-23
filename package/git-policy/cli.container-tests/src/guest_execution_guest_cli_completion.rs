@@ -1,9 +1,8 @@
 //! What:
-//!  Completion of a detached guest script through the run's real `mvm`
-//!  last-line and pull readers.
+//!  Completion of a detached guest script through the run's real `mvm` last-line and pull readers.
 //! Why:
-//!  The completion state machine is shared and pure; this seam wires its two
-//!  readers to one injectable program runner.
+//!  The completion state machine is shared and pure;
+//!  this seam wires its two readers to one injectable program runner.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -32,7 +31,8 @@ use crate::guest_script_step_ending::{
 /// let runner; const lastLine = () => runner; const pull = () => runner;
 /// ```
 struct RunnerHandle<'runner, Runner: ProgramRunner> {
-    /// The borrowed runner, mutably available to each call.
+    /// The borrowed runner,
+    /// mutably available to each call.
     inner: std::cell::RefCell<&'runner mut Runner>,
 }
 

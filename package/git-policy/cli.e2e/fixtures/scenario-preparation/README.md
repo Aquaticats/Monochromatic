@@ -16,14 +16,11 @@ Captured behavior of `package/git-policy/cli/e2e/scenario-setup-fixture.ts` and
   - `constants`:
     `ALL_HOOK_EVENTS`,
     `TRACE_MAX_CHANGES`,
-    and the TypeScript
-    `hookDisableArguments(ALL_HOOK_EVENTS)` vector used to confirm hook event selection.
+    and the TypeScript `hookDisableArguments(ALL_HOOK_EVENTS)` vector used to confirm hook event selection.
   - `seedTracePaths`:
     empty seeds,
-    two synthesized seed texts with exact committed and
-    worktree bytes plus a bare-remote push,
-    and a not-a-git-repository rejection that
-    records the worktree write before Git fails.
+    two synthesized seed texts with exact committed and worktree bytes plus a bare-remote push,
+    and a not-a-git-repository rejection that records the worktree write before Git fails.
   - `commitAmendBase`:
     a tracked path with the returned commit ID,
     parent,
@@ -34,8 +31,7 @@ Captured behavior of `package/git-policy/cli/e2e/scenario-setup-fixture.ts` and
     a tracked path with exact staged index bytes,
     tail worktree bytes,
     and the auxiliary wrapper record,
-    plus a failing wrapper `git add` that still marks
-    the path staged and writes the tail.
+    plus a failing wrapper `git add` that still marks the path staged and writes the tail.
 - `staging_order_cases.json`:
   - a first staging command that throws and releases the second,
   - a held first command that blocks later queued commands until release,
@@ -43,12 +39,10 @@ Captured behavior of `package/git-policy/cli/e2e/scenario-setup-fixture.ts` and
 
 ## Reproduction
 
-1. Create a disposable root under the agent scratch folder with isolated `HOME` and
-   `XDG_RUNTIME_DIR`,
+1. Create a disposable root under the agent scratch folder with isolated `HOME` and `XDG_RUNTIME_DIR`,
    and unset `DBUS_SESSION_BUS_ADDRESS`.
 2. Give the repository `realGit` path and the wrapper `PATH` entry an executable
-   `git` stand-in that appends `{args, cwd, env}` to `E2E_CAPTURE_LOG` and then delegates
-   to `/usr/bin/git`.
+   `git` stand-in that appends `{args, cwd, env}` to `E2E_CAPTURE_LOG` and then delegates to `/usr/bin/git`.
 3. Build the repository with `git init --bare`,
    `git init --initial-branch=main`,
    `user.name=e2e`,
@@ -57,9 +51,7 @@ Captured behavior of `package/git-policy/cli/e2e/scenario-setup-fixture.ts` and
    an `origin` remote,
    a seed commit,
    and `push --set-upstream origin main`.
-   Run every Git
-   command with `GIT_AUTHOR_DATE` and `GIT_COMMITTER_DATE` set to
-   `2020-01-01T00:00:00+00:00`,
+   Run every Git command with `GIT_AUTHOR_DATE` and `GIT_COMMITTER_DATE` set to `2020-01-01T00:00:00+00:00`,
    `GIT_CONFIG_NOSYSTEM=1`,
    `LANG=C`,
    and `LC_ALL=C`.
@@ -87,7 +79,6 @@ Captured behavior of `package/git-policy/cli/e2e/scenario-setup-fixture.ts` and
 - Git commit IDs are deterministic through the fixed author and committer dates;
   no commit ID is normalized.
 - `commitMessage` is the exact output of `git log -1 --format=%B`.
-- Rejection messages include the captured Git stderr for the host Git release named
-  above;
+- Rejection messages include the captured Git stderr for the host Git release named above;
   the Rust controls replay the captured outcome through a recording stand-in
   where host wording could vary.

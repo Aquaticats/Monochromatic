@@ -47,8 +47,7 @@ use super::recording_process::StagingOrderProcess;
 use git_policy_cli_e2e::concurrent_leftovers_connection::ConnectionWait;
 /// Import the ledger and its attempt record.
 /// What:
-///     `create_ledger` builds an empty ledger and
-/// `AttemptRecord` is the finished attempt shape.
+///     `create_ledger` builds an empty ledger and `AttemptRecord` is the finished attempt shape.
 /// Why:
 ///     The test checks both auxiliary exits and attempt outcomes in the ledger.
 ///
@@ -60,8 +59,7 @@ use git_policy_cli_e2e::concurrent_report_ledger::create_ledger;
 use git_policy_cli_e2e::concurrent_report_ledger_model::AttemptRecord;
 /// Import compatibility types for the trace operation runner.
 /// What:
-///     `ConcurrentWorkerProcess` is the process trait and
-/// `RunningConnectionWait` observes each attempt's connection.
+///     `ConcurrentWorkerProcess` is the process trait and `RunningConnectionWait` observes each attempt's connection.
 /// Why:
 ///     `run_trace_operations` accepts both as trait objects.
 ///

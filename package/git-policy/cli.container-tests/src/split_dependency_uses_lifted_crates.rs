@@ -4,16 +4,13 @@
 //!  the module chains its files stand in and every declared item name.
 //! Why:
 //!  Round five resolves `crate::`,
-//!  `super::` and `self::` paths of a lifted file against its library's own
-//!  crate,
-//!  because a path carried over from the program may name a module the
-//!  library does not hold.
+//!  `super::` and `self::` paths of a lifted file against its library's own crate,
+//!  because a path carried over from the program may name a module the library does not hold.
 //!  The existing placement tree,
 //!  module chain,
 //!  code scan and declaration readers already own each piece,
 //!  so this module joins them once per package.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-the-crates-the-lifted-packages-hold.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-the-crates-the-lifted-packages-hold.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,8 +19,7 @@
 
 /// Import the tree-relative name helper of the assigned reading.
 /// What:
-///  `named_in_tree` names each source file by its path under its package's
-///  `src` folder.
+///  `named_in_tree` names each source file by its path under its package's `src` folder.
 /// Why:
 ///  The module chain of a file is computed from that path under `src`.
 ///
@@ -37,8 +33,7 @@ use crate::split_dependency_uses_library_and_folder_readings::named_in_tree;
 ///  `LiftedCrate` holds the module chains,
 ///  declared item names and program root names as ordered sets.
 /// Why:
-///  Every package's answer uses the shared record later round-five readers
-///  consume.
+///  Every package's answer uses the shared record later round-five readers consume.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -51,8 +46,7 @@ use crate::split_library_code_uses_library_file_uses::LiftedCrate;
 ///  package and source folders,
 ///  files and Rust sources with their text.
 /// Why:
-///  One call reads each package's own crate from these already-read sources
-///  without reading the tree again.
+///  One call reads each package's own crate from these already-read sources without reading the tree again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -61,11 +55,9 @@ use crate::split_library_code_uses_library_file_uses::LiftedCrate;
 use crate::split_library_source_rounds_lifted_sources::LiftedLibrarySources;
 /// Import the placement tree builder.
 /// What:
-///  `placement_tree_of` reads the module declarations and subjects of one
-///  already-walked source record.
+///  `placement_tree_of` reads the module declarations and subjects of one already-walked source record.
 /// Why:
-///  A file's module chain follows the `#[path]` and index declarations the
-///  placement tree records.
+///  A file's module chain follows the `#[path]` and index declarations the placement tree records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,8 +77,7 @@ use crate::split_placement_tree::placement_tree_of;
 use crate::split_rust_path_tokens_characters::CHAIN_SEPARATOR;
 /// Import the module chain reader and its declaration record.
 /// What:
-///  `module_chain_of` returns the modules a file path under `src` stands
-///  inside,
+///  `module_chain_of` returns the modules a file path under `src` stands inside,
 ///  following the placement tree's subject declarations.
 /// Why:
 ///  A lifted file's `crate::` and relative paths resolve against that chain.
@@ -98,13 +89,11 @@ use crate::split_rust_path_tokens_characters::CHAIN_SEPARATOR;
 use crate::split_rust_source_paths_paths::module_chain_of;
 /// Import the tree source walk record for the placement tree builder.
 /// What:
-///  `CrateSources` is the string-keyed walk record `placement_tree_of`
-///  expects,
+///  `CrateSources` is the string-keyed walk record `placement_tree_of` expects,
 ///  the sibling of the path-keyed library source record.
 /// Why:
 ///  The placement tree builder was ported over string paths,
-///  so the lifted package's already-read files and texts convert into it
-///  without walking the tree again.
+///  so the lifted package's already-read files and texts convert into it without walking the tree again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,8 +104,7 @@ use crate::split_rust_source_paths_sources::CrateSources as TreeSources;
 /// What:
 ///  `declared_items_in` returns every item name a code text declares.
 /// Why:
-///  A `crate::` path of a lifted file reaches only these declared items of
-///  its library's crate.
+///  A `crate::` path of a lifted file reaches only these declared items of its library's crate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,11 +113,9 @@ use crate::split_rust_source_paths_sources::CrateSources as TreeSources;
 use crate::split_syntax_in_code_declarations::declared_items_in;
 /// Import the comment and literal blanking scan.
 /// What:
-///  `text_outside_its_comments_and_literals` replaces comments and literals
-///  with spaces while keeping line feeds.
+///  `text_outside_its_comments_and_literals` replaces comments and literals with spaces while keeping line feeds.
 /// Why:
-///  An item word written inside a comment or a string literal is no
-///  declaration of the library's crate.
+///  An item word written inside a comment or a string literal is no declaration of the library's crate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -138,8 +124,7 @@ use crate::split_syntax_in_code_declarations::declared_items_in;
 use crate::split_syntax_in_code_scans::text_outside_its_comments_and_literals;
 /// Import serde traits for the public lifted crates record.
 /// What:
-///  `Serialize` and `Deserialize` let both ordered maps round-trip through
-///  JSON.
+///  `Serialize` and `Deserialize` let both ordered maps round-trip through JSON.
 /// Why:
 ///  The public record carries `crates` and `chainsOfFiles` as typed ordered
 ///  maps for follow-up callers and corpus comparisons.
@@ -253,8 +238,7 @@ fn tree_sources_of(one: &LiftedLibrarySources) -> TreeSources {
 /// Read each lifted library's own crate and each package file's module chain.
 ///
 /// What:
-///  builds one crate per lifted library from its files' declarations and
-///  module chains,
+///  builds one crate per lifted library from its files' declarations and module chains,
 ///  skipping no package the list carries.
 /// Why:
 ///  Round five resolves a lifted file's crate paths against this record,

@@ -47,11 +47,9 @@ use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
 /// What:
 ///     `ensure_guest_shared_folder` makes the guest's shared folder once,
 ///     `run_guest_script` runs one script inside the guest and returns its log,
-///     and `execution_backend_words_of` converts the backend record to the
-///     smaller script words.
+///     and `execution_backend_words_of` converts the backend record to the smaller script words.
 /// Why:
-///     The pool script and detached pushes bind to those shared step
-///     operations rather than rebuilding their commands.
+///     The pool script and detached pushes bind to those shared step operations rather than rebuilding their commands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,13 +64,11 @@ use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::{
 
 /// Import the shared completion hook with the real `mvm` readers.
 /// What:
-///     `complete_detached_with_runner` waits for a detached script's status
-///     line,
+///     `complete_detached_with_runner` waits for a detached script's status line,
 ///     pulls its log and refuses empty,
 ///     unfinished or nonzero endings.
 /// Why:
-///     The build and arm scripts are both awaited through this one shared
-///     state machine.
+///     The build and arm scripts are both awaited through this one shared state machine.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,8 +81,7 @@ use git_policy_cli_container_tests::guest_execution_guest_cli_completion::comple
 ///     `push_worktree_snapshot` copies the wrapper snapshot,
 ///     archives it and pushes it into the guest through the shared supervisor.
 /// Why:
-///     The run step copies the package-shaped snapshot before any guest
-///     command begins.
+///     The run step copies the package-shaped snapshot before any guest command begins.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,8 +91,7 @@ use git_policy_cli_container_tests::guest_execution_host_command::push_worktree_
 
 /// Import the injectable program runner.
 /// What:
-///     `ProgramRunner` is the shared boundary every step command runs
-///     through.
+///     `ProgramRunner` is the shared boundary every step command runs through.
 /// Why:
 ///     The run step owns no process call of its own.
 ///
@@ -109,12 +103,10 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 
 /// Import the shared step and quiet command helpers.
 /// What:
-///     `run_required_step_command` and `run_quiet_step_command` start one step
-///     through a runner,
+///     `run_required_step_command` and `run_quiet_step_command` start one step through a runner,
 ///     and `run_step_command` returns its status for the pull's absence probe.
 /// Why:
-///     The detached-script and pull closures use those shared command
-///     helpers.
+///     The detached-script and pull closures use those shared command helpers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -145,8 +137,7 @@ use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
 ///     `holds_line_starting_with` checks for the skip word at a line start,
 ///     and `require_markers` refuses the first missing arm marker.
 /// Why:
-///     The pulled arm log is judged here so a returning or partial arm cannot
-///     pass as a completed one.
+///     The pulled arm log is judged here so a returning or partial arm cannot pass as a completed one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -163,8 +154,7 @@ use git_policy_cli_container_tests::guest_script_arm_log::{
 ///     `GuestScriptBackendWords` carries the backend's script words,
 ///     and `GuestChosen` names the guest and its log folder.
 /// Why:
-///     The shared detached-script and pull helpers take those smaller typed
-///     records.
+///     The shared detached-script and pull helpers take those smaller typed records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -178,8 +168,7 @@ use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 ///     `pull_guest_log` copies one guest log with an absence probe,
 ///     and the request records are the typed commands the runner accepts.
 /// Why:
-///     The run step pulls the arm log directly after the arm's detached
-///     completion and applies its own marker checks.
+///     The run step pulls the arm log directly after the arm's detached completion and applies its own marker checks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -209,8 +198,7 @@ use git_policy_cli_container_tests::guest_script_script_text::GuestNameCheck;
 
 /// Import the prepared-guests state for the shared-folder step.
 /// What:
-///     `PreparedGuests` remembers which guest names had their shared folder
-///     made in this process.
+///     `PreparedGuests` remembers which guest names had their shared folder made in this process.
 /// Why:
 ///     The two detached-script pushes of one run make the shared folder once.
 ///
@@ -259,8 +247,7 @@ use crate::check_guest_shutdown_unmount_scripts::{
 
 /// Import owned cell wrappers for the two closures of one runner call.
 /// What:
-///     `RefCell` lets the start and pull closures borrow the one mutable
-///     runner in turn,
+///     `RefCell` lets the start and pull closures borrow the one mutable runner in turn,
 ///     where each closure is called separately.
 /// Why:
 ///     Rust cannot lend one mutable runner to several simultaneous closures,
@@ -278,8 +265,7 @@ use std::cell::RefCell;
 /// What:
 ///     `Path` borrows the package folder the snapshot push copies from.
 /// Why:
-///     A test can hand a disposable package-shaped tree without touching the
-///     checkout's sources.
+///     A test can hand a disposable package-shaped tree without touching the checkout's sources.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -290,8 +276,7 @@ use std::path::Path;
 /// What:
 ///  Milliseconds the guest's crate build may take.
 /// Why:
-///  The reference driver bounds a hanging build well past the measured
-///  twenty-four to thirty-eight minute build.
+///  The reference driver bounds a hanging build well past the measured twenty-four to thirty-eight minute build.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -302,8 +287,7 @@ pub const CRATE_BUILD_TIMEOUT_MS: i64 = 5_400_000;
 /// What:
 ///  Milliseconds the guest arm may take.
 /// Why:
-///  The arm runs one nextest filterset and the driver bounds it at twenty
-///  minutes.
+///  The arm runs one nextest filterset and the driver bounds it at twenty minutes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -314,8 +298,7 @@ pub const ARM_TIMEOUT_MS: i64 = 1_200_000;
 /// What:
 ///  Milliseconds the host waits past the build's bound for its status line.
 /// Why:
-///  The guest's own timeout fires first and needs time to write the line the
-///  host reads.
+///  The guest's own timeout fires first and needs time to write the line the host reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -326,8 +309,7 @@ pub const BUILD_FINISH_MARGIN_MS: i64 = 180_000;
 /// What:
 ///  Milliseconds the host waits past the arm's bound for its status line.
 /// Why:
-///  The guest's own timeout fires first and needs time to write the line the
-///  host reads.
+///  The guest's own timeout fires first and needs time to write the line the host reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -350,8 +332,7 @@ pub const POOL_TIMEOUT_MS: i64 = 600_000;
 /// What:
 ///  The log name the pool guest script writes.
 /// Why:
-///  The pool step runs as a logged `mvm exec` command and the name is pinned
-///  by the captured run cases.
+///  The pool step runs as a logged `mvm exec` command and the name is pinned by the captured run cases.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -385,8 +366,7 @@ const HOST_PULL_ARM_LOG: &str = "host-pull-arm.log";
 ///  The guest script that makes the file-backed pool before the arm runs.
 /// Why:
 ///  The arm makes its own datasets and clones,
-///  so this step only makes the pool and never places a dataset at a mount
-///  point.
+///  so this step only makes the pool and never places a dataset at a mount point.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

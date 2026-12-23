@@ -4,8 +4,7 @@
 //! Why:
 //!  The shared crate-split readers key source walks by `PathBuf`,
 //!  while the older declaration reader keys strings,
-//!  so one small conversion serves every lifted path reading without
-//!  copying either reader.
+//!  so one small conversion serves every lifted path reading without copying either reader.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -51,8 +50,7 @@ pub fn tree_sources_from_inputs(sources: &InputCrateSources) -> TreeCrateSources
 /// What:
 ///  Convert one lifted library's own sources into the tree facts' source record.
 /// Why:
-///  A package's own declarations are read from the same walk helper
-///  the program crate's declarations use.
+///  A package's own declarations are read from the same walk helper the program crate's declarations use.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -3,8 +3,7 @@
 //!  a build the command refuses,
 //!  and a call the command was given wrongly.
 //! Why:
-//!  A release log tells the reader whether to rebuild the wrapper or to fix the
-//!  command line,
+//!  A release log tells the reader whether to rebuild the wrapper or to fix the command line,
 //!  and the TypeScript classes keep those two cases apart.
 //!
 //! In TS you'd write (pseudocode):
@@ -14,16 +13,13 @@
 //! ```
 
 /// What:
-///  `use std::fmt;` imports the formatting module so this type can implement
-///  `Display`,
+///  `use std::fmt;` imports the formatting module so this type can implement `Display`,
 ///  which is how Rust text spells a caught error for a person.
-///  The siblings a reader might expect are `std::io::Error` and
-///  `std::error::Error`;
+///  The siblings a reader might expect are `std::io::Error` and `std::error::Error`;
 ///  neither is the formatter itself.
 /// Why:
 ///  The command prints the message carried by a refusal,
-///  and a `Display`
-///  implementation gives `format!` and `to_string` that exact text.
+///  and a `Display` implementation gives `format!` and `to_string` that exact text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -33,8 +29,7 @@
 use std::fmt;
 
 /// What:
-///  `ReleaseSmokeErrorKind` names which of the two TypeScript error classes a
-///  refusal corresponds to.
+///  `ReleaseSmokeErrorKind` names which of the two TypeScript error classes a refusal corresponds to.
 ///  The variants are `RefusedBuild` for `NativeReleaseSmokeError` and `Misuse`
 ///  for its `NativeReleaseSmokeUsageError` subclass.
 /// Why:
@@ -54,10 +49,8 @@ pub enum ReleaseSmokeErrorKind {
 }
 
 /// What:
-///  `ReleaseSmokeError` carries the refusal kind and the exact user-facing
-///  message.
-///  Its sibling shape in TypeScript is an `Error` subclass with a `name` and
-///  `message`,
+///  `ReleaseSmokeError` carries the refusal kind and the exact user-facing message.
+///  Its sibling shape in TypeScript is an `Error` subclass with a `name` and `message`,
 ///  while `&str` is a borrowed message and `String` is the owned one
 ///  kept here because the message outlives the call that built it.
 /// Why:
@@ -83,8 +76,7 @@ pub struct ReleaseSmokeError {
 
 impl ReleaseSmokeError {
     /// What:
-    ///  `ReleaseSmokeError::refused_build` makes a refusal about the build or
-    ///  archive,
+    ///  `ReleaseSmokeError::refused_build` makes a refusal about the build or archive,
     ///  which is the TypeScript `NativeReleaseSmokeError` case.
     /// Why:
     ///  Archive and route failures share one constructor so every refused build
@@ -106,8 +98,7 @@ impl ReleaseSmokeError {
 
     /// What:
     ///  `ReleaseSmokeError::misuse` makes a command-line refusal,
-    ///  which is the
-    ///  TypeScript `NativeReleaseSmokeUsageError` case.
+    ///  which is the TypeScript `NativeReleaseSmokeUsageError` case.
     /// Why:
     ///  Option parsing reports every misuse here so no build path mistakes it
     ///  for a failed build.
@@ -142,8 +133,7 @@ impl ReleaseSmokeError {
     /// What:
     ///  `message` borrows the complete user-facing sentence.
     /// Why:
-    ///  Tests and callers read the sentence without taking ownership of the
-    ///  error that still owns it.
+    ///  Tests and callers read the sentence without taking ownership of the error that still owns it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -179,8 +169,7 @@ impl ReleaseSmokeError {
 ///  print the refusal sentence exactly as stored.
 /// Why:
 ///  The release step reads this text,
-///  and Rust's error reporting asks an error
-///  type for `Display` rather than exposing a `message` field directly.
+///  and Rust's error reporting asks an error type for `Display` rather than exposing a `message` field directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -197,11 +186,9 @@ impl fmt::Display for ReleaseSmokeError {
 }
 
 /// What:
-///  `impl std::error::Error for ReleaseSmokeError` marks this type as a standard
-///  error with no inner cause.
+///  `impl std::error::Error for ReleaseSmokeError` marks this type as a standard error with no inner cause.
 /// Why:
-///  Callers can return it through `?` into error chains or print it through the
-///  standard error trait,
+///  Callers can return it through `?` into error chains or print it through the standard error trait,
 ///  matching the TypeScript Error subclass.
 ///
 /// In TS you'd write (pseudocode):

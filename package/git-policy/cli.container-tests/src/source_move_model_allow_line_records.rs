@@ -1,5 +1,6 @@
 //! What:
-//!  The allow-list line options, context and answer records.
+//!  The allow-list line options,
+//!  context and answer records.
 //! Why:
 //!  Each allow-list branch reads one line with the placement records and the
 //!  two source readings and answers the lines the list keeps and adds.
@@ -28,7 +29,8 @@ use std::collections::BTreeSet;
 /// What:
 ///  What one line of the folder rule's allow list is rewritten with.
 /// Why:
-///  Every branch of the allow-list reading needs the line, the placement table,
+///  Every branch of the allow-list reading needs the line,
+///  the placement table,
 ///  both source readings and the target folder maps.
 ///
 /// In TS you'd write (pseudocode):
@@ -72,7 +74,8 @@ pub struct AllowLineOptions {
 /// What:
 ///  What one allow-list branch is handed beyond the line's options.
 /// Why:
-///  The branches read the split words, the old path and each target folder's uses.
+///  The branches read the split words,
+///  the old path and each target folder's uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,13 +87,15 @@ pub struct AllowLineContext {
     /// The shared options of the line.
     #[serde(flatten)]
     pub options: AllowLineOptions,
-    /// The line's words, split on single spaces.
+    /// The line's words,
+    /// split on single spaces.
     pub words: Vec<String>,
     /// The old folder's path as the allow list spells it.
     pub old_path: String,
     /// The line's second word.
     pub second: String,
-    /// The target folders this move writes, each once.
+    /// The target folders this move writes,
+    /// each once.
     pub each_target: Vec<String>,
     /// The folders each target folder's moved files use after the move.
     pub used_by_target: BTreeMap<String, BTreeSet<String>>,

@@ -4,8 +4,7 @@
 //! Why:
 //!  A set of two or more nodes where every node reaches every other is a loop.
 //!  The source walk runs over thousands of files,
-//!  so the walk keeps a frame stack instead of recursing and a deep chain cannot
-//!  end the reading.
+//!  so the walk keeps a frame stack instead of recursing and a deep chain cannot end the reading.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -1,8 +1,7 @@
 //! Production layers behind `SystemProgramOperations`.
 //! Each gate program operation delegates to the existing Rust image,
 //! profile,
-//! Clippy and PID-control
-//! layer functions,
+//! Clippy and PID-control layer functions,
 //! keeping the program word,
 //! argument array and typed refusal of the deployed TypeScript.
 //!
@@ -34,8 +33,7 @@ use std::path::{
 /// What:
 ///  `GateCommandRunner`,
 ///  `PlainGateCommands`,
-///  `PidControlRunner` and the PID control entry run the
-///  gate's external image,
+///  `PidControlRunner` and the PID control entry run the gate's external image,
 ///  profile and control commands.
 /// Why:
 ///  the production adapter routes every command through the repository's shared bounded runner.

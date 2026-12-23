@@ -5,8 +5,7 @@
 //! Why:
 //!  A `#[path]` declaration names a file whose module name is the declared one,
 //!  a folder index keeps its children beside it,
-//!  and a file that matches two files or none answers nothing rather than a
-//!  guess.
+//!  and a file that matches two files or none answers nothing rather than a guess.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

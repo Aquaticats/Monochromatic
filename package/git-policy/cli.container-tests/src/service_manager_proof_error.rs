@@ -2,8 +2,7 @@
 //!  The one refusal type the service-manager proof commands throw.
 //! Why:
 //!  The TypeScript proofs throw `NativeVerificationError`,
-//!  and their callers and
-//!  captured reference outcomes name that class and its exact sentence.
+//!  and their callers and captured reference outcomes name that class and its exact sentence.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -13,12 +12,10 @@
 use std::fmt;
 
 /// What:
-///  `ServiceManagerProofError` holds a refusal sentence and keeps the
-///  TypeScript error's stable class name.
+///  `ServiceManagerProofError` holds a refusal sentence and keeps the TypeScript error's stable class name.
 /// Why:
 ///  Every machine command,
-///  option reader and proof verdict reports failure
-///  through this one typed error.
+///  option reader and proof verdict reports failure through this one typed error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

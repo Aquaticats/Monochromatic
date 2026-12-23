@@ -8,20 +8,17 @@ the Rust port and its test binding.
 
 ## Boundary and revision
 
-`cases.json` freezes the CLI behavior and rejection paths of
-`package/git-policy/cli/bin/native-test-host-btrfs.ts`
+`cases.json` freezes the CLI behavior and rejection paths of `package/git-policy/cli/bin/native-test-host-btrfs.ts`
 at commit `879c2d54de180254dbb6ec76b9501a296f7b9bf3`.
 
 The wrapper imports `package/git-policy/cli/bin/native-rented-gate-summary.ts`
 for its not-run marker and summary builder,
 so the capture covers both files.
-The cases cover the terms of
-`package/git-policy/cli/bin/native-test-host-btrfs.unit.test.ts`:
+The cases cover the terms of `package/git-policy/cli/bin/native-test-host-btrfs.unit.test.ts`:
 
 - `prints the distinct controls that did not run and their count after the program's own output`
   is case `unit-test/prints-distinct-controls-after-program-output`.
-- `answers the status the program exited with`
-  is case `unit-test/answers-the-child-status`.
+- `answers the status the program exited with` is case `unit-test/answers-the-child-status`.
 
 Additional cases cover the usage refusals,
 a missing program,
@@ -90,10 +87,8 @@ pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- 
 ## Normalization and limits
 
 Two fields are recorded in a compact or normalized form.
-The not-executable start case replaces its disposable case-folder path in the
-error sentence with `<case-root>`.
-The large repeated output is stored as a repeated text rule whose expanded bytes
-are the captured stream.
+The not-executable start case replaces its disposable case-folder path in the error sentence with `<case-root>`.
+The large repeated output is stored as a repeated text rule whose expanded bytes are the captured stream.
 No clock,
 random value,
 host name or environment value appears in the corpus.

@@ -206,7 +206,10 @@
         ],
         "rustTargets": [
           "aarch64-linux-android",
-          "x86_64-linux-android"
+          "x86_64-linux-android",
+          // The Windows lint and type checks (`cargo clippy --target x86_64-pc-windows-gnu` in package BUILD
+          // files) need it, and a new nightly has no target it is not asked for.
+          "x86_64-pc-windows-gnu"
         ]
       },
       "env": {

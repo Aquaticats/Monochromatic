@@ -2,8 +2,7 @@
 //!  The exact repository command record,
 //!  the async command runner trait and the checked-command helper.
 //! Why:
-//!  Repository setup runs real Git and key generation commands through a runner
-//!  supplied by another module,
+//!  Repository setup runs real Git and key generation commands through a runner supplied by another module,
 //!  so this module describes each command as exact program,
 //!  arguments,
 //!  directory and complete environment without implementing a shell.
@@ -15,8 +14,7 @@
 
 /// Import the complete environment map type.
 /// What:
-///     `BTreeMap` is a sorted string map and its siblings are `HashMap` and
-///     `Vec`.
+///     `BTreeMap` is a sorted string map and its siblings are `HashMap` and `Vec`.
 /// Why:
 ///     Each command receives the complete environment in deterministic order.
 ///
@@ -81,8 +79,7 @@ use crate::concurrent_report_ledger_model::ProcessOutcome;
 /// What:
 ///  One exact program invocation with complete arguments and environment.
 /// Why:
-///  Repository setup passes concrete Git and `ssh-keygen` commands to an
-///  injected runner without shell text.
+///  Repository setup passes concrete Git and `ssh-keygen` commands to an injected runner without shell text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,7 +93,8 @@ pub struct RepositoryCommand {
     pub args: Vec<String>,
     /// Working directory for the child.
     pub cwd: PathBuf,
-    /// Complete environment, with any missing inherited variable absent.
+    /// Complete environment,
+    /// with any missing inherited variable absent.
     pub env: BTreeMap<String, String>,
 }
 
@@ -129,7 +127,8 @@ pub trait RepositoryCommandRunner {
 /// What:
 ///  Format a process exit code the way TypeScript's number string prints it.
 /// Why:
-///  Failure messages quote the exit code as `128` or `-1`, never `128.0`.
+///  Failure messages quote the exit code as `128` or `-1`,
+///  never `128.0`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,8 +147,7 @@ fn exit_code_text(exit_code: f64) -> String {
 /// What:
 ///  Run one command and return standard output when it exits zero.
 /// Why:
-///  Setup commands fail with the exact TypeScript `FixtureCommandError`
-///  message carrying the program,
+///  Setup commands fail with the exact TypeScript `FixtureCommandError` message carrying the program,
 ///  arguments,
 ///  exit code,
 ///  standard error and standard output.

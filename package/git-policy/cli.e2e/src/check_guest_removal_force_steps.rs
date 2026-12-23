@@ -5,8 +5,7 @@
 //!  the arm run and the whole create-prepare-work-destroy run.
 //! Why:
 //!  The logic delegates every guest operation to the shared
-//!  `git_policy_cli_container_tests` port so the Rust driver keeps the
-//!  captured command arrays,
+//!  `git_policy_cli_container_tests` port so the Rust driver keeps the captured command arrays,
 //!  logs,
 //!  errors and lifecycle while tests inject a typed stand-in runner.
 //!
@@ -81,8 +80,7 @@ use crate::check_guest_removal_force_arms::{
 ///     `ARM_SHELL_LOG`,
 /// `BUILD_LOG`,
 /// the finish margins,
-/// timeout bounds and
-///     `RUN_LABEL` are the captured driver values;
+/// timeout bounds and `RUN_LABEL` are the captured driver values;
 /// `RemovalForceOptions` is the resolved option record.
 /// Why:
 ///     Every step reads its fixed log names and timeouts from those constants.
@@ -163,11 +161,9 @@ use git_policy_cli_container_tests::guest_execution_guest_cli_completion::comple
 
 /// Import the shared shared-folder preparation hook.
 /// What:
-///     `ensure_guest_shared_folder` runs a backend's one-time folder-making
-///     command through the injected runner.
+///     `ensure_guest_shared_folder` runs a backend's one-time folder-making command through the injected runner.
 /// Why:
-///     Detached starts prepare the shared folder once per guest on SSH-backed
-///     backends.
+///     Detached starts prepare the shared folder once per guest on SSH-backed backends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -209,8 +205,7 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 /// Import the shared step command functions.
 /// What:
 ///     `run_quiet_step_command`,
-///     `run_required_step_command` and `run_step_command` wrap the runner
-///     with the captured log and failure behavior.
+///     `run_required_step_command` and `run_step_command` wrap the runner with the captured log and failure behavior.
 /// Why:
 ///     The detached-start and pull helpers accept those command closures.
 ///
@@ -246,8 +241,7 @@ use git_policy_cli_container_tests::guest_execution_whole_run::{
 
 /// Import the shared refusal record.
 /// What:
-///     `GuestScriptRefusal` carries the TypeScript error class name and
-///     sentence.
+///     `GuestScriptRefusal` carries the TypeScript error class name and sentence.
 /// Why:
 ///     Every step returns that typed refusal.
 ///
@@ -293,8 +287,7 @@ use git_policy_cli_container_tests::guest_script_detached_log_files::pull_guest_
 ///     `PreparedGuests` remembers guest names whose shared folder was already
 ///     prepared in this process (sibling `prepared` set in TypeScript).
 /// Why:
-///     Build and arm share one prepared record so a backend's install command
-///     runs once per guest.
+///     Build and arm share one prepared record so a backend's install command runs once per guest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -417,8 +410,7 @@ impl<'runner, Runner: ProgramRunner> RemovalForceRun<'runner, Runner> {
 
     /// What:
     ///  Run one visible recipe step (create,
-    ///  prepare or destroy) for the chosen
-    ///  guest.
+    ///  prepare or destroy) for the chosen guest.
     /// Why:
     ///  The driver's three recipe steps and the whole-run steps share it.
     ///
@@ -528,8 +520,7 @@ impl<'runner, Runner: ProgramRunner> RemovalForceRun<'runner, Runner> {
     ///  judge its ending and pull the arm log,
     ///  then require every selected marker and no skipped line.
     /// Why:
-    ///  This is the driver's `arm` step with its exact check order and refusal
-    ///  sentences.
+    ///  This is the driver's `arm` step with its exact check order and refusal sentences.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -700,8 +691,7 @@ impl<'runner, Runner: ProgramRunner> RemovalForceRun<'runner, Runner> {
 
     /// What:
     ///  Write and push a detached script's two files and run its launcher.
-    ///  `script` and `log` are borrowed for the call and the result is the
-    ///  shared typed refusal.
+    ///  `script` and `log` are borrowed for the call and the result is the shared typed refusal.
     /// Why:
     ///  Build and arm share the same detached start with `nameCheck: 'none'`.
     ///

@@ -1,14 +1,15 @@
 //! What:
 //!  Live-repository checks of the source mover's planning data readings.
 //! Why:
-//!  The TypeScript unit suite held cases that read this checkout's own placement
-//!  data, decided rows and source tree rather than a fixture of their own,
+//!  The TypeScript unit suite held cases that read this checkout's own placement data,
+//!  decided rows and source tree rather than a fixture of their own,
 //!  so a fault in the data or in the reader would only show on the real tree.
 //!  Each test here makes the same kind of reading through the Rust reader.
 
 /// Import the repository root helper.
 use git_policy_cli_container_tests::container_image_base_image_constants::repository_root;
-/// Import the live layout, placement data and decided row readers.
+/// Import the live layout,
+/// placement data and decided row readers.
 use git_policy_cli_container_tests::source_placement_reading_the_decided_rows::read_every_decided_row;
 /// Import the planning data reader.
 use git_policy_cli_container_tests::source_placement_reading_the_planning_data::read_placement_data;
@@ -202,7 +203,8 @@ fn below_the_level(
     return folder.to_string();
 }
 
-/// The folder segment of one path under the source root, empty at the root.
+/// The folder segment of one path under the source root,
+/// empty at the root.
 fn folder_of_under(under: &str) -> String {
     return match under.rsplit_once('/') {
         Some((folder, _name)) => folder.to_string(),
@@ -210,9 +212,11 @@ fn folder_of_under(under: &str) -> String {
     };
 }
 
-/// What the mover's own walk of the live tree placed, and the counts it read.
+/// What the mover's own walk of the live tree placed,
+/// and the counts it read.
 struct MoverPlacings {
-    /// Each source path under the source root, with the folder it was placed in.
+    /// Each source path under the source root,
+    /// with the folder it was placed in.
     answers: BTreeMap<String, String>,
     /// How many folders the sweep queues.
     queued_folders: usize,
@@ -357,7 +361,8 @@ fn read_live_mover_placings(data: &PlacementDataWithTheFacts) -> MoverPlacings {
     };
 }
 
-/// One reading's answer for one file, as a folder path or a labelled word.
+/// One reading's answer for one file,
+/// as a folder path or a labelled word.
 fn reading_folder_of(
     placements: &Placements<'_>,
     under: &str,
@@ -392,7 +397,8 @@ fn reading_folder_of(
     };
 }
 
-/// One disagreement line for one file, or none when the placings agree.
+/// One disagreement line for one file,
+/// or none when the placings agree.
 fn disagreement_line(
     under: &str,
     no_tree_answer: &str,
@@ -420,7 +426,8 @@ fn capped_lines(lines: &[String]) -> Vec<String> {
     return capped;
 }
 
-/// The live planning data, decided rows and sweep order all read as shapes a move needs.
+/// The live planning data,
+/// decided rows and sweep order all read as shapes a move needs.
 #[test]
 fn live_planning_data_decided_rows_and_sweep_order_read_as_a_move_needs() {
     // The live sweep words and reading, which read the data, group and decided rows.
@@ -507,7 +514,8 @@ fn live_split_carried_folders_place_every_file_and_refuse_none() {
     }
 }
 
-/// The live reader agrees with each decided row, with the tree handed over.
+/// The live reader agrees with each decided row,
+/// with the tree handed over.
 #[test]
 fn live_reader_with_the_tree_agrees_with_each_decided_row() {
     // The repository root the live reading walks.
@@ -617,7 +625,8 @@ fn live_reader_without_a_tree_agrees_with_each_decided_row() {
     );
 }
 
-/// The live tree reader, the no-tree reader and the mover name one folder for each file.
+/// The live tree reader,
+/// the no-tree reader and the mover name one folder for each file.
 #[test]
 fn live_tree_reader_no_tree_reader_and_mover_agree_for_every_source_file() {
     // The repository root the live reading walks.

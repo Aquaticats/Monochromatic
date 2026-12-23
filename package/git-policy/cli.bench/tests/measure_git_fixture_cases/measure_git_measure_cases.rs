@@ -147,7 +147,8 @@ fn clock_for_case(
     return SequenceClock::from_durations(selected.as_slice());
 }
 
-/// Every captured measure case matches its report, events and trace files.
+/// Every captured measure case matches its report,
+/// events and trace files.
 #[tokio::test]
 async fn measure_matches_captured_cases() {
     let fixture: JsonValue = load_fixture(MEASURE_FIXTURE);

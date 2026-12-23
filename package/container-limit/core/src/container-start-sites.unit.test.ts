@@ -367,6 +367,17 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/vm-builder/cli/src/image-signing.ts',
     'package/vm-builder/cli/src/output-ownership.ts',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
+  // What the README recordings of the two mutation tools run: a stand-in for `podman` that prints what a recording shows,
+  // and the scenarios that put it on their own `PATH`. No container starts.
+  ...[
+    'package/mutation-test/cli-cargo-mutants/asset/readme/files/standin-podman-and-systemd-run.ts',
+    'package/mutation-test/cli-cargo-mutants/asset/readme/launch-campaigns.scenario.ts',
+    'package/mutation-test/cli-cargo-mutants/asset/readme/refuse-missing-image-tag.scenario.ts',
+    'package/mutation-test/cli-cargo-mutants/asset/readme/unit-start-refused.scenario.ts',
+    'package/mutation-test/cli/asset/readme/files/standin-podman.ts',
+    'package/mutation-test/cli/asset/readme/preview-mutants.scenario.ts',
+    'package/mutation-test/cli/asset/readme/run-a-package.scenario.ts',
+  ].map((path,) => ({ path, role: 'reads' as const, }),),
   // Files that name the tool without starting a container: the container-limit chained-call reader names `podman` only in
   // its doc examples, the subagent driver's build config names its handler entry, its name and summary modules name or
   // describe the run's `podman` link, its cleanup runs only `podman ps` and `podman rm`, and its handler passes a run's
@@ -517,6 +528,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli.container-tests/src/service_manager_proof_context.rs',
     'package/git-policy/cli.container-tests/src/service_manager_proof_install_parts.rs',
     'package/git-policy/cli.container-tests/src/service_manager_proof_scenario.rs',
+    'package/git-policy/cli.container-tests/src/stand_in_program_that_only_exits.rs',
     'package/git-policy/cli.container-tests/src/test_container_workflow_base_layers.rs',
     'package/git-policy/cli.container-tests/src/test_container_workflow_driver.rs',
     'package/git-policy/cli.container-tests/src/test_container_workflow_standin_other_roles.rs',

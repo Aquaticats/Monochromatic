@@ -1,6 +1,5 @@
 //! What:
-//!  CLI caller controls for the shutdown-unmount driver binary and its
-//!  discriminating option,
+//!  CLI caller controls for the shutdown-unmount driver binary and its discriminating option,
 //!  ordering and failure paths.
 //! Why:
 //!  The real binary is the user boundary,
@@ -161,14 +160,12 @@ fn captured_case<'document>(
 }
 
 /// What:
-///  Replay every captured case that does not reach the snapshot push through
-///  the actual binary.
+///  Replay every captured case that does not reach the snapshot push through the actual binary.
 /// Why:
 ///  The binary caller boundary covers clap,
 ///  streams,
 ///  exit status and stand-in `PATH` for options,
-///  validation and all non-run steps without copying the checkout's large
-///  sources into each case.
+///  validation and all non-run steps without copying the checkout's large sources into each case.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -220,8 +217,7 @@ fn existing_cli_caller_cases_match_through_the_binary() {
 ///  Check that backend resolution and step validation precede the log folder
 ///  and the child environment.
 /// Why:
-///  The TypeScript module resolves its backend at load time and validates the
-///  step before `mkdir`,
+///  The TypeScript module resolves its backend at load time and validates the step before `mkdir`,
 ///  and the captured negative paths record no log folder on either refusal.
 ///
 /// In TS you'd write (pseudocode):
@@ -347,11 +343,9 @@ fn duplicate_flags_and_the_default_guest_name_follow_the_reference_cli() {
 }
 
 /// What:
-///  Check the default log folder resolves to the Git wrapper package's target
-///  folder.
+///  Check the default log folder resolves to the Git wrapper package's target folder.
 /// Why:
-///  The TypeScript driver's omitted `--log-dir` resolves beside its own
-///  package's target folder.
+///  The TypeScript driver's omitted `--log-dir` resolves beside its own package's target folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -374,8 +368,7 @@ fn default_log_directory_matches_the_typescript_package_target() {
 }
 
 /// What:
-///  Check a create recipe refusal names its step and status and keeps the
-///  captured log folder.
+///  Check a create recipe refusal names its step and status and keeps the captured log folder.
 /// Why:
 ///  `create` is not covered by a captured recipe failure,
 ///  and this discriminating case proves its refusal and log path.

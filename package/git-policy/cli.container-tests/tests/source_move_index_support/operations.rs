@@ -20,7 +20,8 @@ mod file_list_operations;
 mod index_planning_operations;
 /// Import the placement inputs reader.
 pub(crate) mod input_records;
-/// Import the re-export, page and index planning operations.
+/// Import the re-export,
+/// page and index planning operations.
 mod reexport_and_page_operations;
 /// Import the shelf and crate-root operations.
 mod shelf_and_crate_root_operations;

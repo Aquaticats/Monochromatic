@@ -1,8 +1,7 @@
 //! What:
 //!  Dotted Git version comparison and replay-plumbing applicability.
 //! Why:
-//!  A scenario declares the oldest Git it needs and whether it requires
-//!  `git merge-tree --merge-base`,
+//!  A scenario declares the oldest Git it needs and whether it requires `git merge-tree --merge-base`,
 //!  so the skip matrix is a pure decision over the Git release under test.
 //!
 //! In TS you'd write (pseudocode):
@@ -81,7 +80,9 @@ pub enum ReplayPlumbingSkip {
 ///  Parse one version part as JavaScript `Number` does.
 /// Why:
 ///  `compareVersions` maps each dotted part through `Number`,
-///  and empties, whitespace, leading zeros and non-numeric text decide skip order.
+///  and empties,
+///  whitespace,
+///  leading zeros and non-numeric text decide skip order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,7 +175,8 @@ pub(crate) fn javascript_number(text: &str) -> f64 {
 /// What:
 ///  Parse digits after a base prefix into a floating-point value.
 /// Why:
-///  JavaScript Number accepts 0x, 0b and 0o integer spellings.
+///  JavaScript Number accepts 0x,
+///  0b and 0o integer spellings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -306,7 +308,8 @@ pub fn replay_plumbing_skip(
 /// What:
 ///  Format a comparison result for captured-fixture comparison.
 /// Why:
-///  The fixture stores JavaScript `String(number)`, including `NaN`.
+///  The fixture stores JavaScript `String(number)`,
+///  including `NaN`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

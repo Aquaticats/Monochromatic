@@ -13,7 +13,8 @@
 
 /// Import serialization support for the leaving records.
 use serde::Serialize;
-/// Import the placement answer, file placement and source file records.
+/// Import the placement answer,
+/// file placement and source file records.
 use crate::source_placement::FilePlacement;
 use crate::source_placement::PlacementAnswer;
 use crate::source_placement::SourceFile;
@@ -27,11 +28,11 @@ use crate::source_move_model_path_of_each_move::last_segment;
 use std::collections::BTreeSet;
 
 /// What:
-///  Which files leave one folder, and every file that stays beside them.
+///  Which files leave one folder,
+///  and every file that stays beside them.
 /// Why:
 ///  A file move reads each file's row where the file stands now,
-///  so a row that changed carries the file again while a file already at its
-///  target moves nowhere.
+///  so a row that changed carries the file again while a file already at its target moves nowhere.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -40,15 +41,20 @@ use std::collections::BTreeSet;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TheFilesLeaving {
-    /// The folder the files leave, as its path under `src/`.
+    /// The folder the files leave,
+    /// as its path under `src/`.
     pub folder: String,
-    /// The folder's own name, which a path naming the folder spells.
+    /// The folder's own name,
+    /// which a path naming the folder spells.
     pub folder_name: String,
-    /// Each file that leaves, as its path under `src/`.
+    /// Each file that leaves,
+    /// as its path under `src/`.
     pub sources: Vec<String>,
-    /// Each module that leaves, in the walk's order.
+    /// Each module that leaves,
+    /// in the walk's order.
     pub modules: Vec<String>,
-    /// Whether every file leaves, so the folder itself goes with its index.
+    /// Whether every file leaves,
+    /// so the folder itself goes with its index.
     pub the_folder_goes: bool,
     /// Every file of the folder placed beside the leaving files.
     pub every_placement: Vec<FilePlacement>,
@@ -65,7 +71,8 @@ pub struct TheFilesLeaving {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FilesLeavingAnswer {
-    /// What the move places: the leaving files and a going folder's index.
+    /// What the move places:
+    /// the leaving files and a going folder's index.
     pub answer: PlacementAnswer,
     /// Which files leave and every file placed beside them.
     pub leaving: TheFilesLeaving,
@@ -96,7 +103,8 @@ pub enum TheFilesKept {
 /// type SidecarsInput = { files: readonly SourceFile[]; subject: SourceFile; followed?: ReadonlySet<string> };
 /// ```
 pub struct SidecarsInput<'a> {
-    /// The folder's files, each as the placement data reads it.
+    /// The folder's files,
+    /// each as the placement data reads it.
     pub files: &'a [SourceFile],
     /// The file whose sidecars are looked for.
     pub subject: &'a SourceFile,
@@ -105,7 +113,8 @@ pub struct SidecarsInput<'a> {
 }
 
 /// What:
-///  Every sidecar that follows one file, and every sidecar that follows those in turn.
+///  Every sidecar that follows one file,
+///  and every sidecar that follows those in turn.
 /// Why:
 ///  A move keyed by a file takes its sidecars with it,
 ///  by `_tests` name or by a `#[path]` declaration of the subject.

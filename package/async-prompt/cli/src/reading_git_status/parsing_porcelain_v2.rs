@@ -490,7 +490,9 @@ fn parse_ahead_and_behind(
 /// Why:
 /// Both line types share the same XY columns;
 /// only the renamed line adds to the rename counter,
-/// and each side's status maps to Starship's staged, modified, deleted or type-changed count.
+/// and each side's status maps to Starship's staged,
+/// modified,
+/// deleted or type-changed count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,7 +1,6 @@
 //! What:
 //!  Scripted answer parsing,
-//!  call recording and rule selection for the inert
-//!  guest cancel-and-settle stand-in program.
+//!  call recording and rule selection for the inert guest cancel-and-settle stand-in program.
 //! Why:
 //!  The captured fixtures replay ordered stand-in answers and record every call.
 //!  Keeping these helpers beside the stand-in keeps its main program small and

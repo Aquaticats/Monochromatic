@@ -1,11 +1,8 @@
 //! What:
-//!  Captured TypeScript unit cases that reach the placement tree and data
-//!  producers.
+//!  Captured TypeScript unit cases that reach the placement tree and data producers.
 //! Why:
-//!  The producer functions are exercised by the placement suites through
-//!  fixture trees;
-//!  these controls keep each suite case name and check the tree facts and data
-//!  reading that case depends on.
+//!  The producer functions are exercised by the placement suites through fixture trees;
+//!  these controls keep each suite case name and check the tree facts and data reading that case depends on.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -65,8 +62,7 @@ fn file_at<'a>(
 }
 
 /// TypeScript case:
-/// a child's path to a module a sibling line declares names that module's
-/// library,
+/// a child's path to a module a sibling line declares names that module's library,
 /// not the folder above.
 #[test]
 fn a_child_s_path_to_a_module_a_sibling_line_declares_names_that_module_s_library_not_the_folder_above() {
@@ -150,8 +146,7 @@ fn a_child_s_bare_path_names_the_module_of_the_file_that_declares_it() {
 }
 
 /// TypeScript case:
-/// a file a `mod` line of the folder's index file declares still stands inside
-/// the folder's module.
+/// a file a `mod` line of the folder's index file declares still stands inside the folder's module.
 #[test]
 fn a_file_a_mod_line_of_the_folders_index_file_declares_still_stands_inside_the_folders_module() {
     let source_root = "/repo/package/git-policy/cli/src";

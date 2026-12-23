@@ -1,8 +1,7 @@
 //! What:
 //!  The dispatch adapter of the gate checks port group.
 //! Why:
-//!  One command line selects a ported operation and one injected layer record
-//!  supplies the command,
+//!  One command line selects a ported operation and one injected layer record supplies the command,
 //!  check,
 //!  test-selection and test-base run layers written separately;
 //!  an unbound layer refuses every operation and never accepts without running.

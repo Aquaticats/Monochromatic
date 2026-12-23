@@ -83,7 +83,8 @@ use std::time::Duration;
 use tokio::time::sleep;
 
 /// What:
-///  Longest wait for a client to connect, in milliseconds.
+///  Longest wait for a client to connect,
+///  in milliseconds.
 /// Why:
 ///  A scenario waits at most one minute for an open socket or settlement.
 ///
@@ -94,7 +95,8 @@ use tokio::time::sleep;
 pub const CONNECTION_TIMEOUT_MS: u64 = 60_000;
 
 /// What:
-///  Pause between two polls of the process's descriptors, in milliseconds.
+///  Pause between two polls of the process's descriptors,
+///  in milliseconds.
 /// Why:
 ///  The TypeScript observer polls every two milliseconds.
 ///

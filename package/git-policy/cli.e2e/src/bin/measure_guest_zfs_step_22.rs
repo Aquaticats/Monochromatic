@@ -1,11 +1,9 @@
 //! What:
 //!  The step 22 guest measurement CLI:
 //!  reads the process command line and environment,
-//!  resolves the backend and guest home and runs one driver step through
-//!  the shared program supervisor.
+//!  resolves the backend and guest home and runs one driver step through the shared program supervisor.
 //! Why:
-//!  This is the Rust replacement for
-//!  `package/git-policy/cli/e2e/zfs-step-22-measurements-guest.ts`.
+//!  This is the Rust replacement for `package/git-policy/cli/e2e/zfs-step-22-measurements-guest.ts`.
 //!  It starts no guest in tests,
 //!  while a real run keeps the TypeScript flags,
 //!  defaults,

@@ -25,6 +25,7 @@ use crate::mutation_arguments_passes::Passes;
 /// type Environment = NodeJS.ProcessEnv;
 /// ```
 use serde::Serialize;
+/// Import ordered maps for the injected process environment.
 use std::collections::BTreeMap;
 /// Import formatting for the parser error.
 use std::fmt;
@@ -198,7 +199,7 @@ pub struct LauncherParseInput<'a> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LauncherOptionsError {
     /// A known option had a missing or malformed value.
-    Tooling(CargoMutantsToolingError),
+    Tooling(/** The tooling refusal with its captured sentence. */ CargoMutantsToolingError),
     /// The command-line parser refused an unknown or incomplete option.
     Parser {
         /// Rendered parser explanation.

@@ -1,13 +1,11 @@
 //! What:
 //!  Round twelve of the crate split:
-//!  the program's ledger of unbounded test waits and any second ledger a lifted
-//!  package holds.
+//!  the program's ledger of unbounded test waits and any second ledger a lifted package holds.
 //! Why:
 //!  The ledger stays one folder in the program,
 //!  the guard's presence makes an empty ledger a reading,
 //!  and a ledger folder in a lifted package is counted too.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-round-twelve.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-round-twelve.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -60,8 +58,7 @@ struct LedgerReading {
 ///  One ledger file of one lifted package,
 ///  named as a reader opens it from the repository root.
 /// Why:
-///  A ledger file a lift wrote into its package is a wait the program ledger
-///  does not name.
+///  A ledger file a lift wrote into its package is a wait the program ledger does not name.
 struct PackageLedgerReading {
     // The library whose package holds the ledger folder.
     library: String,
@@ -135,8 +132,7 @@ fn package_ledgers_of(
 ///  `refactor/git-policy-cli-split-test-waits-<folder>`:
 ///  debt ledger item 7.
 /// Why:
-///  Done means the program ledger and every package ledger hold no entry and
-///  the guard stands in the program.
+///  Done means the program ledger and every package ledger hold no entry and the guard stands in the program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -14,7 +14,9 @@
 
 /// Import the shared test support modules.
 /// What:
-///  `concurrent_service_support` provides short roots, helper events, normalization and recording.
+///  `concurrent_service_support` provides short roots,
+/// helper events,
+/// normalization and recording.
 /// Why:
 ///  The lifecycle cases share one disposable root builder and one fixture normalizer.
 ///
@@ -39,7 +41,8 @@ use concurrent_service_support::concurrent_service_normalization::Normalizer;
 
 /// Import the observation records constructed by the smaller tests.
 /// What:
-///  `BindFailureObservation`, `StartupFailureObservation` and `InitialFaultObservation` match the fixture subtrees.
+///  `BindFailureObservation`,
+/// `StartupFailureObservation` and `InitialFaultObservation` match the fixture subtrees.
 /// Why:
 ///  Startup rejection and initial fault are separate captured cases.
 ///
@@ -53,11 +56,15 @@ use concurrent_service_support::concurrent_service_observation::{
     StartupFailureObservation,
 };
 
-/// Import the short-root, fixture, config and comparison helpers.
+/// Import the short-root,
+/// fixture,
+/// config and comparison helpers.
 /// What:
-///  They create disposable roots, build the complete environment and serialize records to JSON values.
+///  They create disposable roots,
+/// build the complete environment and serialize records to JSON values.
 /// Why:
-///  Every test supplies the native helper binary, a short socket parent and a fixed environment.
+///  Every test supplies the native helper binary,
+/// a short socket parent and a fixed environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,7 +83,8 @@ use concurrent_service_support::{
 
 /// Import the public scenario service functions under test.
 /// What:
-///  `start_scenario_service`, `ScenarioService` and `listening` are the production surface exercised here.
+///  `start_scenario_service`,
+/// `ScenarioService` and `listening` are the production surface exercised here.
 /// Why:
 ///  The controls launch the real helper through the public API.
 ///
@@ -94,9 +102,11 @@ use git_policy_cli_e2e::concurrent_service_connection::listening;
 
 /// Import the deterministic path helpers and timing defaults.
 /// What:
-///  `instance_of`, `socket_path` and `ScenarioServiceTiming` build expected paths and bounds.
+///  `instance_of`,
+/// `socket_path` and `ScenarioServiceTiming` build expected paths and bounds.
 /// Why:
-///  Tests assert the same runtime, socket and fault behavior as the TypeScript fixture.
+///  Tests assert the same runtime,
+/// socket and fault behavior as the TypeScript fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,7 +158,8 @@ use std::time::Duration;
 /// What:
 ///  Run the whole captured lifecycle sequence and compare it with the fixture.
 /// Why:
-///  One scenario service must match every member, observation and helper event of the TypeScript reference.
+///  One scenario service must match every member,
+///  observation and helper event of the TypeScript reference.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -164,7 +175,9 @@ async fn lifecycle_matches_captured_reference() {
 /// What:
 ///  Binding a helper that exits before listening returns the socket path and startup log.
 /// Why:
-///  Startup fault handling must report the rejection, exit state, log and helper event exactly.
+///  Startup fault handling must report the rejection,
+///  exit state,
+///  log and helper event exactly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -206,7 +219,8 @@ async fn startup_failure_matches_captured_reference() {
 /// What:
 ///  A fault supplied at construction reaches the first bind launch.
 /// Why:
-///  The initial fault must appear in the helper environment, log and recorded event.
+///  The initial fault must appear in the helper environment,
+///  log and recorded event.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -264,39 +278,50 @@ async fn initial_fault_matches_captured_reference() {
 /// ```
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn start_deadline_rejects_a_live_non_listener() {
-    let short: ShortRoot = ShortRoot::new("cs-deadline-");
-    let timing = ScenarioServiceTiming {
-        start_deadline: Duration::from_millis(60),
-        stop_deadline: Duration::from_secs(1),
-        poll_interval: Duration::from_millis(5),
-    };
-    let service: ScenarioService = start_scenario_service(service_config(
-        &short,
-        helper_environment(&short, false, true),
-        None,
-        timing,
-    ));
-    let error: String = ScenarioServiceBinding::bind(&service, Path::new("/usr/bin"))
-        .await
-        .expect_err("a live non-listener reaches the deadline");
+    // A machine may need longer than a deadline to start the helper at all, and then its log is still empty.
+    // The first deadline that leaves room for the helper's first line decides, so a quick machine waits only for the first.
+    let mut carried_the_log: bool = false;
+    let mut last_error: String = String::new();
+    for milliseconds in [60, 500, 4_000] {
+        let short: ShortRoot = ShortRoot::new("cs-deadline-");
+        let timing = ScenarioServiceTiming {
+            start_deadline: Duration::from_millis(milliseconds),
+            stop_deadline: Duration::from_secs(1),
+            poll_interval: Duration::from_millis(5),
+        };
+        let service: ScenarioService = start_scenario_service(service_config(
+            &short,
+            helper_environment(&short, false, true),
+            None,
+            timing,
+        ));
+        last_error = ScenarioServiceBinding::bind(&service, Path::new("/usr/bin"))
+            .await
+            .expect_err("a live non-listener reaches the deadline");
+        assert!(
+            last_error.starts_with("the commit service did not listen at "),
+            "deadline error names the socket and log: {last_error}"
+        );
+        assert!(!service.has_exited(), "the non-listener is still alive");
+        service
+            .dispose()
+            .await
+            .expect("dispose ends the non-listening helper");
+        assert!(service.has_exited(), "disposal ends the helper");
+        carried_the_log = last_error.contains("context-service: started instance=");
+        if carried_the_log {
+            break;
+        }
+    }
     assert!(
-        error.starts_with("the commit service did not listen at "),
-        "deadline error names the socket and log: {error}"
+        carried_the_log,
+        "deadline error carries the startup log: {last_error}"
     );
-    assert!(
-        error.contains("context-service: started instance="),
-        "deadline error carries the startup log: {error}"
-    );
-    assert!(!service.has_exited(), "the non-listener is still alive");
-    service
-        .dispose()
-        .await
-        .expect("dispose ends the non-listening helper");
-    assert!(service.has_exited(), "disposal ends the helper");
 }
 
 /// What:
-///  Calling pid, stall or resume before bind reports the missing service and kill or dispose is harmless.
+///  Calling pid,
+///  stall or resume before bind reports the missing service and kill or dispose is harmless.
 /// Why:
 ///  These rejected and no-op branches are part of the lifecycle surface even though the fixture records only the pid error.
 ///

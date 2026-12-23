@@ -2,8 +2,9 @@
 //!  Node POSIX `path.join` and `path.relative` results for the mover's path helpers.
 //! Why:
 //!  The TypeScript path rules call `node:path`,
-//!  and its lexical normalization differs from Rust's `Path::join` and
-//!  `Path::strip_prefix` on `.`, `..`, empty parts and absolute roots.
+//!  and its lexical normalization differs from Rust's `Path::join` and `Path::strip_prefix` on `.`,
+//!  `..`,
+//!  empty parts and absolute roots.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

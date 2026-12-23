@@ -42,8 +42,7 @@ use crate::scenario_kept_evidence_git_recipe::{
 
 /// Import the ready repository record and its nested option records.
 /// What:
-///     `ScenarioRepository` is the live repository type and
-///     `RepositoryOptions`,
+///     `ScenarioRepository` is the live repository type and `RepositoryOptions`,
 /// `RepositoryHooks`,
 ///     `RepositoryWorktree` and `ScenarioService` fill its required fields.
 /// Why:

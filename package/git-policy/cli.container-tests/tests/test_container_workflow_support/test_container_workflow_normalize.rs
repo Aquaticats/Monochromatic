@@ -3,8 +3,7 @@
 //! Why:
 //!  The disposable root,
 //!  random context names,
-//!  evidence directory and run id
-//!  vary between runs while every other captured byte must match.
+//!  evidence directory and run id vary between runs while every other captured byte must match.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,8 +13,7 @@
 /// Import path type for the disposable root.
 use std::path::Path;
 
-/// Replace every occurrence of one prefix plus its alphanumeric suffix with a
-/// token.
+/// Replace every occurrence of one prefix plus its alphanumeric suffix with a token.
 fn replace_prefixed_suffix(
     text: &str,
     prefix: &str,

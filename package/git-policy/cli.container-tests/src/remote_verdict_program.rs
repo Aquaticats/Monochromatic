@@ -1,6 +1,11 @@
-//! The gate's own run on a rented machine: PID-namespace controls, base
-//! image, compile inside the test image, suite, and Clippy, each with a step
-//! line, ending zero only when every step passed.
+//! The gate's own run on a rented machine:
+//! PID-namespace controls,
+//! base image,
+//! compile inside the test image,
+//! suite,
+//! and Clippy,
+//! each with a step line,
+//! ending zero only when every step passed.
 
 use std::path::{
     Path,
@@ -38,7 +43,8 @@ use crate::remote_verdict_step::{
 /// The folder this program's scratch folders are made in.
 pub const GATE_SCRATCH_ROOT: &str = GATE_SCRATCH_ROOT_PATH;
 
-/// The crate's own folder, one level above this crate's manifest directory.
+/// The crate's own folder,
+/// one level above this crate's manifest directory.
 pub fn crate_directory() -> PathBuf {
     let manifest_directory: &Path = Path::new(env!("CARGO_MANIFEST_DIR"));
     let Some(parent) = manifest_directory.parent() else {
@@ -56,7 +62,8 @@ pub fn default_log_dir_of(crate_directory: &Path) -> String {
         .into_owned();
 }
 
-/// One scratch folder of the run's own, named `run-<suffix>` under `base`.
+/// One scratch folder of the run's own,
+/// named `run-<suffix>` under `base`.
 pub fn scratch_folder_of(base: Option<&Path>) -> Result<PathBuf, RemoteVerdictError> {
     let root: PathBuf = match base {
         Some(given) => given.to_path_buf(),
@@ -86,7 +93,8 @@ fn child_scratch_of(
 /// The environment one gate program reads.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GateProgramEnvironment {
-    /// The value of `GIT_POLICY_NATIVE_IMAGE_TAG`, absent when unset.
+    /// The value of `GIT_POLICY_NATIVE_IMAGE_TAG`,
+    /// absent when unset.
     pub image_tag: Option<String>,
 }
 
@@ -178,7 +186,8 @@ fn clippy_step_of<Ops: RemoteGateProgramOperations + ?Sized>(
     );
 }
 
-/// The gate's whole run on this machine, from the first control to Clippy's status.
+/// The gate's whole run on this machine,
+/// from the first control to Clippy's status.
 pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
     operations: &Ops,
     environment: &GateProgramEnvironment,

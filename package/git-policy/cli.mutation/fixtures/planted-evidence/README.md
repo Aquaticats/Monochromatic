@@ -107,4 +107,5 @@ No timing or machine-dependent field is part of any expected value.
 ## Reproduction
 
 See `REPRODUCE.md` for the capture and comparison steps.
-The corpus was captured twice into separate disposable directories and compared with `diff --recursive`, which reported no differences.
+The corpus was captured twice into separate disposable directories and compared with `diff --recursive`,
+which reported no differences.

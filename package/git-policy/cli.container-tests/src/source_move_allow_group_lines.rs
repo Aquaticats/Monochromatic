@@ -1,8 +1,10 @@
 //! What:
-//!  The `names-group`, `summary-missing` and `group-file` allow-list branches.
+//!  The `names-group`,
+//!  `summary-missing` and `group-file` allow-list branches.
 //! Why:
 //!  These lines name a group or a group file of the moved folder,
-//!  and each branch rewrites them to the target folders, shelves or kept line.
+//!  and each branch rewrites them to the target folders,
+//!  shelves or kept line.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

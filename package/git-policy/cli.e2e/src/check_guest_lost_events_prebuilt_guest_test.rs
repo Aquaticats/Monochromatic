@@ -1,6 +1,5 @@
 //! What:
-//!  Checks one trusted native test archive and installs its selected
-//!  executable in a disposable ZED guest.
+//!  Checks one trusted native test archive and installs its selected executable in a disposable ZED guest.
 //! Why:
 //!  The lost-event driver needs the exact zedlet and judge test names and one
 //!  digest to tie the transferred copy to the file checked on the host.
@@ -29,8 +28,7 @@ use std::path::{
     PathBuf,
 };
 
-/// The file to transfer and the digest the guest must verify before
-/// executing it.
+/// The file to transfer and the digest the guest must verify before executing it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GuestTest {
     /// Absolute path inside a private extraction directory.

@@ -3,8 +3,7 @@
 //!  container's memory accounting and asks what a memory kill says.
 //! Why:
 //!  Memory measurement is a concurrent module of the port;
-//!  this group starts and stops the watch and prints its line without copying the
-//!  cgroup reader or its wording.
+//!  this group starts and stops the watch and prints its line without copying the cgroup reader or its wording.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

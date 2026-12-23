@@ -1,8 +1,7 @@
 //! What:
 //! the gate-skip and M9 busy-refusal arm scripts.
 //! Why:
-//! one checks the gate's skipped record without the device and the
-//! other checks the extra descriptor's EBUSY refusal.
+//! one checks the gate's skipped record without the device and the other checks the extra descriptor's EBUSY refusal.
 
 use crate::check_guest_start_probe_scripts_base::probe_script;
 

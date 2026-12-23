@@ -1,8 +1,7 @@
 //! What:
 //!  One text folded into one line with every whitespace run as one space.
 //! Why:
-//!  A lifted libraries parse refusal prints another program's words after
-//!  a one-line sentence,
+//!  A lifted libraries parse refusal prints another program's words after a one-line sentence,
 //!  and V8 writes a JSON parse error across a line break when its context is long.
 //!  The shared `the-crate-split-rounds-left-lines.ts` helper is not ported yet,
 //!  so this is the typed integration point for that behavior.

@@ -2,8 +2,9 @@
 //!  One `layout-` block of the repository linter's configuration and every
 //!  thing it says that the two layout rules refuse.
 //! Why:
-//!  A lifted package owes one glob, both rules at error severity and two allow lists
-//!  beside its crate, and a block missing any of them leaves lint red or unenforced.
+//!  A lifted package owes one glob,
+//!  both rules at error severity and two allow lists beside its crate,
+//!  and a block missing any of them leaves lint red or unenforced.
 //!  Captured from `package/git-policy/cli/bin/the-layout-block-a-lifted-package-owes.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -45,7 +46,8 @@ const NOTHING_WRITTEN: &str = "";
 /// What:
 ///  One thing a block says that the two rules refuse.
 /// Why:
-///  A reader acts on the block name, and the sentence names the affected package.
+///  A reader acts on the block name,
+///  and the sentence names the affected package.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,7 +81,8 @@ pub struct LayoutBlock {
 }
 
 /// What:
-///  Whether one allow list stands as a regular file, and why no answer came.
+///  Whether one allow list stands as a regular file,
+///  and why no answer came.
 /// Why:
 ///  The linter reads no folder and refuses an unreadable list.
 ///
@@ -250,7 +253,8 @@ pub fn allow_list_of(
 /// What:
 ///  Whether one allow list stands as a regular file.
 /// Why:
-///  The linter refuses a list it cannot read, naming no covered file.
+///  The linter refuses a list it cannot read,
+///  naming no covered file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -337,7 +341,8 @@ fn rule_faults_of(
 /// What:
 ///  Every fault one block says the shape refuses.
 /// Why:
-///  The block's files fault comes first, then the folder rule's and file rule's.
+///  The block's files fault comes first,
+///  then the folder rule's and file rule's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

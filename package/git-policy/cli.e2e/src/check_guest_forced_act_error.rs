@@ -1,11 +1,9 @@
 //! Typed failures of the forced-act guest driver.
 //!
 //! What:
-//!  One error record with the JavaScript error class name and the sentence a
-//!  person reads,
+//!  One error record with the JavaScript error class name and the sentence a person reads,
 //!  covering `GuestDriverError`,
-//!  plain `Error` and the snapshot
-//!  `NativeVerificationError` class.
+//!  plain `Error` and the snapshot `NativeVerificationError` class.
 //! Why:
 //!  The captured TypeScript cases compare both the error name and its message,
 //!  while the shared guest helpers return `GuestScriptRefusal`.
@@ -23,12 +21,10 @@ use std::fmt;
 ///  One failure of the forced-act guest driver:
 ///  `name: &'static str` is the JavaScript error class name baked into the
 ///  binary (sibling `String` would allocate for a fixed class),
-///  and `message: String` owns the sentence (sibling `&str` would borrow a
-///  temporary).
+///  and `message: String` owns the sentence (sibling `&str` would borrow a temporary).
 /// Why:
 ///  The CLI prints `name: message` to standard error,
-///  matching the captured
-///  rejection fixtures.
+///  matching the captured rejection fixtures.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -46,8 +42,7 @@ impl CheckGuestForcedActError {
     /// What:
     ///  Build a `GuestDriverError` failure.
     /// Why:
-    ///  Guest step helpers throw `GuestDriverError` for a refusal a person acts
-    ///  on.
+    ///  Guest step helpers throw `GuestDriverError` for a refusal a person acts on.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -124,8 +119,7 @@ impl CheckGuestForcedActError {
     /// What:
     ///  Build a failure from one shared guest script refusal.
     /// Why:
-    ///  Shared guest helpers already carry the TypeScript class name and
-    ///  sentence.
+    ///  Shared guest helpers already carry the TypeScript class name and sentence.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

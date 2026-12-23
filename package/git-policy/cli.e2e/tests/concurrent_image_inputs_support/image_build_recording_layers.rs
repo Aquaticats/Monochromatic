@@ -110,8 +110,7 @@ use git_policy_cli_container_tests::source_snapshot_error::SourceSnapshotError;
 ///
 /// What:
 ///  records every command request,
-///  answers the image action's pull and inspect
-///  commands,
+///  answers the image action's pull and inspect commands,
 ///  and calls the optional context inspector during the podman build;
 ///  its sibling production layers would start real programs.
 /// Why:

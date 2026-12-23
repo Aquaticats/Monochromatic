@@ -4,8 +4,7 @@
 //!  byte string and character literals,
 //!  so a path written inside a literal is no use of the crate.
 //! Why:
-//!  A raw string closes only on its own count of number signs and a quote that
-//!  opens a lifetime is one character,
+//!  A raw string closes only on its own count of number signs and a quote that opens a lifetime is one character,
 //!  so the reader moves one place at a time and never backtracks.
 //!
 //! In TS you'd write (pseudocode):

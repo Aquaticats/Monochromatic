@@ -53,8 +53,7 @@ pub struct MovedFolderReport<R> {
     pub report: R,
 }
 
-/// Prints every folder a run moved something out of and every folder already
-/// at its target.
+/// Prints every folder a run moved something out of and every folder already at its target.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,7 +1,6 @@
 # Reproducing the split placement destinations fixtures
 
-The capture ran from the repository root at source commit
-`01d55b912ae30d722a780a88bb96adcc417120cd`.
+The capture ran from the repository root at source commit `01d55b912ae30d722a780a88bb96adcc417120cd`.
 A Node process imported the live TypeScript modules
 and evaluated the pure-value cases.
 The same capture ran twice into two separate output directories under

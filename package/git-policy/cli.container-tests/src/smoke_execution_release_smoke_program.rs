@@ -92,8 +92,7 @@ use crate::release_smoke_running_a_command::CommandOutcome;
 ///  The sibling `run_command` has no environment override or 16 MiB limit;
 ///  this module hands the production runner to the checks.
 /// Why:
-///  Every route gets a two-minute deadline and Node-compatible maxBuffer
-///  failure.
+///  Every route gets a two-minute deadline and Node-compatible maxBuffer failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,8 +113,7 @@ use crate::smoke_execution_command_runner::run_release_smoke_command;
 use std::fs;
 /// What:
 ///  Imports the Unix folder-builder mode extension.
-///  The sibling `fs::set_permissions` would also change an existing parent the
-///  caller already made;
+///  The sibling `fs::set_permissions` would also change an existing parent the caller already made;
 ///  `DirBuilderExt::mode` only affects folders it creates.
 /// Why:
 ///  The scratch parent is owner-only as the TypeScript mode 0700 asks.
@@ -199,8 +197,7 @@ const MISUSE_EXIT_CODE: i32 = 2;
 ///  `u32` is the mode type `DirBuilderExt::mode` takes;
 ///  the sibling `u16` would need a cast.
 /// Why:
-///  The parent holds links to a release executable and no other account should
-///  read it.
+///  The parent holds links to a release executable and no other account should read it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -212,11 +209,9 @@ const OWNER_ONLY_MODE: u32 = 0o700;
 ///  `ProgramFailure` separates a release smoke refusal from a host filesystem
 ///  or link failure.
 ///  An enum keeps the two outcomes exclusive;
-///  the sibling `ReleaseSmokeError` alone would misclassify host failures as
-///  refused builds with exit status one.
+///  the sibling `ReleaseSmokeError` alone would misclassify host failures as refused builds with exit status one.
 /// Why:
-///  `command_line` and the archive reader report typed refusals while folder
-///  creation can return a raw host error.
+///  `command_line` and the archive reader report typed refusals while folder creation can return a raw host error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -232,12 +227,10 @@ enum ProgramFailure {
 /// What:
 ///  `scratch_parent` returns the folder this command keeps its own work in.
 ///  It reads `RUNNER_TEMP` when the runner names one,
-///  otherwise `${HOME}/temp/agent` because the system temporary directory's
-///  backing device is unknowable;
+///  otherwise `${HOME}/temp/agent` because the system temporary directory's backing device is unknowable;
 ///  `PathBuf` owns the result.
 /// Why:
-///  A runner and this workstation both get a disposable parent that the step
-///  never leaves behind.
+///  A runner and this workstation both get a disposable parent that the step never leaves behind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -262,10 +255,8 @@ fn scratch_parent() -> PathBuf {
 }
 
 /// What:
-///  `create_run_folders` creates the owner-only scratch parent and one unique
-///  link folder inside it.
-///  The returned `TempDir` owns the link folder and removes it with its
-///  contents when dropped;
+///  `create_run_folders` creates the owner-only scratch parent and one unique link folder inside it.
+///  The returned `TempDir` owns the link folder and removes it with its contents when dropped;
 ///  the sibling plain `PathBuf` would leave the folder behind on every exit.
 /// Why:
 ///  A passing or refused run must leave no link folder.
@@ -288,8 +279,7 @@ fn create_run_folders(parent: &Path) -> std::io::Result<tempfile::TempDir> {
 }
 
 /// What:
-///  `exit_code_of_refusal` maps a release smoke error kind to the command's
-///  exit status.
+///  `exit_code_of_refusal` maps a release smoke error kind to the command's exit status.
 ///  `&ReleaseSmokeError` borrows the error because only its kind is read.
 /// Why:
 ///  A misuse exits two and a refused build exits one.
@@ -308,8 +298,7 @@ fn exit_code_of_refusal(error: &ReleaseSmokeError) -> i32 {
 
 /// What:
 ///  `report_failure` prints one failure's sentence and answers its exit status.
-///  `ProgramFailure` is borrowed because the caller ends immediately after
-///  reporting;
+///  `ProgramFailure` is borrowed because the caller ends immediately after reporting;
 ///  the sibling owned value would move the error for no gain.
 /// Why:
 ///  The release log gets the failure sentence on standard error,
@@ -340,12 +329,9 @@ fn report_failure(failure: &ProgramFailure) -> i32 {
 
 /// What:
 ///  `smoke_executable` creates a link folder,
-///  runs the three routes over one executable and prints every answer and
-///  refusal.
-///  `Option<&str>` carries the expected release because `--version` may be
-///  absent;
-///  the sibling empty `&str` could not distinguish absent from an empty release
-///  name.
+///  runs the three routes over one executable and prints every answer and refusal.
+///  `Option<&str>` carries the expected release because `--version` may be absent;
+///  the sibling empty `&str` could not distinguish absent from an empty release name.
 /// Why:
 ///  The binary and archive ways in both run the same three routes.
 ///
@@ -479,8 +465,7 @@ fn smoke_step(argv: &[String]) -> Result<i32, ProgramFailure> {
 }
 
 /// What:
-///  `run_program` runs the release smoke command over the words after the
-///  program name and answers its exit status.
+///  `run_program` runs the release smoke command over the words after the program name and answers its exit status.
 ///  `argv: &[String]` borrows the words the binary entry collected;
 ///  the sibling owned `Vec` would move them for no gain.
 /// Why:

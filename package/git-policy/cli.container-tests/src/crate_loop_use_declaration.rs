@@ -4,8 +4,7 @@
 //!  the alias after `as`,
 //!  and whether the entry ends in `*`.
 //! Why:
-//!  A brace list writes one entry per name and each entry inherits the path
-//!  written before the braces,
+//!  A brace list writes one entry per name and each entry inherits the path written before the braces,
 //!  so a use tree is read as one entry per bound name.
 //!
 //! In TS you'd write (pseudocode):

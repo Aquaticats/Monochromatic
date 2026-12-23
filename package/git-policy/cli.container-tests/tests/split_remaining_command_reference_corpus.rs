@@ -1,8 +1,7 @@
 //! What:
 //!  The Rust port compared against the committed split remaining-command corpus.
 //! Why:
-//!  The corpus was captured from the live TypeScript implementation before the
-//!  Rust port,
+//!  The corpus was captured from the live TypeScript implementation before the Rust port,
 //!  and every named TypeScript case and captured rejection path runs here.
 //!  See `fixtures/split-remaining-command/README.md`.
 //!

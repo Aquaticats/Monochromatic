@@ -1,10 +1,8 @@
 //! What:
 //!  Controls for the default log folder,
-//!  legacy option scan and backend resolution terms of the guest snapshot
-//!  schedule driver.
+//!  legacy option scan and backend resolution terms of the guest snapshot schedule driver.
 //! Why:
-//!  Those TypeScript unit-test terms are direct calls outside one full CLI
-//!  case.
+//!  Those TypeScript unit-test terms are direct calls outside one full CLI case.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -26,12 +24,10 @@ use git_policy_cli_e2e::check_guest_snapshot_schedule_constants::DEFAULT_GUEST_N
 /// Import the option,
 /// backend and default folder helpers under test.
 /// What:
-///     `default_check_guest_snapshot_schedule_log_directory` resolves the
-///     default folder,
+///     `default_check_guest_snapshot_schedule_log_directory` resolves the default folder,
 ///     `read_check_guest_snapshot_schedule_options` scans argv,
 ///     `check_guest_snapshot_schedule_backend` resolves the backend,
-///     and `unknown_check_guest_snapshot_schedule_step_message` formats the
-///     step refusal;
+///     and `unknown_check_guest_snapshot_schedule_step_message` formats the step refusal;
 ///     the sibling step enum is tested through the corpus.
 /// Why:
 ///     These are the direct TypeScript unit-test surfaces.
@@ -75,8 +71,7 @@ use std::path::Path;
 
 /// What:
 ///  Check the default log folder,
-///  legacy option scan terms and backend resolution terms from the TypeScript
-///  unit tests.
+///  legacy option scan terms and backend resolution terms from the TypeScript unit tests.
 /// Why:
 ///  Those terms are direct calls outside one full CLI case.
 ///

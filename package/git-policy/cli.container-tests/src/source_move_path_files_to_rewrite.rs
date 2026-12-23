@@ -5,8 +5,7 @@
 //! Why:
 //!  The walk enters each real folder once and never descends a link,
 //!  and the rewrite reads the crate's sources,
-//!  its ledgers and its release documents in the same order the TypeScript
-//!  returns.
+//!  its ledgers and its release documents in the same order the TypeScript returns.
 //!  Captured from `native-source-folder-move-the-files-a-move-rewrites.ts`.
 //!
 //! In TS you'd write (pseudocode):

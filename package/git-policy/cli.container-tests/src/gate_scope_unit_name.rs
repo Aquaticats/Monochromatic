@@ -1,4 +1,5 @@
-//! Gate labels, second-precise local stamps and systemd unit names.
+//! Gate labels,
+//! second-precise local stamps and systemd unit names.
 //!
 //! What:
 //!  Validates a gate label,
@@ -95,7 +96,8 @@ const LABEL_CHARACTERS: &str = "abcdefghijklmnopqrstuvwxyz0123456789-";
 /// ```
 const MINUTES_PER_HOUR: i32 = 60;
 
-/// Why a label cannot name a unit, one line each.
+/// Why a label cannot name a unit,
+/// one line each.
 ///
 /// What:
 ///     refuses an empty label or the first character outside lowercase letters,
@@ -217,7 +219,8 @@ pub fn local_offset_minutes_now() -> i32 {
 pub struct LocalMoment {
     /// Milliseconds since the Unix epoch.
     pub unix_milliseconds: i64,
-    /// Minutes west of UTC, as JavaScript's `getTimezoneOffset` reports them.
+    /// Minutes west of UTC,
+    /// as JavaScript's `getTimezoneOffset` reports them.
     pub timezone_offset_minutes: i32,
 }
 

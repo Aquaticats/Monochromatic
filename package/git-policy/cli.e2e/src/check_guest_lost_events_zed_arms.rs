@@ -2,8 +2,7 @@
 //!  The lost-event guest's fixture and its case scripts.
 //! Why:
 //!  The case markers,
-//!  judge command and detached arm step are the durable oracle the driver
-//!  judges against,
+//!  judge command and detached arm step are the durable oracle the driver judges against,
 //!  and other tests reuse the script builders without starting a guest.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;

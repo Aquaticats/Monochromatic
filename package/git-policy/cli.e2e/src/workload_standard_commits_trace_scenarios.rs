@@ -13,8 +13,7 @@
 /// Import the committed trace model and its change shapes.
 /// What:
 ///     `CommitShapeTrace` is the parsed committed trace,
-///     `ShapeChange` holds one change and
-///     `ShapeChangeKind` and `ShapeMode` are its closed change and tree mode enums.
+///     `ShapeChange` holds one change and `ShapeChangeKind` and `ShapeMode` are its closed change and tree mode enums.
 /// Why:
 ///     The scenario context carries the committed trace document,
 ///     and the replay planner consumes boundary records converted from it.

@@ -25,8 +25,7 @@ The corpus freezes these TypeScript modules:
   `runGateCommand` and `runGateCommandOrThrow`,
   captured on inert Node processes and scripted spawn and timeout failures.
 - `package/git-policy/cli/bin/native-gate-checks-start.ts`,
-  with the caps helpers it reads in
-  `native-capped-scope-command.ts`,
+  with the caps helpers it reads in `native-capped-scope-command.ts`,
   `native-gate-caps.ts`,
   `native-check-answers.ts` and `native-gate-run.ts`:
   constants,
@@ -36,8 +35,7 @@ The corpus freezes these TypeScript modules:
   `slowTestTargets` and `passOneFor`,
   on the synthetic crate under `inputs/pass-one-crate/`.
 - `package/git-policy/cli/bin/native-test-base.ts`,
-  `native-test-base-the-base-image.ts` and
-  `native-test-base-download-control.ts`,
+  `native-test-base-the-base-image.ts` and `native-test-base-download-control.ts`,
   with their local helpers:
   `localImageIds`,
   `pullCachyosLatest`,
@@ -46,8 +44,7 @@ The corpus freezes these TypeScript modules:
   the exact `podman build` and `podman run` invocations,
   printed lines,
   exit statuses and refusals.
-- The Containerfile and lock checks of
-  `package/git-policy/cli/bin/native-test-base.unit.test.ts`:
+- The Containerfile and lock checks of `package/git-policy/cli/bin/native-test-base.unit.test.ts`:
   installed packages,
   the Rust toolchain rules,
   the browserslist lock absence checks and the derived base instructions.
@@ -131,7 +128,8 @@ network request or guest ran while capturing.
 
 On 2026-12-22 the package `package/git-policy/cli` held no TypeScript any more,
 so its task `lint.oxlint` was removed.
-`checks-start.json` was edited over its parsed JSON, not recaptured:
+`checks-start.json` was edited over its parsed JSON,
+not recaptured:
 every `started.json` record in `startCases` lost its third check,
 the `//package/git-policy/cli:lint.oxlint` task with label `package-git-policy-cli-lint-oxlint`,
 so each record lists the remaining `test.unit` and `lint.types` checks.

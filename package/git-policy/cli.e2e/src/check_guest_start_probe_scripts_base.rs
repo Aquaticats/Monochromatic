@@ -2,8 +2,7 @@
 //! the shared probe script header and the fixture arms' scripts.
 //! Why:
 //! every arm begins with the same exported shell state,
-//! and the red and
-//! probe-dataset arms create the fixture the others read.
+//! and the red and probe-dataset arms create the fixture the others read.
 
 use crate::check_guest_start_probe_fixture::{
     ACCOUNT,

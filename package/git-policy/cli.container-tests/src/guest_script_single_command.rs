@@ -24,8 +24,7 @@ pub const EXEC_SUBCOMMAND: &str = "exec";
 
 /// The `mvm` argument words that run one guest script command line.
 ///
-/// The guest command line itself comes from the command-line helper that is
-/// outside this corpus.
+/// The guest command line itself comes from the command-line helper that is outside this corpus.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

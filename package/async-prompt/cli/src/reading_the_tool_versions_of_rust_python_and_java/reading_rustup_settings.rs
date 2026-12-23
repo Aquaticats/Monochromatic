@@ -4,8 +4,10 @@
 //! Starship selects the toolchain rustup would choose from `RUSTUP_TOOLCHAIN`,
 //! the settings file's overrides and default,
 //! and the host triple the settings file names;
-//! this mirrors `rustup_home_with_cwd`, `RustupSettings::load` and `RustupSettings::lookup_override`
-//! in Starship 1.28.0 `src/modules/rust.rs:245-253`, `:589-619` and `:753-788`.
+//! this mirrors `rustup_home_with_cwd`,
+//! `RustupSettings::load` and `RustupSettings::lookup_override`
+//! in Starship 1.28.0 `src/modules/rust.rs:245-253`,
+//! `:589-619` and `:753-788`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -110,7 +112,8 @@ const SUPPORTED_SETTINGS_VERSION: &str = "12";
 /// What:
 /// Rustup's settings read from `settings.toml`.
 /// Why:
-/// The selected toolchain, its host triple and folder overrides come from this one file.
+/// The selected toolchain,
+/// its host triple and folder overrides come from this one file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -145,6 +148,16 @@ pub(crate) struct RustupSettings {
     version: Option<String>,
 }
 
+/// What:
+///  The methods that read one rustup settings file for the prompt.
+/// Why:
+///  The toolchain and override fields are read from the parsed struct,
+///  and only `load` touches the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RustupSettings { static load(workingFolder: string, machine: MachineThePromptRunsOn): RustupSettings | undefined }
+/// ```
 impl RustupSettings {
     /// What:
     /// Reads and checks the rustup settings for one working folder.
@@ -253,7 +266,8 @@ impl RustupSettings {
     }
 
     /// What:
-    /// Lends the host triple the settings file names, if any.
+    /// Lends the host triple the settings file names,
+    /// if any.
     /// Why:
     /// The caller falls back to guessing this machine's triple when the file names none.
     ///
@@ -277,7 +291,8 @@ impl RustupSettings {
     }
 
     /// What:
-    /// Lends the default toolchain the settings file names, if any.
+    /// Lends the default toolchain the settings file names,
+    /// if any.
     /// Why:
     /// The caller consults it after overrides and toolchain files.
     ///
@@ -365,7 +380,8 @@ impl RustupSettings {
 /// `home::rustup_home_with_cwd` reads a nonempty `RUSTUP_HOME`,
 /// resolves a relative one against the working folder,
 /// and otherwise joins `.rustup` to `HOME`
-/// (Starship 1.28.0 `src/modules/rust.rs:245-253`, `home-0.5.12/src/env.rs:100-115`).
+/// (Starship 1.28.0 `src/modules/rust.rs:245-253`,
+/// `home-0.5.12/src/env.rs:100-115`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

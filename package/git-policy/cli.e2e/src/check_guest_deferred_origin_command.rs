@@ -6,8 +6,7 @@
 //!  The shared `GuestDriverCommand` limits `--backend` with a `ValueEnum`,
 //!  which would report a mistyped word with clap's exit status and sentence instead of the
 //!  shared backend refusal the TypeScript driver prints.
-//!  This command keeps
-//!  `--backend` as text and resolves it through the shared resolver,
+//!  This command keeps `--backend` as text and resolves it through the shared resolver,
 //!  while its other flags convert through the shared option conversion.
 //!
 //! In TS you'd write (pseudocode):
@@ -79,8 +78,7 @@ use git_policy_cli_container_tests::guest_options_backend_resolution::{
 ///  `keep_guest` is a plain `bool` because presence alone means keep.
 /// Why:
 ///  The driver dispatches on the step and names the guest,
-///  log folder and
-///  backend from these parsed fields.
+///  log folder and backend from these parsed fields.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

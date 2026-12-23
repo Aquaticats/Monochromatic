@@ -1,8 +1,7 @@
 //! What:
 //!  The reader of the `mod` declarations one Rust source file writes:
 //!  each name,
-//!  its `#[path = "..."]` attribute and whether a `cfg` attribute makes it
-//!  test-only.
+//!  its `#[path = "..."]` attribute and whether a `cfg` attribute makes it test-only.
 //! Why:
 //!  The compiler decides a file's module from the declarations that reach it,
 //!  so the module tree follows declarations rather than file names.

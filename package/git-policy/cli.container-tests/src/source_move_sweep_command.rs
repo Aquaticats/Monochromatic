@@ -5,8 +5,7 @@
 //!  prints the report and decides the exit status.
 //! Why:
 //!  A folder's move is whole or undone,
-//!  so the command ends at the first refusal or failed check and prints
-//!  what it moved,
+//!  so the command ends at the first refusal or failed check and prints what it moved,
 //!  what it left and where it stopped.
 //!  Captured from `native-move-every-source-folder-sweeping-every-folder.ts`.
 

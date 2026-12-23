@@ -13,6 +13,11 @@ import {
   join,
 } from 'node:path';
 import {
+  TASK_TIME_LIMIT_NOT_ENFORCED_WORD,
+  TASK_TIME_LIMIT_SECONDS,
+  taskTimeLimitRefusalsOfABatchEntry,
+} from './the-time-limit-of-one-task.ts';
+import {
   ENTRY_REASON_CHARACTERS,
   reasonInFailedStart,
 } from './reason-in-a-failed-start.ts';
@@ -33,9 +38,9 @@ export const BATCH_STAGGER_MILLISECONDS = 20_000;
 export const BATCH_DEFAULT_DEADLINE_SECONDS = 7_200;
 
 /**
- Seconds a batch run may last, when its entry names none.
+ Seconds a batch run may last, when its entry names none: the time one agent's task has to fit in.
  */
-export const BATCH_DEFAULT_WALL_SECONDS = 7_200;
+export const BATCH_DEFAULT_WALL_SECONDS: number = TASK_TIME_LIMIT_SECONDS;
 
 /**
  The processor share a batch run's unit gets, when its entry names none.
@@ -126,6 +131,11 @@ export type BatchEntry = {
   readonly wall?: number;
 
   /**
+   Whether the run may last longer than one task's limit, which a list says entry by entry.
+   */
+  readonly noEnforceTaskTimeLimit?: boolean;
+
+  /**
    The number of the run's folder, or nothing for the next free number.
    */
   readonly run?: number;
@@ -164,6 +174,7 @@ export const BATCH_ENTRY_FIELDS: readonly string[] = [
   'memory',
   'tasks',
   'wall',
+  'noEnforceTaskTimeLimit',
   'run',
   'sessionOf',
   'session',
@@ -274,6 +285,9 @@ export function batchEntriesIn({
         `${listFile}: ${entryWords}: ${cpuPercentTooSmallOf({ value: cpuPercentNamed, },)}`,
       );
     }
+    for (const refusal of taskTimeLimitRefusalsOfABatchEntry(entry,)) {
+      throw new BatchListError(`${listFile}: ${entryWords}: ${refusal}`,);
+    }
   },);
   return listed as readonly BatchEntry[];
 }
@@ -349,6 +363,7 @@ export function retryWordsOf({
     `--memory=${entry.memory ?? BATCH_DEFAULT_MEMORY}`,
     `--tasks=${String(entry.tasks ?? BATCH_DEFAULT_TASK_COUNT,)}`,
     `--wall=${String(entry.wall ?? BATCH_DEFAULT_WALL_SECONDS,)}`,
+    ...((entry.noEnforceTaskTimeLimit === true) ? [TASK_TIME_LIMIT_NOT_ENFORCED_WORD,] : []),
     ...((entry.run === undefined) ? [] : [`--run=${String(entry.run,)}`,]),
     ...((entry.base === undefined) ? [] : [`--base=${entry.base}`,]),
     ...((entry.provider === undefined) ? [] : [`--provider=${entry.provider}`,]),

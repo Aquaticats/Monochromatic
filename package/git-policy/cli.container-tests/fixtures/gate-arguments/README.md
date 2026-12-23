@@ -20,10 +20,8 @@ TypeScript modules at commit `392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`:
 
 The cases also read `package/git-policy/cli/bin/native-test-containerfile.ts`
 for `runArguments`,
-`package/mutation-test/cli-cargo-mutants/src/container-limits.ts` for the shared
-memory-size grammar,
-and the locked-toolchain and lock-file readers of
-`package/test-harness/core-matrix/src`.
+`package/mutation-test/cli-cargo-mutants/src/container-limits.ts` for the shared memory-size grammar,
+and the locked-toolchain and lock-file readers of `package/test-harness/core-matrix/src`.
 
 The corpus covers the terms of these TypeScript test files:
 
@@ -57,15 +55,13 @@ Cases group as `error` (2),
 `unit-name` (42),
 `caps` (50),
 `arguments` (115),
-`test-filter` (28) and
-`clippy-toolchain` (30):
+`test-filter` (28) and `clippy-toolchain` (30):
 267 cases in all.
 
 Accepted operations record `{"kind":"ok","value":...}`;
 refusals record `{"kind":"error","name":"...","message":"..."}`.
 Wait-dependent TypeScript cases answer a value directly.
-The clippy-toolchain cases also record the argument arrays the stand-in `rustup`
-received under `calls`.
+The clippy-toolchain cases also record the argument arrays the stand-in `rustup` received under `calls`.
 The corpus covers duplicate flags,
 attached `--flag=value` spellings,
 unknown options and flags,
@@ -82,10 +78,8 @@ host path or process identifier.
 
 ## Reproduction
 
-The disposable generator was run twice from the repository root with
-Node `v26.15.1` on the captured commit,
-writing to two separate directories under
-`${HOME}/temp/agent/port-gate-arguments-for-git-6360-scratch`:
+The disposable generator was run twice from the repository root with Node `v26.15.1` on the captured commit,
+writing to two separate directories under `${HOME}/temp/agent/port-gate-arguments-for-git-6360-scratch`:
 
 ```sh
 # repository root

@@ -24,8 +24,7 @@ holder tokens in claim file names and the `tries` count the service writes into 
 
 ## Captured revision
 
-Captured from the worktree at commit
-`3c11c520ae51ddc42d40df1d500548021d28169c`,
+Captured from the worktree at commit `3c11c520ae51ddc42d40df1d500548021d28169c`,
 whose TypeScript sources were captured as they stood there.
 The last change to each captured TypeScript file was:
 

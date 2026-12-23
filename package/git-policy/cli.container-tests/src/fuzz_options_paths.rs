@@ -19,8 +19,7 @@
 ///  `ParentDir` and `Normal`.
 ///  A shallow copy of the standard library enum is avoided by importing it.
 /// Why:
-///  Resolving a path lexically walks its components and needs to tell `.` and `..`
-///  from an ordinary folder name.
+///  Resolving a path lexically walks its components and needs to tell `.` and `..` from an ordinary folder name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

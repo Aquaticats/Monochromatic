@@ -2,7 +2,10 @@
 //!  The true lifecycle of one scenario's resident commit service fixture.
 //! Why:
 //!  Each scenario owns one service process with a deterministic runtime directory,
-//!  can freeze, resume, kill, restart or recover it,
+//!  can freeze,
+//!  resume,
+//!  kill,
+//!  restart or recover it,
 //!  and reads everything every launched process wrote to standard error.
 //!
 //! In TS you'd write (pseudocode):
@@ -10,9 +13,12 @@
 //! import { startScenarioService } from './service-fixture.ts';
 //! ```
 
-/// Import the service configuration, timing and constants.
+/// Import the service configuration,
+/// timing and constants.
 /// What:
-///     `ScenarioServiceConfig` carries the supplied root, wrapper binary, Git path and complete environment.
+///     `ScenarioServiceConfig` carries the supplied root,
+/// wrapper binary,
+/// Git path and complete environment.
 /// Why:
 ///     The constructor computes deterministic paths and every later launch reuses those inputs.
 ///
@@ -27,7 +33,8 @@ use crate::concurrent_service_model::{
 
 /// Import the connection probe used by launch.
 /// What:
-///     `listening` connects to a Unix socket path and reports absence, acceptance or another error.
+///     `listening` connects to a Unix socket path and reports absence,
+/// acceptance or another error.
 /// Why:
 ///     Bind and restart complete only once the launched service accepts a connection.
 ///
@@ -39,7 +46,10 @@ use crate::concurrent_service_connection::listening;
 
 /// Import the launch helpers of the service module.
 /// What:
-///     `StartedService`, `spawn_service`, `service_socket_directory`, `instance_of` and `scenario_runtime_directory` build the process and paths.
+///     `StartedService`,
+/// `spawn_service`,
+/// `service_socket_directory`,
+/// `instance_of` and `scenario_runtime_directory` build the process and paths.
 /// Why:
 ///     The lifecycle owns state and signals while launch owns argument and process construction.
 ///
@@ -68,7 +78,8 @@ use crate::concurrent_service_state::{
 
 /// Import the wrapper's socket path function.
 /// What:
-///     `socket_path` joins a runtime directory, the socket folder constant and `<instance>.sock`.
+///     `socket_path` joins a runtime directory,
+/// the socket folder constant and `<instance>.sock`.
 /// Why:
 ///     The wrapper and fixture name every worktree's socket the same way.
 ///
@@ -92,9 +103,12 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 
 /// Import the pidfd pin and signal answers of the shared supervisor.
 /// What:
-///     `Pinned` holds a pidfd or says why none was made, and `Delivered` says whether a signal was sent.
+///     `Pinned` holds a pidfd or says why none was made,
+/// and `Delivered` says whether a signal was sent.
 /// Why:
-///     Every stall, resume, term and kill reaches only the process started for this service.
+///     Every stall,
+/// resume,
+/// term and kill reaches only the process started for this service.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,7 +118,9 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 
 /// Import the signal numbers used by the lifecycle.
 /// What:
-///     `Signal` names `SIGSTOP`, `SIGCONT`, `SIGTERM` and `SIGKILL` with their OS numbers.
+///     `Signal` names `SIGSTOP`,
+/// `SIGCONT`,
+/// `SIGTERM` and `SIGKILL` with their OS numbers.
 /// Why:
 ///     The pidfd signal call takes the raw number of the named signal.
 ///
@@ -114,9 +130,12 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 /// ```
 use rustix::process::Signal;
 
-/// Import owned maps, paths and shared references.
+/// Import owned maps,
+/// paths and shared references.
 /// What:
-///     `BTreeMap` holds the complete environment, `PathBuf` owns paths, and `Arc` shares process records.
+///     `BTreeMap` holds the complete environment,
+/// `PathBuf` owns paths,
+/// and `Arc` shares process records.
 /// Why:
 ///     The service keeps its inputs beyond the constructor and shares each exit state with its background wait task.
 ///
@@ -133,9 +152,11 @@ use std::sync::Arc;
 
 /// Import the interior mutability and atomic flag for shared lifecycle state.
 /// What:
-///     `Mutex` guards the current process and log parts, and `AtomicBool` records whether a process ended.
+///     `Mutex` guards the current process and log parts,
+/// and `AtomicBool` records whether a process ended.
 /// Why:
-///     Read methods take `&self` while bind, restart and background waits update shared state.
+///     Read methods take `&self` while bind,
+/// restart and background waits update shared state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -161,7 +182,10 @@ use std::time::Instant;
 /// What:
 ///  One scenario's commit service and every process it launched.
 /// Why:
-///  A scenario can freeze, resume, kill, restart and recover its own service without touching another scenario.
+///  A scenario can freeze,
+///  resume,
+///  kill,
+///  restart and recover its own service without touching another scenario.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -182,7 +206,8 @@ pub struct ScenarioService {
     git_path: PathBuf,
     /// Complete environment supplied by the caller.
     environment: BTreeMap<String, String>,
-    /// Initial fault point armed on the bind launch, when present.
+    /// Initial fault point armed on the bind launch,
+    /// when present.
     fault: Option<String>,
     /// Deadlines and poll interval of the lifecycle.
     pub(crate) timing: ScenarioServiceTiming,
@@ -250,7 +275,8 @@ impl ScenarioService {
     }
 
     /// What:
-    ///  A copy of the current running record, when one was launched.
+    ///  A copy of the current running record,
+    ///  when one was launched.
     /// Why:
     ///  Methods hold the state lock only long enough to clone the shared process record.
     ///
@@ -274,8 +300,11 @@ impl ScenarioService {
     /// ```
     ///
     /// # Errors
-    ///  Returns the launch error when the socket directory cannot be made, the process cannot start,
-    ///  the connection probe fails, the process exits before listening, or the start deadline passes.
+    ///  Returns the launch error when the socket directory cannot be made,
+    ///  the process cannot start,
+    ///  the connection probe fails,
+    ///  the process exits before listening,
+    ///  or the start deadline passes.
     pub async fn bind(&self, git_dir: &Path) -> Result<(), String> {
         let instance: String = instance_of(git_dir);
         let socket: PathBuf = socket_path(&self.runtime, instance.as_str());
@@ -289,9 +318,13 @@ impl ScenarioService {
     }
 
     /// What:
-    ///  Launch one process, record its log part and wait until its socket accepts a connection.
+    ///  Launch one process,
+    ///  record its log part and wait until its socket accepts a connection.
     /// Why:
-    ///  Bind, restart and recovery all need the same spawn, marker, listener poll and startup failure handling.
+    ///  Bind,
+    ///  restart and recovery all need the same spawn,
+    ///  marker,
+    ///  listener poll and startup failure handling.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -301,7 +334,8 @@ impl ScenarioService {
     /// ```
     ///
     /// # Errors
-    ///  Returns the startup failure with the socket path and accumulated log, or frames a probe error.
+    ///  Returns the startup failure with the socket path and accumulated log,
+    ///  or frames a probe error.
     async fn launch(&self, armed_fault: Option<&str>) -> Result<(), String> {
         if let Err(error) = std::fs::create_dir_all(&self.socket_directory) {
             return Err(format!(
@@ -418,7 +452,8 @@ impl ScenarioService {
     }
 
     /// What:
-    ///  Everything every launched service process wrote to its standard error, oldest first.
+    ///  Everything every launched service process wrote to its standard error,
+    ///  oldest first.
     /// Why:
     ///  Fault expectations read `test fault at <point>` and startup failures carry the log in their error.
     ///
@@ -448,7 +483,8 @@ impl ScenarioService {
     }
 
     /// What:
-    ///  Stop the current service and start a fresh one, optionally armed with a fault.
+    ///  Stop the current service and start a fresh one,
+    ///  optionally armed with a fault.
     /// Why:
     ///  A restart leaves the dead socket file in place and the new process takes it over.
     ///
@@ -465,7 +501,8 @@ impl ScenarioService {
     }
 
     /// What:
-    ///  Wait until the current service ends, then restart it after a short outage unless disposed.
+    ///  Wait until the current service ends,
+    ///  then restart it after a short outage unless disposed.
     /// Why:
     ///  Fault scenarios arm a service that ends itself and let the manager's restart follow its exit.
     ///
@@ -492,9 +529,11 @@ impl ScenarioService {
     }
 
     /// What:
-    ///  Restart the service when it has ended, so later observation finds one for after-commit work.
+    ///  Restart the service when it has ended,
+    ///  so later observation finds one for after-commit work.
     /// Why:
-    ///  A scenario that killed the service leaves it to observation, which needs a running instance.
+    ///  A scenario that killed the service leaves it to observation,
+    ///  which needs a running instance.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -49,7 +49,8 @@ The changed CLI passed all 31 checks.
   Another launch reused the same daemon and cgroup.
   `list` showed both guests.
   Destroying one left the other running.
-  Destroying both left no guest process, domain or VM folder.
+  Destroying both left no guest process,
+  domain or VM folder.
 
 The sleeping test image exercised placement and cleanup.
 The image used the guest agent transfer route with the `virtiofsd` descriptor removed from the container.

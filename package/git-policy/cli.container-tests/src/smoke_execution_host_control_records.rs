@@ -17,8 +17,7 @@
 ///  The sibling `std::error::Error` trait is implemented separately for callers
 ///  that need a standard error.
 /// Why:
-///  The gate prints the error's sentence as `caughtValueText(error)` did in the
-///  TypeScript.
+///  The gate prints the error's sentence as `caughtValueText(error)` did in the TypeScript.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -29,12 +28,10 @@ use std::fmt;
 /// What:
 ///  `HostControlName` is one nextest status entry:
 ///  the binary nextest prints and the test's name inside it.
-///  `String` owns both pieces because fixture inputs and run output outlive the
-///  borrowed line they came from;
+///  `String` owns both pieces because fixture inputs and run output outlive the borrowed line they came from;
 ///  the sibling `&str` could not be stored past one parsed line.
 /// Why:
-///  Required controls and observed passing or failing tests are compared by
-///  this pair.
+///  Required controls and observed passing or failing tests are compared by this pair.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -51,8 +48,7 @@ pub struct HostControlName {
 /// What:
 ///  `HostControlEnding` says whether the host control run exited with a status
 ///  or was stopped by a signal.
-///  An enum is used instead of an optional status and optional signal because
-///  exactly one ending happened;
+///  An enum is used instead of an optional status and optional signal because exactly one ending happened;
 ///  the sibling struct would allow both or neither.
 /// Why:
 ///  The gate distinguishes a clean exit from a signal that cut the run short.
@@ -79,8 +75,7 @@ pub enum HostControlEnding {
 ///  `HostControlRun` is one finished host control run:
 ///  how it ended,
 ///  everything it printed and whether the gate deadline stopped it.
-///  `String` owns the captured text because the gate judges it after the run
-///  returns;
+///  `String` owns the captured text because the gate judges it after the run returns;
 ///  the sibling borrowed text could not outlive the capture buffer.
 /// Why:
 ///  The judge and gate cases read this single record.
@@ -103,11 +98,9 @@ pub struct HostControlRun {
 ///  `HostControlRunError` carries the sentence a runner that could not start
 ///  or could not be watched reports.
 ///  `String` owns the sentence;
-///  the sibling `std::io::Error` would carry a host error code the gate
-///  prints through the same one-line path.
+///  the sibling `std::io::Error` would carry a host error code the gate prints through the same one-line path.
 /// Why:
-///  The gate catches any runner failure and prints the same refusal with the
-///  failure's text.
+///  The gate catches any runner failure and prints the same refusal with the failure's text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

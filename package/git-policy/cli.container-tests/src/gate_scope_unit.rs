@@ -1,4 +1,5 @@
-//! The unit of one gate: its task,
+//! The unit of one gate:
+//! its task,
 //! shell command and transient `systemd-run` argument array.
 //!
 //! What:

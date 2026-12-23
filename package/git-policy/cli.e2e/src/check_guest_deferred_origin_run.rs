@@ -2,16 +2,14 @@
 //!  The snapshot,
 //!  push,
 //!  guest-script,
-//!  pull and marker-check steps of the
-//!  deferred-origin guest driver.
+//!  pull and marker-check steps of the deferred-origin guest driver.
 //! Why:
 //!  The TypeScript driver's `run` step removes and fills a snapshot folder,
 //!  packs and pushes it,
 //!  makes a shared folder where a backend mounts none,
 //!  builds and runs the guest arm,
 //!  pulls its log and refuses missing evidence.
-//!  This module keeps that exact order over the shared host and script
-//!  operations.
+//!  This module keeps that exact order over the shared host and script operations.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -23,8 +21,7 @@
 
 /// Import `Path` and `PathBuf` for the snapshot folder.
 /// What:
-///     `Path` borrows a filesystem path and `PathBuf` owns one (siblings
-///     `String` are text and lose path handling).
+///     `Path` borrows a filesystem path and `PathBuf` owns one (siblings `String` are text and lose path handling).
 /// Why:
 ///     Snapshot removal,
 /// creation and copying work on filesystem paths.
@@ -42,11 +39,9 @@ use std::path::{
 /// What:
 ///     `symlink_metadata` inspects without following links,
 /// `remove_dir_all` and `remove_file` remove the old entry,
-/// and `set_permissions` states the
-///     owner-only mode (sibling `metadata` follows links).
+/// and `set_permissions` states the owner-only mode (sibling `metadata` follows links).
 /// Why:
-///     The old snapshot is replaced whoever wrote it and the new folder is
-///     `0700` regardless of this process's umask.
+///     The old snapshot is replaced whoever wrote it and the new folder is `0700` regardless of this process's umask.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -65,8 +60,7 @@ use std::os::unix::fs::PermissionsExt;
 /// Import the guest runner seam and the shared host command operations.
 /// What:
 ///     `ProgramRunner` runs typed step requests;
-/// `host` runs one logged host
-///     command and `recipe` runs one ZFS guest recipe step.
+/// `host` runs one logged host command and `recipe` runs one ZFS guest recipe step.
 /// Why:
 ///     Every command of this driver runs through the shared runner and logs.
 ///
@@ -82,8 +76,7 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 
 /// Import the shared guest facts and log folder records.
 /// What:
-///     `GuestFacts` holds the guest name and log folder (sibling
-///     `GuestLogFolder` holds only the log folder).
+///     `GuestFacts` holds the guest name and log folder (sibling `GuestLogFolder` holds only the log folder).
 /// Why:
 ///     Host commands and recipe steps take those smaller records.
 ///
@@ -140,8 +133,7 @@ use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 /// and `join_posix` joins host paths like Node's `join`.
 /// Why:
 ///     A pulled log is the guest's own unbounded text;
-/// one linear scan checks
-///     its markers and skip line.
+/// one linear scan checks its markers and skip line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -157,11 +149,9 @@ use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
 /// Import the shared wrapper snapshot copy.
 /// What:
 ///     `copy_wrapper_snapshot` copies the wrapper and its linked path crates
-///     with verbatim relative links (sibling `wrapper_snapshot_entries` only
-///     lists entries).
+///     with verbatim relative links (sibling `wrapper_snapshot_entries` only lists entries).
 /// Why:
-///     The guest archive must hold the same repository-shaped source tree the
-///     other snapshot harnesses copy.
+///     The guest archive must hold the same repository-shaped source tree the other snapshot harnesses copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -172,8 +162,7 @@ use git_policy_cli_container_tests::source_snapshot_wrapper::copy_wrapper_snapsh
 /// Import this driver's script text and shared guest script execution.
 /// What:
 ///     `build_script` and `arm_script` build the two guest scripts;
-///     `run_guest_script_with_provider` runs one script with the provider-aware
-///     hostname rule.
+///     `run_guest_script_with_provider` runs one script with the provider-aware hostname rule.
 /// Why:
 ///     The scripts and execution order are the driver's own fixed behavior.
 ///

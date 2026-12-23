@@ -3,8 +3,7 @@
 //!  the checkout's leaf name a row in the host's mount table.
 //! Why:
 //!  This is the delegation arm of the adoption guest driver,
-//!  in its fixed
-//!  attempt order and judged by the delegation markers.
+//!  in its fixed attempt order and judged by the delegation markers.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
 use crate::check_guest_adoption_detached::guest_script;

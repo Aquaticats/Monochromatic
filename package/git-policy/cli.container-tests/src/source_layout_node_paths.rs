@@ -1,9 +1,11 @@
 //! What:
-//!  The Node path calculations the layout readers use: `dirname` and `relative`.
+//!  The Node path calculations the layout readers use:
+//!  `dirname` and `relative`.
 //! Why:
 //!  Refusal sentences name a module's file relative to the crate's folder,
 //!  and the manifest's paths are read with Node's spelling rules.
-//!  The existing mutation crate already ports `resolve`, so only `relative` is new.
+//!  The existing mutation crate already ports `resolve`,
+//!  so only `relative` is new.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -27,7 +29,8 @@ fn segments_of(path: &str) -> Vec<&str> {
 ///  Node's `path.relative(from, to)` for POSIX paths.
 /// Why:
 ///  Error sentences and source keys use paths relative to the crate folder,
-///  and the relative answer is empty for identical paths, not `.`.
+///  and the relative answer is empty for identical paths,
+///  not `.`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -21,7 +21,8 @@ const MOUNT_POINT_FORM: &str = "fatal: not a git repository (or any parent up to
 /// What:
 ///  The mount-point sentence as a caller that joins Git's lines with ` | ` records it.
 /// Why:
-///  Some error messages keep Git's two lines joined by ` | `, and both spellings name the same refusal.
+///  Some error messages keep Git's two lines joined by ` | `,
+///  and both spellings name the same refusal.
 const MOUNT_POINT_JOINED_FORM: &str = "fatal: not a git repository (or any parent up to mount point /) | Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).";
 
 /// What:
