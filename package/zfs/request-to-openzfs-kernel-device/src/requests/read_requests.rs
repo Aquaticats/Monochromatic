@@ -23,6 +23,7 @@ use super::request::{
 };
 /// The field a request name is bound for.
 use crate::names::NameField;
+use super::request::checked_name as check_field_name;
 
 /// `ZFS_IOC_POOL_GET_PROPS` for a named pool.
 /// OpenZFS returns the GUID in the default set without an input list.
@@ -122,6 +123,49 @@ pub fn get_bookmarks(
         request.attach_input(&flag_list(properties))?;
     }
     return Ok(request);
+}
+
+/// `ZFS_IOC_SPACE_WRITTEN` for `target` since `snapshot`:
+/// the space the dataset references that the snapshot does not.
+///
+/// # Throws
+///
+/// [`Error::Name`] when either name does not fit its field.
+pub fn space_written(
+    target: &str,
+    snapshot: &str,
+) -> Result<Request, Error> {
+    let request_name = checked_name(
+        Operation::SpaceWritten,
+        target,
+        NameField::CommandName,
+        target,
+    )?;
+    let value = check_field_name(
+        Operation::SpaceWritten,
+        target,
+        NameField::CommandValue,
+        snapshot,
+    )?;
+    let mut request: Request = Request::new(Operation::SpaceWritten, request_name);
+    value.write_into(request.command_mut());
+    return Ok(request);
+}
+
+/// `ZFS_IOC_POOL_SYNC` for `pool`:
+/// commit the pool's open transaction group.
+///
+/// # Throws
+///
+/// [`Error::Name`] when the pool name does not fit `zc_name`.
+pub fn pool_sync(pool: &str) -> Result<Request, Error> {
+    let name = checked_name(
+        Operation::PoolSync,
+        pool,
+        NameField::CommandName,
+        pool,
+    )?;
+    return Ok(Request::new(Operation::PoolSync, name));
 }
 
 /// `ZFS_IOC_GET_FSACL` for `target`:
