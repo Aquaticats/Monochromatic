@@ -188,6 +188,41 @@ fn podman_answer(args: &[String]) -> ExitCode {
                     .env("GATE_CHILD_DESCENDANT", "1")
                     .spawn()
             {
+                // What:     `pid_file` names the file a test reads to find the descendant process number.
+                // Why:      the parent exits at once, so the test needs another record of the child it left.
+                // Gotcha:   `std::env::var` returns a `Result<String, VarError>`; `if let Ok` keeps the string.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const pidFile = process.env.GATE_CHILD_PID_FILE;
+                // if (pidFile !== undefined) fs.writeFileSync(pidFile, String(child.pid));
+                // ```
+                if let Ok(pid_file) = std::env::var("GATE_CHILD_PID_FILE") {
+                    // What:     `child_id` is the operating-system process number of the spawned descendant.
+                    // Why:      the test reads it to tell this descendant from any other helper process.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const childId: number = child.pid;
+                    // ```
+                    let child_id: u32 = child.id();
+                    // What:     `written` is the result of writing the descendant's process number to the named file.
+                    // Why:      a refused write is ignored because the parent is a stand-in that must still exit.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const written: Promise<void> = fs.promises.writeFile(pidFile, `${childId}\n`);
+                    // ```
+                    let _written: io::Result<()> =
+                        std::fs::write(pid_file, format!("{child_id}\n"));
+                }
+                // What:     `child` is the standard-library handle that owns no wait after this drop.
+                // Why:      the parent exits on purpose and leaves the descendant running for the test to observe.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // child.unref();
+                // ```
                 drop(child);
             }
             return ExitCode::SUCCESS;
@@ -298,6 +333,34 @@ fn command_answer() -> ExitCode {
 /// ```
 fn main() -> ExitCode {
     if std::env::var("GATE_CHILD_DESCENDANT").unwrap_or_default() == "1" {
+        // What:     `GATE_CHILD_DESCENDANT_HOLD_MILLISECONDS` names how long a scripted descendant lives.
+        // Why:      a test that proves the descendant was stopped can let a leaked one end by itself.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const holdText = process.env.GATE_CHILD_DESCENDANT_HOLD_MILLISECONDS;
+        // ```
+        if let Ok(hold_text) = std::env::var("GATE_CHILD_DESCENDANT_HOLD_MILLISECONDS")
+            // What:     `parse::<u64>()` reads unsigned 64-bit text; `u32` is its narrower sibling.
+            // Why:      `std::thread::sleep` takes a `Duration` built from a broad millisecond count.
+            // Gotcha:   the turbofish fixes the integer type; Rust has no implicit numeric coercion.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const milliseconds = Number(holdText);
+            // ```
+            && let Ok(milliseconds) = hold_text.parse::<u64>()
+        {
+            // What:     `from_millis` converts whole milliseconds into a `Duration` value.
+            // Why:      the descendant stays alive long enough for a failing test to observe it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // await sleep(milliseconds);
+            // ```
+            std::thread::sleep(Duration::from_millis(milliseconds));
+            return ExitCode::SUCCESS;
+        }
         return wait_forever();
     }
     if std::env::var("GATE_CHILD_PODMAN").unwrap_or_default() == "1" {
