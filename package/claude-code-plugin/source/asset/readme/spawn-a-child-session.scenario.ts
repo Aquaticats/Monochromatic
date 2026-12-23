@@ -48,7 +48,7 @@ const scenario: Scenario = {
   name: 'spawn-a-child-session',
   title: 'spawn-claude starts a child session and the result arrives in its spawn record',
   columns: 100,
-  rows: 21,
+  rows: 31,
   sampleFiles: [
     {
       path: '.bashrc',
@@ -65,6 +65,19 @@ const scenario: Scenario = {
     {
       path: '.claude/spawn-results/.by-pid/4242',
       content: PARENT_MAPPING,
+    },
+    {
+      path: '.claude/projects/notes/parent-session-1.jsonl',
+      content: '{"sessionId":"parent-session-1"}\n',
+    },
+    {
+      path: 'fetch-page.ts',
+      content: [
+        'export function fetchPage(url: string) {',
+        '  return fetch(url);',
+        '}',
+        '',
+      ].join('\n',),
     },
   ],
   steps: [
@@ -89,6 +102,20 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
+      text: 'cat fetch-page.ts',
+    },
+    {
+      kind: 'waitFor',
+      text: 'export function fetchPage(url: string) {',
+      label: 'shown fetch-page.ts before the child session',
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after the input file',
+    },
+    {
+      kind: 'type',
       text: 'spawn-claude "Add a retry to fetchPage"',
     },
     {
@@ -107,13 +134,27 @@ const scenario: Scenario = {
     },
     {
       kind: 'waitFor',
-      text: 'claude (stand-in): answered: Added a retry to fetchPage and a test for it.',
+      text: 'claude (stand-in): answered: Added one retry to fetchPage in fetch-page.ts.',
       label: 'what the stand-in terminal window shows',
     },
     {
       kind: 'waitFor',
       text: PROMPT,
       label: 'prompt after the terminal window closed',
+    },
+    {
+      kind: 'type',
+      text: 'cat fetch-page.ts',
+    },
+    {
+      kind: 'waitFor',
+      text: 'catch(function retry() {',
+      label: 'changed fetch-page.ts',
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after the changed file',
     },
     {
       kind: 'type',

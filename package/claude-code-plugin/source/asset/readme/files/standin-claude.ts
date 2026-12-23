@@ -39,6 +39,10 @@ type Task = {
   readonly extraArgs: readonly string[];
   readonly sessionId: string;
   readonly answer: string;
+  readonly changedFile?: {
+    readonly path: string;
+    readonly content: string;
+  };
 };
 
 /**
@@ -50,7 +54,18 @@ const TASKS: ReadonlyMap<string, Task> = new Map([
     {
       extraArgs: [],
       sessionId: 'child-session-1',
-      answer: 'Added a retry to fetchPage and a test for it.',
+      answer: 'Added one retry to fetchPage in fetch-page.ts.',
+      changedFile: {
+        path: 'fetch-page.ts',
+        content: [
+          'export function fetchPage(url: string) {',
+          '  return fetch(url).catch(function retry() {',
+          '    return fetch(url);',
+          '  });',
+          '}',
+          '',
+        ].join('\n',),
+      },
     },
   ],
   [
@@ -148,14 +163,31 @@ const spawnDepth = process.env
   .CLAUDE_SPAWN_DEPTH;
 
 /**
- Transcript path the child SessionStart hook reports for this session.
+ Directory holding invented session transcripts.
  */
-const transcriptPath = join(
+const transcriptDirectory = join(
   homedir(),
   '.claude',
   'projects',
   'notes',
+);
+/**
+ Transcript path the child SessionStart hook reports for this session.
+ */
+const transcriptPath = join(
+  transcriptDirectory,
   `${task.sessionId}.jsonl`,
+);
+await mkdir(
+  transcriptDirectory,
+  { recursive: true, },
+);
+await writeFile(
+  transcriptPath,
+  `${JSON.stringify({
+    sessionId: task.sessionId,
+    prompt,
+  },)}\n`,
 );
 writeLine(`claude (stand-in): CLAUDE_SPAWN_DEPTH=${spawnDepth ?? ''} CLAUDE_SPAWN_ID=${spawnId}`);
 writeLine(`claude (stand-in): prompt: ${prompt}`);
@@ -225,6 +257,17 @@ await writeFile(
   JSON.stringify(claimed,),
 );
 writeLine(`claude (stand-in): claimed spawn record as ${task.sessionId}`);
+if (task.changedFile !== undefined) {
+  await writeFile(
+    join(
+      process.cwd(),
+      task.changedFile
+        .path,
+    ),
+    task.changedFile
+      .content,
+  );
+}
 
 await writeFile(
   recordPath,

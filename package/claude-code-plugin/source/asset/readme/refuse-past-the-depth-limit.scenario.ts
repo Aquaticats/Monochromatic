@@ -34,6 +34,10 @@ const scenario: Scenario = {
       path: '.claude/spawn-results/.by-pid/4242',
       content: PARENT_MAPPING,
     },
+    {
+      path: '.claude/projects/notes/parent-session-1.jsonl',
+      content: '{"sessionId":"parent-session-1"}\n',
+    },
   ],
   steps: [
     {

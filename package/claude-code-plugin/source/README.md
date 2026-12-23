@@ -12,8 +12,9 @@ the cluster-level README lists the cluster directories and documents that shim p
 The recordings use an invented parent session mapping in `~/.claude/spawn-results/.by-pid/4242`
 and labelled stand-ins for `terminal-exec` and `claude` under `~/stand-in`.
 The stand-in terminal writes the window it opens and the child's answer to `~/stand-in/window.log`;
-the child stand-in answers only the invented tasks and writes the spawn state fields the
-`claude-spawn` plugin's hooks write.
+the child stand-in answers only the invented tasks,
+writes the change each task names,
+and writes the spawn state fields the `claude-spawn` plugin's hooks write.
 The spawn identifier is different on every launch.
 
 Spawn a child session with a prompt:
@@ -23,7 +24,7 @@ Spawn a child session with a prompt:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-a-child-session-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-a-child-session-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-a-child-session-still-light.svg">
-<img src="asset/readme/spawn-a-child-session-animated-light.svg" width="1024" height="486" alt="Terminal recording: spawn-claude starts a child session for an invented prompt, the labelled stand-ins show what it started and answered, and the spawn record holds the stopped result.">
+<img src="asset/readme/spawn-a-child-session-animated-light.svg" width="1024" height="706" alt="Terminal recording: spawn-claude starts a child session for an invented prompt, the stand-ins show what it started and answered, fetch-page.ts gains a retry, and the spawn record holds the stopped result.">
 </picture>
 </a>
 
@@ -33,6 +34,8 @@ The command prints the spawn identifier;
 the child's hooks claim the spawn record,
 write its final message there when the child stops,
 and the parent session's hooks deliver the stopped record.
+The recording shows `fetch-page.ts` before and after the task,
+and the stopped record with its final message.
 
 `--cwd` chooses the child's working directory and `--extra-arguments` passes arguments to `claude`:
 
@@ -82,7 +85,7 @@ stack trace and Node.js version instead of a short message
 
 **Known issue**:
 the line that starts with `logger file sink:` is an internal notice.
-It appears at each start in a folder with no `node_modules` in it or above it,
+It can appear at a start in a folder with no `node_modules` in it or above it,
 and nothing is wrong when you see it
 ([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
 

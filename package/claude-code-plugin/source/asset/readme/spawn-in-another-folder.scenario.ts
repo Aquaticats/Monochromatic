@@ -66,6 +66,10 @@ const scenario: Scenario = {
       content: PARENT_MAPPING,
     },
     {
+      path: '.claude/projects/notes/parent-session-1.jsonl',
+      content: '{"sessionId":"parent-session-1"}\n',
+    },
+    {
       path: 'Projects/notes/NOTES.md',
       content: [
         'Retry the page fetch once.',
