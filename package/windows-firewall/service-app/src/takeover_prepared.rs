@@ -12,34 +12,41 @@
 //! ```
 
 /// What:
-///     `BTreeSet` provide the ordered map and set types this module groups values with.
+///     `BTreeSet` is the standard library's sorted set of unique owned keys;
+///     its sibling `HashSet` is hashed and unordered, and `BTreeMap` holds values beside keys.
 /// Why:
-///     Ordered keys make report and rule output deterministic.
+///     `state_from_computation` collects the answers' rule names into a `BTreeSet<String>`
+///     to drop duplicates and keep the managed rule names in a stable sorted order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { BTreeSet } from 'std::collections';
+/// // Built in: `new Set()`.
 /// ```
 use std::collections::BTreeSet;
 /// What:
-///     `PathBuf` name file and folder places as borrowed or owned paths.
+///     `PathBuf` is the standard library's owned file-system path; its sibling `Path` is a borrowed view,
+///     as `String` and `&str` are for text.
 /// Why:
-///     The takeover steps pass every file and folder place as one standard path value.
+///     `write_prepared_files` builds the state file path and the report path as owned `PathBuf` values
+///     joined under the journal's data folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PathBuf } from 'std::path';
+/// // Built in: a string path is enough in Node.
 /// ```
 use std::path::PathBuf;
 
 /// What:
-///     `STATE_FILE_VERSION, ServiceData, StoppedState` hold the stored service state records this module reads or writes.
+///     `STATE_FILE_VERSION` is the current state format version;
+///     `ServiceData` is the stored service state record;
+///     and `StoppedState` is today's stopped-list record.
 /// Why:
-///     The persisted state is the one source of answers and present files after a takeover.
+///     `state_from_computation` builds the new `ServiceData` with the current version,
+///     the planned answers, present rows and wanted rules, and an empty `StoppedState::default()`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { STATE_FILE_VERSION, ServiceData, StoppedState } from 'crate::data';
+/// import { STATE_FILE_VERSION, ServiceData, StoppedState } from './data.ts';
 /// ```
 use crate::data::{
     STATE_FILE_VERSION,
@@ -47,60 +54,64 @@ use crate::data::{
     StoppedState,
 };
 /// What:
-///     `write_service_state` read and write the service state file.
+///     `write_service_state` writes one `ServiceData` value as JSON to the given state file path.
 /// Why:
-///     The prepared takeover state uses the same state file format as the running service.
+///     `write_prepared_files` writes the new takeover state through the same writer
+///     the running service uses for its state file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { write_service_state } from 'crate::state_store';
+/// import { writeServiceState } from './state_store.ts';
 /// ```
 use crate::state_store::write_service_state;
 /// What:
-///     `NEW_SERVICE_STATE_FILE, TAKEOVER_REPORT_FILE` name the older,
-///     new and kept files takeover reads and writes.
+///     `NEW_SERVICE_STATE_FILE` is the new state file name `service-state.json`
+///     and `TAKEOVER_REPORT_FILE` is the report file name `takeover-report.json`,
+///     both from `src/takeover_files.rs`.
 /// Why:
-///     One set of names keeps the plan,
-///     rename and rollback in step.
+///     `write_prepared_files` joins both names onto the journal's data folder
+///     to write the state file and the report.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { NEW_SERVICE_STATE_FILE, TAKEOVER_REPORT_FILE } from 'crate::takeover_files';
+/// import { NEW_SERVICE_STATE_FILE, TAKEOVER_REPORT_FILE } from './takeover_files.ts';
 /// ```
 use crate::takeover_files::{
     NEW_SERVICE_STATE_FILE,
     TAKEOVER_REPORT_FILE,
 };
 /// What:
-///     `TakeoverJournal, write_text_atomically` carry the takeover journal version,
-///     phases and file helpers.
+///     `TakeoverJournal` is the resumable record of phases and prepared values,
+///     and `write_text_atomically` writes text to a file in one atomic rename.
 /// Why:
-///     Every phase is recorded before the next step so a killed takeover can resume.
+///     `old_removed_rules` and `write_prepared_files` read the journal's stored old rules,
+///     data folder and plan, and `write_prepared_files` writes the report with `write_text_atomically`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverJournal, write_text_atomically } from 'crate::takeover_journal';
+/// import { TakeoverJournal, writeTextAtomically } from './takeover_journal.ts';
 /// ```
 use crate::takeover_journal::{
     TakeoverJournal,
     write_text_atomically,
 };
 /// What:
-///     `TakeoverComputation` compute the takeover plan and its folder,
-///     program and rule values.
+///     `TakeoverComputation` is the planner's result: report plan, answers, present rows,
+///     desired rules and the old-rule lists.
 /// Why:
-///     Dry-run and apply share one pure computation.
+///     `state_from_computation` turns its answers, present rows and desired rules
+///     into the new `ServiceData` the prepared state file holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverComputation } from 'crate::takeover_plan';
+/// import { TakeoverComputation } from './takeover_plan.ts';
 /// ```
 use crate::takeover_plan::TakeoverComputation;
 /// What:
-///     `FirewallRule` read,
-///     change and translate Windows firewall rules and program files.
+///     `FirewallRule` is the plain record of one Windows firewall rule.
 /// Why:
-///     Takeover works on the exact Windows rules and plain firewall fields.
+///     `old_removed_rules` converts each stored journal rule back into a `FirewallRule`
+///     for the rule steps that remove and restore it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
