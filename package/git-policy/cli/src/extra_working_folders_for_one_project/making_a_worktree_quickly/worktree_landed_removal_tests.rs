@@ -1450,8 +1450,24 @@ fn a_landed_worktree_with_a_process_inside_stays() {
         table.as_path(),
         landed.common.as_path(),
     );
-    let sweep: LandedSweep =
-        sweep_landed_worktrees(&place, before.as_str(), after.as_str(), "main");
+    // What: the sweep run while its service log entries are captured on this thread.
+    // Why:  the complete list of processes belongs in the service's log once even though the message names a few.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let sweep: LandedSweep | undefined;
+    // const entries = entriesOf(() => { sweep = sweepLandedWorktrees(place, before, after, 'main'); });
+    // ```
+    let mut swept: Option<LandedSweep> = None;
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        swept = Some(sweep_landed_worktrees(
+            &place,
+            before.as_str(),
+            after.as_str(),
+            "main",
+        ));
+    });
+    let sweep: LandedSweep = swept.expect("the sweep ran");
     assert!(
         sweep.removed.is_empty(),
         "nothing is removed while a process works there: {sweep:?}"
@@ -1461,6 +1477,24 @@ fn a_landed_worktree_with_a_process_inside_stays() {
         sweep.kept[0].why.contains("process 4242 is working in it"),
         "{}",
         sweep.kept[0].why
+    );
+    let complete: Vec<_> = entries
+        .iter()
+        .filter(|entry| {
+            return entry
+                .message
+                .starts_with("the complete list of processes keeping the worktree ");
+        })
+        .collect();
+    assert_eq!(
+        complete.len(),
+        1,
+        "the service logs the complete list once: {entries:?}"
+    );
+    assert!(
+        complete[0].message.contains("process 4242 (kscreenlocker_greet)"),
+        "the service log names the process the message counted: {}",
+        complete[0].message
     );
     assert!(landed.worktree.exists(), "the worktree stays");
 }
@@ -1835,7 +1869,7 @@ fn a_landed_worktree_whose_file_is_held_open_from_elsewhere_stays() {
     assert_eq!(sweep.kept.len(), 1, "{sweep:?}");
     assert_eq!(
         sweep.kept[0].why,
-        "process 4343 has a file open in it, though its working folder is elsewhere",
+        "process 4343 has a file open in it, though its working folder is elsewhere; `ps --pid 4343 --format lstart=,args=` shows its program and when it started to a person",
         "the reason names the process and what it holds"
     );
     assert!(landed.worktree.exists(), "the worktree stays");
@@ -1980,7 +2014,11 @@ fn a_landed_worktree_the_command_itself_was_started_in_stays() {
     );
     assert_eq!(sweep.kept.len(), 1, "{sweep:?}");
     assert_eq!(
-        sweep.kept[0].why, "this command is working in it, because it was started in that folder",
+        sweep.kept[0].why,
+        format!(
+            "this command is working in it, because it was started in that folder; `ps --pid {} --format lstart=,args=` shows its program and when it started to a person",
+            std::process::id()
+        ),
         "the reason names the command itself rather than a number"
     );
     assert!(landed.worktree.exists(), "the worktree stays");
@@ -4523,10 +4561,7 @@ fn a_kept_worktree_is_not_removed_after_the_landing_was_undone() {
     );
     assert_eq!(first.kept.len(), 1);
     std::fs::remove_file(&draft).expect("the user saved the draft elsewhere");
-    git(
-        landed.main.as_path(),
-        &["reset", "--soft", before.as_str()],
-    );
+    git(landed.main.as_path(), &["reset", "--soft", before.as_str()]);
     let later: LandedSweep = sweep_with_recorded_candidates(
         &landed,
         &[("refs/heads/other", before.as_str())],
@@ -4560,7 +4595,10 @@ fn a_kept_worktree_is_reconsidered_after_a_temporary_detachment() {
     );
     assert_eq!(first.kept.len(), 1);
     std::fs::remove_file(&draft).expect("the ignored file no longer blocks removal");
-    git(landed.worktree.as_path(), &["switch", "--quiet", "--detach"]);
+    git(
+        landed.worktree.as_path(),
+        &["switch", "--quiet", "--detach"],
+    );
     let sweep_again = || {
         return sweep_with_recorded_candidates(
             &landed,
@@ -4596,10 +4634,7 @@ fn the_service_keeps_a_worktree_after_the_destination_lost_the_landing() {
         table.as_path(),
     );
     assert_eq!(queued.handed_over.len(), 1);
-    git(
-        landed.main.as_path(),
-        &["reset", "--soft", before.as_str()],
-    );
+    git(landed.main.as_path(), &["reset", "--soft", before.as_str()]);
     // A sweep can retire the shared retry while the service still has its request.
     forget_kept(&landed.common, &landed.worktree);
     let verdicts = let_the_service_finish(&queued, &landed);
@@ -4622,12 +4657,12 @@ fn a_delayed_sweep_keeps_a_worktree_if_the_recorded_landing_was_undone() {
     let tip = head_of(&landed.worktree);
     let table = an_empty_process_table(&landed.root);
     git(&landed.main, &["reset", "--soft", &before]);
-    let sweep = sweep_with_recorded_candidates(
-        &landed,
-        &[("refs/heads/feature", tip.as_str())],
-        &table,
+    let sweep =
+        sweep_with_recorded_candidates(&landed, &[("refs/heads/feature", tip.as_str())], &table);
+    assert!(
+        sweep.removed.is_empty() && sweep.handed_over.is_empty(),
+        "{sweep:?}"
     );
-    assert!(sweep.removed.is_empty() && sweep.handed_over.is_empty(), "{sweep:?}");
     assert_eq!(head_of(&landed.worktree), tip);
     remove(&landed.root);
 }
@@ -4639,13 +4674,10 @@ fn a_delayed_sweep_keeps_a_worktree_if_the_recorded_landing_was_undone() {
 ///  A duplicate line would say the same removal named its entries twice.
 #[test]
 fn a_landed_hand_over_does_not_repeat_the_deletion_record_a_failed_destroy_attempt_wrote() {
-    let landed: Landed = a_repository_with_a_worktree_and_ignore_rules(
-        "landed-deletion-record-retry",
-        ".env\n",
-    );
+    let landed: Landed =
+        a_repository_with_a_worktree_and_ignore_rules("landed-deletion-record-retry", ".env\n");
     let secret: &[u8] = b"SECRET=1\n";
-    std::fs::write(landed.main.join(".env"), secret)
-        .expect("the source worktree's ignored file");
+    std::fs::write(landed.main.join(".env"), secret).expect("the source worktree's ignored file");
     std::fs::write(landed.worktree.join(".env"), secret)
         .expect("the handed-over worktree's ignored file");
     record(landed.common.as_path(), landed.worktree.as_path())

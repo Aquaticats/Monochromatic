@@ -505,7 +505,7 @@ const THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_THE_KERNEL_HIDES: &str = "process 
 /// Why:
 ///  The table of processes a whole run shares holds every other control's children,
 ///  so a process really working in the worktree is the repository's own answer and this control's failure.
-const THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_WORKING_THERE: &str = "process 4242 is working in it";
+const THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_WORKING_THERE: &str = "process 4242 is working in it; `ps --pid 4242 --format lstart=,args=` shows its program and when it started to a person";
 
 /// What:
 ///  The decision over the texts a kept worktree's reason stands in,
@@ -2448,14 +2448,16 @@ fn the_kept_line_with_each_named_process_traced(scene: &HeldScene) -> String {
 
 /// What:
 ///  Asserts that the merge's line names one child of this control by its number,
-///  and that the number stands for that child:
+///  or counts it when the shared bound leaves it out,
+///  and that a named number stands for that child:
 ///  `ps` records a parent and the body the child runs.
 /// Why:
-///  The line names every process that may be working in the worktree,
-///  so a number on it is the number of a real process of this machine,
-///  and a child of another control of the same run cannot stand for this one.
-///  The record's parent field is what a number read from a line cannot fake,
-///  and the body names this control's own child.
+///  The line names only a few processes and counts the rest,
+///  so a host whose table holds many hidden processes may omit this child;
+///  when it is named,
+///  the number is a real process of this machine,
+///  and the record's parent field and the body that names this control's own child
+///  are what a number read from a line cannot fake.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2465,6 +2467,21 @@ fn the_line_names_the_child(
     line: &str,
     child: &Child,
 ) {
+    // What: whether the line names this child's number.
+    // Why:  a named child is checked by its record below, and an omitted one has to be counted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!theProcessNumbersNamedIn(line).includes(child.pid)) { ... }
+    // ```
+    if !the_process_numbers_named_in(line).contains(&child.id()) {
+        assert!(
+            line.contains(" more") || line.contains(" other program"),
+            "the merge's line counts the child it does not name, {}: {line}",
+            child.id()
+        );
+        return;
+    }
     // What: the child's own number, as the line would name it.
     // Why:  the reason names each process as `process <number> (<program>)`, so that is what is looked for.
     //
@@ -2566,7 +2583,7 @@ fn end_a_hidden_child(mut child: Child) {
 /// What:
 ///  A merge that kept the landed worktree for a process the kernel hides from this account
 ///  is the state the control accepts,
-///  and its own line names every hidden child of this control.
+///  and its own line names its hidden children when the shared bound holds them and counts the rest otherwise.
 /// Why:
 ///   This is the state the whole run of 2026-12-08 met,
 ///  made here on purpose:
@@ -2574,8 +2591,10 @@ fn end_a_hidden_child(mut child: Child) {
 ///  each started after the fixture's worktree was made,
 ///  each of which becomes non-dumpable and stands while the merge runs,
 ///  so the sweep keeps the worktree for them and hands nothing over.
-///  The sweep reads the kernel's own listing of `/proc` and names every process that may be working in the worktree,
-///  so its line names both children whatever order the listing hands them in.
+///  The sweep reads the kernel's own listing of `/proc`,
+///  names a few processes that may be working in the worktree,
+///  and counts the rest,
+///  so on a table with few hidden processes its line names both children.
 ///  The line may also name a process this control did not start:
 ///  a whole run of 2026-12-08 was red three times because a login session of this account started between the
 ///  fixture and the control's own child,
@@ -2648,8 +2667,8 @@ fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
     // const line = theKeptLineWithEachNamedProcessTraced(scene);
     // ```
     let line: String = the_kept_line_with_each_named_process_traced(&scene);
-    // What: the line names each of the two children by its number, and each number is that child.
-    // Why:  the product names every process that may be working there, and a line that named one would be red here.
+    // What: the line names each of the two children by its number when the bound holds them, and each named number is that child.
+    // Why:  the product names a few of the processes that may be working there and counts the rest, so both children are accounted for.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -2685,8 +2704,8 @@ fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
 ///  so the test starts a third hidden child of its own through the same helper,
 ///  which is no child of the two the sibling control asserts about,
 ///  and it stands before them because it is started before them.
-///  The line names every process that may be working in the worktree now,
-///  so it names the third one and both children,
+///  The line names a few processes that may be working in the worktree now and counts the rest,
+///  so it names the third one and both children on a table with few hidden processes and counts them otherwise,
 ///  and the control passes with a process beside its own two that it did not start there.
 #[test]
 fn a_merge_that_kept_the_worktree_names_a_hidden_process_that_started_before_its_children() {
@@ -2764,7 +2783,7 @@ fn a_merge_that_kept_the_worktree_names_a_hidden_process_that_started_before_its
     // const line = theKeptLineWithEachNamedProcessTraced(scene);
     // ```
     let line: String = the_kept_line_with_each_named_process_traced(&scene);
-    // What: the line names the process started before the children, and both children.
+    // What: the line accounts for the process started before the children, and both children.
     // Why:  that is the state the reds met: a process beside the control's own that it did not start there.
     //
     // In TS you'd write (pseudocode):

@@ -76,6 +76,7 @@ fn why_the_worktree_stays(
         admin,
         &super::Creation::Ordinary,
         &mut Vec::new(),
+        &mut None,
     );
 }
 
@@ -373,6 +374,7 @@ fn a_hidden_process_whose_name_is_on_the_list_does_not_stop_the_second_look() {
         fixture.admin().as_path(),
         &super::Creation::Ordinary,
         &mut past,
+        &mut None,
     );
     assert!(
         why.is_none(),
@@ -435,7 +437,12 @@ fn a_worktree_a_process_is_working_in_stays_on_the_second_look() {
     };
     let why: Option<String> =
         why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
-    assert_eq!(why, Some(String::from("process 4242 is working in it")));
+    assert_eq!(
+        why,
+        Some(String::from(
+            "process 4242 is working in it; `ps --pid 4242 --format lstart=,args=` shows its program and when it started to a person"
+        ))
+    );
 }
 
 /// What:

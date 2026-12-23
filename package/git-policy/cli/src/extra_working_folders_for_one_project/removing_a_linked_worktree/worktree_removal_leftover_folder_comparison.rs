@@ -113,6 +113,10 @@ pub(crate) struct LeftoverLookResult {
     /// The words saying why the folder stays,
     /// or nothing when every file passed.
     pub(crate) why: Option<String>,
+    /// The complete list of processes that kept the folder,
+    /// when processes kept it,
+    /// for the service's log.
+    pub(crate) complete: Option<String>,
 }
 
 /// What:
@@ -134,6 +138,7 @@ fn kept(
         main,
         blocker,
         why: Some(why),
+        complete: None,
     };
 }
 
@@ -218,7 +223,12 @@ pub(crate) fn look_at_leftover_folder(
     if let Some(working) =
         process_working_inside(target, target.join(".git").as_path(), look.proc_root, age)
     {
-        return kept(main_text, working.why(), None);
+        return LeftoverLookResult {
+            main: main_text,
+            blocker: None,
+            why: Some(working.why()),
+            complete: Some(working.all_named()),
+        };
     }
     // What: the open handle of the folder itself.
     // Why: every later step stays below this descriptor and follows no link.
@@ -397,6 +407,7 @@ pub(crate) fn look_at_leftover_folder(
         main: compared_main,
         blocker: None,
         why: None,
+        complete: None,
     };
 }
 

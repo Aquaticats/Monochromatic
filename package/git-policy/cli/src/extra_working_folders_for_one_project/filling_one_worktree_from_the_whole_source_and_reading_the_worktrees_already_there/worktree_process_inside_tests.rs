@@ -32,6 +32,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     WorkingProcess,
     WorkingProcesses,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::how_many_programs_a_message_names::SHARED_PROGRAMS_NAMED;
 use std::path::{
     Path,
     PathBuf,
@@ -409,7 +410,9 @@ fn this_command_working_in_the_folder_keeps_it() {
     let why: String = found.expect("the command's own process").why();
     assert_eq!(
         why,
-        "this command is working in it, because it was started in that folder"
+        format!(
+            "this command is working in it, because it was started in that folder; `ps --pid {own} --format lstart=,args=` shows its program and when it started to a person"
+        )
     );
 }
 
@@ -1107,7 +1110,10 @@ fn a_process_that_ended_while_it_was_read_does_not_count() {
 fn a_process_whose_folder_was_read_elsewhere_says_so_in_its_own_words() {
     let inside: WorkingProcesses =
         WorkingProcesses::named(4747, WorkingFolder::Inside, false, A_FIXTURE_PROGRAMS_NAME);
-    assert_eq!(inside.why(), "process 4747 is working in it");
+    assert_eq!(
+        inside.why(),
+        "process 4747 is working in it; `ps --pid 4747 --format lstart=,args=` shows its program and when it started to a person"
+    );
 }
 
 /// The start time one row of a process table names,
@@ -1324,7 +1330,7 @@ fn a_process_holding_a_file_inside_keeps_the_worktree_though_its_folder_is_elsew
     );
     assert_eq!(
         found.expect("the process holding the file").why(),
-        "process 5151 has a file open in it, though its working folder is elsewhere"
+        "process 5151 has a file open in it, though its working folder is elsewhere; `ps --pid 5151 --format lstart=,args=` shows its program and when it started to a person"
     );
 }
 
@@ -1877,7 +1883,7 @@ fn the_numbers_the_listing_gives(table: &Path) -> Vec<u32> {
 ///  A table holding two processes that keep the worktree is answered with both of them,
 ///  in the order the kernel's listing gives them.
 /// Why:
-///  The rule is that every process which keeps a worktree is named,
+///  The rule is that the walk answers every process which keeps a worktree,
 ///  because a person has to end all of them,
 ///  and a walk that answered one would leave the other unspoken for.
 ///  The order is the listing's and not the fixture's:
@@ -1996,12 +2002,14 @@ fn a_reason_names_both_processes_that_hide_their_folders() {
         1,
         "the way on is said once: {why}"
     );
-    // What: each process is named once and given one command that shows its start.
-    // Why:  a number repeated or a command missing leaves a person unable to act on that process.
+    // What: each process is named once, and one command names both of them.
+    // Why:  a number repeated or a command missing leaves a person unable to act on that process,
+    //  and one command for both is one line rather than two.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // for (const [pid, name] of [[304653, 'sshd'], [304949, 'native_binary-4']]) { ... }
+    // assert(why.match(/`ps --pid /g).length === 1 && why.includes('`ps --pid 304653,304949 --format lstart=,args=`'));
     // ```
     for (pid, name) in [(304653, "sshd"), (304949, "native_binary-4")] {
         assert_eq!(
@@ -2010,25 +2018,28 @@ fn a_reason_names_both_processes_that_hide_their_folders() {
             1,
             "the reason names process {pid} once: {why}"
         );
-        assert_eq!(
-            why.matches(format!("`ps --pid {pid} --format lstart=,args=`").as_str())
-                .count(),
-            1,
-            "the reason gives one command for process {pid}: {why}"
-        );
     }
+    assert_eq!(
+        why.matches("`ps --pid ").count(),
+        1,
+        "the reason gives one ps command: {why}"
+    );
+    assert!(
+        why.contains("`ps --pid 304653,304949 --format lstart=,args=`"),
+        "the one command names both processes' numbers: {why}"
+    );
 }
 
 /// What:
-///  A reason for five processes hides nothing behind a count:
-///  every one of them is named,
-///  and the sentence they share is still said once.
+///  A reason for as many processes as the shared bound names every one of them,
+///  counts none as others,
+///  and gives one command for them all.
 /// Why:
-///  The reason has no bound on its length,
-///  and the state a rented machine meets is more than two hidden processes;
-///  a shape that folded five into a count would leave four numbers for a person to find with `ps`.
+///  The bound is what every message names,
+///  so exactly that many is the widest reason that hides nothing behind a count;
+///  the processes they share a sentence with are still said once.
 #[test]
-fn a_reason_names_all_five_processes_that_hide_their_folders() {
+fn a_reason_names_every_process_when_there_are_as_many_as_the_bound() {
     // What: the five process records the reason is written for, in the listing's order.
     // Why:  each number and name is what the reason has to carry.
     //
@@ -2084,7 +2095,7 @@ fn a_reason_names_all_five_processes_that_hide_their_folders() {
         1,
         "the way on is said once: {why}"
     );
-    // What: every one of the five is named, in the listing's order, and given one command.
+    // What: every one of the five is named, in the listing's order, and one command covers them all.
     // Why:  a count would leave four of them for a person to find, and the reason is the only place they are named.
     //
     // In TS you'd write (pseudocode):
@@ -2098,13 +2109,20 @@ fn a_reason_names_all_five_processes_that_hide_their_folders() {
             1,
             "the reason names process {pid} once: {why}"
         );
-        assert_eq!(
-            why.matches(format!("`ps --pid {pid} --format lstart=,args=`").as_str())
-                .count(),
-            1,
-            "the reason gives one command for process {pid}: {why}"
-        );
     }
+    assert_eq!(
+        why.matches("`ps --pid ").count(),
+        1,
+        "the reason gives one ps command: {why}"
+    );
+    assert!(
+        why.contains("`ps --pid 304653,304700,304949,304981,305002 --format lstart=,args=`"),
+        "the one command names all five numbers: {why}"
+    );
+    assert!(
+        !why.contains(" more"),
+        "exactly as many as the bound leaves no others to count: {why}"
+    );
     // What: the reason names five processes and no sixth.
     // Why:  a reason that named a process twice, or one nobody read, would pass the two checks above.
     //
@@ -2116,5 +2134,336 @@ fn a_reason_names_all_five_processes_that_hide_their_folders() {
         why.matches("process ").count(),
         given.len(),
         "the reason names every one of the five and no process twice: {why}"
+    );
+}
+
+/// What:
+///  The reason a machine names programs in for tests of its bound.
+/// Why:
+///  Each test below asks the same words about a given number of one kind,
+///  so the records those words are written for are made here once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// processesOf(5, 'unreadable')
+/// ```
+fn processes_of(
+    count: usize,
+    folder: WorkingFolder,
+) -> WorkingProcesses {
+    // What: one process record for each number the test asks for.
+    // Why:  the records carry the same order every reason test reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const processes: WorkingProcess[] = [];
+    // ```
+    let mut processes: Vec<WorkingProcess> = Vec::new();
+    for number in 0..count {
+        // What: the process number this record carries, derived from the test's own first number.
+        // Why:  a number repeated would make a count of names pass for a count of processes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pid = 1000 + number;
+        // ```
+        let pid: u32 = 1000 + u32::try_from(number).expect("a small test number");
+        // What: the program name this record carries.
+        // Why:  a hidden process is named with the program the kernel shows for it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const name = `program-${number}`;
+        // ```
+        let name: String = format!("program-{number}");
+        processes.push(a_process(pid, folder, name.as_str()));
+    }
+    return WorkingProcesses::named_each(processes, true);
+}
+
+/// What:
+///  The kinds of answer a reason can hold,
+///  in the order the reason reads them.
+/// Why:
+///  Each kind's bounds are tested alike,
+///  and the list is the knowledge order the message names first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_KINDS = ['inside', 'open-file', 'open-files-unreadable', 'unreadable'];
+/// ```
+const THE_KINDS: &[WorkingFolder] = &[
+    WorkingFolder::Inside,
+    WorkingFolder::OpenFile,
+    WorkingFolder::OpenFilesUnreadable,
+    WorkingFolder::Unreadable,
+];
+
+/// What:
+///  With one program each kind names it,
+///  counts no others,
+///  gives it one ps command,
+///  and a hidden one says what to do.
+/// Why:
+///  One program is the case a person meets most often,
+///  and every kind's sentence has to stay usable there.
+#[test]
+fn a_reason_for_one_program_names_it_and_gives_one_ps_command() {
+    for folder in THE_KINDS {
+        let why: String = processes_of(1, *folder).why();
+        assert!(
+            why.contains("process 1000"),
+            "the reason names the one program for {folder:?}: {why}"
+        );
+        assert!(
+            !why.contains(" more"),
+            "the reason counts no others for {folder:?}: {why}"
+        );
+        assert_eq!(
+            why.matches("`ps --pid ").count(),
+            1,
+            "the reason gives one ps command for {folder:?}: {why}"
+        );
+        assert!(
+            why.contains("`ps --pid 1000 --format lstart=,args=`"),
+            "the one command names the process for {folder:?}: {why}"
+        );
+        if matches!(
+            folder,
+            WorkingFolder::OpenFilesUnreadable | WorkingFolder::Unreadable
+        ) {
+            assert!(
+                why.contains("End that program") && why.contains("run the command again"),
+                "a hidden program's reason says what to do for {folder:?}: {why}"
+            );
+        }
+    }
+}
+
+/// What:
+///  With exactly the shared bound of programs each kind names every one,
+///  counts none,
+///  and gives one ps command for all.
+/// Why:
+///  The bound is where the naming stops,
+///  so exactly that many must all stand in the message and in its one command.
+#[test]
+fn a_reason_for_the_bound_of_programs_names_all_and_gives_one_ps_command() {
+    for folder in THE_KINDS {
+        let why: String = processes_of(SHARED_PROGRAMS_NAMED, *folder).why();
+        for number in 0..SHARED_PROGRAMS_NAMED {
+            // What: the process number this iteration expects named.
+            // Why:  every one of the bound is named, and none is dropped.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const pid = 1000 + number;
+            // ```
+            let pid: u32 = 1000 + u32::try_from(number).expect("a small test number");
+            assert_eq!(
+                why.matches(format!("process {pid}").as_str()).count(),
+                1,
+                "the reason names process {pid} once for {folder:?}: {why}"
+            );
+        }
+        assert!(
+            !why.contains(" more"),
+            "as many as the bound counts no others for {folder:?}: {why}"
+        );
+        assert_eq!(
+            why.matches("`ps --pid ").count(),
+            1,
+            "the reason gives one ps command for {folder:?}: {why}"
+        );
+        // What: the process numbers of every named process, in the listing's order.
+        // Why:  one command names all of them and no other.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const numbers = Array.from({ length: SHARED_PROGRAMS_NAMED }, (_, n) => String(1000 + n)).join(',');
+        // ```
+        let numbers: String = (0..SHARED_PROGRAMS_NAMED)
+            .map(|number| {
+                return (1000 + u32::try_from(number).expect("a small test number")).to_string();
+            })
+            .collect::<Vec<String>>()
+            .join(",");
+        assert!(
+            why.contains(format!("`ps --pid {numbers} --format lstart=,args=`").as_str()),
+            "the one command names every process for {folder:?}: {why}"
+        );
+    }
+}
+
+/// What:
+///  With a hundred programs the reason names a few,
+///  counts the others,
+///  gives one ps command,
+///  fits one screen,
+///  and still says what to do.
+/// Why:
+///  The state a rented machine met named over a hundred hidden programs and grew past ten thousand characters;
+///  a person has to read it whole and know what to do.
+#[test]
+fn a_reason_for_a_hundred_programs_names_a_few_counts_the_rest_and_fits_a_screen() {
+    // What: how wide one terminal is for the screen the reason must fit.
+    // Why:  a line wraps at this width, and the reason is judged as a person sees it on a screen.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const TERMINAL_COLUMNS = 80;
+    // ```
+    const TERMINAL_COLUMNS: usize = 80;
+    // What: how many lines one terminal screen holds for the reason.
+    // Why:  the bound is one screen, so the reason's characters must fit this many wrapped lines.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const TERMINAL_ROWS = 24;
+    // ```
+    const TERMINAL_ROWS: usize = 24;
+    // What: how many hidden programs this reason is written for.
+    // Why:  a hundred is the state the issue measured, and the state the bound must keep short.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const HUNDRED_PROGRAMS = 100;
+    // ```
+    const HUNDRED_PROGRAMS: usize = 100;
+    let processes: WorkingProcesses = processes_of(HUNDRED_PROGRAMS, WorkingFolder::Unreadable);
+    let why: String = processes.why();
+    for number in 0..SHARED_PROGRAMS_NAMED {
+        // What: the process number this iteration expects named.
+        // Why:  the first programs by the listing's order are the ones worth naming.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pid = 1000 + number;
+        // ```
+        let pid: u32 = 1000 + u32::try_from(number).expect("a small test number");
+        assert_eq!(
+            why.matches(format!("process {pid} (program-{number})").as_str())
+                .count(),
+            1,
+            "the reason names process {pid} once: {why}"
+        );
+    }
+    // What: the process number beyond the named few.
+    // Why:  it stands among the others, so neither the names nor the command may carry it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const firstOmitted = 1000 + SHARED_PROGRAMS_NAMED;
+    // ```
+    let first_omitted: u32 =
+        1000 + u32::try_from(SHARED_PROGRAMS_NAMED).expect("a small test number");
+    assert!(
+        !why.contains(first_omitted.to_string().as_str()),
+        "the reason omits the process past the bound: {why}"
+    );
+    // What: how many programs the reason counts beyond the ones it names.
+    // Why:  the message has to say how many others there are.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const omitted = HUNDRED_PROGRAMS - SHARED_PROGRAMS_NAMED;
+    // ```
+    let omitted: usize = HUNDRED_PROGRAMS - SHARED_PROGRAMS_NAMED;
+    assert!(
+        why.contains(format!(", and {omitted} more").as_str()),
+        "the reason gives the number of the others: {why}"
+    );
+    assert_eq!(
+        why.matches("`ps --pid ").count(),
+        1,
+        "the reason gives one ps command: {why}"
+    );
+    assert!(
+        why.contains("`ps --pid 1000,1001,1002,1003,1004 --format lstart=,args=`"),
+        "the one command names only the processes the message names: {why}"
+    );
+    assert!(
+        why.chars().count() <= TERMINAL_COLUMNS * TERMINAL_ROWS,
+        "the reason for a hundred programs fits one screen of {TERMINAL_COLUMNS} by {TERMINAL_ROWS}: {} characters",
+        why.chars().count()
+    );
+    assert!(
+        why.contains("End those programs") && why.contains("run the command again"),
+        "the reason still says what to do: {why}"
+    );
+    // What: the complete list of all hundred processes the service logs.
+    // Why:  the message names a few, and the journal still has every process once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const complete = processes.allNamed();
+    // ```
+    let complete: String = processes.all_named();
+    for number in 0..HUNDRED_PROGRAMS {
+        // What: the process number this iteration expects in the complete list.
+        // Why:  every process the message counted stands in the service's list once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pid = 1000 + number;
+        // ```
+        let pid: u32 = 1000 + u32::try_from(number).expect("a small test number");
+        assert_eq!(
+            complete.matches(format!("process {pid} ").as_str()).count(),
+            1,
+            "the complete list names process {pid} once: {complete}"
+        );
+    }
+}
+
+/// What:
+///  Whether the kinds' names are chosen in the order the wrapper knows most about them.
+/// Why:
+///  The message names only a few,
+///  so the ones whose folder or open files the kernel showed stand before the hidden guesses.
+#[test]
+fn a_reason_names_the_programs_the_wrapper_knows_most_about_first() {
+    // What: the processes of four kinds, with the hidden ones first in the kernel's listing.
+    // Why:  the reason's knowledge order must choose the shown kinds before the hidden ones.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const given = [unreadable(10..12), openFilesUnreadable(7..9), openFile(4..6), inside(1..3)];
+    // ```
+    let given: Vec<WorkingProcess> = vec![
+        a_process(10, WorkingFolder::Unreadable, "hidden-1"),
+        a_process(11, WorkingFolder::Unreadable, "hidden-2"),
+        a_process(12, WorkingFolder::Unreadable, "hidden-3"),
+        a_process(7, WorkingFolder::OpenFilesUnreadable, "files-hidden-1"),
+        a_process(8, WorkingFolder::OpenFilesUnreadable, "files-hidden-2"),
+        a_process(9, WorkingFolder::OpenFilesUnreadable, "files-hidden-3"),
+        a_process(4, WorkingFolder::OpenFile, "open-1"),
+        a_process(5, WorkingFolder::OpenFile, "open-2"),
+        a_process(6, WorkingFolder::OpenFile, "open-3"),
+        a_process(1, WorkingFolder::Inside, "inside-1"),
+        a_process(2, WorkingFolder::Inside, "inside-2"),
+        a_process(3, WorkingFolder::Inside, "inside-3"),
+    ];
+    let why: String = WorkingProcesses::named_each(given, true).why();
+    for pid in [1, 2, 3, 4, 5] {
+        assert_eq!(
+            why.matches(format!("process {pid}").as_str()).count(),
+            1,
+            "the reason names process {pid}, one the wrapper knows most about: {why}"
+        );
+    }
+    for pid in [6, 7, 8, 9, 10, 11, 12] {
+        assert!(
+            !why.contains(format!("process {pid}").as_str()),
+            "the reason leaves process {pid} to the count: {why}"
+        );
+    }
+    assert!(
+        why.contains(", and 1 more"),
+        "the kind that lost its last named process counts it: {why}"
+    );
+    assert!(
+        why.contains("3 other programs"),
+        "a kind with no named process still says how many it holds: {why}"
     );
 }

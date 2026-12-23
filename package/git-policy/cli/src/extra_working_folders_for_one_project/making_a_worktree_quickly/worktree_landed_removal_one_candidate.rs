@@ -41,6 +41,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_request_and_last_look::RemoveRequest;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_when_every_condition_holds::remove_with;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -272,13 +273,36 @@ pub(crate) fn examine_and_remove(
         proc_root: place.proc_root,
         source: source_root,
     };
+    // What: the complete list of processes that keep this worktree, when processes kept it.
+    // Why:  the person's message names only a few, and the service's log keeps every process once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let complete: string | undefined;
+    // ```
+    let mut complete: Option<String> = None;
     if let Some(why) = why_the_worktree_stays_and_the_programs_it_went_past(
         &look,
         one.worktree.as_path(),
         one.admin.as_path(),
         &creation,
         past,
+        &mut complete,
     ) {
+        // What: the complete list written once to the service's log.
+        // Why:  a person reading the journal still finds every process the message counted but did not name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (complete !== undefined) log(`the complete list of processes keeping ${one.worktree}: ${complete}`);
+        // ```
+        if let Some(every) = complete {
+            log(format!(
+                "the complete list of processes keeping the worktree {}: {every}",
+                one.worktree.display()
+            )
+            .as_str());
+        }
         return Examined::Kept(why);
     }
     // Keep the request's own proof with the registration. A later sweep

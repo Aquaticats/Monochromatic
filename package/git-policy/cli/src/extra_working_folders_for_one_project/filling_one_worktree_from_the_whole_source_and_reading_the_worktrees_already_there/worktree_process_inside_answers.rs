@@ -1,15 +1,18 @@
 //! What:
 //!  The answers one read of a process gives,
-//!  and the words a person reads about every process that keeps a worktree.
+//!  and the words a person reads about the processes that keep a worktree.
 //! Why:
 //!  A caller decides by these and a person reads what a refusal says about them,
 //!  which is not the syscalls that produce them:
 //!  the walk and the entry points stay in `worktree_process_inside.rs`,
 //!  and this file holds the shapes they answer with.
 //!  They live here because that file reached the repository's line ceiling with them in it.
-//!  A person has to end every process that keeps a worktree before the folder may go,
-//!  so the words name every one of them and never only the first the kernel's listing handed the walk:
-//!  a line that named one made a person run the same command once for each of them.
+//!  A person has to end the processes that keep a worktree before the folder may go,
+//!  so the words name the few the wrapper knows most about,
+//!  count the rest,
+//!  and give one `ps` command for the ones they name:
+//!  a machine whose process table holds a hundred hidden processes turned the line into a list nobody reads,
+//!  and a line that named one made a person run the same command once for each of them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,6 +20,20 @@
 //! type WorkingProcess = { pid: number; folder: WorkingFolder; name: string };
 //! type WorkingProcesses = { processes: WorkingProcess[]; madeTimeKnown: boolean };
 //! ```
+
+/// Import the one bound on how many programs a message names before it counts the rest.
+/// What:
+///     `SHARED_PROGRAMS_NAMED` is the crate's own count of programs a printed message names,
+///     written beside the same bound for paths so every list a person reads is bounded alike.
+/// Why:
+///     A message about programs that may work in a worktree has to name the ones a person acts on,
+///     and a machine whose process table holds a hundred hidden ones would otherwise turn it into a list nobody reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SHARED_PROGRAMS_NAMED } from '../waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/how_many_programs_a_message_names';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::how_many_programs_a_message_names::SHARED_PROGRAMS_NAMED;
 
 /// What the reads of one process showed:
 /// where it works,
@@ -91,7 +108,8 @@ impl WorkingProcess {
 ///  The walk answers every process the rule holds,
 /// and never the first alone:
 ///  a person has to end all of them before the folder goes,
-///  and the words below name each of them once.
+///  the words below name a few of them and count the rest,
+///  and their complete list is logged once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -126,10 +144,12 @@ impl WorkingProcesses {
     }
 
     /// What:
-    ///  The words that say why these processes keep the worktree.
+    ///  The words that say why these processes keep the worktree,
+    ///  naming at most the shared bound of them and counting the others.
     /// Why:
     ///   A person reads the reason and decides,
-    ///  so every process is named with its number and the program the kernel shows for it,
+    ///  so the processes the wrapper knows most about are named with their numbers and the programs the kernel shows,
+    ///  the rest are counted,
     ///  and the sentences those processes share are said once rather than once for each of them:
     ///  the kernel refused this account the same answers about every one of them,
     ///  and the same question about when the worktree was made decides them all.
@@ -147,6 +167,69 @@ impl WorkingProcesses {
     /// processes.why() // 'process 4242 is working in it'
     /// ```
     pub fn why(&self) -> String {
+        return self.words_naming_at_most(SHARED_PROGRAMS_NAMED);
+    }
+
+    /// What:
+    ///  The complete list of every process that keeps the worktree,
+    ///  each named once by its number and the program the kernel shows,
+    ///  in the order the reason names them.
+    /// Why:
+    ///   The service's log keeps the whole list once even when the message a person reads names only a few,
+    ///  so a person reading the journal can find every process the removal considered.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// processes.allNamed() // 'process 1 (a), process 2 (b)'
+    /// ```
+    pub(crate) fn all_named(&self) -> String {
+        // What: one name for every process, in the knowledge order the reason's sentences use.
+        // Why:  the log lists every process once, and the order is stable as the reason's order is.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const names: string[] = [];
+        // for (const folder of folderOrder) for (const one of processes.filter((p) => p.folder === folder)) names.push(name(one));
+        // ```
+        let mut names: Vec<String> = Vec::new();
+        for folder in [
+            WorkingFolder::Inside,
+            WorkingFolder::OpenFile,
+            WorkingFolder::OpenFilesUnreadable,
+            WorkingFolder::Unreadable,
+        ] {
+            for one in self.processes.iter() {
+                if one.folder == folder {
+                    names.push(format!("process {} ({})", one.pid, one.name_text()));
+                }
+            }
+        }
+        // What: the complete list joined as one line.
+        // Why:  the service log carries the whole list once, so it is built as one string.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return names.join(', ');
+        // ```
+        return names.join(", ");
+    }
+
+    /// What:
+    ///  The words that say why these processes keep the worktree,
+    ///  naming at most `limit` of them and counting the others.
+    /// Why:
+    ///  A person acts on the names the message gives,
+    ///  and a machine with a hundred hidden processes would otherwise turn the reason into a list nobody reads,
+    ///  so the caller passes the shared bound.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// processes.wordsNamingAtMost(5) // 'process 1 (a), process 2 (b), and 98 more belong to this account, ...'
+    /// ```
+    fn words_naming_at_most(
+        &self,
+        limit: usize,
+    ) -> String {
         // What: the sentences written so far, one for each kind of answer any of these processes gave.
         // Why:  a set of processes may hold more than one kind, and each kind is one sentence.
         //
@@ -155,6 +238,14 @@ impl WorkingProcesses {
         // const said: string[] = [];
         // ```
         let mut said: Vec<String> = Vec::new();
+        // What: how many programs the message may still name after the kinds already written.
+        // Why:  the bound covers the whole reason, and the kinds are read from most known to least known.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let leftToName = limit;
+        // ```
+        let mut left_to_name: usize = limit;
         // What: the kinds of answer, in the order a person reads them: what the kernel showed first, then its refusals.
         // Why:  a certain answer about a program working there is easier to act on than a refusal, so it is said first.
         //
@@ -169,7 +260,7 @@ impl WorkingProcesses {
             WorkingFolder::Unreadable,
         ] {
             // What: the processes of this answer's kind, in the order the listing gave them.
-            // Why:  one sentence speaks for each kind, and it names every process of that kind.
+            // Why:  one sentence speaks for each kind, and it names the process records of that kind.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -191,20 +282,60 @@ impl WorkingProcesses {
             if of_this_folder.is_empty() {
                 continue;
             }
-            // What: the sentence for this kind, written once for every process of it.
-            // Why:  the kind decides which words are true, and the count decides how they are said.
+            // What: how many processes of this kind there are in all.
+            // Why:  the sentence's grammar and the count of the others follow this number, not the named part.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // said.push(wordsOf(folder, ofThisFolder));
+            // const total = ofThisFolder.length;
+            // ```
+            let total: usize = of_this_folder.len();
+            // What: how many of this kind the reason may name now.
+            // Why:  the whole reason names at most the shared bound, and what is left goes to the kinds after it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const namedCount = Math.min(total, leftToName);
+            // ```
+            let named_count: usize = total.min(left_to_name);
+            // What: the bound's remaining room after this kind's named processes.
+            // Why:  the next kind may name only what this one did not use.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // leftToName -= namedCount;
+            // ```
+            left_to_name -= named_count;
+            // What: the processes of this kind the sentence names, in the listing's order.
+            // Why:  a stable order lets a person read the reason twice and find the same processes named first.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const named = ofThisFolder.slice(0, namedCount);
+            // ```
+            let named: &[&WorkingProcess] = &of_this_folder[..named_count];
+            // What: how many processes of this kind the sentence counts and does not name.
+            // Why:  the message says how many others there are.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const omitted = total - namedCount;
+            // ```
+            let omitted: usize = total - named_count;
+            // What: the sentence for this kind, written once for every process of it.
+            // Why:  the kind decides which words are true, and the counts decide how they are said.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // said.push(wordsOf(folder, named, total, omitted));
             // ```
             said.push(match folder {
-                WorkingFolder::Inside => self.working_there_words(of_this_folder.as_slice()),
-                WorkingFolder::OpenFile => self.open_file_words(of_this_folder.as_slice()),
+                WorkingFolder::Inside => self.working_there_words(named, total, omitted),
+                WorkingFolder::OpenFile => self.open_file_words(named, total, omitted),
                 WorkingFolder::OpenFilesUnreadable => {
-                    self.open_files_hidden_words(of_this_folder.as_slice())
+                    self.open_files_hidden_words(named, total, omitted)
                 }
-                WorkingFolder::Unreadable => self.folder_hidden_words(of_this_folder.as_slice()),
+                WorkingFolder::Unreadable => self.folder_hidden_words(named, total, omitted),
             });
         }
         // What: the sentences joined into one reason, each ending where the next begins.
@@ -227,52 +358,103 @@ impl WorkingProcesses {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// workingThereWords(ofThisFolder) // 'process 4242 is working in it'
+    /// workingThereWords(named, total, omitted) // 'process 4242 is working in it; `ps --pid 4242 --format lstart=,args=` shows its program and when it started to a person'
     /// ```
     fn working_there_words(
         &self,
-        of_this_folder: &[&WorkingProcess],
+        named: &[&WorkingProcess],
+        total: usize,
+        omitted: usize,
     ) -> String {
         // What: this command's own process, when it is the only one that stood there.
         // Why:  the command a person just ran is better named as itself than by a number they do not know.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (ofThisFolder.length === 1 && ofThisFolder[0].pid === process.pid) return 'this command is working in it, ...';
+        // if (total === 1 && named.length === 1 && named[0].pid === process.pid) return 'this command is working in it, ...';
         // ```
-        if of_this_folder.len() == 1 && of_this_folder[0].pid == std::process::id() {
-            return String::from(
-                "this command is working in it, because it was started in that folder",
+        if total == 1 && named.len() == 1 && named[0].pid == std::process::id() {
+            // What: the one command that shows this process's program and start to a person.
+            // Why:  even the command a person just ran has a start a person may read before ending it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const ps = thePsCommand(named);
+            // ```
+            let ps: String = the_ps_command(named);
+            // What: the sentence for this command's own process.
+            // Why:  its number says nothing to the person who just ran it, and the command still names its start.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return `this command is working in it, because it was started in that folder; ${ps} shows its program and when it started to a person`;
+            // ```
+            return format!(
+                "this command is working in it, because it was started in that folder; {ps} shows its program and when it started to a person"
             );
         }
         // What: every process of this kind by its number, as a person reads a list.
-        // Why:  one sentence names them all, so a person ends them and runs the command once.
+        // Why:  one sentence names the ones worth naming, so a person ends them and runs the command once.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const subject = namedByNumber(ofThisFolder);
+        // const subject = namedByNumber(named, omitted);
         // ```
-        let subject: String = named_by_number(of_this_folder);
+        let subject: String = named_by_number(named, omitted);
         // What: the verb that agrees with one process or with several.
         // Why:  "process 4242 is" and "process 4242 and process 4343 are" are both read by a person.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const verb = ofThisFolder.length === 1 ? 'is' : 'are';
+        // const verb = total === 1 ? 'is' : 'are';
         // ```
-        let verb: &str = if of_this_folder.len() == 1 {
-            "is"
-        } else {
-            "are"
-        };
-        // What: the one sentence that names every process of this kind.
+        let verb: &str = if total == 1 { "is" } else { "are" };
+        // What: the sentence that names the processes this kind can name and counts the others.
         // Why:  what the kernel showed is the strongest answer, and it is said with no refusal around it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return `${subject} ${verb} working in it`;
+        // const base = `${subject} ${verb} working in it`;
         // ```
-        return format!("{subject} {verb} working in it");
+        let base: String = format!("{subject} {verb} working in it");
+        // What: no command is added when the reason has named none of this kind.
+        // Why:  a command with no process number would name nothing a person can run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (named.length === 0) return base;
+        // ```
+        if named.is_empty() {
+            return base;
+        }
+        // What: the one command that shows every named process's program and start.
+        // Why:  a person runs it once for all the processes the message names.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ps = thePsCommand(named);
+        // ```
+        let ps: String = the_ps_command(named);
+        // What: whether the named part holds one process or several.
+        // Why:  the possessive and noun after the command agree with the named processes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const namedOne = named.length === 1;
+        // ```
+        let named_one: bool = named.len() == 1;
+        // What: the sentence with the command for the named processes.
+        // Why:  one command serves all named ones, and a person reads their starts before deciding.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return namedOne ? `${base}; ${ps} shows its program and when it started to a person` : `${base}; ${ps} shows their programs and when they started to a person`;
+        // ```
+        return if named_one {
+            format!("{base}; {ps} shows its program and when it started to a person")
+        } else {
+            format!("{base}; {ps} shows their programs and when they started to a person")
+        };
     }
 
     /// What:
@@ -280,32 +462,34 @@ impl WorkingProcesses {
     /// Why:
     ///  A program holding a descriptor into the worktree loses the file it reads or writes when the folder goes,
     ///  however far away its working folder is,
-    ///  so each of them is named by its number.
+    ///  so the sentence names the bound's share of them by their numbers and counts the rest.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// openFileWords(ofThisFolder) // 'process 4242 has a file open in it, though its working folder is elsewhere'
+    /// openFileWords(named, total, omitted) // 'process 4242 has a file open in it, though its working folder is elsewhere; `ps --pid 4242 --format lstart=,args=` shows its program and when it started to a person'
     /// ```
     fn open_file_words(
         &self,
-        of_this_folder: &[&WorkingProcess],
+        named: &[&WorkingProcess],
+        total: usize,
+        omitted: usize,
     ) -> String {
-        // What: every process of this kind by its number, as a person reads a list.
-        // Why:  one sentence names them all.
+        // What: the processes of this kind the sentence names, by their numbers, and the count of the others.
+        // Why:  one sentence names the ones worth naming.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const subject = namedByNumber(ofThisFolder);
+        // const subject = namedByNumber(named, omitted);
         // ```
-        let subject: String = named_by_number(of_this_folder);
+        let subject: String = named_by_number(named, omitted);
         // What: whether the sentence speaks about one process or about several.
         // Why:  the verb and the possessive below agree with that count.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const one = ofThisFolder.length === 1;
+        // const one = total === 1;
         // ```
-        let one: bool = of_this_folder.len() == 1;
+        let one: bool = total == 1;
         // What: the verb, which one process and several do not share.
         // Why:  "process 4242 has" and "process 4242 and process 4343 have" are both read by a person.
         //
@@ -330,16 +514,53 @@ impl WorkingProcesses {
         // const folder = one ? 'folder is' : 'folders are';
         // ```
         let folder: &str = if one { "folder is" } else { "folders are" };
-        // What: the one sentence that names every process of this kind.
+        // What: the sentence that names the processes this kind can name and counts the others.
         // Why:  a descriptor into the worktree is what the sentence is about, whatever the working folder is.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return `${subject} ${has} a file open in it, though ${its} working ${folder} elsewhere`;
+        // const base = `${subject} ${has} a file open in it, though ${its} working ${folder} elsewhere`;
         // ```
-        return format!(
-            "{subject} {has} a file open in it, though {its} working {folder} elsewhere"
-        );
+        let base: String =
+            format!("{subject} {has} a file open in it, though {its} working {folder} elsewhere");
+        // What: no command is added when the reason has named none of this kind.
+        // Why:  a command with no process number would name nothing a person can run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (named.length === 0) return base;
+        // ```
+        if named.is_empty() {
+            return base;
+        }
+        // What: the one command that shows every named process's program and start.
+        // Why:  a person runs it once for all the processes the message names.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ps = thePsCommand(named);
+        // ```
+        let ps: String = the_ps_command(named);
+        // What: whether the named part holds one process or several.
+        // Why:  the possessive and noun after the command agree with the named processes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const namedOne = named.length === 1;
+        // ```
+        let named_one: bool = named.len() == 1;
+        // What: the sentence with the command for the named processes.
+        // Why:  one command serves all named ones, and a person reads their starts before deciding.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return namedOne ? `${base}; ${ps} shows its program and when it started to a person` : `${base}; ${ps} shows their programs and when they started to a person`;
+        // ```
+        return if named_one {
+            format!("{base}; {ps} shows its program and when it started to a person")
+        } else {
+            format!("{base}; {ps} shows their programs and when they started to a person")
+        };
     }
 
     /// What:
@@ -347,32 +568,37 @@ impl WorkingProcesses {
     /// Why:
     ///  Nothing proves such a process holds nothing in the worktree,
     ///  and the age of the worktree is the second fact that decides it,
-    ///  so the words say both and give the command that shows each process to a person.
+    ///  so the words say both,
+    ///  name a few with their programs,
+    ///  count the rest,
+    ///  and give one command that shows the named ones to a person.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// openFilesHiddenWords(ofThisFolder) // 'process 4242 (a) belongs to this account and its working folder is elsewhere, ...'
+    /// openFilesHiddenWords(named, total, omitted) // 'process 4242 (a) belongs to this account and its working folder is elsewhere, ...'
     /// ```
     fn open_files_hidden_words(
         &self,
-        of_this_folder: &[&WorkingProcess],
+        named: &[&WorkingProcess],
+        total: usize,
+        omitted: usize,
     ) -> String {
         // What: whether the sentence speaks about one process or about several.
         // Why:  every verb and every possessive in the sentence below agrees with that count.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const one = ofThisFolder.length === 1;
+        // const one = total === 1;
         // ```
-        let one: bool = of_this_folder.len() == 1;
-        // What: every process of this kind, by its number and the program the kernel shows for it.
-        // Why:  a person has to end each of them, so each is named.
+        let one: bool = total == 1;
+        // What: the processes of this kind the sentence names, with their programs, and the count of the others.
+        // Why:  a person reads which programs are named, and the count says how many more there are.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const subject = namedWithTheirPrograms(ofThisFolder);
+        // const subject = namedWithTheirPrograms(named, omitted);
         // ```
-        let subject: String = named_with_their_programs(of_this_folder);
+        let subject: String = named_with_their_programs(named, omitted);
         // What: the verbs and possessives the count decides.
         // Why:  one sentence speaks for all of them, and it must read as one process or as several.
         //
@@ -421,22 +647,6 @@ impl WorkingProcesses {
         // const start = nothingShowsTheyStartedBefore(one);
         // ```
         let start: &str = self.nothing_shows_they_started_before(one);
-        // What: the command that shows each of these processes to a person.
-        // Why:  the kernel refused its folder and its files, but it answers its start and its program.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const ps = thePsCommands(ofThisFolder);
-        // ```
-        let ps: String = the_ps_commands(of_this_folder);
-        // What: the verbs the count decides for the command and for the program it names.
-        // Why:  "one command names the program" and "two commands name the programs".
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const names = one ? 'names' : 'name';
-        // ```
-        let names: &str = if one { "names" } else { "name" };
         // What: the noun for the program the command shows.
         // Why:  one process runs one program, and several processes run several.
         //
@@ -457,15 +667,45 @@ impl WorkingProcesses {
         } else {
             "those programs"
         };
-        // What: the one sentence that names every process of this kind.
+        // What: the sentence that names the programs this kind names and says how many others there are.
         // Why:  it says what the kernel refused, what that leaves unproven, and how a person acts on it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return `${subject} ${belongs} to this account and ${its} working ${folder} elsewhere, but ...`;
+        // const base = `${subject} ${belongs} to this account and ${its} working ${folder} elsewhere, but the kernel refuses this account the files ${it} ${holds} open, so nothing proves ${it} ${holds} none in this worktree, and ${start}, so ${it} may be holding one in it.`;
+        // ```
+        let base: String = format!(
+            "{subject} {belongs} to this account and {its} working {folder} elsewhere, but the kernel refuses this account the files {it} {holds} open, so nothing proves {it} {holds} none in this worktree, and {start}, so {it} may be holding one in it."
+        );
+        // What: the one command that shows the named processes' programs and starts, when any are named.
+        // Why:  the kernel refused their folder and their files, but it answers each named one's start and program.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const psClause = named.length === 0 ? '' : ` ${thePsCommand(named)} names the ${program} and when ${it} started for a person to read.`;
+        // ```
+        let ps_clause: String = if named.is_empty() {
+            String::new()
+        } else {
+            // What: the one command for every process the message names.
+            // Why:  a person runs it once for all of them.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const ps = thePsCommand(named);
+            // ```
+            let ps: String = the_ps_command(named);
+            format!(" {ps} names the {program} and when {it} started for a person to read.")
+        };
+        // What: the one sentence that names the processes this kind names and counts the rest.
+        // Why:  every process's way on is kept after the count, and the way on is said once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `${base}${psClause} End ${those} (unlocking the screen ends the screen locker) and run the command again`;
         // ```
         return format!(
-            "{subject} {belongs} to this account and {its} working {folder} elsewhere, but the kernel refuses this account the files {it} {holds} open, so nothing proves {it} {holds} none in this worktree, and {start}, so {it} may be holding one in it. {ps} {names} the {program} and when {it} started for a person to read. End {those} (unlocking the screen ends the screen locker) and run the command again"
+            "{base}{ps_clause} End {those} (unlocking the screen ends the screen locker) and run the command again"
         );
     }
 
@@ -474,32 +714,36 @@ impl WorkingProcesses {
     /// Why:
     ///  The kernel refused every answer that would say where such a process stands,
     ///  so the words name what it refused and what it still answers,
-    ///  and give the command that shows each process's start to a person.
+    ///  name a few with their programs,
+    ///  count the rest,
+    ///  and give one command that shows the named ones' starts to a person.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// folderHiddenWords(ofThisFolder) // 'process 4242 (a) belongs to this account, and hides its working folder, ...'
+    /// folderHiddenWords(named, total, omitted) // 'process 4242 (a) belongs to this account, and hides its working folder, ...'
     /// ```
     fn folder_hidden_words(
         &self,
-        of_this_folder: &[&WorkingProcess],
+        named: &[&WorkingProcess],
+        total: usize,
+        omitted: usize,
     ) -> String {
         // What: whether the sentence speaks about one process or about several.
         // Why:  every verb and every possessive in the sentence below agrees with that count.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const one = ofThisFolder.length === 1;
+        // const one = total === 1;
         // ```
-        let one: bool = of_this_folder.len() == 1;
-        // What: every process of this kind, by its number and the program the kernel shows for it.
-        // Why:  a person has to end each of them, so each is named.
+        let one: bool = total == 1;
+        // What: the processes of this kind the sentence names, with their programs, and the count of the others.
+        // Why:  a person reads which programs are named, and the count says how many more there are.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const subject = namedWithTheirPrograms(ofThisFolder);
+        // const subject = namedWithTheirPrograms(named, omitted);
         // ```
-        let subject: String = named_with_their_programs(of_this_folder);
+        let subject: String = named_with_their_programs(named, omitted);
         // What: the verbs and possessives the count decides.
         // Why:  one sentence speaks for all of them, and it must read as one process or as several.
         //
@@ -604,22 +848,6 @@ impl WorkingProcesses {
         // const start = nothingShowsTheyStartedBefore(one);
         // ```
         let start: &str = self.nothing_shows_they_started_before(one);
-        // What: the command that shows each of these processes to a person.
-        // Why:  the kernel refused every answer that would place them, but it answers each one's start.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const ps = thePsCommands(ofThisFolder);
-        // ```
-        let ps: String = the_ps_commands(of_this_folder);
-        // What: the verb of the command showing both facts, which several commands do not take the s of.
-        // Why:  "one command shows" and "two commands show".
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const shows = one ? 'shows' : 'show';
-        // ```
-        let shows: &str = if one { "shows" } else { "show" };
         // What: the words that tell a person what to end.
         // Why:  one program or several, the sentence has to say which.
         //
@@ -632,15 +860,47 @@ impl WorkingProcesses {
         } else {
             "those programs"
         };
-        // What: the one sentence that names every process of this kind.
+        // What: the sentence that names the programs this kind names and says how many others there are.
         // Why:  it says what the kernel refused, what that leaves unproven, and how a person acts on it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return `${subject} ${belongs} to this account, and ${hides} ${its} working ${folder}, ...`;
+        // const base = `${subject} ${belongs} to this account, and ${hides} ${its} working ${folder}, so the kernel refuses this account every answer that would say where ${it} stand${stands}: ${its} working ${folder}, ${its} ${root}, the ${program} ${it} run${runs}, the files ${it} ${holds} open and ${its} mount ${namespace}. Nothing the kernel still answers about ${them} shows ${them} outside this worktree, and ${start}, so ${it} may be working in it.`;
+        // ```
+        let base: String = format!(
+            "{subject} {belongs} to this account, and {hides} {its} working {folder}, so the kernel refuses this account every answer that would say where {it} stand{stands}: {its} working {folder}, {its} {root}, the {program} {it} run{runs}, the files {it} {holds} open and {its} mount {namespace}. Nothing the kernel still answers about {them} shows {them} outside this worktree, and {start}, so {it} may be working in it."
+        );
+        // What: the one command that shows the named processes' starts and programs, when any are named.
+        // Why:  the kernel refused every answer that would place them, but it answers each named one's start.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const psClause = named.length === 0 ? '' : ` What the kernel does answer is what ${it} run${runs} and when ${it} started, and ${thePsCommand(named)} shows both to a person.`;
+        // ```
+        let ps_clause: String = if named.is_empty() {
+            String::new()
+        } else {
+            // What: the one command for every process the message names.
+            // Why:  a person runs it once for all of them.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const ps = thePsCommand(named);
+            // ```
+            let ps: String = the_ps_command(named);
+            format!(
+                " What the kernel does answer is what {it} run{runs} and when {it} started, and {ps} shows both to a person."
+            )
+        };
+        // What: the one sentence that names the processes this kind names and counts the rest.
+        // Why:  every process's way on is kept after the count, and the way on is said once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `${base}${psClause} End ${those} and run the command again; unlocking the screen ends the screen locker`;
         // ```
         return format!(
-            "{subject} {belongs} to this account, and {hides} {its} working {folder}, so the kernel refuses this account every answer that would say where {it} stand{stands}: {its} working {folder}, {its} {root}, the {program} {it} run{runs}, the files {it} {holds} open and {its} mount {namespace}. Nothing the kernel still answers about {them} shows {them} outside this worktree, and {start}, so {it} may be working in it. What the kernel does answer is what {it} run{runs} and when {it} started, and {ps} {shows} both to a person. End {those} and run the command again; unlocking the screen ends the screen locker"
+            "{base}{ps_clause} End {those} and run the command again; unlocking the screen ends the screen locker"
         );
     }
 
@@ -670,107 +930,174 @@ impl WorkingProcesses {
 
 /// What:
 ///  The processes named by their numbers,
-///  as a person reads a list:
+///  as a person reads a list,
+///  followed by the count of the others when any were left out:
 ///  "process 1",
 ///  "process 1 and process 2",
 ///  or "process 1,
-///  process 2 and process 3".
+///  process 2,
+///  and 3 more".
 /// Why:
 ///  A number is what a person takes to `ps` or to the command that ends a program,
-///  and one sentence names every process of its kind.
+///  and one sentence names at most the shared bound and counts the rest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// namedByNumber(ofThisFolder) // 'process 1 and process 2'
+/// namedByNumber(named, omitted) // 'process 1 and process 2'
 /// ```
-fn named_by_number(of_this_folder: &[&WorkingProcess]) -> String {
-    // What: one name for each process, in the order the listing gave them.
+fn named_by_number(
+    named: &[&WorkingProcess],
+    omitted: usize,
+) -> String {
+    // What: one name for each named process, in the order the listing gave them.
     // Why:  the list is what a person reads, and each name is a number they can act on.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const names = ofThisFolder.map((one) => `process ${one.pid}`);
+    // const names = named.map((one) => `process ${one.pid}`);
     // ```
     let mut names: Vec<String> = Vec::new();
-    for one in of_this_folder.iter() {
+    for one in named.iter() {
         names.push(format!("process {}", one.pid));
     }
-    // What: the names joined the way a person reads a list.
+    // What: the names joined the way a person reads a list, with the count of the others.
     // Why:  the joining is one place, so every sentence of the reason reads the same.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return joined(names);
+    // return listedSubject(names, omitted);
     // ```
-    return joined(names);
+    return listed_subject(names, omitted);
 }
 
 /// What:
 ///  The processes named by their numbers and the programs the kernel shows for them,
 ///  as "process 1 (a),
-///  process 2 (b) and process 3 (c)".
+///  process 2 (b),
+///  and 3 more".
 /// Why:
 ///  A number alone says nothing about whether a program could have been working in a worktree,
 ///  and the kernel's name for it is the one thing it still answers about a process that hides the rest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// namedWithTheirPrograms(ofThisFolder) // 'process 1 (a) and process 2 (b)'
+/// namedWithTheirPrograms(named, omitted) // 'process 1 (a) and process 2 (b)'
 /// ```
-fn named_with_their_programs(of_this_folder: &[&WorkingProcess]) -> String {
-    // What: one name for each process, with the program the kernel shows for it.
+fn named_with_their_programs(
+    named: &[&WorkingProcess],
+    omitted: usize,
+) -> String {
+    // What: one name for each named process, with the program the kernel shows for it.
     // Why:  a person reads which program to end, and the name carries no argument of theirs.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const names = ofThisFolder.map((one) => `process ${one.pid} (${one.nameText()})`);
+    // const names = named.map((one) => `process ${one.pid} (${one.nameText()})`);
     // ```
     let mut names: Vec<String> = Vec::new();
-    for one in of_this_folder.iter() {
+    for one in named.iter() {
         names.push(format!("process {} ({})", one.pid, one.name_text()));
     }
-    // What: the names joined the way a person reads a list.
+    // What: the names joined the way a person reads a list, with the count of the others.
     // Why:  the joining is one place, so every sentence of the reason reads the same.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return joined(names);
+    // return listedSubject(names, omitted);
     // ```
-    return joined(names);
+    return listed_subject(names, omitted);
 }
 
 /// What:
-///  The `ps` command that shows each of these processes to a person,
-///  as "`ps --pid 1 --format lstart=,args=` and `ps --pid 2 --format lstart=,args=`".
+///  A list of named processes and the count of the others,
+///  as "a,
+///  b,
+///  and 3 more",
+///  or "3 other programs" when none is named.
 /// Why:
-///  The kernel does not answer where such a process stands,
-///  but it answers when it started and what it runs,
-///  and that command is what a person reads before they decide whether to end it.
+///  A message names at most the shared bound and has to say how many others there are,
+///  and the words that say one and several are written in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// thePsCommands(ofThisFolder) // '`ps --pid 1 --format lstart=,args=` and `ps --pid 2 --format lstart=,args=`'
+/// listedSubject(['process 1'], 3) // 'process 1, and 3 more'
+/// listedSubject([], 3) // '3 other programs'
 /// ```
-fn the_ps_commands(of_this_folder: &[&WorkingProcess]) -> String {
-    // What: one command for each process, in the order the listing gave them.
-    // Why:  a person runs each of them, and a command names one process.
+fn listed_subject(
+    names: Vec<String>,
+    omitted: usize,
+) -> String {
+    // What: the count alone when the message could name none of this kind.
+    // Why:  a list with no names still has to say how many programs it is about.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const commands = ofThisFolder.map((one) => `ps --pid ${one.pid} --format lstart=,args=`);
+    // if (names.length === 0) return `${omitted} other ${omitted === 1 ? 'program' : 'programs'}`;
     // ```
-    let mut commands: Vec<String> = Vec::new();
-    for one in of_this_folder.iter() {
-        commands.push(format!("`ps --pid {} --format lstart=,args=`", one.pid));
+    if names.is_empty() {
+        // What: the noun that agrees with the count.
+        // Why:  "1 other program" and "3 other programs" are both read by a person.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const noun = omitted === 1 ? 'program' : 'programs';
+        // ```
+        let noun: &str = if omitted == 1 { "program" } else { "programs" };
+        return format!("{omitted} other {noun}");
     }
-    // What: the commands joined the way a person reads a list.
-    // Why:  the joining is one place, so both sentences that name the command read the same.
+    // What: the names joined the way a person reads a list.
+    // Why:  the list is what a person reads, and the joining stays one place.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return joined(commands);
+    // let text = joined(names);
     // ```
-    return joined(commands);
+    let mut text: String = joined(names);
+    // What: the count of the processes left out, when any were.
+    // Why:  a message names a few and gives the number of the others.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (omitted > 0) text += `, and ${omitted} more`;
+    // ```
+    if omitted > 0 {
+        text.push_str(format!(", and {omitted} more").as_str());
+    }
+    return text;
+}
+
+/// What:
+///  The one `ps` command that shows the named processes to a person,
+///  as "`ps --pid 1,2 --format lstart=,args=`".
+/// Why:
+///  The kernel does not answer where such a process stands,
+///  but it answers when it started and what it runs,
+///  and one command for every named process is what a person reads before they decide whether to end them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// thePsCommand(named) // '`ps --pid 1,2 --format lstart=,args=`'
+/// ```
+fn the_ps_command(named: &[&WorkingProcess]) -> String {
+    // What: one process number for each named process, in the order the listing gave them.
+    // Why:  one `ps` command takes every named number, so the message names each process once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const numbers = named.map((one) => String(one.pid));
+    // ```
+    let mut numbers: Vec<String> = Vec::new();
+    for one in named.iter() {
+        numbers.push(one.pid.to_string());
+    }
+    // What: the one command that shows every named process's start and program.
+    // Why:  a person runs one command for all the processes the message names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `\`ps --pid ${numbers.join(',')} --format lstart=,args=\``;
+    // ```
+    return format!("`ps --pid {} --format lstart=,args=`", numbers.join(","));
 }
 
 /// What:

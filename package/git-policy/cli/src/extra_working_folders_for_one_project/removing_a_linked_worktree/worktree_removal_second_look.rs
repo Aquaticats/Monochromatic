@@ -112,11 +112,14 @@ pub(crate) struct SecondLook<'a> {
 ///  (`worktree_process_inside.rs`),
 ///  and a second read could meet a different table.
 ///  The service that performs a handed-over removal reads the same answer and keeps the name for its own log.
+///  `complete` receives the complete list of every process that kept the worktree when processes kept it,
+///  so the service logs that list once while the message a person reads names only a few.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const past: string[] = [];
-/// const why = whyTheWorktreeStaysAndTheProgramsItWentPast(look, worktree, admin, creation, past);
+/// let complete: string | undefined;
+/// const why = whyTheWorktreeStaysAndTheProgramsItWentPast(look, worktree, admin, creation, past, complete);
 /// ```
 pub(crate) fn why_the_worktree_stays_and_the_programs_it_went_past(
     look: &SecondLook<'_>,
@@ -124,6 +127,7 @@ pub(crate) fn why_the_worktree_stays_and_the_programs_it_went_past(
     admin: &Path,
     creation: &Creation,
     past: &mut Vec<String>,
+    complete: &mut Option<String>,
 ) -> Option<String> {
     // A worktree a command added inside this one is in the registrations only once that command has finished, so the
     // list any earlier reading answered with proves nothing about it: a removal of the outer one takes the nested
@@ -234,6 +238,14 @@ pub(crate) fn why_the_worktree_stays_and_the_programs_it_went_past(
         worktree_age(admin),
         past,
     ) {
+        // What: the complete list of every process that keeps the worktree, for the service's log.
+        // Why:  the person's message names only a few, and the journal still holds every process once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // *complete = working.allNamed();
+        // ```
+        *complete = Some(working.all_named());
         return Some(working.why());
     }
     let Some(source) = look.source else {

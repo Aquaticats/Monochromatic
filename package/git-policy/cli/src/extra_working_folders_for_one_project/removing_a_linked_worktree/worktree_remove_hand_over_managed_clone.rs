@@ -88,9 +88,36 @@ fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(
     let common = state.common_dir.as_path();
     let slot = state.slot.as_str();
     let mut past = Vec::new();
+    // What: the complete list of processes that keep this worktree, when processes kept it.
+    // Why:  the person's message names only a few, and the service's log keeps every process once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let complete: string | undefined;
+    // ```
+    let mut complete: Option<String> = None;
     if let Some(why) = why_the_worktree_stays_and_the_programs_it_went_past(
-        &look, target, admin, creation, &mut past,
+        &look,
+        target,
+        admin,
+        creation,
+        &mut past,
+        &mut complete,
     ) {
+        // What: the complete list written once to the service's log.
+        // Why:  a person reading the journal still finds every process the message counted but did not name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (complete !== undefined) log(`the complete list of processes keeping ${target}: ${complete}`);
+        // ```
+        if let Some(every) = complete {
+            log(format!(
+                "the complete list of processes keeping the worktree {}: {every}",
+                target.display()
+            )
+            .as_str());
+        }
         return Err(why);
     }
     for name in past {

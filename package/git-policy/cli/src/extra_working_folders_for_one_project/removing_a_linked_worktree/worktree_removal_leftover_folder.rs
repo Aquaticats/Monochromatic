@@ -201,6 +201,20 @@ pub(crate) fn delete_the_leftover_folder_with(
     if let Some(why) = first.why.clone() {
         record_look(item, &first);
         log(format!("the leftover folder {} stays: {why}", target.display()).as_str());
+        // What: the complete list of processes that kept the folder, written once to the service's log.
+        // Why:  the person's message names only a few, and the journal still holds every process once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (first.complete !== undefined) log(`the complete list of processes keeping the leftover folder ${target}: ${first.complete}`);
+        // ```
+        if let Some(every) = first.complete.as_ref() {
+            log(format!(
+                "the complete list of processes keeping the leftover folder {}: {every}",
+                target.display()
+            )
+            .as_str());
+        }
         return Verdict::Skipped(why);
     }
     // What: the instant after the first comparison and before the removal's final look.
@@ -224,6 +238,20 @@ pub(crate) fn delete_the_leftover_folder_with(
             target.display()
         )
         .as_str());
+        // What: the complete list of processes that kept the folder, written once to the service's log.
+        // Why:  the person's message names only a few, and the journal still holds every process once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (second.complete !== undefined) log(`the complete list of processes keeping the leftover folder ${target}: ${second.complete}`);
+        // ```
+        if let Some(every) = second.complete.as_ref() {
+            log(format!(
+                "the complete list of processes keeping the leftover folder {}: {every}",
+                target.display()
+            )
+            .as_str());
+        }
         return Verdict::Skipped(why);
     }
     service_fault::reach(LEFTOVER_FOLDER_COMPARED);
