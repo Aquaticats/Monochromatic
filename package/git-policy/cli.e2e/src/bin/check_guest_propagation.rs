@@ -15,16 +15,113 @@
 //! await step(chosen);
 //! ```
 
+/// Import clap's parser derive.
+///
+/// What:
+///     `Parser` generates the command line parser from the structure's fields;
+///     its sibling a hand parser would repeat the flag names.
+/// Why:
+///     the executable reads its step word and flags into one typed structure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseArgs } from 'node:util';
+/// ```
 use clap::Parser;
+/// Import the reporter that prints kept guests and errors.
+///
+/// What:
+///     `TerminalGuestRunReporter` prints kept guests on stdout and errors on stderr;
+///     its sibling a silent reporter would hide a kept guest a person must remove.
+/// Why:
+///     the executable's report is the one a person reads after the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TerminalGuestRunReporter } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunReporter;
+/// Import the typed refusal of the guest script helpers.
+///
+/// What:
+///     `GuestScriptRefusal` keeps the refusal's own class name and sentence;
+///     its sibling a bare `String` would lose the class name captured refusals compare.
+/// Why:
+///     the executable prints the refusal's name and sentence before exiting 1.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestScriptRefusal } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// Import the reader of the repository package root.
+///
+/// What:
+///     `checkout_package_root` answers the repository package root two folders above this sidecar crate;
+///     its sibling reading the working directory would fail when the run starts elsewhere.
+/// Why:
+///     the executable passes the package root to the propagation driver.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkoutPackageRoot } from './check-guest-adoption-fixture.ts';
+/// ```
 use git_policy_cli_e2e::check_guest_adoption_fixture::checkout_package_root;
+/// Import the propagation driver loop.
+///
+/// What:
+///     `run_driver` makes the log folder and runs one driver call;
+///     its sibling running the steps inline would repeat the whole loop here.
+/// Why:
+///     the executable calls the shared driver loop with its options.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runDriver } from './check-guest-propagation-driver.ts';
+/// ```
 use git_policy_cli_e2e::check_guest_propagation_driver::run_driver;
+/// Import the default log folder of the propagation driver.
+///
+/// What:
+///     `default_log_dir` resolves the log folder beside the wrapper's target folder;
+///     its sibling a fixed folder would put every run's logs in one place.
+/// Why:
+///     a command line with no `--log-dir` takes this default.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { defaultLogDir } from './check-guest-propagation-fixture.ts';
+/// ```
 use git_policy_cli_e2e::check_guest_propagation_fixture::default_log_dir;
+/// Import the standard output and error handles and their writing trait.
+///
+/// What:
+///     `std::io` holds the standard output and error handles,
+///     and `Write` is the trait with a byte sink's writing methods;
+///     their sibling `println!` would panic on a closed standard output.
+/// Why:
+///     the executable hands its own handles to the driver so tests can capture them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout; process.stderr;
+/// ```
 use std::io::{
     self,
     Write,
 };
+/// Import the exit status type the main function answers with.
+///
+/// What:
+///     `ExitCode` is the status a Rust `main` returns;
+///     its sibling `std::process::exit` would end the process without unwinding.
+/// Why:
+///     the executable reports a refusal as a nonzero exit code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exitCode = 1;
+/// ```
 use std::process::ExitCode;
 
 /// What:

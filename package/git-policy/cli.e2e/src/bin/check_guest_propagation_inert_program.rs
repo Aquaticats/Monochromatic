@@ -10,24 +10,112 @@
 //!  container service,
 //!  ZFS tool or network.
 
+/// Import the serde derive that writes each recorded call as JSON.
+///
+/// What:
+///     `Serialize` derives the JSON writer for a record type;
+///     its sibling `Deserialize` reads JSON,
+///     which the stand-in does not need for its call records.
+/// Why:
+///     each recorded call is written to the call log as one JSON line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(call);
+/// ```
 use serde::Serialize;
+/// Import the sorted map that keeps the recorded environment in order.
+///
+/// What:
+///     `BTreeMap` is a sorted map of owned keys to values;
+///     its sibling `HashMap` keeps no order and would make the written line unstable.
+/// Why:
+///     the recorded environment of each call is written in sorted order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const environment = new Map(Object.entries(process.env));
+/// ```
 use std::collections::BTreeMap;
+/// Import the filesystem calls the stand-in makes for its state and answers.
+///
+/// What:
+///     `std::fs` is Rust's filesystem module and `OpenOptions` opens a file with create and append flags;
+///     their sibling `fs::write` would overwrite the call log on every call.
+/// Why:
+///     the stand-in appends its call log,
+///     reads its answers and writes its state files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { appendFileSync, readFileSync } from 'node:fs';
+/// ```
 use std::fs::{
     self,
     OpenOptions,
 };
+/// Import the standard streams and the `Write` trait that gives them their writing methods.
+///
+/// What:
+///     `std::io` holds the standard output and error handles,
+///     and `Write` is the trait with a byte sink's writing methods;
+///     their sibling `print!` would panic on a closed standard output.
+/// Why:
+///     the stand-in writes the scripted standard output and error text of an answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout.write(text);
+/// ```
 use std::io::{
     self,
     Write,
 };
+/// Import the two Unix file traits that set modes from numbers.
+///
+/// What:
+///     `OpenOptionsExt` sets a file's mode as it is opened,
+///     and `PermissionsExt` sets it after the file exists;
+///     their sibling the plain permissions type would take only the read-only flag.
+/// Why:
+///     the stand-in writes its state files owner-only the way the captures show.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(path, text, { mode: 0o600 });
+/// ```
 use std::os::unix::fs::{
     OpenOptionsExt,
     PermissionsExt,
 };
+/// Import the borrowed and owned path types.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     `PathBuf` holds the joined state and log paths the stand-in returns.
+/// Why:
+///     the stand-in joins its folder with its file names and reads them back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// Import the function that ends the process with a status code.
+///
+/// What:
+///     `exit` ends the whole process at once with the code it is given;
+///     its sibling returning an `ExitCode` would only end the main function.
+/// Why:
+///     the stand-in answers a finished call as a program that exits with its status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exit(code);
+/// ```
 use std::process::exit;
 
 /// The environment variables one stand-in records in its trace.
