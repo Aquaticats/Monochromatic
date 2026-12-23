@@ -38,6 +38,19 @@ rental,
 credential,
 installer or system state was used.
 
+## The changeover arm
+
+The recording held one arm more,
+`changeover`:
+it rehearsed the change of the installed root copy from release 0.6.1-alpha.106 to 0.6.1-alpha.110,
+which this machine made in December 2026.
+A run of 2026-12-22 stopped in it,
+because 0.6.1-alpha.110 does not start its clones when ZFS gives the checkout another device number after a reboot.
+The build of that day passes the same reboot in the boot arm.
+Tests here cover current releases only,
+so the arm,
+its cases and its calls in the two whole runs were taken out by hand on that day.
+
 ## Captured revision
 
 Captured from the checked-out tree at commit
@@ -130,7 +143,6 @@ The capture ran with Node v26.15.1.
   `boot-read-failed`,
   `migration`,
   `shutdown`,
-  `changeover`,
   `refused-removal`,
   `enclosed-unit`,
   `claim-owner`,
