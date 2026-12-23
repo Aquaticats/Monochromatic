@@ -293,8 +293,23 @@ pub fn setup_holds_screen(holds: &SetupHolds) -> Screen {
     return Screen::new(lines, None);
 }
 /// What:
+///     `blank_line_screen` returns a screen holding one empty line,
+///     which is the vertical gap between two sections.
+/// Why:
+///     Screens stack their lines without a break until a builder inserts this gap,
+///     and `screen::blank_line_screen` lets callers put one between two sections.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function blankLineScreen(): Screen
+/// ```
+pub fn blank_line_screen() -> Screen {
+    return Screen::new(Vec::from([Line::empty()]), None);
+}
+
+/// What:
 ///     `setup_offer_screen` gives one sentence why setup is offered,
-///     then the same steps and question.
+///     then the same steps and question as `setup_plan_screen`.
 /// Why:
 ///     Any command offers setup first when the background service cannot do its work.
 ///
@@ -302,14 +317,6 @@ pub fn setup_holds_screen(holds: &SetupHolds) -> Screen {
 /// ```ts
 /// function setupOfferScreen(reason: string, plan: SetupPlan): Screen
 /// ```
-pub fn blank_line_screen() -> Screen {
-    return Screen::new(Vec::from([Line::empty()]), None);
-}
-
-/// What:
-///     This item carries the names and behaviour this file uses.
-/// Why:
-///     This file keeps its documentation beside the code.
 pub fn setup_offer_screen(
     reason: &str,
     plan: &SetupPlan,

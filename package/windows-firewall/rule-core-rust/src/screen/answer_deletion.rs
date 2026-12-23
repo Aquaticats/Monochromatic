@@ -32,10 +32,11 @@ use crate::rule::Action;
 /// ```
 use crate::screen::Screen;
 /// What:
-///     `crate::screen::layout::{ Line, Span }` are the screen structure and layout pieces.
+///     `crate::screen::layout::Line` is one logical screen line and `Span` one styled text run
+///     inside it.
 /// Why:
 ///     A deletion screen is lines of spans,
-///     and a full program or folder path stays whole.
+///     and a full program or folder path stays whole as an unbreakable `Span`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -86,9 +87,11 @@ use crate::screen::text::format_plural;
 /// ```
 use crate::screen::values::OwnAnswerDeletion;
 /// What:
-///     `crate::windows_path::WindowsPath` is the crate's case-insensitive Windows path text.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores
+///     letter case, where a plain `String` would treat `C:\Games` and `c:\games` as different.
 /// Why:
-///     Program and folder answers carry the full Windows path the person chose.
+///     Program and folder answers carry the full Windows path the person chose,
+///     and the deletion screen shows it through `as_str` without copying.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -106,6 +109,8 @@ use crate::windows_path::WindowsPath;
 /// function actionWord(action: Action): string
 /// ```
 fn action_word(action: Action) -> &'static str {
+    // `if` compares the two stored action kinds; the result is a `&'static str` literal
+    // that lives for the whole program, so no `String` allocation is needed.
     if action == Action::Allow {
         return "allowed";
     }
@@ -128,12 +133,18 @@ fn program_forget_line(
     programs_without_answer_may_use_internet: Option<bool>,
     wider_folder_action: Option<Action>,
 ) -> Line {
+    // What: `if let Some(action)` runs only when a wider folder answer exists;
+    //       `Option<Action>` is Rust's "value or nothing" wrapper.
+    // Why: A program covered by a folder decision falls back to that folder answer.
     if let Some(action) = wider_folder_action {
+        // `&format!(...)` builds an owned `String` and borrows it for `Line::plain`.
         return Line::plain(&format!(
             "  This forgets what you decided about {file_name}. What you decided about its folder counts again: {}.",
             action_word(action)
         ));
     }
+    // `match` picks between Windows allowing,
+    // stopping and unknown behaviour for a program without a folder answer.
     match programs_without_answer_may_use_internet {
         Some(true) => {
             return Line::plain(&format!(
@@ -166,13 +177,18 @@ fn folder_forget_line(
     path: &WindowsPath,
     program_count: usize,
 ) -> Line {
+    // `format_plural` returns the spoken count with the singular or plural noun.
     let programs: String = format_plural(program_count, "program", "programs");
     let tail: String = format!(" and the {programs} in it.");
+    // What: `Vec::from([...])` makes an owned list from a fixed array of spans;
+    //       `Span::unbreakable` marks the path as text that must never be wrapped.
+    // Why: The folder path stays whole on its line even in a narrow terminal.
     let spans: Vec<Span> = Vec::from([
         Span::plain("  This forgets what you decided about "),
         Span::unbreakable(path.as_str()),
         Span::plain(&tail),
     ]);
+    // `Line::new` is the screen line constructor; no `;` value is returned here directly.
     return Line::new(spans);
 }
 
@@ -196,10 +212,17 @@ fn folder_after_line(
     if program_count == 0 {
         return Line::plain("  There are no programs in it now.");
     }
+    // What: `.min` picks the smaller of two counts and `.saturating_sub` subtracts without going
+    //       below zero, since the stored own count can never exceed the folders count.
+    // Why: A wrong stored count must not underflow a `usize` and panic.
     let own: usize = programs_with_own_decision.min(program_count);
     let without: usize = program_count.saturating_sub(own);
+    // What: `Vec::new()` starts an empty owned list of `String`;
+    //       `String` is owned growable text where `&str` only borrows.
+    // Why: Each consequence is one sentence pushed before they are joined.
     let mut sentences: Vec<String> = Vec::new();
     if own > 0 {
+        // `.to_string()` copies a borrowed literal into an owned `String`.
         let own_word: String = if own == 1 {
             "1 program keeps what you decided about it.".to_string()
         } else {
@@ -210,12 +233,14 @@ fn folder_after_line(
     if without > 0 {
         let pronoun: &str = if without == 1 { "it" } else { "them" };
         let subject: String = if own == 0 {
+            // `String::new()` is the empty owned text, the same as `""` but growable.
             String::new()
         } else if without == 1 {
             "The other program ".to_string()
         } else {
             format!("The other {without} programs ")
         };
+        // `match` on `Option<bool>` gives three arms: Windows allows, stops, or could not be read.
         let rest: String = match programs_without_answer_may_use_internet {
             Some(true) => {
                 if own == 0 && without == 1 {
@@ -228,6 +253,7 @@ fn folder_after_line(
                     )
                 }
             }
+            // A tuple pattern matches both conditions at once; `_` accepts either value.
             Some(false) => match (own == 0, without == 1) {
                 (true, false) => "They will be stopped again until you decide.".to_string(),
                 (true, true) => "It will be stopped again until you decide.".to_string(),
@@ -239,6 +265,7 @@ fn folder_after_line(
     } else {
         sentences.push("None of them follows this folder decision.".to_string());
     }
+    // `.join(" ")` joins the owned sentences with one space between them.
     return Line::plain(&format!("  {}", sentences.join(" ")));
 }
 
@@ -253,6 +280,9 @@ fn folder_after_line(
 /// function deleteOwnAnswerConfirmationScreen(deletion: OwnAnswerDeletion): Screen
 /// ```
 pub fn delete_own_answer_confirmation_screen(deletion: &OwnAnswerDeletion) -> Screen {
+    // What: `Vec::new()` starts an empty owned list of `Line`;
+    //       each arm below pushes the sentences for one deletion kind.
+    // Why: The screen grows while the deletion kind is read.
     let mut lines: Vec<Line> = Vec::new();
     // `match` reads the deletion kind without moving its owned path text.
     match deletion {
@@ -262,11 +292,14 @@ pub fn delete_own_answer_confirmation_screen(deletion: &OwnAnswerDeletion) -> Sc
             wider_folder_action,
         } => {
             let file_name: String = program_file_name(path);
+            // `*` reads the `bool` and `Option<Action>` out of the borrowed record;
+            // `bool` and `Action` are `Copy`, so this copies instead of moving.
             lines.push(program_forget_line(
                 &file_name,
                 *programs_without_answer_may_use_internet,
                 *wider_folder_action,
             ));
+            // `Vec::from([...])` makes the path line's spans from a fixed array.
             let path_spans: Vec<Span> =
                 Vec::from([Span::plain("  "), Span::unbreakable(path.as_str())]);
             lines.push(Line::new(path_spans));
@@ -289,6 +322,9 @@ pub fn delete_own_answer_confirmation_screen(deletion: &OwnAnswerDeletion) -> Sc
             other_rule_name,
             other_rules_read_failed,
         } => {
+            // What: `if let Some(name)` runs only when another rule also lets visitors in;
+            //       `other_rule_name` is `Option<String>`.
+            // Why: The port deletion says which other rule still lets them in.
             if let Some(name) = other_rule_name {
                 let safe_name: String = crate::screen::text::sanitize_external(name);
                 lines.push(Line::plain(&format!(
@@ -305,6 +341,10 @@ pub fn delete_own_answer_confirmation_screen(deletion: &OwnAnswerDeletion) -> Sc
             }
         }
     }
+    // `Line::empty()` is the blank separator before the question.
     lines.push(Line::empty());
+    // What: `Some(confirmation_question())` wraps the question as the present variant of `Option`;
+    //       `None` would mean no question at the end.
+    // Why: Forgetting an own answer asks `y` before changing anything.
     return Screen::new(lines, Some(confirmation_question()));
 }

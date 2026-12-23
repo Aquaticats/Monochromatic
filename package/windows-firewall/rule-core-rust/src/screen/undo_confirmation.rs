@@ -9,51 +9,101 @@
 //! ```
 
 /// What:
-///     `crate::rule::Expiry` is the stored end a restored decision carries.
+///     `crate::rule::Expiry` is the stored end a restored decision carries:
+///     forever,
+///     until the PC restarts or at one moment.
 /// Why:
-///     The second sentence says how long a restored decision again lasts.
+///     The second sentence says how long a restored decision again lasts,
+///     so undo reads the stored end of the answer it puts back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Expiry } from '../rule.ts';
+/// ```
 use crate::rule::Expiry;
 /// What:
-///     `crate::screen::Screen` is the screen value this builder returns.
+///     `crate::screen::Screen` is the screen value this builder returns:
+///     its lines and at most one question.
 /// Why:
-///     Undo is lines plus its confirmation question.
+///     Undo is lines plus its confirmation question,
+///     and `Screen::new` holds both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Screen } from './screen.ts';
+/// ```
 use crate::screen::Screen;
 /// What:
-///     `crate::screen::layout::{ Line, Span }` are the screen structure pieces.
+///     `crate::screen::layout::Line` and `Span` are one logical screen line
+///     and one styled text run inside it.
 /// Why:
-///     Undo lines are built from spans.
+///     Undo builds each sentence from spans and keeps a program path unbreakable
+///     by giving it a `Span` of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Line, Span } from './layout.ts';
+/// ```
 use crate::screen::layout::{
     Line,
     Span,
 };
 /// What:
-///     `crate::screen::question::confirmation_question` builds the `y` question.
+///     `crate::screen::question::confirmation_question` builds the `y` or Enter question
+///     with the shared confirmation meanings.
 /// Why:
-///     Undo asks before changing anything.
+///     Undo asks before taking back a change,
+///     so the question matches every other confirmation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { confirmationQuestion } from './question.ts';
+/// ```
 use crate::screen::question::confirmation_question;
 /// What:
-///     `crate::screen::rows::{ program_file_name, sanitized_path }` name paths safely.
+///     `crate::screen::rows::program_file_name` takes the file name of a program path
+///     and `sanitized_path` escapes a full path for one screen line.
 /// Why:
-///     Undo shows the program or folder path safely.
+///     Undo names a program file in its first sentence and shows the folder path below it,
+///     both safe against control characters in a name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { programFileName, sanitizedPath } from './rows.ts';
+/// ```
 use crate::screen::rows::{
     program_file_name,
     sanitized_path,
 };
 /// What:
-///     `crate::screen::text::{ format_ago, format_remaining, sanitize_external }` speak elapsed time and escape external text.
+///     `crate::screen::text` helpers: `format_ago` speaks elapsed time,
+///     `format_remaining` speaks a remaining duration and `sanitize_external` escapes outside text.
 /// Why:
 ///     Undo says how long ago the change happened,
 ///     how long a restored decision lasts,
-///     and keeps stranger names safe.
+///     and keeps stranger rule names safe on screen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { formatAgo, formatRemaining, sanitizeExternal } from './text.ts';
+/// ```
 use crate::screen::text::{
     format_ago,
     format_remaining,
     sanitize_external,
 };
 /// What:
-///     `crate::screen::values::{ RuleChoice, UndoAfter, UndoConfirmation, UndoneChange }` are the undo shapes.
+///     `crate::screen::values` records undo reads: `RuleChoice` describes an existing rule,
+///     `UndoAfter` says what holds after undo, `UndoConfirmation` is the screen's input
+///     and `UndoneChange` names the earlier change.
 /// Why:
-///     Undo renders every earlier change kind and what truly follows it.
+///     Undo renders every earlier change kind and what truly follows it
+///     from these plain records instead of reading stored rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RuleChoice, UndoAfter, UndoConfirmation, UndoneChange } from './values.ts';
+/// ```
 use crate::screen::values::{
     RuleChoice,
     UndoAfter,

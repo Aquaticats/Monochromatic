@@ -9,9 +9,12 @@
 //! ```
 
 /// What:
-///     The own-answer deletion screen builder re-exported here.
+///     `super::answer_deletion::delete_own_answer_confirmation_screen` builds the screen
+///     before forgetting one of the person's own program,
+///     folder or port answers.
 /// Why:
-///     Callers import every screen builder from the one `screen` module.
+///     The command that forgets an own answer renders its confirmation through the `screen` module,
+///     so every command shares one set of words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -41,13 +44,18 @@ pub use super::changes::{
     program_change_confirmation_screen,
 };
 /// What:
-///     The command-state screen builders re-exported here.
+///     `super::command_states` builders for a long search,
+///     a changed fact and an unanswered service re-exported here.
 /// Why:
-///     Callers import every screen builder from the one `screen` module.
+///     The commands report these states through the `screen` module,
+///     so the command code never writes a sentence itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { allowedButRefusedScreen, emptyWordScreen, notAsSeenScreen, otherRulesEmptyScreen, serviceNotAnsweringScreen, stillSearchingScreen, yesRequiredScreen } from './command_states.ts';
+/// export { allowedButRefusedScreen, emptyWordScreen, firewallOffScreen, firewallPolicyScreen,
+///   noSetupCommandScreen, notAsSeenScreen, openPortBlockedProgramScreen, openPortConflictScreen,
+///   otherRulesEmptyScreen, serviceNotAnsweringScreen, stillSearchingFoundScreen,
+///   stillSearchingScreen, terminalWordMissingScreen, yesRequiredScreen } from './command_states.ts';
 /// ```
 pub use super::command_states::{
     allowed_but_refused_screen,
@@ -86,14 +94,23 @@ pub use super::command_values::{
     SetupStep,
 };
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `super::doctor_screen::doctor_screen` renders every doctor check
+///     in one column with its result word and mend command.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     `wfwc doctor` reaches the doctor screen through the `screen` module
+///     and never builds its own lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { doctorScreen } from './doctor_screen.ts';
+/// ```
 pub use super::doctor_screen::doctor_screen;
 /// What:
-///     The duration confirmation builder re-exported here.
+///     `super::duration_confirmation::own_duration_confirmation_screen` asks before changing
+///     how long one of the person's own answers lasts.
 /// Why:
-///     Callers import every screen builder from the one `screen` module.
+///     The duration-change command confirms through the `screen` module
+///     so the rule name and both durations use the shared wording.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -119,9 +136,11 @@ pub use super::layout::{
     SpanKind,
 };
 /// What:
-///     The left-alone screen builders re-exported from their sibling file.
+///     `super::left_alone` builders for the rules and folders left untouched after take-over
+///     re-exported here.
 /// Why:
-///     Callers import what was left alone from the one screen module.
+///     The rules list and `wfwc rules` show the left-alone group and its hidden count
+///     through the `screen` module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -133,11 +152,12 @@ pub use super::left_alone::{
     left_alone_shown_indices,
 };
 /// What:
-///     The outcome screen builders re-exported here.
-/// Why:
-///     Permission,
+///     `super::outcomes` builders for permission,
 ///     done,
-///     failure and nothing-to-undo wording is part of the one screen module.
+///     failure and nothing-to-undo screens re-exported here.
+/// Why:
+///     The commands that change or undo rules finish their work through these screens
+///     reached from the `screen` module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,9 +205,11 @@ pub use super::question::{
 /// ```
 pub use super::render::render_screen;
 /// What:
-///     `waiting_program_display_name` writes the name a waiting program screen shows.
+///     `unnamed_waiting_program_text` and `waiting_program_display_name` write the name
+///     a screen shows for a program waiting for visitors.
 /// Why:
-///     The rules list and the open screen name a waiting program the same way.
+///     The rules list and the open-port screen reach both helpers through the `screen` module,
+///     so a waiting program has one name in every list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -211,9 +233,11 @@ pub use super::rule_change_confirmation::{
     rule_change_confirmation_screen,
 };
 /// What:
-///     The rule-change screen builders re-exported here.
+///     `super::rule_changes` builders for the change-port,
+///     expiry and audience questions re-exported here.
 /// Why:
-///     Callers import every screen builder from the one `screen` module.
+///     The rules command offers these changes through the `screen` module
+///     so each question reads like the rest of the rules list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -261,13 +285,15 @@ pub use super::rules::{
     rules_search_hint_screen,
 };
 /// What:
-///     The run outcome values and their screen builders re-exported here.
+///     `super::run_values` values for an older version's state,
+///     a take-over failure and a take-over result re-exported here.
 /// Why:
-///     Callers import every takeover run screen from the one screen module.
+///     The take-over command reads these plain outcomes through the `screen` module
+///     before it picks the screen that reports them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { OlderVersionState, TakeoverFailureReport, TakeoverResult, takeoverProgressScreen, ... } from './takeover_run_screens.ts';
+/// export { OlderVersionState, TakeoverFailureReport, TakeoverResult } from './run_values.ts';
 /// ```
 pub use super::run_values::{
     OlderVersionState,
@@ -275,25 +301,18 @@ pub use super::run_values::{
     TakeoverResult,
 };
 /// What:
-///     The stopped-list and lookup-problem screen builders re-exported here.
+///     `super::setup_screens` builders for the setup plan,
+///     its one question and what holds at the end re-exported here.
 /// Why:
-///     Callers import every screen builder from the one `screen` module.
+///     The setup command renders every setup screen through the `screen` module,
+///     and `screen::blank_line_screen` is its empty separator.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { missingPathScreen, noMatchScreen, notProgramScreen,
-///   notAPortScreen, noticesScreen, numberNotInListScreen, programChoicesScreen,
-///   programSuggestionsScreen, refusalsNotRecordedScreen, serviceNotRunningScreen,
-///   stoppedEmptyScreen, stoppedListScreen, unknownCommandScreen } from './stopped.ts';
-/// ```
-/// What:
-///     The setup screen builders re-exported here.
-/// Why:
-///     Callers import every screen builder from the one `screen` module.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { setupHoldsScreen, setupOlderVersionScreen, setupPlanScreen } from './setup_screens.ts';
+/// export { blankLineScreen, firewallKeptOffScreen, firewallNeedsATerminalScreen,
+///   setupDeclinedAgainScreen, setupFailedScreen, setupHoldsScreen,
+///   setupNeedsAdministratorScreen, setupNonterminalScreen, setupOfferScreen,
+///   setupPlanScreen, setupStepLabel, switchFirewallConfirmationScreen } from './setup_screens.ts';
 /// ```
 pub use super::setup_screens::{
     blank_line_screen,
@@ -310,9 +329,19 @@ pub use super::setup_screens::{
     switch_firewall_confirmation_screen,
 };
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `super::stopped` builders for stopped programs,
+///     lookup problems and the number the person typed re-exported here.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     The stopped list and every lookup refusal reach the `screen` module
+///     instead of naming files that hold lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { missingPathScreen, noMatchScreen, notAPortScreen, notProgramScreen,
+///   noticesScreen, numberNotInListScreen, programChoicesScreen, programSuggestionsScreen,
+///   refusalsNotRecordedScreen, serviceNotRunningScreen, stoppedEmptyScreen,
+///   stoppedListScreen, unknownCommandScreen } from './stopped.ts';
+/// ```
 pub use super::stopped::{
     missing_path_screen,
     no_match_screen,
@@ -329,19 +358,23 @@ pub use super::stopped::{
     unknown_command_screen,
 };
 /// What:
-///     The older-version takeover screen builders re-exported here.
+///     `super::takeover_alerts::classify_takeover_alerts` groups raw planner messages
+///     into the plain problem kinds a take-over screen shows.
 /// Why:
-///     Callers import every screen builder from the one `screen` module.
+///     The take-over command classifies its problems through the `screen` module
+///     so no raw planner word reaches the person.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { takeoverOfferScreen, takeoverRefusalScreen, ... } from './takeover_offer.ts';
+/// export { classifyTakeoverAlerts } from './takeover_alerts.ts';
 /// ```
 pub use super::takeover_alerts::classify_takeover_alerts;
 /// What:
-///     The offer and duration builders re-exported from their sibling file.
+///     `super::takeover_offer::takeover_duration_phrase` and `takeover_offer_screen`
+///     say how long a take-over takes and ask the one offer question.
 /// Why:
-///     Callers import the offer screen from the one screen module.
+///     Setup shows the take-over offer and its duration through the `screen` module
+///     as part of the plan screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -352,13 +385,17 @@ pub use super::takeover_offer::{
     takeover_offer_screen,
 };
 /// What:
-///     The outcome and doctor-word builders re-exported from their sibling file.
+///     `super::takeover_outcomes` builders for a declined,
+///     unfinished or not-built take-over and its doctor words re-exported here.
 /// Why:
-///     Callers import every takeover outcome from the one screen module.
+///     The take-over command says why it stopped through the `screen` module
+///     and passes the same reasons to `wfwc doctor`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { takeoverDeclinedScreen, takeoverNotBuiltScreen, ... } from './takeover_outcomes.ts';
+/// export { takeoverDeclinedScreen, takeoverDoctorUnreadableReason, takeoverFailedScreen,
+///   takeoverHalfDoneDoctorDetail, takeoverHalfDoneDoctorReason, takeoverNoOlderScreen,
+///   takeoverNonterminalScreen } from './takeover_outcomes.ts';
 /// ```
 pub use super::takeover_outcomes::{
     takeover_declined_screen,
@@ -370,9 +407,11 @@ pub use super::takeover_outcomes::{
     takeover_nonterminal_screen,
 };
 /// What:
-///     The refusal and unreadable builders re-exported from their sibling file.
+///     `super::takeover_refusals::takeover_refusal_screen` and `takeover_unreadable_screen`
+///     explain refused plans and unreadable parts in plain words.
 /// Why:
-///     Callers import refusal wording from the one screen module.
+///     The take-over command rejects a bad plan through the `screen` module
+///     so each refusal says what to do next.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -383,9 +422,21 @@ pub use super::takeover_refusals::{
     takeover_unreadable_screen,
 };
 /// What:
-///     The progress and end screen builders re-exported from their sibling file.
+///     `super::takeover_run_screens` builders for progress lines,
+///     the start and end screens and failure phrases re-exported here.
 /// Why:
-///     Callers import every takeover run screen from the one screen module.
+///     The raised part that runs a take-over reports every phase
+///     through the `screen` module and never composes its own lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { setupStepProgressScreen, takeoverDoneScreen, takeoverFailurePhrase,
+///   takeoverInterruptedScreen, takeoverPlanChangedScreen, takeoverProgressScreen,
+///   takeoverReadingPlanPhrase, takeoverReadingServiceProgramPhrase, takeoverRolledBackDetail,
+///   takeoverRunFailedScreen, takeoverSafelyPhrase, takeoverServiceChangedScreen,
+///   takeoverStartingScreen, takeoverStillWorkingScreen, takeoverUnfinishedPhrase,
+///   takeoverUnknownEndingScreen } from './takeover_run_screens.ts';
+/// ```
 pub use super::takeover_run_screens::{
     setup_step_progress_screen,
     takeover_done_screen,
@@ -428,14 +479,31 @@ pub use super::text::{
     sanitize_external,
 };
 /// What:
-///     The undo confirmation screen builder re-exported here.
+///     `super::undo_confirmation::undo_confirmation_screen` says how long ago the last change
+///     happened and what undo takes back.
 /// Why:
-///     Callers import every screen builder from the one `screen` module.
+///     `wfwc undo` confirms through the `screen` module so the sentence names the rule
+///     and the change in the one accepted wording.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { undoConfirmationScreen } from './undo_confirmation.ts';
+/// ```
 pub use super::undo_confirmation::undo_confirmation_screen;
 /// What:
-///     The removal screen values re-exported here.
+///     `super::uninstall_screens` removal screen builders and their count values
+///     re-exported here.
 /// Why:
-///     The command and tests read the counts and the summary through the one screen module.
+///     The uninstall command reads the counts and the screen builders
+///     through the `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { UninstallDecisions, UninstallSummary, uninstallChoiceConfirmationScreen,
+///   uninstallDoneScreen, uninstallEndingOnlyQuestionScreen, uninstallFailedScreen,
+///   uninstallLinesOnly, uninstallNonterminalScreen, uninstallNothingScreen,
+///   uninstallPendingScreen, uninstallQuestionScreen, uninstallZeroQuestionScreen } from './uninstall_screens.ts';
+/// ```
 pub use super::uninstall_screens::{
     UninstallDecisions,
     UninstallSummary,
@@ -451,17 +519,20 @@ pub use super::uninstall_screens::{
     uninstall_zero_question_screen,
 };
 /// What:
-///     The plain screen value types re-exported for callers and tests.
+///     `super::values` plain screen input and undo records re-exported here,
+///     from `StatusNotices` and a stopped list to `UndoConfirmation` and `OwnAnswerDeletion`.
 /// Why:
-///     Every screen is called with one of these records or enums.
+///     Every screen builder is called with one of these values,
+///     and callers and tests reach them through the `screen` module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export { AnswerAlreadyHolds, AudienceChoice, BlockConflict, BlockedFolder, BlockingRule,
-///   ExpiryChoice, FolderAllowRequest, FolderBlockRequest, FolderSummary, OpenPortRequest,
-///   OtherRuleChange, OwnRuleChange, ProgramChange, RuleChangeConfirmation, RuleChoice,
-///   RuleChoiceList, RuleDeletion, RuleEntry, RulesList, StatusNotices, StoppedEntry, StoppedList,
-///   UndoAfter, UndoConfirmation, UndoneChange, UpdateFollowed, WaitingProgram } from './values.ts';
+///   ExpiryChoice, FolderAllowRequest, FolderBlockRequest, FolderSummary, LeftAloneFolder,
+///   LeftAloneList, LeftAloneRuleRow, OpenPortRequest, OtherRuleChange, OwnAnswerDeletion,
+///   OwnRuleChange, ProgramChange, RuleChangeConfirmation, RuleChoice, RuleChoiceList,
+///   RuleDeletion, RuleEntry, RulesList, StatusNotices, StoppedEntry, StoppedList, UndoAfter,
+///   UndoConfirmation, UndoneChange, UpdateFollowed, WaitingProgram } from './values.ts';
 /// ```
 pub use super::values::{
     AnswerAlreadyHolds,

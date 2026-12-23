@@ -171,6 +171,7 @@ pub mod file_fingerprint;
 /// export * as install_layout from './install_layout.ts';
 /// ```
 pub mod install_layout;
+/// What:
 ///     `pub mod left_alone` declares the left-alone reason kinds and their person sentences.
 /// Why:
 ///     The service sends one reason kind over its read channel and the screens turn it into words.
@@ -291,20 +292,10 @@ pub mod takeover_progress;
 /// ```
 pub mod update_following;
 /// What:
-///     `mod windows_rules` declares the file `src/windows_rules.rs`,
-///     which computes exact Windows Firewall rules,
-///     conflicts and their smallest changes.
+///     `mod windows_file_rules` declares the sibling file that builds the Windows rule for one program file
+///     inside a folder answer.
 /// Why:
-///     It is public so the Windows piece receives only exact rules to add and remove.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as windows_rules from './windows_rules.ts';
-/// ```
-/// What:
-///     `mod windows_file_rules` declares the sibling per-file Windows rule builder.
-/// Why:
-///     The rules module stays under the repository line limit.
+///     `windows_rules.rs` calls it for every present file and stays under the repository line limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -397,15 +388,15 @@ pub use answer_replacement::{
     put_answer,
 };
 /// What:
-///     The file fingerprint type,
-///     its byte and file functions,
-///     the JSON progress line reader and the progress state are exported here.
+///     `FileFingerprint` is a file's byte length and SHA-256 digest;
+///     `fingerprint_bytes` and `fingerprint_file` compute it from bytes or a path.
 /// Why:
-///     Commands and the service import these pure values from the crate root.
+///     The console and the raised part compare the service program by its bytes
+///     through these names at the crate root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { FileFingerprint, fingerprintBytes, fingerprintFile, TakeoverProgressLine, TakeoverProgressState, parseTakeoverProgressLine } from ...;
+/// export { FileFingerprint, fingerprintBytes, fingerprintFile } from './file_fingerprint.ts';
 /// ```
 pub use file_fingerprint::{
     FileFingerprint,
@@ -413,9 +404,20 @@ pub use file_fingerprint::{
     fingerprint_file,
 };
 /// What:
-///     The install marker file name and text exported at the crate root.
+///     `INSTALL_LAYOUT_MARKER_FILE` names the marker file,
+///     its two text constants say setup finished or a take-over is under way,
+///     and `InstallMarker`, `classify_install_marker` and `install_marker_leads_to_plan`
+///     read a found marker back.
 /// Why:
-///     Setup and take-over share these two constants from one place.
+///     Setup writes the marker and every command that starts after it reads
+///     the same file name and text from the crate root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { INSTALL_LAYOUT_MARKER_FILE, INSTALL_LAYOUT_MARKER_TEXT, INSTALL_LAYOUT_TAKEOVER_TEXT,
+///   InstallMarker, KEPT_OLDER_SUFFIX, classifyInstallMarker,
+///   installMarkerLeadsToPlan } from './install_layout.ts';
+/// ```
 pub use install_layout::{
     INSTALL_LAYOUT_MARKER_FILE,
     INSTALL_LAYOUT_MARKER_TEXT,
@@ -508,28 +510,45 @@ pub use takeover_ending::{
     parse_takeover_ending_line,
 };
 /// What:
-///     The progress line,
-///     parser and state exported for the console and runner.
+///     `TakeoverProgressLine` is one parsed JSON progress line,
+///     `TakeoverProgressState` tracks the running take-over,
+///     and `parse_takeover_progress_line` reads one line of text into them.
 /// Why:
-///     The console and runner read every service line through these one names.
+///     The console and the raised part read every service progress line
+///     through these names at the crate root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { TakeoverProgressLine, TakeoverProgressState, parseTakeoverProgressLine } from './takeover_progress.ts';
+/// ```
 pub use takeover_progress::{
     TakeoverProgressLine,
     TakeoverProgressState,
     parse_takeover_progress_line,
 };
 /// What:
-///     `pub use` passes a name from a module on to users of the crate,
-///     like `export { ... } from` in TypeScript.
-///     `follows_update` is the update-following question and `WindowsPath` is the path type.
+///     `follows_update` says whether a stored program rule follows a file
+///     that moved to a new version folder under the same valid signer.
 /// Why:
-///     Most callers import the short names from the crate root.
+///     Callers ask the update question from the crate root
+///     without naming the update-following module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { WindowsPath, followsUpdate } from ...
+/// export { followsUpdate } from './update_following.ts';
 /// ```
 pub use update_following::follows_update;
-/// The Windows path type exported beside the update-following function.
+/// What:
+///     `WindowsPath` is one Windows path stored as text whose equality and hash
+///     ignore letter case.
+/// Why:
+///     Callers build and compare paths from the crate root
+///     without naming the path module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { WindowsPath } from './windows_path.ts';
+/// ```
 pub use windows_path::WindowsPath;
 /// What:
 ///     The exact Windows rule types,
