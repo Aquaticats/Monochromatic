@@ -1005,6 +1005,55 @@ fn reserved_rows_leave_a_fitting_layout_untouched() {
 }
 
 /// What:
+/// A remembered reserved count larger than the content adds blank rows above the content.
+/// Why:
+/// Bash and PowerShell reserve the remembered count for the next prompt in the folder,
+/// and blank rows above the content give a late result room to fill.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('reserved rows beyond the content pad blank rows above', () => { ... });
+/// ```
+#[test]
+fn reserved_rows_beyond_the_content_add_blank_rows_above_it() {
+    // `lines` configures one line holding the `a` segment.
+    let lines: [LineOfTheConfiguration; 1] = [config_line(&["a"], &[])];
+    // `segments` gives `a` the text `alpha`.
+    let segments: BTreeMap<String, SegmentForLayout> =
+        segment_map(&[("a", text_segment("alpha"))]);
+    // `window_width` leaves room for `alpha` and a gap.
+    let window_width: usize = "alpha".width() + SEGMENT_GAP.width();
+    // `content` is the unpadded layout for this one-row prompt.
+    let content: LaidOutLines = laid_out(&lines, &segments, window_width, None);
+    // `reserved` remembers two more rows than the content uses.
+    let reserved: usize = content.rows.len() + 2;
+    // `padded` is the layout asked to reserve those remembered rows.
+    let padded: LaidOutLines = laid_out(&lines, &segments, window_width, Some(reserved));
+    assert_eq!(
+        padded.rows.len(),
+        reserved,
+        "the layout must return every remembered reserved row"
+    );
+    assert_eq!(
+        padded.needed_rows, reserved,
+        "the returned reserved count matches the rows the layout produced"
+    );
+    // `blank_count` is how many rows the layout adds above its content.
+    let blank_count: usize = reserved - content.rows.len();
+    for row in &padded.rows[..blank_count] {
+        assert!(
+            row.is_empty(),
+            "a reserved row above the content must be blank, got {row:?}"
+        );
+    }
+    assert_eq!(
+        &padded.rows[blank_count..],
+        &content.rows[..],
+        "the content rows must stay below the blank reserved rows"
+    );
+}
+
+/// What:
 /// A reserved row count never drops a segment or marks a row with `…`.
 /// Why:
 /// The shell inserts missing rows instead, so the layout always returns every row it needs.

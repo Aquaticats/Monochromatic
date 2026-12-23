@@ -1069,6 +1069,122 @@ fn render_command_line_keeps_a_larger_remembered_row_count() {
     );
 }
 
+/// Bash and PowerShell reserve the remembered rows even when the prompt draws fewer rows.
+/// Zsh and fish grow their own prompt, so they keep just the rows the content needs.
+#[test]
+fn render_command_line_reserves_remembered_rows_above_fewer_content_rows() {
+    // `scratch` owns this test's disposable folder.
+    let scratch: RenderScratch = RenderScratch::new("render-command-line-remembered-rows");
+    // `folder` is the stand-in working folder the command runs in.
+    let folder: PathBuf = scratch.dir("work");
+    // `home` is the disposable home folder.
+    let home: PathBuf = scratch.dir("home");
+    // `config_root` is the XDG config folder root.
+    let config_root: PathBuf = scratch.dir("config-root");
+    // `config_folder` is the configuration folder `async-prompt` reads under `config_root`.
+    let config_folder: PathBuf = config_root.join("monochromatic-dev").join("async-prompt");
+    fs::create_dir_all(&config_folder).expect("make configuration folder");
+    // The clock line and the shell-and-character line always draw two content rows at once.
+    fs::write(
+        config_folder.join("prompt.jsonc"),
+        r#"{"lines": [{"start": ["clock"]}, {"start": ["shell", "character"]}]}"#,
+    )
+    .expect("write configuration");
+    // `state_root` is the XDG state folder root.
+    let state_root: PathBuf = scratch.dir("state-root");
+    // `state_folder` is the state folder `async-prompt` reads and writes under `state_root`.
+    let state_folder: PathBuf = state_root.join("monochromatic-dev").join("async-prompt");
+    // `remembered_count` is the row count the folder remembered from an earlier prompt.
+    let remembered_count: usize = 6;
+    // `remembered` is the seeded state with six remembered rows at width 40.
+    let mut remembered: KeptForFolder = KeptForFolder::default();
+    remembered.rows_by_width.insert(40, remembered_count);
+    write_kept_state(&folder, &state_folder, &remembered).expect("write remembered state");
+    // `binary` is the built program's path Cargo chose for this test.
+    let binary: &str = env!("CARGO_BIN_EXE_async-prompt");
+    // What:
+    // `cases` pairs each shell's command word and enum with the rows it should print and its marker.
+    // Why:
+    // Bash and PowerShell reserve the remembered count while zsh and fish draw only their content.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cases = [['bash', 'bash', 6, 'ba'], ['powershell', 'powershell', 6, 'pw'], ['zsh', 'zsh', 2, 'z'], ['fish', 'fish', 2, 'fi']];
+    // ```
+    let cases: [(&str, PromptShell, usize, &str); 4] = [
+        ("bash", PromptShell::Bash, remembered_count, "ba"),
+        (
+            "powershell",
+            PromptShell::PowerShell,
+            remembered_count,
+            "pw",
+        ),
+        ("zsh", PromptShell::Zsh, 2, "z"),
+        ("fish", PromptShell::Fish, 2, "fi"),
+    ];
+    for (shell_word, shell, expected_rows, marker) in cases {
+        // `command` describes starting the built `async-prompt` program for one render.
+        let mut command: Command = Command::new(binary);
+        // `.args([...])` passes the render subcommand, the shell word and a 40-column width.
+        command.args([
+            "render",
+            "--shell",
+            shell_word,
+            "--window-width",
+            "40",
+            "--exit-status",
+            "0",
+        ]);
+        // `.env_clear()` keeps the test process's environment out of the child.
+        command.env_clear();
+        // `.env(...)` gives the child its disposable HOME, configuration and state roots and a usable PATH.
+        command.env("HOME", &home);
+        command.env("XDG_CONFIG_HOME", &config_root);
+        command.env("XDG_STATE_HOME", &state_root);
+        command.env("PATH", "/usr/bin:/bin");
+        // `.current_dir(&folder)` makes the child render the stand-in working folder.
+        command.current_dir(&folder);
+        // `output` is the render's finished streams.
+        let output: Output = command.output().expect("start async-prompt render");
+        assert!(
+            output.status.success(),
+            "render failed for {shell_word}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        // `stdout` is the render's printed rows as text.
+        let stdout: String = String::from_utf8_lossy(&output.stdout).into_owned();
+        // `lines` splits the output into its printed row lines.
+        let lines: Vec<&str> = stdout.trim_end_matches('\n').split('\n').collect();
+        assert_eq!(
+            lines.len(),
+            expected_rows,
+            "{shell_word} must print its reserved rows: {stdout:?}"
+        );
+        // `content_start` is the index of the first non-blank content row.
+        let content_start: usize = expected_rows - 2;
+        for line in &lines[..content_start] {
+            assert!(
+                visible_text_of_row(shell, line).trim().is_empty(),
+                "{shell_word} must leave reserved rows above the content blank: {stdout:?}"
+            );
+        }
+        // `last_visible_row` is the visible text of the last printed row, where typing belongs.
+        let last_visible_row: String =
+            visible_text_of_row(shell, lines[expected_rows - 1]);
+        assert!(
+            last_visible_row.contains(marker) && last_visible_row.contains('❯'),
+            "{shell_word} must keep the shell-and-character prompt row last: {stdout:?}"
+        );
+    }
+    // `kept` is the state file after every render and must keep the larger remembered count.
+    let kept = read_kept_state(&folder, &state_folder);
+    assert_eq!(
+        kept.rows_by_width.get(&40).copied(),
+        Some(remembered_count),
+        "a prompt needing fewer rows must leave the remembered larger count in place"
+    );
+}
+
 /// The shell names, clock and duration texts read as the owner chose in every shell.
 #[test]
 fn shell_names_clock_and_duration_read_as_the_owner_chose() {
