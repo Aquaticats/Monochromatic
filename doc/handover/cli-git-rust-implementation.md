@@ -98,13 +98,21 @@ Still open:
   Since then an unmounted clone is mounted before it is judged,
   because written space does not count its intent log,
   and an add without its first record is compared with its origin snapshot.
-  Left as tasks of their own:
+  The nine failures had these causes,
+  read from the log and the code:
   the root handler refuses to unmount the comparison clone,
-  because neither a staging claim nor a destruction plan stands for it;
-  two arms expect other words than the kept tree now prints;
-  the arm of withheld permissions finds an origin snapshot it does not expect;
-  the arm that measures what a normal add does to files saved before its restore ends before its hold
-  and leaves its slot behind.
+  because neither a staging claim nor a destruction plan stands for it
+  (`an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal`,
+  the one defect of the program still open);
+  the arm of a kill at each phase used a stand-in that mounts only the named slot,
+  and the folder it left failed two arms after it;
+  an add without its first record,
+  repaired since;
+  the arm of withheld permissions blamed the refused add for snapshots of earlier arms;
+  two arms expected older words than the kept tree now prints;
+  the arm that measures early saves waited for its hold without serving the handler.
+  The repairs of these arms are written and not yet committed,
+  because the branch has a writer on the handler's refusal.
   Then a guest run from a detached worktree at the new commit,
   the review,
   the release and a new measurement of a worktree's creation.
@@ -117,7 +125,7 @@ Still open:
   README),
   `feat/mvm-cli-bake-the-dev-tools-into-the-windows-images` (done but for the whole test run and its measurements),
   `feat/mvm-cli-keep-a-days-dev-tools-image-in-google-cloud` (done and proven live),
-  `feat/mvm-cli-keep-a-days-dev-tools-template-on-beam` (needs a live run),
+  `feat/mvm-cli-keep-a-days-dev-tools-template-on-beam` (done and proven live),
   `feat/packages-use-the-dev-tools-an-mvm-image-brings` (done).
   Then a rented check is timed with both images against the 565 seconds before its first check.
 - **One start path for Pi agents.**
