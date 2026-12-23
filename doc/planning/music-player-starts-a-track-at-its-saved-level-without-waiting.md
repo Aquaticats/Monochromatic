@@ -1,8 +1,10 @@
 # The music player starts a track at its saved level without waiting
 
 Status:
-proposal,
-waiting for the owner's confirmation.
+confirmed by the owner on 2026-12-22 ("Yes,
+build it,
+and smooth out the level change so it's max 1dB/s"),
+being built.
 It covers problem 3 of the music player review of 2026-12-18
 (`Music player review.html`,
 rechecked on 2026-12-22):
@@ -25,6 +27,8 @@ rechecked on 2026-12-22):
   "Every track,
   preferring what can start next,
   evicting at memory bonds."
+- On a gain that arrives after the start:
+  "smooth out the level change so it's max 1dB/s".
 
 An older decision stands:
 on a cache miss the measured gain is applied mid-song when it lands
@@ -63,7 +67,8 @@ How long these waits get has not been measured.
 A start reads its gain from memory and never waits for the cache.
 When the gain is not there,
 the track starts at -1 dB with no delay,
-and the gain is applied once when it arrives.
+and the level moves to the gain when it arrives,
+by at most 1 dB per second.
 No path plays a track at full level unless its measurement says so.
 
 ## The table of gains
@@ -106,6 +111,24 @@ Android reads the library's records once in the background after each launch.
 The cache design measured one read of 4,500 tracks at 13 ms on a hard drive and 22 ms on an SD card
 (`doc/planning/music-player-peak-cache-privacy-design.md:497`).
 It has not been measured on a phone.
+
+## How a late gain is applied
+
+The level moves in even steps of decibels,
+sample frame by sample frame,
+at 1 dB per second of played sound,
+up or down,
+until it reaches the measured gain.
+One piece of code in `truepeak-core` does it for both apps.
+
+- It runs only for a gain that arrives during a track.
+  A new track begins at its own starting gain at once.
+- It does not touch the volume control.
+- It stands still while playback is paused,
+  and goes on from where it was after a seek.
+- A loud track takes longer to come down:
+  one that peaks at +3 dBTP starts 3 dB over the ceiling and stays over it for up to 3 seconds after its gain arrives.
+  The owner's limit of 1 dB per second sets this.
 
 ## How a start works on Android
 
@@ -163,7 +186,6 @@ because samples already in the ring are not changed.
 
 ## What this change leaves out
 
-- The ramp for a late gain (problem 4).
 - A lower start for unmeasured tracks (problem 5).
   Until then,
   an unmeasured track that peaks over full scale still passes the ceiling until it is measured.
@@ -181,6 +203,11 @@ because samples already in the ring are not changed.
   a new measurement replaces an entry,
   a replaced file misses,
   and at the bound the tracks that can start next are the ones kept.
+- The late change:
+  no second of sound moves by more than 1 dB,
+  up or down and at every sample rate,
+  it ends exactly at the measured gain,
+  and a new track is not affected by the change of the one before.
 - Android worker:
   a load's starting gain is in force before the first new sample,
   the old track's gain is unchanged until then,
