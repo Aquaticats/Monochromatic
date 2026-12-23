@@ -128,6 +128,55 @@ A run that went badly belongs here as much as one that went well.
 - **Rounds:**
   one.
 
+### Every rented machine of the Git wrapper has an end, 2026-12-23
+
+- **Asked:**
+  the rented checks of `package/git-policy/cli.container-tests` tell Google when to delete their machine,
+  the way the gate did since that afternoon.
+- **Time:**
+  25 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  and more than that:
+  it ran the real script between the two programs and found that the script dropped the option without a word.
+  The gate it was told to copy had never told Google anything,
+  although its tests were green and the session had reported it as finished.
+- **Report against diff:**
+  every claim that was checked held.
+  The machine that was running at that moment had no deletion time,
+  as the report said it would.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A build folder goes whole after a day, 2026-12-23
+
+- **Asked:**
+  bring a branch of two earlier agents in `package/cargo-shadow/cli` to a state that can be released:
+  seven points on a cleanup that deletes data without asking.
+- **Time:**
+  52 minutes,
+  ended by itself.
+- **Done:**
+  all seven points.
+  From Cargo's source it showed that a build that finds everything fresh leaves no trace at all,
+  so the rule could have removed a folder in daily use,
+  and it made the shim leave a stamp.
+  Two guards the brief took for granted did not exist;
+  it added both.
+- **Report against diff:**
+  every claim that was checked held.
+  It said in its first lines what was not green and why,
+  and named ninety-three lost tests and a rule that would take hours,
+  neither of which it had been asked about.
+- **Found by the session:**
+  nothing it had not named itself.
+  Two of its own findings became tasks for others.
+- **Rounds:**
+  one.
+
 ### Android's launch uses the levels in the music folder, 2026-12-23
 
 - **Asked:**
