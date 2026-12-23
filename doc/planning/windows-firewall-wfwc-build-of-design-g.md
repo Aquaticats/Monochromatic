@@ -31,6 +31,14 @@ This page says in what order, and how each piece is shown to work.
 6.  **The pop-up**, in Slint.
     Shown by: the fake click test of design G, on Windows 11 too.
 7.  **Taking over.** Existing folder rules are read once and kept. Then the old code goes.
+    The old version has the same service name, program folder, file names and data folder,
+    so the new one takes its place and cannot stand beside it.
+    Its folders are in `%ProgramData%\wfwc\watches.json`, its Windows rules carry the group `wfwc`,
+    a name with an id of twelve hex digits, and JSON in the description that names the folder's id.
+    To be taken over: folders that let their programs go out, single programs, and folders that are not there right now.
+    Rules tied to a Windows service have no answer in the new version; they stay as they are and are named.
+    New rules are added before old ones go, so nothing loses its connection in between.
+    Until this is built, the new version refuses to install over the old one.
     Shown by: a copy of the owner's rules, before anything touches the PC.
 
 ## State
@@ -83,6 +91,7 @@ This page says in what order, and how each piece is shown to work.
   a click meant for something else could answer, and it was not yet started the way the service will start it.
   It asks only about programs going out; visitors stay in the list of `wfwc`.
   The service itself starts it, so questions for it do not go through the channel other programs can read.
+- A block stops visitors too, not only going out, because the person is told that the program cannot use the internet.
 - For piece 5: a failed change says "nothing was changed", so a change that fails halfway has to be taken back first.
 - "Until the PC restarts" is recognised by the number Windows gives each start.
   Measured on Windows Server 2025 on 2026-12-22:
