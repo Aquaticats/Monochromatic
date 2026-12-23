@@ -482,7 +482,7 @@ fn readers_on_another_thread_stay_valid_during_a_budget_change() {
         assert!(capacity == 8 || capacity == 16, "unexpected capacity {capacity}");
         for index in 0..16 {
             let gain: Option<f32> = reader.gain(key_for_index(index));
-            assert!(gain == Some(0.5) || gain == None, "unexpected gain {gain:?}");
+            assert!(gain == Some(0.5) || gain.is_none(), "unexpected gain {gain:?}");
         }
     }
     // What:     Wait with a bound for the writer to finish all budget changes.

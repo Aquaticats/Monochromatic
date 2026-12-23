@@ -149,7 +149,7 @@ fn lowering_then_raising_the_cap_with_an_open_page_evicts_and_refills() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(library.unlock(view, Answer::Opened(secret), ...).opened).toBe(Opened.Keystore);
+    // expect(library.unlock(view, Answer::Opened(secret), ...).opened).toBe(Opened.TimeLock);
     // ```
     let reopened = library
         .unlock(&view, Answer::Opened(secret), &mut |_| return None)
