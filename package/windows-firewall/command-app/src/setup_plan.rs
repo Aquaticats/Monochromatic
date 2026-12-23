@@ -52,7 +52,7 @@ use wfwc_rule_core::screen::{
 ///   service_running: boolean; recording: boolean; on_path: boolean;
 /// };
 /// ```
-#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct SetupState {
     /// Whether another version of wfwc is installed,
     /// which setup leaves alone.
@@ -71,6 +71,42 @@ pub struct SetupState {
     pub firewall_off: bool,
     /// Whether a policy of whoever manages this PC keeps the firewall off.
     pub firewall_kept_off_by_policy: bool,
+    /// Whether wfwc is listed in Installed apps in Windows settings.
+    #[serde(default = "entry_present_by_default")]
+    pub install_entry_present: bool,
+}
+
+/// What:
+///     `entry_present_by_default` treats an unmentioned entry as present for older data.
+/// Why:
+///     Older saved setup states have no such field and should not ask for a repair.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryPresentByDefault(): boolean { return true; }
+/// ```
+fn entry_present_by_default() -> bool {
+    return true;
+}
+
+/// What:
+///     `Default` builds a state with every problem absent and the Installed apps entry present.
+/// Why:
+///     Tests start from a healthy PC and override only the trouble under control.
+impl Default for SetupState {
+    fn default() -> Self {
+        return Self {
+            older_version: false,
+            programs_present: false,
+            service_installed: false,
+            service_running: false,
+            recording: false,
+            on_path: false,
+            firewall_off: false,
+            firewall_kept_off_by_policy: false,
+            install_entry_present: true,
+        };
+    }
 }
 
 /// What:
@@ -137,6 +173,9 @@ pub fn plan_setup(
         steps.push(SetupStep::PutOnPath {
             folder: folder.clone(),
         });
+    }
+    if !state.install_entry_present {
+        steps.push(SetupStep::RegisterInstalledApp);
     }
     // `SetupPlan { steps }` wraps the ordered steps as the value the screen lists.
     return SetupPlan {

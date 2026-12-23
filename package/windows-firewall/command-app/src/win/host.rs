@@ -35,6 +35,14 @@ use crate::saved::{
     SavedRulesList,
 };
 /// What:
+///     `crate::uninstall_types::{ UninstallInventory, UninstallOutcome }` are the removal values.
+/// Why:
+///     The host fills and returns these values for `wfwc uninstall`.
+use crate::uninstall_types::{
+    UninstallInventory,
+    UninstallOutcome,
+};
+/// What:
 ///     `crate::win::host_state::{ load_person_state, other_rule_from_firewall, save_person_state }`
 ///     read and write this person's state and copy other rules.
 /// Why:
@@ -425,5 +433,31 @@ impl Environment for WindowsHost {
             ReadAnswer::Refused(reason) => ReadAnswer::Refused(reason),
             _ => ReadAnswer::NoAnswer,
         };
+    }
+    /// Counts stored decisions and sees whether anything of wfwc is on this PC.
+    fn uninstall_inventory(&mut self) -> Result<UninstallInventory, String> {
+        return Ok(crate::win::uninstall::inventory());
+    }
+    /// Removes wfwc through the raised part when needed and returns what stayed and went.
+    fn perform_uninstall(
+        &mut self,
+        keep_decisions: bool,
+    ) -> UninstallOutcome {
+        if elevation::is_elevated() {
+            return crate::win::uninstall::perform_uninstall(keep_decisions);
+        }
+        return crate::win::host_setup::perform_raised_uninstall(keep_decisions);
+    }
+    /// Says whether an earlier removal stopped before finishing.
+    fn uninstall_in_progress(&mut self) -> bool {
+        return crate::win::uninstall_marker::is_removal_pending();
+    }
+    /// Says whether wfwc is listed in Installed apps in Windows settings.
+    fn install_entry_present(&mut self) -> Result<bool, String> {
+        return Ok(crate::win::installed_apps::install_entry_is_current());
+    }
+    /// Forgets the state wfwc kept in this person's own folder.
+    fn remove_person_state(&mut self) {
+        crate::win::uninstall_files::remove_person_folder();
     }
 }

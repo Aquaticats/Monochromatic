@@ -124,9 +124,9 @@ pub mod cmd_rules_list;
 ///     Searching other rules reads and lists them as choices.
 pub mod cmd_rules_search;
 /// What:
-///     `mod cmd_setup` declares `wfwc setup`.
+///     `mod cmd_setup` declares the offer to set wfwc up or mend it.
 /// Why:
-///     Setup plans repairs and reports what holds.
+///     Any command makes that offer when the background service cannot do its work.
 pub mod cmd_setup;
 /// What:
 ///     `mod cmd_stopped` declares plain `wfwc`.
@@ -136,8 +136,13 @@ pub mod cmd_stopped;
 /// What:
 ///     `mod cmd_undo` declares `wfwc undo`.
 /// Why:
-///     Undo reads the saved last change and confirms it.
+///     Undo asks the service what the last change was and confirms taking it back.
 pub mod cmd_undo;
+/// What:
+///     `mod cmd_uninstall` declares `wfwc uninstall`.
+/// Why:
+///     The removal command asks once about decisions and runs the raised removal.
+pub mod cmd_uninstall;
 /// What:
 ///     `mod confirm_question` declares the hidden permission-confirmation entry.
 /// Why:
@@ -193,6 +198,16 @@ pub mod setup_plan;
 /// Why:
 ///     The service counts per port and `wfwc` shows one line per program.
 pub mod stopped_build;
+/// What:
+///     `mod uninstall_plan` declares the pure decisions of removing wfwc.
+/// Why:
+///     Which answers last and which Windows rules go are tested on Linux.
+pub mod uninstall_plan;
+/// What:
+///     `mod uninstall_types` declares the removal inventory, choice and outcome.
+/// Why:
+///     The command, the raised copy and the fake share these plain values.
+pub mod uninstall_types;
 
 /// What:
 ///     `mod allow_block_tests` declares Allow and block command controls.
@@ -260,6 +275,13 @@ mod stopped_tests;
 #[cfg(test)]
 #[path = "timing_tests.rs"]
 mod timing_tests;
+/// What:
+///     `mod uninstall_tests` declares removal command and plan controls.
+/// Why:
+///     These controls cover the removal branches on Linux.
+#[cfg(test)]
+#[path = "uninstall_tests.rs"]
+mod uninstall_tests;
 /// What:
 ///     `pub mod win` declares the Windows-only driver folder.
 /// Why:

@@ -124,6 +124,11 @@ mod text;
 ///     Undo names the earlier change and says what returns.
 mod undo_confirmation;
 /// What:
+///     `screen::uninstall_screens` builds the screens for removing wfwc.
+/// Why:
+///     The one question about decisions and the done screen live beside every other screen.
+mod uninstall_screens;
+/// What:
 ///     `screen::values` holds the plain values every screen builder receives.
 /// Why:
 ///     Values in and text out keeps screens free of printing,
@@ -413,6 +418,23 @@ pub use text::{
 ///     Callers import every screen builder from the one `screen` module.
 pub use undo_confirmation::undo_confirmation_screen;
 /// What:
+///     The removal screen values re-exported here.
+/// Why:
+///     The command and tests read the counts and the summary through the one screen module.
+pub use uninstall_screens::{
+    UninstallDecisions,
+    UninstallSummary,
+    uninstall_choice_confirmation_screen,
+    uninstall_done_screen,
+    uninstall_failed_screen,
+    uninstall_lines_only,
+    uninstall_nonterminal_screen,
+    uninstall_nothing_screen,
+    uninstall_pending_screen,
+    uninstall_question_screen,
+    uninstall_zero_question_screen,
+};
+/// What:
 ///     The plain screen value types re-exported for callers and tests.
 /// Why:
 ///     Every screen is called with one of these records or enums.
@@ -620,3 +642,8 @@ mod row_width_tests;
 #[cfg(test)]
 #[path = "screen_undo_wording_tests.rs"]
 mod undo_wording_tests;
+/// Removal screen controls,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "screen_uninstall_tests.rs"]
+mod uninstall_tests;
