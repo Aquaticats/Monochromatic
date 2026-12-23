@@ -18,35 +18,49 @@ import {
   SESSION_DAEMON_ANSWER_DEADLINE_ENV,
 } from '../dist/final/node/index.mjs';
 
+/**
+ Restores the session daemon timeout variable when its scope ends.
+
+ @returns disposable restoring the variable's previous value or absence
+
+ @example
+ ```ts
+ using _env = restoresTimeoutVariable();
+ ```
+ */
+function restoresTimeoutVariable(): Disposable {
+  /**
+   Value the variable held before this scope.
+   */
+  const previous = process.env[SESSION_DAEMON_ANSWER_DEADLINE_ENV];
+  return {
+    [Symbol.dispose](): void {
+      if (previous === undefined)
+        Reflect.deleteProperty(process.env, SESSION_DAEMON_ANSWER_DEADLINE_ENV,);
+      else
+        process.env[SESSION_DAEMON_ANSWER_DEADLINE_ENV] = previous;
+    },
+  };
+}
+
 await describe({
   name: probeDeadlineMs.name,
   children: [
     it({
       name: 'uses the configured longer timeout and keeps the default for a shorter or unusable one',
       fn: async () => {
-        /**
-         Value the variable held before this case set it.
-         */
-        const previous = process.env[SESSION_DAEMON_ANSWER_DEADLINE_ENV];
-        try {
-          Reflect.deleteProperty(process.env, SESSION_DAEMON_ANSWER_DEADLINE_ENV,);
-          expect(probeDeadlineMs(),).toBe(PROBE_DEADLINE_MS,);
+        using _env = restoresTimeoutVariable();
+        Reflect.deleteProperty(process.env, SESSION_DAEMON_ANSWER_DEADLINE_ENV,);
+        expect(probeDeadlineMs(),).toBe(PROBE_DEADLINE_MS,);
 
-          process.env[SESSION_DAEMON_ANSWER_DEADLINE_ENV] = String(PROBE_DEADLINE_MS / 2,);
-          expect(probeDeadlineMs(),).toBe(PROBE_DEADLINE_MS,);
+        process.env[SESSION_DAEMON_ANSWER_DEADLINE_ENV] = String(PROBE_DEADLINE_MS / 2,);
+        expect(probeDeadlineMs(),).toBe(PROBE_DEADLINE_MS,);
 
-          process.env[SESSION_DAEMON_ANSWER_DEADLINE_ENV] = 'not a number';
-          expect(probeDeadlineMs(),).toBe(PROBE_DEADLINE_MS,);
+        process.env[SESSION_DAEMON_ANSWER_DEADLINE_ENV] = 'not a number';
+        expect(probeDeadlineMs(),).toBe(PROBE_DEADLINE_MS,);
 
-          process.env[SESSION_DAEMON_ANSWER_DEADLINE_ENV] = String(PROBE_DEADLINE_MS * 2,);
-          expect(probeDeadlineMs(),).toBe(PROBE_DEADLINE_MS * 2,);
-        }
-        finally {
-          if (previous === undefined)
-            Reflect.deleteProperty(process.env, SESSION_DAEMON_ANSWER_DEADLINE_ENV,);
-          else
-            process.env[SESSION_DAEMON_ANSWER_DEADLINE_ENV] = previous;
-        }
+        process.env[SESSION_DAEMON_ANSWER_DEADLINE_ENV] = String(PROBE_DEADLINE_MS * 2,);
+        expect(probeDeadlineMs(),).toBe(PROBE_DEADLINE_MS * 2,);
       },
     },),
   ],
