@@ -16,6 +16,7 @@ use crate::lean_keyed_folder::{
     base_of_template,
     configured_base,
     keyed_build_dir,
+    mark_built,
     leave_ledger,
     read_ledger,
     read_ledger_answer,
@@ -102,7 +103,14 @@ fn the_ledger_names_the_workspace_of_the_run_that_leaves_it() {
     let record: PathBuf = inner.join(LEDGER_FILE);
     let old: i64 = crate::lean_identity::now_seconds() - 30 * 86_400;
     crate::lean_test_support::set_time(&record, old);
-    leave_ledger(&inner, Path::new("/work/two"));
+    let words = |verb: &str| return vec![std::ffi::OsString::from(verb)];
+    mark_built(&inner, &words("metadata"));
+    assert_eq!(
+        crate::lean_identity::modified_seconds(&record).expect("the record's time"),
+        old,
+        "a subcommand that compiles nothing is no build"
+    );
+    mark_built(&inner, &words("build"));
     assert!(crate::lean_identity::modified_seconds(&record).expect("the record's time") > old + 86_400);
     assert_eq!(read_ledger(&inner), Some(PathBuf::from("/work/two")));
 }

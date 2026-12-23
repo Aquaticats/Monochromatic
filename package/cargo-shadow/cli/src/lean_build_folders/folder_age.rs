@@ -31,7 +31,8 @@
 //!   and under `relatime` at most once a day,
 //!   so it can trail a fresh build by a day;
 //! - the modification time of the ledger,
-//!   which the shadow sets on every start of Cargo in a folder it keyed (`leave_ledger`),
+//!   which the shadow sets on every start of a subcommand that may compile,
+//!   in a folder it keyed (`mark_built`),
 //!   the one mark of a fresh build that does not depend on the mount.
 //! A folder the shadow did not key,
 //! used only by builds that find everything fresh,

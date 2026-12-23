@@ -3003,8 +3003,12 @@ Six mechanisms
   it moves only where the mount records reads,
   and under `relatime` at most once a day,
   so it can trail a build by a day.
-  So the shadow also sets the modification time of the ledger on every start of Cargo in a folder it keyed
-  (`leave_ledger` in `src/lean_keyed_folder.rs`).
+  So the shadow also sets the modification time of the ledger in a folder it keyed,
+  on every start of a subcommand that may compile
+  (not `metadata`,
+  `tree`,
+  `fmt` and their like)
+  (`mark_built` in `src/lean_keyed_folder.rs`).
   A folder the shadow did not key,
   used only by builds that find everything fresh,
   can still look old;
