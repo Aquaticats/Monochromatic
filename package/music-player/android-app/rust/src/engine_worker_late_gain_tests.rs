@@ -62,7 +62,8 @@ fn process_one_second(
     return gain.current_gain();
 }
 
-/// One block holding one whole stereo frame, for checking the very first sample's gain.
+/// One block holding one whole stereo frame,
+/// for checking the very first sample's gain.
 fn one_frame() -> Vec<f32> {
     return vec![UNIT_SAMPLE; CHANNELS as usize];
 }
@@ -230,7 +231,8 @@ fn a_second_track_loaded_while_the_first_plays_starts_at_its_own_gain() {
     assert_eq!(later, NEXT_TRACK_GAIN, "the old target does not reach the new track");
 }
 
-/// A new load clears the previous track's heard state, so its own early gain snaps into place.
+/// A new load clears the previous track's heard state,
+/// so its own early gain snaps into place.
 #[test]
 fn a_new_track_starts_unheard_after_the_previous_track_played() {
     let track = TrackGain::new();

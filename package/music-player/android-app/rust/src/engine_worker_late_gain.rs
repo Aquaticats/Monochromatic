@@ -53,7 +53,8 @@ use truepeak_core::CEILING;
 ///     Their siblings `AtomicU64`/`AtomicUsize`/`AtomicI64` are wider or signed and unused here.
 /// Why:
 ///     The worker stores gains and reads the heard flag while the realtime callback publishes the
-///     level and marks the track heard, all without a lock.
+///     level and marks the track heard,
+/// all without a lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,8 +114,10 @@ pub(crate) struct TrackGain {
     ///     Its sibling `ended` on `Control` marks the whole track finished;
     ///     this flag marks only whether any sound of the current track was heard.
     /// Why:
-    ///     Before the first heard sample a late gain snaps to its value, while after it the gain moves
-    ///     slowly, and a rebuilt output needs the same answer without a lock.
+    ///     Before the first heard sample a late gain snaps to its value,
+    ///     while after it the gain moves
+    ///     slowly,
+    ///     and a rebuilt output needs the same answer without a lock.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -179,7 +182,8 @@ impl TrackGain {
     ///     `&self` borrows read-only;
     ///     `f32` (sibling `f64`) matches the applied gain.
     /// Why:
-    ///     A rebuilt callback starts from this level, and a test observes what the heard sound reached.
+    ///     A rebuilt callback starts from this level,
+    ///     and a test observes what the heard sound reached.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -222,7 +226,8 @@ impl TrackGain {
     ///     `pub(crate) fn store_normalization_gain(&self, gain: f32)` stores a late gain as the target only.
     ///     `gain: f32` is the measured linear gain the level moves toward at most one decibel per second.
     /// Why:
-    ///     Once a sample was heard a late gain must not jump the level, so only the target changes.
+    ///     Once a sample was heard a late gain must not jump the level,
+    ///     so only the target changes.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -244,7 +249,8 @@ impl TrackGain {
 
     /// What:
     ///     `pub(crate) fn store_track_starting_gain(&self, gain: f32)` makes a new track start unheard at `gain`:
-    ///     both level and target become `gain`, and the heard flag clears.
+    ///     both level and target become `gain`,
+    ///     and the heard flag clears.
     ///     `gain: f32` is the new track's starting gain.
     /// Why:
     ///     The new track begins at its own level at once and must not inherit the previous track's heard state,
@@ -315,7 +321,8 @@ impl TrackGain {
     /// What:
     ///     `pub(crate) fn mark_level_heard(&self)` records that a sample of the loaded track has played.
     /// Why:
-    ///     A late gain after this mark moves slowly, and a seek rebuild keeps that behavior.
+    ///     A late gain after this mark moves slowly,
+    ///     and a seek rebuild keeps that behavior.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -334,10 +341,12 @@ impl TrackGain {
 
     /// What:
     ///     `pub(crate) fn callback_for_output(&self, sample_rate: u32, channels: u16) -> CallbackGain`
-    ///     seeds a callback's gain state from this track's current level, target and heard flag.
+    ///     seeds a callback's gain state from this track's current level,
+    ///     target and heard flag.
     ///     `sample_rate` and `channels` describe the new output's frames.
     /// Why:
-    ///     A load and a seek both rebuild the output through the same seeding, so a rebuilt callback knows
+    ///     A load and a seek both rebuild the output through the same seeding,
+    ///     so a rebuilt callback knows
     ///     both where the heard level was and whether the track has been heard at all.
     ///
     /// In TS you'd write (pseudocode):
@@ -375,7 +384,8 @@ impl TrackGain {
     ///     `samples: &mut [f32]` is the callback's output buffer;
     ///     `volume: f32` is the user's volume applied without a rate limit.
     /// Why:
-    ///     The realtime callback runs this one host-tested path, so a snap before the first sample,
+    ///     The realtime callback runs this one host-tested path,
+    ///     so a snap before the first sample,
     ///     the slow late movement and the heard mark cannot drift apart.
     ///
     /// In TS you'd write (pseudocode):
@@ -515,7 +525,8 @@ pub(crate) struct CallbackGain {
     ///     Its sibling a plain counter would cost an atomic or extra field for one bit;
     ///     a boolean answers the only question the callback asks.
     /// Why:
-    ///     Before the first heard sample a late gain snaps to its value, and after it the level moves slowly.
+    ///     Before the first heard sample a late gain snaps to its value,
+    ///     and after it the level moves slowly.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
