@@ -512,8 +512,8 @@ object SessionStore {
         val uri: String? = parts.getOrNull(0)?.takeIf { it.isNotEmpty() }
         /** Display path, and the gain line behind it when there is one; empty when nothing follows the address. */
         val rest: String = parts.getOrNull(1).orEmpty()
-        // What:     `rest.substringAfterLast('\n', missingDelimiterValue = "")` takes the text after the last line break,
-        //           or nothing when there is no line break.
+        // What:     `rest.substringAfterLast('\n', missingDelimiterValue = "")` takes the text after the last line
+        //           break, or nothing when there is no line break.
         // Why:      A file name may hold line breaks of its own, so the gain line is found from the end; counting lines
         //           from the start would cut such a name short and lose its gain.
         //
