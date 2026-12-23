@@ -190,3 +190,29 @@ pub fn gate_verdict_of(
     }
     return 0;
 }
+
+/// What:
+///  `gate_verdict_with_btrfs_not_run_of` returns the status of a gate whose log may name btrfs controls that did not run.
+/// Why:
+///  a btrfs control that ended with `BTRFS CONTROL NOT RUN` without being acknowledged makes the gate not green.
+///  `usize` matches the count of distinct controls;
+///  the sibling `u32` or `u64` would need casts at the reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gateVerdictWithBtrfsNotRunOf({ gateRunStatus, controlsRan, checksPassed, unacknowledgedBtrfsNotRunControls }) {
+///   if (unacknowledgedBtrfsNotRunControls > 0) return 1;
+///   return gateVerdictOf({ gateRunStatus, controlsRan, checksPassed });
+/// }
+/// ```
+pub fn gate_verdict_with_btrfs_not_run_of(
+    gate_run_status: i32,
+    controls_ran: bool,
+    checks_passed: bool,
+    unacknowledged_btrfs_not_run_controls: usize,
+) -> i32 {
+    if unacknowledged_btrfs_not_run_controls > 0 {
+        return 1;
+    }
+    return gate_verdict_of(gate_run_status, controls_ran, checks_passed);
+}

@@ -2377,6 +2377,8 @@ and each fact below removed its own share of them:
   formats it once,
   mounts it at `RENTED_BTRFS_ROOT` with `user_subvol_rm_allowed`,
   and the action exports `CLI_GIT_TEST_ROOT` to it.
+  The rented gate's suite container bind-mounts that folder as its `CLI_GIT_TEST_ROOT` too,
+  so its btrfs controls run on the same real btrfs filesystem.
   Without that mount option,
   ten controls answered EPERM to a subvolume destroy.
 - **the user namespace Ubuntu's AppArmor withholds.**
@@ -2425,6 +2427,10 @@ and a kernel still answering no btrfs after loading stop the preparation nonzero
 what a person does next.
 That is a test that did not run,
 never green and never a known failure.
+Where a gate runs without a btrfs fixture root,
+its log holds a `BTRFS CONTROL NOT RUN` line for every btrfs control that skipped,
+its verdict names the count of distinct controls that did not run,
+and the gate is not green unless every skip is the acknowledged control that needs a filesystem other than btrfs.
 Run those on a computer with a btrfs filesystem,
 which `findmnt --types btrfs` names.
 The mount needs the option `user_subvol_rm_allowed`:
@@ -3182,11 +3188,19 @@ with `crun: open io.weight for writing: No such file or directory`.
   and `native.gate.verdict` reads a log a unit wrote.
 - `native.release.host-controls`,
   which runs on this workstation's btrfs filesystem and never in a container.
-- The suite's two acknowledgements are the image's and not the machine's.
-  The gate's image states that its fixture root is neither btrfs nor ZFS
+- The suite's ZFS acknowledgement is the image's and not the machine's.
+  The gate's image states that its fixture root is not ZFS
   (`package/git-policy/cli.container-tests/src/container_image_containerfile.rs`),
-  so the controls that need one print a line naming themselves and pass,
-  on a rented machine exactly as here.
+  so the ZFS control prints a line naming itself and passes.
+  The image still carries the btrfs acknowledgement,
+  so a control on a fixture root without btrfs prints its `BTRFS CONTROL NOT RUN` line.
+  On a rented machine the suite container bind-mounts the btrfs folder the preparation mounted at
+  `RENTED_BTRFS_ROOT` as its `CLI_GIT_TEST_ROOT`
+  (`fixture_root_arguments` in `package/git-policy/cli.container-tests/src/remote_verdict_program_bounds.rs`),
+  so the btrfs controls run on a real btrfs filesystem there;
+  where the machine has no btrfs folder the verdict names the count of controls that did not run and is not green
+  unless every skip is the acknowledged control that needs a non-btrfs filesystem.
+  The workstation gate keeps the tmpfs fixture root the image's acknowledgements describe.
 - AppArmor confinement of the gate's own containers.
   The engines confine a container only when they run as root,
   and this workstation's engine runs as the account,
