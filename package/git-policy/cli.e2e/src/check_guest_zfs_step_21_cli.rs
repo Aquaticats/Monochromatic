@@ -38,10 +38,37 @@ use git_policy_cli_container_tests::guest_options_clap::{
 /// import { guestBackendWordOf, resolveGuestBackend } from './mvm-guest-backend.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// What:
+///  `guest_backend_word_of` reads the `--backend` word from the command line,
+///  and `resolve_guest_backend` turns that word,
+///  or `MVM_BACKEND` when the word is empty,
+///  into one backend record or a refusal.
+///  Its sibling `GuestBackend` is the record it answers.
+/// Why:
+///  `select_step21_command` below needs both the word the line named and the resolved backend,
+///  and refuses a missing or unknown backend the way the TypeScript driver did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestBackendWordOf, resolveGuestBackend } from './mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend_resolution::{
     guest_backend_word_of,
     resolve_guest_backend,
 };
+/// What:
+///  `GuestDriverOptions` is the parsed step and shared flags every guest driver reads:
+///  the step word,
+///  the guest name,
+///  the log folder and the keep-guest flag.
+///  Its sibling `Step21CommandSelection` below wraps it with the chosen guest and the backend.
+/// Why:
+///  the selection below builds this record from the parsed clap command and returns it beside the other two values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestDriverOptions } from '@monochromatic-dev/git-policy-cli-container-tests/guest-options-options';
+/// ```
 use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
 /// Import the chosen guest conversion and type.
 /// What:
@@ -55,6 +82,18 @@ use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
 /// const chosen = { name: options.name, logDir: options.logDir };
 /// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::guest_cli_chosen_of;
+/// What:
+///  `GuestChosen` is the host-side identity of one guest run:
+///  the guest name it drives and the folder its host logs land in.
+///  Its sibling `GuestFacts` is the same pair under a narrower name.
+/// Why:
+///  `guest_cli_chosen_of` above projects the parsed options onto this record,
+///  which the selection below returns to the step runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-chosen-run';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 /// Import the shared refusal value.
 /// What:
@@ -105,10 +144,18 @@ pub struct Step21CommandSelection {
 pub enum CliSelectionError {
     /// A missing or unknown backend word,
     /// carrying the shared plain Error refusal.
-    Refusal(GuestScriptRefusal),
+    Refusal(
+        /// The backend resolution failure:
+        /// the sentence it carries and the plain `Error` class name it reports.
+        GuestScriptRefusal,
+    ),
     /// A malformed shared command line,
     /// carrying clap's own error.
-    Clap(clap::Error),
+    Clap(
+        /// The `clap` parse error for a word list that fits no shared flag shape,
+        /// carried whole so the caller can print clap's own message and usage line.
+        clap::Error,
+    ),
 }
 
 /// Select the step,
