@@ -246,6 +246,9 @@ mod keystore_notices_model;
 /// Window binding for the feedback messages and the first-run pane.
 mod ui_overlays;
 
+/// Window binding for the folder write failure notice and its preview entry.
+mod ui_folder_write_notice;
+
 /// Pure models for the first-run pane and the feedback messages.
 mod ui_overlays_model;
 
@@ -1088,6 +1091,8 @@ fn main() -> Result<()> {
         });
     }));
     ui_wire::wire(&app, &engine);
+    // The preview entry puts a chosen notice on screen for the owner's pictures; a normal launch has no variable set.
+    crate::ui_folder_write_notice::apply_preview_from_env(&app);
 
     // What:     `match cli.path { Some(path) => ..., None => ... }`. The single optional
     //           positional path was parsed into `cli` at the top of `main`. A CLI path

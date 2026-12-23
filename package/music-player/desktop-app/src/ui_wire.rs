@@ -107,6 +107,7 @@ pub(crate) fn wire(
     crate::ui_settings::wire(app, engine);
     crate::ui_search::wire(app, engine);
     crate::keystore_notices::wire(app, engine);
+    crate::ui_folder_write_notice::wire(app);
 }
 
 /// What:

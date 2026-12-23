@@ -1267,3 +1267,16 @@ pub mod music_folder_library_service;
 /// export * as folderWriteFailure from "./folder_write_failure";
 /// ```
 pub mod folder_write_failure;
+
+/// What:
+/// `pub mod folder_write_notice;` turns a decided folder write failure into the notice view (`src/folder_write_notice.rs`).
+/// Why:
+/// the window and Settings share its title,
+/// paragraph,
+/// prominence and release-pinned help address.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folderWriteNotice from "./folder_write_notice";
+/// ```
+pub mod folder_write_notice;

@@ -2212,6 +2212,39 @@ which the three change situations need.
 - `FolderWriteFailureSituation::text(system_reason)` returns the design's words for a situation,
 with the system's reason filled into the anything-else text.
 
+`src/folder_write_notice.rs` turns a decided notice into the view the window draws.
+`split_notice_text` separates the bold first line from the paragraph,
+`is_prominent_situation` marks the three change situations (a drive that turned read-only,
+a folder that could be written before,
+a full drive) so they draw a leading rail and a stronger fill by more than colour alone,
+`help_page_url` builds the address of the help page tagged with the app's release (`music-player-v<version>`),
+and `notice_view` gathers the title,
+body,
+prominence,
+help address and the title as the Settings line.
+
+`ui/folder_write_failure_notice.slint` is the information notice:
+one bold line,
+one paragraph,
+and the **OK** and **Learn more** actions,
+both at least 48 by 48.
+It carries no warning sign,
+warning colour or judging word.
+`FolderWriteNoticeSettingsLine` is the one Settings line with the same title and link and no warning sign.
+The notice is drawn in two placements:
+placement 1 takes its room from the list under the top bar so the list moves down,
+and placement 2 lies over the end of the list above the player's controls without moving it or taking keyboard focus.
+`src/ui_folder_write_notice.rs` wires OK to close the notice while the Settings line stays,
+hands the help address from Learn more to a callback without opening anything,
+and is the preview entry (`MUSIC_PLAYER_PREVIEW_FOLDER_WRITE_NOTICE=room-short|room-long|overlay-short|overlay-long`,
+with an optional `-settings` part) used to take the owner's pictures from the running app.
+Nothing else in the app shows it yet;
+showing it for a real folder is a later task.
+
+Unapproved and non-final:
+the notice component and its preview entry were added by an agent round,
+and wait for the owner to choose a placement.
+
 The Linux texts that were produced on a real system are present:
 snapshot,
 disk image,
