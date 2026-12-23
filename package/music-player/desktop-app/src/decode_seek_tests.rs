@@ -188,18 +188,25 @@ fn a_seek_does_not_hand_out_sound_of_another_place() {
         let whole = rest(reference.as_mut());
         let rate = f64::from(spec.rate);
         let mut source = track(name);
-        // Seconds to seek to, and whether to read the chunk there.
+        // Seconds to seek to, and whether to read from there.
+        // All the rest is compared, because a source that had not moved its reader would go on somewhere else.
+        let mut reads = 0;
         for (place, read) in [(0.3, true), (0.6, false), (0.3, true)] {
             source.seek(place).expect("a seek");
             if !read {
                 continue;
             }
-            let chunk = source.next_chunk().expect("a chunk after the seek");
+            let heard = if place == 0.3 && reads > 0 {
+                rest(source.as_mut())
+            } else {
+                source.next_chunk().expect("a chunk after the seek")
+            };
+            reads += 1;
             let from = (((place * rate).round() as usize) * channels).min(whole.len());
             let expected = &whole[from..];
             assert!(
-                chunk.len() <= expected.len()
-                    && chunk
+                heard.len() <= expected.len()
+                    && heard
                         .iter()
                         .zip(expected)
                         .all(|(one, other)| return (one - other).abs() <= tolerance),
