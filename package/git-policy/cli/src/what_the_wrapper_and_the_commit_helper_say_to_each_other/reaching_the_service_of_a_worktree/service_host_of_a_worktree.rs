@@ -18,12 +18,15 @@
 //!  once,
 //!  when a start is handed its server
 //!  (`service_server_start_through_the_manager.rs`).
-//!  A session that names no runtime directory gets a folder of its own under its home
+//!  A session that names no runtime directory uses the account's standard folder
+//!  (`/run/user/<uid>`) when it is a folder of this account and closed to others,
+//!  and otherwise gets a folder of its own under its home
 //!  (`runtime_directory`),
 //!  because a container,
 //!  a service's own child and a cron job set none,
 //!  and real Git commits on those machines,
-//!  so this wrapper must.
+//!  so this wrapper must,
+//!  while a sandbox without the variable must reach the service the login session already started.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -49,6 +52,13 @@ use std::path::{
 ///  (`the_fallback_folder_leaves_room_for_a_socket_name`),
 /// and it says what it holds without a word of this program's own invention.
 pub(crate) const FALLBACK_FOLDER: &str = ".run";
+
+/// The permission bits that let an account other than the owner use a folder.
+/// Why:
+///  the standard runtime folder holds the account's sockets and its manager's own files,
+///  so a folder another account can enter may be shared or redirected,
+///  and this program uses it only when no such bit is set.
+const PERMISSION_BITS_FOR_OTHERS: u32 = 0o077;
 
 /// What one command needs to reach or start a worktree's commit service.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -164,8 +174,143 @@ pub(crate) fn state_dir_of(
 }
 
 /// What:
+///  The standard runtime folder when `folder` is a directory of `account` with no permission bit for group or
+///  others,
+///  and nothing otherwise.
+/// Why:
+///  Only such a folder is the account's own private runtime directory;
+///  a folder of another account or one others may use could hand this program's sockets to another account.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function usableStandardRuntimeFolder(folder, account) {
+///   const facts = stat(folder); // absent or unreadable: undefined
+///   if (!facts.isDirectory() || facts.uid !== account) return undefined;
+///   if ((facts.mode & 0o077) !== 0) return undefined;
+///   return folder;
+/// }
+/// ```
+#[cfg(unix)]
+fn usable_standard_runtime_folder(
+    folder: &Path,
+    account: u32,
+) -> Option<PathBuf> {
+    // What:     `std::os::unix::fs::MetadataExt` adds the owner id and permission mode to file metadata.
+    // Why:      the two facts that decide whether the standard folder belongs to this account alone are
+    //           Unix metadata fields.
+    use std::os::unix::fs::MetadataExt;
+    // What:     the folder's metadata, or `None` when it is missing or cannot be read.
+    // Why:      a folder that is not there is no standard runtime directory, which falls back to the home.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const facts = statSync(folder, { throwIfNoEntry: false });
+    // ```
+    let facts: std::fs::Metadata = std::fs::metadata(folder).ok()?;
+    if !facts.is_dir() {
+        return None;
+    }
+    if facts.uid() != account {
+        return None;
+    }
+    if facts.mode() & PERMISSION_BITS_FOR_OTHERS != 0 {
+        return None;
+    }
+    return Some(folder.to_path_buf());
+}
+
+/// What:
+///  No usable standard runtime folder on a system without Unix file metadata.
+/// Why:
+///  `/run/user/<uid>` is a Unix convention,
+///  and no such folder is chosen elsewhere.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function usableStandardRuntimeFolder(folder, account) { return undefined; }
+/// ```
+#[cfg(not(unix))]
+fn usable_standard_runtime_folder(
+    _folder: &Path,
+    _account: u32,
+) -> Option<PathBuf> {
+    return None;
+}
+
+/// What:
+///  This process's numeric account id on Unix,
+///  and zero on a system without Unix account ids.
+/// Why:
+///  the standard runtime folder's owner is compared with the account this program runs as.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function currentAccount() { return process.geteuid(); }
+/// ```
+#[cfg(unix)]
+fn current_account() -> u32 {
+    return rustix::process::geteuid().as_raw();
+}
+
+/// What:
+///  A stand-in account id on a system without Unix account ids.
+/// Why:
+///  no standard folder is chosen on such a system,
+///  so the owner comparison never decides anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function currentAccount() { return 0; }
+/// ```
+#[cfg(not(unix))]
+fn current_account() -> u32 {
+    return 0;
+}
+
+/// What:
+///  The runtime folder chosen from a named folder,
+///  an injected standard folder candidate and an owner id.
+/// Why:
+///  The choice has four outcomes a control must reach with a folder of its own:
+///  a named folder is obeyed,
+///  a usable standard folder is kept,
+///  and a missing,
+///  other-account or open standard folder falls back to the home;
+///  the owner id is injected so a control can test another account without becoming one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runtimeDirectoryChosenFrom(named, home, standard, account) {
+///   if (named && named !== '') return named;
+///   if (standard && usableStandardFolder(standard, account)) return standard;
+///   return home ? join(home, '.run') : undefined;
+/// }
+/// ```
+pub(crate) fn runtime_directory_chosen_from(
+    named: Option<&Path>,
+    home: Option<&Path>,
+    standard_folder: Option<&Path>,
+    account: u32,
+) -> Option<PathBuf> {
+    if let Some(directory) = named
+        && !directory.as_os_str().is_empty()
+    {
+        return Some(directory.to_path_buf());
+    }
+    if let Some(directory) = standard_folder
+        && let Some(usable) = usable_standard_runtime_folder(directory, account)
+    {
+        return Some(usable);
+    }
+    // The home is the only folder an account certainly has; a folder named by nothing would be anyone's.
+    let place: &Path = home?;
+    return Some(place.join(FALLBACK_FOLDER));
+}
+
+/// What:
 ///  The folder this account's commit services keep their sockets in when the environment names no runtime folder:
-///  `.run` in the home directory.
+///  the account's standard folder when it is usable,
+///  and otherwise `.run` in the home directory.
 /// Why:
 ///   A machine with no login session sets no `XDG_RUNTIME_DIR` (a container,
 /// a service's own child,
@@ -173,32 +318,46 @@ pub(crate) fn state_dir_of(
 ///  and a commit must land there as it does anywhere else:
 /// real Git commits there,
 ///  so this wrapper does.
-/// The home is the one place an account has of its own that survives a reboot,
-/// and `.run` is four characters,
+///  A sandbox without the variable must reach the commit service a login session already started in
+///  `/run/user/<uid>`,
+///  so that folder is used when it is there,
+///  is a folder of this account,
+///  and is closed to others
+///  (issue 7253).
+///  Where it is absent or fails one of those checks,
+///  the home is the one place an account has of its own that survives a reboot,
+///  and `.run` is four characters,
 ///  which leaves a socket address the room it needs.
 /// A folder the wrapper makes is private (0700);
 /// the start sets that at every start (`service_server_start_by_the_wrapper.rs`).
-/// An account with neither a named folder nor a home has nowhere of its own to put a socket,
+/// An account with neither a named folder,
+///  a usable standard folder,
+///  nor a home has nowhere of its own to put
+/// a socket,
 /// and says so instead of guessing a folder that is not its
 /// (`asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_route.rs`,
 ///  `NoRoute::NoRuntimeDirectory`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// runtimeDirectory({ named: process.env.XDG_RUNTIME_DIR, home: process.env.HOME }) // `${home}/.run` or undefined
+/// runtimeDirectory({ named: process.env.XDG_RUNTIME_DIR, standard: `/run/user/${uid}`, home: process.env.HOME }) // standard or `${home}/.run`
 /// ```
 pub(crate) fn runtime_directory(
     named: Option<&Path>,
     home: Option<&Path>,
 ) -> Option<PathBuf> {
-    if let Some(directory) = named
-        && !directory.as_os_str().is_empty()
-    {
-        return Some(directory.to_path_buf());
-    }
-    // The home is the only folder an account certainly has; a folder named by nothing would be anyone's.
-    let place: &Path = home?;
-    return Some(place.join(FALLBACK_FOLDER));
+    // What:     the standard folder candidate this build may use, and this process's account id to judge it.
+    // Why:      the candidate comes from the one file that reads session places, so a test build names a
+    //           folder of its own and never this machine's `/run/user/<uid>`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const standard = standardRuntimeFolder(); const account = geteuid();
+    // ```
+    let standard: Option<PathBuf> =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::session_runtime_directory_and_bus_address::standard_runtime_folder();
+    let account: u32 = current_account();
+    return runtime_directory_chosen_from(named, home, standard.as_deref(), account);
 }
 
 /// Controls of the derived paths stay out of the release executable.

@@ -4,14 +4,15 @@
 //! Why:
 //!  The service is the only writer of a commit (`doc/planning/cli-git-resident-service.md`,
 //! "Provisioning").
-//! With no `XDG_RUNTIME_DIR` and no session bus the wrapper makes the folder it needs under the home it was given
+//! With no `XDG_RUNTIME_DIR` and no session bus the wrapper uses the account's standard runtime folder when
+//! it is usable and otherwise makes the folder it needs under the home it was given
 //!  and starts the service itself (`asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_route.rs`,
 //!  and `doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`),
 //! so the commit lands on a machine where no manager exists:
 //! real Git commits there,
 //!  so this wrapper does.
 //! The wrapper still lands a commit by no other way,
-//! and the address it starts the service at is one under the home,
+//! and the address it starts the service at is one under that runtime folder,
 //!  never beside the worktree.
 //! Outside a repository there is no worktree to send a commit for,
 //! and the person is told what native Git tells them there.
@@ -52,6 +53,9 @@ use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::
 use std::ffi::OsStr;
 /// The descriptor whose waiting bytes a control counts.
 use std::os::fd::AsRawFd;
+/// `PermissionsExt` adds `from_mode` to `std::fs::Permissions`,
+/// so a fixture folder's mode is stated instead of following the run's mask.
+use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
     PathBuf,
@@ -61,6 +65,17 @@ use std::process::Output;
 /// `Instant`,
 /// a reading of the clock).
 use std::time::Duration;
+
+/// The switch a build made for tests takes the account's standard runtime folder from,
+/// which no release build reads
+/// (`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/session_runtime_directory_and_bus_address.rs`).
+/// Why:
+///  every command of this file removes `XDG_RUNTIME_DIR`,
+/// so a test build that chose this machine's
+///  `/run/user/<uid>` would reach the account's running commit service;
+///  naming a fixture folder here is how a control injects the standard folder instead.
+const STANDARD_RUNTIME_DIRECTORY_SWITCH: &str =
+    "CLI_GIT_TEST_ONLY_SESSION_STANDARD_RUNTIME_DIRECTORY";
 
 /// A repository with one committed file and an edit of it waiting for a commit.
 fn edited(name: &str) -> (Fixture, PathBuf) {
@@ -182,6 +197,161 @@ fn a_commit_with_no_service_manager_starts_the_service_itself_and_lands() {
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
     remove_settled(&fixture);
+}
+
+/// What:
+///  Runs one wrapped command under the ceiling its own `/usr/bin/timeout` line states.
+/// Why:
+///  `Command::output` waits with no end,
+///  so a service that never answers would hold the test binary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfWithinBound(command, seconds(Number(COMMIT_BOUND_SECONDS)));
+/// ```
+fn run_bounded(mut command: std::process::Command) -> Output {
+    let ceiling: Duration = Duration::from_secs(
+        COMMIT_BOUND_SECONDS
+            .parse()
+            .expect("the commit bound is a number of seconds"),
+    );
+    return output_of_within_bound(&mut command, ceiling).expect("the wrapped commit runs");
+}
+
+/// What:
+///  A command without `XDG_RUNTIME_DIR` uses the account's standard runtime folder and reaches the service
+///  already started there,
+///  starting no second service under the home.
+/// Why:
+///  This is issue 7253's first point at the built command:
+///  a sandbox without the variable must reach the
+///  login session's service in `/run/user/<uid>`,
+///  not start a second one that cannot judge the same work.
+#[test]
+fn a_command_without_the_variable_reaches_the_service_in_the_standard_folder() {
+    let (fixture, repo) = edited("standard-runtime-folder-serves");
+    let standard: PathBuf = crate::support_fixture_service_start::short_runtime_directory(&fixture);
+    std::fs::set_permissions(standard.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("the standard runtime folder is this account's alone");
+    // The first commit names the standard folder through `XDG_RUNTIME_DIR`, so the service it starts listens
+    // there, as a login session's service does.
+    let mut first: std::process::Command = wrapped_commit(
+        &fixture,
+        &repo,
+        &["commit", "--message=second", "--", "a.txt"],
+    );
+    first
+        .env("XDG_RUNTIME_DIR", standard.as_path())
+        .env_remove("DBUS_SESSION_BUS_ADDRESS");
+    let first_output: Output = run_bounded(first);
+    let first_stderr: String = String::from_utf8_lossy(&first_output.stderr).into_owned();
+    assert_eq!(first_output.status.code(), Some(0), "{first_stderr}");
+    assert_eq!(newest_subject(&fixture, &repo), "second", "{first_stderr}");
+    // The second commit has no variable and names the standard folder through the test switch, as a sandbox
+    // without the variable finds it.
+    std::fs::write(repo.join("a.txt"), "base\nmore\nand more\n").expect("a second edit");
+    let mut second: std::process::Command = wrapped_commit(
+        &fixture,
+        &repo,
+        &["commit", "--message=third", "--", "a.txt"],
+    );
+    second
+        .env_remove("XDG_RUNTIME_DIR")
+        .env_remove("DBUS_SESSION_BUS_ADDRESS")
+        .env(STANDARD_RUNTIME_DIRECTORY_SWITCH, standard.as_path());
+    let second_output: Output = run_bounded(second);
+    let second_stderr: String = String::from_utf8_lossy(&second_output.stderr).into_owned();
+    assert_eq!(second_output.status.code(), Some(0), "{second_stderr}");
+    assert_eq!(newest_subject(&fixture, &repo), "third", "{second_stderr}");
+    // One service, in the standard folder, served both commits; nothing started under the home.
+    let log: PathBuf = super::service_starts::the_log_beside(standard.as_path(), repo.as_path());
+    let written: String =
+        std::fs::read_to_string(log.as_path()).expect("the service's output is beside its address");
+    assert_eq!(
+        written.matches("started release=").count(),
+        1,
+        "one service started and no second one: {written}"
+    );
+    let home_runtime: PathBuf = fixture.root.join("home").join(".run");
+    assert!(
+        !home_runtime.exists(),
+        "no service folder was made under the home: {}",
+        home_runtime.display()
+    );
+    let instance: String = instance_of(repo.join(".git").as_path());
+    let address: Bind = socket_address_of(standard.as_path(), instance.as_str());
+    assert!(
+        the_address_is_there(&address),
+        "the service's address under the standard folder answers: {address:?}"
+    );
+    git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::ask_to_retire(&address);
+    let began = std::time::Instant::now();
+    while the_address_is_there(&address) && began.elapsed() < std::time::Duration::from_secs(15) {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A command without `XDG_RUNTIME_DIR` keeps `.run` under the home when the standard folder is missing or open
+///  to others.
+/// Why:
+///  issue 7253 chooses the standard folder only when it is there and closed to others;
+///  any other standard folder must leave the old fallback in place.
+#[test]
+fn a_command_without_the_variable_keeps_the_home_when_the_standard_folder_is_not_usable() {
+    for (name, open_mode) in [
+        ("standard-runtime-missing", None),
+        ("standard-runtime-open", Some(0o755)),
+    ] {
+        let (fixture, repo) = edited(name);
+        let standard: PathBuf = fixture.root.join("standard-runtime-folder");
+        if let Some(mode) = open_mode {
+            std::fs::create_dir(standard.as_path()).expect("a standard folder to open");
+            std::fs::set_permissions(standard.as_path(), std::fs::Permissions::from_mode(mode))
+                .expect("the open standard folder's mode");
+        }
+        let mut command: std::process::Command = wrapped_commit(
+            &fixture,
+            &repo,
+            &["commit", "--message=second", "--", "a.txt"],
+        );
+        command
+            .env_remove("XDG_RUNTIME_DIR")
+            .env_remove("DBUS_SESSION_BUS_ADDRESS")
+            .env(STANDARD_RUNTIME_DIRECTORY_SWITCH, standard.as_path());
+        let output: Output = run_bounded(command);
+        let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
+        assert_eq!(output.status.code(), Some(0), "{stderr}");
+        assert_eq!(newest_subject(&fixture, &repo), "second", "{stderr}");
+        let home_runtime: PathBuf = fixture.root.join("home").join(".run");
+        let instance: String = instance_of(repo.join(".git").as_path());
+        let address: Bind = socket_address_of(home_runtime.as_path(), instance.as_str());
+        assert!(
+            the_address_is_there(&address),
+            "the service listens under the home when the standard folder is {name}: {address:?}"
+        );
+        let log: PathBuf =
+            super::service_starts::the_log_beside(home_runtime.as_path(), repo.as_path());
+        let written: String = std::fs::read_to_string(log.as_path())
+            .expect("the service's output is beside its address under the home");
+        assert_eq!(
+            written.matches("started release=").count(),
+            1,
+            "one service started under the home: {written}"
+        );
+        assert!(
+            !standard.join("monochromatic-git-policy-cli").exists(),
+            "nothing was put in the standard folder: {}",
+            standard.display()
+        );
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::ask_to_retire(&address);
+        let began = std::time::Instant::now();
+        while the_address_is_there(&address) && began.elapsed() < std::time::Duration::from_secs(15) {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        remove_settled(&fixture);
+    }
 }
 
 /// A commit run outside any repository ends with Git's own words and status for it,

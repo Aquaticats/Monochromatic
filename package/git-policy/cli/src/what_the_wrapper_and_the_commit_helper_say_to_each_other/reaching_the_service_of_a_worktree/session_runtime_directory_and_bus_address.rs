@@ -5,7 +5,8 @@
 //!  Both facts name places outside any fixture,
 //!  and a test process shares this machine's account with the commits of every other session.
 //!  So a build made for tests answers them only from what a control handed in
-//!  (`RUNTIME_DIRECTORY_SWITCH` and `BUS_ADDRESS_SWITCH` below),
+//!  (`RUNTIME_DIRECTORY_SWITCH`,
+//!  `BUS_ADDRESS_SWITCH` and `STANDARD_RUNTIME_DIRECTORY_SWITCH` below),
 //!  never from the environment the test process inherited,
 //!  and a body that hands in nothing gets no place and therefore no route
 //!  (issue 6586:
@@ -93,6 +94,27 @@ pub(crate) const RUNTIME_DIRECTORY_SWITCH: &str = "CLI_GIT_TEST_ONLY_SESSION_RUN
 /// ```
 #[cfg(test)]
 pub(crate) const BUS_ADDRESS_SWITCH: &str = "CLI_GIT_TEST_ONLY_SESSION_BUS_ADDRESS";
+
+/// What:
+///  The switch a build made for tests takes the account's standard runtime folder from,
+///  which no build the release ships reads and no shipped process sets.
+/// Why:
+///  A command without `XDG_RUNTIME_DIR` uses the account's standard runtime folder when that folder is
+///  usable,
+///  so a test build that read the machine's `/run/user/<uid>` would reach this account's running commit
+///  service and its manager;
+///  a control names a folder of its own here instead,
+///  and a build whose control names none sees no standard
+///  folder at all
+///  (issue 7253).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STANDARD_RUNTIME_DIRECTORY_SWITCH = 'CLI_GIT_TEST_ONLY_SESSION_STANDARD_RUNTIME_DIRECTORY';
+/// ```
+#[cfg(any(test, feature = "test-only-switches"))]
+pub(crate) const STANDARD_RUNTIME_DIRECTORY_SWITCH: &str =
+    "CLI_GIT_TEST_ONLY_SESSION_STANDARD_RUNTIME_DIRECTORY";
 
 /// What:
 ///  The directory a name holds,
@@ -183,6 +205,101 @@ pub(crate) fn runtime_directory() -> Option<PathBuf> {
     let named: Option<OsString> =
         crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(RUNTIME_DIRECTORY_SWITCH);
     return named_directory(named);
+}
+
+/// What:
+///  The account's standard runtime folder (`/run/user/<uid>`) a release uses when the session names no
+///  runtime directory,
+///  or nothing on a system or in a build where no such folder can be chosen.
+/// Why:
+///  A command started without `XDG_RUNTIME_DIR` in a sandbox or cron job must reach the commit service a login
+///  session already started in that folder,
+///  instead of starting a second one under the home
+///  (issue 7253).
+///  The folder is only a candidate here:
+///  `service_host_of_a_worktree::runtime_directory` checks that it is a folder of this account and closed to
+///  others before using it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function standardRuntimeFolder(): string | undefined
+/// ```
+#[cfg(all(unix, not(any(test, feature = "test-only-switches"))))]
+pub(crate) fn standard_runtime_folder() -> Option<PathBuf> {
+    // What:     the kernel's numeric account id, which names the standard folder of this account.
+    // Why:      `/run/user/<uid>` is the account's own folder, and the same number is the one the kernel keeps
+    //           for this process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const uid = os.geteuid();
+    // ```
+    let uid: u32 = rustix::process::geteuid().as_raw();
+    // What:     the standard runtime folder path for this account.
+    // Why:      it is only a candidate until `runtime_directory` checks its owner and permission bits.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `/run/user/${uid}`;
+    // ```
+    let folder: PathBuf = PathBuf::from(format!("/run/user/{uid}"));
+    // What:     `Some(folder)` is the present variant of `Option`, wrapping the candidate path this build may
+    //           check and use.
+    // Why:      the caller distinguishes a system with no standard folder at all from a path that failed the
+    //           owner or permission check.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return folder;
+    // ```
+    return Some(folder);
+}
+
+/// What:
+///  The standard runtime folder candidate a build made for tests takes from its control's switch.
+/// Why:
+///  No test may reach this machine's `/run/user/<uid>` and the commit service a login session started there,
+///  so a test build answers this folder only from the switch it was given and nothing when it was given none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function standardRuntimeFolder(): string | undefined { return process.env.CLI_GIT_TEST_ONLY_SESSION_STANDARD_RUNTIME_DIRECTORY || undefined; }
+/// ```
+#[cfg(any(test, feature = "test-only-switches"))]
+pub(crate) fn standard_runtime_folder() -> Option<PathBuf> {
+    // What:     the switch value, read through the one reader of every test-only switch of this crate.
+    // Why:      a build made without the `test-only-switches` feature reads no switch, which is the safe answer
+    //           for a test process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = testOnlySwitchValue(STANDARD_RUNTIME_DIRECTORY_SWITCH);
+    // ```
+    let named: Option<OsString> =
+        crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(STANDARD_RUNTIME_DIRECTORY_SWITCH);
+    return named_directory(named);
+}
+
+/// What:
+///  No standard runtime folder on a system without Unix accounts.
+/// Why:
+///  `/run/user/<uid>` is a Unix convention,
+///  and this crate's commit service has no route on such a system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function standardRuntimeFolder(): undefined { return undefined; }
+/// ```
+#[cfg(not(unix))]
+pub(crate) fn standard_runtime_folder() -> Option<PathBuf> {
+    // What:     `None` is the absent variant of `Option`, which says no standard folder is chosen.
+    // Why:      without Unix account ids there is no folder to check.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return undefined;
+    // ```
+    return None;
 }
 
 /// What:

@@ -1,8 +1,10 @@
 //! Controls of the paths one command derives for a worktree's service.
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{control_home, fixture};
 use super::*;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_path;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use std::os::unix::fs::PermissionsExt;
 
 /// A host of this control's own,
 /// naming no folder and no program that exists.
@@ -125,6 +127,146 @@ fn a_command_with_no_runtime_directory_gets_one_under_its_home() {
         None,
         "an account with nowhere of its own names no folder"
     );
+}
+
+/// What:
+///  The account this control runs as,
+///  which owns every fixture folder it makes.
+/// Why:
+///  the selection compares a standard folder's owner with the account id it is given,
+///  and the positive
+///  arm must use the real one.
+fn this_account() -> u32 {
+    return rustix::process::geteuid().as_raw();
+}
+
+/// What:
+///  A folder this account owns with no permission bit for group or others is the standard runtime folder a
+///  command without the variable uses.
+/// Why:
+///  this is the first point of issue 7253:
+///  a sandboxed command without `XDG_RUNTIME_DIR` must reach the
+///  service a login session already started in `/run/user/<uid>`.
+#[test]
+fn a_usable_standard_runtime_folder_is_used_without_the_variable() {
+    let root: PathBuf = fixture("standard-runtime-folder-usable");
+    let standard: PathBuf = root.join("standard");
+    std::fs::create_dir(standard.as_path()).expect("the standard runtime folder");
+    std::fs::set_permissions(standard.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("the standard runtime folder is private");
+    let home: &Path = Path::new(control_home("a", ""));
+    assert_eq!(
+        runtime_directory_chosen_from(None, Some(home), Some(standard.as_path()), this_account()),
+        Some(standard.clone()),
+        "a command without the variable uses the account's usable standard folder"
+    );
+    assert_eq!(
+        runtime_directory_chosen_from(
+            Some(Path::new("")),
+            Some(home),
+            Some(standard.as_path()),
+            this_account()
+        ),
+        Some(standard.clone()),
+        "an empty variable names nothing, so the standard folder still answers"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A standard folder that is missing,
+///  belongs to another account,
+///  or lets group or others use it is not used,
+///  and the command keeps `.run` under the home as before.
+/// Why:
+///  issue 7253 chooses `/run/user/<uid>` only when it is there and this account's alone;
+///  any other state must keep the old fallback instead of handing the sockets to a folder others reach.
+#[test]
+fn a_missing_other_account_or_open_standard_runtime_folder_falls_back_to_the_home() {
+    let root: PathBuf = fixture("standard-runtime-folder-rejected");
+    let home: &Path = Path::new(control_home("a", ""));
+    let fallback: PathBuf = PathBuf::from(format!("{}/{FALLBACK_FOLDER}", control_home("a", "")));
+    let missing: PathBuf = root.join("missing");
+    assert_eq!(
+        runtime_directory_chosen_from(
+            None,
+            Some(home),
+            Some(missing.as_path()),
+            this_account()
+        ),
+        Some(fallback.clone()),
+        "a missing standard folder falls back to the home"
+    );
+    let own: PathBuf = root.join("own");
+    std::fs::create_dir(own.as_path()).expect("a folder of this account");
+    std::fs::set_permissions(own.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("a private folder");
+    assert_eq!(
+        runtime_directory_chosen_from(
+            None,
+            Some(home),
+            Some(own.as_path()),
+            this_account().wrapping_add(1)
+        ),
+        Some(fallback.clone()),
+        "a standard folder of another account falls back to the home"
+    );
+    for mode in [0o750, 0o705, 0o770, 0o707, 0o777] {
+        let open: PathBuf = root.join(format!("open-{mode:o}"));
+        std::fs::create_dir(open.as_path()).expect("a folder to open");
+        std::fs::set_permissions(open.as_path(), std::fs::Permissions::from_mode(mode))
+            .expect("the open folder's mode");
+        assert_eq!(
+            runtime_directory_chosen_from(
+                None,
+                Some(home),
+                Some(open.as_path()),
+                this_account()
+            ),
+            Some(fallback.clone()),
+            "a standard folder open to others ({mode:o}) falls back to the home"
+        );
+    }
+    remove(root.as_path());
+}
+
+/// What:
+///  A set `XDG_RUNTIME_DIR` is always obeyed,
+///  whether or not a usable standard folder is there.
+/// Why:
+///  the issue keeps the standard folder for a command without the variable and leaves a session that names
+///  its own place,
+///  such as a container or a service,
+///  exactly as it was.
+#[test]
+fn a_named_runtime_directory_is_always_obeyed() {
+    let root: PathBuf = fixture("standard-runtime-folder-named");
+    let standard: PathBuf = root.join("standard");
+    std::fs::create_dir(standard.as_path()).expect("the standard runtime folder");
+    std::fs::set_permissions(standard.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("the standard runtime folder is private");
+    let named: PathBuf = root.join("named");
+    assert_eq!(
+        runtime_directory_chosen_from(
+            Some(named.as_path()),
+            Some(Path::new(control_home("a", ""))),
+            Some(standard.as_path()),
+            this_account()
+        ),
+        Some(named.clone()),
+        "a set variable wins over a usable standard folder"
+    );
+    assert_eq!(
+        runtime_directory_chosen_from(
+            Some(named.as_path()),
+            Some(Path::new(control_home("a", ""))),
+            None,
+            this_account()
+        ),
+        Some(named.clone()),
+        "a set variable is obeyed where no standard folder is chosen"
+    );
+    remove(root.as_path());
 }
 
 /// What:
