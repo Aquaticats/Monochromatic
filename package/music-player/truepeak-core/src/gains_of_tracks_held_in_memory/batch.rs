@@ -160,16 +160,23 @@ use super::parts::rebalance_underfilled_part;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function batchSnapshot(read: TableSnapshot, maxEntries: number, startableKeys: Uint8Array[], measurements: [Uint8Array, number][]): TableSnapshot | undefined {
+/// function batchSnapshot(read: TableSnapshot, startableKeys: Uint8Array[], measurements: [Uint8Array, number][]): TableSnapshot | undefined {
 ///   // simulate additions/replacements/evictions, then merge changes into sorted parts once
 /// }
 /// ```
 pub(super) fn batch_snapshot(
     read: &TableSnapshot,
-    max_entries: usize,
     startable_keys: &[TrackGainKey],
     measurements: &[(TrackGainKey, f32)],
 ) -> Option<TableSnapshot> {
+    // What:     Read the entry bound carried by the loaded snapshot.
+    // Why:      The snapshot holds the capacity in force, so every batch applies the same current budget.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const maxEntries = read.maxEntries;
+    // ```
+    let max_entries: usize = read.max_entries;
     // What:     Return the absent option when the batch has no pairs to apply.
     // Why:      An empty batch publishes no new snapshot.
     //
@@ -662,11 +669,12 @@ pub(super) fn batch_snapshot(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { parts: nextParts, entryCount: currentCount };
+    // return { parts: nextParts, entryCount: currentCount, maxEntries };
     // ```
     return Some(TableSnapshot {
         parts: next_parts,
         entry_count: current_count,
+        max_entries,
     });
 }
 

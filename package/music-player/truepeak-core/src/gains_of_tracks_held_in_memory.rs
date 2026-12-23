@@ -165,6 +165,19 @@ mod batch;
 /// ```
 use self::batch::batch_snapshot;
 
+/// Import the snapshot eviction helper used by `set_budget`.
+/// What:
+///     `evict_snapshot_to_bound` builds one snapshot with only the entries that fit a lower bound,
+///     dropping tracks that cannot start next first.
+/// Why:
+///     A lowered budget must remove every extra entry in one published snapshot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { evictSnapshotToBound } from "./parts.ts";
+/// ```
+use self::parts::evict_snapshot_to_bound;
+
 /// Import the one stored key-and-gain entry type.
 /// What:
 ///     `GainEntry` is the twelve-byte pair stored inside a sorted part.
@@ -382,18 +395,16 @@ pub fn track_gain_key(path_or_address: &str) -> TrackGainKey {
 ///     `struct SharedGainTable` is the lock-free state shared by the writer and every reader handle.
 /// Why:
 ///     The writer swaps its snapshot pointer atomically and readers load it without a lock;
-///     the byte-derived entry limit lives beside the pointer so every write enforces the same bound.
+///     the entry bound lives inside each snapshot so entries and capacity change together.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SharedGainTable = { snapshot: AtomicRef<TableSnapshot>; maxEntries: number };
+/// type SharedGainTable = { snapshot: AtomicRef<TableSnapshot> };
 /// ```
 struct SharedGainTable {
     /// The current snapshot pointer,
     /// loaded by readers and stored by the single writer.
     snapshot: ArcSwap<TableSnapshot>,
-    /// The maximum number of entries the table holds at the bound.
-    max_entries: usize,
 }
 
 /// What:
@@ -491,8 +502,7 @@ impl GainsOfTracksHeldInMemory {
         // const shared = { snapshot: new AtomicRef(TableSnapshot.empty()), maxEntries };
         // ```
         let shared: Arc<SharedGainTable> = Arc::new(SharedGainTable {
-            snapshot: ArcSwap::from_pointee(TableSnapshot::empty()),
-            max_entries,
+            snapshot: ArcSwap::from_pointee(TableSnapshot::empty(max_entries)),
         });
         // What:     Return the writer holding the shared state and an empty sorted startable-key list.
         // Why:      No track can start next until the actor supplies its keys.
@@ -672,6 +682,7 @@ impl GainsOfTracksHeldInMemory {
             let next: TableSnapshot = TableSnapshot {
                 parts,
                 entry_count: read.entry_count,
+                max_entries: read.max_entries,
             };
             // What:     Publish the next snapshot through the atomic pointer.
             // Why:      Every reader loads the completed snapshot without waiting or locking.
@@ -713,7 +724,7 @@ impl GainsOfTracksHeldInMemory {
         // ```ts
         // if (entryCount >= this.shared.maxEntries) { /* choose and remove a victim */ }
         // ```
-        if entry_count >= self.shared.max_entries {
+        if entry_count >= read.max_entries {
             // What:     Look for the first stored entry whose key is not marked startable.
             // Why:      Non-startable tracks leave first at the bound so tracks that can start next keep their gains.
             //
@@ -923,7 +934,11 @@ impl GainsOfTracksHeldInMemory {
         // ```ts
         // const next = { parts, entryCount };
         // ```
-        let next: TableSnapshot = TableSnapshot { parts, entry_count };
+        let next: TableSnapshot = TableSnapshot {
+            parts,
+            entry_count,
+            max_entries: read.max_entries,
+        };
         // What:     Publish the new snapshot atomically.
         // Why:      Readers see either the table before or after this measurement, without waiting.
         //
@@ -974,7 +989,6 @@ impl GainsOfTracksHeldInMemory {
         // ```
         let next: Option<TableSnapshot> = batch_snapshot(
             &read,
-            self.shared.max_entries,
             &self.startable_keys,
             measurements,
         );
@@ -1098,7 +1112,11 @@ impl GainsOfTracksHeldInMemory {
         // ```ts
         // const next = { parts, entryCount };
         // ```
-        let next: TableSnapshot = TableSnapshot { parts, entry_count };
+        let next: TableSnapshot = TableSnapshot {
+            parts,
+            entry_count,
+            max_entries: read.max_entries,
+        };
         // What:     Publish the next snapshot atomically.
         // Why:      Readers load it without waiting and see the removed key as not known.
         //
@@ -1123,6 +1141,14 @@ impl GainsOfTracksHeldInMemory {
     /// }
     /// ```
     pub fn clear(&mut self) {
+        // What:     Read the current entry bound before the empty snapshot replaces this one.
+        // Why:      Clearing drops gains but keeps the capacity the current budget set.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const maxEntries = this.shared.snapshot.load().maxEntries;
+        // ```
+        let max_entries: usize = self.shared.snapshot.load().max_entries;
         // What:     Drop the writer's current startable-key list.
         // Why:      A cleared table has no startable preferences to carry into a new fill.
         //
@@ -1131,14 +1157,14 @@ impl GainsOfTracksHeldInMemory {
         // this.startableKeys.length = 0;
         // ```
         self.startable_keys.clear();
-        // What:     Publish a new empty snapshot.
-        // Why:      Every reader now answers "not known" for every key.
+        // What:     Publish a new empty snapshot with the same capacity.
+        // Why:      Every reader now answers "not known" for every key while capacity stays in force.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.shared.snapshot.store(TableSnapshot.empty());
+        // this.shared.snapshot.store(TableSnapshot.empty(maxEntries));
         // ```
-        self.shared.snapshot.store(Arc::new(TableSnapshot::empty()));
+        self.shared.snapshot.store(Arc::new(TableSnapshot::empty(max_entries)));
     }
 
     /// What:
@@ -1164,21 +1190,122 @@ impl GainsOfTracksHeldInMemory {
     /// What:
     ///     `entry_capacity(&self) -> usize` returns the most entries this table may hold.
     /// Why:
-    ///     Tests and callers check the bound the byte budget produced.
+    ///     Tests and callers check the bound the current byte budget produced.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// entryCapacity(): number { return this.shared.maxEntries; }
+    /// entryCapacity(): number { return this.shared.snapshot.load().maxEntries; }
     /// ```
     pub fn entry_capacity(&self) -> usize {
-        // What:     Return the shared entry limit derived at construction.
-        // Why:      Every write enforces this same limit.
+        // What:     Return the entry bound carried by the currently published snapshot.
+        // Why:      Reads see the same capacity and entry set from one snapshot.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return this.shared.maxEntries;
+        // return this.shared.snapshot.load().maxEntries;
         // ```
-        return self.shared.max_entries;
+        return self.shared.snapshot.load().max_entries;
+    }
+
+    /// What:
+    ///     `set_budget(&mut self, budget_bytes: usize)` changes this table's byte budget while it is open.
+    ///     A lower budget publishes one snapshot that evicts entries of tracks that cannot start next first;
+    ///     a higher budget evicts nothing.
+    /// Why:
+    ///     The settings screen can lower or raise the memory limit while the app runs;
+    ///     every existing reader handle keeps working and sees the new capacity and entries from one snapshot.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setBudget(budgetBytes: number): void {
+    ///   const maxEntries = Math.floor(budgetBytes / RESERVED_BYTES_PER_TRACK);
+    ///   const read = this.shared.snapshot.load();
+    ///   if (read.entryCount > maxEntries) {
+    ///     this.shared.snapshot.store(evictSnapshotToBound(read, maxEntries, this.startableKeys));
+    ///   } else if (read.maxEntries !== maxEntries) {
+    ///     this.shared.snapshot.store({ parts: read.parts, entryCount: read.entryCount, maxEntries });
+    ///   }
+    /// }
+    /// ```
+    pub fn set_budget(
+        &mut self,
+        budget_bytes: usize,
+    ) {
+        // What:     Convert the byte budget to the largest entry count it pays for.
+        // Why:      Every entry is charged the same reserved bytes per track as at construction.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const maxEntries = Math.floor(budgetBytes / RESERVED_BYTES_PER_TRACK);
+        // ```
+        let max_entries: usize = budget_bytes / RESERVED_BYTES_PER_TRACK;
+        // What:     Load the current snapshot as a shared pointer before checking its count.
+        // Why:      The whole change is computed from one consistent view and published once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const read = this.shared.snapshot.load();
+        // ```
+        let read: Arc<TableSnapshot> = Arc::clone(&*self.shared.snapshot.load());
+        // What:     Handle a lowered budget that must drop entries.
+        // Why:      Entries over the new bound leave in one snapshot, non-startable tracks first.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (read.entryCount > maxEntries) { ... store evicted snapshot ... return; }
+        // ```
+        if read.entry_count > max_entries {
+            // What:     Build the evicted snapshot from the loaded view and the startable keys.
+            // Why:      One publication carries both the reduced entries and the new entry bound.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const next = evictSnapshotToBound(read, maxEntries, this.startableKeys);
+            // ```
+            let next: Option<TableSnapshot> =
+                evict_snapshot_to_bound(&read, max_entries, &self.startable_keys);
+            // What:     Publish the evicted snapshot when eviction produced one.
+            // Why:      Only a present next snapshot replaces the current one.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (next) this.shared.snapshot.store(next);
+            // ```
+            if let Some(snapshot) = next {
+                self.shared.snapshot.store(Arc::new(snapshot));
+            }
+            // What:     Return after handling the lower-budget case.
+            // Why:      The capacity-only branch below must not also publish.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return;
+            // ```
+            return;
+        }
+        // What:     Leave the snapshot untouched when the bound did not change.
+        // Why:      An equal budget changes nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (read.maxEntries === maxEntries) return;
+        // ```
+        if read.max_entries == max_entries {
+            return;
+        }
+        // What:     Publish the same entries and parts under the new entry bound.
+        // Why:      A higher budget evicts nothing while capacity readers see the new limit.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.shared.snapshot.store({ parts: read.parts, entryCount: read.entryCount, maxEntries });
+        // ```
+        let next: TableSnapshot = TableSnapshot {
+            parts: read.parts.clone(),
+            entry_count: read.entry_count,
+            max_entries,
+        };
+        self.shared.snapshot.store(Arc::new(next));
     }
 
     /// What:
@@ -1261,6 +1388,26 @@ impl GainsOfTracksHeldInMemory {
 
 /// Methods of the lock-free reader handle.
 impl GainsOfTracksReader {
+    /// What:
+    ///     `entry_capacity(&self) -> usize` returns the most entries the table may hold.
+    /// Why:
+    ///     Reader handles observe capacity changes made by the writer without waiting or locking.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// entryCapacity(): number { return this.shared.snapshot.load().maxEntries; }
+    /// ```
+    pub fn entry_capacity(&self) -> usize {
+        // What:     Return the entry bound from the current published snapshot.
+        // Why:      Capacity and entries always belong to the same snapshot.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.shared.snapshot.load().maxEntries;
+        // ```
+        return self.shared.snapshot.load().max_entries;
+    }
+
     /// What:
     ///     `gain(&self, key: TrackGainKey) -> Option<f32>` reads the gain stored for `key`,
     ///     returning `Some(gain)` when known and `None` when not known.
@@ -1358,3 +1505,16 @@ impl GainsOfTracksReader {
 #[cfg(test)]
 #[path = "gains_of_tracks_held_in_memory_tests.rs"]
 mod tests;
+
+/// What:
+///     `mod cap_tests` attaches the sidecar tests for changing the table's byte budget while open.
+/// Why:
+///     The budget-change tests live in their own file so both test sidecars stay under the code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // gains_of_tracks_held_in_memory_cap.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "gains_of_tracks_held_in_memory_cap_tests.rs"]
+mod cap_tests;

@@ -141,6 +141,30 @@ pub mod gains_of_tracks_held_in_memory;
 #[cfg(all(test, feature = "service"))]
 mod cache_privacy_tests;
 
+/// What:
+///     `mod cache_cap_change_tests` attaches the sidecar tests for changing an open cache cap.
+/// Why:
+///     The cap-change tests drive the public library and store surfaces from their own file under the code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cache_cap_change.unit.test.ts
+/// ```
+#[cfg(all(test, feature = "service"))]
+mod cache_cap_change_tests;
+
+/// What:
+///     `mod cache_budget_tests` attaches the sidecar tests for the automatic, chosen, and largest caps.
+/// Why:
+///     The budget helper tests live beside the cache tests but stay separate from database fixtures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cache_budget.unit.test.ts
+/// ```
+#[cfg(all(test, feature = "service"))]
+mod cache_budget_tests;
+
 /// Re-exports the meter type and its whole-buffer convenience function.
 pub use crate::meter::{
     TruePeakMeter,

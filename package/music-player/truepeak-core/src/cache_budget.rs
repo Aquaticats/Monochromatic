@@ -26,8 +26,22 @@ use sysinfo::{
 /// Upper bound on resident cache memory (100 MiB).
 pub const CAP_MAX: usize = 100 << 20;
 
+/// What:
+///     `CAP_MIN` is the smallest memory cap a person may choose: one MB,
+///     where MB means 1,048,576 bytes (1 << 20), the same unit as `CAP_MAX`'s 100.
+///     `usize` (sibling `u64`) indexes byte buffers on this platform without casts;
+///     `u64` is the type `sysinfo` reports memory sizes in.
+/// Why:
+///     The settings control offers whole MB values and must clamp zero or smaller choices to one MB.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CAP_MIN = 1 << 20;
+/// ```
+pub const CAP_MIN: usize = 1 << 20;
+
 /// Fallback total RAM assumption (2 GiB) if `sysinfo` cannot read system memory.
-const FALLBACK_RAM_BYTES: u64 = 2 << 30;
+pub(crate) const FALLBACK_RAM_BYTES: u64 = 2 << 30;
 
 /// Compute the resident cap for a given total RAM size in bytes.
 /// What:
@@ -54,6 +68,53 @@ pub fn transient_for(
     return floor.max(spare);
 }
 
+/// Read total and available RAM from the operating system.
+/// What:
+///     `read_ram` returns `Some((total, available))` in bytes when `sysinfo` answers,
+///     or `None` after logging a warning when it fails.
+///     `Option<(u64, u64)>` (sibling returning a sentinel tuple) distinguishes a failed read from a real size.
+/// Why:
+///     The automatic cap, the largest chosen size, and the transient budget all need the same one memory snapshot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readRam(): [bigint, bigint] | undefined { ... }
+/// ```
+fn read_ram() -> Option<(u64, u64)> {
+    // What:     Ask `sysinfo` for a RAM-only snapshot.
+    // Why:      CPU and process tables are not needed and refreshing only RAM is cheaper.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return [totalmem(), freemem()]; } catch { return undefined; }
+    // ```
+    match System::new() {
+        Ok(mut system) => {
+            let kind = MemoryRefreshKind::nothing().with_ram();
+            system.refresh_memory_specifics(kind);
+            // What:     Wrap the two byte totals in the present `Option` variant.
+            // Why:      The caller distinguishes a successful read from a failed one without guessing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return [system.totalMemory(), system.availableMemory()];
+            // ```
+            return Some((system.total_memory(), system.available_memory()));
+        }
+        Err(error) => {
+            tracing::warn!(%error, "sysinfo failed; falling back to 2 GiB RAM budget");
+            // What:     Answer the absent `Option` variant after logging the failure.
+            // Why:      Each caller then applies the documented fallback memory.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return undefined;
+            // ```
+            return None;
+        }
+    }
+}
+
 /// Read `(cap, transient)` for the current machine.
 /// What:
 ///     `pub fn current() -> (usize, usize)`.
@@ -65,20 +126,130 @@ pub fn transient_for(
 /// export function current(): [number, number] { ... }
 /// ```
 pub fn current() -> (usize, usize) {
-    match System::new() {
-        Ok(mut system) => {
-            let kind = MemoryRefreshKind::nothing().with_ram();
-            system.refresh_memory_specifics(kind);
-            let cap = cap_for(system.total_memory());
-            let transient = transient_for(cap, system.available_memory());
+    match read_ram() {
+        Some((total, available)) => {
+            let cap = cap_for(total);
+            let transient = transient_for(cap, available);
             return (cap, transient);
         }
-        Err(error) => {
-            tracing::warn!(%error, "sysinfo failed; falling back to 2 GiB RAM budget");
+        None => {
             let cap = cap_for(FALLBACK_RAM_BYTES);
             return (cap, cap / 4);
         }
     }
+}
+
+/// Compute the automatic cap for a machine whose total RAM read may have failed.
+/// What:
+///     `automatic_cap_for(Some(total))` is `cap_for(total)`;
+///     `automatic_cap_for(None)` is today's fallback cap, `cap_for(2 GiB)`.
+/// Why:
+///     Separating the failed-read case from the OS query lets tests check the fallback without a failing system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function automaticCapFor(totalRam: bigint | undefined): number {
+///   return capFor(totalRam ?? FALLBACK_RAM_BYTES);
+/// }
+/// ```
+pub(crate) fn automatic_cap_for(total_ram: Option<u64>) -> usize {
+    return match total_ram {
+        Some(total) => cap_for(total),
+        None => cap_for(FALLBACK_RAM_BYTES),
+    };
+}
+
+/// What:
+///     `pub fn automatic_cap() -> usize` is the automatic memory cap for this device:
+///     `min(100 MB, total RAM / 128)`, or today's fallback cap when the system does not answer.
+///     `usize` (sibling `u64`) is the byte-count type the cap consumers use.
+/// Why:
+///     The settings screen shows Automatic as the default and needs the same number the cache opens with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function automaticCap(): number { return automaticCapFor(readRam()?.[0]); }
+/// ```
+pub fn automatic_cap() -> usize {
+    return automatic_cap_for(read_ram().map(|(total, _available)| return total));
+}
+
+/// What:
+///     `pub fn chosen_cap(megabytes: usize) -> usize` converts a person's whole-MB choice to bytes.
+///     MB means 1,048,576 bytes (1 << 20), the unit `CAP_MAX` means by its 100;
+///     the smallest choice is 1 MB and the result is not limited to `CAP_MAX`.
+///     `usize` (sibling `u64`) is the byte-count type callers pass to the library cap setter.
+/// Why:
+///     The settings field accepts whole MB values above the automatic 100 MB maximum.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function chosenCap(megabytes: number): number { return Math.max(1, megabytes) * (1 << 20); }
+/// ```
+pub fn chosen_cap(megabytes: usize) -> usize {
+    // What:     Clamp any zero or smaller whole-MB choice up to the one-MB minimum.
+    // Why:      The settings rule says the smallest chosen size is 1 MB.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wholeMegabytes = Math.max(1, megabytes);
+    // ```
+    let whole_megabytes: usize = megabytes.max(1);
+    // What:     Scale whole MB to bytes with saturating multiplication.
+    // Why:      A very large typed number must not wrap to a tiny cap.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return wholeMegabytes * CAP_MIN;
+    // ```
+    return whole_megabytes.saturating_mul(CAP_MIN);
+}
+
+/// Compute the largest chosen cap from a total RAM read that may have failed.
+/// What:
+///     `largest_chosen_cap_for(Some(total))` is `total` bytes;
+///     `largest_chosen_cap_for(None)` is the fallback memory, 2 GiB.
+/// Why:
+///     The settings screen limits the typed number to the device's memory without repeating the fallback rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function largestChosenCapFor(totalRam: bigint | undefined): number {
+///   return Number(totalRam ?? FALLBACK_RAM_BYTES);
+/// }
+/// ```
+pub(crate) fn largest_chosen_cap_for(total_ram: Option<u64>) -> usize {
+    // What:     Use the reported total memory, or the fallback memory when the read failed.
+    // Why:      A missing system answer must still give one largest allowed size.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes = totalRam ?? FALLBACK_RAM_BYTES;
+    // ```
+    let bytes: u64 = total_ram.unwrap_or(FALLBACK_RAM_BYTES);
+    // What:     Narrow the byte count to `usize`, capping at the platform's largest addressable value.
+    // Why:      On a platform narrower than `u64`, a huge reported size must not truncate to a small cap.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return Math.min(bytes, Number.MAX_SAFE_INTEGER);
+    // ```
+    return bytes.min(usize::MAX as u64) as usize;
+}
+
+/// What:
+///     `pub fn largest_chosen_cap() -> usize` is the largest cap a person may choose:
+///     the device's total memory read from the system at run time,
+///     or the fallback memory when the system does not answer.
+/// Why:
+///     The settings control clamps typed MB values against the device's own memory, not `CAP_MAX`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function largestChosenCap(): number { return largestChosenCapFor(readRam()?.[0]); }
+/// ```
+pub fn largest_chosen_cap() -> usize {
+    return largest_chosen_cap_for(read_ram().map(|(total, _available)| return total));
 }
 
 /// How the resident cap is divided across stores so the total stays within `cap`.

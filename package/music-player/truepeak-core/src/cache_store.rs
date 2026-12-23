@@ -340,6 +340,31 @@ impl Store {
         return self.held;
     }
 
+    /// Update the transient sorting budget used by batched lookups.
+    /// What:
+    ///     `set_transient_bytes` replaces `cfg.transient_bytes` with the budget that goes with a new cap.
+    /// Why:
+    ///     A cap change also carries its matching transient budget,
+    ///     so a later lookup spills under the new allowance instead of the old one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setTransientBytes(bytes: number): void { this.cfg.transientBytes = bytes; }
+    /// ```
+    pub(crate) fn set_transient_bytes(
+        &mut self,
+        bytes: usize,
+    ) {
+        // What:     Write the new byte allowance into the store's configuration.
+        // Why:      Batched lookups read `cfg.transient_bytes` for their spill threshold.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.cfg.transientBytes = bytes;
+        // ```
+        self.cfg.transient_bytes = bytes;
+    }
+
     /// Update the resident chunk cache budget,
     /// evicting oldest entries if needed.
     pub fn set_cache_bytes(
@@ -355,6 +380,27 @@ impl Store {
                 self.held -= data.len() + SLOT_OVERHEAD;
             }
         }
+    }
+
+    /// What:
+    ///     `transient_bytes` returns the store's current transient sorting budget for tests.
+    /// Why:
+    ///     Tests check that a cap change also updated the transient budget each store holds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// transientBytes(): number { return this.cfg.transientBytes; }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn transient_bytes(&self) -> usize {
+        // What:     Read back the configuration field a prior `set_transient_bytes` wrote.
+        // Why:      The test verifies the new transient allowance reached this store.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.cfg.transientBytes;
+        // ```
+        return self.cfg.transient_bytes;
     }
 
     /// Clear all cached chunks.
