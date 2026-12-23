@@ -1182,6 +1182,7 @@ await describe({
               dayStart: '',
               checks: [CONSUMER_CHECK, WHOLE_TREE_CHECK,],
               graph: GRAPH,
+              cargoFolders: new Set<string>(),
               recordOf: function recordOf(): RecordState {
                 return { kind: 'found', commit: RECORDED, };
               },
@@ -1220,6 +1221,7 @@ await describe({
               dayStart: '',
               checks: semanticBridgeChecks,
               graph: GRAPH,
+              cargoFolders: new Set<string>(),
               recordOf: function recordOf(): RecordState {
                 return { kind: 'found', commit: RECORDED, };
               },
@@ -1265,6 +1267,7 @@ await describe({
               dayStart: '',
               checks: [CONSUMER_CHECK, WHOLE_TREE_CHECK,],
               graph: GRAPH,
+              cargoFolders: new Set<string>(),
               recordOf: function recordOf(): RecordState {
                 return { kind: 'absent', };
               },
@@ -1298,6 +1301,7 @@ await describe({
               dayStart: OLDER,
               checks: [MACOS_CHECK,],
               graph: GRAPH,
+              cargoFolders: new Set<string>(),
               recordOf: function recordOf(): RecordState {
                 return { kind: 'found', commit: RECORDED, };
               },

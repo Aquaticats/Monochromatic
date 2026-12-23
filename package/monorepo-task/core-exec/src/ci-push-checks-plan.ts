@@ -17,6 +17,11 @@ import {
   type RunKind,
 } from './ci-push-checks-decision.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import {
+  CLOSURE_RUST_CHECK_ID,
+  decideClosureRustCheck,
+} from './ci-push-checks-closure-package-selection.ts';
+import { closureShardMatrixOf, } from './ci-push-checks-closure-shards.ts';
 import { decideOxlintCheck, } from './ci-push-checks-oxlint-package-selection.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
 import { oxlintShardMatrixOf, } from './ci-push-checks-oxlint-shards.ts';
@@ -115,6 +120,10 @@ export type PlanInput = {
    */
   readonly graph: DependencyGraph;
   /**
+   Every folder the commit's tree holds a `Cargo.toml` for.
+   */
+  readonly cargoFolders: ReadonlySet<string>;
+  /**
    What the record store answered for one check, by id.
    */
   readonly recordOf: (id: string,) => RecordState;
@@ -202,6 +211,43 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       const matrix = oxlintShardMatrixOf({ packages: decision.packages, },);
       /**
        The carry token the quick job writes for this Oxlint check.
+       */
+      const carry = carryTokenOf({
+        check,
+        kind: input.kind,
+        decision,
+        record,
+        headCommit: input.headCommit,
+      },);
+      decisions.push({
+        ...decision,
+        matrix,
+        ...(carry === '' ? {} : { carry, }),
+      },);
+      continue;
+    }
+    if (check.id === CLOSURE_RUST_CHECK_ID) {
+      /**
+       The record the store holds for this check on a push to main, and no record for any other run.
+       */
+      const record = input.kind === 'push-main' ? input.recordOf(check.id,) : NO_RECORD;
+      /**
+       The closure rule check's decision, whose Rust package list is carried in its own output line.
+       */
+      const decision = await decideClosureRustCheck({
+        record,
+        kind: input.kind,
+        requestChanged,
+        changedPathsFrom: rangeAt,
+        graph: input.graph,
+        cargoFolders: input.cargoFolders,
+      },);
+      /**
+       The matrix of shards the workflow expands this closure rule check into.
+       */
+      const matrix = closureShardMatrixOf({ packages: decision.packages, },);
+      /**
+       The carry token the quick job writes for this closure rule check.
        */
       const carry = carryTokenOf({
         check,

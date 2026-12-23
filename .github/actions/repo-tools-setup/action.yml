@@ -26,8 +26,8 @@ inputs:
   tools:
     description: >
       Space-separated list of the programs to install: `chromapm`, `file-enforcer`, `cargo-shadow`, `git-policy-cli`,
-      `monochromatic-lint`, `nextest`, `caddy`, `pagefind`, `agent-browser`, `uv`, or any of them. Each name installs from
-      the row of its own tool in `chromapm.lock.json`.
+      `monochromatic-lint`, `cargo-dylint`, `dylint-link`, `nextest`, `caddy`, `pagefind`, `agent-browser`, `uv`, or any
+      of them. Each name installs from the row of its own tool in `chromapm.lock.json`.
     required: false
     default: 'file-enforcer'
 

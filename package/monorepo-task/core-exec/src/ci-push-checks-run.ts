@@ -544,6 +544,23 @@ export async function decideRun({
     : NOTHING_FOUND;
 
   /**
+   Every manifest the commit's tree holds, with its text.
+   */
+  const manifests = await manifestsOf({
+    commit: head,
+    runner,
+  },);
+  /**
+   Every folder the commit's tree holds a `Cargo.toml` for.
+   */
+  const cargoFolders = new Set(manifests
+    .filter(function isCargoManifest(manifest,) {
+      return manifest.path.endsWith('/Cargo.toml',);
+    },)
+    .map(function folderOf(manifest,) {
+      return manifest.path.slice(0, -'/Cargo.toml'.length,);
+    },),);
+  /**
    Every check's answer for this run.
    */
   const decisions = await planOf({
@@ -552,10 +569,8 @@ export async function decideRun({
     baseCommit: firstOf(['CI_PUSH_CHECKS_BASE',],),
     dayStart: dayStart.present ? dayStart.value : '',
     checks: CHECK_CATALOGUE,
-    graph: manifestGraphOf(await manifestsOf({
-      commit: head,
-      runner,
-    },),),
+    graph: manifestGraphOf(manifests,),
+    cargoFolders,
     recordOf: recordOfCheck,
     changedPathsFrom: changedPathsReader({
       runner,

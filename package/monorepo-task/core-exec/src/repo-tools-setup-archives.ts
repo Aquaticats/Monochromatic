@@ -52,6 +52,8 @@ export const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   'cargo-shadow',
   'git-policy-cli',
   'monochromatic-lint',
+  'cargo-dylint',
+  'dylint-link',
   'nextest',
   'caddy',
   'pagefind',

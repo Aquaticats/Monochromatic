@@ -403,6 +403,23 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     wholeTree: false,
     alwaysRun: false,
   },
+  {
+    id: 'closure-rust',
+    title: 'check the changed Rust packages with the closure rule',
+    tier: 'quick',
+    platform: 'linux',
+    job: 'closure-rust',
+    marker: `${MARKER_MASTHEAD}-closure-rust-v1`,
+    reads: [
+      'package/linter/monochromatic-lint-closure/',
+      'monochromatic-lint.config.jsonc',
+      '**/Cargo.toml',
+      '**/Cargo.lock',
+      '**/*.rs',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+  },
   ...DRIFT_CHECKS,
   {
     id: 'catalog-specifiers',

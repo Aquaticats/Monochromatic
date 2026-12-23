@@ -1,0 +1,16 @@
+// closure-lint.config.jsonc
+// Configuration for the closure rule job of .github/workflows/push-checks.yml: only `rust/avoidable-closure`, at error
+// severity, so a finding of another Rust rule in an unchanged file can never turn that job red. The library path is
+// relative to this file's folder.
+[
+  {
+    "name": "closure-rule",
+    "files": ["**/*.rs"],
+    "rules": {
+      "rust/avoidable-closure": {
+        "severity": "error",
+        "library": "../../linter/monochromatic-lint-closure",
+      },
+    },
+  },
+]

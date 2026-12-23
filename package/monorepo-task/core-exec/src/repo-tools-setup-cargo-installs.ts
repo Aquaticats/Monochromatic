@@ -49,6 +49,14 @@ export const CARGO_INSTALL_TOOLS: ReadonlyMap<string, string> = new Map([
     'nextest',
     'cargo-nextest',
   ],
+  [
+    'cargo-dylint',
+    'cargo-dylint',
+  ],
+  [
+    'dylint-link',
+    'dylint-link',
+  ],
 ],);
 
 /**

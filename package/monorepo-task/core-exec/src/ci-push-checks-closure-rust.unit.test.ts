@@ -1,0 +1,620 @@
+/**
+ Controls for the push check that runs `rust/avoidable-closure` over the Rust packages a push changed: which packages
+ the plan selects and names, how the lint step judges each package's output, and which Ubuntu package names a selection
+ needs.
+
+ Every case gives the plan or the lint step its own ranges and stand-in programs, so no case needs a checkout, a linter,
+ Cargo or a network.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  CHECK_CATALOGUE,
+  closureChangedPackages,
+  closureRunProblemOf,
+  closureShardCountOf,
+  CLOSURE_CONFIG_PATH,
+  CLOSURE_RULE_CODE,
+  encodeClosureRecordState,
+  type ClosureProgramAnswer,
+  type ClosureProgramRunner,
+  type DependencyGraph,
+  PACKAGE_SYSTEM_LIBRARIES,
+  planOf,
+  type PushCheck,
+  systemLibrariesFor,
+  type ChangedPaths,
+} from '../dist/final/node/ci-push-checks-testing.mjs';
+import { findingLineOf, } from './ci-push-checks-lint-fixture.ts';
+
+//region Fixtures
+
+/**
+ The commit a record names.
+ */
+const RECORDED = 'a'.repeat(40,);
+/**
+ The commit this plan validates.
+ */
+const HEAD = 'f'.repeat(40,);
+
+/**
+ A graph with no declarations, which the selection cases do not need.
+ */
+const NO_DECLARATIONS: DependencyGraph = {
+  folderOfName: new Map(),
+  declares: new Map(),
+};
+
+/**
+ The three Rust packages the selection cases use.
+ */
+const CARGO_FOLDERS: ReadonlySet<string> = new Set([
+  'package/a/core',
+  'package/b/core',
+  'package/c/core',
+]);
+
+/**
+ The closure rule check of the catalogue.
+ */
+function closureCheck(): PushCheck {
+  const check = CHECK_CATALOGUE.find(function isClosure(candidate,): boolean {
+    return candidate.id === 'closure-rust';
+  },);
+  if (check === undefined) throw new Error('the catalogue holds no closure-rust check',);
+  return check;
+}
+
+/**
+ One range of changed paths from the recorded commit.
+
+ @param paths - the changed paths
+
+ @returns the range
+
+ @example
+ ```ts
+ pushRangeOf({ paths: ['package/a/core/src/lib.rs'] });
+ ```
+ */
+function pushRangeOf({ paths, }: { readonly paths: readonly string[]; },): ChangedPaths {
+  return {
+    start: RECORDED,
+    paths: new Set(paths,),
+  };
+}
+
+/**
+ The plan's decision for the closure rule check after a push to main.
+
+ @param paths - the paths the push changed since the recorded commit
+
+ @param state - the state token the recorded run carried
+
+ @returns the decision
+
+ @example
+ ```ts
+ await closureDecisionAfter({ paths: ['doc/note.md'], state: 'state=0' });
+ ```
+ */
+async function closureDecisionAfter({
+  paths,
+  state = 'state=0',
+}: {
+  readonly paths: readonly string[];
+  readonly state?: string;
+},) {
+  /**
+   Every check's answer for this plan.
+   */
+  const decisions = await planOf({
+    kind: 'push-main',
+    headCommit: HEAD,
+    baseCommit: '',
+    dayStart: '',
+    checks: [closureCheck(),],
+    graph: NO_DECLARATIONS,
+    cargoFolders: CARGO_FOLDERS,
+    recordOf: function recordOf() {
+      return {
+        kind: 'found',
+        commit: RECORDED,
+        state,
+      };
+    },
+    changedPathsFrom: async function changed() {
+      return pushRangeOf({ paths, },);
+    },
+  },);
+  return decisions[0];
+}
+
+/**
+ A stand-in program runner: it answers Cargo's fetch with success and each package's linter answer from a table.
+
+ @param answers - package folder to the linter answer for it
+
+ @returns the runner and each request it was given
+
+ @example
+ ```ts
+ const { run, requests } = recordingRun({ answers: new Map([['package/a/core', cleanAnswer]]) });
+ ```
+ */
+function recordingRun({
+  answers,
+  fetchStatus = 0,
+}: {
+  readonly answers: ReadonlyMap<string, ClosureProgramAnswer>;
+  readonly fetchStatus?: number;
+},): {
+  readonly run: ClosureProgramRunner;
+  readonly requests: readonly {
+    readonly file: string;
+    readonly args: readonly string[];
+    readonly cwd: string
+  }[]
+} {
+  /**
+   The requests, in the order the check made them.
+   */
+  const requests: {
+    readonly file: string;
+    readonly args: readonly string[];
+    readonly cwd: string
+  }[] = [];
+  return {
+    requests,
+    run: async function answer(request,) {
+      requests.push(request,);
+      if (request.file === 'cargo') {
+        return {
+          status: fetchStatus,
+          stdout: '',
+          stderr: '',
+        };
+      }
+      /**
+       The folder the linter was asked about, which is its last argument.
+       */
+      const folder = request.args.at(-1) ?? '';
+      return answers.get(folder,)
+        ?? {
+          status: 2,
+          stdout: '',
+          stderr: 'no scripted answer',
+        };
+    },
+  };
+}
+
+/**
+ The answer a clean package's linter gives.
+ */
+const CLEAN_ANSWER: ClosureProgramAnswer = {
+  status: 0,
+  stdout: '',
+  stderr: '',
+};
+
+//endregion Fixtures
+
+await describe({
+  name: '',
+  children: [
+    //region The plan's selection
+    describe({
+      name: 'the closure rule plan',
+      children: [
+        it({
+          name: 'starts no closure job for a push that changes no Rust package',
+          fn: async () => {
+            /**
+             The decision for a push that changed only a document.
+             */
+            const decision = await closureDecisionAfter({ paths: ['doc/note.md',], },);
+            expect(decision?.run,).toBe(false,);
+            expect(decision?.packages,).toBe('',);
+            expect(decision?.reason,).toContain('nothing the Rust packages\' closure check reads changed',);
+          },
+        },),
+        it({
+          name: 'names both packages when a push changes two Rust packages',
+          fn: async () => {
+            /**
+             The decision for a push that changed one source file in each of two packages.
+             */
+            const decision = await closureDecisionAfter({
+              paths: [
+                'package/a/core/src/lib.rs',
+                'package/b/core/src/lib.rs',
+              ],
+            },);
+            expect(decision?.run,).toBe(true,);
+            expect(decision?.packages,).toBe('package/a/core package/b/core',);
+            expect(decision?.reason,).toContain('checks 2 changed Rust package(s)',);
+          },
+        },),
+        it({
+          name: 'leaves a Rust package alone when only a non-Rust file inside it changed',
+          fn: async () => {
+            /**
+             The decision for a push that changed a package.json inside a Rust package folder.
+             */
+            const decision = await closureDecisionAfter({ paths: ['package/a/core/package.json',], },);
+            expect(decision?.run,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'checks every Rust package when a shared input or the rule library changed',
+          fn: async () => {
+            /**
+             The decision for a push that changed the linter configuration.
+             */
+            const decision = await closureDecisionAfter({ paths: ['monochromatic-lint.config.jsonc',], },);
+            expect(decision?.run,).toBe(true,);
+            expect(decision?.packages,).toBe('package/a/core package/b/core package/c/core',);
+            expect(decision?.reason,).toContain('a shared input changed',);
+          },
+        },),
+        it({
+          name: 'checks again a package that was red at the last run although nothing changed',
+          fn: async () => {
+            /**
+             The decision for a push that changed a document while one package was still red.
+             */
+            const decision = await closureDecisionAfter({
+              paths: ['doc/note.md',],
+              state: encodeClosureRecordState(['package/c/core',],),
+            },);
+            expect(decision?.run,).toBe(true,);
+            expect(decision?.packages,).toBe('package/c/core',);
+            expect(decision?.reason,).toContain('1 still red',);
+          },
+        },),
+        it({
+          name: 'checks every Rust package when the record carries no usable state token',
+          fn: async () => {
+            /**
+             The decision for a record whose state token is not a package list.
+             */
+            const decision = await closureDecisionAfter({
+              paths: ['doc/note.md',],
+              state: 'state=1:not-a-package',
+            },);
+            expect(decision?.run,).toBe(true,);
+            expect(decision?.packages,).toBe('package/a/core package/b/core package/c/core',);
+            expect(decision?.reason,).toContain('so it checks every Rust package',);
+          },
+        },),
+        it({
+          name: 'keeps a small selection in one shard and splits a large one',
+          fn: async () => {
+            expect(closureShardCountOf({ packages: '', },),).toBe(1,);
+            expect(closureShardCountOf({ packages: 'package/a/core package/b/core', },),).toBe(1,);
+            /**
+             A large selection of many small packages, which needs more than one shard.
+             */
+            const many = Array.from({ length: 40, },);
+            /**
+             A large selection over forty packages.
+             */
+            const large = many.map(function folderOf(_, at) {
+              return `package/p-${String(at,)}/core`;
+            },)
+              .join(' ',);
+            expect(closureShardCountOf({ packages: large, },),).toBeGreaterThan(1,);
+          },
+        },),
+      ],
+    },),
+    //endregion The plan's selection
+    //region The lint step's judgement
+    describe({
+      name: closureChangedPackages.name,
+      children: [
+        it({
+          name: 'fetches each package before checking it and passes when every package is clean',
+          fn: async () => {
+            /**
+             The stand-in programs, with a clean answer for each package.
+             */
+            const { run, requests } = recordingRun({
+              answers: new Map([
+                ['package/a/core', CLEAN_ANSWER,],
+                ['package/b/core', CLEAN_ANSWER,],
+              ],),
+            },);
+            /**
+             The packages that ended red, as the record step receives them.
+             */
+            let recorded: readonly string[] | undefined;
+            /**
+             The step's status.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core package/b/core',
+              cwd: '/checkout',
+              run,
+              print: function quiet() {
+                // The lines go to the step's log in the job.
+              },
+              printError: function quiet() {
+                // The lines go to the step's log in the job.
+              },
+              onRecord: async function record({ redPackages, },) {
+                recorded = redPackages;
+              },
+            },);
+            expect(status,).toBe(0,);
+            expect(recorded,).toStrictEqual([],);
+            expect(requests.map(function asked(request,) {
+              return `${request.file} ${request.args.join(' ',)}`;
+            },),).toStrictEqual([
+              'cargo fetch --locked --manifest-path package/a/core/Cargo.toml',
+              `monochromatic-lint --config ${CLOSURE_CONFIG_PATH} package/a/core`,
+              'cargo fetch --locked --manifest-path package/b/core/Cargo.toml',
+              `monochromatic-lint --config ${CLOSURE_CONFIG_PATH} package/b/core`,
+            ],);
+          },
+        },),
+        it({
+          name: 'turns red when the rule reports a skipped package although the linter ended with 0',
+          fn: async () => {
+            /**
+             The stand-in linter's answer: a skip finding of the rule and status 0.
+             */
+            const skipped: ClosureProgramAnswer = {
+              status: 0,
+              stdout: findingLineOf({
+                code: CLOSURE_RULE_CODE,
+                severity: 'warn',
+                filename: 'package/a/core/Cargo.toml',
+                message: 'rust/avoidable-closure skipped package/a/core: the toolchain selected in the library lint-closure is not installed',
+              },),
+              stderr: '',
+            };
+            /**
+             The stand-in programs.
+             */
+            const { run } = recordingRun({ answers: new Map([['package/a/core', skipped,],],), },);
+            /**
+             The packages that ended red.
+             */
+            let recorded: readonly string[] | undefined;
+            /**
+             The step's status.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core',
+              cwd: '/checkout',
+              run,
+              print: function quiet() {
+                // Nothing read.
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+              onRecord: async function record({ redPackages, },) {
+                recorded = redPackages;
+              },
+            },);
+            expect(status,).toBe(1,);
+            expect(recorded,).toStrictEqual(['package/a/core',],);
+          },
+        },),
+        it({
+          name: 'turns red when the rule says it could not run although the linter ended with 0',
+          fn: async () => {
+            /**
+             The stand-in linter's answer: the closing line on standard error and status 0.
+             */
+            const gap: ClosureProgramAnswer = {
+              status: 0,
+              stdout: '',
+              stderr: 'monochromatic-lint: rust/avoidable-closure could not run: the driver is missing\n',
+            };
+            expect(closureRunProblemOf({ answer: gap, },),).toContain('the closure rule reported a gap',);
+            /**
+             The stand-in programs.
+             */
+            const { run } = recordingRun({ answers: new Map([['package/a/core', gap,],],), },);
+            /**
+             The step's status.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core',
+              cwd: '/checkout',
+              run,
+              print: function quiet() {
+                // Nothing read.
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+            },);
+            expect(status,).toBe(1,);
+          },
+        },),
+        it({
+          name: 'turns red when the linter prints an error finding for a package that cannot be built',
+          fn: async () => {
+            /**
+             The stand-in linter's answer: a processing failure error finding.
+             */
+            const failure: ClosureProgramAnswer = {
+              status: 2,
+              stdout: findingLineOf({
+                code: 'core/processing-failure',
+                severity: 'error',
+                filename: 'package/a/core/Cargo.toml',
+                message: 'rust/avoidable-closure could not check this package: `cargo dylint` exited with 1',
+              },),
+              stderr: '',
+            };
+            /**
+             The stand-in programs.
+             */
+            const { run } = recordingRun({ answers: new Map([['package/a/core', failure,],],), },);
+            /**
+             The packages that ended red.
+             */
+            let recorded: readonly string[] | undefined;
+            /**
+             The step's status.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core',
+              cwd: '/checkout',
+              run,
+              print: function quiet() {
+                // Nothing read.
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+              onRecord: async function record({ redPackages, },) {
+                recorded = redPackages;
+              },
+            },);
+            expect(status,).toBe(1,);
+            expect(recorded,).toStrictEqual(['package/a/core',],);
+          },
+        },),
+        it({
+          name: 'turns red without running the linter when a package\'s Cargo fetch fails',
+          fn: async () => {
+            /**
+             The stand-in programs, whose fetch ends with status 101.
+             */
+            const { run, requests } = recordingRun({
+              answers: new Map([['package/a/core', CLEAN_ANSWER,],],),
+              fetchStatus: 101,
+            },);
+            /**
+             The packages that ended red.
+             */
+            let recorded: readonly string[] | undefined;
+            /**
+             The step's status.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core',
+              cwd: '/checkout',
+              run,
+              print: function quiet() {
+                // Nothing read.
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+              onRecord: async function record({ redPackages, },) {
+                recorded = redPackages;
+              },
+            },);
+            expect(status,).toBe(1,);
+            expect(recorded,).toStrictEqual(['package/a/core',],);
+            expect(requests.some(function isLinter(request,) {
+              return request.file === 'monochromatic-lint';
+            },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'checks only the packages of the matrix shard it is given',
+          fn: async () => {
+            /**
+             The stand-in programs, clean for every package.
+             */
+            const { run, requests } = recordingRun({
+              answers: new Map([
+                ['package/a/core', CLEAN_ANSWER,],
+                ['package/b/core', CLEAN_ANSWER,],
+                ['package/c/core', CLEAN_ANSWER,],
+              ],),
+            },);
+            /**
+             The step's status for the second of two shards.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core package/b/core package/c/core',
+              shard: {
+                index: 2,
+                total: 2,
+              },
+              cwd: '/checkout',
+              run,
+              print: function quiet() {
+                // Nothing read.
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+            },);
+            expect(status,).toBe(0,);
+            expect(requests.filter(function isLinter(request,) {
+              return request.file === 'monochromatic-lint';
+            },)
+              .map(function folderOf(request,) {
+                return request.args.at(-1);
+              },),).toStrictEqual(['package/b/core',],);
+          },
+        },),
+      ],
+    },),
+    //endregion The lint step's judgement
+    //region The system libraries
+    describe({
+      name: systemLibrariesFor.name,
+      children: [
+        it({
+          name: 'names the Ubuntu packages the music player desktop app needs, sorted and without repeats',
+          fn: async () => {
+            /**
+             The Ubuntu packages for the music player's desktop app.
+             */
+            const names = systemLibrariesFor({
+              packages: ['package/music-player/desktop-app',],
+              packageLibraries: PACKAGE_SYSTEM_LIBRARIES,
+            },);
+            expect(names,).toStrictEqual([
+              'cmake',
+              'libasound2-dev',
+              'libclang-dev',
+              'libfontconfig-dev',
+              'libpipewire-0.3-dev',
+            ],);
+          },
+        },),
+        it({
+          name: 'reads the map it is given and answers no package for an unknown folder',
+          fn: async () => {
+            expect(systemLibrariesFor({
+              packages: ['package/x/core',],
+              packageLibraries: {
+                'package/x/core': [
+                  'zlib1g-dev',
+                  'cmake',
+                  'zlib1g-dev',
+                ],
+              },
+            },),).toStrictEqual(['cmake', 'zlib1g-dev',],);
+            expect(systemLibrariesFor({
+              packages: ['package/unknown/core',],
+              packageLibraries: PACKAGE_SYSTEM_LIBRARIES,
+            },),).toStrictEqual([],);
+          },
+        },),
+      ],
+    },),
+    //endregion The system libraries
+  ],
+},);
