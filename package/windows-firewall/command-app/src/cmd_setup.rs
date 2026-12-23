@@ -389,6 +389,8 @@ pub(crate) fn perform_and_report(
     let takeover_plan: Option<OlderTakeover> = takeover_plan_in_steps(steps).cloned();
     // `has_takeover_step` says whether progress and take-over end screens belong to this run.
     let has_takeover: bool = has_takeover_step(steps);
+    // `program` is the full path the person started, named after an older version may be back.
+    let program: String = env.program_path();
     let performed: SetupOutcome = env.perform_setup(steps);
     // `match` turns each raised outcome into the screen the person reads next.
     let holds: SetupHolds = match performed {
@@ -414,21 +416,21 @@ pub(crate) fn perform_and_report(
             };
         }
         SetupOutcome::TakeoverPlanChanged => {
-            let screen: Screen = takeover_plan_changed_screen();
+            let screen: Screen = takeover_plan_changed_screen(program.as_str());
             show_screen(env, &screen);
             return SetupOffer::Exit {
                 code: 1,
             };
         }
         SetupOutcome::TakeoverServiceChanged => {
-            let screen: Screen = takeover_service_changed_screen();
+            let screen: Screen = takeover_service_changed_screen(program.as_str());
             show_screen(env, &screen);
             return SetupOffer::Exit {
                 code: 1,
             };
         }
         SetupOutcome::TakeoverInterrupted => {
-            let screen: Screen = takeover_interrupted_screen();
+            let screen: Screen = takeover_interrupted_screen(program.as_str());
             show_screen(env, &screen);
             env.finish_setup();
             return SetupOffer::Exit {
@@ -436,7 +438,7 @@ pub(crate) fn perform_and_report(
             };
         }
         SetupOutcome::TakeoverDeclined => {
-            let screen: Screen = takeover_declined_screen();
+            let screen: Screen = takeover_declined_screen(program.as_str());
             show_screen(env, &screen);
             return SetupOffer::Exit {
                 code: 1,
@@ -445,7 +447,7 @@ pub(crate) fn perform_and_report(
         SetupOutcome::TakeoverUnknownEnding {
             older,
         } => {
-            let screen: Screen = takeover_unknown_ending_screen(older);
+            let screen: Screen = takeover_unknown_ending_screen(older, program.as_str());
             show_screen(env, &screen);
             return SetupOffer::Exit {
                 code: 1,
@@ -462,7 +464,8 @@ pub(crate) fn perform_and_report(
             older,
             old_was_running,
         } => {
-            let screen: Screen = takeover_put_back_failed_screen(older, old_was_running);
+            let screen: Screen =
+                takeover_put_back_failed_screen(older, old_was_running, program.as_str());
             show_screen(env, &screen);
             return SetupOffer::Exit {
                 code: 1,
@@ -471,7 +474,7 @@ pub(crate) fn perform_and_report(
         SetupOutcome::TakeoverFailed {
             report,
         } => {
-            let screen: Screen = takeover_run_failed_screen(&report);
+            let screen: Screen = takeover_run_failed_screen(&report, program.as_str());
             show_screen(env, &screen);
             return SetupOffer::Exit {
                 code: 1,

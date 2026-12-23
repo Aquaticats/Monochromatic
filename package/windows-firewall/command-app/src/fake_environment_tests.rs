@@ -208,6 +208,8 @@ pub struct FakeEnvironment {
     pub uninstall_calls: Vec<bool>,
     /// Whether wfwc is listed in Installed apps.
     pub install_entry: Result<bool, String>,
+    /// The full path of the running wfwc program the fake reports to screens.
+    pub program_path: String,
     /// Whether the person's state folder was removed.
     pub person_state_removed: bool,
 }
@@ -252,6 +254,7 @@ impl FakeEnvironment {
             firewall_error: None,
             folder_presences: BTreeMap::new(),
             install_folder_protected: Ok(true),
+            program_path: r"C:\wfwc-new\wfwc.exe".to_string(),
             output: String::new(),
             inputs: VecDeque::new(),
             terminal: true,
@@ -573,6 +576,9 @@ impl Environment for FakeEnvironment {
     }
     fn install_folder(&mut self) -> WindowsPath {
         return WindowsPath::new(r"C:\Program Files\wfwc");
+    }
+    fn program_path(&self) -> String {
+        return self.program_path.clone();
     }
     fn inspect_setup(&mut self) -> Result<SetupState, String> {
         return self.setup_state.clone();

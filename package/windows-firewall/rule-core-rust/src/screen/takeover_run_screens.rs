@@ -23,6 +23,16 @@
 /// ```
 use super::left_alone::left_alone_counted_phrase;
 /// What:
+///     `program_invocation` writes the program path with quotes when spaces need them.
+/// Why:
+///     Failure and refusal lines name the new program by the full path the person can type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { programInvocation } from './program_command.ts';
+/// ```
+use super::program_command::program_invocation;
+/// What:
 ///     `service_start_text` writes the counting line while Windows reports the service starting.
 /// Why:
 ///     The count and limit belong to the same progress wording as every other step.
@@ -412,34 +422,6 @@ pub fn setup_step_progress_screen(
 }
 
 /// What:
-///     `takeover_failure_phrase` names in the person's words the step whose progress line came last.
-/// Why:
-///     A failed run reports what failed using the service's machine words without showing them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function takeoverFailurePhrase(last: TakeoverProgressLine | undefined): string
-/// ```
-pub fn takeover_failure_phrase(last: Option<&TakeoverProgressLine>) -> String {
-    // `match` picks the person's phrase for the last progress word or a safe general one.
-    let phrase: &str = match last.map(|line| return line.what.as_str()) {
-        Some("prepared") => "getting everything ready",
-        Some("staged") => "copying the new programs beside the old ones",
-        Some("stopped") => "stopping the older wfwc",
-        Some("rules_applied") | Some("adding") | Some("added") => "moving your rules",
-        Some("removing") | Some("removed") => "taking away the old rules",
-        Some("binaries_swapped") => "putting the new programs in place",
-        Some("service_configured") => "setting up the new background service",
-        Some("files_kept") | Some("service_start_pending") => "starting the new background service",
-        Some("done") => "finishing the take-over",
-        Some("rolling_back") | Some("rolled_back") => "putting the older version back",
-        _ => "taking the older version's place",
-    };
-    // `to_string` gives the static phrase as an owned value for the failure report.
-    return phrase.to_string();
-}
-
-/// What:
 ///     `takeover_reading_service_program_phrase` names checking the new service program before starting.
 /// Why:
 ///     A failure before the take-over starts says what failed in words rule-core owns.
@@ -555,9 +537,14 @@ pub fn takeover_done_screen(plan: &OlderTakeover) -> Screen {
 /// ```ts
 /// function takeoverRunFailedScreen(report: TakeoverFailureReport): Screen
 /// ```
-pub fn takeover_run_failed_screen(report: &TakeoverFailureReport) -> Screen {
+pub fn takeover_run_failed_screen(
+    report: &TakeoverFailureReport,
+    program: &str,
+) -> Screen {
     // `sanitize_external` keeps outside error text from changing the screen's lines.
     let detail: String = sanitize_external(report.detail.as_str());
+    // `command` is the full path the person started, quoted when it has spaces.
+    let command: String = program_invocation(program, "");
     // `Vec::from` starts with the failure heading and what failed.
     let mut lines: Vec<Line> = Vec::from([
         Line::plain("  Taking over the older wfwc failed."),
@@ -569,11 +556,15 @@ pub fn takeover_run_failed_screen(report: &TakeoverFailureReport) -> Screen {
     // `push_older_version_state` writes the honest state the lookup found for the older version.
     push_older_version_state(&mut lines, report.older);
     if report.going_back_failed {
-        lines.push(Line::plain("  Type wfwc again to finish putting it back."));
+        lines.push(Line::plain(&format!(
+            "  Type {command} again to finish putting it back."
+        )));
     } else if report.older == OlderVersionState::RunningAgain {
-        lines.push(Line::plain("  Type wfwc to try again."));
+        lines.push(Line::plain(&format!("  Type {command} to try again.")));
     } else {
-        lines.push(Line::plain("  Type wfwc again to finish putting it back."));
+        lines.push(Line::plain(&format!(
+            "  Type {command} again to finish putting it back."
+        )));
     }
     // `Screen::new` wraps the lines without a question.
     return Screen::new(lines, None);
@@ -661,7 +652,10 @@ pub fn takeover_put_back_done_screen(older: OlderVersionState) -> Screen {
 pub fn takeover_put_back_failed_screen(
     older: OlderVersionState,
     old_was_running: bool,
+    program: &str,
 ) -> Screen {
+    // `command` is the full path the person started, quoted when it has spaces.
+    let command: String = program_invocation(program, "");
     let mut lines: Vec<Line> = Vec::from([Line::plain("  Putting the older version back failed.")]);
     if !old_was_running && older == OlderVersionState::RunningAgain {
         lines.push(Line::plain(
@@ -671,9 +665,9 @@ pub fn takeover_put_back_failed_screen(
         // `push_older_version_state` adds the state the lookup found.
         push_older_version_state(&mut lines, older);
     }
-    lines.push(Line::plain(
-        "  Type wfwc again to check what is left and go on.",
-    ));
+    lines.push(Line::plain(&format!(
+        "  Type {command} again to check what is left and go on."
+    )));
     return Screen::new(lines, None);
 }
 
@@ -686,7 +680,12 @@ pub fn takeover_put_back_failed_screen(
 /// ```ts
 /// function takeoverUnknownEndingScreen(older: OlderVersionState): Screen
 /// ```
-pub fn takeover_unknown_ending_screen(older: OlderVersionState) -> Screen {
+pub fn takeover_unknown_ending_screen(
+    older: OlderVersionState,
+    program: &str,
+) -> Screen {
+    // `command` is the full path the person started, quoted when it has spaces.
+    let command: String = program_invocation(program, "");
     // `Vec::from` starts with the unknown-ending heading and says what is unknown.
     let mut lines: Vec<Line> = Vec::from([
         Line::plain("  Taking over the older wfwc failed."),
@@ -694,7 +693,9 @@ pub fn takeover_unknown_ending_screen(older: OlderVersionState) -> Screen {
     ]);
     // `push_older_version_state` adds the line the older-version lookup found.
     push_older_version_state(&mut lines, older);
-    lines.push(Line::plain("  Type wfwc to check what is left and go on."));
+    lines.push(Line::plain(&format!(
+        "  Type {command} to check what is left and go on."
+    )));
     // `Screen::new` wraps the lines without a question.
     return Screen::new(lines, None);
 }
@@ -706,13 +707,17 @@ pub fn takeover_unknown_ending_screen(older: OlderVersionState) -> Screen {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function takeoverPlanChangedScreen(): Screen
+/// function takeoverPlanChangedScreen(program: string): Screen
 /// ```
-pub fn takeover_plan_changed_screen() -> Screen {
+pub fn takeover_plan_changed_screen(program: &str) -> Screen {
+    // `command` is the full path the person started, quoted when it has spaces.
+    let command: String = program_invocation(program, "");
     // `Vec::from` holds the refusal lines.
     let lines: Vec<Line> = Vec::from([
         Line::plain("  wfwc will not take over the older version."),
-        Line::plain("  The older wfwc has changed since you saw it. Run wfwc again."),
+        Line::plain(&format!(
+            "  The older wfwc has changed since you saw it. Run {command} again."
+        )),
         Line::plain("  Nothing was changed."),
     ]);
     // `Screen::new` wraps the refusal without a question.
@@ -726,13 +731,17 @@ pub fn takeover_plan_changed_screen() -> Screen {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function takeoverServiceChangedScreen(): Screen
+/// function takeoverServiceChangedScreen(program: string): Screen
 /// ```
-pub fn takeover_service_changed_screen() -> Screen {
+pub fn takeover_service_changed_screen(program: &str) -> Screen {
+    // `command` is the full path the person started, quoted when it has spaces.
+    let command: String = program_invocation(program, "");
     // `Vec::from` holds the refusal lines.
     let lines: Vec<Line> = Vec::from([
         Line::plain("  wfwc will not take over the older version."),
-        Line::plain("  The wfwc-svc.exe beside wfwc changed after you saw it. Run wfwc again."),
+        Line::plain(&format!(
+            "  The wfwc-svc.exe beside wfwc changed after you saw it. Run {command} again."
+        )),
         Line::plain("  Nothing was changed."),
     ]);
     // `Screen::new` wraps the refusal without a question.
@@ -740,20 +749,24 @@ pub fn takeover_service_changed_screen() -> Screen {
 }
 
 /// What:
-///     `takeover_interrupted_screen` says the run stopped before finishing and the next wfwc goes on.
+///     `takeover_interrupted_screen` says the run stopped before finishing and the next program goes on.
 /// Why:
 ///     A closed terminal,
 ///     Ctrl+C or a raised part that ended must leave the person knowing the next run takes it up.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function takeoverInterruptedScreen(): Screen
+/// function takeoverInterruptedScreen(program: string): Screen
 /// ```
-pub fn takeover_interrupted_screen() -> Screen {
+pub fn takeover_interrupted_screen(program: &str) -> Screen {
+    // `command` is the full path the person started, quoted when it has spaces.
+    let command: String = program_invocation(program, "");
     // `Vec::from` holds the interruption lines.
     let lines: Vec<Line> = Vec::from([
         Line::plain("  Taking the older version's place stopped before wfwc heard how it ended."),
-        Line::plain("  Type wfwc to go on; it says what is left and what to do."),
+        Line::plain(&format!(
+            "  Type {command} to go on; it says what is left and what to do."
+        )),
     ]);
     // `Screen::new` wraps the lines without a question.
     return Screen::new(lines, None);

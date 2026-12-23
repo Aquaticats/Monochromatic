@@ -616,13 +616,13 @@
 
 === Putting the older version back without a terminal
   Nothing was asked because this is not a terminal.
-  wfwc --yes finishes putting the older version back.
+  C:\wfwc-new\wfwc.exe --yes finishes putting the older version back.
   Nothing was changed.
 
 === Leaving the older version still being put back
   Nothing was changed.
   The older version is still being put back.
-  wfwc will ask again next time.
+  C:\wfwc-new\wfwc.exe will ask again next time.
 
 === An older wfwc offer for an ordinary person
   An older version of wfwc is on this PC. This one can take its place.
@@ -646,12 +646,12 @@
 
 === An older wfwc offer without a terminal
   Nothing was asked because this is not a terminal.
-  wfwc --yes takes the older version's place and does those steps.
+  C:\wfwc-new\wfwc.exe --yes takes the older version's place and does those steps.
   Nothing was changed.
 
 === Leaving the older wfwc in place
   The older wfwc goes on working.
-  wfwc will ask again next time.
+  C:\wfwc-new\wfwc.exe will ask again next time.
 
 === Refusing the older watch list that others can change
   wfwc will not take over the older version.
@@ -705,8 +705,8 @@
 
 === wfwc doctor, a take-over was begun and is half done
   trouble       Older wfwc: a take-over was begun and is half done
-                Run wfwc to go on with taking the older version's place.
-                Type: wfwc
+                Run C:\wfwc-new\wfwc.exe to go on with taking the older version's place.
+                Type: C:\wfwc-new\wfwc.exe
   fine          Windows Firewall: on for the networks this PC is on
   not checked   Background service: comes after the older wfwc
   not checked   Programs folder: comes after the older wfwc
@@ -721,8 +721,8 @@
 
 === wfwc doctor, an older wfwc is still installed
   trouble       Older wfwc: an older wfwc is still installed
-                Run wfwc to take its place.
-                Type: wfwc
+                Run C:\wfwc-new\wfwc.exe to take its place.
+                Type: C:\wfwc-new\wfwc.exe
   fine          Windows Firewall: on for the networks this PC is on
   not checked   Background service: comes after the older wfwc
   not checked   Programs folder: comes after the older wfwc
@@ -737,8 +737,9 @@
 
 === wfwc doctor, the older version is still being put back
   trouble       Older wfwc: the older version is still being put back
-                Run wfwc to ask about finishing putting the older version back.
-                Type: wfwc
+                Run C:\wfwc-new\wfwc.exe to ask about finishing putting the older version
+                back.
+                Type: C:\wfwc-new\wfwc.exe
   fine          Windows Firewall: on for the networks this PC is on
   not checked   Background service: comes after the older wfwc
   not checked   Programs folder: comes after the older wfwc
@@ -838,22 +839,22 @@
 === Taking the older version's place, put back failed and older not running
   Putting the older version back failed.
   The older version is not running again.
-  Type wfwc again to check what is left and go on.
+  Type C:\wfwc-new\wfwc.exe again to check what is left and go on.
 
 === Taking the older version's place, put back failed and older was stopped
   Putting the older version back failed.
   The older version is running again, but it was stopped before the take-over.
-  Type wfwc again to check what is left and go on.
+  Type C:\wfwc-new\wfwc.exe again to check what is left and go on.
 
 === Taking the older version's place, put back failed and another program runs
   Putting the older version back failed.
   The service is running another program, not the older version.
-  Type wfwc again to check what is left and go on.
+  Type C:\wfwc-new\wfwc.exe again to check what is left and go on.
 
 === Taking the older version's place, put back failed and service could not be checked
   Putting the older version back failed.
   wfwc could not check whether the older version is running again.
-  Type wfwc again to check what is left and go on.
+  Type C:\wfwc-new\wfwc.exe again to check what is left and go on.
 
 === Taking the older version's place, at the end
   The older wfwc has been taken over.
@@ -868,58 +869,58 @@
   Taking over the older wfwc failed.
   What failed: moving your rules
   The older version is running again.
-  Type wfwc to try again.
+  Type C:\wfwc-new\wfwc.exe to try again.
 
 === Taking the older version's place, failed and older not running
   Taking over the older wfwc failed.
   What failed: starting the new background service
   The older version is not running again.
-  Type wfwc again to finish putting it back.
+  Type C:\wfwc-new\wfwc.exe again to finish putting it back.
 
 === Taking the older version's place, failed and going back failed too
   Taking over the older wfwc failed.
   What failed: moving your rules
   Putting the older version back failed too.
   The older version is not running again.
-  Type wfwc again to finish putting it back.
+  Type C:\wfwc-new\wfwc.exe again to finish putting it back.
 
 === Taking the older version's place, failed and another program runs
   Taking over the older wfwc failed.
   What failed: moving your rules
   The service is running another program, not the older version.
-  Type wfwc again to finish putting it back.
+  Type C:\wfwc-new\wfwc.exe again to finish putting it back.
 
 === Taking the older version's place, failed and the service could not be checked
   Taking over the older wfwc failed.
   What failed: moving your rules
   wfwc could not check whether the older version is running again.
-  Type wfwc again to finish putting it back.
+  Type C:\wfwc-new\wfwc.exe again to finish putting it back.
 
 === Taking the older version's place, failed before starting safely
   Taking over the older wfwc failed.
   What failed: starting the take-over safely
   The older version is running again.
-  Type wfwc to try again.
+  Type C:\wfwc-new\wfwc.exe to try again.
 
 === Taking the older version's place, unknown ending
   Taking over the older wfwc failed.
   wfwc could not tell how taking over ended.
   wfwc could not check whether the older version is running again.
-  Type wfwc to check what is left and go on.
+  Type C:\wfwc-new\wfwc.exe to check what is left and go on.
 
 === Taking the older version's place, plan changed
   wfwc will not take over the older version.
-  The older wfwc has changed since you saw it. Run wfwc again.
+  The older wfwc has changed since you saw it. Run C:\wfwc-new\wfwc.exe again.
   Nothing was changed.
 
 === Taking the older version's place, service program changed
   wfwc will not take over the older version.
-  The wfwc-svc.exe beside wfwc changed after you saw it. Run wfwc again.
+  The wfwc-svc.exe beside wfwc changed after you saw it. Run C:\wfwc-new\wfwc.exe again.
   Nothing was changed.
 
 === Taking the older version's place, interrupted
   Taking the older version's place stopped before wfwc heard how it ended.
-  Type wfwc to go on; it says what is left and what to do.
+  Type C:\wfwc-new\wfwc.exe to go on; it says what is left and what to do.
 
 === Delete a blocking visitors rule
 

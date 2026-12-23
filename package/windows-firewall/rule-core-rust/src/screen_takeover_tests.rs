@@ -30,6 +30,8 @@ use super::fixture_support::*;
 /// ```
 use super::*;
 
+const PROGRAM: &str = r"C:\wfwc-new\wfwc.exe";
+
 fn sample_offer() -> OlderTakeover {
     return OlderTakeover {
         trusted: true,
@@ -94,11 +96,11 @@ fn half_done_offer_says_so_and_asks_to_go_on() {
 #[test]
 fn takeover_side_screens_match_the_file() {
     assert_screen_matches_section(
-        &takeover_nonterminal_screen(),
+        &takeover_nonterminal_screen(PROGRAM),
         "An older wfwc offer without a terminal",
     );
     assert_screen_matches_section(
-        &takeover_declined_screen(),
+        &takeover_declined_screen(PROGRAM),
         "Leaving the older wfwc in place",
     );
     assert_screen_matches_section(&takeover_no_older_screen(), "No older wfwc to take over");
@@ -129,11 +131,11 @@ fn put_back_screens_match_the_file() {
         "A take-over was cut off, asking an ordinary person to finish putting the older version back",
     );
     assert_screen_matches_section(
-        &takeover_put_back_nonterminal_screen(),
+        &takeover_put_back_nonterminal_screen(PROGRAM),
         "Putting the older version back without a terminal",
     );
     assert_screen_matches_section(
-        &takeover_put_back_declined_screen(),
+        &takeover_put_back_declined_screen(PROGRAM),
         "Leaving the older version still being put back",
     );
 }
@@ -186,8 +188,8 @@ fn takeover_screens_hold_no_words_from_inside_the_program() {
     let plan: SetupPlan = sample_plan(sample_offer());
     let mut screens: Vec<Screen> = Vec::from([
         takeover_offer_screen(&plan, false),
-        takeover_nonterminal_screen(),
-        takeover_declined_screen(),
+        takeover_nonterminal_screen(PROGRAM),
+        takeover_declined_screen(PROGRAM),
         takeover_no_older_screen(),
         takeover_failed_screen("cannot find the program path"),
     ]);
@@ -229,16 +231,16 @@ fn put_back_doctor_words_name_wfwc() {
         "the older version is still being put back"
     );
     assert_eq!(
-        takeover_put_back_doctor_detail(),
-        "Run wfwc to ask about finishing putting the older version back."
+        takeover_put_back_doctor_detail(PROGRAM),
+        "Run C:\\wfwc-new\\wfwc.exe to ask about finishing putting the older version back."
     );
     assert_eq!(
         takeover_untouched_doctor_reason(),
         "an older wfwc is still installed"
     );
     assert_eq!(
-        takeover_untouched_doctor_detail(),
-        "Run wfwc to take its place."
+        takeover_untouched_doctor_detail(PROGRAM),
+        "Run C:\\wfwc-new\\wfwc.exe to take its place."
     );
 }
 
@@ -252,7 +254,7 @@ fn older_cause_report(
         result: DoctorResult::Trouble,
         reason,
         details: Vec::from([detail]),
-        mend_command: Some("wfwc".to_string()),
+        mend_command: Some(PROGRAM.to_string()),
     };
     let firewall: DoctorCheck = DoctorCheck {
         name: "Windows Firewall".to_string(),
@@ -291,7 +293,7 @@ fn older_cause_report(
 fn doctor_older_cause_screens_match_the_file() {
     let half: DoctorReport = older_cause_report(
         takeover_half_done_doctor_reason(),
-        takeover_half_done_doctor_detail(),
+        takeover_half_done_doctor_detail(PROGRAM),
     );
     assert_screen_matches_section(
         &doctor_screen(&half),
@@ -299,7 +301,7 @@ fn doctor_older_cause_screens_match_the_file() {
     );
     let untouched: DoctorReport = older_cause_report(
         takeover_untouched_doctor_reason(),
-        takeover_untouched_doctor_detail(),
+        takeover_untouched_doctor_detail(PROGRAM),
     );
     assert_screen_matches_section(
         &doctor_screen(&untouched),
@@ -307,7 +309,7 @@ fn doctor_older_cause_screens_match_the_file() {
     );
     let put_back: DoctorReport = older_cause_report(
         takeover_put_back_doctor_reason(),
-        takeover_put_back_doctor_detail(),
+        takeover_put_back_doctor_detail(PROGRAM),
     );
     assert_screen_matches_section(
         &doctor_screen(&put_back),

@@ -578,6 +578,8 @@ pub trait Environment {
     ) -> ChangeAnswer;
     /// The folder the programs belong in under Program Files.
     fn install_folder(&mut self) -> WindowsPath;
+    /// The full path of the running wfwc program the person started.
+    fn program_path(&self) -> String;
     /// Reads what is wrong with the setup on this PC.
     fn inspect_setup(&mut self) -> Result<SetupState, String>;
     /// Reads what taking over an older wfwc would keep and leave alone.

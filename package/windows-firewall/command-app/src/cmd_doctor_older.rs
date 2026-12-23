@@ -147,6 +147,7 @@ pub(crate) fn older_blocks_check(state: DoctorOlderState) -> Option<String> {
 pub(super) fn check_older(
     state: DoctorOlderState,
     inspect_error: &Option<String>,
+    program: &str,
 ) -> DoctorCheck {
     // `match` turns each cause into its doctor result or its plain passing check.
     return match state {
@@ -164,17 +165,23 @@ pub(super) fn check_older(
         DoctorOlderState::Untouched => trouble(
             "Older wfwc",
             wfwc_rule_core::screen::takeover_untouched_doctor_reason().as_str(),
-            Vec::from([wfwc_rule_core::screen::takeover_untouched_doctor_detail()]),
+            Vec::from([wfwc_rule_core::screen::takeover_untouched_doctor_detail(
+                program,
+            )]),
         ),
         DoctorOlderState::HalfDone => trouble(
             "Older wfwc",
             wfwc_rule_core::screen::takeover_half_done_doctor_reason().as_str(),
-            Vec::from([wfwc_rule_core::screen::takeover_half_done_doctor_detail()]),
+            Vec::from([wfwc_rule_core::screen::takeover_half_done_doctor_detail(
+                program,
+            )]),
         ),
         DoctorOlderState::PutBack => trouble(
             "Older wfwc",
             wfwc_rule_core::screen::takeover_put_back_doctor_reason().as_str(),
-            Vec::from([wfwc_rule_core::screen::takeover_put_back_doctor_detail()]),
+            Vec::from([wfwc_rule_core::screen::takeover_put_back_doctor_detail(
+                program,
+            )]),
         ),
     };
 }

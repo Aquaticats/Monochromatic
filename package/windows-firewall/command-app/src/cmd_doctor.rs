@@ -325,6 +325,8 @@ pub(super) fn answers_or_unknown(
 /// function runDoctor(env: Environment): number
 /// ```
 pub fn run_doctor(env: &mut dyn Environment) -> i32 {
+    // `program_path` is the full path the person started, named while an older version may be back.
+    let program_path: String = env.program_path();
     let uninstall_pending: bool = env.uninstall_in_progress();
     let inspected = env.inspect_setup();
     // What:     `Option<T>` is Rust's "a value or nothing": `Some(value)` or `None`.
@@ -349,7 +351,7 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
         older_state,
         DoctorOlderState::NotOlder | DoctorOlderState::UnknownSetup
     );
-    let older_check: DoctorCheck = check_older(older_state, &inspect_error);
+    let older_check: DoctorCheck = check_older(older_state, &inspect_error, program_path.as_str());
     // `vec![...]` builds a growable `Vec<DoctorCheck>` from the listed calls directly,
     // the same as a TS array literal with function results in it.
     let mut checks: Vec<DoctorCheck> = vec![
@@ -402,7 +404,13 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
             "What Windows stops" => Some("wfwc"),
             "The word wfwc" => Some("wfwc"),
             "Folders you decided on" => Some("wfwc rules"),
-            "Older wfwc" => Some("wfwc"),
+            "Older wfwc" => {
+                check.mend_command = Some(wfwc_rule_core::screen::program_invocation(
+                    program_path.as_str(),
+                    "",
+                ));
+                continue;
+            }
             "Allowed programs still blocked" => None,
             "Installed apps" => Some("wfwc"),
             _ => None,

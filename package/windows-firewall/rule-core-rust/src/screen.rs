@@ -83,6 +83,11 @@ mod open_port_values;
 ///     Outcome wording is part of the one screen place and not of the command loop.
 mod outcomes;
 /// What:
+///     `screen::program_command` writes a program path and its arguments as a person can type them.
+/// Why:
+///     After going back the screen must name the new program with its full path and quotes around spaces.
+mod program_command;
+/// What:
 ///     `screen::question` holds the question at the end of a screen and what each answer means.
 /// Why:
 ///     The command loop reads meanings instead of spelling prompt words again.
@@ -177,6 +182,11 @@ mod stopped;
 /// export * as takeover_alerts from './takeover_alerts.ts';
 /// ```
 mod takeover_alerts;
+/// What:
+///     `screen::takeover_failure_phrase` names the take-over step whose progress line came last.
+/// Why:
+///     Failure screens name the forward step in plain words without showing machine words.
+mod takeover_failure_phrase;
 /// What:
 ///     `screen::takeover_offer` builds the offer screen and its measured duration phrase.
 /// Why:
@@ -374,6 +384,10 @@ mod further_tests;
 #[cfg(test)]
 #[path = "screen_left_alone_tests.rs"]
 mod left_alone_tests;
+/// Controls for quoting a program path as a typed command.
+#[cfg(test)]
+#[path = "screen/program_command_tests.rs"]
+mod program_command_tests;
 /// Screen question controls,
 /// compiled only for a test run.
 #[cfg(test)]

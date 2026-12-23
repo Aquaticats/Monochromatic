@@ -178,6 +178,23 @@ pub use super::outcomes::{
     undo_too_late_screen,
 };
 /// What:
+///     `super::takeover_run_screens` builders for progress lines,
+///     the start and end screens and failure phrases re-exported here.
+/// Why:
+///     The raised part that runs a take-over reports every phase
+///     through the `screen` module and never composes its own lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { setupStepProgressScreen, takeoverDoneScreen, takeoverFailurePhrase,
+///   takeoverInterruptedScreen, takeoverPlanChangedScreen, takeoverProgressScreen,
+///   takeoverReadingPlanPhrase, takeoverReadingServiceProgramPhrase, takeoverRolledBackDetail,
+///   takeoverRunFailedScreen, takeoverSafelyPhrase, takeoverServiceChangedScreen,
+///   takeoverStartingScreen, takeoverStillWorkingScreen, takeoverUnfinishedPhrase,
+///   takeoverUnknownEndingScreen } from './takeover_run_screens.ts';
+/// ```
+pub use super::program_command::program_invocation;
+/// What:
 ///     The question types re-exported for the command loop that reads answers.
 /// Why:
 ///     The loop needs the meaning enum and the question value without reaching into a private module.
@@ -378,6 +395,7 @@ pub use super::stopped::{
 /// export { classifyTakeoverAlerts } from './takeover_alerts.ts';
 /// ```
 pub use super::takeover_alerts::classify_takeover_alerts;
+pub use super::takeover_failure_phrase::takeover_failure_phrase;
 /// What:
 ///     `super::takeover_offer::takeover_duration_phrase` and `takeover_offer_screen`
 ///     say how long a take-over takes and ask the one offer question.
@@ -439,26 +457,9 @@ pub use super::takeover_refusals::{
     takeover_refusal_screen,
     takeover_unreadable_screen,
 };
-/// What:
-///     `super::takeover_run_screens` builders for progress lines,
-///     the start and end screens and failure phrases re-exported here.
-/// Why:
-///     The raised part that runs a take-over reports every phase
-///     through the `screen` module and never composes its own lines.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { setupStepProgressScreen, takeoverDoneScreen, takeoverFailurePhrase,
-///   takeoverInterruptedScreen, takeoverPlanChangedScreen, takeoverProgressScreen,
-///   takeoverReadingPlanPhrase, takeoverReadingServiceProgramPhrase, takeoverRolledBackDetail,
-///   takeoverRunFailedScreen, takeoverSafelyPhrase, takeoverServiceChangedScreen,
-///   takeoverStartingScreen, takeoverStillWorkingScreen, takeoverUnfinishedPhrase,
-///   takeoverUnknownEndingScreen } from './takeover_run_screens.ts';
-/// ```
 pub use super::takeover_run_screens::{
     setup_step_progress_screen,
     takeover_done_screen,
-    takeover_failure_phrase,
     takeover_interrupted_screen,
     takeover_plan_changed_screen,
     takeover_progress_screen,

@@ -183,7 +183,7 @@ fn doctor_never_offers_the_takeover() {
         "output: {output}"
     );
     assert!(
-        output.contains("Run wfwc to take its place."),
+        output.contains("Run C:\\wfwc-new\\wfwc.exe to take its place."),
         "output: {output}"
     );
     assert!(!output.contains("wfwc will:"), "output: {output}");
@@ -201,7 +201,7 @@ fn no_changes_nothing_says_older_goes_on_and_asks_again() {
         "output: {output}"
     );
     assert!(
-        output.contains("wfwc will ask again next time."),
+        output.contains("C:\\wfwc-new\\wfwc.exe will ask again next time."),
         "output: {output}"
     );
     assert!(env.setup_steps_seen.is_empty());
@@ -287,7 +287,7 @@ fn setup_plan_for_older_holds_the_step_the_person_saw() {
     };
     let mut state: SetupState = older_state();
     state.recording = false;
-    let folder = wfwc_rule_core::WindowsPath::new(r"C:\Program Files\wfwc");
+    let folder = wfwc_rule_core::WindowsPath::new(r"C:\Program Files\\wfwc");
     let plan = crate::setup_plan::plan_takeover_setup(
         &state,
         &folder,
@@ -348,7 +348,7 @@ fn without_a_terminal_it_tells_what_yes_would_do_and_changes_nothing() {
         "output: {output}"
     );
     assert!(output.contains("Nothing was asked because this is not a terminal."));
-    assert!(output.contains("wfwc --yes takes the older version's place"));
+    assert!(output.contains("C:\\wfwc-new\\wfwc.exe --yes takes the older version's place"));
     assert!(output.contains("Nothing was changed."));
     assert!(env.setup_steps_seen.is_empty());
 }
@@ -457,8 +457,14 @@ fn doctor_says_half_done_and_names_the_mending_command() {
         output.contains("Older wfwc: a take-over was begun and is half done"),
         "output: {output}"
     );
-    assert!(output.contains("Type: wfwc"), "output: {output}");
-    assert!(output.contains("Run wfwc to go on"), "output: {output}");
+    assert!(
+        output.contains("Type: C:\\wfwc-new\\wfwc.exe"),
+        "output: {output}"
+    );
+    assert!(
+        output.contains("Run C:\\wfwc-new\\wfwc.exe to go on"),
+        "output: {output}"
+    );
 }
 
 #[test]
@@ -492,7 +498,7 @@ fn plan_json_parses_problems_unfinished_and_counts() {
 
 #[test]
 fn raised_setup_accepts_and_checks_the_takeover_plan() {
-    let folder = wfwc_rule_core::WindowsPath::new(r"C:\Program Files\wfwc");
+    let folder = wfwc_rule_core::WindowsPath::new(r"C:\Program Files\\wfwc");
     let offer: OlderTakeover = OlderTakeover {
         trusted: true,
         older: true,
@@ -648,7 +654,7 @@ fn failed_takeover_screens_name_what_failed_and_the_legacy_state() {
                 older: OlderVersionState::RunningAgain,
             },
             "The older version is running again.",
-            "Type wfwc to try again.",
+            "Type C:\\wfwc-new\\wfwc.exe to try again.",
         ),
         (
             TakeoverFailureReport {
@@ -657,7 +663,7 @@ fn failed_takeover_screens_name_what_failed_and_the_legacy_state() {
                 older: OlderVersionState::NotRunning,
             },
             "The older version is not running again.",
-            "Type wfwc again to finish putting it back.",
+            "Type C:\\wfwc-new\\wfwc.exe again to finish putting it back.",
         ),
         (
             TakeoverFailureReport {
@@ -666,7 +672,7 @@ fn failed_takeover_screens_name_what_failed_and_the_legacy_state() {
                 older: OlderVersionState::NotRunning,
             },
             "Putting the older version back failed too.",
-            "Type wfwc again to finish putting it back.",
+            "Type C:\\wfwc-new\\wfwc.exe again to finish putting it back.",
         ),
     ]);
     for (report, state_line, action) in cases {
@@ -697,11 +703,11 @@ fn refused_or_interrupted_takeover_ends_on_its_own_screen() {
     let cases: Vec<(SetupOutcome, &str)> = Vec::from([
         (
             SetupOutcome::TakeoverPlanChanged,
-            "The older wfwc has changed since you saw it. Run wfwc again.",
+            "The older wfwc has changed since you saw it. Run C:\\wfwc-new\\wfwc.exe again.",
         ),
         (
             SetupOutcome::TakeoverServiceChanged,
-            "The wfwc-svc.exe beside wfwc changed after you saw it. Run wfwc again.",
+            "The wfwc-svc.exe beside wfwc changed after you saw it. Run C:\\wfwc-new\\wfwc.exe again.",
         ),
         (
             SetupOutcome::TakeoverInterrupted,
@@ -1017,7 +1023,7 @@ fn put_back_failure_screen_says_what_is_so_and_what_to_do() {
         "output: {output}"
     );
     assert!(
-        collapsed.contains("Type wfwc again to check what is left and go on."),
+        collapsed.contains("Type C:\\wfwc-new\\wfwc.exe again to check what is left and go on."),
         "output: {output}"
     );
     assert!(!collapsed.contains("wfwc now asks"), "output: {output}");
@@ -1041,7 +1047,7 @@ fn declined_put_back_says_the_older_version_is_still_being_put_back() {
         "output: {output}"
     );
     assert!(
-        collapsed.contains("wfwc will ask again next time."),
+        collapsed.contains("C:\\wfwc-new\\wfwc.exe will ask again next time."),
         "output: {output}"
     );
     assert!(env.setup_steps_seen.is_empty());
@@ -1062,7 +1068,7 @@ fn put_back_without_terminal_says_what_yes_would_do() {
         "output: {output}"
     );
     assert!(
-        collapsed.contains("wfwc --yes finishes putting the older version back."),
+        collapsed.contains("C:\\wfwc-new\\wfwc.exe --yes finishes putting the older version back."),
         "output: {output}"
     );
     assert!(
@@ -1119,9 +1125,15 @@ fn doctor_says_the_older_version_is_being_put_back() {
         output.contains("Older wfwc: the older version is still being put back"),
         "output: {output}"
     );
+    let folded: String = output.split_whitespace().collect::<Vec<&str>>().join(" ");
     assert!(
-        output.contains("Run wfwc to ask about finishing putting the older version back."),
+        folded.contains(
+            "Run C:\\wfwc-new\\wfwc.exe to ask about finishing putting the older version back."
+        ),
         "output: {output}"
     );
-    assert!(output.contains("Type: wfwc"), "output: {output}");
+    assert!(
+        output.contains("Type: C:\\wfwc-new\\wfwc.exe"),
+        "output: {output}"
+    );
 }
