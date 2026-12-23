@@ -5691,6 +5691,8 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   and nextest runs with `--success-output=final`,
   so a control whose schedule the runner cannot build fails with the line `cargo-shadow tests: not run [<name>]: <reason>`,
   which the task reads to leave that test out of its totals and count it skipped for the stated reason;
+  the task collects that line only from a test nextest reports as failed,
+  so a passing control of the wording and a helper process whose output appears inside a failing control's output do not enter the list.
   `acceptance_rows_tests::kept_entries_with_huge_sparse_lengths_are_summed_exactly_and_never_refuse`
   asks the scratch root whether it takes a sparse length of `i64::MAX` bytes and,
   where the root's file system refuses it as ext4 does,
