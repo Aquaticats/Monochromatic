@@ -582,7 +582,10 @@ impl LateGainChange {
     ///  so the next played frame continues from the level reached that many frames earlier,
     ///  and clamp at the start of that change when `frames` reaches past it.
     ///  `&mut self` borrows the state for writing;
-    ///  `frames: u64` (siblings `u32`, `usize`, `i64`) counts sample frames, not samples,
+    ///  `frames: u64` (siblings `u32`,
+    ///      `usize`,
+    ///      `i64`) counts sample frames,
+    ///      not samples,
     ///  matching `change_frames`.
     /// Why:
     ///       Decoding runs ahead of the speakers in the ring and carryover buffer,

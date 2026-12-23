@@ -154,8 +154,10 @@ fn write_short_wav(
     std::fs::write(path, bytes).expect("the test wav should be writable");
 }
 
-/// What:     `write_level_wav` writes a mono 16-bit WAV whose every sample has the same value.
-/// Why:      A constant sample lets a played sample divided by the decoded reference give the
+/// What:
+///     `write_level_wav` writes a mono 16-bit WAV whose every sample has the same value.
+/// Why:
+///      A constant sample lets a played sample divided by the decoded reference give the
 ///           exact gain that was applied to the frame taken out of the ring.
 fn write_level_wav(
     path: &Path,
@@ -182,8 +184,10 @@ fn write_level_wav(
     std::fs::write(path, bytes).expect("the test wav should be writable");
 }
 
-/// What:     `first_decoded_sample` opens a track and returns its first decoded sample.
-/// Why:      The reference amplitude converts a sample taken from the ring back into its applied gain.
+/// What:
+///     `first_decoded_sample` opens a track and returns its first decoded sample.
+/// Why:
+///      The reference amplitude converts a sample taken from the ring back into its applied gain.
 fn first_decoded_sample(path: &Path) -> f32 {
     let mut source = crate::decode::open(path).expect("the reference track should open");
     let chunk = source.next_chunk().expect("the reference track should decode");
@@ -191,8 +195,10 @@ fn first_decoded_sample(path: &Path) -> f32 {
     return chunk[0];
 }
 
-/// What:     `pump_all` pumps until the controller has nothing more to push.
-/// Why:      The ring is full and the carryover chunk holds the rest of the decoded audio.
+/// What:
+///     `pump_all` pumps until the controller has nothing more to push.
+/// Why:
+///      The ring is full and the carryover chunk holds the rest of the decoded audio.
 fn pump_all(controller: &mut Controller) {
     let mut guard = 0;
     while controller.pump_audio() {
@@ -201,8 +207,10 @@ fn pump_all(controller: &mut Controller) {
     }
 }
 
-/// What:     `consume` pops up to `samples` samples from the ring like the output callback.
-/// Why:      Only the consumer's read index says which frames were actually heard.
+/// What:
+///     `consume` pops up to `samples` samples from the ring like the output callback.
+/// Why:
+///      Only the consumer's read index says which frames were actually heard.
 fn consume(
     consumer: &mut ringbuf::HeapCons<f32>,
     samples: usize,
@@ -217,28 +225,36 @@ fn consume(
     return taken;
 }
 
-/// What:     `FailingSeekSource` wraps a real decoder but refuses every seek.
-/// Why:      A seek that fails must leave the old audio and all controller state untouched.
+/// What:
+///     `FailingSeekSource` wraps a real decoder but refuses every seek.
+/// Why:
+///      A seek that fails must leave the old audio and all controller state untouched.
 struct FailingSeekSource {
     inner: Box<dyn crate::decode::Source>,
 }
 
 /// The wrapper reports the wrapped decoder's format and chunks and rejects seeks.
 impl crate::decode::Source for FailingSeekSource {
-    /// What:     Delegate the track format to the wrapped decoder.
-    /// Why:      The rest of the controller reads the same spec as the real file.
+    /// What:
+    ///     Delegate the track format to the wrapped decoder.
+    /// Why:
+    ///      The rest of the controller reads the same spec as the real file.
     fn spec(&self) -> AudioSpec {
         return self.inner.spec();
     }
 
-    /// What:     Delegate decoding to the wrapped decoder.
-    /// Why:      Pumping still produces the real track's samples.
+    /// What:
+    ///     Delegate decoding to the wrapped decoder.
+    /// Why:
+    ///      Pumping still produces the real track's samples.
     fn next_chunk(&mut self) -> Result<Vec<f32>, crate::error::PlayerError> {
         return self.inner.next_chunk();
     }
 
-    /// What:     Reject every seek with a test error.
-    /// Why:      Exercises the failed-seek path that must not rewind or clear anything.
+    /// What:
+    ///     Reject every seek with a test error.
+    /// Why:
+    ///      Exercises the failed-seek path that must not rewind or clear anything.
     fn seek(
         &mut self,
         _secs: f64,
@@ -832,10 +848,14 @@ fn a_seek_with_a_settled_level_and_no_change_in_reach_keeps_that_level() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A rejected seek leaves the old audio's level, ring, pending chunk and clock untouched.
+/// A rejected seek leaves the old audio's level,
+/// ring,
+/// pending chunk and clock untouched.
 /// What:
 ///     `a_failed_seek_leaves_the_playing_level_ring_and_pending_unchanged` wraps the real
-///     decoder in one that refuses seeks, fills the ring mid-change, seeks and compares state.
+///     decoder in one that refuses seeks,
+/// fills the ring mid-change,
+/// seeks and compares state.
 /// Why:
 ///     The brief requires a seek that fails while the old audio still plays to change nothing.
 ///
