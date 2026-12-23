@@ -165,9 +165,16 @@ pub(crate) struct FixtureInput {
 #[serde(untagged)]
 pub(crate) enum FixtureExpected {
     /// Expected named expectation verdict.
-    Verdict(FixtureVerdictExpected),
+    Verdict(
+        /// The expected name,
+        /// holds flag and detail of one successful call.
+        FixtureVerdictExpected,
+    ),
     /// Expected rejection text.
-    Error(FixtureErrorExpected),
+    Error(
+        /// The expected rejection sentence of one refused call.
+        FixtureErrorExpected,
+    ),
 }
 
 /// What:

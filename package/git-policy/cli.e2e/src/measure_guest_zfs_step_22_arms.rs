@@ -59,6 +59,17 @@ use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
 /// import { pushWorktreeSnapshot } from './mvm-guest-host-command.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_host_command::push_worktree_snapshot;
+/// What:
+///  `ProgramRunner` is the injectable runner that starts one program with an argument array and answers how it ended.
+///  Its sibling in the same module is the production implementation over the shared program supervisor.
+/// Why:
+///  `Step22GuestSession` below is generic over it,
+///  so a test runs the whole arm set without starting `mvm`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from '@monochromatic-dev/git-policy-cli-container-tests/guest-execution-program-runner';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
 
 /// What:
@@ -85,6 +96,19 @@ use git_policy_cli_container_tests::guest_script_arm_log::{
 /// import type { GuestFacts } from './mvm-guest-guest-facts.ts';
 /// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// What:
+///  `GuestScriptRefusal` is the one failure type of a guest script step:
+///  the sentence it carries and which error class it stands for,
+///  `GuestDriverError` or a plain `Error`.
+///  Its sibling `GuestScriptRefusalKind` names those two classes alone.
+/// Why:
+///  every arm function in this module answers this failure type,
+///  and the marker and SKIP checks refuse through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestScriptRefusal } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-refusal';
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// What:
@@ -334,6 +358,21 @@ pub struct Step22GuestSession {
     pub prepared: PreparedGuests,
 }
 
+/// What:
+///  This `impl` block gives `Step22GuestSession` its constructor,
+///  which stores the backend,
+///  the guest home,
+///  the provider records folder and the package root,
+///  and starts an empty prepared-folder record,
+///  plus its guest-hostname lookup.
+/// Why:
+///  the driver resolves the backend and home once before any step runs,
+///  and each arm then reuses that one session instead of resolving them again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new Step22GuestSession(backend, guestHome, providerRecordsDirectory, packageRoot)
+/// ```
 impl Step22GuestSession {
     /// What:
     ///  Build one session from its resolved facts.

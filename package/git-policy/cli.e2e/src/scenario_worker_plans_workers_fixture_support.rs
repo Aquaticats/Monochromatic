@@ -10,24 +10,156 @@
 //! // fixture readers for worker_state_cases.json
 //! ```
 
+/// What:
+///  `AttemptRecord` is the ledger's record of one finished attempt:
+///  its label,
+///  its outcome with both streams and the exit code,
+///  and whether it was killed.
+///  Its sibling `ExpectedInvocation` below is one expected process launch.
+/// Why:
+///  the expectation helpers at the end of this file compare a recorded attempt list against the captured one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AttemptRecord } from './concurrent-report-ledger-model.ts';
+/// ```
 use crate::concurrent_report_ledger_model::AttemptRecord;
+/// What:
+///  `RecordingProcess` is the stand-in worker process that records every invocation its methods receive,
+///  and `FakeStart` says how it answers a start:
+///  `Exit` with an exit code and streams,
+///  `Hold` until killed,
+///  or `Error` with a message.
+///  Its sibling `FakeResponse` in the same module is what a started process answers for its later calls.
+/// Why:
+///  `process_for_case` below builds one from a captured case's start behaviour,
+///  so a test checks the worker plan's launches without starting a program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const process = new RecordingProcess({ start: { kind: 'exit', exitCode: 0, stdout: '', stderr: '' } });
+/// ```
 use crate::concurrent_worker_recording_process::{
     FakeStart,
     RecordingProcess,
 };
+/// What:
+///  `ExpectedInvocation` is one expected process launch in the captured fixture shape:
+///  the command,
+///  its argument words,
+///  the working folder as normalized text and the complete child environment.
+///  Its sibling `RecordingProcess` above records the launches it receives.
+/// Why:
+///  `expected_invocations` below parses the captured list into these and
+///  `recorded_invocations` below compares the stand-in's calls against them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ExpectedInvocation = { program: string; args: string[] };
+/// ```
 use crate::concurrent_worker_test_support::ExpectedInvocation;
+/// What:
+///  `ScenarioWorkerPlansError` is the worker plans' one failure type:
+///  a seeded random rejection or a worker,
+///  filesystem or settlement rejection with a message,
+///  and `WorkerPlan` is one worker's label and explicit paths.
+///  Its sibling `ScenarioWorkerPlansError::message` answers the sentence both kinds carry.
+/// Why:
+///  `plans_from_case` below builds these plans from the captured case,
+///  and the error comparison below matches the failure kind a case captured.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type ScenarioWorkerPlansError, type WorkerPlan } from './scenario-worker-plans.ts';
+/// ```
 use crate::scenario_worker_plans_workers::{
     ScenarioWorkerPlansError,
     WorkerPlan,
 };
+/// What:
+///  `Value` is `serde_json`'s tree for any JSON value,
+///  with `Object`,
+///  `Array`,
+///  `String`,
+///  `Number`,
+///  `Bool` and `Null` variants.
+///  Its sibling in that crate is the `from_str` function that parses text into it.
+/// Why:
+///  the fixture readers below walk the captured case document as this tree,
+///  because different cases carry different fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const case: unknown = JSON.parse(text);
+/// ```
 use serde_json::Value;
+/// What:
+///  `fs` is the standard filesystem module,
+///  which holds the directory creation,
+///  write and read calls the fixture makes.
+///  Its sibling `std::io` holds the `io::Result` type they answer.
+/// Why:
+///  the setup and file readers below build and inspect each case's fixture worktree through this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdir, readFile, writeFile } from 'node:fs/promises';
+/// ```
 use std::fs;
+/// What:
+///  `Path` is a borrowed filesystem path slice and `PathBuf` is an owned,
+///  growable path.
+///  Their sibling `String` is plain text with no path rules.
+/// Why:
+///  the setup and file readers below take the disposable root as a borrowed path and
+///  build each fixture file's path as an owned `PathBuf`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join, type Path } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+///  `Arc` is a reference-counted shared owner whose value is freed when the last handle is dropped.
+///  Its sibling `Rc` shares ownership on one thread only,
+///  and a plain value cannot be owned by two holders at once.
+/// Why:
+///  `process_for_case` below shares its kill counter with the recording process it builds,
+///  so a test reads the same count the process increased.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // JS objects are shared by reference already.
+/// ```
 use std::sync::Arc;
+/// What:
+///  `Mutex` is a lock that lets one thread at a time read or change a value,
+///  guarding the value it holds.
+///  Its sibling `RwLock` allows several readers at once but only one writer.
+/// Why:
+///  `process_for_case` below builds the recorded invocation list behind a lock,
+///  as the recording process stores it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const invocations: ExpectedInvocation[] = [];
+/// ```
 use std::sync::Mutex;
+/// What:
+///  `AtomicUsize` is an unsigned count that several threads may change and read without a lock.
+///  Its sibling `Cell<usize>` allows the same on one thread only,
+///  and `Mutex<usize>` would need a lock around every increase.
+/// Why:
+///  `process_for_case` below builds the recording process's kill counter as one of these,
+///  which a killed process's kill count is increased by from another thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let killCalls = 0;
+/// ```
 use std::sync::atomic::AtomicUsize;
 
 /// Read the committed state fixture as JSON.

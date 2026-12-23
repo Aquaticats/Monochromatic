@@ -83,6 +83,20 @@ use git_policy_cli_container_tests::guest_options_options::{
 /// import { guestBackendWordOf, resolveGuestBackend } from './mvm-guest-backend.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// What:
+///  `guest_backend_word_of` reads the `--backend` word from the argument array,
+///  and `resolve_guest_backend` turns that word,
+///  or `MVM_BACKEND` when the word is empty,
+///  into one backend record or a refusal.
+///  Its sibling `GuestBackend` above is the record it answers.
+/// Why:
+///  the driver reads the word the command line named and resolves it through these two,
+///  refusing a missing or unknown backend before any step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestBackendWordOf, resolveGuestBackend } from './mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend_resolution::{
     guest_backend_word_of,
     resolve_guest_backend,
@@ -99,6 +113,17 @@ use git_policy_cli_container_tests::guest_options_backend_resolution::{
 /// import { recipe } from './mvm-guest-host-command.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_host_command::recipe;
+/// What:
+///  `GuestFacts` is the guest's `mvm` name and its host log folder as one small record.
+///  Its sibling `GuestChosen` below carries the same two values inside the chosen-run record.
+/// Why:
+///  the recipe steps below take this narrower record,
+///  copied out of the chosen guest before each call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestFacts } from '@monochromatic-dev/git-policy-cli-container-tests/guest-options-guest-facts';
+/// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
 
 /// What:
@@ -126,6 +151,18 @@ use git_policy_cli_container_tests::guest_execution_whole_run::{
 /// // spawn(program, args)
 /// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// What:
+///  `GuestChosen` is the host-side identity of one guest run:
+///  the guest name it drives and the folder its host logs land in.
+///  Its sibling `GuestFacts` above is the same pair under a narrower name.
+/// Why:
+///  every step function in this module names the guest and its log folder through this record,
+///  and the whole run builds it from the options.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-chosen-run';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 
 /// What:
@@ -187,6 +224,17 @@ use crate::measure_guest_zfs_step_22_constants::{
 /// const home = await theHomeAGuestDriverReadsTheShareUnder();
 /// ```
 use crate::guest_check_home::resolve_guest_home;
+/// What:
+///  `provider_records_directory` names the folder holding the virtual provider's records for the resolved guest home.
+///  Its sibling `resolve_guest_home` above is the home that folder sits under.
+/// Why:
+///  the session this module builds stores both the home and that records folder,
+///  which the backend word lookup reads for a virtual-provider guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// providerRecordsDirectory(home)
+/// ```
 use crate::measure_guest_zfs_step_22_environment::provider_records_directory;
 
 /// What:
@@ -516,6 +564,19 @@ struct Step22WholeRunSteps<'run, Runner: ProgramRunner> {
     session: &'run mut Step22GuestSession,
 }
 
+/// What:
+///  This `impl` block gives `Step22WholeRunSteps` the shared recipe call its `create`,
+///  `prepare` and `destroy` steps need,
+///  which turns the chosen guest into the recipe's facts record and runs one recipe step word visibly.
+/// Why:
+///  create,
+///  prepare and destroy differ only in that word,
+///  so one helper serves all three.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await recipe({ chosen: { name: chosen.name, logDir: chosen.logDir }, step, backend: session.backend });
+/// ```
 impl<Runner: ProgramRunner> Step22WholeRunSteps<'_, Runner> {
     /// What:
     ///  Run one recipe step for the chosen guest.
@@ -559,6 +620,24 @@ impl<Runner: ProgramRunner> Step22WholeRunSteps<'_, Runner> {
     }
 }
 
+/// What:
+///  This `impl` block makes `Step22WholeRunSteps` a `GuestRunStepSet`:
+///  `create`,
+///  `prepare` and `destroy` run their one recipe step,
+///  and `work` runs the session's measurement arms.
+/// Why:
+///  the shared lifecycle owns the order and the destroy-on-failure rule,
+///  so this module only says what the four steps do for this guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const steps: GuestRunStepSet = {
+///   create: (chosen) => recipe_step('create', chosen),
+///   prepare: (chosen) => recipe_step('prepare', chosen),
+///   work: (chosen) => runTheArms(chosen),
+///   destroy: (chosen) => recipe_step('destroy', chosen),
+/// };
+/// ```
 impl<Runner: ProgramRunner> GuestRunStepSet for Step22WholeRunSteps<'_, Runner> {
     /// What:
     ///  Create the guest through the recipe.

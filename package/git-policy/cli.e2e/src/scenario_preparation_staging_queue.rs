@@ -65,6 +65,18 @@ impl Default for StagingQueue {
     }
 }
 
+/// What:
+///  This `impl` block gives `StagingQueue` its constructor,
+///  `new`,
+///  which starts one empty staging queue with a fresh turn lock.
+/// Why:
+///  callers name one constructor instead of spelling the mutex field,
+///  and a finished queue starts with no turn held.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new StagingQueue()
+/// ```
 impl StagingQueue {
     /// What:
     ///  Build an empty staging queue.

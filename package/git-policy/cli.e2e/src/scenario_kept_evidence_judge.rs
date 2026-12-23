@@ -48,6 +48,18 @@ use serde::Serialize;
 /// import { isKeptReferenceName, subjectCarriesOneOfAttemptTokens } from './scenario-kept-reference-judge-fixture.ts';
 /// ```
 use crate::scenario_kept_evidence_constants::KEPT_REFERENCE_PRUNED_WHY_REACHED_BRANCH;
+/// What:
+///  `is_kept_reference_name` says whether one name is a kept reference name,
+///  and `subject_carries_one_of_attempt_tokens` says whether one subject word holds one of the attempt tokens.
+///  Its sibling `KEPT_REFERENCE_PRUNED_WHY_REACHED_BRANCH` above is the accepted pruning word tests compare against.
+/// Why:
+///  the judge below reuses the same token and name rules its sibling modules use,
+///  so a kept reference is judged the same way everywhere.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isKeptReferenceName, subjectCarriesOneOfAttemptTokens } from './scenario-kept-reference-judge-fixture.ts';
+/// ```
 use crate::scenario_kept_evidence_names_and_tokens::{
     is_kept_reference_name,
     subject_carries_one_of_attempt_tokens,

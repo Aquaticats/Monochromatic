@@ -53,8 +53,32 @@ pub fn normalize_git_not_a_repository_sentence(text: &str) -> String {
     return lines_folded.replace(MOUNT_POINT_JOINED_FORM, PARENT_DIRECTORIES_FORM);
 }
 
+/// What:
+///  The module of this file's own unit tests,
+///  compiled only under `#[cfg(test)]` so it is absent from the production build.
+///  Its sibling is the parent module whose two constants and normalizer it checks.
+/// Why:
+///  the checks below compare the two recorded refusals,
+///  and keeping them in this module lets them read the parent's private helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// describe('normalizeGitNotARepositorySentence', () => { ... });
+/// ```
 #[cfg(test)]
 mod tests {
+    /// What:
+    ///  `super::*` brings every item of the parent module into scope,
+    ///  so the checks name the normalizer and its two sentence constants directly.
+    ///  Its sibling is any named import,
+    ///  which would have to list each one separately.
+    /// Why:
+    ///  the checks below call the normalizer and compare against both constants.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import * as sentence from '../git-not-a-repository-sentence.ts';
+    /// ```
     use super::*;
 
     /// What:
