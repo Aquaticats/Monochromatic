@@ -10,13 +10,21 @@
 //! // const standInGit of stand-in-install-programs-for-tests.ts
 //! ```
 
+/// Import the fixture's stand-in helpers:
+/// the exit status,
+/// the lock record text and the call recorder the stand-in shares with its siblings.
 use super::{
     exit_with_status,
     lock_record_text,
     record_call,
 };
+/// Import the Unix permission extension the stand-in uses to tell an executable `git` in `PATH` from other entries.
 use std::os::unix::fs::PermissionsExt;
+/// Import the owned path type:
+/// the real Git found on `PATH` is handed back as a path the caller keeps.
 use std::path::PathBuf;
+/// Import the command and exit-code types:
+/// forwarded commands are started through `Command` and the stand-in ends with `ExitCode`.
 use std::process::{
     Command,
     ExitCode,

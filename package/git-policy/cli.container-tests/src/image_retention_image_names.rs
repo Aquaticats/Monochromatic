@@ -215,6 +215,7 @@ pub struct PodmanListing {
     pub deadline: Duration,
 }
 
+/// Builds the production listing request for `podman` under the package's own ceiling.
 impl PodmanListing {
     /// The production listing request for `podman` under the package ceiling.
     ///

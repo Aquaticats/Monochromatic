@@ -25,6 +25,8 @@ use crate::rented_options_javascript_text::trim_javascript_whitespace;
 use std::fs;
 /// Import path joining for filesystem checks and made worktree paths.
 use std::path::Path;
+/// Import the owned path type:
+/// the worktree path the check found or made is stored in the returned record.
 use std::path::PathBuf;
 
 /// How many characters of a failed command's output one line keeps.

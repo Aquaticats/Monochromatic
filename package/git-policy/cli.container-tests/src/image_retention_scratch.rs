@@ -117,6 +117,7 @@ pub struct NativeContext {
     directory: TempDir,
 }
 
+/// Lends the context's folder path so callers can write files into it without taking ownership.
 impl NativeContext {
     /// The absolute path of this context's directory.
     ///

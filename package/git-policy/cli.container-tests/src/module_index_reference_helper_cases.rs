@@ -23,10 +23,14 @@ use super::test_cases::{
 };
 /// Import the carrying readers and their answers.
 use crate::module_index_carried_items::carried_items_of;
+/// Import the entry carrying readers:
+/// whole carried entries,
+/// and the module each file belongs to.
 use crate::module_index_entry_carrying::{
     carried_entries_of,
     module_of_file_of,
 };
+/// Import the reader that returns the path a fenced block belongs to.
 use crate::module_index_item_carrying::path_of_block;
 /// Import the identifier and line predicate readers.
 use crate::module_index_line_declarations::{
@@ -36,6 +40,7 @@ use crate::module_index_line_declarations::{
     use_line_of,
     use_module_of,
 };
+/// Import the identifier and line record types and the small line-text readers the helper cases call directly.
 use crate::module_index_line_text::{
     Identifier,
     UseItem,
@@ -53,6 +58,7 @@ use crate::module_index_line_text::{
     visibility_end,
 };
 /// Import the old index parser and re-export name reader.
+/// Import the old index parser and re-export name reader.
 use crate::module_index_old_index_reading::parse_old_index;
 /// Import the parsed-index,
 /// finding and unsplit-line records.
@@ -61,10 +67,13 @@ use crate::module_index_parts::{
     ParsedOldIndex,
     UnsplitLine,
 };
+/// Import the answers the two carrying readers give,
+/// so a case's expected record can be typed into them.
 use crate::module_index_reading_parts::{
     CarriedEntriesAnswer,
     CarriedItemsAnswer,
 };
+/// Import the reader that lists the names one `use` line re-exports.
 use crate::module_index_reexports::reexported_names_of;
 /// Import the refusal sentence helpers.
 use crate::module_index_refusal_sentences::{

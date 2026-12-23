@@ -29,13 +29,25 @@ use crate::remote_branch_error::RemoteBranchError;
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum PatternKind {
     /// Matches any text containing the literal.
-    Contains(String),
+    Contains(
+        /// The literal text the line has to contain somewhere.
+        String,
+    ),
     /// Matches text beginning with the literal.
-    StartsWith(String),
+    StartsWith(
+        /// The literal text the line has to start with.
+        String,
+    ),
     /// Matches text ending with the literal.
-    EndsWith(String),
+    EndsWith(
+        /// The literal text the line has to end with.
+        String,
+    ),
     /// Matches text equal to the literal.
-    Equals(String),
+    Equals(
+        /// The literal text the whole line has to equal.
+        String,
+    ),
 }
 
 /// One compiled known-failure pattern.
