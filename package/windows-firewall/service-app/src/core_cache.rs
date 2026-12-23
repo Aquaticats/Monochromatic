@@ -119,6 +119,33 @@ impl ServiceCore {
     }
 
     /// What:
+    ///     `forget_countdown_rule_id` removes one id from the answers nobody gave.
+    /// Why:
+    ///     Changing a countdown answer makes it the person's own decision,
+    ///     so the pop-up countdown mark must not stay on the kept id.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// forgetCountdownRuleId(ruleId: string): void
+    /// ```
+    pub(crate) fn forget_countdown_rule_id(
+        &mut self,
+        rule_id: &str,
+    ) {
+        // `Vec::new()` starts the kept ids empty; `String` owns each remaining id.
+        let mut kept: Vec<String> = Vec::new();
+        // `drain(..)` moves old ids out; the borrowed `rule_id` stays read-only for each comparison.
+        for id in self.data.countdown_rule_ids.drain(..) {
+            // `.as_str()` borrows the id text for the comparison without copying it.
+            if id.as_str() == rule_id {
+                continue;
+            }
+            kept.push(id);
+        }
+        self.data.countdown_rule_ids = kept;
+    }
+
+    /// What:
     ///     `signer_for_present` returns the known valid signer for one exact path.
     /// Why:
     ///     Refusal explanation and update following need the signer already read for a present file.
