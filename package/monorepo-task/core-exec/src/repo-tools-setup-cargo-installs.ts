@@ -81,6 +81,36 @@ const BINSTALL_FLAGS = [
   'compile,quick-install',
 ] as const;
 
+/**
+ First part of a program's name that makes it a subcommand of Cargo.
+ */
+const CARGO_SUBCOMMAND_PREFIX = 'cargo-';
+
+/**
+ The words that make an installed program print its version.
+
+ Cargo starts `cargo-<subcommand>` with the subcommand as its first word, and a program may accept no other start:
+ `cargo-dylint` 6.7.0 refuses a bare `--version`.
+
+ @param program - Installed program's name
+
+ @returns The words after the program's name
+
+ @example
+ ```ts
+ versionArgumentsOf('cargo-dylint',); // ['dylint', '--version']
+ versionArgumentsOf('dylint-link',); // ['--version']
+ ```
+ */
+function versionArgumentsOf(program: string,): readonly string[] {
+  return program.startsWith(CARGO_SUBCOMMAND_PREFIX,)
+    ? [
+      program.slice(CARGO_SUBCOMMAND_PREFIX.length,),
+      '--version',
+    ]
+    : ['--version',];
+}
+
 //endregion The tools this route installs
 
 //region Reading the row's compile switches
@@ -341,7 +371,7 @@ export async function installCargoInstallTool(
       binFolder,
       program,
     ),
-    args: ['--version',],
+    args: versionArgumentsOf(program,),
     cwd: process.cwd(),
   },);
   return binFolder;
