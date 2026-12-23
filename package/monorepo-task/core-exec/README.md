@@ -94,6 +94,43 @@ and the generated `BUILD` files embed that variable.
 `src/processor-allowance.unit.test.ts` covers the quota,
 fallback and malformed-file cases.
 
+## Preparing the closure check's package prerequisites
+
+`src/prepare-rust-closure-packages.ts` prepares the package folders whose closure check needs more than the Ubuntu
+packages in `RUST_CLOSURE_UBUNTU_PACKAGES`:
+
+```bash
+node package/monorepo-task/core-exec/src/prepare-rust-closure-packages.ts package/ide/app package/terminal/app
+```
+
+It reads each folder's `monochromatic-lint.prerequisites.jsonc` and acts only on the kinds no Ubuntu package provides.
+`ide-runtime-artifacts` writes the placeholder runtime and crate-license artifacts that the IDE's `build.rs` embeds for
+`cargo check` on a GitHub Actions runner (`GITHUB_ACTIONS=true`) only;
+without that variable it writes nothing and ends red with a sentence naming the IDE's `runtime` and `notices` tasks,
+because `target/crate-licenses.json` is shared by debug and release builds.
+The placeholder files say so in their notices and never replace artifacts that are already present.
+`libghostty-offline-inputs` checks the Zig version `chromapm.lock.json` pins is on `PATH`
+(`repo-tools-setup` installs that archive on a GitHub runner and `chromapm` installs it on a developer machine),
+says how to install it when it is missing,
+runs `cargo fetch --locked` for the package,
+then runs the package's Ghostty offline-input fetch task.
+The fetch task reads `cargo metadata --locked --offline`,
+which exits 101 on an empty Cargo cache,
+so the fetch task
+runs after `cargo fetch --locked` instead of relying on a warm cache.
+A `rust-target` entry adds its target from the lock
+to the locked toolchain with `rustup target add --toolchain`.
+Every other folder gets no command and one line saying
+nothing was prepared for it.
+Each successful folder prints its preparation seconds;
+a failed command stops the program
+with that command's status.
+
+The test `src/prepare-rust-closure-packages.unit.test.ts` injects the command runner and environment,
+and uses a disposable checkout,
+showing
+the commands each folder receives and that a failed command ends the program red.
+
 ## Fetching locked Rust dependencies together
 
 `pants --no-pantsd run //:fetch.rust-dependencies` overlaps up to four directories on the same Cargo home.

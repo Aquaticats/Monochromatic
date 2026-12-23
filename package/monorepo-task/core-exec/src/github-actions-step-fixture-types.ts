@@ -100,7 +100,7 @@ export type StepFixture = {
    */
   readonly writeLock: (lock: unknown,) => Promise<void>;
   /**
-   Packs a gzip archive of fake programs under one top folder into the served folder.
+   Packs a gzip or xz archive of fake programs under one top folder into the served folder.
    */
   readonly makeArchive: (request: ArchiveRequest,) => Promise<ArchiveResult>;
   /**
@@ -130,9 +130,13 @@ export type ArchiveRequest = {
    */
   readonly top: string;
   /**
-   Member names under the top folder, each with the Node script source it holds.
+   Member names under the top folder, each with the Node script source it holds; a member name may hold folders.
    */
   readonly members: Readonly<Record<string, string>>;
+  /**
+   Compression of the archive, gzip unless an xz archive is asked for.
+   */
+  readonly compression?: 'gzip' | 'xz';
 };
 
 /**

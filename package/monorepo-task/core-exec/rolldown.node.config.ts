@@ -49,6 +49,8 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/ci-push-checks-testing.ts',
     './src/ci-push-checks-closure-testing.ts',
     './src/rust-closure-ubuntu-packages.ts',
+    './src/rust-closure-preparation.ts',
+    './src/prepare-rust-closure-packages.ts',
     './src/testing-music-player-release.ts',
     './src/testing-step-support.ts',
   ],
