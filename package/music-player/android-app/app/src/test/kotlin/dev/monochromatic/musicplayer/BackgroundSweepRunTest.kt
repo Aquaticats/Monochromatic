@@ -230,6 +230,26 @@ class BackgroundSweepRunTest {
     /** Times the run asked for the folder's file to be written. */
     private var folderFlushes: Int = 0
 
+    /** With 5,000 tracks an unchanged check ends at the mark: no listing, no music file, no write. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun anUnchangedLargeLibraryOpensNoMusicFileAndWritesNothing() {
+        /** Held folder tree URI. */
+        val tree = folderTree()
+        grantHeld(tree)
+        media.rows = rows(*Array(5_000) { number -> number.toString() + ".flac" })
+        folderPlace = MusicFolderPlace.FILE
+        media.rows.indices.forEach { number -> measuredInFile.add(uriOf(tree, number.toString() + ".flac")) }
+        assertEquals(BackgroundSweepResult.NOTHING_NEW, sweep())
+        clearCounters()
+        folderFlushes = 0
+        /** Start of the timed run. */
+        val started: Long = System.nanoTime()
+        assertEquals(BackgroundSweepResult.SKIPPED_UNCHANGED, sweep())
+        println("unchanged background check of 5000 tracks: " + (System.nanoTime() - started) / 1_000 + " us")
+        assertEquals("no music file opened", 0, measured.size)
+        assertEquals("nothing written", 0, folderFlushes)
+    }
+
     /** A folder that holds its own levels is planned from its file, not from the ledger. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aFolderFileIsTheOnlyRecordOfWhatIsMeasured() {

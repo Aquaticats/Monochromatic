@@ -112,14 +112,15 @@ internal object MusicFolderMeasuring {
 
     /** Keeps the levels of [uris] in the private cache, each once; runs on the caller's thread. */
     fun keepNotWritten(context: Context, uris: List<String>) {
-        for (uri in uris) {
-            /** The level measured here, when this process measured it. */
-            val level: MusicFolderMeasuredLevel = unwritten.remove(uri) ?: continue
-            /** Size and time of the file as it is now. */
-            val now: FileStamp = stampOf(context, Uri.parse(uri)) ?: continue
+        // `mapNotNull` keeps the tracks this process measured, taking each out of what waits.
+        for (level in uris.mapNotNull(unwritten::remove)) {
+            /** Address of the track. */
+            val uri: Uri = Uri.parse(level.trackUri)
+            /** Size and time of the file as it is now; null matches no measured size. */
+            val now: FileStamp? = stampOf(context, uri)
             // A file changed since it was measured must not get the level of its old content.
-            if (now.sizeBytes == level.sizeBytes && now.modifiedMs == level.modifiedMs) {
-                keepPrivately(context, Uri.parse(uri), level)
+            if (now?.sizeBytes == level.sizeBytes && now.modifiedMs == level.modifiedMs) {
+                keepPrivately(context, uri, level)
             }
         }
     }
