@@ -9,10 +9,12 @@
 //!  Records must stay byte-compatible and rejection paths must leave no partial file.
 
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
     PathBuf,
 };
+use std::process::Command;
 use crate::planted_evidence_support::{
     assert_json_matches,
     controls_of_value,
@@ -372,4 +374,341 @@ fn parent_relative(relative: &str) -> String {
         Some(position) => relative[..position].to_string(),
         None => String::new(),
     };
+}
+
+/// Selector naming which production-sync child scenario runs.
+const SYNC_PROBE_SCENARIO: &str = "GIT_POLICY_MUTATION_SYNC_PROBE";
+/// Selector naming the evidence path the production-sync child writes into.
+const SYNC_PROBE_EVIDENCE: &str = "GIT_POLICY_MUTATION_SYNC_EVIDENCE";
+/// Selector naming the file where the sync stand-in records its arguments.
+const SYNC_PROBE_LOG: &str = "GIT_POLICY_MUTATION_SYNC_LOG";
+/// Line the child prints only after its selected scenario passed.
+const SYNC_PROBE_MARKER: &str = "GIT MUTATION SYNC PROBE RAN";
+/// Exact nextest name of the child probe in this test binary.
+const SYNC_CHILD_TEST: &str = "planted_evidence_record_cases::record_production_sync_child_probe";
+
+/// Build the prior record a failed sync must leave untouched.
+///
+/// What:
+///  Returns an ordered JSON object holding only `prior: true`.
+/// Why:
+///  The parent writes it before isolating `PATH` and compares its text afterwards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { prior: true }
+/// ```
+fn sync_prior_record() -> JsValue {
+    let mut object: JsObject = JsObject::new();
+    object.set("prior".to_string(), JsValue::Bool(true));
+    return JsValue::object(object);
+}
+
+/// Build the replacement record a failed sync must not publish.
+///
+/// What:
+///  Returns an ordered JSON object holding only `replacement: true`.
+/// Why:
+///  The production writer is asked to replace the prior record through the isolated sync.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { replacement: true }
+/// ```
+fn sync_replacement_record() -> JsValue {
+    let mut object: JsObject = JsObject::new();
+    object.set("replacement".to_string(), JsValue::Bool(true));
+    return JsValue::object(object);
+}
+
+/// Write one executable shell stand-in at a path.
+///
+/// What:
+///  Writes the script text and sets mode `0700` explicitly.
+/// Why:
+///  A spawned command needs an executable file whose mode does not depend on the process umask.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await writeFile(path, text, { mode: 0o700 })
+/// ```
+fn install_sync_stand_in(
+    path: &Path,
+    script: &str,
+) {
+    fs::write(path, script.as_bytes()).expect("sync stand-in is written");
+    let mut permissions = fs::metadata(path)
+        .expect("sync stand-in metadata reads")
+        .permissions();
+    permissions.set_mode(0o700);
+    fs::set_permissions(path, permissions).expect("sync stand-in is executable");
+}
+
+/// Run the production-sync child probe with only one directory on `PATH`.
+///
+/// What:
+///  Starts this test binary again with the selected scenario and evidence path.
+/// Why:
+///  A test must not change the process-wide `PATH` its sibling tests share.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// spawnSync(currentExe, ['--exact', childTest], { env: { PATH: fakeBin, ... } })
+/// ```
+fn run_sync_probe(
+    root: &Path,
+    fake_bin: &Path,
+    scenario: &str,
+    evidence: &str,
+    log: Option<&Path>,
+) -> std::process::Output {
+    let mut command: Command =
+        Command::new(std::env::current_exe().expect("test executable path reads"));
+    command.args(["--exact", SYNC_CHILD_TEST, "--nocapture"]);
+    command.current_dir(root);
+    command.env_clear();
+    command.env("PATH", fake_bin);
+    command.env(SYNC_PROBE_SCENARIO, scenario);
+    command.env(SYNC_PROBE_EVIDENCE, evidence);
+    if let Some(log_path) = log {
+        command.env(SYNC_PROBE_LOG, log_path);
+    }
+    return command.output().expect("sync child probe starts");
+}
+
+/// Check that the selected child probe ran and passed.
+///
+/// What:
+///  Asserts a zero exit status and the scenario marker in the child output.
+/// Why:
+///  A killed or filtered child must fail the parent rather than pass silently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// assert.equal(result.status, 0); assert.match(result.stdout, marker)
+/// ```
+fn assert_sync_probe_passed(
+    output: &std::process::Output,
+    scenario: &str,
+) {
+    let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(
+        output.status.success(),
+        "sync probe {scenario} failed: stdout {stdout} stderr {stderr}"
+    );
+    let marker: String = format!("{SYNC_PROBE_MARKER}: {scenario}");
+    assert!(
+        stdout.contains(marker.as_str()) || stderr.contains(marker.as_str()),
+        "sync probe {scenario} printed its marker: stdout {stdout} stderr {stderr}"
+    );
+}
+
+/// Child body that exercises the production GNU coreutils sync against a sealed `PATH`.
+#[test]
+fn record_production_sync_child_probe() {
+    let scenario: String = match std::env::var(SYNC_PROBE_SCENARIO) {
+        Ok(found) => found,
+        Err(_other) => return,
+    };
+    let evidence_text: String =
+        std::env::var(SYNC_PROBE_EVIDENCE).expect("probe evidence path is set");
+    let evidence = PathBuf::from(evidence_text.as_str());
+    let record: JsValue = sync_replacement_record();
+    match scenario.as_str() {
+        "missing" | "status1" | "stalled" => {
+            let target: PathBuf = evidence.join(PLANTED_CONTROLS_RECORD_NAME);
+            let target_text: String = target.to_string_lossy().into_owned();
+            let error = write_planted_controls_record(evidence.as_path(), &record)
+                .expect_err("the production sync refusal fails the write");
+            assert_eq!(error.name(), "NativeVerificationError");
+            let message: &str = error.message();
+            assert!(
+                message.contains(target_text.as_str()),
+                "error names the record path in {message}"
+            );
+            assert!(
+                message.contains("sync --data"),
+                "error names the sync invocation in {message}"
+            );
+            match scenario.as_str() {
+                "missing" => assert!(
+                    message.contains("spawn sync ENOENT"),
+                    "missing sync error names ENOENT in {message}"
+                ),
+                "status1" => assert!(
+                    message.contains("status 1"),
+                    "failing sync error names status 1 in {message}"
+                ),
+                "stalled" => {
+                    let deadline: String =
+                        format!("still running after {SYNC_DEADLINE_MILLISECONDS} ms");
+                    assert!(
+                        message.contains(deadline.as_str()),
+                        "stalled sync error names its deadline in {message}"
+                    );
+                }
+                _other => unreachable!(),
+            }
+        }
+        "hostile" => {
+            let target: PathBuf = evidence.join(PLANTED_CONTROLS_RECORD_NAME);
+            let returned: PathBuf = write_planted_controls_record(evidence.as_path(), &record)
+                .expect("the production writer succeeds with the logging sync");
+            assert_eq!(returned, target, "writer returns the joined record path");
+            let log_text: String =
+                std::env::var(SYNC_PROBE_LOG).expect("sync stand-in log path is set");
+            let log_bytes: Vec<u8> = fs::read(Path::new(log_text.as_str()))
+                .expect("the sync stand-in wrote its argument log");
+            let mut words: Vec<String> = Vec::new();
+            for part in log_bytes.split(|byte| return *byte == 0) {
+                if part.is_empty() {
+                    continue;
+                }
+                words.push(String::from_utf8(part.to_vec()).expect("sync argument is UTF-8"));
+            }
+            assert_eq!(
+                words.len(),
+                3,
+                "sync receives one option pair and one operand: {words:?}"
+            );
+            assert_eq!(words[0], "--data");
+            assert_eq!(words[1], "--");
+            let target_text: String = target.to_string_lossy().into_owned();
+            let expected_prefix: String = format!("{target_text}.");
+            assert!(
+                words[2].starts_with(expected_prefix.as_str()),
+                "temporary operand starts with the target path: {}",
+                words[2]
+            );
+            let entries: Vec<String> = crate::planted_evidence_support::listing_or_absent(
+                Path::new("."),
+                evidence_text.as_str(),
+            )
+            .unwrap_or_default();
+            assert_eq!(
+                entries,
+                vec![String::from(PLANTED_CONTROLS_RECORD_NAME)],
+                "only the record remains in the evidence directory"
+            );
+        }
+        other => panic!("unknown sync probe scenario {other}"),
+    }
+    eprintln!("{SYNC_PROBE_MARKER}: {scenario}");
+}
+
+/// Check that production sync rejects a missing or failing command and keeps the prior record.
+#[test]
+fn record_production_sync_rejects_missing_and_failing_sync_and_keeps_prior_record() {
+    for scenario in ["missing", "status1"] {
+        let root = scratch("record-sync-refusal-");
+        let evidence = root.path().join("evidence");
+        fs::create_dir_all(evidence.as_path()).expect("evidence directory is made");
+        let fake_bin = root.path().join("bin");
+        fs::create_dir_all(fake_bin.as_path()).expect("fake PATH directory is made");
+        let prior: JsValue = sync_prior_record();
+        write_planted_controls_record(evidence.as_path(), &prior)
+            .expect("the prior record writes with the available sync");
+        let target: PathBuf = evidence.join(PLANTED_CONTROLS_RECORD_NAME);
+        let prior_text: String =
+            fs::read_to_string(target.as_path()).expect("prior record is readable");
+        if scenario == "status1" {
+            install_sync_stand_in(fake_bin.join("sync").as_path(), "#!/bin/sh\nexit 1\n");
+        }
+        let evidence_text: String = evidence.to_string_lossy().into_owned();
+        let output: std::process::Output = run_sync_probe(
+            root.path(),
+            fake_bin.as_path(),
+            scenario,
+            evidence_text.as_str(),
+            None,
+        );
+        assert_sync_probe_passed(&output, scenario);
+        let entries: Vec<String> =
+            crate::planted_evidence_support::listing_or_absent(root.path(), "evidence")
+                .unwrap_or_default();
+        assert_eq!(
+            entries,
+            vec![String::from(PLANTED_CONTROLS_RECORD_NAME)],
+            "scenario {scenario}: only the prior record remains"
+        );
+        let after_text: String =
+            fs::read_to_string(target.as_path()).expect("prior record stays readable");
+        assert_eq!(
+            after_text, prior_text,
+            "scenario {scenario}: prior record text is unchanged"
+        );
+    }
+}
+
+/// Check that production sync stops a stalled command at its deadline and keeps the prior record.
+#[test]
+fn record_production_sync_stops_stalled_sync_at_deadline_and_keeps_prior_record() {
+    let root = scratch("record-sync-stalled-");
+    let evidence = root.path().join("evidence");
+    fs::create_dir_all(evidence.as_path()).expect("evidence directory is made");
+    let fake_bin = root.path().join("bin");
+    fs::create_dir_all(fake_bin.as_path()).expect("fake PATH directory is made");
+    let prior: JsValue = sync_prior_record();
+    write_planted_controls_record(evidence.as_path(), &prior)
+        .expect("the prior record writes with the available sync");
+    let target: PathBuf = evidence.join(PLANTED_CONTROLS_RECORD_NAME);
+    let prior_text: String =
+        fs::read_to_string(target.as_path()).expect("prior record is readable");
+    install_sync_stand_in(
+        fake_bin.join("sync").as_path(),
+        "#!/bin/sh\nexec /bin/sleep 300\n",
+    );
+    let evidence_text: String = evidence.to_string_lossy().into_owned();
+    let output: std::process::Output = run_sync_probe(
+        root.path(),
+        fake_bin.as_path(),
+        "stalled",
+        evidence_text.as_str(),
+        None,
+    );
+    assert_sync_probe_passed(&output, "stalled");
+    let entries: Vec<String> =
+        crate::planted_evidence_support::listing_or_absent(root.path(), "evidence")
+            .unwrap_or_default();
+    assert_eq!(
+        entries,
+        vec![String::from(PLANTED_CONTROLS_RECORD_NAME)],
+        "only the prior record remains after a stalled sync"
+    );
+    let after_text: String =
+        fs::read_to_string(target.as_path()).expect("prior record stays readable");
+    assert_eq!(after_text, prior_text, "prior record text is unchanged");
+}
+
+/// Check that production sync passes one hostile temporary path after `--` and leaves only the record.
+#[test]
+fn record_production_sync_passes_hostile_path_after_double_dash_and_leaves_only_record() {
+    let root = scratch("record-sync-hostile-");
+    let evidence_relative: &str = "-evidence 'one' \"two\"\nnext";
+    let evidence = root.path().join(evidence_relative);
+    fs::create_dir_all(evidence.as_path()).expect("hostile evidence directory is made");
+    let fake_bin = root.path().join("bin");
+    fs::create_dir_all(fake_bin.as_path()).expect("fake PATH directory is made");
+    install_sync_stand_in(
+        fake_bin.join("sync").as_path(),
+        "#!/bin/sh\nprintf '%s\\0' \"$@\" > \"$GIT_POLICY_MUTATION_SYNC_LOG\"\n",
+    );
+    let log = root.path().join("argv.log");
+    let output: std::process::Output = run_sync_probe(
+        root.path(),
+        fake_bin.as_path(),
+        "hostile",
+        evidence_relative,
+        Some(log.as_path()),
+    );
+    assert_sync_probe_passed(&output, "hostile");
+    let entries: Vec<String> =
+        crate::planted_evidence_support::listing_or_absent(root.path(), evidence_relative)
+            .unwrap_or_default();
+    assert_eq!(
+        entries,
+        vec![String::from(PLANTED_CONTROLS_RECORD_NAME)],
+        "only the record remains in the hostile evidence directory"
+    );
 }
