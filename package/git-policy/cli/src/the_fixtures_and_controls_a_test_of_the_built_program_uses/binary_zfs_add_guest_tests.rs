@@ -5071,6 +5071,10 @@ mod grants;
 #[path = "binary_zfs_add_untouched_clone_guest_tests.rs"]
 mod untouched_clone;
 
+/// A service that died while it proved a gone clone at its private slot.
+#[path = "binary_zfs_add_settle_death_guest_tests.rs"]
+mod settle_death;
+
 //endregion The grant split, as the delegated account
 
 /// Both files are written after the mount has recorded its untouched tree.

@@ -21,11 +21,11 @@ use super::settling_clone_pool::{
     TheSettleProofRequest,
 };
 use super::settling_proof_refused_clone_words::the_words_name_the_recorded_guid;
-use super::settling_proof_refused_clones::{
+use super::settling_proof_refused_clone_steps::{
     SettledCloneEnd,
     proof_refused_slots_whose_worktree_is_gone,
-    settle_proof_refused_clones_with_the_worktree_gone,
 };
+use super::settling_proof_refused_clones::settle_proof_refused_clones_with_the_worktree_gone;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
     fill_tree_name,
     publish_fill_tree,
@@ -50,6 +50,20 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
     write_settle_marker,
 };
 use std::cell::RefCell;
+/// Import the types that carry a path's exact bytes.
+/// What:
+///     `OsStr` is borrowed text as the operating system holds it;
+///     `OsStrExt` adds its byte views on Unix,
+///     and `as _` brings the methods in without a name.
+/// Why:
+///     A control records a path that is not UTF-8.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Buffer` holds the bytes of a path.
+/// ```
+use std::ffi::OsStr;
+use std::os::unix::ffi::OsStrExt as _;
 use std::path::PathBuf;
 
 /// One scripted pool answering the settle's questions without a real pool.
@@ -308,6 +322,53 @@ fn a_registration_that_cannot_be_read_is_not_gone() {
     );
     assert!(pool.calls().is_empty(), "the pool is not asked to destroy");
     fixture.cleanup();
+}
+
+/// What:
+///     A recorded path that is not UTF-8 text is looked at by its exact bytes,
+///     for the slot and for the registration.
+///     `OsStr::from_bytes` views raw bytes as a path's text without decoding them;
+///     `.as_os_str().as_bytes()` is the way back to the bytes.
+/// Why:
+///     A path that cannot be decoded was taken for an absent one,
+///     and the settle destroys what an absent worktree left.
+///     Each path hangs under a plain file,
+///     so looking at it answers "not a folder",
+///     which is not absence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a path that is not UTF-8 is not gone unless looking at it says so', () => {});
+/// ```
+#[test]
+fn a_recorded_path_that_is_not_utf_8_is_not_taken_for_gone() {
+    for which in ["slot", "registration"] {
+        let mut fixture: CloneFixture = CloneFixture::new(format!("not-utf-8-{which}").as_str());
+        let file: PathBuf = fixture.root.join("plain-file");
+        std::fs::write(file.as_path(), b"not a folder\n").expect("a plain file");
+        // `b"\xff"` is one byte that no UTF-8 text holds.
+        let under_the_file: PathBuf = file.join(OsStr::from_bytes(b"name-\xff"));
+        // `.to_vec()` copies the borrowed bytes into an owned list, which the record keeps.
+        let bytes: Vec<u8> = under_the_file.as_os_str().as_bytes().to_vec();
+        if which == "slot" {
+            fixture.record.slot = bytes;
+        } else {
+            // `Some(...)` is the "a registration is recorded" variant.
+            fixture.record.registration = Some(bytes);
+        }
+        fixture.plant_records();
+        assert!(
+            !the_worktree_is_gone(&fixture.record),
+            "the {which} path was looked at and is not absent"
+        );
+        assert!(
+            proof_refused_slots_whose_worktree_is_gone(fixture.common.as_path())
+                .expect("the slots list")
+                .is_empty(),
+            "the clone stays in settling"
+        );
+        fixture.cleanup();
+    }
 }
 
 /// The state found on 2026-12-23:

@@ -45,7 +45,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapsho
 /// ```ts
 /// class TheLiveSettlingClonePool { device: OpenedDevice; }
 /// ```
-pub struct TheLiveSettlingClonePool {
+pub(crate) struct TheLiveSettlingClonePool {
     device: OpenedDevice,
 }
 
@@ -54,7 +54,7 @@ impl TheLiveSettlingClonePool {
     ///
     /// # Errors
     /// The gate refused or the device cannot be opened.
-    pub fn open() -> Result<TheLiveSettlingClonePool, String> {
+    pub(crate) fn open() -> Result<TheLiveSettlingClonePool, String> {
         let device: OpenedDevice = OpenedDevice::open()?;
         return Ok(TheLiveSettlingClonePool {
             device,

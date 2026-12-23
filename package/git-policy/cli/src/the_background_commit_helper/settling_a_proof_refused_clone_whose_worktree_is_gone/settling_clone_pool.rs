@@ -37,13 +37,13 @@ use std::path::Path;
 /// type CloneAtName = { guid; createtxg; origin };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct CloneAtName {
+pub(crate) struct CloneAtName {
     /// The live GUID.
-    pub guid: DatasetGuid,
+    pub(crate) guid: DatasetGuid,
     /// The live creation transaction group.
-    pub createtxg: u64,
+    pub(crate) createtxg: u64,
     /// The snapshot the clone came from.
-    pub origin: String,
+    pub(crate) origin: String,
 }
 
 /// What:
@@ -57,11 +57,11 @@ pub struct CloneAtName {
 /// type ListedSnapshot = { name; createtxg };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ListedSnapshot {
+pub(crate) struct ListedSnapshot {
     /// The snapshot's name without the dataset prefix.
-    pub name: String,
+    pub(crate) name: String,
     /// The transaction group that created it.
-    pub createtxg: u64,
+    pub(crate) createtxg: u64,
 }
 
 /// What:
@@ -76,18 +76,18 @@ pub struct ListedSnapshot {
 /// ```ts
 /// type TheSettleProofRequest = { commonDir; home; slot; record; baseline };
 /// ```
-pub struct TheSettleProofRequest<'a> {
+pub(crate) struct TheSettleProofRequest<'a> {
     /// The repository's common Git directory.
-    pub common_dir: &'a Path,
+    pub(crate) common_dir: &'a Path,
     /// The wrapper's clone record home.
-    pub home: &'a Path,
+    pub(crate) home: &'a Path,
     /// The slot name.
-    pub slot: &'a str,
+    pub(crate) slot: &'a str,
     /// The binding that names the clone.
-    pub record: &'a BindingRecord,
+    pub(crate) record: &'a BindingRecord,
     /// The tree digest the settle marker recorded,
     /// when it holds one.
-    pub baseline: Option<&'a str>,
+    pub(crate) baseline: Option<&'a str>,
 }
 
 /// What:
@@ -107,7 +107,7 @@ pub struct TheSettleProofRequest<'a> {
 ///   destroyOriginSnapshot(record: BindingRecord): void;
 /// }
 /// ```
-pub trait SettlingClonePool {
+pub(crate) trait SettlingClonePool {
     /// What the clone's name answers,
     /// or nothing when the name is absent.
     ///

@@ -23,6 +23,18 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::wrapper_folder;
+/// Import the reader that never waits on anything but a plain file.
+/// What:
+///     `read_plain_text` opens without blocking,
+///     checks the type and reads to a bound.
+/// Why:
+///     A notice is read while a person's command waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readPlainText } from './plain-file';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 use std::io::Write;
 use std::path::{
     Path,
@@ -86,7 +98,7 @@ impl SettlingCloneNotice {
 }
 
 /// The folder that holds one repository's settling notices.
-pub fn settling_notice_folder(common_dir: &Path) -> PathBuf {
+pub(crate) fn settling_notice_folder(common_dir: &Path) -> PathBuf {
     return wrapper_folder(common_dir).join(NOTICES_FOLDER);
 }
 
@@ -116,7 +128,7 @@ fn shown_name(slot: &str) -> String {
 ///
 /// # Errors
 /// The folder cannot be made or the notice cannot be written.
-pub fn record_settling_clone_notice(
+pub(crate) fn record_settling_clone_notice(
     common_dir: &Path,
     slot: &str,
     sentence: &str,
@@ -168,7 +180,15 @@ pub fn settling_clone_notices(common_dir: &Path) -> Vec<SettlingCloneNotice> {
             continue;
         };
         let path: PathBuf = folder.join(&name);
-        let Ok(words) = std::fs::read_to_string(path.as_path()) else {
+        // What:     `read_plain_text` answers the text of a plain file, or an error for anything else.
+        // Why:      Opening a named pipe under this name would wait for a writer that may never come,
+        //           and this runs in front of a person's command.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const words = readPlainText(path);
+        // ```
+        let Ok(words) = read_plain_text(path.as_path()) else {
             continue;
         };
         notices.push(SettlingCloneNotice {
@@ -190,7 +210,7 @@ pub fn settling_clone_notices(common_dir: &Path) -> Vec<SettlingCloneNotice> {
 /// ```ts
 /// forgetSettlingCloneNotice(commonDir, slot);
 /// ```
-pub fn forget_settling_clone_notice(
+pub(crate) fn forget_settling_clone_notice(
     common_dir: &Path,
     slot: &str,
 ) {
