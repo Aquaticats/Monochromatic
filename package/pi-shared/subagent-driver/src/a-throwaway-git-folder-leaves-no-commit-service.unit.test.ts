@@ -18,7 +18,8 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { makeThrowawayGitFolder, } from './git-of-a-throwaway-repository-fixture.ts';
+import { errorCodeOf, } from '../dist/final/node/index.mjs';
+import { makeThrowawayGitFolder, } from './throwaway-git-folder-fixture.ts';
 
 /**
  `execFile` with a promise result, typed through Node's own adapter contract.
@@ -87,11 +88,7 @@ async function pathExists(path: string,): Promise<boolean> {
     return true;
   }
   catch (caught) {
-    /**
-     The code the operating system answered with.
-     */
-    const code = (caught as { readonly code?: unknown }).code;
-    if (code === 'ENOENT') {
+    if (errorCodeOf(caught,) === 'ENOENT') {
       return false;
     }
     throw caught;

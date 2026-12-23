@@ -25,6 +25,7 @@ import {
 import {
   ENTRIES_A_RUN_NEVER_WRITES,
   GitFolderAboveTheCheckoutError,
+  type CommandOutput,
   type GitRunner,
   fileSystemOfARun,
   fileSystemPropertiesOf,
@@ -35,7 +36,7 @@ import {
 import {
   type ThrowawayGitFolder,
   makeThrowawayGitFolder,
-} from './git-of-a-throwaway-repository-fixture.ts';
+} from './throwaway-git-folder-fixture.ts';
 
 /**
  `execFile` with a promise result, typed through Node's own adapter contract.
@@ -134,10 +135,19 @@ function fixtureOwning(folder: string,): ThrowawayGitFolder {
 
 /**
  How this test asks git a question through the fixture that owns the folder.
+
+ @param request - the git words, the folder and any variables on top of the fixture's
+
+ @returns what git answered
+
+ @example
+ ```ts
+ const answered = await git({ folder: '/repo', words: ['status',], });
+ ```
  */
-const git: GitRunner = async function gitOfFixture(request,) {
+async function git(request: Parameters<GitRunner>[0],): Promise<CommandOutput> {
   return await fixtureOwning(request.folder,).git(request,);
-};
+}
 
 /**
  Says whether one folder holds another.
