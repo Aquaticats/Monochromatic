@@ -69,6 +69,11 @@ import {
 } from './capture-run.ts';
 
 /**
+ Marks the time before a session's first action, whose state wait accepts any state already in the log.
+ */
+const NO_ACTION_YET: unique symbol = Symbol('time before the first input, when a wait may read any status already logged');
+
+/**
  Everything one session needs from the run.
  */
 type SessionContext = {
@@ -160,15 +165,16 @@ export async function runOneSession(context: SessionContext,): Promise<readonly 
    Sequence number of the last state read before the most recent action, which a wait for a state after it compares
    against so a repeated page visit waits for the new line rather than an earlier one.
    */
-  let afterAction: number | undefined;
+  let afterAction: number | typeof NO_ACTION_YET = NO_ACTION_YET;
   for (const step of sessionEntry.steps) {
     /**
      Sequence number before this step, read only when this step is an action that can make the app write a state.
      */
-    const beforeStep = isActionStep(step) ? await session.seq() : afterAction;
+    // oxlint-disable-next-line eslint/no-await-in-loop -- a capture's steps reach the app in the order it needs them
+    const beforeStep: number | typeof NO_ACTION_YET = isActionStep(step) ? await session.seq() : afterAction;
     // oxlint-disable-next-line eslint/no-await-in-loop -- a capture's steps reach the app in the order it needs them
     await runStep({
-      ...afterAction === undefined ? {} : { after: afterAction, },
+      ...afterAction === NO_ACTION_YET ? {} : { after: afterAction, },
       context,
       scale,
       session,
@@ -193,8 +199,12 @@ export async function runOneSession(context: SessionContext,): Promise<readonly 
  ```
  */
 function isActionStep(step: CaptureStep,): boolean {
-  return (step.does === 'chord') || (step.does === 'tap') || (step.does === 'down')
-    || (step.does === 'up') || (step.does === 'type') || (step.does === 'click');
+  return (step.does === 'chord')
+    || (step.does === 'tap')
+    || (step.does === 'down')
+    || (step.does === 'up')
+    || (step.does === 'type')
+    || (step.does === 'click');
 }
 
 /**
