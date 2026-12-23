@@ -1,0 +1,66 @@
+/**
+ The stored dev-tools image rules and Google Cloud pieces, re-exported for tests
+ that read the built entry rather than the sources.
+
+ @module
+ */
+
+/**
+ The provider-neutral stored-image rules, exposed for built-artifact
+ verification.
+
+ @internal
+ */
+export * from '../stored-cloud-images/index.ts';
+/**
+ The Google Cloud bake arguments, labels, records, store and bake, exposed for
+ built-artifact verification.
+
+ @internal
+ */
+export {
+  bakeImageCreateArgs,
+  bakeInstanceCreateArgs,
+  bakeInstanceStopArgs,
+  BAKE_MACHINE_TYPE,
+} from './stored-image-bake-arguments.ts';
+export {
+  bakeGcloudDevToolsImage,
+  GCLOUD_BAKE_ROOT_ENV,
+  GCLOUD_BAKE_ZONE_ENV,
+  type GcloudStoredImageBakeOutcome,
+  type GcloudStoredImageBakeOptions,
+} from './stored-image-bake.ts';
+export { MACHINE_CLEARING_SCRIPT, } from './stored-image-guest-steps.ts';
+export {
+  GCLOUD_BAKE_UNIT,
+  startGcloudDevToolsImageBake,
+} from './stored-image-bake-start.ts';
+export {
+  gcloudBootImageOf,
+  lookUpGcloudStoredImages,
+  type GcloudBootImageChoice,
+  type GcloudStoredImageListing,
+} from './dev-tools-image-choice.ts';
+export {
+  bakeMachineNameOf,
+  MVM_IMAGE_LABEL_KEY,
+  STORED_IMAGE_DIGEST_LABEL as GCLOUD_STORED_IMAGE_DIGEST_LABEL,
+  STORED_IMAGE_MADE_AT_LABEL as GCLOUD_STORED_IMAGE_MADE_AT_LABEL,
+  STORED_IMAGE_NAME_PREFIX,
+  storedImageFitsBootDisk,
+  storedImageLabels,
+  storedImageNameOf,
+} from './stored-image-labels.ts';
+export { storedImageOfRecord, } from './stored-image-records.ts';
+export {
+  deleteGcloudStoredImage,
+  listGcloudStoredImages,
+  readGcloudStoredImagesAt,
+  type ExpiredImageRemovalFailure,
+  type GcloudStoredImagesState,
+} from './stored-image-store.ts';
+export { isStoredImageRefusal, } from './stored-image-refusal.ts';
+export { gcloudRemoveStoredImage, } from './remove-image.ts';
+export { repositoryRootFrom, } from './repository-root.ts';
+export { GCLOUD_PLAIN_IMAGE_NAME, } from './config.ts';

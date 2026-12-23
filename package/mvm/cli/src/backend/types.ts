@@ -52,7 +52,7 @@ export type BackendKind =
  const kind: LeftoverKind = 'run-commit-template';
  ```
  */
-export type LeftoverKind = 'iap-nat-pair' | 'machine-folder' | 'run-commit-template';
+export type LeftoverKind = 'iap-nat-pair' | 'machine-folder' | 'run-commit-template' | 'stored-image';
 
 /**
  One leftover a backend names, rendered with the command that removes its kind.
@@ -424,6 +424,20 @@ export type Backend = {
    @param args - template name as the backend stores it
    */
   readonly removeTemplate?: (args: { readonly name: string; },) => Promise<void>;
+
+  /**
+   Removes one stored image mvm made in a cloud backend, on backends that keep
+   one.
+
+   @param args - image name as the backend stores it
+   */
+  readonly removeImage?: (args: { readonly name: string; },) => Promise<void>;
+
+  /**
+   Bakes one dev-tools image in a backend that stores one, run in a unit of its
+   own by a create that found no usable image.
+   */
+  readonly bakeStoredImage?: () => Promise<void>;
 
   /**
    Removes one kept Cloud Router and Cloud NAT pair mvm made, on backends that

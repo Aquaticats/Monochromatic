@@ -36,7 +36,9 @@ import {
 } from './index-parsers-destroy.ts';
 import { runCommitCmd, } from './index-parsers-run-commit.ts';
 import {
+  bakeStoredImageCmd,
   leftoversCmd,
+  removeImageCmd,
   removeNetworkCmd,
   removeTemplateCmd,
   updateCmd,
@@ -89,6 +91,11 @@ export type MvmArgs =
       cmd: 'removeNetwork';
       name: string;
     }
+    | {
+      cmd: 'removeImage';
+      name: string;
+    }
+    | { cmd: 'bakeStoredImage'; }
     | { cmd: 'update'; }
     | {
       cmd: 'destroy';
@@ -237,6 +244,8 @@ export const parser: Parser<'sync', MvmArgs, any> = or(
     screenshotCmd,
     removeTemplateCmd,
     removeNetworkCmd,
+    removeImageCmd,
+    bakeStoredImageCmd,
   ),
 );
 /* oxlint-enable typescript-eslint/no-explicit-any */
