@@ -38,7 +38,13 @@ impl Store {
         &mut self,
         which: &[usize],
     ) -> io::Result<()> {
-        self.drop_cache();
+        // What:     `new_id` names the single merged segment this call writes.
+        // Why:      The merged segment replaces every input segment once the merge finishes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const newId = newSegId();
+        // ```
         let new_id = new_seg_id()?;
         let new_cipher = build_seg_cipher(&self.cfg.key, new_id);
         let mut levels: Vec<Vec<u64>> = Vec::with_capacity(self.cfg.rec_lens.len());
@@ -146,7 +152,15 @@ impl Store {
             .iter()
             .map(|idx| return (self.segs[*idx].id, self.segs[*idx].levels.clone()))
             .collect();
-        let gone: HashSet<u128> = old.iter().map(|entry| return entry.0).collect();
+        // What:     Collect the ids of the input segments that the merge removes.
+        // Why:      Their cached chunks must be dropped so they stop occupying the cache budget.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const goneIds = old.map((entry) => entry[0]);
+        // ```
+        let gone_ids: Vec<u128> = old.iter().map(|entry| return entry.0).collect();
+        let gone: HashSet<u128> = gone_ids.iter().copied().collect();
         let mut keep: Vec<Seg> = std::mem::take(&mut self.segs)
             .into_iter()
             .filter(|seg| return !gone.contains(&seg.id))
@@ -159,6 +173,14 @@ impl Store {
         });
         self.segs = keep;
         self.write_manifest(true)?;
+        // What:     Drop cached chunks of the removed input segments and keep every surviving chunk.
+        // Why:      The gone files no longer exist, and the freed room lets a later preload hold merged chunks.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.forgetCachedSegments(goneIds);
+        // ```
+        self.forget_cached_segments(&gone_ids);
         for (old_id, old_levels) in old {
             for (arr_idx, arr_levels) in old_levels.iter().enumerate() {
                 for lvl_idx in 0..arr_levels.len() {
