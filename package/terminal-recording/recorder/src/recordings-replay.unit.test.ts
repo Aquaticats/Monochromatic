@@ -6,12 +6,19 @@
 import {
   mkdir,
   mkdtempDisposable,
+  readdir,
   readFile,
   writeFile,
 } from 'node:fs/promises';
 import {
+  availableParallelism,
+} from 'node:os';
+import {
   join,
 } from 'node:path';
+import {
+  setTimeout as delay,
+} from 'node:timers/promises';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
@@ -24,6 +31,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  defaultReplayConcurrency,
   describeReplayResult,
   loadReplayManifest,
   MissingContainerRequirementError,
@@ -41,6 +49,11 @@ const FIXTURE_SCAN_OPTIONS = {
   forbiddenValues: [],
   allowedHomePaths: ['/home/recorder',],
 };
+
+/**
+ Package name written into fixture package manifests.
+ */
+const FIXTURE_PACKAGE_NAME = '@fixture/demo';
 
 /**
  Captures the failure text of one async action.
@@ -223,6 +236,17 @@ async function writeFixturePackage({
   await writeFile(
     join(
       packageDirectory,
+      'package.json',
+    ),
+    JSON.stringify({
+      name: FIXTURE_PACKAGE_NAME,
+      type: 'module',
+    },),
+    'utf8',
+  );
+  await writeFile(
+    join(
+      packageDirectory,
       'dist',
       'cli.mjs',
     ),
@@ -297,6 +321,7 @@ function fakeEnvironment(
   replays: ReadonlyMap<string, string | Error>,
   requests?: {
     readonly installInHome?: boolean;
+    readonly stagePackageSource?: boolean;
     readonly commandAliases?: readonly string[];
   }[],
 ): RecordingEnvironment {
@@ -307,9 +332,11 @@ function fakeEnvironment(
       readonly imageReference: string;
     }> {
       if ((request.installInHome !== undefined)
+        || (request.stagePackageSource !== undefined)
         || (request.commandAliases !== undefined)) {
         requests?.push({
           ...request.installInHome === undefined ? {} : { installInHome: request.installInHome, },
+          ...request.stagePackageSource === undefined ? {} : { stagePackageSource: request.stagePackageSource, },
           ...request.commandAliases === undefined ? {} : { commandAliases: request.commandAliases, },
         },);
       }
@@ -338,6 +365,93 @@ function fakeEnvironment(
       /**
        Staged cast path returned to the replay flow.
        */
+      const castPath = join(
+        outputDirectory,
+        request.castFileName,
+      );
+      await writeFile(
+        castPath,
+        replay,
+        'utf8',
+      );
+      return {
+        castPath,
+        imageReference: 'fake-image',
+      };
+    },
+  };
+}
+
+/**
+ State one concurrency-tracking fake recording environment records.
+ */
+type ConcurrencyState = {
+  active: number;
+  peak: number;
+  readonly started: string[];
+  readonly ended: string[];
+  readonly stagingDirectories?: string[];
+};
+
+/**
+ Creates a fake environment that records peak concurrency and can delay each
+ replay so later scenarios finish first.
+
+ @param replays - cast file name to cast text or thrown error
+
+ @param delays - cast file name to milliseconds before it settles
+
+ @param state - mutable concurrency observations filled during the run
+
+ @returns recording environment stand-in
+ */
+function timingEnvironment({
+  replays,
+  delays = new Map(),
+  state,
+}: {
+  readonly replays: ReadonlyMap<string, string | Error>;
+  readonly delays?: ReadonlyMap<string, number>;
+  readonly state: ConcurrencyState;
+},): RecordingEnvironment {
+  return {
+    name: 'fake-replay-environment',
+    async recordScenario(request,): Promise<{
+      readonly castPath: string;
+      readonly imageReference: string;
+    }> {
+      state.active += 1;
+      state.peak = Math.max(
+        state.peak,
+        state.active,
+      );
+      state.started.push(request.castFileName,);
+      state.stagingDirectories?.push(request.stagingDirectory,);
+      using _slot = {
+        [Symbol.dispose](): void {
+          state.active -= 1;
+          state.ended.push(request.castFileName,);
+        },
+      };
+      const delayMs = delays.get(request.castFileName,) ?? 0;
+      if (delayMs > 0)
+        await delay(delayMs,);
+      const replay = replays.get(request.castFileName,);
+      if (Error.isError(replay,))
+        throw replay;
+      if (replay === undefined) {
+        throw new Error(
+          `fixture has no replay for ${request.castFileName}`,
+        );
+      }
+      const outputDirectory = join(
+        request.stagingDirectory,
+        'output',
+      );
+      await mkdir(
+        outputDirectory,
+        { recursive: true, },
+      );
       const castPath = join(
         outputDirectory,
         request.castFileName,
@@ -431,6 +545,7 @@ await describe({
                 command: 'demo',
                 entry: 'dist/final/node/index.mjs',
                 installInHome: true,
+                stagePackageSource: true,
                 build: [
                   {
                     program: 'pants',
@@ -441,6 +556,7 @@ await describe({
               sourceName: 'recordings.json',
             },);
             expect(manifest.installInHome,).toBe(true,);
+            expect(manifest.stagePackageSource,).toBe(true,);
             expect(parseReplayManifest({
               value: {
                 command: 'demo',
@@ -475,6 +591,31 @@ await describe({
               caught = error;
             }
             expect((caught as Error).message,).toContain('installInHome',);
+            const invalidSource = await failureOf(async function invalidSourceManifest(): Promise<unknown> {
+              return parseReplayManifest({
+                value: {
+                  command: 'demo',
+                  entry: 'dist/final/node/index.mjs',
+                  installInHome: true,
+                  stagePackageSource: 'yes',
+                  build: [],
+                },
+                sourceName: 'recordings.json',
+              },);
+            },);
+            expect(invalidSource,).toContain('stagePackageSource',);
+            const sourceWithoutInstall = await failureOf(async function sourceWithoutInstallManifest(): Promise<unknown> {
+              return parseReplayManifest({
+                value: {
+                  command: 'demo',
+                  entry: 'dist/final/node/index.mjs',
+                  stagePackageSource: true,
+                  build: [],
+                },
+                sourceName: 'recordings.json',
+              },);
+            },);
+            expect(sourceWithoutInstall,).toContain('requires "installInHome"',);
           },
         },),
         it({
@@ -761,6 +902,97 @@ await describe({
           },
         },),
         it({
+          name: 'matches a replay whose staged command stack position changed',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'recordings-staged-position-',),
+            );
+            const beforeLine = 10;
+            const afterLine = 123;
+            const beforeColumn = 2;
+            const afterColumn = 45;
+            const committed = castText(
+              `file:///recording/input/bin/demo:${String(beforeLine,)}\n    at file:///recording/input/bin/demo:${String(beforeLine,)}:${String(beforeColumn,)}\n`,
+            );
+            const replayed = castText(
+              `file:///recording/input/bin/demo:${String(afterLine,)}\n    at file:///recording/input/bin/demo:${String(afterLine,)}:${String(afterColumn,)}\n`,
+            );
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [['demo', committed,],],
+              manifest: manifestFor(),
+            },);
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              packagePaths: ['package/demo/cli',],
+              recorderBundlePath: join(directory.path, 'recorder.mjs',),
+              stagingRoot: join(directory.path, 'staging',),
+              environment: fakeEnvironment(new Map([['demo.cast', replayed,],]),),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(resultFor(report.results, 'demo.cast',).kind,).toBe('match',);
+          },
+        },),
+        it({
+          name: 'matches a changed position in a command alias staged file',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'recordings-alias-position-',),
+            );
+            const committed = castText('at file:///recording/input/bin/demo-alias:10:2\n',);
+            const replayed = castText('at file:///recording/input/bin/demo-alias:20:7\n',);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [['demo', committed,],],
+              manifest: {
+                ...manifestFor(),
+                aliases: ['demo-alias',],
+              },
+            },);
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              packagePaths: ['package/demo/cli',],
+              recorderBundlePath: join(directory.path, 'recorder.mjs',),
+              stagingRoot: join(directory.path, 'staging',),
+              environment: fakeEnvironment(new Map([['demo.cast', replayed,],]),),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(resultFor(report.results, 'demo.cast',).kind,).toBe('match',);
+          },
+        },),
+        it({
+          name: 'matches a changed position in an installed home entry',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'recordings-installed-position-',),
+            );
+            const entry = 'dist/cli.mjs';
+            const stagedPath = `/home/recorder/node_modules/${FIXTURE_PACKAGE_NAME}/${entry}`;
+            const committed = castText(`at file://${stagedPath}:10:2\n`,);
+            const replayed = castText(`at file://${stagedPath}:20:7\n`,);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [['demo', committed,],],
+              manifest: {
+                ...manifestFor(),
+                installInHome: true,
+              },
+            },);
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              packagePaths: ['package/demo/cli',],
+              recorderBundlePath: join(directory.path, 'recorder.mjs',),
+              stagingRoot: join(directory.path, 'staging',),
+              environment: fakeEnvironment(new Map([['demo.cast', replayed,],]),),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(resultFor(report.results, 'demo.cast',).kind,).toBe('match',);
+          },
+        },),
+        it({
           name: 'forwards a manifest installInHome flag to the recording environment',
           fn: async () => {
             await using directory = await mkdtempDisposable(
@@ -774,9 +1006,10 @@ await describe({
               manifest: {
                 ...manifestFor(),
                 installInHome: true,
+                stagePackageSource: true,
               },
             },);
-            const requests: { readonly installInHome?: boolean }[] = [];
+            const requests: { readonly installInHome?: boolean; readonly stagePackageSource?: boolean }[] = [];
             const report = await replayRecordings({
               repositoryRoot: directory.path,
               packagePaths: ['package/demo/cli',],
@@ -785,7 +1018,7 @@ await describe({
               environment: fakeEnvironment(new Map([['demo.cast', text,],]), requests,),
               scanOptions: FIXTURE_SCAN_OPTIONS,
             },);
-            expect(requests,).toEqual([{ installInHome: true, },]);
+            expect(requests,).toEqual([{ installInHome: true, stagePackageSource: true, },]);
             expect(resultFor(report.results, 'demo.cast',).kind,).toBe('match',);
             expect(fixture.castPaths,).toHaveLength(1,);
           },
@@ -1404,6 +1637,336 @@ await describe({
                 return result.packagePath === 'package/good/cli';
               },);
             expect(goodResult?.kind,).toBe('match',);
+          },
+        },),
+        it({
+          name: 'keeps at most the requested number of replays running at once',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-concurrency-limit-',
+              ),
+            );
+            const text = castText('concurrent replay\n',);
+            const names = ['a', 'b', 'c', 'd',];
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: names.map(function scenarioOf(name,): readonly [string, string] {
+                return [name, text,];
+              },),
+              manifest: manifestFor(),
+            },);
+            const state: ConcurrencyState = {
+              active: 0,
+              peak: 0,
+              started: [],
+              ended: [],
+            };
+            const delays = new Map(names.map(function delayOf(name,): readonly [string, number] {
+              return [`${name}.cast`, 40,];
+            },),);
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              packagePaths: ['package/demo/cli',],
+              recorderBundlePath: join(directory.path, 'recorder.mjs',),
+              stagingRoot: join(directory.path, 'staging',),
+              concurrency: 2,
+              environment: timingEnvironment({
+                replays: new Map(names.map(function replayOf(name,): readonly [string, string] {
+                  return [`${name}.cast`, text,];
+                },),),
+                delays,
+                state,
+              },),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(state.peak,).toBe(2,);
+            expect(report.results.map(function castOf(result,): string {
+              return result.castPath;
+            },),).toEqual(names.map(function castPathOf(name,): string {
+              return `package/demo/cli/asset/readme/${name}.cast`;
+            },),);
+          },
+        },),
+        it({
+          name: 'defaults replay concurrency to the processors Node reports',
+          fn: async () => {
+            expect(defaultReplayConcurrency(),).toBe(availableParallelism(),);
+            expect(defaultReplayConcurrency(),).toBeGreaterThanOrEqual(1,);
+          },
+        },),
+        it({
+          name: 'reports results in package and scenario order whatever finishes first',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-order-',
+              ),
+            );
+            const text = castText('ordered replay\n',);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [
+                ['a-slow', text,],
+                ['b-fast', text,],
+                ['c-medium', text,],
+              ],
+              manifest: manifestFor(),
+            },);
+            const state: ConcurrencyState = {
+              active: 0,
+              peak: 0,
+              started: [],
+              ended: [],
+            };
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              packagePaths: ['package/demo/cli',],
+              recorderBundlePath: join(directory.path, 'recorder.mjs',),
+              stagingRoot: join(directory.path, 'staging',),
+              concurrency: 3,
+              environment: timingEnvironment({
+                replays: new Map([
+                  ['a-slow.cast', text,],
+                  ['b-fast.cast', text,],
+                  ['c-medium.cast', text,],
+                ],),
+                delays: new Map([
+                  ['a-slow.cast', 1_000,],
+                  ['b-fast.cast', 0,],
+                  ['c-medium.cast', 250,],
+                ],),
+                state,
+              },),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(state.peak,).toBe(3,);
+            expect(state.ended,).toEqual(['b-fast.cast', 'c-medium.cast', 'a-slow.cast',],);
+            expect(report.results.map(function castOf(result,): string {
+              return result.castPath;
+            },),).toEqual([
+              'package/demo/cli/asset/readme/a-slow.cast',
+              'package/demo/cli/asset/readme/b-fast.cast',
+              'package/demo/cli/asset/readme/c-medium.cast',
+            ],);
+          },
+        },),
+        it({
+          name: 'keeps a failure or outdated result with its own recording while the others finish',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-failure-with-recording-',
+              ),
+            );
+            const text = castText('matching replay\n',);
+            const committed = castText('old line\n',);
+            const replayed = castText('new line\n',);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [
+                ['first', text,],
+                ['broken', text,],
+                ['changed', committed,],
+                ['last', text,],
+              ],
+              manifest: manifestFor(),
+            },);
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              packagePaths: ['package/demo/cli',],
+              recorderBundlePath: join(directory.path, 'recorder.mjs',),
+              stagingRoot: join(directory.path, 'staging',),
+              concurrency: 2,
+              environment: timingEnvironment({
+                replays: new Map<string, string | Error>([
+                  ['first.cast', text,],
+                  ['broken.cast', new Error('planted failure',),],
+                  ['changed.cast', replayed,],
+                  ['last.cast', text,],
+                ],),
+                delays: new Map([
+                  ['broken.cast', 40,],
+                  ['first.cast', 20,],
+                ],),
+                state: {
+                  active: 0,
+                  peak: 0,
+                  started: [],
+                  ended: [],
+                },
+              },),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(report.results.map(function kindAndCast(result,): string {
+              return `${result.kind}:${result.castPath.split('/',).at(-1,)}`;
+            },),).toEqual([
+              'unreplayable:broken.cast',
+              'changed:changed.cast',
+              'match:first.cast',
+              'match:last.cast',
+            ],);
+            const [broken, changed,] = report.results;
+            if ((broken === undefined) || (broken.kind !== 'unreplayable'))
+              throw new Error('expected the broken recording to be unreplayable',);
+            expect(broken.scenarioPath,).toContain('broken.scenario.ts',);
+            expect(broken.reason,).toContain('planted failure',);
+
+            if ((changed === undefined) || (changed.kind !== 'changed'))
+              throw new Error('expected the changed recording to be outdated',);
+            expect(changed.scenarioPath,).toContain('changed.scenario.ts',);
+          },
+        },),
+        it({
+          name: 'stops running replays and removes their staging folders when aborted',
+          timeout: 15_000,
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-interrupted-',
+              ),
+            );
+            const text = castText('interrupted replay\n',);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [
+                ['first', text,],
+                ['second', text,],
+                ['third', text,],
+              ],
+              manifest: manifestFor(),
+            },);
+            /**
+             Staging root whose leftover folders the test checks.
+             */
+            const stagingRoot = join(directory.path, 'staging',);
+            /**
+             Replays that entered the fake environment.
+             */
+            const started: string[] = [];
+            /**
+             Resolves once two replays run at the same time.
+             */
+            const twoStarted = Promise.withResolvers<void>();
+            const environment: RecordingEnvironment = {
+              name: 'abortable-replay-environment',
+              async recordScenario(request,): Promise<{
+                readonly castPath: string;
+                readonly imageReference: string;
+              }> {
+                started.push(request.castFileName,);
+                if (started.length === 2)
+                  twoStarted.resolve();
+                const { signal, } = request;
+                if (signal === undefined)
+                  throw new Error('expected the replay to pass an abort signal',);
+                const stopped = Promise.withResolvers<void>();
+                if (signal.aborted)
+                  stopped.resolve();
+                else {
+                  signal.addEventListener(
+                    'abort',
+                    function onAbort(): void {
+                      stopped.resolve();
+                    },
+                    { once: true, },
+                  );
+                }
+                await stopped.promise;
+                throw new Error('interrupted by abort',);
+              },
+            };
+            const controller = new AbortController();
+            const replayPromise = replayRecordings({
+              repositoryRoot: directory.path,
+              packagePaths: ['package/demo/cli',],
+              recorderBundlePath: join(directory.path, 'recorder.mjs',),
+              stagingRoot,
+              concurrency: 2,
+              signal: controller.signal,
+              environment,
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            await twoStarted.promise;
+            controller.abort();
+            const report = await replayPromise;
+            expect(report.results.every(function unreplayable(result,): boolean {
+              return result.kind === 'unreplayable';
+            },),).toBe(true,);
+            expect(report.results.map(function castOf(result,): string {
+              return result.castPath.split('/',).at(-1,) ?? '';
+            },),).toEqual(['first.cast', 'second.cast', 'third.cast',],);
+            expect(started,).toHaveLength(2,);
+            expect(await readdir(stagingRoot,),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'gives concurrent replays distinct staging folders and files',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-distinct-staging-',
+              ),
+            );
+            const text = castText('same cast name in two packages\n',);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/first/cli',
+              scenarios: [['demo', text,],],
+              manifest: manifestFor(),
+            },);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/second/cli',
+              scenarios: [['demo', text,],],
+              manifest: manifestFor(),
+            },);
+            const stagingDirectories: string[] = [];
+            const castPaths: string[] = [];
+            const environment = timingEnvironment({
+              replays: new Map([['demo.cast', text,],]),
+              state: {
+                active: 0,
+                peak: 0,
+                started: [],
+                ended: [],
+                stagingDirectories,
+              },
+            },);
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              recorderBundlePath: join(directory.path, 'recorder.mjs',),
+              stagingRoot: join(directory.path, 'staging',),
+              concurrency: 2,
+              environment,
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(report.results.every(function matched(result,): boolean {
+              return result.kind === 'match';
+            },),).toBe(true,);
+            expect(stagingDirectories,).toHaveLength(2,);
+            expect(new Set(stagingDirectories,).size,).toBe(2,);
+            const [first, second,] = stagingDirectories;
+            if ((first === undefined) || (second === undefined))
+              throw new Error('expected two staging folders',);
+            expect(first,).not.toBe(second,);
+            for (const stagingDirectory of stagingDirectories) {
+              castPaths.push(join(
+                stagingDirectory,
+                'output',
+                'demo.cast',
+              ),);
+            }
+            expect(new Set(castPaths,).size,).toBe(2,);
           },
         },),
         it({

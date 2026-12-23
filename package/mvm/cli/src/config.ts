@@ -4,6 +4,7 @@ import { join, } from 'node:path';
 import {
   DEFAULT_FLOOR_MEMORY_GIB,
   DEFAULT_FLOOR_VCPUS,
+  DEFAULT_LINUX_DISK_GIB,
 } from './backend/size-request.ts';
 import { userCacheHome, } from './user-cache-home.ts';
 
@@ -110,9 +111,9 @@ export const DEFAULT_MEMORY_MIB: number = DEFAULT_FLOOR_MEMORY_GIB * MEBIBYTES_P
 export const DEFAULT_VCPUS: number = DEFAULT_FLOOR_VCPUS;
 
 /**
- Default root disk size for new Linux VMs.
+ Default root disk size for new Linux VMs, in the words `qemu-img` takes.
  */
-export const DEFAULT_DISK_SIZE = '20G';
+export const DEFAULT_DISK_SIZE: string = `${String(DEFAULT_LINUX_DISK_GIB,)}G`;
 
 /**
  Default root disk size for Windows VMs (Server 2025 requires 32 GB minimum).
@@ -120,13 +121,23 @@ export const DEFAULT_DISK_SIZE = '20G';
 export const WINDOWS_DISK_SIZE = '40G';
 
 /**
+ Root disk size for the Windows Server 2025 Desktop Experience image, in the
+ words `qemu-img` takes.
+
+ The desktop edition's WIM image is about 20 GiB uncompressed against about 9.5
+ GiB for Server Core, and a test desktop also installs its own programs, so it
+ keeps the same 64 GiB size Windows Server 2025 documentation recommends.
+ */
+export const WINDOWS_DESKTOP_DISK_SIZE = '64G';
+
+/**
  Disk size of a ReactOS template and of every guest made from it.
 
  The unattended install makes one partition over the whole disk it is given, so a
- guest's overlay cannot give it more room than the template's disk; both use the
- Linux size, the size mvm already gives a guest that names none.
+ guest's overlay cannot give it more room than the template's disk. It keeps the
+ size the templates that stand were installed with.
  */
-export const REACTOS_DISK_SIZE: string = DEFAULT_DISK_SIZE;
+export const REACTOS_DISK_SIZE = '20G';
 
 /**
  Gibibytes a ReactOS guest gets when its create names no memory. With 8 GiB, the

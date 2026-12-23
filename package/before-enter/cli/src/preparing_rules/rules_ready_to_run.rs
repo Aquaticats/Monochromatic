@@ -230,7 +230,8 @@ pub struct CompiledRewrite {
     /// for `explain`.
     pub replace_text: String,
     /// The text to put there,
-    /// with `$1`, `${name}` and `${len:name}` still to be filled in for each match.
+    /// with `$1`,
+    /// `${name}` and `${len:name}` still to be filled in for each match.
     pub with_template: String,
 }
 

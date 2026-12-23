@@ -225,7 +225,8 @@ pub fn default_checks_unit_caps() -> ScopeCaps {
     };
 }
 
-/// Why one scope's caps cannot be used, one line each.
+/// Why one scope's caps cannot be used,
+/// one line each.
 ///
 /// What:
 ///     checks the two text caps and two number caps in captured order.
@@ -259,7 +260,8 @@ pub fn scope_caps_problems(caps: &ScopeCaps) -> Vec<String> {
     return problems;
 }
 
-/// Refuse scope caps systemd could not read, before anything starts.
+/// Refuse scope caps systemd could not read,
+/// before anything starts.
 ///
 /// What:
 ///     returns the caps unchanged or one refusal naming every problem.
@@ -353,7 +355,8 @@ pub fn checks_unit_arguments(
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StartedChecks {
-    /// The unit the checks run as, without `.service`.
+    /// The unit the checks run as,
+    /// without `.service`.
     pub unit: String,
     /// Absolute path of the checks log.
     pub log: String,

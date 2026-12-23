@@ -163,8 +163,7 @@ literal and dependency-table boundary include:
 - The capture helper is not committed (`SCR`,
   `NMJ`).
   The committed corpus and `index.json` are the durable oracle.
-- The unreadable-folder rejection keeps the stable error name and a normalized operating-system
-  detail.
+- The unreadable-folder rejection keeps the stable error name and a normalized operating-system detail.
 - The live repository's own manifests and package folders are not copied into fixture trees.
 - Round-level TypeScript tests reach these modules through other pending modules;
   the boundary branches they exercise are covered directly here.

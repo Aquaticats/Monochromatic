@@ -7,9 +7,30 @@
 //! ```ts
 //! // NativeWorkerProcess and effective command parsing
 //! ```
+/// What:
+/// `ClaimSignal` is the gate a path claim waits on before it is released.
+/// Why:
+/// the native process stand-in stores an optional gate of this type to hold settlement.
 use super::super::trace_claims::ClaimSignal;
+/// What:
+/// `ProcessSpec` is the exact command record of one started program;
+/// its sibling a bare argument list would lose the command and environment.
+/// Why:
+/// the stand-in records each invocation as this command record.
 use crate::concurrent_worker_process::ProcessSpec;
+/// What:
+/// `BTreeMap` is the sorted map type used here for the stand-in's recorded environment maps;
+/// its sibling `HashMap` would not keep a fixed order.
+/// Why:
+/// the stand-in records ordered environments for each invocation.
 use std::collections::BTreeMap;
+/// What:
+/// `Arc` is the shared-ownership pointer that lets tests and handles share one stand-in state,
+/// and `Mutex` is the mutual-exclusion lock guarding it;
+/// their sibling `Rc` and `RefCell` are single-threaded.
+/// Why:
+/// the stand-in's state is shared across tests,
+/// handles and concurrent commits.
 use std::sync::{
     Arc,
     Mutex,
@@ -50,6 +71,8 @@ pub(crate) struct NativeProcessState {
     pub(crate) add_starts: BTreeMap<String, usize>,
     /// Commit tokens in start order.
     pub(crate) commit_starts: Vec<String>,
+    /// Number of commits that reached settlement.
+    pub(crate) commit_ends: usize,
     /// Adds currently settling.
     pub(crate) active_adds: usize,
     /// Peak concurrent adds observed.
@@ -127,6 +150,7 @@ impl NativeWorkerProcess {
                 invocations: Vec::new(),
                 add_starts: BTreeMap::new(),
                 commit_starts: Vec::new(),
+                commit_ends: 0,
                 active_adds: 0,
                 max_active_adds: 0,
                 active_commits: 0,

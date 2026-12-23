@@ -3,18 +3,15 @@
 ## Status
 
 Unapproved and non-final reference capture for issue 6360.
-It records the TypeScript behavior before the Rust port of the concurrent suite's
-hook and editor helper programs.
+It records the TypeScript behavior before the Rust port of the concurrent suite's hook and editor helper programs.
 The owner has not accepted the Rust port or these fixtures.
 What was done,
 checked and what stays open is stated in this file.
 
 ## Boundary
 
-These fixtures are the durable oracle for
-`package/git-policy/cli/e2e/hook-program-fixture.ts`,
-`package/git-policy/cli/e2e/hooks-ignored-fixture.ts` and
-`package/git-policy/cli/e2e/editor-attempt-fixture.ts`.
+These fixtures are the durable oracle for `package/git-policy/cli/e2e/hook-program-fixture.ts`,
+`package/git-policy/cli/e2e/hooks-ignored-fixture.ts` and `package/git-policy/cli/e2e/editor-attempt-fixture.ts`.
 They capture the current TypeScript answers on fixed inputs.
 They do not define Rust names,
 crate layout,
@@ -24,28 +21,24 @@ All fixture input paths and paths cited in this file are repository-relative.
 No host service,
 live hook,
 or real user state is part of the capture;
-every Git command runs in a disposable fixture under the capture root with
-its own `HOME`,
+every Git command runs in a disposable fixture under the capture root with its own `HOME`,
 `XDG_RUNTIME_DIR`,
 `GIT_CONFIG_NOSYSTEM=1` and no session bus address.
 
 ## Captured revision
 
 Captured at the checked-out revision `ce365d5d720bc7de3d96568c809fa2a108bbd734`,
-whose last change to the three named TypeScript files is
-`cb72400c00836a76cfc8d3cf4cce97a66eb006c3`.
+whose last change to the three named TypeScript files is `cb72400c00836a76cfc8d3cf4cce97a66eb006c3`.
 The capture ran with Node v26.15.1 and Git 2.56.1.
 
 ## Files
 
 - `configuration.json`:
-  the pure answers of
-  `configHookName`,
+  the pure answers of `configHookName`,
   `hookDisableArguments`,
   `configHookArguments`
   and `editorOptions`.
-  Invalid runtime words of `configHookName` are recorded as
-  `runtimePassthrough`.
+  Invalid runtime words of `configHookName` are recorded as `runtimePassthrough`.
 - `installation.json`:
   `installPrograms`
   for one tools directory,
@@ -55,8 +48,7 @@ The capture ran with Node v26.15.1 and Git 2.56.1.
 - `program-behavior.json`:
   real invocations of the three installed Node programs.
   `hookProgram.cases` holds hook runs,
-  `hookProgram.lintStagedCases` holds real Git repositories with
-  `E2E_HOOK_MODE=lint-staged`,
+  `hookProgram.lintStagedCases` holds real Git repositories with `E2E_HOOK_MODE=lint-staged`,
   `holdingEditorProgram.cases` holds the holding editor,
   and `scriptedEditorProgram.cases` holds the scripted editor.
   Each case records its arguments,
@@ -83,14 +75,10 @@ The full capture script stayed in the run's scratch folder and is not committed,
 as the port protocol forbids committing the generator.
 Its steps were:
 
-1. Build the pure vectors by importing
-   `hook-program-fixture.ts`,
-   `editor-attempt-fixture.ts` and `hooks-ignored-fixture.ts` with
-   `node --input-type=module-typescript`.
-2. Call `installPrograms` on a fresh tools directory and record its returned
-   paths and installed file modes.
-3. Run each installed program with `env -i`-style environments built from
-   `HOME`,
+1. Build the pure vectors by importing `hook-program-fixture.ts`,
+   `editor-attempt-fixture.ts` and `hooks-ignored-fixture.ts` with `node --input-type=module-typescript`.
+2. Call `installPrograms` on a fresh tools directory and record its returned paths and installed file modes.
+3. Run each installed program with `env -i`-style environments built from `HOME`,
    `XDG_RUNTIME_DIR`,
    `PATH=/usr/bin:/bin`,
    `LANG=C`,
@@ -111,8 +99,7 @@ Its steps were:
 6. For timed-out barriers,
    preload a clock whose `Date.now()` advances by one million milliseconds
    per call so the 120 second deadline is reached at once.
-7. Run the whole capture twice into separate roots and compare the output with
-   `diff -r`.
+7. Run the whole capture twice into separate roots and compare the output with `diff -r`.
    The two runs matched byte for byte for every file.
 
 The installed program paths in a new capture differ by the capture root,
@@ -127,21 +114,16 @@ No TypeScript or JavaScript generator is committed beside these fixtures.
   The checked-in fixtures are compared after the same replacement in Rust tests.
 - The hook log's `pid` number is replaced by the string `"<pid>"`.
   The key order and every other byte of each JSONL line are kept.
-- A lint-staged patch file name `lint-staged-<pid>.patch` is recorded as
-  `lint-staged-<pid>.patch`.
+- A lint-staged patch file name `lint-staged-<pid>.patch` is recorded as `lint-staged-<pid>.patch`.
   The patch file's text does not contain the process ID and is kept exact.
-- Stack frames and Node's version banner are excluded from rejected program
-  runs.
+- Stack frames and Node's version banner are excluded from rejected program runs.
   A rejected run records only the thrown JavaScript error name and message,
   with the capture root and the checkout path replaced by placeholders.
-  Rust helper executables print their own plain diagnostic on the same rejected
-  inputs;
+  Rust helper executables print their own plain diagnostic on the same rejected inputs;
   the exit status and side effects before the failure are preserved,
   the diagnostic wording is not.
-- The `canary-log-is-a-directory-is-rejected` case records the Node `EISDIR`
-  error name and message.
-  Its Rust equivalent is compared as a rejected result with the same read
-  failure kind.
+- The `canary-log-is-a-directory-is-rejected` case records the Node `EISDIR` error name and message.
+  Its Rust equivalent is compared as a rejected result with the same read failure kind.
 - No timing,
   duration,
   runtime version,
@@ -150,16 +132,14 @@ No TypeScript or JavaScript generator is committed beside these fixtures.
   or machine identifier appears in a fixture.
   The hook log's `cwd` is an absolute path under `<root>`.
   It is normalized through `<root>` and not timestamps.
-- The 120 second barrier deadline is exercised in TypeScript through an
-  injected clock.
+- The 120 second barrier deadline is exercised in TypeScript through an injected clock.
   The Rust tests exercise the same branch through an injected monotonic clock,
   not a real 120 second wait;
   no workload measurement for that deadline is recorded in either source.
 
 ## Covered behavior
 
-- `configHookName` for the four hook events and for invalid runtime words
-  including empty text,
+- `configHookName` for the four hook events and for invalid runtime words including empty text,
   uppercase and a space.
 - `hookDisableArguments` for no events,
   one event and all four events,
@@ -193,8 +173,7 @@ No TypeScript or JavaScript generator is committed beside these fixtures.
   writing a missing message file,
   a wait until release,
   and rejected invocations with missing message argument or marker directory.
-- The scripted editor for trimming JavaScript whitespace including a byte order
-  mark and no-break space,
+- The scripted editor for trimming JavaScript whitespace including a byte order mark and no-break space,
   removing comment lines and preserving a CRLF line,
   keeping an indented hash line,
   an all-comment message,
@@ -226,23 +205,17 @@ No TypeScript or JavaScript generator is committed beside these fixtures.
   the Rust test compares the installed modes and relative layout through its
   own installation fixture and names the suffix difference.
 - The TypeScript excerpt function slices 400 UTF-16 code units.
-  A slice that cuts an astral character in the middle keeps a lone surrogate in
-  JavaScript,
+  A slice that cuts an astral character in the middle keeps a lone surrogate in JavaScript,
   which Rust `String` cannot hold.
-  The Rust implementation keeps whole scalar values at that boundary and is
-  tested on the recorded ASCII excerpts;
+  The Rust implementation keeps whole scalar values at that boundary and is tested on the recorded ASCII excerpts;
   this boundary is open.
-- The TypeScript holding editor compares `Date.now()` with a number produced
-  by `Number(text)`.
-  The Rust helper implements the recorded spellings and common ECMAScript
-  number forms;
+- The TypeScript holding editor compares `Date.now()` with a number produced by `Number(text)`.
+  The Rust helper implements the recorded spellings and common ECMAScript number forms;
   spellings beyond the recorded rows are not claimed byte for byte.
 - The lint-staged Git commands have no timeout in TypeScript.
-  The Rust helper gives each Git query a named ceiling and reports a timeout as
-  a rejected hook;
+  The Rust helper gives each Git query a named ceiling and reports a timeout as a rejected hook;
   no workload measurement for that ceiling is recorded.
 - This capture adds nothing about branch-suffixed push work IDs,
   claims or placement checks.
   Those findings belong to the wrapper and commit service,
-  outside these helper
-  programs and their fixture topic.
+  outside these helper programs and their fixture topic.

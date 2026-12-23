@@ -171,6 +171,19 @@ use crate::gate_scope_unit::SYSTEMD_RUN_PROGRAM;
 /// NodeJS.ProcessEnv; string;
 /// ```
 use std::collections::BTreeMap;
+/// Import the borrowed path type.
+///
+/// What:
+///     `Path` is a borrowed filesystem path,
+///     here the optional working and output folders;
+///     its sibling `PathBuf` owns a path.
+/// Why:
+///     the scope runner lends the optional directories to the child start without taking ownership.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const cwd: string | undefined;
+/// ```
 use std::path::Path;
 /// Import the monotonic clock.
 ///

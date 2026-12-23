@@ -5,8 +5,7 @@ CLI workflow of `package/git-policy/cli/bin/test-native-container.ts`
 for issue 6360.
 
 The captured source tree was at commit `e33bbf2bff6febea2a49a0867d0d7f13f4990df0`.
-`index.json` records every captured TypeScript source and every fixture file with
-its byte count and SHA-256 digest.
+`index.json` records every captured TypeScript source and every fixture file with its byte count and SHA-256 digest.
 
 ## Boundary
 
@@ -38,10 +37,8 @@ The corpus freezes one complete CLI run with offline local inert stand-ins:
   missing toolchain,
   suite failure and Clippy failure rejections.
 
-The committed `inputs/repository/` template holds the minimal repository-shaped
-tree the workflow reads.
-Sample Rust and manifest sources keep the
-`.rs.fixture` and `.toml.fixture` suffixes so their bytes stay unchanged
+The committed `inputs/repository/` template holds the minimal repository-shaped tree the workflow reads.
+Sample Rust and manifest sources keep the `.rs.fixture` and `.toml.fixture` suffixes so their bytes stay unchanged
 and are materialized only in a disposable folder.
 
 ## Fixture cases
@@ -92,6 +89,5 @@ and are materialized only in a disposable folder.
   Cargo,
   rustup or image build ran.
 - The capture generator was kept in scratch and is not committed.
-- The Rust replay exercises the binary with the same fixture template and
-  a native stand-in;
+- The Rust replay exercises the binary with the same fixture template and a native stand-in;
   the TS sources themselves are not run by the Rust tests.

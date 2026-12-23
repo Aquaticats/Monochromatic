@@ -17,7 +17,8 @@
 /// `rustix::system::uname` returns the operating system's `utsname` record,
 /// whose `sysname` and `machine` fields hold the OS name and CPU architecture.
 /// Why:
-/// `guess_host_triple` reads `uname` at run time, and rustix is the repository's
+/// `guess_host_triple` reads `uname` at run time,
+/// and rustix is the repository's
 /// safe wrapper around that call.
 ///
 /// In TS you'd write (pseudocode):
@@ -153,7 +154,8 @@ fn operating_system_part(system_name: &[u8]) -> Option<&'static str> {
 /// What:
 /// Picks the compile-time endianness word for Linux MIPS triples.
 /// Why:
-/// The guesser's MIPS Linux triples differ by byte order, and Rust knows the
+/// The guesser's MIPS Linux triples differ by byte order,
+/// and Rust knows the
 /// target byte order while the program is built.
 ///
 /// In TS you'd write (pseudocode):
@@ -329,7 +331,8 @@ pub(crate) fn guess_host_triple() -> Option<&'static str> {
 /// What:
 /// Guesses this machine's Rust host triple on a non-Unix system from the compile target.
 /// Why:
-/// Windows has no `uname`, and the prompt only runs on the Windows x86-64 targets it was built for.
+/// Windows has no `uname`,
+/// and the prompt only runs on the Windows x86-64 targets it was built for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -9,7 +9,8 @@
 //! ```
 
 /// What:
-///  `Plant`, `PlantEdit` and `WRAPPER_CRATE` are the defect record,
+///  `Plant`,
+///  `PlantEdit` and `WRAPPER_CRATE` are the defect record,
 ///  edit pair and package folder each entry uses.
 /// Why:
 ///  Every Markdown plant edits one file of the wrapper crate.

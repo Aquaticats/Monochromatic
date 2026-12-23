@@ -38,7 +38,8 @@ pub fn is_record(value: &JsValue) -> bool {
 /// What:
 ///  `is_missing(error: Option<&CampaignFilesError>) -> bool` reports a caught `ENOENT` failure.
 /// Why:
-///  Rust has no untyped caught value, so an absent value is `None` and matches JavaScript's false for non-errors.
+///  Rust has no untyped caught value,
+///  so an absent value is `None` and matches JavaScript's false for non-errors.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -294,7 +294,10 @@ pub enum ContainerMemoryRead {
     /// The group answered no figure or lost a part of the reading it would replace.
     ReadingNotWhole,
     /// The whole sample held at the moment of reading.
-    Sample(Box<ContainerMemorySample>),
+    Sample(
+        /// The whole sample boxed so the reading enum stays small.
+        Box<ContainerMemorySample>,
+    ),
 }
 
 /// Methods reading the sample out of one container reading.

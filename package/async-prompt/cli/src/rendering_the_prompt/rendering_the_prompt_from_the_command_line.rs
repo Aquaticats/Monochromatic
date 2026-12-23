@@ -17,6 +17,7 @@
 //!   windowWidth: number,
 //!   exitStatus: number,
 //!   commandStartedAt: string | undefined,
+//!   promptAppearedAt: string | undefined,
 //!   resultsFolder: string | undefined,
 //!   backgroundJobs: number,
 //! ): void | Error;
@@ -24,9 +25,11 @@
 
 /// Import the environment and current-folder readers.
 /// What:
-/// `std::env` holds `current_dir`, which gives the folder the prompt shows.
+/// `std::env` holds `current_dir`,
+/// which gives the folder the prompt shows.
 /// Why:
-/// Render draws the prompt of the folder it runs in, and the folder's Git and state files come from there.
+/// Render draws the prompt of the folder it runs in,
+/// and the folder's Git and state files come from there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,9 +82,12 @@ use std::path::{
 
 /// Import the shell enum.
 /// What:
-/// `PromptShell` names bash, zsh, fish and PowerShell.
+/// `PromptShell` names bash,
+/// zsh,
+/// fish and PowerShell.
 /// Why:
-/// The shell decides the row encoding; no shell cuts a row.
+/// The shell decides the row encoding;
+/// no shell cuts a row.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -93,7 +99,9 @@ use crate::making_text_safe_for_a_shell_and_a_terminal::shell_whose_prompt_recei
 /// What:
 /// `KeptForFolder` holds the row counts by width and the last slow-segment values.
 /// Why:
-/// Render reads the folder's kept state, passes its last values to layout, and updates a larger row count.
+/// Render reads the folder's kept state,
+/// passes its last values and remembered row count to layout,
+/// and records the rows the prompt needed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,19 +112,28 @@ use crate::keeping_what_a_folder_needed::kept_for_a_folder::KeptForFolder;
 /// Import the state-file readers and writers.
 /// What:
 /// `read_kept_state` reads a folder's state or the empty state,
-/// `write_kept_state` replaces it whole by rename,
-/// and `state_directory` gives the state folder.
+/// and `write_kept_state` replaces it whole by rename.
 /// Why:
-/// Render reads the last values from there and records a larger row need.
+/// Render reads the last values and remembered row count from there and records the rows this prompt needed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readKeptState, writeKeptState, stateDirectory } from '../keeping_what_a_folder_needed/...';
+/// import { readKeptState, writeKeptState } from '../keeping_what_a_folder_needed/reading_and_writing_a_folders_state.ts';
 /// ```
 use crate::keeping_what_a_folder_needed::reading_and_writing_a_folders_state::{
     read_kept_state,
     write_kept_state,
 };
+/// Import the state folder path.
+/// What:
+/// `state_directory` answers the folder under the user's state home where kept state files live.
+/// Why:
+/// The kept state file of the folder shown in the prompt is built from that folder and this folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { stateDirectory } from '../keeping_what_a_folder_needed/where_the_state_of_a_folder_lives.ts';
+/// ```
 use crate::keeping_what_a_folder_needed::where_the_state_of_a_folder_lives::state_directory;
 
 /// Import the results reader.
@@ -145,7 +162,8 @@ use crate::reading_the_configuration::reading_the_configuration_folder::load_con
 
 /// Import the prepared configuration type.
 /// What:
-/// `Configuration` holds the checked lines, compiled segment settings and account masking.
+/// `Configuration` holds the checked lines,
+/// compiled segment settings and account masking.
 /// Why:
 /// The worker keeps the configuration `start` loaded and hands it to the shared render without reading the files again.
 ///
@@ -155,33 +173,56 @@ use crate::reading_the_configuration::reading_the_configuration_folder::load_con
 /// ```
 use crate::reading_the_configuration::configuration_ready_to_use::Configuration;
 
-/// Import the known-at-once reader and machine view.
+/// Import the machine view.
 /// What:
-/// `read_segments_known_at_once` gathers folder, branch, operation, user/host and container values,
-/// and `MachineThePromptRunsOn::as_it_is` copies this process's environment and root for it.
+/// `MachineThePromptRunsOn` holds the environment snapshot and file-tree root the prompt reads.
+/// Why:
+/// Render reads the user,
+/// host and other known-at-once values from this snapshot instead of the real environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MachineThePromptRunsOn } from '../reading_what_is_known_at_once/the_machine_the_prompt_runs_on.ts';
+/// ```
+use crate::reading_what_is_known_at_once::the_machine_the_prompt_runs_on::MachineThePromptRunsOn;
+/// Import the known-at-once reader.
+/// What:
+/// `read_segments_known_at_once` gathers folder,
+/// branch,
+/// operation,
+/// user/host and container values.
 /// Why:
 /// Render draws these values at once without starting any slow child.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { readSegmentsKnownAtOnce } from '../reading_what_is_known_at_once/the_segments_known_at_once.ts';
-/// import { MachineThePromptRunsOn } from '../reading_what_is_known_at_once/the_machine_the_prompt_runs_on.ts';
 /// ```
-use crate::reading_what_is_known_at_once::the_machine_the_prompt_runs_on::MachineThePromptRunsOn;
 use crate::reading_what_is_known_at_once::the_segments_known_at_once::read_segments_known_at_once;
 
-/// Import the pure render step and its input type.
+/// Import the pure render step.
 /// What:
-/// `render_the_prompt` builds encoded rows from all render inputs, and `PromptRenderInput` carries them.
+/// `render_the_prompt` builds encoded rows from all render inputs.
 /// Why:
-/// The command line wrapper gathers the environment and files, then calls this one pure step.
+/// The command line wrapper gathers the environment and files,
+/// then calls this one pure step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { renderThePrompt } from './drawing_the_rows_from_the_parts.ts';
-/// import type { PromptRenderInput } from './what_render_is_given_and_gives.ts';
 /// ```
 use crate::rendering_the_prompt::drawing_the_rows_from_the_parts::render_the_prompt;
+/// Import the pure render step's input and answer types.
+/// What:
+/// `PromptRenderInput` carries every render input,
+/// and `PromptRenderAnswer` holds the rows and kept values it gives back.
+/// Why:
+/// The wrapper builds the input and relays the answer to the shell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PromptRenderAnswer, PromptRenderInput } from './what_render_is_given_and_gives.ts';
+/// ```
 use crate::rendering_the_prompt::what_render_is_given_and_gives::{
     PromptRenderAnswer,
     PromptRenderInput,
@@ -189,13 +230,20 @@ use crate::rendering_the_prompt::what_render_is_given_and_gives::{
 
 /// What:
 /// What:
-/// Parses a Unix epoch time written in seconds, with an optional decimal fraction, into milliseconds.
-/// `&str` is borrowed argument text (sibling: `String`, owned);
+/// Parses a Unix epoch time written in seconds,
+/// with an optional decimal fraction,
+/// into milliseconds.
+/// `&str` is borrowed argument text (sibling:
+/// `String`,
+/// owned);
 /// `Result<i64, String>` is the epoch millisecond count or a message;
 /// `i64` is the signed millisecond type jiff's `Timestamp::from_millisecond` takes
-/// (siblings: `u64` and `i128`, which would need conversions at that call).
+/// (siblings:
+/// `u64` and `i128`,
+/// which would need conversions at that call).
 /// Why:
-/// Shell hooks pass their command start time, and shells write epoch seconds such as bash's `EPOCHREALTIME`.
+/// Shell hooks pass their command start time,
+/// and shells write epoch seconds such as bash's `EPOCHREALTIME`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -375,17 +423,27 @@ pub fn parse_unix_seconds_to_milliseconds(text: &str) -> Result<i64, String> {
 }
 
 /// What:
-/// Gathers the files, state, clock and at-once values one render reads,
-/// draws the rows and records a larger row need in the folder's state file.
-/// `configuration`, `working_folder`, `machine` and `state_folder` are borrowed inputs;
-/// the shell, width, status, start time, results folder and jobs are the values one prompt passes;
+/// Gathers the files,
+/// state,
+/// clock and at-once values one render reads,
+/// draws the rows and records the rows this prompt needed in the folder's state file.
+/// `configuration`,
+/// `working_folder`,
+/// `machine` and `state_folder` are borrowed inputs;
+/// the shell,
+/// width,
+/// status,
+/// start time,
+/// prompt appearance time,
+/// results folder and jobs are the values one prompt passes;
+/// `reserved_rows_override` fixes the reserved count for the worker's own paint;
 /// `Result<PromptRenderAnswer, String>` is the drawn rows and needed count or a message.
 /// Why:
 /// Both the `render` command and the worker's late painting draw the prompt through this same code.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function renderFromFiles(configuration, workingFolder, machine, stateFolder, shell, width, status, startedAt, resultsFolder, jobs): PromptRenderAnswer | Error {
+/// function renderFromFiles(configuration, workingFolder, machine, stateFolder, shell, width, status, startedAt, appearedAt, resultsFolder, jobs): PromptRenderAnswer | Error {
 ///   ...
 /// }
 /// ```
@@ -398,8 +456,10 @@ pub fn render_from_files(
     window_width: usize,
     exit_status: i32,
     command_started_at: Option<&str>,
+    prompt_appeared_at: Option<&str>,
     results_folder: Option<&Path>,
     background_jobs: usize,
+    reserved_rows_override: Option<usize>,
 ) -> Result<PromptRenderAnswer, String> {
     // What:
     // `read_segments_known_at_once(working_folder, machine)` reads every at-once value for this folder.
@@ -442,6 +502,35 @@ pub fn render_from_files(
         None => KeptForFolder::default(),
     };
     // What:
+    // `reserved_rows` is the row count remembered for this folder and width when the shell reserves rows,
+    // and `None` for zsh and fish, which redraw a grown prompt freely.
+    // `Option<usize>` is that remembered count or nothing (siblings: `usize`, which cannot say "no memory";
+    // `Option<u32>`, which would need a conversion before layout uses it).
+    // Why:
+    // Bash and PowerShell reserve rows the last prompt in this folder at this width ended up needing,
+    // and the layout pads with blank rows above the content to reach that count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reservedRows = shell === 'bash' || shell === 'powershell'
+    //   ? kept.rowsByWidth.get(windowWidth)
+    //   : undefined;
+    // ```
+    let reserved_rows: Option<usize> = match reserved_rows_override {
+        // A worker painting its own prompt keeps the row count reserved when that prompt appeared.
+        Some(fixed_rows) => Some(fixed_rows),
+        // A shell draw reads the count remembered for this folder and width.
+        None => match shell {
+            // Bash and PowerShell reserve the remembered row count for this width.
+            PromptShell::Bash | PromptShell::PowerShell => {
+                // `.get(&window_width).copied()` borrows the stored count or gives `None` when none was kept.
+                kept.rows_by_width.get(&window_width).copied()
+            }
+            // Zsh and fish move their input line when the prompt grows, so they reserve nothing extra.
+            PromptShell::Zsh | PromptShell::Fish => None,
+        },
+    };
+    // What:
     // `match command_started_at` parses optional shell-provided epoch seconds into milliseconds.
     // Why:
     // The duration segment subtracts the start time from now; an invalid value is an ordinary failure.
@@ -457,15 +546,35 @@ pub fn render_from_files(
         None => None,
     };
     // What:
-    // `jiff::Timestamp::now().as_millisecond()` reads the current moment in epoch milliseconds.
+    // `match prompt_appeared_at` parses optional shell-noted epoch seconds into milliseconds.
     // Why:
-    // The clock segment and the duration difference both use this one reading.
+    // Every draw of one prompt uses this one moment so the clock and duration stay put.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const nowMs = Date.now();
+    // const promptAppearedAtMs = promptAppearedAt === undefined ? undefined : parseUnixSecondsToMilliseconds(promptAppearedAt);
     // ```
-    let now_ms: i64 = jiff::Timestamp::now().as_millisecond();
+    let prompt_appeared_at_ms: Option<i64> = match prompt_appeared_at {
+        // `Some(text)` parses the borrowed epoch seconds and propagates a parse failure.
+        Some(text) => Some(parse_unix_seconds_to_milliseconds(text)?),
+        // `None` means the shell noted no prompt appearance time.
+        None => None,
+    };
+    // What:
+    // `match prompt_appeared_at_ms` takes the shell-noted moment or reads the current moment.
+    // Why:
+    // A hook notes the time once per prompt, and a draw without one still shows the clock now.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const nowMs = promptAppearedAtMs ?? Date.now();
+    // ```
+    let now_ms: i64 = match prompt_appeared_at_ms {
+        // `Some(millis)` is the shell-noted appearance moment every draw of the prompt reuses.
+        Some(millis) => millis,
+        // `None` falls back to the current moment in epoch milliseconds.
+        None => jiff::Timestamp::now().as_millisecond(),
+    };
     // What:
     // `machine.variable_text("HOME")` borrows the home folder text; `.map(PathBuf::from)` owns it.
     // Why:
@@ -501,9 +610,10 @@ pub fn render_from_files(
     #[cfg(not(unix))]
     let user_is_root: bool = false;
     // What:
-    // The struct literal builds the complete `PromptRenderInput` from all gathered values.
+    // The struct literal builds the complete `PromptRenderInput` from all gathered values,
+    // including the remembered reserved row count for bash and PowerShell.
     // Why:
-    // The pure render takes one record with every input and draws every row without a limit.
+    // The pure render takes one record with every input and pads its rows to that remembered count.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -523,11 +633,12 @@ pub fn render_from_files(
         known_at_once,
         results,
         last_values: kept.last_values.clone(),
+        reserved_rows,
     };
     // What:
     // `render_the_prompt(&render_input)` produces the encoded rows and the needed row count.
     // Why:
-    // Those rows are painted or printed, and that count decides whether the folder's reserved rows grow.
+    // Those rows are painted or printed, and that count becomes what this prompt ended up needing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -536,14 +647,13 @@ pub fn render_from_files(
     let answer: PromptRenderAnswer = render_the_prompt(&render_input);
     // What:
     // `if let Some(directory) = state_folder` updates the state only when one exists;
-    // `answer.needed_rows > previous_rows` checks for a larger need at this width.
+    // `answer.needed_rows != previous_rows` writes when the prompt needs fewer or more rows.
     // Why:
-    // The owner chose that "the state file records the larger count for the next prompt in that folder";
-    // a layout that needs no more rows leaves the file untouched.
+    // The remembered count follows what the last prompt ended up needing, smaller or larger.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (stateFolder !== undefined && answer.neededRows > (kept.rowsByWidth.get(width) ?? 0)) {
+    // if (stateFolder !== undefined && answer.neededRows !== (kept.rowsByWidth.get(width) ?? 0)) {
     //   kept.rowsByWidth.set(width, answer.neededRows);
     //   try { writeKeptState(workingFolder, stateFolder, kept); } catch {}
     // }
@@ -551,10 +661,10 @@ pub fn render_from_files(
     if let Some(directory) = state_folder {
         // `previous_rows` is the stored count for this width or 0 when absent.
         let previous_rows: usize = kept.rows_by_width.get(&window_width).copied().unwrap_or(0);
-        if answer.needed_rows > previous_rows {
+        if answer.needed_rows != previous_rows {
             // `let mut updated = kept.clone()` copies the state so the old file stays whole on a write failure.
             let mut updated: KeptForFolder = kept.clone();
-            // `insert` stores the larger row count for this width.
+            // `insert` stores the content rows this prompt ended up needing for this width.
             updated
                 .rows_by_width
                 .insert(window_width, answer.needed_rows);
@@ -568,10 +678,16 @@ pub fn render_from_files(
 }
 
 /// What:
-/// Runs one render from this process's folder, environment, configuration and state,
+/// Runs one render from this process's folder,
+/// environment,
+/// configuration and state,
 /// then prints the encoded rows.
-/// `shell`, `window_width`, `exit_status`, `background_jobs` are copied inputs;
+/// `shell`,
+/// `window_width`,
+/// `exit_status`,
+/// `background_jobs` are copied inputs;
 /// `command_started_at` is optional borrowed Unix epoch seconds;
+/// `prompt_appeared_at` is optional borrowed Unix epoch seconds the hook noted for the prompt;
 /// `results_folder` is an optional borrowed results-folder path;
 /// `Result<(), String>` is success or a message printed to standard error by the command line runner.
 /// Why:
@@ -579,7 +695,7 @@ pub fn render_from_files(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runRender(shell, width, status, startedAt, resultsFolder, jobs): void | Error {
+/// function runRender(shell, width, status, startedAt, appearedAt, resultsFolder, jobs): void | Error {
 ///   ...
 /// }
 /// ```
@@ -588,6 +704,7 @@ pub fn run_render(
     window_width: usize,
     exit_status: i32,
     command_started_at: Option<&str>,
+    prompt_appeared_at: Option<&str>,
     results_folder: Option<&Path>,
     background_jobs: usize,
 ) -> Result<(), String> {
@@ -636,13 +753,13 @@ pub fn run_render(
     // ```
     let state_folder: Option<PathBuf> = state_directory();
     // What:
-    // `render_from_files(...)` gathers values, draws the rows and records a larger row need.
+    // `render_from_files(...)` gathers values, draws the rows and records the rows this prompt needed.
     // Why:
     // The command line wrapper shares this one drawing path with the worker's late painting.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const answer = renderFromFiles(configuration, workingFolder, machine, stateFolder, shell, width, status, startedAt, resultsFolder, jobs, { kind: 'from-folder-state' });
+    // const answer = renderFromFiles(configuration, workingFolder, machine, stateFolder, shell, width, status, startedAt, appearedAt, resultsFolder, jobs, { kind: 'from-folder-state' });
     // ```
     let answer: PromptRenderAnswer = render_from_files(
         &configuration,
@@ -653,8 +770,10 @@ pub fn run_render(
         window_width,
         exit_status,
         command_started_at,
+        prompt_appeared_at,
         results_folder,
         background_jobs,
+        None,
     )?;
     // What:
     // `let mut stdout = std::io::stdout();` borrows this process's standard output for writing.

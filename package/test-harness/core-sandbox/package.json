@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/test-harness-core-sandbox",
   "description": "Disposable Sinon sandboxes and context-owned method mocking with guarded cleanup.",
   "type": "module",
-  "version": "0.0.75",
+  "version": "0.0.77",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {

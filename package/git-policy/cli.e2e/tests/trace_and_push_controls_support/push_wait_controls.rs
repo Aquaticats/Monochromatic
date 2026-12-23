@@ -12,8 +12,7 @@
 /// Import the captured fixture readers and disposable repository builder.
 /// What:
 ///     `push_and_claim_fixture`,
-/// `materialize_repository` and `scratch_directory`
-///     supply the typed case and its private directory.
+/// `materialize_repository` and `scratch_directory` supply the typed case and its private directory.
 /// Why:
 ///     Both running wait cases replay their captured setup and expected output.
 ///
@@ -29,8 +28,7 @@ use super::fixture_cases::{
 };
 /// Import the wait observation and outcome types.
 /// What:
-///     `PushRecordObservation::Running` supplies the settled callback and
-///     `PushRecordWait` is the compared result.
+///     `PushRecordObservation::Running` supplies the settled callback and `PushRecordWait` is the compared result.
 /// Why:
 ///     These controls exercise the real wait function over both running branches.
 ///

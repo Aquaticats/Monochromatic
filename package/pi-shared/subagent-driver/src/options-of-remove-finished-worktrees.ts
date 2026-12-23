@@ -11,6 +11,7 @@ import {
   parseCommandLine,
   pathInsideFolder,
 } from './parse-command-line-options.ts';
+import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './run-settings-of-one-run.ts';
 
 /**
  The command's command line, for the error message.
@@ -79,15 +80,6 @@ const CLEAN_FOLDER_OPTION = '--clean-folder=';
  The option that names one word of the clean command.
  */
 const CLEAN_WORD_OPTION = '--clean-word=';
-
-/**
- The parts of the coordinator's runs folder below the home directory of whoever runs this.
- */
-const DEFAULT_RUNS_FOLDER_IN_HOME: readonly string[] = [
-  'temp',
-  'agent',
-  'pi-runs',
-];
 
 /**
  The parts of the coordinator's reviews folder below the home directory of whoever runs this.

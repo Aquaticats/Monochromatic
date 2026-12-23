@@ -24,8 +24,8 @@ pub fn gate_log_of(status: i32) -> String {
     return text;
 }
 
-pub fn checks_log_of(statuses: [i32; 3]) -> String {
-    let tasks = ["test.unit", "lint.types", "lint.oxlint"];
+pub fn checks_log_of(statuses: [i32; 2]) -> String {
+    let tasks = ["test.unit", "lint.types"];
     let mut text: String = String::new();
     for (index, status) in statuses.iter().enumerate() {
         text.push_str(

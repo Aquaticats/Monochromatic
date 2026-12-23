@@ -8,30 +8,83 @@
 //! ```ts
 //! // NativeRunning and ConcurrentWorkerProcess implementation
 //! ```
+/// What:
+/// `ClaimSignal` is the gate a path claim waits on before it is released.
+/// Why:
+/// the running handle waits on an optional gate of this type before it settles.
 use super::super::trace_claims::ClaimSignal;
+/// What:
+/// `STANDIN_HEAD` is the fixed commit id the stand-in answers for `rev-parse HEAD`.
+/// Why:
+/// the stand-in answers head queries with this exact id without a real commit.
 use super::fixture_support::STANDIN_HEAD;
+/// What:
+/// `NativeProcessState` is the shared state record of the stand-in,
+/// `NativeWorkerProcess` is the stand-in itself,
+/// `ProcessKind` names add,
+/// commit or other commands
+/// and `effective_git_command` strips the wrapper prefixes from an argument list.
+/// Why:
+/// the running handle registers its settlement against this state and records its command kind.
 use super::process_support::{
     NativeProcessState,
     NativeWorkerProcess,
     ProcessKind,
     effective_git_command,
 };
+/// What:
+/// `ProcessOutcome` is the exit code,
+/// signal,
+/// streams and duration of one finished command;
+/// its sibling a bare status code would lose the output and duration.
+/// Why:
+/// the running handle builds its settled outcome in this type.
 use crate::concurrent_report_ledger_model::ProcessOutcome;
+/// What:
+/// `ConcurrentWorkerProcess` is the process boundary the stand-in implements,
+/// `ProcessSpec` is one command to start,
+/// `RunningWorkerProcess` is the started handle and `WorkerFuture` is the boxed future each call answers with.
+/// Why:
+/// the stand-in implements the production worker interface so workloads run without spawning programs.
 use crate::concurrent_worker_process::{
     ConcurrentWorkerProcess,
     ProcessSpec,
     RunningWorkerProcess,
     WorkerFuture,
 };
+/// What:
+/// `bytes_of_hex` decodes a hexadecimal path record back into bytes,
+/// and `hex_of_bytes` encodes path bytes as hexadecimal;
+/// their sibling a plain string path would lose the exact bytes commuting through Git.
+/// Why:
+/// the stand-in answers Git path queries with these encoded bytes.
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::{
     bytes_of_hex,
     hex_of_bytes,
 };
+/// What:
+/// `std::fs` gives plain functions to read the worktree files the stand-in stages;
+/// its sibling `std::fs::File` would need manual buffering and closing.
+/// Why:
+/// the stand-in reads the file a `git add` call names.
 use std::fs;
+/// What:
+/// `Path` is a borrowed filesystem path and `PathBuf` an owned growable one;
+/// their sibling `String` would lose platform separator handling.
+/// Why:
+/// the stand-in joins and checks paths under its worktree.
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+/// `Arc` shares the stand-in state and gates across threads,
+/// `Mutex` guards that state,
+/// `AtomicBool` is the lock-free settled flag and `Ordering` is the memory ordering its reads use;
+/// their sibling `Rc`,
+/// `RefCell` and a plain `bool` cannot be shared across threads.
+/// Why:
+/// several running handles settle on their own threads against one shared state.
 use std::sync::{
     Arc,
     Mutex,
@@ -40,7 +93,16 @@ use std::sync::{
         Ordering,
     },
 };
+/// What:
+/// `Duration` is a span of time used here for the stand-in's optional settlement delay;
+/// its sibling a bare millisecond integer would lose the unit.
+/// Why:
+/// the stand-in sleeps for the delay this type names before it settles.
 use std::time::Duration;
+/// What:
+/// `NativeRunning` is the started handle the stand-in answers for one command.
+/// Why:
+/// the workload settles and counts completion through this handle.
 struct NativeRunning {
     /// Whether settlement has completed.
     settled: AtomicBool,
@@ -161,6 +223,14 @@ impl RunningWorkerProcess for NativeRunning {
                     }
                     ProcessKind::Commit => {
                         state.active_commits -= 1;
+                        // Count the commit settlement so controls can assert every started commit ended.
+                        // Why: The old trace control pins two starts and two ends.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // state.commitEnds += 1;
+                        // ```
+                        state.commit_ends = state.commit_ends.saturating_add(1);
                     }
                     ProcessKind::Other => {}
                 }

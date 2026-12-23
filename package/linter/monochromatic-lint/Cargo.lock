@@ -860,7 +860,7 @@ version = "0.2.1"
 
 [[package]]
 name = "monochromatic-lint"
-version = "0.5.2-alpha.35"
+version = "0.5.2-alpha.36"
 dependencies = [
  "clap",
  "globset",

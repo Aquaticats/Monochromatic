@@ -83,8 +83,7 @@ The capture covers the complete manifest grammar group:
   renamed,
   workspace and malformed path dependency cases.
 
-Every manifest input is stored as
-`manifests/<case-name>/Cargo.toml.fixture`
+Every manifest input is stored as `manifests/<case-name>/Cargo.toml.fixture`
 so its bytes survive formatting and checkout rules.
 The `.fixture` suffix avoids ignored component names such as `target`.
 

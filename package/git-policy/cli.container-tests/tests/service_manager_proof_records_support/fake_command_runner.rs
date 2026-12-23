@@ -5,8 +5,7 @@
 //!  The proof tests need no real container,
 //!  service manager,
 //!  bus or installation;
-//!  this runner records every command word and returns
-//!  scripted outcomes from the captured scenario's state.
+//!  this runner records every command word and returns scripted outcomes from the captured scenario's state.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -30,8 +29,7 @@ use std::rc::Rc;
 /// What:
 ///  `FakeCommandRunner` records every command and answers from one scenario.
 /// Why:
-///  Tests replay the captured scenarios against the Rust proof code without
-///  starting any external program.
+///  Tests replay the captured scenarios against the Rust proof code without starting any external program.
 pub struct FakeCommandRunner {
     /// The captured scenario name.
     scenario: String,

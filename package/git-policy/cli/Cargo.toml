@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-git-policy-cli"
-version = "0.6.1-alpha.135"
+version = "0.6.1-alpha.136"
 edition = "2024"
 description = "Repository-owned Git policy wrapper: forwards Git commands and checks commits against configured policies."
 license = "LGPL-3.0-or-later"
@@ -28,6 +28,7 @@ exclude = [
   "/.config",
   "/BUILD",
   "/DESIGN.md",
+  "/asset/readme",
   "/bin",
   "/doc",
   "/e2e",
@@ -174,7 +175,7 @@ forbidden-strings = { path = "../../forbidden-strings/cli", version = "=0.7.0" }
 # `monochromatic_lint::run_embedded::fix_source`, the executable's own `--stdin --fix` code, on a guarded thread.
 # Without its default `semantic` feature: the rust-analyzer backend is not used by Markdown, and linking it made
 # every start of this executable slower (doc/planning/cli-git-rust-implementation.md, "Markdown policy in process").
-monochromatic-lint = { path = "../../linter/monochromatic-lint", version = "=0.5.2-alpha.35", default-features = false }
+monochromatic-lint = { path = "../../linter/monochromatic-lint", version = "=0.5.2-alpha.36", default-features = false }
 # Lock, journal and work records are JSON read and written with `serde_json`.
 # The scanner already links this exact version, so it adds no package to the lockfile.
 serde_json = { workspace = true }
@@ -367,7 +368,7 @@ ignore = ">=0.4.35"
 jiff = { version = ">=1.1.1", default-features = false }
 libc = ">=0.2.192"
 miniz_oxide = { version = ">=0.9.1", default-features = false }
-rustix = ">=1.1.6"
+rustix = ">=1.1.7"
 rustls = { version = ">=0.23.49", default-features = false }
 serde_json = ">=1.0.157"
 sha1 = ">=0.11.0"

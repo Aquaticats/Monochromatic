@@ -2,8 +2,11 @@
 
 Unapproved and non-final.
 Written 2026-12-20T16:58:00-05:00 by one Pi run from the 2026-12-20 handover records and the package source.
-No independent reviewer checked it, and the owner has not accepted it.
-What was checked: the named unit tests passed, and the handover records that measured real session files.
+No independent reviewer checked it,
+and the owner has not accepted it.
+What was checked:
+the named unit tests passed,
+and the handover records that measured real session files.
 What is open is listed under "What the package leaves open".
 Evidence citations name records in `doc/handover/claude-code-mcp-advisor-grilling-evidence/` by file name;
 package source citations use the full path at first mention and the file name after.
@@ -14,7 +17,8 @@ A reader that turns Code Mode session records into model messages at face value 
 and loses event text the model did see:
 
 - An `assistant` record with `madeBy` `other` and its `user` tool result are a script's own tool call and result.
-  They never reach the model; the script's result reaches it instead
+  They never reach the model;
+  the script's result reaches it instead
   (`doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md`
   lines 478-481).
 - A `Poll` result record can say there were no events while the request sent event text,
@@ -26,25 +30,30 @@ and loses event text the model did see:
 - An `attachment` record reaches the model only when it carries `rendered`.
   The frequent `hook_success` and `poll_events` attachments carry neither
   (`probes-of-the-server-environment-and-the-session-fork.md:376-380`).
-- A `queue-operation` record is bookkeeping, not a message.
+- A `queue-operation` record is bookkeeping,
+  not a message.
   What reached the model from the queue is a `queued_command` attachment carrying `origin` with a `kind`,
   `commandMode` and the rendered text
   (`probes-of-the-server-environment-and-the-session-fork.md:430-438`).
 
 The reader therefore misses the event text of such a Poll result and can report script calls,
 unrendered attachments and queue bookkeeping as content the model never held.
-No error is raised; the records are valid JSON and merely relate to the request differently than they suggest.
+No error is raised;
+the records are valid JSON and merely relate to the request differently than they suggest.
 
 ## Root cause
 
 Claude Code 2.1.353 is distributed as a compiled ELF binary at `~/.local/share/claude/versions/2.1.353`;
-its source is not published, and no hosted selection link exists for the local binary.
+its source is not published,
+and no hosted selection link exists for the local binary.
 The field names appear in its bundled string table
 (`grep -abo 'poll_events' ~/.local/share/claude/versions/2.1.353` finds one at byte 99329594),
 and the record shapes and request log in this section come from real session files written by that version.
 
-The prior reading, that every record with a `tool_use` block or an attachment is content the model received,
-was wrong: the first request after the compaction holds no block from a script's call
+The prior reading,
+that every record with a `tool_use` block or an attachment is content the model received,
+was wrong:
+the first request after the compaction holds no block from a script's call
 (`probes-of-the-server-environment-and-the-session-fork.md:478-481`;
 `the-first-request-after-a-compaction-mapped-to-the-session-records.txt:171`)
 and an attachment without `rendered` reached no model
@@ -55,8 +64,10 @@ and an attachment without `rendered` reached no model
 In Code Mode the model's tools are `REPL` and `Poll`,
 and a script can call tools through the script interface.
 Probe six recorded a call made from a script:
-while the call ran, no record held its identifier,
-and after the server answered, an `assistant` record marked `madeBy` `other` and a `user` record held it
+while the call ran,
+no record held its identifier,
+and after the server answered,
+an `assistant` record marked `madeBy` `other` and a `user` record held it
 (`probes-of-the-server-environment-and-the-session-fork.md:264-289`).
 The `assistant` record shape has `isVirtual: true` and `madeBy: "other"`.
 The shape record gives that at lines 711-715 of
@@ -73,7 +84,8 @@ The shape record gives that at lines 711-715 of
 
 The first request after the compaction has no block from a script's call:
 every `tool_use` block names an `assistant` record with `madeBy` `model`,
-and a script's calls and their results never reach the model, which sees the script's own result instead
+and a script's calls and their results never reach the model,
+which sees the script's own result instead
 (`probes-of-the-server-environment-and-the-session-fork.md:478-481`;
 `doc/handover/claude-code-mcp-advisor-grilling-evidence/the-first-request-after-a-compaction-mapped-to-the-session-records.txt:171`).
 
@@ -108,7 +120,8 @@ and a `tool_result` whose identifier belongs to a script's call is omitted with 
 ```
 
 The build reports both omissions together as the skip reason `script-made-tool-call`
-(`conversation-messages.ts:171-178`; `package/claude-code-plugin/session-transcript/src/conversation-types.ts:388-401`).
+(`conversation-messages.ts:171-178`;
+`package/claude-code-plugin/session-transcript/src/conversation-types.ts:388-401`).
 
 ### Poll events outside the Poll result text
 
@@ -148,7 +161,8 @@ The shape record gives that at lines 1274-1296 of
  },
 ```
 
-In the recorded session, the request sent event text where the `Poll` result record said there were no events,
+In the recorded session,
+the request sent event text where the `Poll` result record said there were no events,
 and `the-first-request-after-a-compaction-mapped-to-the-session-records.txt` marks such results
 as text that differs from the record
 (`probes-of-the-server-environment-and-the-session-fork.md:483-495`;
@@ -215,7 +229,8 @@ The package returns only an attachment that carries `rendered`
   if (record.rendered === undefined) return;
 ```
 
-and reads its text from `rendered`, whether a string or an array of entries carrying `content` or `text`
+and reads its text from `rendered`,
+whether a string or an array of entries carrying `content` or `text`
 (`package/claude-code-plugin/session-transcript/src/conversation-message-state.ts:249-268`):
 
 ```ts
@@ -230,8 +245,10 @@ function renderedTextOf(rendered: unknown,): string {
 }
 ```
 
-A `queued_command` attachment carries `attachment.origin` with `kind` `human`, `peer` or `task-notification`,
-`commandMode`, and the rendered text
+A `queued_command` attachment carries `attachment.origin` with `kind` `human`,
+`peer` or `task-notification`,
+`commandMode`,
+and the rendered text
 (`shapes-of-the-records-in-an-interactive-code-mode-session.txt:1384-1416`;
 `probes-of-the-server-environment-and-the-session-fork.md:430-438`).
 The shape record gives the human-origin form at lines 1387-1407 of
@@ -262,8 +279,10 @@ The shape record gives the human-origin form at lines 1387-1407 of
  "renderedRole": "system",
 ```
 
-A `queue-operation` record has `operation`, `content` and bookkeeping only, with no `origin`, `rendered`
-or `renderedRole`.
+A `queue-operation` record has `operation`,
+`content` and bookkeeping only,
+with no `origin`,
+`rendered` or `renderedRole`.
 The shape record gives the enqueue form at lines 1926-1932 of
 `doc/handover/claude-code-mcp-advisor-grilling-evidence/shapes-of-the-records-in-an-interactive-code-mode-session.txt`:
 
@@ -278,7 +297,9 @@ The shape record gives the enqueue form at lines 1926-1932 of
 }
 ```
 
-The package's backward scan keeps only assistant, user, attachment and system records as conversation records
+The package's backward scan keeps only assistant,
+user,
+attachment and system records as conversation records
 (`package/claude-code-plugin/session-transcript/src/conversation-backward-scan.ts:24-29`):
 
 ```ts
@@ -291,7 +312,8 @@ const CONVERSATION_RECORD_TYPES: ReadonlySet<string> = new Set([
 ],);
 ```
 
-and the message build has cases only for assistant, attachment and user records,
+and the message build has cases only for assistant,
+attachment and user records,
 so no message comes from a `queue-operation` record
 (`conversation-messages.ts:146-169`).
 A rendered `queued_command` attachment becomes an attachment message whose `from` is its `origin.kind`
@@ -327,14 +349,16 @@ see [the compaction record](claude-code-compaction-preserved-messages-are-off-th
 
 ## Verification
 
-Version under test: Claude Code 2.1.353 (`claude --version` on 2026-12-20),
+Version under test:
+Claude Code 2.1.353 (`claude --version` on 2026-12-20),
 installed at `~/.local/share/claude/versions/2.1.353`,
 and `@monochromatic-dev/claude-code-plugin-session-transcript` 0.0.6
 (`package/claude-code-plugin/session-transcript/package.json`).
 The record evidence was read from real sessions of Claude Code on 2026-12-20;
 no saved Claude Code session was opened in this run.
 
-Harness: build the package and compare the conversation layer with the first request after the latest compaction
+Harness:
+build the package and compare the conversation layer with the first request after the latest compaction
 and with the latest request of one session file:
 
 ```sh
@@ -346,7 +370,8 @@ node package/claude-code-plugin/session-transcript/dist/final/node/cli.mjs \
   --request latest /path/to/session.jsonl
 ```
 
-The command prints a JSON report of counts and kinds only, never session text
+The command prints a JSON report of counts and kinds only,
+never session text
 (`package/claude-code-plugin/session-transcript/src/cli.ts:28-42`).
 The unit suite for the conversation layer and the check command:
 
@@ -360,7 +385,8 @@ pants --no-pantsd export-codegen //package/claude-code-plugin/session-transcript
 - The conversation layer omits a script's call and its result and reports `script-made-tool-call`.
   Unit test "leaves out a call made from a script and its result and reports the count" passes
   (`package/claude-code-plugin/session-transcript/src/read-conversation-context.unit.test.ts:784`).
-- No message comes from a `queue-operation` record, and a `queued_command` attachment does.
+- No message comes from a `queue-operation` record,
+  and a `queued_command` attachment does.
   Unit test "takes no message from queue-operation records and delivers a queued_command attachment" passes
   (`read-conversation-context.unit.test.ts:905`).
 - Only rendered attachments are returned with their role.
@@ -369,7 +395,8 @@ pants --no-pantsd export-codegen //package/claude-code-plugin/session-transcript
 - A `poll_events` attachment joins the `Poll` result its parent link names.
   Unit test "attaches poll_events envelopes to the Poll result their parent link names" passes
   (`read-conversation-context.unit.test.ts:2051`).
-- On the recorded session, at both requests after the compaction the comparison reported no missing or extra call,
+- On the recorded session,
+  at both requests after the compaction the comparison reported no missing or extra call,
   no script-made call and the same order
   (`doc/handover/claude-code-mcp-advisor-grilling-evidence/the-mended-parser-compared-with-the-request-log.txt:67-70`,
   `the-mended-parser-compared-with-the-request-log.txt:114-117`):
@@ -397,7 +424,8 @@ pants --no-pantsd export-codegen //package/claude-code-plugin/session-transcript
 - Taking the `Poll` result record text as what the model saw loses the request's event text
   (`probes-of-the-server-environment-and-the-session-fork.md:483-495`;
   `the-first-request-after-a-compaction-mapped-to-the-session-records.txt:15`).
-- Returning every `assistant` `tool_use` block includes a script's calls, which the request never holds
+- Returning every `assistant` `tool_use` block includes a script's calls,
+  which the request never holds
   (`probes-of-the-server-environment-and-the-session-fork.md:478-481`;
   `the-first-request-after-a-compaction-mapped-to-the-session-records.txt:171`).
 - Treating every attachment as sent includes `hook_success` and `poll_events` attachments that carry no `rendered`
@@ -414,10 +442,13 @@ pants --no-pantsd export-codegen //package/claude-code-plugin/session-transcript
 
 The package's conversation layer is the workaround:
 
-- `buildConversationMessages` collects `madeBy: other` call identifiers, skips those assistant records
-  and their results, and reports the skip `script-made-tool-call`
+- `buildConversationMessages` collects `madeBy: other` call identifiers,
+  skips those assistant records
+  and their results,
+  and reports the skip `script-made-tool-call`
   (`package/claude-code-plugin/session-transcript/src/conversation-messages.ts:73-97`,
-  `conversation-messages.ts:146-154`, `conversation-messages.ts:171-178`;
+  `conversation-messages.ts:146-154`,
+  `conversation-messages.ts:171-178`;
   `package/claude-code-plugin/session-transcript/src/conversation-user-messages.ts:242-248`).
 - `appendAttachmentRecord` returns messages only for attachments that carry `rendered`
   and reads their text from `rendered`
@@ -441,15 +472,19 @@ The package's conversation layer is the workaround:
 
 Tradeoffs:
 
-- Script calls and their results are left out entirely; a caller sees only the skip counts,
+- Script calls and their results are left out entirely;
+  a caller sees only the skip counts,
   not the script's inner calls.
 - An attachment without `rendered` is left out with no skip entry;
   a release that omits `rendered` on an attachment that did reach the model would silently lose it.
 - A `poll_events` attachment with `pollCall` is not joined and is left out when it has no `rendered`.
 - How several `poll_events` attachments or several non-`Poll` calls share one result record is open;
-  the layer picks a call named `Poll`, or the only call from that result record.
-- `queue-operation` records are exposed only as counts in `nonConversationKindCounts`, not as messages.
-- The reader is a reconstruction from recorded shapes; a future Claude Code release that changes a field
+  the layer picks a call named `Poll`,
+  or the only call from that result record.
+- `queue-operation` records are exposed only as counts in `nonConversationKindCounts`,
+  not as messages.
+- The reader is a reconstruction from recorded shapes;
+  a future Claude Code release that changes a field
   or adds a maker value needs a new probe.
 
 ## What does not work
@@ -468,7 +503,8 @@ Tradeoffs:
 
 ## Upstream filing decision
 
-Exempt: `.out-of-scope/claude-code-upstream-bugs.md` says this project does not file or track Claude Code bugs upstream.
+Exempt:
+`.out-of-scope/claude-code-upstream-bugs.md` says this project does not file or track Claude Code bugs upstream.
 Walking the checks anyway:
 
 1.  Upstream's fault:
@@ -494,12 +530,14 @@ Nothing to file.
 - Whether a `poll_events` attachment with `pollCall` also reaches the model directly;
   the layer does not join it and leaves it out when it has no `rendered`.
 - How several `poll_events` attachments or several non-`Poll` calls share one result record.
-- Which `origin` kinds exist beyond `human`, `peer` and `task-notification`;
+- Which `origin` kinds exist beyond `human`,
+  `peer` and `task-notification`;
   the layer keeps the raw `origin.kind` string.
 - Whether an `isMeta: true` user record is owner text;
   the layer keeps its record-derived `from` and `isMeta`.
 - How several scripts running at once or duplicate tool-call identifiers are ordered;
   the first record wins when an identifier repeats.
 - Which record ends a conversation when none is named and the file ends with a record that carries no uuid.
-- One session was compared, with one compaction
+- One session was compared,
+  with one compaction
   (`probes-of-the-server-environment-and-the-session-fork.md:532-533`).

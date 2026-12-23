@@ -51,11 +51,14 @@ podman run --rm --network=none docker.io/cachyos/cachyos-v4:latest true
 
 ## Verified workarounds
 
-`bin/native-rented-gate-program.ts` probes one `podman run` with the test image and the disk-weight arguments before
+`package/git-policy/cli.container-tests/src/remote_verdict_program.rs`
+(`disk_weight_is_available`) probes one `podman run` with the test image and the disk-weight arguments before
 starting the suite and Clippy.
 When that probe exits nonzero,
 it prints one line naming the missing kernel support and
-starts both containers with `containerBoundsOf({ includeDiskWeight: false, syscallProfile })`,
+starts both containers with `operations.container_bounds(disk_weight_available, &syscall_profile)`,
+whose production path is `container_bounds_of` in
+`package/git-policy/cli.container-tests/src/remote_verdict_program_bounds.rs`,
 which drops only the arguments `diskWeightArguments()` returns.
 The memory,
 CPU and process bounds stay.

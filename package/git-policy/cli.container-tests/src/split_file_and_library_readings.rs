@@ -7,8 +7,7 @@
 //!  and the manifest and tree-name helpers the TypeScript module exports.
 //! Why:
 //!  Follow-up bindings import one path for the ported rounds,
-//!  while the implementation stays in flat sibling modules over the shared
-//!  placement,
+//!  while the implementation stays in flat sibling modules over the shared placement,
 //!  lifted-library and sentence readers.
 //!  The manifest and tree-name helpers re-export the existing implementations
 //!  from `split_dependency_uses_library_and_folder_readings`.

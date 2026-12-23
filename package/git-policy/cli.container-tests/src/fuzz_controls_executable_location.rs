@@ -88,6 +88,17 @@ pub enum FuzzControlsExecutableLocationError {
     },
 }
 
+/// What:
+///  `impl FuzzControlsExecutableLocationError` names and explains a failed location read:
+///  the class name is plain `Error`,
+///  and the sentence is the operating system's.
+/// Why:
+///  the captured TypeScript printed the same class name and sentence for a failed `realpath` or `cwd` read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.name; error.message;
+/// ```
 impl FuzzControlsExecutableLocationError {
     /// What:
     ///  Return the plain `Error` class name for a failed location read.
@@ -110,6 +121,15 @@ impl FuzzControlsExecutableLocationError {
     }
 }
 
+/// What:
+///  `impl Display for FuzzControlsExecutableLocationError` writes the operating system's sentence for the failed read.
+/// Why:
+///  a test comparing the sentence prints the error with `{}`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.message;
+/// ```
 impl fmt::Display for FuzzControlsExecutableLocationError {
     /// What:
     ///  Write the operating system error sentence for one location read.
@@ -142,6 +162,15 @@ impl fmt::Display for FuzzControlsExecutableLocationError {
     }
 }
 
+/// What:
+///  `impl Error for FuzzControlsExecutableLocationError` makes the refusal a standard Rust error so `?` accepts it.
+/// Why:
+///  the location resolvers answer `Result<_, FuzzControlsExecutableLocationError>`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Error extends Error {}
+/// ```
 impl std::error::Error for FuzzControlsExecutableLocationError {}
 
 /// What:

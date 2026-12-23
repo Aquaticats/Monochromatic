@@ -21,11 +21,16 @@
 /// import type { WorkloadLedger } from './ledger-fixture.ts';
 /// ```
 use crate::concurrent_report_ledger::WorkloadLedger;
+/// What:
+/// `AttemptRecord` is one settled attempt with its outcome,
+/// captured bytes and label;
+/// its sibling a bare exit status would lose the label and captured bytes.
+/// Why:
+/// the lane pool collects these finished records and returns them to the scenario.
 use crate::concurrent_report_ledger_model::AttemptRecord;
 /// Import the worker process and repository traits.
 /// What:
-///     `ConcurrentWorkerProcess` runs wrapper commands and
-///     `ConcurrentWorkerRepository` supplies repository metadata.
+///     `ConcurrentWorkerProcess` runs wrapper commands and `ConcurrentWorkerRepository` supplies repository metadata.
 /// Why:
 ///     This runner stays parameterized over the existing worker interfaces.
 ///
@@ -35,6 +40,11 @@ use crate::concurrent_report_ledger_model::AttemptRecord;
 /// import type { ConcurrentWorkerRepository } from './worker-repository';
 /// ```
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
+/// What:
+/// `ConcurrentWorkerRepository` is the repository metadata trait a worker invocation reads;
+/// its sibling a concrete repository would need the live Git folders.
+/// Why:
+/// the runner passes this trait on to its executor for worktree and environment reads.
 use crate::concurrent_worker_repository::ConcurrentWorkerRepository;
 /// Import the planned operation record.
 /// What:
@@ -83,7 +93,17 @@ use crate::scenario_preparation_staging_queue::StagingQueue;
 /// // runOperation and PathClaim
 /// ```
 use super::connection::RunningConnectionWait;
+/// What:
+/// `TracePathClaim` is the shared claim record of one traced repository path;
+/// its sibling a bare path string would lose the claim's blockers and signals.
+/// Why:
+/// each lane passes the shared claim map of this type to the executor.
 use super::trace_claims::TracePathClaim;
+/// What:
+/// `run_operation` executes one planned trace operation through the worker interfaces;
+/// its sibling the plan itself only describes what to change.
+/// Why:
+/// each lane calls this executor with the shared claims and ledger.
 use super::trace_execution::run_operation;
 /// Import the sorted map for shared claims.
 /// What:
@@ -123,7 +143,18 @@ use std::sync::atomic::{
 /// await Promise.all(Array.from({ length: concurrency }, lane));
 /// ```
 use std::future::Future;
+/// What:
+/// `Pin` is the wrapper that fixes a value in place so a self-referential async future can be boxed;
+/// its sibling a plain reference cannot guarantee the future stays put.
+/// Why:
+/// the runner polls a dynamic list of boxed lane futures.
 use std::pin::Pin;
+/// What:
+/// `Context` is the task context a poll receives
+/// and `Poll` is the ready-or-pending answer a poll returns;
+/// their sibling an `async fn` body hides both.
+/// Why:
+/// the runner polls each lane future by hand so it can join them fairly.
 use std::task::{
     Context,
     Poll,

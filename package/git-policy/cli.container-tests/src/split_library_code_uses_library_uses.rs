@@ -5,8 +5,7 @@
 //!  program and order predicates,
 //!  and module resolution of one path.
 //! Why:
-//!  Round five's library use reading needs one shared answer for crate names and for the module a
-//!  `crate::`,
+//!  Round five's library use reading needs one shared answer for crate names and for the module a `crate::`,
 //!  `self::` or `super::` path names.
 //!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-library-uses.ts`.
 //!

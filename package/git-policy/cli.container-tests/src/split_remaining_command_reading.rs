@@ -3,11 +3,9 @@
 //!  in the plan's own order.
 //! Why:
 //!  Each round is asked of the reader that owns it,
-//!  and one predicate that cannot read the tree answers a red reading naming
-//!  what it refused,
+//!  and one predicate that cannot read the tree answers a red reading naming what it refused,
 //!  so the refusal of one round never ends the other twelve.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-predicates.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-predicates.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -74,7 +72,7 @@ use crate::split_remaining_command_reading_types::{
 /// ```
 pub const ROUNDS_IN_THE_ORDER: usize = 13;
 
-// Turn one predicate's typed refusal into the shared red reading.
+/// Turn one predicate's typed refusal into the shared red reading.
 fn guarded_result<Error>(
     number: usize,
     round: &str,
@@ -108,8 +106,7 @@ pub fn read_every_round(
 /// What:
 ///  Read every round with an injected linter runner.
 /// Why:
-///  The same reading serves the shared supervisor and a captured linter
-///  response without starting a host program.
+///  The same reading serves the shared supervisor and a captured linter response without starting a host program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

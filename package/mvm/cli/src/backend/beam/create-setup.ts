@@ -5,6 +5,7 @@
  @module
  */
 
+import { PLAIN_UBUNTU_IMAGE_NAME, } from '../../dev-tools-image.ts';
 import { VM_PREFIX, } from '../../config.ts';
 import {
   type NetworkMode,
@@ -146,9 +147,13 @@ export async function prepareBeamCreate({
     request,
   },);
   /**
-   Image word passed to Beam, omitting `ubuntu` so Beam's own pinned image runs.
+   Image word passed to Beam, omitting `ubuntu` and `ubuntu-plain` so Beam's own
+   pinned plain Ubuntu image runs.
    */
-  const beamImage = ((image === undefined) || (image === 'ubuntu')) ? undefined : image;
+  const beamImage = ((image === undefined) || (image === 'ubuntu')
+    || (image === PLAIN_UBUNTU_IMAGE_NAME))
+    ? undefined
+    : image;
   return {
     allocation: beamAllocation({ request: floors.request, },),
     ...((beamImage === undefined) ? {} : { beamImage, }),

@@ -71,7 +71,17 @@ use crate::scenario_arrival_barrier_expectations::{
 /// type PreparedArrivalEntry = Readonly<{ label: string; arrival: PreparedArrival }>;
 /// ```
 use crate::concurrent_leftovers_barrier::MarkerWait as AdjacentMarkerWait;
+/// What:
+/// `MarkerWait` is the barrier's marker-wait verdict enum,
+/// imported as `BarrierMarkerWait` because the adjacent-edit module has a same-named enum.
+/// Why:
+/// the adapter converts the adjacent module's wait verdict into this barrier module's type.
 use crate::concurrent_process_markers::MarkerWait as BarrierMarkerWait;
+/// What:
+/// `PreparedArrivalEntry` is the prepared barrier's arrival entry record of one agent label and wait verdict,
+/// imported as `BarrierArrivalEntry` because this module reads the adjacent module's same-named record.
+/// Why:
+/// the hunk adapter builds its arrival list out of these barrier entries.
 use crate::scenario_arrival_barrier_prepared_commit::PreparedArrivalEntry as BarrierArrivalEntry;
 /// Import the shared-file expectation trait this module implements.
 /// What:

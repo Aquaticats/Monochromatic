@@ -65,10 +65,13 @@ The machine carries the release each one needs;
 what it did not carry was the search path or the component that puts it there.
 
 **The fixtures' `node`.**
-`package/git-policy/cli/bin/native-source-file-move.unit.test.ts`,
-`bin/native-source-folder-move.unit.test.ts` and `bin/native-move-every-source-folder.unit.test.ts` each wrote their
+The three TypeScript move suites of that round each wrote their
 stand-in's search path as the stand-in's own folder,
 then `/usr/bin:/bin`.
+The Rust move tests replay the same captured cases with native stand-ins under
+`package/git-policy/cli.container-tests/tests/source_move_*.rs`
+and `source_placement_*.rs`,
+and start no `node`.
 Here `/usr/bin/node` answers,
 so `env node` starts the image's own Node and the suites pass.
 A rented machine keeps the pinned release under `~/git-policy-cli-rented/node`
@@ -84,7 +87,7 @@ and many of the round-reading suites run it without naming a path.
 Here the name resolves through the gitignored `.cache/toolchain-bin` directory that this repository's mise environment
 puts first on the search path (`.config/mise/conf.d/20-env.toml`,
 `_.path`),
-which `mise run chromapm:install` fills.
+which `pants --no-pantsd run //:chromapm.install` fills.
 That directory is gitignored,
 so the worktree snapshot a rented machine receives does not carry it,
 and a stock Ubuntu image has no `monochromatic-lint` package:
@@ -93,8 +96,8 @@ nothing on the machine answered to the name.
 **The formatter,
 in two parts.**
 The mover formats every Rust file a move wrote with `rustfmt`,
-started by name (`package/git-policy/cli/bin/native-source-folder-move.ts`,
-`formatRewrittenRust`).
+started by name (`package/git-policy/cli.container-tests/src/source_move_apply_format.rs`,
+`format_rewritten_rust`).
 The shared preparation installed the pinned toolchain with
 `rustup toolchain install <pin> --profile minimal --component clippy`,
 so the machine held `clippy` and no `rustfmt` in it,
@@ -116,30 +119,25 @@ The readings that prove the fixes,
 without a rented machine:
 
 ```bash
-mise run //package/git-policy/cli:test:unit -- \
-  package/git-policy/cli/bin/native-source-file-move.unit.test.ts \
-  package/git-policy/cli/bin/native-source-folder-move.unit.test.ts \
-  package/git-policy/cli/bin/native-move-every-source-folder.unit.test.ts \
-  package/git-policy/cli/bin/native-rented-gate-prepare.unit.test.ts \
-  package/git-policy/cli/bin/native-rented-machine.unit.test.ts
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- source_move
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- source_placement
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- fresh_build
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- remote_prepare
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- remote_machine
 ```
 
-The three move suites each hold a case that asks the first `node` of the fixture's own search path to print
-`process.execPath`,
-and compares it with the Node running the test.
-Before the fix that case failed here with `/usr/bin/node` against the pinned release:
-a positive control for the reading,
-since the defect it names is a search path holding the wrong runtime or none.
+The Rust move controls replay the captured cases with native stand-ins.
+The preparation controls in
+`package/git-policy/cli.container-tests/tests/remote_prepare_script_terms_tests.rs`
+hold the script's linter download,
+its pinned row and the search path holding `/usr/local/bin`,
+and the formatter component `rustfmt` in the toolchain the shared preparation installs.
 
-The gate-preparation suite holds three cases:
-the script downloads the lock's own linter archive with that archive's digest and links it at
-`/usr/local/bin/monochromatic-lint`;
-the pin reading returns exactly the lock's row;
-and both of the gate's scripts hand their checks a search path that holds `/usr/local/bin`.
-
-The machine-preparation suite holds the formatter case,
-which failed before the component was named and passes after,
-and the three move suites' controls read the search path their fixture hands the command.
+The gate-preparation cases hold the script's lock linter download with that archive's digest
+and its link at `/usr/local/bin/monochromatic-lint`,
+the pin reading returning exactly the lock's row,
+and both of the gate's scripts handing their checks a search path that holds `/usr/local/bin`.
+The machine-preparation case holds `--component rustfmt` in the toolchain it installs.
 
 The rented-machine reading is this round's third `gr-check-1` checks run,
 after the three preparation and fixture changes:
@@ -165,7 +163,7 @@ The round's report records that log beside this doc's commit.
   A reading is a reader of the tree and writes nothing;
   an install inside one would run three times in one checks run,
   beside the gate's own containers.
-- **`mise run chromapm:install` on the machine.**
+- **`pants --no-pantsd run //:chromapm.install` on the machine.**
   `mpm-shadow install` converges **every** locked tool the host applies to (its own help says so),
   which for this repository is hundreds of archives and several gigabytes.
   The gate's preparation needs one program,

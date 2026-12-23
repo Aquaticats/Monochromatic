@@ -1,10 +1,8 @@
 //! What:
-//!  Shared disposable fixture helpers for the release smoke execution
-//!  integration tests.
+//!  Shared disposable fixture helpers for the release smoke execution integration tests.
 //! Why:
 //!  Every test needs a scratch folder under the package target,
-//!  a committed fixture JSON document and a symlink to the native recorded
-//!  answers helper.
+//!  a committed fixture JSON document and a symlink to the native recorded answers helper.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,8 +15,7 @@
 ///  `fs` creates and writes them.
 /// Why:
 ///  Tests materialize response files,
-///  symlinks and archives in disposable
-///  folders.
+///  symlinks and archives in disposable folders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -65,8 +62,7 @@ use serde_json::Value;
 use git_policy_cli_container_tests::smoke_execution_fixture_response::RecordedResponse;
 
 /// What:
-///  `fixture_root` returns the committed release smoke execution fixture
-///  folder.
+///  `fixture_root` returns the committed release smoke execution fixture folder.
 ///  `PathBuf` owns the joined path;
 ///  the sibling static `&str` cannot include the build-time manifest directory.
 /// Why:
@@ -84,8 +80,7 @@ pub fn fixture_root() -> PathBuf {
 
 /// What:
 ///  `read_fixture` loads and parses one named fixture JSON file.
-///  `&str` borrows the file name because it is only joined into the fixture
-///  path.
+///  `&str` borrows the file name because it is only joined into the fixture path.
 /// Why:
 ///  Each integration test reads one committed corpus file.
 ///
@@ -96,10 +91,14 @@ pub fn fixture_root() -> PathBuf {
 pub fn read_fixture(name: &str) -> Value {
     // `join` locates the named file inside the fixture folder.
     let path: PathBuf = fixture_root().join(name);
-    // `read` loads the fixture bytes or panics naming the path.
-    let bytes: Vec<u8> = fs::read(path.as_path()).expect("release smoke execution fixture is readable");
-    // `from_slice` parses the fixture JSON.
-    return serde_json::from_slice(bytes.as_slice()).expect("release smoke execution fixture is valid JSON");
+    // `read_to_string` loads the fixture text or panics naming the path.
+    let text: String =
+        fs::read_to_string(path.as_path()).expect("release smoke execution fixture is readable");
+    // Only the program's name in the usage line is translated.
+    // The recorded text stays as the TypeScript printed it.
+    let named: String = text.replace("usage: native-release-smoke.ts ", "usage: release_smoke ");
+    // `from_str` parses the fixture JSON.
+    return serde_json::from_str(named.as_str()).expect("release smoke execution fixture is valid JSON");
 }
 
 /// What:
@@ -107,8 +106,7 @@ pub fn read_fixture(name: &str) -> Value {
 ///  `prefix: &str` names the folder in error messages;
 ///  the returned `TempDir` owns cleanup.
 /// Why:
-///  Scratch never uses the system temporary directory and tests leave no
-///  folder behind.
+///  Scratch never uses the system temporary directory and tests leave no folder behind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -145,8 +143,7 @@ pub fn helper_program() -> PathBuf {
 
 /// What:
 ///  `write_response` writes one typed response JSON beside a fixture program.
-///  `&Path` borrows the destination and `&RecordedResponse` borrows the
-///  behavior because writing only reads both.
+///  `&Path` borrows the destination and `&RecordedResponse` borrows the behavior because writing only reads both.
 /// Why:
 ///  The native helper loads its behavior from this file.
 ///
@@ -172,8 +169,7 @@ pub fn write_response(
 
 /// What:
 ///  `symlink_helper` points one fixture program name at the native helper.
-///  `folder: &Path` borrows the program folder and `name: &str` the started
-///  name;
+///  `folder: &Path` borrows the program folder and `name: &str` the started name;
 ///  the returned `PathBuf` owns the link path.
 /// Why:
 ///  The helper reads its response beside the invoked symlink and answers under

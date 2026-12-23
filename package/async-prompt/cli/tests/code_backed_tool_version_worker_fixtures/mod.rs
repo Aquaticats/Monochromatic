@@ -14,7 +14,9 @@
 /// What:
 /// `fs` writes files and sets stand-in permissions.
 /// Why:
-/// Stand-in programs outside the fixture's `bin` folder, such as `$JAVA_HOME/bin/java`, need their own write and mode change.
+/// Stand-in programs outside the fixture's `bin` folder,
+/// such as `$JAVA_HOME/bin/java`,
+/// need their own write and mode change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -52,7 +54,9 @@ use std::path::{
 
 /// Import the worker fixture type.
 /// What:
-/// `WorkerScratch` makes disposable homes, runtime folders, stand-in commands and real bash sessions.
+/// `WorkerScratch` makes disposable homes,
+/// runtime folders,
+/// stand-in commands and real bash sessions.
 /// Why:
 /// Every test here runs the real worker through the existing worker fixture helpers.
 ///
@@ -73,27 +77,33 @@ pub const RUN_MARKER_VARIABLE: &str = "ASYNC_PROMPT_TEST_RUN_MARKER";
 pub const CHILD_MARKER_VARIABLE: &str = "ASYNC_PROMPT_TEST_CHILD_MARKER";
 
 /// The stand-in output text for the Rust program-shaped version used in tests.
-/// It is a stand-in string written for these tests, shaped like the Rust reader's verbose report fixture.
+/// It is a stand-in string written for these tests,
+/// shaped like the Rust reader's verbose report fixture.
 const RUST_VERSION: &str = "1.2.3";
 
 /// The stand-in output text for the Python program-shaped version used in tests.
-/// It is a stand-in string written for these tests, shaped like the Python reader's fixture output.
+/// It is a stand-in string written for these tests,
+/// shaped like the Python reader's fixture output.
 const PYTHON_VERSION: &str = "3.14.10";
 
 /// The stand-in output text for the C program-shaped version used in tests.
-/// It is a stand-in string written for these tests, shaped like the C reader's fixture output.
+/// It is a stand-in string written for these tests,
+/// shaped like the C reader's fixture output.
 const C_VERSION: &str = "16.2.1";
 
 /// The stand-in output text for the Java program-shaped version used in tests.
-/// It is a stand-in string written for these tests, shaped like the Java reader's fixture output.
+/// It is a stand-in string written for these tests,
+/// shaped like the Java reader's fixture output.
 const JAVA_VERSION: &str = "21.0.13.1";
 
 /// The stand-in distribution version for the Gradle properties file used in tests.
-/// It is a stand-in string written for these tests, shaped like the Gradle reader's fixture input.
+/// It is a stand-in string written for these tests,
+/// shaped like the Gradle reader's fixture input.
 const GRADLE_VERSION: &str = "9.8.1";
 
 /// The workspace name the Terraform fixture puts in `TF_WORKSPACE`.
-/// It is a made-up workspace name for the test, not a real workspace.
+/// It is a made-up workspace name for the test,
+/// not a real workspace.
 pub const TERRAFORM_WORKSPACE: &str = "staging";
 
 /// The version the package manifest fixture holds.
@@ -101,13 +111,18 @@ pub const TERRAFORM_WORKSPACE: &str = "staging";
 const PACKAGE_VERSION: &str = "1.2.3";
 
 /// The slow hold stand-in body:
-/// writes its process number and group to the hold marker, then sleeps so the worker stays alive.
-/// What it prints is a stand-in, not a real program's output.
+/// writes its process number and group to the hold marker,
+/// then sleeps so the worker stays alive.
+/// What it prints is a stand-in,
+/// not a real program's output.
 pub const HOLD_STAND_IN: &str = "printf '%s %s\\n' \"$$\" \"$(cut -d' ' -f5 \"/proc/$$/stat\")\" > \"$ASYNC_PROMPT_TEST_HOLD_MARKER\"\nexec sleep 30";
 
 /// The slow tool stand-in body:
-/// starts a background sleep child, writes both process numbers and the tool's process group to its marker, then waits.
-/// What it runs is a stand-in, not a real tool's behavior;
+/// starts a background sleep child,
+/// writes both process numbers and the tool's process group to its marker,
+/// then waits.
+/// What it runs is a stand-in,
+/// not a real tool's behavior;
 /// it proves the tool and its child stay in the worker's process group.
 pub const SLOW_CHILD_STAND_IN: &str = "sleep 30 &\nchild=$!\nprintf '%s %s %s\\n' \"$$\" \"$child\" \"$(cut -d' ' -f5 \"/proc/$$/stat\")\" > \"$ASYNC_PROMPT_TEST_CHILD_MARKER\"\nwait";
 
@@ -276,7 +291,8 @@ pub fn expected_segment_value(segment_name: &str) -> String {
     };
 }
 
-/// Writes a slow stand-in program for one segment, plus its child marker variable.
+/// Writes a slow stand-in program for one segment,
+/// plus its child marker variable.
 /// Why:
 /// The worker's process group must end the tool process and its own child when the liveness pipe closes.
 pub fn prepare_slow_child_stand_in(
@@ -328,7 +344,8 @@ pub fn prepare_slow_child_stand_in(
     return marker_path;
 }
 
-/// Writes the hold marker file, the slow hold stand-in and its marker variable.
+/// Writes the hold marker file,
+/// the slow hold stand-in and its marker variable.
 /// Why:
 /// A hold segment keeps the worker and results folder alive while on and off tests read the folder.
 pub fn prepare_hold(
@@ -362,7 +379,8 @@ pub fn write_run_blocker_stand_in(scratch: &mut WorkerScratch) -> PathBuf {
 
 /// Writes a configuration that switches one segment by the segment's switch marker file.
 /// Why:
-/// Each test turns only its target segment on or off and checks that any `run` list is ignored.
+/// Each test turns only its target segment on or off and checks that any `run` list is ignored,
+/// and a line names the hold segment when the test needs the worker kept alive.
 pub fn write_switched_configuration(
     scratch: &WorkerScratch,
     segment_name: &str,
@@ -370,6 +388,22 @@ pub fn write_switched_configuration(
 ) {
     // The marker file name matches what the test writes in the working folder.
     let marker_name: String = segment_switch_marker(segment_name);
+    // What:
+    // `line_segments` is the comma-separated names the line's `start` list holds.
+    // Why:
+    // A segment no line names starts no process, so the hold segment needs its own name there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lineSegments = withHold ? `"${segmentName}", "hold"` : `"${segmentName}"`;
+    // ```
+    let line_segments: String = if with_hold {
+        // `format!` builds the name pair when the hold segment is present.
+        format!("\"{segment_name}\", \"hold\"")
+    } else {
+        // `format!` builds the single target name when no hold segment exists.
+        format!("\"{segment_name}\"")
+    };
     // The hold segment entry is present only when the test needs the worker kept alive.
     let hold_entry: String = if with_hold {
         String::from(
@@ -380,7 +414,7 @@ pub fn write_switched_configuration(
     };
     // `format!` builds the JSONC configuration with the target segment's switch and a run list.
     let configuration: String = format!(
-        "{{\n  \"lines\": [{{\"start\": [\"{segment_name}\"], \"end\": []}}],\n  \"segments\": {{\n    \"{segment_name}\": {{\n      \"when-folder-has\": [\"{marker_name}\"],\n      \"when-folder-has-extension\": [],\n      \"when-folder-has-folder\": [],\n      \"when-env\": [],\n      \"run\": [\"run-should-not-start\"]\n    }}{hold_entry}\n  }}\n}}"
+        "{{\n  \"lines\": [{{\"start\": [{line_segments}], \"end\": []}}],\n  \"segments\": {{\n    \"{segment_name}\": {{\n      \"when-folder-has\": [\"{marker_name}\"],\n      \"when-folder-has-extension\": [],\n      \"when-folder-has-folder\": [],\n      \"when-env\": [],\n      \"run\": [\"run-should-not-start\"]\n    }}{hold_entry}\n  }}\n}}"
     );
     // `scratch.write_configuration` writes the fixture's only configuration file.
     scratch.write_configuration(&configuration);
@@ -388,7 +422,8 @@ pub fn write_switched_configuration(
 
 /// Writes a configuration for the default empty `package` entry plus a slow hold segment.
 /// Why:
-/// The shipped default's `package` entry has no switches, and Starship's package module shows without a detection scan.
+/// The shipped default's `package` entry has no switches,
+/// and Starship's package module shows without a detection scan.
 pub fn write_package_default_configuration(scratch: &WorkerScratch) {
     // This configuration names only the hold segment and leaves the default package entry intact.
     let configuration: &str = r#"{
@@ -427,11 +462,14 @@ pub fn parse_process_and_group(marker_text: &str) -> (i32, i32) {
     return (pid, group);
 }
 
-/// Parses a marker line holding a process, its child and their process group.
+/// Parses a marker line holding a process,
+/// its child and their process group.
 /// `(i32, i32, i32)` is that triple of Linux process numbers;
-/// its sibling a record type would name them, but the test reads them once.
+/// its sibling a record type would name them,
+/// but the test reads them once.
 /// Why:
-/// The slow tool stand-in writes its own process, its background child and their group.
+/// The slow tool stand-in writes its own process,
+/// its background child and their group.
 pub fn parse_child_and_group(marker_text: &str) -> (i32, i32, i32) {
     // `.split_whitespace().collect()` copies the marker's tokens into a list.
     let fields: Vec<&str> = marker_text.split_whitespace().collect();

@@ -1,0 +1,4 @@
+//! The fixture's nested folder, which the move of the folder above it does not carry.
+pub mod keep_inside;
+
+pub use keep_inside::*;

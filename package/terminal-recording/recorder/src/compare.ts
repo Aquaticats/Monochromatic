@@ -2,9 +2,11 @@
  Comparing two asciicast-v3 recordings with declared masks.
 
  The comparison reads the whole session's output text and the header fields,
- masks clock, logger file path, duration, version, process-number and
- filesystem identity, and replaces the wall-clock header timestamp. A
- deliberate change outside those masks is reported with the first differing
+ masks clock, logger file path, duration, version, process-number, filesystem
+ identity and generated spawn identifiers, plus line and column positions in a
+ staged command file
+ when the caller names its paths, and replaces the wall-clock header timestamp.
+ A deliberate change outside those masks is reported with the first differing
  line.
  */
 
@@ -15,6 +17,9 @@ import {
 import {
   compareSessionLinesWithDeclaredLines,
 } from './compare-declared-session-lines.ts';
+import {
+  textContainsEveryScenarioKnownDefectLine,
+} from './every-scenario-known-defect-lines.ts';
 import type {
   CastDifference,
   DefectLineAbsence,
@@ -22,11 +27,14 @@ import type {
 import {
   applyMasks,
   COMPARISON_MASKS,
+  stagedCommandPositionMask,
   type TextMask,
 } from './masks.ts';
 import {
   comparableSession,
+  firstDifference,
   formatDifference,
+  NO_DIFFERENCE,
 } from './comparison-session.ts';
 import {
   hasDeclaredSessionLines,
@@ -47,16 +55,6 @@ export type CastComparison = {
   readonly absentDefectLines: readonly DefectLineAbsence[];
   readonly report: string;
 };
-
-/**
- Sentinel returned by the difference finder when both texts match.
-
- Its description names what the value stands for so a stray log line still
- reads clearly.
- */
-const NO_DIFFERENCE: unique symbol = Symbol(
-  'both texts have the same line',
-);
 
 /**
  Sorts object keys recursively so header JSON compares deterministically.
@@ -254,62 +252,6 @@ function comparableHeader({
 }
 
 /**
- Finds the first differing line between two texts.
-
- @param leftText - first text
- 
- @param rightText - second text
- 
- @param region - region name reported with the difference
-
- @returns the first difference, or {@link NO_DIFFERENCE} when both texts match
- */
-function firstDifference({
-  leftText,
-  rightText,
-  region,
-}: {
-  readonly leftText: string;
-  readonly rightText: string;
-  readonly region: 'header' | 'session';
-},): CastDifference | typeof NO_DIFFERENCE {
-  /**
-   Lines of the first text.
-   */
-  const leftLines = leftText.split('\n',);
-  /**
-   Lines of the second text.
-   */
-  const rightLines = rightText.split('\n',);
-  /**
-   Number of lines to compare, the longer text's line count.
-   */
-  const lineCount = Math.max(
-    leftLines.length,
-    rightLines.length,
-  );
-  for (let index = 0; index < lineCount; index += 1) {
-    /**
-     Line of the first text at this position.
-     */
-    const leftLine = leftLines[index] ?? '';
-    /**
-     Line of the second text at this position.
-     */
-    const rightLine = rightLines[index] ?? '';
-    if (leftLine !== rightLine) {
-      return {
-        region,
-        line: index + 1,
-        left: leftLine,
-        right: rightLine,
-      };
-    }
-  }
-  return NO_DIFFERENCE;
-}
-
-/**
  Compares two casts with the declared masks.
 
  @param left - first cast text
@@ -317,6 +259,9 @@ function firstDifference({
  @param right - second cast text
  
  @param masks - masks to apply; defaults to every declared mask
+
+ @param stagedCommandFiles - absolute container paths of staged command files
+   whose line and column positions are masked
  
  @param leftName - name of the left cast in the report
  
@@ -338,6 +283,7 @@ export function compareCasts({
   left,
   right,
   masks = COMPARISON_MASKS,
+  stagedCommandFiles,
   leftName = 'left',
   rightName = 'right',
   unorderedLines,
@@ -346,11 +292,21 @@ export function compareCasts({
   readonly left: string;
   readonly right: string;
   readonly masks?: readonly TextMask[];
+  readonly stagedCommandFiles?: readonly string[];
   readonly leftName?: string;
   readonly rightName?: string;
   readonly unorderedLines?: readonly string[];
   readonly knownDefectLines?: readonly ScenarioDefectLine[];
 },): CastComparison {
+  /**
+   Masks applied to both casts, including staged command positions when given.
+   */
+  const activeMasks = stagedCommandFiles === undefined
+    ? masks
+    : [
+      ...masks,
+      stagedCommandPositionMask({ stagedCommandFiles, }),
+    ];
   /**
    Parsed left recording.
    */
@@ -369,7 +325,7 @@ export function compareCasts({
   const headerLeft = JSON.stringify(
     comparableHeader({
       header: leftCast.header,
-      masks,
+      masks: activeMasks,
     },),
     null,
     2,
@@ -380,7 +336,7 @@ export function compareCasts({
   const headerRight = JSON.stringify(
     comparableHeader({
       header: rightCast.header,
-      masks,
+      masks: activeMasks,
     },),
     null,
     2,
@@ -400,14 +356,14 @@ export function compareCasts({
    */
   const sessionLeft = comparableSession({
     cast: leftCast,
-    masks,
+    masks: activeMasks,
   },);
   /**
    Comparable session text of the right cast.
    */
   const sessionRight = comparableSession({
     cast: rightCast,
-    masks,
+    masks: activeMasks,
   },);
   /**
    Session comparison result, using declared lines when the scenario declared any.
@@ -415,6 +371,11 @@ export function compareCasts({
   const sessionComparison = hasDeclaredSessionLines({
     ...unorderedLines === undefined ? {} : { unorderedLines, },
     ...knownDefectLines === undefined ? {} : { knownDefectLines, },
+  },) || textContainsEveryScenarioKnownDefectLine({
+    texts: [
+      sessionLeft,
+      sessionRight,
+    ],
   },)
     ? compareSessionLinesWithDeclaredLines({
       leftText: sessionLeft,
@@ -444,7 +405,7 @@ export function compareCasts({
   /**
    Names of the masks applied in this comparison.
    */
-  const maskNames = masks.map(function nameOf(mask,): string {
+  const maskNames = activeMasks.map(function nameOf(mask,): string {
     return mask.name;
   },);
   if (differences.length === 0) {

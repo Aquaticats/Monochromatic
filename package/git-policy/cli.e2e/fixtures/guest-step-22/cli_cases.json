@@ -2202,28 +2202,6 @@
             "args": [
               "--backend",
               "local-beam-gcloud",
-              "exec",
-              "guest-a",
-              "--",
-              "sudo",
-              "--non-interactive",
-              "--",
-              "install",
-              "--directory",
-              "--owner",
-              "ubuntu",
-              "--group",
-              "ubuntu",
-              "--mode",
-              "0755",
-              "/mnt/shared"
-            ]
-          },
-          {
-            "program": "mvm",
-            "args": [
-              "--backend",
-              "local-beam-gcloud",
               "push",
               "guest-a",
               "<case>/logs/guest-crate-build.log.step.sh",
@@ -2635,12 +2613,6 @@
             },
             {
               "name": "guest-push.log",
-              "kind": "file",
-              "text": "",
-              "mode": "0600"
-            },
-            {
-              "name": "guest-shared-folder.log",
               "kind": "file",
               "text": "",
               "mode": "0600"

@@ -1,9 +1,22 @@
 //! What:
 //!  The migration's checkout switch and rollback command lists.
 //! Why:
-//!  The page exchanges two directories at the same path and proves work on
-//!  both sides survives the exchange.
+//!  The page exchanges two directories at the same path and proves work on both sides survives the exchange.
 
+/// Import the migration fixture names the switch and restore commands spell.
+/// What:
+///     `MIGRATION_CHECKOUT` and `MIGRATION_CHECKOUT_DATASET` are the checkout path and the dataset the migration makes for it;
+///     `MIGRATION_HOME_DATASET` and `MIGRATION_HOME_PATH` are the home dataset the original checkout sits on and its path;
+///     `MIGRATION_NESTED` is the nested dataset inside the checkout;
+///     `MIGRATION_STAGING` is the staging folder the switched copy sits at.
+/// Why:
+///     Every command asserts its mount source against these exact dataset names and switches between those folders,
+///     so the switch and its rollback name the same fixtures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { migrationCheckout, migrationCheckoutDataset, migrationHomeDataset, migrationHomePath, migrationNested, migrationStaging } from './migration-layout-names.ts';
+/// ```
 use crate::check_guest_checkout_boot_constants::{
     MIGRATION_CHECKOUT,
     MIGRATION_CHECKOUT_DATASET,
@@ -12,6 +25,20 @@ use crate::check_guest_checkout_boot_constants::{
     MIGRATION_NESTED,
     MIGRATION_STAGING,
 };
+/// Import the record of one named migration step.
+/// What:
+///     `MigrationStep` holds a step's name,
+///     its section heading,
+///     its command lines,
+///     its optional marker lines,
+///     its optional log name and its optional timeout.
+/// Why:
+///     `the_checkout_switch_step` packages the switch commands and its two markers as one such step for the migration arm.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface MigrationStep { name: string; section: string; commands: string[]; markers?: string[]; log?: string; timeoutMilliseconds?: number }
+/// ```
 use crate::check_guest_checkout_boot_migration_step::MigrationStep;
 
 /// The private recovery folder inside the home dataset.
@@ -118,10 +145,12 @@ pub fn switch_to_the_copy() -> Vec<String> {
         format!("zfs set mountpoint={MIGRATION_CHECKOUT} {MIGRATION_CHECKOUT_DATASET}"),
         format!("test \"$(zfs get -H -o value mounted {MIGRATION_CHECKOUT_DATASET})\" = no"),
         format!("zfs mount {MIGRATION_CHECKOUT_DATASET}"),
-        format!("mount --make-rprivate {MIGRATION_CHECKOUT}"),
+        // The runbook's own step (`doc/runbook/zfs-checkout-migration-and-boot-setup.md`):
+        // the route takes no checkout whose mount is private.
+        format!("mount --make-rshared {MIGRATION_CHECKOUT}"),
         format!("zfs set canmount=on {MIGRATION_CHECKOUT_DATASET}"),
         format!("test \"$(findmnt --noheadings --output SOURCE --mountpoint {MIGRATION_CHECKOUT})\" = {MIGRATION_CHECKOUT_DATASET}"),
-        format!("test \"$(findmnt --noheadings --output PROPAGATION --mountpoint {MIGRATION_CHECKOUT})\" = private"),
+        format!("test \"$(findmnt --noheadings --output PROPAGATION --mountpoint {MIGRATION_CHECKOUT})\" = shared"),
     ]);
     lines.extend(verify_the_files());
     lines.push(String::from("echo \"STEP19-MIGRATION switched=yes\""));

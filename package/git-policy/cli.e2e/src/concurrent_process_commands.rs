@@ -51,6 +51,19 @@ use crate::concurrent_report_ledger_model::ProcessOutcome;
 /// spawn(spec.command, spec.args, ...);
 /// ```
 use crate::concurrent_process_settlement::CapturedProcess;
+/// What:
+///  `RunningProcess` is one started process group the caller can still observe,
+///  `start_process` starts one under the shared supervisor,
+///  and `run_to_settlement` runs one to its end and captures its exact bytes.
+///  Its sibling `CapturedProcess` above is the settled result a run answers.
+/// Why:
+///  `run_bytes` below starts a process with `start_process` and keeps its `RunningProcess` handle,
+///  while the plain runs finish through `run_to_settlement`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type RunningProcess, runToSettlement, startProcess } from './concurrent-process-start.ts';
+/// ```
 use crate::concurrent_process_start::{
     RunningProcess,
     run_to_settlement,

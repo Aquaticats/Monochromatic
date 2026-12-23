@@ -1,0 +1,172 @@
+{
+  "name": "move-source-files-refuses-braced-two-folders",
+  "fixture": "moved-tree",
+  "operation": "moveSourceFiles",
+  "overlay": {
+    "src/native/reader/reader_braced.rs": "//! The file that names the moved module and the one that stays in one braced `use` list.\nuse crate::first_folder::{alpha::Alpha, beta::Beta};\n/// Reads both items of the folder.\npub fn read_braced() {\n    let _ = (Alpha, Beta);\n}\n"
+  },
+  "options": {
+    "sourceFolder": "native/first_folder",
+    "files": [
+      "native/first_folder/alpha.rs"
+    ],
+    "message": "refactor(cli): the files of 'native/first_folder' that its rows send elsewhere move"
+  },
+  "expected": {
+    "ok": false,
+    "name": "SourceFolderMoveRefusalError",
+    "message": "'src/native/reader/reader_braced.rs' names the braced item 'crate::first_folder::{alpha::Alpha, beta::Beta}', whose leaves land in 2 folders (second_folder, first_folder): a braced item names one folder, so it is split by hand before this move",
+    "tree": {
+      "Cargo.toml": {
+        "kind": "file",
+        "text": "[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/native/lib.rs\"\n\n[[bin]]\nname = \"fixture\"\npath = \"src/native/main.rs\"\n"
+      },
+      "data.json": {
+        "kind": "file",
+        "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"second_folder\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"first_folder\",\n        \"beta\"\n      ],\n      \"gamma\": [\n        \"cli\",\n        \"second_folder\",\n        \"gamma\"\n      ],\n      \"delta\": [\n        \"cli\",\n        \"third_folder\",\n        \"delta\"\n      ],\n      \"only_file\": [\n        \"cli\",\n        \"second_folder\",\n        \"only_file\"\n      ],\n      \"keep\": [\n        \"cli\",\n        \"shelf_parent/inner\",\n        \"keep\"\n      ],\n      \"reader\": [\n        \"cli\",\n        \"reader\",\n        \"reader\"\n      ],\n      \"reader_braced\": [\n        \"cli\",\n        \"reader\",\n        \"reader_braced\"\n      ],\n      \"test_support\": [\n        \"cli\",\n        \"testing\",\n        \"test_support\"\n      ],\n      \"a_reader_of_the_folder\": [\n        \"cli\",\n        \"reader\",\n        \"a_reader_of_the_folder\"\n      ]\n    },\n    \"folder_placement\": {},\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+      },
+      "decided": {
+        "kind": "dir"
+      },
+      "decided/native.json": {
+        "kind": "file",
+        "text": "{\n  \"native/lib.rs\": {\n    \"crate\": \"cli\",\n    \"folder\": \"\",\n    \"file\": \"lib\",\n    \"why\": \"The plan keeps the crate root module at the top of src/.\"\n  },\n  \"native/main.rs\": {\n    \"crate\": \"cli\",\n    \"folder\": \"\",\n    \"file\": \"main\",\n    \"why\": \"The plan keeps the entry file at the top of src/.\"\n  }\n}\n"
+      },
+      "doc": {
+        "kind": "dir"
+      },
+      "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+        "kind": "file",
+        "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n"
+      },
+      "layout-allow-list": {
+        "kind": "dir"
+      },
+      "layout-allow-list/folder-rule.txt": {
+        "kind": "file",
+        "text": "# The fixture's allow list, which no move of this tree adds a line to.\n"
+      },
+      "lifts.json": {
+        "kind": "file",
+        "text": "{\n  \"lifted, in the order of the lifts\": [],\n  \"folded into the program\": []\n}\n"
+      },
+      "src": {
+        "kind": "dir"
+      },
+      "src/native": {
+        "kind": "dir"
+      },
+      "src/native/first_folder": {
+        "kind": "dir"
+      },
+      "src/native/first_folder/alpha.rs": {
+        "kind": "file",
+        "text": "//! The file the changed row sends to the second folder.\nuse crate::testing::test_support::fixture;\n/// The alpha value.\npub struct Alpha;\n/// The second item the braced list names.\npub struct A2;\n/// Uses its own folder's sibling by `super::`, and the test support it links to.\npub fn alpha() {\n    let _ = (fixture(), super::beta::Beta);\n}\n"
+      },
+      "src/native/first_folder/alpha_tests.rs": {
+        "kind": "file",
+        "text": "use crate::first_folder::alpha::Alpha;\n#[test]\nfn a_control() {\n    let _ = Alpha;\n}\n"
+      },
+      "src/native/first_folder/beta.rs": {
+        "kind": "file",
+        "text": "//! The file that stays where it stands.\nuse super::alpha::Alpha;\n/// The beta value, which only the folder sees until a file of it leaves.\npub(super) struct Beta;\n/// The first name the folder re-exports from this file.\npub fn the_name_one() {}\n/// The second name the folder re-exports from this file.\npub fn the_name_two() {}\n/// Names the sibling that leaves by `super::`.\npub fn beta() {\n    let _ = Alpha;\n}\n"
+      },
+      "src/native/first_folder/delta.rs": {
+        "kind": "file",
+        "text": "//! The file that makes a folder no move has made.\nuse crate::first_folder::{the_name_one, the_name_two};\nuse crate::testing::test_support::fixture;\n/// The delta value.\npub fn delta() {\n    let _ = (fixture(), the_name_one, the_name_two);\n}\n"
+      },
+      "src/native/first_folder/mod.rs": {
+        "kind": "file",
+        "text": "//! What:\n//!  The fixture's folder that loses a file.\n//! Why:\n//!  A moved tree whose one row changed after the folder was moved.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`:\n//!   the file the changed row sends to the second folder.\n//! - `beta.rs`:\n//!   the file that stays where it stands.\n//! - `delta.rs`:\n//!   the file that makes a folder no move has made yet.\n\n/// The file the changed row sends away.\npub mod alpha;\npub mod beta;\npub mod delta;\n\npub use alpha::Alpha;\npub use beta::{Beta, the_name_one, the_name_two};\n"
+      },
+      "src/native/first_folder/uses": {
+        "kind": "dir"
+      },
+      "src/native/first_folder/uses/testing": {
+        "kind": "link",
+        "target": "../../testing"
+      },
+      "src/native/last_folder": {
+        "kind": "dir"
+      },
+      "src/native/last_folder/mod.rs": {
+        "kind": "file",
+        "text": "//! What:\n//!  The fixture's folder whose one file leaves it.\n//! Why:\n//!  The folder goes with its index when its only file leaves.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `only_file.rs`:\n//!   the fixture's only file of this folder.\n\npub mod only_file;\n"
+      },
+      "src/native/last_folder/only_file.rs": {
+        "kind": "file",
+        "text": "//! The fixture's only file of the folder that goes.\nuse crate::testing::test_support::fixture;\n/// The only file's own function.\npub fn only() {\n    fixture();\n}\n"
+      },
+      "src/native/lib.rs": {
+        "kind": "file",
+        "text": "//! The fixture's crate root.\n/// The fixture's folder that loses a file.\npub mod first_folder;\n\n/// The fixture's folder that gains a file.\npub mod second_folder;\n\n/// The fixture's folder whose one file leaves it.\npub mod last_folder;\n\n/// The fixture's folder of files that name a module by a path.\npub mod reader;\n"
+      },
+      "src/native/main.rs": {
+        "kind": "file",
+        "text": "//! The fixture's entry file.\nfn main() {}\n"
+      },
+      "src/native/reader": {
+        "kind": "dir"
+      },
+      "src/native/reader/mod.rs": {
+        "kind": "file",
+        "text": "//! The fixture's folder of files that name a module by a path.\npub mod reader;\npub mod reader_braced;\n"
+      },
+      "src/native/reader/reader.rs": {
+        "kind": "file",
+        "text": "//! The file that names the moved module by its `crate::` path.\nuse crate::first_folder::alpha::Alpha;\n/// Reads the moved module.\npub fn read() {\n    let _ = Alpha;\n}\n"
+      },
+      "src/native/reader/reader_braced.rs": {
+        "kind": "file",
+        "text": "//! The file that names the moved module and the one that stays in one braced `use` list.\nuse crate::first_folder::{alpha::Alpha, beta::Beta};\n/// Reads both items of the folder.\npub fn read_braced() {\n    let _ = (Alpha, Beta);\n}\n"
+      },
+      "src/native/second_folder": {
+        "kind": "dir"
+      },
+      "src/native/second_folder/gamma.rs": {
+        "kind": "file",
+        "text": "//! The second folder's own file.\npub fn gamma() {}\n"
+      },
+      "src/native/second_folder/mod.rs": {
+        "kind": "file",
+        "text": "//! What:\n//!  The fixture's folder that gains a file.\n//! Why:\n//!  The folder a changed row names.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `gamma.rs`:\n//!   the second folder's own file.\n\npub mod gamma;\n"
+      },
+      "src/native/shelf_parent": {
+        "kind": "dir"
+      },
+      "src/native/shelf_parent/inner": {
+        "kind": "dir"
+      },
+      "src/native/shelf_parent/inner/keep.rs": {
+        "kind": "file",
+        "text": "//! The child folder's file, which stands where its row names.\npub fn keep() {}\n"
+      },
+      "src/native/shelf_parent/mod.rs": {
+        "kind": "file",
+        "text": "//! What:\n//!  The fixture's parent folder whose own index names the child folder it holds.\n//! Why:\n//!  The sweep leaves such an index where it stands, because it contributes no line to the child folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `inner/keep.rs`:\n//!   the child folder's file, which stands where its row names.\n\npub mod inner;\n"
+      },
+      "src/native/source_guard": {
+        "kind": "dir"
+      },
+      "src/native/source_guard/items_nameable_from_outside_release.txt": {
+        "kind": "file",
+        "text": "# The fixture's published names.\nfirst_folder::alpha fn alpha\nfirst_folder::inner::keep_inside fn keep\n"
+      },
+      "src/native/testing": {
+        "kind": "dir"
+      },
+      "src/native/testing/test_support.rs": {
+        "kind": "file",
+        "text": "/// A test support helper the moving files use.\npub fn fixture() {}\n"
+      },
+      "target-tree.md": {
+        "kind": "file",
+        "text": "# Target tree of the fixture\n\n```text\npackage/fixture/src/\n  first_folder/\n    mod.rs  (index: top doc lists the files below in this order, then one `mod` line each)\n    (new folder of this round: The fixture's folder that loses a file.)\n    beta.rs  <- src/native/first_folder/beta.rs\n      The file that stays where it stands.\n  second_folder/\n    mod.rs  (index: top doc lists the files below in this order, then one `mod` line each)\n    (new folder of this round: The fixture's folder that gains a file.)\n    gamma.rs  <- src/native/second_folder/gamma.rs\n      The second folder's own file.\n    alpha.rs  <- src/native/first_folder/alpha.rs\n      The file the changed row sends here.\n    only_file.rs  <- src/native/last_folder/only_file.rs\n      The file the folder that goes leaves behind.\n  third_folder/\n    mod.rs  (index: top doc lists the files below in this order, then one `mod` line each)\n    (new folder of this round: The fixture's folder no move has made yet, which a file's row names before the tree holds it.)\n    delta.rs  <- src/native/first_folder/delta.rs\n      The file that makes a folder no move has made.\n```\n"
+      },
+      "the-group-of-each-target-folder.json": {
+        "kind": "file",
+        "text": "{\n  \"shelves\": {\n    \"first_folder\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's folder that loses a file.\",\n      \"children\": [\n        \"first_folder\"\n      ]\n    },\n    \"second_folder\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's folder that gains a file.\",\n      \"children\": [\n        \"second_folder\"\n      ]\n    },\n    \"third_folder\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's folder no move has made yet.\",\n      \"children\": [\n        \"third_folder\"\n      ]\n    },\n    \"last_folder\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's folder whose one file leaves it.\",\n      \"children\": [\n        \"last_folder\"\n      ]\n    },\n    \"reader\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's folder that names the files it uses.\",\n      \"children\": [\n        \"reader\"\n      ]\n    },\n    \"shelf_parent/inner\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's child folder a parent's own index names.\",\n      \"children\": [\n        \"shelf_parent/inner\"\n      ]\n    },\n    \"testing\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's folder of test support.\",\n      \"children\": [\n        \"testing\"\n      ]\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_folder\",\n      \"stands_under\": \"first_folder\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The fixture's folder that loses a file.\"\n    },\n    \"cli/second_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_folder\",\n      \"stands_under\": \"second_folder\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The fixture's folder that gains a file.\"\n    },\n    \"cli/third_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"third_folder\",\n      \"stands_under\": \"third_folder\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The fixture's folder no move has made yet, which a file's row names before the tree holds it.\"\n    },\n    \"cli/last_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"last_folder\",\n      \"stands_under\": \"last_folder\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The fixture's folder whose one file leaves it, so the folder goes with its index.\"\n    },\n    \"cli/reader\": {\n      \"crate\": \"cli\",\n      \"folder\": \"reader\",\n      \"stands_under\": \"reader\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The fixture's folder of files that name a module by a path.\"\n    },\n    \"cli/shelf_parent/inner\": {\n      \"crate\": \"cli\",\n      \"folder\": \"shelf_parent/inner\",\n      \"stands_under\": \"shelf_parent/inner\",\n      \"why\": \"The fixture keeps this child folder as an entry of one folder.\",\n      \"what_it_holds\": \"The fixture's child folder a parent's own index names.\"\n    },\n    \"cli/testing\": {\n      \"crate\": \"cli\",\n      \"folder\": \"testing\",\n      \"stands_under\": \"testing\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The fixture's folder of test support.\"\n    }\n  },\n  \"libraries\": {}\n}\n"
+      }
+    }
+  }
+}

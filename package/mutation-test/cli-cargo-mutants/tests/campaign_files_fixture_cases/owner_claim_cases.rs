@@ -116,7 +116,8 @@ fn take_claim_case(
     };
 }
 
-/// Replays one `takeClaimAndRelease` case, releasing twice like the TypeScript test.
+/// Replays one `takeClaimAndRelease` case,
+/// releasing twice like the TypeScript test.
 fn take_and_release_case(
     input: &Value,
     _context: &CaseContext,

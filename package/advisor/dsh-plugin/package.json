@@ -4,7 +4,7 @@
   "description": "In-process DSH Advisor plugin: consults scoped reviewer models through ctx.llm with the unified pi-advisor.json config, the advisor tool, and /advisor command parity",
   "type": "module",
   "private": true,
-  "version": "0.0.89",
+  "version": "0.0.91",
   "engines": {
     "dsh": "0.3.0-rc.4"
   },

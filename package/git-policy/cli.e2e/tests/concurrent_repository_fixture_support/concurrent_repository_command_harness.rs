@@ -7,7 +7,8 @@ use git_policy_cli_e2e::concurrent_repository_command::{
     RepositoryCommandRunner,
 };
 use git_policy_cli_e2e::concurrent_live_repository::LiveRepositoryCommands;
-/// On timeout, settle the process groups belonging to this nextest process.
+/// On timeout,
+/// settle the process groups belonging to this nextest process.
 use git_policy_cli_e2e::concurrent_process::{
     ProcessOutcome,
     kill_active_groups,
@@ -21,8 +22,7 @@ use std::time::Duration;
 /// What:
 ///  Wait ceiling for one fixture command.
 /// Why:
-///  Nextest's suite slow timeout is sixty seconds and fixture commands answer in
-///  milliseconds,
+///  Nextest's suite slow timeout is sixty seconds and fixture commands answer in milliseconds,
 ///  so thirty seconds bounds a hung child before the suite watchdog.
 ///
 /// In TS you'd write (pseudocode):
@@ -43,9 +43,11 @@ const FIXTURE_COMMAND_CEILING: Duration = Duration::from_secs(30);
 #[derive(Clone, Copy, Debug)]
 pub struct DisposableCommandHarness;
 
-/// Adapt only the deadline. Argument handling and process outcomes belong to the runner.
+/// Adapt only the deadline.
+/// Argument handling and process outcomes belong to the runner.
 impl RepositoryCommandRunner for DisposableCommandHarness {
-    /// The deadline covers the entire command, including draining both pipes.
+    /// The deadline covers the entire command,
+    /// including draining both pipes.
     fn run<'a>(
         &'a self,
         command: &'a RepositoryCommand,

@@ -10,20 +10,154 @@
 //! // Fake GateChecks whose testRun and clippyRun push into a reached list and settle as the case says.
 //! ```
 
+/// Import the future trait of a check layer's async answer.
+///
+/// What:
+///  `Future` is the trait of a value that answers later;
+///  its sibling `std::future::IntoFuture` is what an `await` accepts.
+/// Why:
+///  each scripted layer method answers a pinned future the gate check awaits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Promise<void>;
+/// ```
 use std::future::Future;
+/// Import the pinned reference type.
+///
+/// What:
+///  `Pin` guarantees a value stays at one address while a reference to it exists;
+///  its sibling `Box` may move its contents freely.
+/// Why:
+///  each scripted layer answers a `Pin<Box<dyn Future<...>>>`,
+///  because a boxed trait object future is asserted immovable once polled.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // no move semantics; addresses are stable
+/// ```
 use std::pin::Pin;
+/// Import the shared reference-counted pointer.
+///
+/// What:
+///  `Arc` is a reference-counted pointer that can be shared between threads;
+///  its sibling `Rc` counts references too but is not thread-safe.
+/// Why:
+///  a scripted action hands its notify and finished flag to the layer and the test at once,
+///  and the two run on different tasks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const shared = new SharedSignal();
+/// ```
 use std::sync::Arc;
+/// Import the mutual exclusion lock.
+///
+/// What:
+///  `Mutex` guards a value so only one thread reads or writes it at a time;
+///  its sibling `RefCell` checks borrows at run time instead but is neither thread-safe nor blocking.
+/// Why:
+///  the recorded bounds and reached labels are written from the async layers
+///  and read by the test afterwards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // single-threaded event loop: plain arrays
+/// ```
 use std::sync::Mutex;
+/// Import the boolean atomic type.
+///
+/// What:
+///  `AtomicBool` is a boolean one thread writes and another reads without a lock;
+///  its sibling `Cell<bool>` is not safe to share between threads.
+/// Why:
+///  the wait-then-pass case sets a flag the test polls to see the check answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let finished = false;
+/// ```
 use std::sync::atomic::AtomicBool;
+/// Import the memory ordering an atomic store uses.
+///
+/// What:
+///  `Ordering` names how much reordering an atomic access allows around it,
+///  `SeqCst` being the strictest;
+///  its sibling `Relaxed` orders nothing beyond the access itself.
+/// Why:
+///  the finished flag is stored and later read across two tasks,
+///  so the store uses `SeqCst` to be visible to the test's load.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// finished = true;
+/// ```
 use std::sync::atomic::Ordering;
+/// Import `Duration` for the delayed Clippy failure's wait.
+use std::time::Duration;
 
+/// Import the JSON value type the pair fixture row is read as.
+///
+/// What:
+///  `Value` is one JSON value of any shape;
+///  its sibling a typed struct would fix one row layout per fixture file.
+/// Why:
+///  `pair_cases` reads `pair.json` rows and indexes their fields by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fixture: unknown = JSON.parse(readFileSync('pair.json', 'utf8'));
+/// ```
 use serde_json::Value;
+/// Import the async notification a scripted check can wait on.
+///
+/// What:
+///  `Notify` wakes one task waiting on it;
+///  its sibling `tokio::sync::oneshot` carries one value to one waiter instead.
+/// Why:
+///  the two signal cases let one check's start wake the other;
+///  no value is carried.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await promise;
+/// ```
 use tokio::sync::Notify;
 
+/// Import the fixture readers the pair controls share.
+///
+/// What:
+///     `read_fixture_json` parses one fixture JSON file,
+///     and `string_list` turns a JSON array into a `Vec<String>`;
+///     their siblings are the field readers of the other fixtures.
+/// Why:
+///     `pair_cases` reads each case row from `pair.json` and its printed lines through them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFixtureJson, stringList } from './gate-checks-fixture-support.ts';
+/// ```
 use crate::gate_checks_fixture_support::{
     read_fixture_json,
     string_list,
 };
+/// Import the nearly finished pair types the scripted layer implements.
+///
+/// What:
+///     `CaughtCheckValue` is the caught reason a throwing check answers,
+///     `CommandOutcome` is one command's streams and status,
+///     `GateCheckRunLayers` is the two-method layer the harness awaits,
+///     `GateChecksOptions` are the bounds and roots one run takes,
+///     and `run_gate_checks` is the tested pair runner;
+///     their siblings are the production layers.
+/// Why:
+///     `FakeLayers` implements the trait these controls script,
+///     and the tests call `run_gate_checks`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runGateChecks } from './gate-checks-pair.ts';
+/// ```
 use crate::gate_checks_pair::{
     CaughtCheckValue,
     CommandOutcome,
@@ -55,11 +189,22 @@ pub(crate) enum TestAction {
 #[derive(Clone)]
 pub(crate) enum ClippyAction {
     /// Record the start and answer this outcome.
-    Outcome(CommandOutcome),
+    Outcome(
+        /// The command outcome Clippy's layer answers.
+        CommandOutcome,
+    ),
     /// Throw this message.
     Fail {
         /// The thrown message.
         message: String,
+    },
+    /// Wait past the deadline but inside the grace,
+    /// then throw this message.
+    DelayedFail {
+        /// The thrown message.
+        message: String,
+        /// How long the check lasts before throwing.
+        delay_milliseconds: u64,
     },
     /// Never settle.
     WaitForever,
@@ -85,7 +230,30 @@ pub(crate) struct FakeLayers {
     pub reached: Arc<Mutex<Vec<String>>>,
 }
 
+/// What:
+///  `impl GateCheckRunLayers for FakeLayers` scripts both layers from its two actions:
+///  each method records the bound it was handed and answers a future that settles as the case says.
+/// Why:
+///  each captured pair case configures two outcomes and the bounds and order the runner reached,
+///  without starting a container or Clippy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fake: GateCheckRunLayers = { testRun, clippyRun };
+/// ```
 impl GateCheckRunLayers for FakeLayers {
+    /// What:
+    ///  record `deadline_milliseconds` in `bounds` and answer a future that runs the scripted suite action:
+    ///  pass at once,
+    ///  yield and pass,
+    ///  or throw the configured value or error after an optional signal.
+    /// Why:
+    ///  the suite run is the first of the two checks the pair runner awaits.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// testRun(deadlineMilliseconds) { bounds.push(deadlineMilliseconds); return (async () => { ... })(); }
+    /// ```
     fn test_run<'a>(
         &'a self,
         deadline_milliseconds: u64,
@@ -130,6 +298,21 @@ impl GateCheckRunLayers for FakeLayers {
         });
     }
 
+    /// What:
+    ///  record `deadline_milliseconds` in `bounds` and answer a future that runs the scripted Clippy action:
+    ///  its outcome,
+    ///  a thrown message,
+    ///  a delayed throw,
+    ///  a wait that never settles,
+    ///  or a wait on a signal then success.
+    /// Why:
+    ///  the Clippy run is the second check,
+    ///  and its scripted timing exercises the deadline and grace branch.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// clippyRun(deadlineMilliseconds) { bounds.push(deadlineMilliseconds); return (async () => { ... })(); }
+    /// ```
     fn clippy_run<'a>(
         &'a self,
         deadline_milliseconds: u64,
@@ -152,6 +335,13 @@ impl GateCheckRunLayers for FakeLayers {
                 ClippyAction::Fail {
                     message,
                 } => {
+                    return Err(CaughtCheckValue::error(message));
+                }
+                ClippyAction::DelayedFail {
+                    message,
+                    delay_milliseconds,
+                } => {
+                    tokio::time::sleep(Duration::from_millis(delay_milliseconds)).await;
                     return Err(CaughtCheckValue::error(message));
                 }
                 ClippyAction::WaitForever => {

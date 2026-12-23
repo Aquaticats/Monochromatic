@@ -187,6 +187,22 @@ const CHECK_HOME_FOLDER_NAMES: &[&str] =
 /// ```
 const RUNTIME_MODE: u32 = 0o700;
 
+/// The guest name every control asks the driver to create.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GUEST_NAME = 'zt-r1';
+/// ```
+const GUEST_NAME: &str = "zt-r1";
+
+/// The variable that makes the stand-in recipe step also write the machine folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WRITE_MACHINE_STORE_VARIABLE = 'GUEST_CHECK_HOME_WRITE_MACHINE_STORE';
+/// ```
+const WRITE_MACHINE_STORE_VARIABLE: &str = "GUEST_CHECK_HOME_WRITE_MACHINE_STORE";
+
 /// One scenario for the folder a run names in `CHECK_HOME`.
 ///
 /// In TS you'd write (pseudocode):
@@ -737,7 +753,7 @@ fn run_guest_driver(
     // ```
     let log_folder: PathBuf = case_root.join("logs");
     let log_text: String = log_folder.to_string_lossy().into_owned();
-    command.args(["create", "--name", "zt-r1", "--log-dir", log_text.as_str()]);
+    command.args(["create", "--name", GUEST_NAME, "--log-dir", log_text.as_str()]);
     // Wait for the driver under the stated bound.
     // Why: A stuck driver fails rather than holding the suite open.
     //
@@ -792,6 +808,21 @@ fn check_named(driver_name: &str, driver_binary: &str) {
     assert!(
         !invocations.is_empty(),
         "driver {driver_name} started at least one child"
+    );
+    // Count the recipe create steps the driver reached.
+    // Why: One create step starts the recipe once rather than twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(invocations.filter((invocation) => invocation.program === 'node').length).toBe(1);
+    // ```
+    let recipe_steps: usize = invocations
+        .iter()
+        .filter(|invocation| return invocation.program == "node")
+        .count();
+    assert_eq!(
+        recipe_steps, 1,
+        "driver {driver_name} starts the recipe create step once"
     );
     for invocation in &invocations {
         // Check that each child received its command arguments.
@@ -1111,4 +1142,196 @@ fn the_environment_guard_rejects_missing_and_wrong_propagation() {
             .any(|problem| return problem.contains("HOME")),
         "a rewrite without the variable is rejected: {rewrite_problems:?}"
     );
+}
+
+/// What:
+///  List every path below one home's machine store,
+///  or none when the store is absent.
+/// Why:
+///  The store controls compare the exact folders a recipe step made under a home.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// readdir(join(home, '.local/share/mvm/vms'), { recursive: true }).catch(() => []).sort();
+/// ```
+fn store_paths_under_home(home: &Path) -> Vec<String> {
+    // Build the machine store folder path below the home.
+    // Why: A local create writes `.local/share/mvm/vms` below HOME.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const store = join(home, '.local', 'share', 'mvm', 'vms');
+    // ```
+    let store: PathBuf = home
+        .join(".local")
+        .join("share")
+        .join("mvm")
+        .join("vms");
+    // Return no paths when the store folder was never made.
+    // Why: An unwritten store is an empty answer rather than an error.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!existsSync(store)) return [];
+    // ```
+    if !store.exists() {
+        return Vec::new();
+    }
+    // Walk the store iteratively and collect each relative path.
+    // Why: The old control compares the exact set of folders a create made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const paths = []; const pending = [store]; while (pending.length) { ... }
+    // ```
+    let mut relative_paths: Vec<String> = Vec::new();
+    let mut pending: Vec<PathBuf> = vec![store.clone()];
+    while let Some(current) = pending.pop() {
+        let entries = fs::read_dir(current.as_path()).expect("the store folder is readable");
+        for entry_result in entries {
+            let entry = entry_result.expect("a store entry is readable");
+            let entry_path: PathBuf = entry.path();
+            let relative = entry_path
+                .strip_prefix(store.as_path())
+                .expect("an entry stands below the store");
+            relative_paths.push(relative.to_string_lossy().replace('\\', "/"));
+            let file_type = entry.file_type().expect("the entry type is readable");
+            if file_type.is_dir() {
+                pending.push(entry_path);
+            }
+        }
+    }
+    relative_paths.sort();
+    return relative_paths;
+}
+
+/// What:
+///  The expected store paths a recipe create makes for the control guest.
+/// Why:
+///  Both the check-home and started-home arms expect the same two folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// [GUEST_NAME, join(GUEST_NAME, 'shared')];
+/// ```
+fn expected_store_paths() -> Vec<String> {
+    return vec![
+        String::from(GUEST_NAME),
+        format!("{GUEST_NAME}/shared"),
+    ];
+}
+
+/// What:
+///  Run one driver's create step with a stand-in that makes the machine store.
+/// Why:
+///  The store controls share the disposable layout and complete environment check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const run = await runCreate({ driver, folders, checkHome });
+/// ```
+fn run_store_writing_create(
+    driver_binary: &str,
+    scenario: CheckHomeScenario,
+    prefix: &str,
+) -> (tempfile::TempDir, Output) {
+    // Make one disposable case and lay out its folders and stand-ins.
+    // Why: No store control writes outside its own case.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scratch = await freshCase(prefix); prepareCase(scratch.path, scenario);
+    // ```
+    let scratch: tempfile::TempDir = fresh_case(prefix);
+    prepare_case(scratch.path(), scenario);
+    // Copy the driver environment and turn on the store-writing stand-in.
+    // Why: The same child environment is checked with one extra control variable.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const environment = { ...driverEnvironment(caseRoot, scenario), [WRITE_MACHINE_STORE_VARIABLE]: '1' };
+    // ```
+    let mut driver_map: BTreeMap<String, String> = driver_environment(scratch.path(), scenario);
+    set_variable(&mut driver_map, WRITE_MACHINE_STORE_VARIABLE, "1");
+    // Run the real driver and let the stand-in recipe step write the store.
+    // Why: The control reads the store the shipped driver made under the child's HOME.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = await runGuestDriver(driverBinary, caseRoot, environment);
+    // ```
+    let output: Output = run_guest_driver(driver_binary, scratch.path(), &driver_map);
+    assert!(
+        output.status.success(),
+        "driver {driver_binary} create succeeded; stderr: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    return (scratch, output);
+}
+
+/// What:
+///  A named check home keeps the recipe's machine store inside the check home.
+/// Why:
+///  Nothing a check's children make may land in the account home it replaces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(pathsUnder(checkHomeStore)).toEqual([GUEST_NAME, join(GUEST_NAME, 'shared')]);
+/// expect(pathsUnder(startedStore)).toEqual([]);
+/// ```
+#[test]
+fn snapshot_schedule_check_home_keeps_the_recipe_store_inside_the_check_home() {
+    let (scratch, _output): (tempfile::TempDir, Output) = run_store_writing_create(
+        env!("CARGO_BIN_EXE_check_guest_snapshot_schedule"),
+        CheckHomeScenario::Named,
+        "store-check-home-sanoid-",
+    );
+    let case_root: &Path = scratch.path();
+    assert_eq!(
+        store_paths_under_home(case_root.join("check-home/home").as_path()),
+        expected_store_paths(),
+        "the check home holds the recipe store"
+    );
+    assert_eq!(
+        store_paths_under_home(case_root.join("started-home").as_path()),
+        Vec::<String>::new(),
+        "the home the check started with holds no store"
+    );
+}
+
+/// What:
+///  Without a named check home the recipe store lands under the started home.
+/// Why:
+///  The doctor and snapshot-schedule drivers keep the inherited home outside a check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(pathsUnder(startedStore)).toEqual([GUEST_NAME, join(GUEST_NAME, 'shared')]);
+/// ```
+#[test]
+fn without_a_named_check_home_the_recipe_store_lands_under_the_started_home() {
+    let drivers: [(&str, &str); 2] = [
+        ("check_guest_doctor", env!("CARGO_BIN_EXE_check_guest_doctor")),
+        (
+            "check_guest_snapshot_schedule",
+            env!("CARGO_BIN_EXE_check_guest_snapshot_schedule"),
+        ),
+    ];
+    for (driver_name, driver_binary) in drivers {
+        let (scratch, _output): (tempfile::TempDir, Output) = run_store_writing_create(
+            driver_binary,
+            CheckHomeScenario::Absent,
+            "store-started-home-",
+        );
+        let case_root: &Path = scratch.path();
+        assert_eq!(
+            store_paths_under_home(case_root.join("started-home").as_path()),
+            expected_store_paths(),
+            "{driver_name} writes the recipe store under the started home"
+        );
+        assert!(
+            !case_root.join("check-home").exists(),
+            "{driver_name} makes no check-home folder without naming one"
+        );
+    }
 }

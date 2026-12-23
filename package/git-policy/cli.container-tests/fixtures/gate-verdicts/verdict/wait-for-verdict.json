@@ -194,6 +194,58 @@
         "errorName": "NativeGateError",
         "message": "the gate log is not text"
       }
+    },
+    {
+      "name": "accepted-deadline-zero-keeps-last-thirty-lines-of-a-long-log",
+      "operation": "wait-for-verdict",
+      "input": {
+        "reads": [
+          "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\n"
+        ],
+        "deadlineMilliseconds": 0,
+        "pollMilliseconds": 20000
+      },
+      "expected": {
+        "outcome": {
+          "kind": "none",
+          "reason": "deadline",
+          "tail": [
+            "line 6",
+            "line 7",
+            "line 8",
+            "line 9",
+            "line 10",
+            "line 11",
+            "line 12",
+            "line 13",
+            "line 14",
+            "line 15",
+            "line 16",
+            "line 17",
+            "line 18",
+            "line 19",
+            "line 20",
+            "line 21",
+            "line 22",
+            "line 23",
+            "line 24",
+            "line 25",
+            "line 26",
+            "line 27",
+            "line 28",
+            "line 29",
+            "line 30",
+            "line 31",
+            "line 32",
+            "line 33",
+            "line 34",
+            "line 35"
+          ]
+        },
+        "sleeps": [],
+        "looks": 1,
+        "stillRunningCalls": 0
+      }
     }
   ]
 }

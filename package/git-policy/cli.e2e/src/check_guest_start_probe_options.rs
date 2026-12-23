@@ -5,14 +5,53 @@
 //! adds `--no-build`,
 //! and refuses unknown step words with the captured sentence.
 
+/// What:
+///  `DEFAULT_GUEST_NAME` is the guest name this driver uses when the command line names none,
+///  and `default_log_dir` resolves the default log folder below the wrapper package
+///  folder from this crate's own location.
+///  Its sibling `DEFAULT_LOG_FOLDER` in the same module is that folder's relative text.
+/// Why:
+///  `parse_options` below passes both as the two defaults the shared options parser fills in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DEFAULT_GUEST_NAME, defaultLogDir } from './check-guest-start-probe-fixture.ts';
+/// ```
 use crate::check_guest_start_probe_fixture::{
     DEFAULT_GUEST_NAME,
     default_log_dir,
 };
+/// What:
+///  `guest_driver_options` reads the step and the four flags every guest driver
+///  shares into a `GuestDriverOptions` record,
+///  and `run_arguments` reads one command line into its step,
+///  flag values and bare flags,
+///  which is how a driver reads a flag of its own.
+///  Its sibling `flag_word` in the same module reads one named flag out of that scan.
+/// Why:
+///  the start-probe driver calls the first for its options,
+///  and this module needs the same scan for any flag the shared options record does not hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestDriverOptions, runArguments } from '@monochromatic-dev/git-policy-cli-container-tests/guest-options-options';
+/// ```
 use git_policy_cli_container_tests::guest_options_options::{
     guest_driver_options,
     run_arguments,
 };
+/// What:
+///  `GuestScriptRefusal` is the one failure type of a guest script step:
+///  the sentence it carries and which error class it stands for,
+///  `GuestDriverError` or a plain `Error`.
+///  Its sibling `GuestScriptRefusalKind` names those two classes alone.
+/// Why:
+///  `unknown_step_refusal` below answers this type for a mistyped step word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestScriptRefusal } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-refusal';
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// Steps the start-probe driver knows,

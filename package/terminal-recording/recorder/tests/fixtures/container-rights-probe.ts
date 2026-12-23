@@ -18,6 +18,30 @@
     { command: 'sops', args: ['--version',], },
     { command: 'age', args: ['--version',], },
     { command: 'age-keygen', args: ['--version',], },
+    { command: 'rg', args: ['--version',], },
+    {
+      command: 'sh',
+      args: [
+        '-c',
+        'test -e /usr/lib/libEGL.so.1 && test -e /usr/lib/libGLESv2.so.2 && test -f /usr/share/glvnd/egl_vendor.d/50_mesa.json',
+      ],
+    },
+    { command: 'wayland-scanner', args: ['--version',], },
+    {
+      command: 'sh',
+      args: [
+        '-c',
+        'test -e /usr/lib/libxkbcommon.so.0 && test -f /usr/share/X11/xkb/symbols/us',
+      ],
+    },
+    {
+      command: 'sh',
+      args: [
+        '-c',
+        'test -f /usr/share/wayland-protocols/stable/xdg-shell/xdg-shell.xml',
+      ],
+    },
+    { command: 'nc', args: ['-h',], },
     { command: 'cargo', args: ['--version',], },
     { command: 'rustc', args: ['--version',], },
     { command: 'rustdoc', args: ['--version',], },

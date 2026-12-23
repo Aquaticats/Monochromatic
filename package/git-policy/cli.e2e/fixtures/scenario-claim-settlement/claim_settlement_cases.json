@@ -905,6 +905,26 @@
         "holds": true,
         "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: done/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia (tries 1); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: done/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06 (tries 1)"
       }
+    },
+    {
+      "name": "maintenance done alone leaves the claimed push absent and unsettled",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "claimed": [
+        "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+      ],
+      "files": [
+        {
+          "state": "done",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+          "content": "{\"tries\":0}\n"
+        }
+      ],
+      "output": {
+        "name": "claimed-work-settled-once-by-the-successor",
+        "holds": false,
+        "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: none; maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: done/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06 (tries 0)"
+      }
     }
   ]
 }

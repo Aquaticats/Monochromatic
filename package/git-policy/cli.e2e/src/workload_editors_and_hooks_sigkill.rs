@@ -23,7 +23,15 @@
 /// return [{ name: 'victim-reached-point', ... }, { name: 'killed-commit-landed-once', ... }, allSucceeded(...)];
 /// ```
 use crate::commit_invariants_observation::ExpectationObservation;
+/// What:
+/// `all_succeeded` checks the bystander exits and builds their expectation.
+/// Why:
+/// the sigkill workload answers one expectation for the bystanders beside the killed client.
 use crate::concurrent_catalog_scenario_outcome::all_succeeded;
+/// What:
+/// `Expectations` is the named expectation list a workload answers.
+/// Why:
+/// the sigkill workload returns its list in this type.
 use crate::concurrent_catalog_scenario_types::Expectations;
 
 /// Import the ledger and attempt records.
@@ -39,6 +47,10 @@ use crate::concurrent_catalog_scenario_types::Expectations;
 /// import type { AttemptRecord, WorkloadLedger } from './ledger-fixture.ts';
 /// ```
 use crate::concurrent_report_ledger::WorkloadLedger;
+/// What:
+/// `AttemptMode` names how an attempt selected its content and `AttemptRecord` is the ledger's record of one finished attempt.
+/// Why:
+/// the sigkill workload reads the recorded attempts to reach its verdict.
 use crate::concurrent_report_ledger_model::{
     AttemptMode,
     AttemptRecord,
@@ -56,6 +68,12 @@ use crate::concurrent_report_ledger_model::{
 /// import { waitForPushRecord } from './work-record-fixture.ts';
 /// ```
 use crate::concurrent_report_work_record::WorkRecordRepository;
+/// What:
+/// the push-record wait and its observation and outcome types:
+/// `PushRecordObservation`,
+/// `PushRecordWait` and `wait_for_push_record`.
+/// Why:
+/// the sigkill workload waits for its victim's push record with the captured timeout and poll bounds.
 use crate::concurrent_report_work_record_wait::{
     PushRecordObservation,
     PushRecordWait,
@@ -92,8 +110,20 @@ use crate::concurrent_worker_attempt_launch::{
     run_wrapper,
     start_attempt,
 };
+/// What:
+/// `ConcurrentWorkerProcess` is the injectable boundary that starts one wrapper commit.
+/// Why:
+/// the sigkill workload starts its victim and bystander commits through it.
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
+/// What:
+/// `ConcurrentWorkerRepository` is the repository metadata trait a worker invocation reads.
+/// Why:
+/// the sigkill workload reads the worktree and environments through it.
 use crate::concurrent_worker_repository::ConcurrentWorkerRepository;
+/// What:
+/// `write_worktree` writes one file's replacement bytes into the worktree and records them in the ledger.
+/// Why:
+/// the sigkill workload writes its attempt files through it before starting the commits.
 use crate::concurrent_worker_worktree::write_worktree;
 
 /// Import the scratch tree helpers and work settlement.
@@ -113,6 +143,10 @@ use crate::concurrent_leftovers_scratch_age::{
     age_abandoned_scratch_trees,
     wait_for_scratch_trees_collected,
 };
+/// What:
+/// `settle_service_work` waits until a repository's outstanding service work has settled.
+/// Why:
+/// the sigkill workload settles the service before it restricts what landed.
 use crate::scenario_claim_settlement::settle_service_work;
 
 /// Import the seeded source and synthetic text generator.
@@ -128,6 +162,10 @@ use crate::scenario_claim_settlement::settle_service_work;
 /// import type { SeededRandom } from './seeded-random-fixture.ts';
 /// ```
 use crate::seeded_random::SeededRandom;
+/// What:
+/// `synthesize_text` builds deterministic file bytes from a seeded source.
+/// Why:
+/// the sigkill workload writes synthesized attempt bytes through it.
 use crate::trace_replay_content::synthesize_text;
 
 /// Import the landed commit lookup through the process adapter.

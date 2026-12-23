@@ -115,6 +115,24 @@ function leadingControlEnd(line: string,): number {
 }
 
 /**
+ Removes leading terminal control sequences and carriage returns from one
+ session line while keeping its trailing carriage return.
+
+ @param line - one session line with its terminal control prefix intact
+
+ @returns line text after its leading terminal control prefix
+
+ @example
+ ```ts
+ const text = lineWithoutLeadingControl('\u001B[?2004l\rConfig for wg0\r');
+ // 'Config for wg0\r'
+ ```
+ */
+export function lineWithoutLeadingControl(line: string,): string {
+  return line.slice(leadingControlEnd(line,),);
+}
+
+/**
  Normalizes one session line for declared-line matching.
 
  Leading terminal control sequences and carriage returns and one trailing

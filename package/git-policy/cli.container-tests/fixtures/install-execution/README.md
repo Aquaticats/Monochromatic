@@ -8,10 +8,8 @@ the Rust port and its binding.
 
 ## Boundary and source revision
 
-These fixtures freeze the behavior of
-`package/git-policy/cli/bin/native-install.ts` and
-`package/git-policy/cli/bin/native-install-step-runner.ts`
-at commit `392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
+These fixtures freeze the behavior of `package/git-policy/cli/bin/native-install.ts` and
+`package/git-policy/cli/bin/native-install-step-runner.ts` at commit `392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
 
 They cover the command line,
 the install plan and its release checks,
@@ -75,19 +73,14 @@ credential or host change was used.
 - The disposable fixture directory in inputs,
   outputs,
   recorded calls and rejection messages is written `<root>`.
-- The installer working directory in recorded `git` calls is written
-  `<installer-working-directory>`.
-- The sample commit duration in `== the sample commit took N ms` is written
-  `<milliseconds>`.
+- The installer working directory in recorded `git` calls is written `<installer-working-directory>`.
+- The sample commit duration in `== the sample commit took N ms` is written `<milliseconds>`.
 - The `--since` argument of `journalctl` is written `--since=<journal-since>`.
-  The Rust test checks the timestamp format and that its distance from the run
-  is within one minute.
-- Git's abbreviated blob names in `index` lines are written
-  `<before-blob>..<after-blob>`,
+  The Rust test checks the timestamp format and that its distance from the run is within one minute.
+- Git's abbreviated blob names in `index` lines are written `<before-blob>..<after-blob>`,
   and a short commit name in `[main ...]` is written `<commit>`.
 - The runtime detail after `could not be run: ` is written `<start-error>`.
-- The custom timeout and signal stand-in bodies are recorded as
-  `<pants-stand-in>`,
+- The custom timeout and signal stand-in bodies are recorded as `<pants-stand-in>`,
   because they are not part of the input contract.
 - The step runner's script argument is written `<script>` in inputs.
 
@@ -118,8 +111,7 @@ To recapture from the live TypeScript,
 run a scratch Node program outside the worktree that imports
 `package/git-policy/cli/bin/stand-in-install-programs-for-tests.ts`,
 `package/git-policy/cli/bin/install-fixture-checkout-reads-for-tests.ts`,
-`package/git-policy/cli/bin/native-gate-run.ts` and
-`package/git-policy/cli/bin/native-install-step-runner.ts`.
+`package/git-policy/cli/bin/native-gate-run.ts` and `package/git-policy/cli/bin/native-install-step-runner.ts`.
 Create each fixture with `createInstallFixture`,
 run `native-install.ts` through `runGateCommand`,
 apply the normalizations listed here,
@@ -128,11 +120,8 @@ and compare two runs with `diff -r`.
 ## Limitations and gaps
 
 - The journal read uses a stand-in that prints one fixed entry,
-  so the corpus checks the arguments and printed heading rather than a real
-  journal.
+  so the corpus checks the arguments and printed heading rather than a real journal.
 - The service journal timeout branch is not captured,
   because the stand-in answers at once.
-- The root-mode mismatch cases use the stand-in's release line rather than a
-  real wrapper build.
-- Process creation failure details are normalized because Node and Rust word
-  operating system errors differently.
+- The root-mode mismatch cases use the stand-in's release line rather than a real wrapper build.
+- Process creation failure details are normalized because Node and Rust word operating system errors differently.

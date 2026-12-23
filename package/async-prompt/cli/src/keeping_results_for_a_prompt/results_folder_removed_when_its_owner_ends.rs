@@ -121,6 +121,15 @@ pub struct ResultsFolder {
     removed: bool,
 }
 
+/// What:
+///  The methods that make and explicitly remove one prompt's results folder.
+/// Why:
+///  The worker creates the folder at the start of a prompt and removes it when the prompt ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ResultsFolder { static create(): ResultsFolder; remove(): void }
+/// ```
 impl ResultsFolder {
     /// What:
     /// Makes one results folder for this prompt under the runtime folder named by the environment.
@@ -335,13 +344,24 @@ impl ResultsFolder {
     }
 }
 
+/// What:
+///  The release step that removes the folder whenever its owner value leaves scope.
+/// Why:
+///  Every early return,
+///  error and unwinding panic must still leave no results folder behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // no direct TS equivalent; a finalizer removes the folder when the object is collected
+/// ```
 impl Drop for ResultsFolder {
     /// What:
     /// Removes the results folder when the owner value leaves scope,
     /// including while a panic unwinds the stack.
     /// Why:
     /// The design says the folder is removed when its owner ends,
-    /// and an unwinding panic, an early return and an ordinary end all drop this value.
+    /// and an unwinding panic,
+    /// an early return and an ordinary end all drop this value.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -1,8 +1,7 @@
 # Complete measurement control fixtures
 
 Reference inputs and intermediate results for the latency judge and scratch controls
-of the Git wrapper benchmark at revision
-`950d8f712f51c6169a13efc4af46a913f14fc39c`.
+of the Git wrapper benchmark at revision `950d8f712f51c6169a13efc4af46a913f14fc39c`.
 
 ## Boundary
 
@@ -25,12 +24,10 @@ These fixtures extend the latency statistics corpus with the remaining controls 
   and the short second round that breaks its flat floor.
 - `derived-statistics-cases.json` stores the paired-delta case where round one
   failed on the direct side and round two on the wrapped side,
-  plus the five
-  delta summary from the same TypeScript test file.
+  plus the five delta summary from the same TypeScript test file.
 
 Every expected value comes from the pinned TypeScript modules at the recorded
-revision under Node `v26.15.1` with `HOME` and `XDG_RUNTIME_DIR` in disposable
-directories and a closed inert `PATH`.
+revision under Node `v26.15.1` with `HOME` and `XDG_RUNTIME_DIR` in disposable directories and a closed inert `PATH`.
 No clock,
 random source,
 path or host name appears in a fixture.

@@ -109,8 +109,11 @@ use crate::fuzz_controls_outcome::{
     controls_noticed,
 };
 /// What:
-///  `Plant`, `PlantEdit`, `apply_plant` and `PlantedEditError` are the defect record,
-///  edit pair, edit application and its refusal.
+///  `Plant`,
+///  `PlantEdit`,
+///  `apply_plant` and `PlantedEditError` are the defect record,
+///  edit pair,
+///  edit application and its refusal.
 /// Why:
 ///  One plant's edits must match exactly once in the disposable file.
 ///
@@ -173,6 +176,16 @@ pub struct SupervisedGeneratorControls {
     deadline: Duration,
 }
 
+/// What:
+///  `impl SupervisedGeneratorControls` builds the production runner for the `cargo` program word.
+/// Why:
+///  production passes `cargo` and tests pass an inert stand-in executable path;
+///  `new` makes the production one asks for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const controls = { program: 'cargo', deadlineMilliseconds: 1_800_000 };
+/// ```
 impl SupervisedGeneratorControls {
     /// What:
     ///  Build a runner for the production program word `cargo`.
@@ -224,6 +237,17 @@ impl SupervisedGeneratorControls {
     }
 }
 
+/// What:
+///  `impl RunsGeneratorControls for SupervisedGeneratorControls` runs one controls command through the shared supervisor
+///  with this runner's program word and deadline.
+/// Why:
+///  the planted run asks its injected runner for the controls outcome,
+///  and this is the real one the entry point hands it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runGeneratorControls({ root, program, deadlineMilliseconds });
+/// ```
 impl RunsGeneratorControls for SupervisedGeneratorControls {
     /// Run one controls command with this runner's program word and deadline.
     ///
@@ -276,7 +300,8 @@ pub struct PlantObservation {
     pub file: String,
     /// The edits applied to that file.
     pub edits: Vec<PlantEdit>,
-    /// Exit status of the controls run, omitted from JSON when a signal ended it.
+    /// Exit status of the controls run,
+    /// omitted from JSON when a signal ended it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub status: Option<i32>,
     /// Distinct failing test names the controls run reported.
@@ -354,6 +379,19 @@ pub enum PlantedControlsError {
     },
 }
 
+/// What:
+///  `impl PlantedControlsError` names and explains each planted-run refusal:
+///  `name` gives the TypeScript class name and `message` the sentence without it.
+/// Why:
+///  the captured output prints both for a failed source read,
+///  controls run,
+///  copy,
+///  file operation or unnoticed plant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.name; error.message;
+/// ```
 impl PlantedControlsError {
     /// What:
     ///  Return the TypeScript error class name for this failure.
@@ -392,6 +430,15 @@ impl PlantedControlsError {
     }
 }
 
+/// What:
+///  `impl Display for PlantedControlsError` writes the exact refusal sentence for this failure.
+/// Why:
+///  the captured output compares the sentence word for word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.message;
+/// ```
 impl fmt::Display for PlantedControlsError {
     /// What:
     ///  Write the exact refusal sentence for this failure.
@@ -455,6 +502,15 @@ impl fmt::Display for PlantedControlsError {
     }
 }
 
+/// What:
+///  `impl Error for PlantedControlsError` makes the planted-run refusal a standard Rust error so `?` accepts it.
+/// Why:
+///  `run_planted_controls` answers `Result<_, PlantedControlsError>`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NativeVerificationError extends Error {}
+/// ```
 impl std::error::Error for PlantedControlsError {}
 
 /// What:

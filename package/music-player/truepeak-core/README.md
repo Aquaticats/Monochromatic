@@ -174,6 +174,11 @@ so playback cannot overflow the converter.
 
 ## Peak cache
 
+**The rule for this cache and its callers**:
+measure and cache on disk and cache in memory aggressively,
+and only evict what doesn't fit.
+The memory it may take is the cap in `src/cache_budget.rs`.
+
 The encrypted peak cache is behind the `service` feature.
 Its design is in [the peak-cache privacy design](../../../doc/planning/music-player-peak-cache-privacy-design.md),
 and its current modules and consumers are recorded in

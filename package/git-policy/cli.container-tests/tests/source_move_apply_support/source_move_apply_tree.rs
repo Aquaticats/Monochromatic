@@ -1,8 +1,10 @@
 //! What:
 //!  Materializing fixture trees and recording their exact contents after an operation.
 //! Why:
-//!  The captured expected files list every folder, file byte and symlink target.
-//!  The disposable folder sits under the package target directory, never `/tmp`.
+//!  The captured expected files list every folder,
+//!  file byte and symlink target.
+//!  The disposable folder sits under the package target directory,
+//!  never `/tmp`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

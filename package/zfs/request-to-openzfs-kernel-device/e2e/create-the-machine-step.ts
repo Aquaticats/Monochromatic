@@ -13,7 +13,10 @@
 // Why the bounds are one record: a check cannot wait the shipped bounds, so it names shorter ones and drives this same
 //        step; nothing in the recipe names any but the shipped record.
 
-import type { GuestBackend, } from './guest-backend.ts';
+import {
+  mountsTheHostsFolder,
+  type GuestBackend,
+} from './guest-backend.ts';
 import {
   host,
   hostCapture,
@@ -150,6 +153,36 @@ export const CREATE_BOUNDS: CreateBounds = {
    */
   pollMs: 3_000,
 };
+
+/**
+ Milliseconds a create may take while the combined backend looks for a machine with room.
+
+ That backend asks one offer after another, and an offer that is full costs it 20 to 60 s before it asks the next one
+ (measured on 2026-12-22 with six machines of one kind running). Its list of offers ends, so this bound only acts on a
+ create stalled in a call `mvm` does not bound.
+ */
+const SEARCHING_CREATE_MS = 1_800_000;
+
+/**
+ The bounds a create and its removal run under on one backend.
+
+ @param backend - the backend the run resolved
+
+ @returns {@link CREATE_BOUNDS}, with a longer create on the backend that tries many offers
+
+ @example
+ ```ts
+ createBoundsOf({ backend: GUEST_BACKENDS.ovh }); // CREATE_BOUNDS
+ ```
+ */
+export function createBoundsOf({ backend, }: { readonly backend: GuestBackend; },): CreateBounds {
+  if (backend.kind !== 'local-beam-gcloud')
+    return CREATE_BOUNDS;
+  return {
+    ...CREATE_BOUNDS,
+    createMs: SEARCHING_CREATE_MS,
+  };
+}
 
 //endregion Bounds
 
@@ -369,7 +402,7 @@ function makeThePushedFolder({
    The command that makes the folder, or nothing on a backend that mounts it at create time.
    */
   const command = backend.makesThePushedFolder;
-  if (command === undefined)
+  if ((command === undefined) || mountsTheHostsFolder({ backend, name, },))
     return;
   host({
     options: { logDir, },

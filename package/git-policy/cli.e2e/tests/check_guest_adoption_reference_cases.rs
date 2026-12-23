@@ -70,3 +70,45 @@ fn driver_and_whole_run_cases_match_capture() {
     });
     assert!(count > 0);
 }
+
+/// What:
+///  A driver command that names an unknown step and no backend refuses the run.
+/// Why:
+///  The missing backend must be reported before the unknown step,
+///  so a caller learns how to name a backend rather than which steps exist.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// spawnSync(node, ['e2e/mount-git-worktree-clone-datasets-guest.ts', 'no-such-step']);
+/// ```
+#[test]
+fn cli_refuses_unknown_step_without_a_backend_with_the_missing_backend_message() {
+    use std::collections::BTreeMap;
+    use std::process::Command;
+
+    let changes: BTreeMap<String, Option<String>> = BTreeMap::new();
+    let folder = support::CaseFolder::create(
+        "adoption-unknown-step-no-backend-",
+        None,
+        &changes,
+        false,
+    );
+    let logs = folder.path().join("logs");
+    let logs_text: String = logs.to_string_lossy().into_owned();
+    let mut command: Command = Command::new(env!("CARGO_BIN_EXE_check_guest_adoption"));
+    command.args(["no-such-step", "--log-dir", logs_text.as_str()]);
+    command.current_dir(folder.path());
+    command.env_clear();
+    for (name, value) in &folder.environment {
+        command.env(name, value);
+    }
+    let output = command.output().expect("the adoption driver binary starts");
+    assert_eq!(output.status.code(), Some(1), "missing backend exit code");
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "", "missing backend stdout");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stderr),
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "missing backend stderr"
+    );
+    assert!(!logs.exists(), "missing backend leaves no log folder");
+}

@@ -1,8 +1,7 @@
 //! What:
 //!  The state and helper methods of the inert recording runner.
 //! Why:
-//!  The trait implementation and caller tests share one recorded call list and
-//!  fixture tree.
+//!  The trait implementation and caller tests share one recorded call list and fixture tree.
 
 use super::fixture_support::{
     normalize_text,

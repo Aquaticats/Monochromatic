@@ -12,10 +12,8 @@ These fixtures capture the CLI behavior of:
 
 - `package/git-policy/cli/e2e/managed-git-lock-guest.ts`
 
-The captured file was last changed at commit
-`4b1daf4e1d62a2dddf17bea3511b1bef4d952b8f`.
-The capture worktree started at commit
-`6e6ed82e785153f75c33eebc1f583f51b9fa46b2`.
+The captured file was last changed at commit `4b1daf4e1d62a2dddf17bea3511b1bef4d952b8f`.
+The capture worktree started at commit `6e6ed82e785153f75c33eebc1f583f51b9fa46b2`.
 The capture ran with Node v26.15.1.
 
 There is no TypeScript unit test file for this driver.
@@ -97,8 +95,7 @@ The corpus holds thirty-six cases:
   so the recipe path and the default log path read as if the copy were the repository.
 - The temporary copy's package tree held one fixed `source` file for each wrapper snapshot entry,
   so `run` and `all` copied fixed inputs instead of the repository tree.
-- The driver's children ran with a fixed `PATH` whose first folder held inert stand-ins named
-  `mvm`,
+- The driver's children ran with a fixed `PATH` whose first folder held inert stand-ins named `mvm`,
   `tar` and `node`.
   Each stand-in only recorded its argument array and replayed its case answers.
   No guest,

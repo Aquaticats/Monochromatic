@@ -5,8 +5,7 @@ Run from the repository root with Node that executes TypeScript source
 The capture probes were disposable scripts outside the worktree and are not committed.
 
 1. Pair and main behavior:
-   import `package/git-policy/cli/bin/native-gate-checks.ts` and
-   `native-gate-main.ts` by file URL,
+   import `package/git-policy/cli/bin/native-gate-checks.ts` and `native-gate-main.ts` by file URL,
    call each exported function with the `input` records of `pair.json` and `main.json`,
    intercept `console.log` for printed lines and record caught error name and message.
 2. Command behavior:

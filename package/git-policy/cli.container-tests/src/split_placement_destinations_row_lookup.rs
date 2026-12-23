@@ -59,6 +59,7 @@ pub enum RowRule {
     OneTargetOfTheFolderTheMoveAlreadyWrote,
 }
 
+/// The method that prints one row rule's sentence.
 impl RowRule {
     /// The rule sentence a report prints.
     ///

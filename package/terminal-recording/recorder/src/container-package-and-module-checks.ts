@@ -41,6 +41,39 @@ const PACKAGE_PROBES: Readonly<Record<ContainerPackage, PackageProbe>> = {
     program: 'age',
     args: ['--version',],
   },
+  ripgrep: {
+    program: 'rg',
+    args: ['--version',],
+  },
+  mesa: {
+    program: 'sh',
+    args: [
+      '-c',
+      'test -e /usr/lib/libEGL.so.1 && test -e /usr/lib/libGLESv2.so.2 && test -f /usr/share/glvnd/egl_vendor.d/50_mesa.json',
+    ],
+  },
+  wayland: {
+    program: 'wayland-scanner',
+    args: ['--version',],
+  },
+  libxkbcommon: {
+    program: 'sh',
+    args: [
+      '-c',
+      'test -e /usr/lib/libxkbcommon.so.0 && test -f /usr/share/X11/xkb/symbols/us',
+    ],
+  },
+  'wayland-protocols': {
+    program: 'sh',
+    args: [
+      '-c',
+      'test -f /usr/share/wayland-protocols/stable/xdg-shell/xdg-shell.xml',
+    ],
+  },
+  'openbsd-netcat': {
+    program: 'nc',
+    args: ['-h',],
+  },
   'rust-nightly': {
     program: 'cargo',
     args: ['--version',],

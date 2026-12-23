@@ -1,10 +1,8 @@
 //! What:
-//!  The binary caller helper that runs the real shutdown-unmount CLI over one
-//!  materialized workspace.
+//!  The binary caller helper that runs the real shutdown-unmount CLI over one materialized workspace.
 //! Why:
 //!  The binary caller controls exercise clap parsing,
-//!  stream output and exit status at the real user boundary through the
-//!  shared program supervisor.
+//!  stream output and exit status at the real user boundary through the shared program supervisor.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,12 +12,10 @@
 /// Import the shared program runner,
 /// request record and host query helper.
 /// What:
-///     `SupervisorProgramRunner` starts the CLI binary with its controlled
-///     environment,
+///     `SupervisorProgramRunner` starts the CLI binary with its controlled environment,
 ///     and `answer_of_host_command` captures the outcome.
 /// Why:
-///     Tests use the repository's accepted supervisor rather than a bare child
-///     process call.
+///     Tests use the repository's accepted supervisor rather than a bare child process call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,8 +1,7 @@
 //! What:
 //!  Readers for the committed test-container workflow reference corpus.
 //! Why:
-//!  The replay tests take every case input and expected result from the
-//!  committed JSON and its digest index.
+//!  The replay tests take every case input and expected result from the committed JSON and its digest index.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

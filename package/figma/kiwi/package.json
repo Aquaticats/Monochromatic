@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/figma-kiwi",
-  "version": "0.1.74",
+  "version": "0.1.76",
   "private": true,
   "description": "Parser for Figma's Kiwi binary schema and document format. Decodes .fig, .deck, and .jam exported files.",
   "type": "module",

@@ -319,7 +319,9 @@ impl OutputPattern {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SwitchEntry {
-    /// The file name, extension, folder name or variable name.
+    /// The file name,
+    /// extension,
+    /// folder name or variable name.
     pub name: String,
     /// True when the name's presence turns the segment off.
     pub turns_off: bool,
@@ -528,6 +530,79 @@ fn stars_like_the_earlier_default(text: &str) -> String {
 /// ```
 impl Configuration {
     /// What:
+    /// Says whether any configured line names `segment_name` in its `start` or `end` list.
+    /// `bool` is either `true` or `false`;
+    /// its sibling `Option<bool>` could not say "no line names it" apart from "no answer".
+    /// Why:
+    /// A segment that no line names must start no process,
+    /// so the worker asks this before it runs a segment's command.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function isNamedByAnyLine(configuration: Configuration, segmentName: string): boolean {
+    ///   return configuration.lines.some((line) => line.start.includes(segmentName) || line.end.includes(segmentName));
+    /// }
+    /// ```
+    pub fn is_named_by_any_line(
+        &self,
+        segment_name: &str,
+    ) -> bool {
+        // What:
+        // `for line in &self.lines` visits each configured line in order,
+        // borrowing the list rather than taking ownership of it.
+        // Why:
+        // One matched line is enough to prove the configuration names this segment.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const line of self.lines) { ... }
+        // ```
+        for line in &self.lines {
+            // What:
+            // `for name in &line.start` borrows each name in the line's left-hand list.
+            // Why:
+            // A segment named there is placed on the line and must run.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const name of line.start) { ... }
+            // ```
+            for name in &line.start {
+                // `name.as_str()` lends the name as `&str`; `segment_name` is already `&str`,
+                // so the comparison needs no ownership of either text.
+                if name.as_str() == segment_name {
+                    return true;
+                }
+            }
+            // What:
+            // `for name in &line.end` borrows each name in the line's right-hand list.
+            // Why:
+            // A segment named there is placed at the right edge and must run too.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const name of line.end) { ... }
+            // ```
+            for name in &line.end {
+                // `name.as_str()` lends this right-hand name as `&str` for the same comparison.
+                if name.as_str() == segment_name {
+                    return true;
+                }
+            }
+        }
+        // What:
+        // `false` is the bool value meaning no configured line named this segment.
+        // Why:
+        // It is the function's last expression, so Rust returns it to the caller.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return false;
+        // ```
+        return false;
+    }
+
+    /// What:
     /// Applies the account masking this configuration settled on.
     /// Why:
     /// A failed rewrite shows stars of the account's length,
@@ -570,7 +645,29 @@ impl Configuration {
                 if !rewrite.replace.is_match(account) {
                     return stars_like_the_earlier_default(account);
                 }
-                return rewrite.apply(account);
+                // What:
+                // `rewrite.apply(account)` returns the owned text after every match was replaced.
+                // Why:
+                // The result is checked before it is shown, so a rewrite that changes nothing cannot expose the address.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const masked = rewrite.apply(account);
+                // ```
+                let masked: String = rewrite.apply(account);
+                // What:
+                // `.as_str()` lends the owned masked text as a borrowed `&str` for the comparison.
+                // Why:
+                // Equal text means the rewrite matched but changed nothing, which must fail closed.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (masked === account) return starsToLength(account);
+                // ```
+                if masked.as_str() == account {
+                    return stars_to_length(account);
+                }
+                return masked;
             }
             AccountMasking::FailClosed => return stars_to_length(account),
             // What:

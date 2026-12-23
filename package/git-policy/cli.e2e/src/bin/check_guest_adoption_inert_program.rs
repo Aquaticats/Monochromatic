@@ -1,24 +1,71 @@
 //! What:
 //!  A native inert stand-in for the `mvm`,
-//!  `node` and `tar` programs the
-//!  adoption guest driver starts in tests.
+//!  `node` and `tar` programs the adoption guest driver starts in tests.
 //! Why:
 //!  The tests exercise real command construction,
-//!  logs and refusal paths
-//!  without a guest,
+//!  logs and refusal paths without a guest,
 //!  VM,
 //!  container service,
 //!  ZFS tool or network.
 
+/// Import the filesystem module and the file open options the stand-in writes its trace with.
+///
+/// What:
+///     `std::fs` is Rust's filesystem module,
+///     and `OpenOptions` builds a file handle with chosen create and append flags;
+///     its sibling `fs::write` would overwrite the trace on every call.
+/// Why:
+///     the stand-in appends one line per invocation to its trace file and reads its control files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { appendFileSync, readFileSync } from 'node:fs';
+/// ```
 use std::fs::{
     self,
     OpenOptions,
 };
+/// Import the `Write` trait that gives a file handle its `writeln!` method.
+///
+/// What:
+///     `Write` is the trait with the writing methods of a byte sink;
+///     its sibling `BufWriter` would buffer the lines instead of writing each at once.
+/// Why:
+///     each traced invocation is written to the log as one whole line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// fs.appendFileSync(traceFile, `${line}\n`);
+/// ```
 use std::io::Write;
+/// Import the borrowed and owned path types.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     `PathBuf` holds the joined control file path the stand-in returns.
+/// Why:
+///     the stand-in joins a controls folder with a file name and reads it back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// Import the function that ends the process with a status code.
+///
+/// What:
+///     `exit` ends the whole process at once with the code it is given;
+///     its sibling returning an `ExitCode` would only end the main function.
+/// Why:
+///     the stand-in answers a finished call as a program that exits with its status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exit(code);
+/// ```
 use std::process::exit;
 
 /// The file name of one invocation word.

@@ -664,7 +664,8 @@ The new controls stand in `package/chromapm/cli/src/toolchain/system_packages_te
 ### Machine-wide Node selection verified at 2026-12-21T12:04:45-05:00
 
 Codex checked the December 19 decision against the machine-wide plan.
-It still listed `node`, `npm` and `npx` without a system package.
+It still listed `node`,
+`npm` and `npx` without a system package.
 The global installation during the December 21 daily update did not list Node among its system packages.
 Later `chromapm list --global` reported Node absent and one tool out of sync.
 The `npm` and `npx` links pointed into an absent managed Node folder.

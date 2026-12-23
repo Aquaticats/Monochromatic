@@ -36,7 +36,8 @@
 //!  "Dataset and path layout").
 //!  The configuration names only the checkout,
 //!  so the run reads the two dataset names through the design's fallback,
-//!  and the checkout's own mount is made private because the design's route requires a not-shared immediate parent.
+//!  and the checkout's own mount is made shared because the route requires it,
+//!  as the boot unit does.
 //!  Four further shapes name no checkout at all,
 //!  one of them no file,
 //!  and each has to attach the designed clone on its own run
@@ -105,6 +106,7 @@ use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root
     DatasetReader,
     ZfsDatasetReader,
 };
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder::SWEEPS_FOLDER;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
     MountIntent,
     MountOperation,
@@ -209,7 +211,7 @@ pub(super) fn guest() -> bool {
         );
         return false;
     };
-    let running: String = std::fs::read_to_string("/etc/hostname")
+    let running: String = std::fs::read_to_string("/proc/sys/kernel/hostname")
         .map(|text| return text.trim().to_string())
         .unwrap_or_default();
     assert_eq!(running, name, "this arm runs only in the guest {name}");
@@ -471,9 +473,57 @@ pub(super) struct Run {
     pub(super) elapsed: Duration,
 }
 
+/// What:
+///  Mount a clone at its slot again where only this mount namespace sees it,
+///  and leave the checkout's mount private.
+/// Why:
+///  The releases that moved a clone onto its staging folder kept the checkout private,
+///  so no service of the machine ever had a copy of the clone.
+///  A clone the handler attaches under the shared checkout has a copy in each service's namespace,
+///  and a move or an unmount under a private one leaves those copies standing.
+///  The first unmount here still reaches them,
+///  because the checkout is shared until after it.
+///  The caller makes the checkout shared again once the clone is moved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// run('umount', [slot]); run('mount', ['--make-private', checkout]); run('mount', ['-t', 'zfs', clone, slot]);
+/// ```
+pub(super) fn mount_the_clone_where_no_service_has_a_copy(
+    checkout: &Path,
+    slot: &Path,
+    clone: &str,
+) {
+    let checkout_text: String = checkout.display().to_string();
+    let slot_text: String = slot.display().to_string();
+    command_ok("umount", &[slot_text.as_str()]);
+    command_ok("mount", &["--make-private", checkout_text.as_str()]);
+    command_ok("mount", &["-t", "zfs", clone, slot_text.as_str()]);
+}
+
+/// What:
+///  Forget how long the sweeps of this minute have run.
+/// Why:
+///  The handler holds a sweep back once the sweeps of one window have used their time,
+///  and these arms run far more sweeps than a machine does,
+///  each to see what one whole sweep answers.
+///  The limit has controls of its own (`pass_budget_tests.rs`).
+///  A window file that is not there is a window nothing has used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// rmSync(join(SWEEPS_FOLDER, 'pass-budget'), { force: true });
+/// ```
+pub(super) fn forget_the_sweep_window() {
+    let _gone: std::io::Result<()> =
+        std::fs::remove_file(Path::new(SWEEPS_FOLDER).join("pass-budget"));
+}
+
 /// Run the built handler's default invocation,
-/// which is the sweep.
+/// which is the sweep,
+/// in a window no other sweep has used.
 pub(super) fn sweep() -> Run {
+    forget_the_sweep_window();
     let binary: PathBuf = crate::support_installed_name::installed_name("sweep");
     let started: Instant = Instant::now();
     // What: the handler's default invocation, built as the command the bounded wait takes.
@@ -1315,8 +1365,7 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
         "the encrypted checkout is created with its key loaded: {}",
         encrypted_created.2
     );
-    // The design requires a not-shared immediate parent, which its boot unit sets; this arm sets it for its own
-    // checkout, as it does for the plain one above.
+    // The checkout starts private, so this arm also covers the sweep's own first step, which makes it shared.
     command_ok(
         "mount",
         &[
@@ -1948,9 +1997,11 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
         "the checkout dataset is mounted again for the arms after this one: {}",
         remounted.2
     );
+    // The route refuses a checkout whose mount is not shared, and the arms after this one read a slot before any sweep
+    // could share it.
     command_ok(
         "mount",
-        &["--make-private", checkout.display().to_string().as_str()],
+        &["--make-shared", checkout.display().to_string().as_str()],
     );
 
     // The account's clone, its snapshot and the container go away, so no later arm meets a second leaf row.
@@ -2247,6 +2298,7 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
     running_command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    forget_the_sweep_window();
     let running: Child = spawn_owned(&mut running_command).expect("the stale sweep starts");
     std::thread::sleep(Duration::from_millis(400));
     command_ok(
@@ -2309,6 +2361,7 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
         replaced_command
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        forget_the_sweep_window();
         let replaced_running: Child =
             spawn_owned(&mut replaced_command).expect("the stale sweep starts");
         std::thread::sleep(Duration::from_millis(400));
@@ -2373,6 +2426,7 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
     swapped_command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    forget_the_sweep_window();
     let swapped_running: Child = spawn_owned(&mut swapped_command).expect("the stale sweep starts");
     std::thread::sleep(Duration::from_millis(400));
     let moved_dataset: String = format!("{stale_container}/{stale_slot}-moved-away");

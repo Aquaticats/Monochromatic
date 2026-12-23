@@ -303,6 +303,145 @@ export function refreshImage(spec: FixedImageSpec,): Promise<string> {
 }
 
 /**
+ What checking one base image against its publisher answered.
+
+ @example
+ ```ts
+ const renewal: ImageRenewal = { digest, downloaded: false, path: '/cache/image.img' };
+ ```
+ */
+export type ImageRenewal = {
+  /**
+   Digest the publisher offers for the image's bytes.
+   */
+  readonly digest: ImageDigest;
+  /**
+   Whether this call downloaded a replacement for the cached file.
+   */
+  readonly downloaded: boolean;
+  /**
+   Absolute path of the cached base image.
+   */
+  readonly path: string;
+};
+
+/**
+ Checks a cached base image against the digest its publisher offers, downloading a
+ replacement only when the publisher offers other bytes or no file is cached.
+
+ For a moving publisher the current published digest is read first, so an
+ unchanged image is kept without downloading it; a fixed digest is compared with
+ the cached file's own bytes. The caller decides what an unreachable publisher
+ means, so this function throws rather than guessing.
+
+ @param spec - fixed image specification from the registry
+
+ @returns cached path, publisher digest and whether a download happened
+
+ @throws Error when the publisher cannot be reached or the downloaded bytes disagree
+
+ @example
+ ```ts
+ const renewal = await renewImageIfChanged(IMAGES['ubuntu']);
+ ```
+ */
+export async function renewImageIfChanged(spec: FixedImageSpec,): Promise<ImageRenewal> {
+  /**
+   Identify this check in the caller's diagnostics.
+   */
+  const rl = tagged({
+    tag: renewImageIfChanged.name,
+    l,
+  },);
+  /**
+   Destination path of the cached base image.
+   */
+  const destPath = join(
+    IMAGES_DIR,
+    spec.fileName,
+  );
+  /**
+   Evidence the publisher offers for the image's current bytes.
+   */
+  const selected = await selectDownload({
+    integrity: spec.integrity,
+    previous: {},
+    url: spec.url,
+  },);
+  if (selected.digest === undefined)
+    throw new ImageVerificationError(`Missing publisher digest for ${spec.url}.`,);
+  /**
+   Publisher digest the cached or downloaded bytes must match.
+   */
+  const publishedDigest = selected.digest;
+  /**
+   Digest of the cached file, absent when no file is cached.
+   */
+  const cached = (await pathExists(destPath,))
+    ? await fileDigest({
+      algorithm: publishedDigest.algorithm,
+      path: destPath,
+    },)
+    : undefined;
+  if (cached === publishedDigest.hex) {
+    rl.info(`publisher offers no other bytes for ${destPath}, keeping it after matching its ${publishedDigest.algorithm} digest`,);
+    return {
+      digest: publishedDigest,
+      downloaded: false,
+      path: destPath,
+    };
+  }
+  rl.debug(
+    (cached === undefined)
+      ? `no cached image at ${destPath}, downloading it from ${selected.url}`
+      : `publisher offers other bytes for ${destPath}, downloading a replacement from ${selected.url}`,
+  );
+  /**
+   Accumulate the same chunks the progress writer sends to disk.
+   */
+  const hash = createHash(
+    publishedDigest.algorithm,
+  );
+  await writeCacheFileIntoPlace({
+    destPath,
+    write: async function downloadReplacement(temporaryPath,) {
+      await writeWithProgress({
+        destPath: temporaryPath,
+        onChunk: function feedDigest(bytes,) {
+          hash.update(bytes,);
+        },
+        response: await downloadResponse(selected.url,),
+        rl,
+      },);
+      /**
+       Digest of the downloaded bytes, checked before publication.
+       */
+      const actual = hash.digest('hex',);
+      requireDigest({
+        actual,
+        expected: publishedDigest,
+        source: selected.url,
+      },);
+      if ((typeof spec.integrity) === 'string') {
+        await rememberDigest({
+          hex: actual,
+          source: {
+            integrity: spec.integrity,
+            url: spec.url,
+          },
+        },);
+      }
+    },
+  },);
+  rl.info(`saved the replacement for ${destPath} from ${selected.url}`,);
+  return {
+    digest: publishedDigest,
+    downloaded: true,
+    path: destPath,
+  };
+}
+
+/**
  Ensures the virtio-win ISO is cached locally, downloading it if missing.
  The virtio-win ISO contains VirtIO storage/network drivers and the QEMU
  guest agent installer, required for Windows template creation.

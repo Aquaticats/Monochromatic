@@ -4,21 +4,65 @@
 //!  The TypeScript driver reads the shared four flags through `runArguments`
 //!  and adds its own template and kernel words with the same first-occurrence rule.
 
+/// Import this driver's default guest name and default log folder.
+///
+/// What:
+///     `DEFAULT_GUEST_NAME` is the guest name a run uses when the command line names none,
+///     and `default_log_dir` resolves the default host log folder beside the wrapper's target folder;
+///     their sibling literals here would drift from the captured cases.
+/// Why:
+///     the option reader applies these defaults when the command line leaves them out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DEFAULT_GUEST_NAME, defaultLogDir } from './check-guest-adoption-fixture.ts';
+/// ```
 use crate::check_guest_adoption_fixture::{
     DEFAULT_GUEST_NAME,
     default_log_dir,
 };
+/// Import the shared option reader and its argument normalizer.
+///
+/// What:
+///     `guest_driver_options` reads `--name`,
+///     `--log-dir` and `--keep-guest` with the driver's defaults,
+///     and `run_arguments` normalizes the raw words into those options;
+///     their sibling a hand parser would drift from the shared refusals.
+/// Why:
+///     every guest driver reads the same shared flags and refusal sentences.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestDriverOptions, runArguments } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_options_options::{
     guest_driver_options,
     run_arguments,
 };
+/// Import the typed refusal of the guest script helpers.
+///
+/// What:
+///     `GuestScriptRefusal` keeps the refusal's own class name and sentence;
+///     its sibling a bare `String` would lose the class name captured refusals compare.
+/// Why:
+///     the option reader answers its refusal in this type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestScriptRefusal } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// The steps the adoption guest driver knows,
 /// in the order its refusal lists them.
-pub const KNOWN_STEPS: [&str; 8] = [
+///
+/// `build-add` and `build-batch` build the wrapper's tests in a guest another recipe made:
+/// `package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts` starts them before its own arms.
+pub const KNOWN_STEPS: [&str; 10] = [
     "create",
     "prepare",
+    "build-add",
+    "build-batch",
     "run",
     "sweep",
     "delegation",

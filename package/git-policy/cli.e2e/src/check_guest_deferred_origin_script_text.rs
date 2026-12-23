@@ -1,12 +1,9 @@
 //! What:
 //!  The guest scripts and required arm markers of the deferred-origin guest check.
 //! Why:
-//!  The build script puts the wrapper snapshot in the guest and compiles its
-//!  library tests;
-//!  the arm script runs the ignored deferred-origin test and
-//!  proves each planned line from its log.
-//!  Both scripts are fixed text so the
-//!  Rust driver changes no word the guest expects.
+//!  The build script puts the wrapper snapshot in the guest and compiles its library tests;
+//!  the arm script runs the ignored deferred-origin test and proves each planned line from its log.
+//!  Both scripts are fixed text so the Rust driver changes no word the guest expects.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,12 +11,22 @@
 //! const arm = [..., ...EXPECTED_MARKERS.map(m => `grep --quiet --fixed-strings ${shellQuote(m)} /root/deferred-origin-arm.log`)].join('\n');
 //! ```
 
-/// Import the shared shell quotation so guest scripts quote marker lines
-/// exactly as every guest script does.
+/// Import the shared swap file size word.
+/// What:
+///     `SWAP_GIBIBYTES` is the `6G` size every guest check gives its swap file.
+/// Why:
+///     Compiling the wrapper's library tests needs more memory than an 8 GiB guest has left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SWAP_GIBIBYTES } from './mvm-guest-options.ts';
+/// ```
+use git_policy_cli_container_tests::guest_options_bounds::SWAP_GIBIBYTES;
+
+/// Import the shared shell quotation so guest scripts quote marker lines exactly as every guest script does.
 /// What:
 ///     `shell_quote` is the ported `shellQuote` from
-///     `bin/mvm-guest-command-line.ts` (sibling helpers build guest command
-///     lines and detached scripts).
+///     `bin/mvm-guest-command-line.ts` (sibling helpers build guest command lines and detached scripts).
 /// Why:
 ///     A marker line with a space must reach the guest shell as one word.
 ///
@@ -121,9 +128,12 @@ pub const EXPECTED_MARKERS: [&str; 6] = [
 
 /// The guest script that unpacks the snapshot and builds the crate's library tests.
 ///
-/// It runs with one build job because one harness the arm starts takes the
-/// guest's whole memory on its own,
+/// It runs with one build job because one harness the arm starts takes the guest's whole memory on its own,
 /// as the TypeScript comment records.
+/// The swap file gives that one compiler room on an 8 GiB guest,
+/// as in the other guest checks.
+/// A failed build prints the end of its log,
+/// because the guest that holds the log is deleted afterwards.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -135,8 +145,10 @@ pub const EXPECTED_MARKERS: [&str; 6] = [
 ///   `tar --extract --gzip --file /root/subject.tar.gz --directory ${CRATE_DIR}`,
 ///   `cd ${CRATE_DIR}/package/git-policy/cli`,
 ///   'export PATH=/root/.cargo/bin:$PATH',
-///   'cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1',
-///   'tail --lines=3 /root/deferred-origin-build.log',
+///   `if ! swapon --show | grep --quiet /swapfile; then fallocate --length ${SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi`,
+///   'if cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1; then status=0; else status=$?; fi',
+///   'tail --lines=40 /root/deferred-origin-build.log',
+///   'exit "$status"',
 /// ].join('\n');
 /// ```
 pub fn build_script() -> String {
@@ -157,10 +169,14 @@ pub fn build_script() -> String {
         format!("tar --extract --gzip --file /root/subject.tar.gz --directory {CRATE_DIR}"),
         format!("cd {CRATE_DIR}/package/git-policy/cli"),
         String::from("export PATH=/root/.cargo/bin:$PATH"),
-        String::from(
-            "cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1",
+        format!(
+            "if ! swapon --show | grep --quiet /swapfile; then fallocate --length {SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi"
         ),
-        String::from("tail --lines=3 /root/deferred-origin-build.log"),
+        String::from(
+            "if cargo test --release --lib --no-run --locked --features test-only-switches -j 1 > /root/deferred-origin-build.log 2>&1; then status=0; else status=$?; fi",
+        ),
+        String::from("tail --lines=40 /root/deferred-origin-build.log"),
+        String::from("exit \"$status\""),
     ];
     // What: `.join("\n")` puts one newline between adjacent lines and none at
     // the end, matching `Array.join` in TypeScript.
@@ -174,12 +190,10 @@ pub fn build_script() -> String {
 }
 
 /// The guest script that runs the deferred-origin arm,
-/// proves its markers and
-/// copies its log to the shared folder.
+/// proves its markers and copies its log to the shared folder.
 ///
 /// `hostname` is the guest's expected hostname,
-/// which the virtual provider
-/// reads from its record when the backend is `local-beam-gcloud`.
+/// which the virtual provider reads from its record when the backend is `local-beam-gcloud`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

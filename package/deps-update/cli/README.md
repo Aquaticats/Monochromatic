@@ -24,6 +24,61 @@ See `doc/troubleshooting/pnpm-update-no-save-strict-release-age.md`.
 
 ## What it does
 
+The command typed in these recordings is `deps-update`,
+the short name for `pants --no-pantsd export-codegen //:deps.update` in this repository.
+
+Show the workspace manifests,
+then run the command to update the workspace:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/deps-update/cli/asset/readme/successful-update.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/successful-update-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/successful-update-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/successful-update-still-light.svg">
+<img src="asset/readme/successful-update-animated-light.svg" width="1024" height="552" alt="Terminal recording: deps-update shows the workspace manifests, runs pnpm update, shows the stand-in&#39;s sample successful update output, and prints pnpm update succeeded before returning to the prompt.">
+</picture>
+</a>
+
+When pnpm's strict release-age gate refuses the update,
+the command explains which version is too young,
+when it passes the age gate,
+and who pulls it in:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/deps-update/cli/asset/readme/explain-strict-refusal.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explain-strict-refusal-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explain-strict-refusal-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explain-strict-refusal-still-light.svg">
+<img src="asset/readme/explain-strict-refusal-animated-light.svg" width="1024" height="948" alt="Terminal recording: deps-update shows the strict minimumReleaseAge refusal, then names @invented/rocket@1.4.0 with its publish and maturity times, its dependents and both choices.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+The recordings use an invented workspace at the invented home folder and an invented package name.
+Before the first prompt,
+the scenario's `.bashrc` sample puts a labelled stand-in `pnpm` first on `PATH`
+and starts a local stand-in registry server on `127.0.0.1:8123`;
+both return sample data.
+
+**Known issue**:
+pnpm's `ERR_PNPM_STRICT_MIN_RELEASE_AGE_REQUIRES_SAVE` names no package,
+which is why this command exists
+([issue 557](https://github.com/Aquaticats/Monochromatic/issues/557)).
+
+**Known issue**:
+both recordings write tagged `[info]` log lines to standard output
+([issue 7226](https://github.com/Aquaticats/Monochromatic/issues/7226)).
+
+**Known issue**:
+the strict refusal recording prints its report inside an uncaught Node.js error with a stack trace
+([issue 7221](https://github.com/Aquaticats/Monochromatic/issues/7221)).
+
+**Known issue**:
+the shared logger's `logger file sink:` notice appears in a workspace with no `node_modules` in it or above it,
+or is absent when the command exits before the logger's check finishes
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
 1.  Runs the real update with pnpm's output shown live.
 2.  On success,
      exits 0.
@@ -73,6 +128,9 @@ When the loose resolution also fails after recording picks
 (for example `ERR_PNPM_PEER_DEP_ISSUES`),
 the report names that failure too,
 since the real update will stop on it next.
+
+When pnpm fails for a reason other than the strict release-age refusal,
+the command shows pnpm's output and names pnpm's exit status.
 
 ## Limits
 

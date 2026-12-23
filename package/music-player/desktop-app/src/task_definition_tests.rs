@@ -33,7 +33,8 @@ fn package_file(name: &str) -> String {
 }
 
 /// What:
-/// `decode_base64` decodes standard padded base64 text, answering no bytes when the text holds another character.
+/// `decode_base64` decodes standard padded base64 text,
+/// answering no bytes when the text holds another character.
 /// Why:
 /// a converted `run_shell_command` target carries its forwarded argument list in base64,
 /// and the target's assertions read the script text inside that list.

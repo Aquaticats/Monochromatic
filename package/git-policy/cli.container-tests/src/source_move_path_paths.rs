@@ -52,7 +52,17 @@ pub fn dirname(path: &str) -> String {
     };
 }
 
-// Normalize a POSIX path by dropping dot segments and resolving parent segments.
+/// What:
+///  `normalize_segments` splits one POSIX path into its segments,
+///  dropping dot segments and resolving parent segments.
+///  Its sibling `join_normalized` writes those segments back as a path.
+/// Why:
+///  joining two POSIX paths needs the normalized segments to resolve `..` against the left path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// path.split('/').reduce((segments, segment) => segment === '..' ? [...segments.slice(0, -1)] : segment === '.' || segment === '' ? segments : [...segments, segment], []);
+/// ```
 fn normalize_segments(path: &str) -> Vec<String> {
     // Whether the path starts at the filesystem root.
     let absolute: bool = path.starts_with('/');
@@ -76,7 +86,16 @@ fn normalize_segments(path: &str) -> Vec<String> {
     return segments;
 }
 
-// Write normalized segments back with their leading slash when absolute.
+/// What:
+///  `join_normalized` writes normalized segments back as a path,
+///  with a leading slash when the path is absolute.
+/// Why:
+///  a joined path keeps its absolute form and answers `.` when no segment stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (absolute ? '/' : '') + segments.join('/') || '.';
+/// ```
 fn join_normalized(
     absolute: bool,
     segments: &[String],

@@ -53,8 +53,7 @@ use super::normalization::{
 /// What:
 ///  A linter runner that answers one captured outcome.
 /// Why:
-///  Replaying the recorded answer checks both halves of round two without
-///  starting Node or a shell stand-in.
+///  Replaying the recorded answer checks both halves of round two without starting Node or a shell stand-in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -49,6 +49,7 @@ export {
   type ContainerRequirementKind,
   RecordingBuildError,
   RecordingEnvironmentError,
+  RecordingInterruptedError,
   RecordingPathError,
   RecordingsManifestError,
   ScenarioError,
@@ -71,6 +72,8 @@ export {
   FS_ID_MASK,
   LOG_FILE_MASK,
   PROCESS_MASK,
+  SPAWN_ID_MASK,
+  stagedCommandPositionMask,
   VERSION_MASK,
   type TextMask,
 } from './masks.ts';
@@ -185,11 +188,34 @@ export {
   type RecordingPackage,
 } from './replay-discovery.ts';
 export {
+  parseCliArguments,
+  type ContainerCommand,
+  type ParsedCommand,
+  type RecordCommand,
+  type ReplayCommand,
+} from './cli-arguments.ts';
+export {
+  defaultReplayConcurrency,
+  parseReplayConcurrencyText,
+  validateReplayConcurrency,
+} from './replay-concurrency.ts';
+export {
+  recordingContainerName,
+} from './recording-container-name.ts';
+export {
   replayScenarioToCastText,
   type ReplayScenarioRequest,
 } from './replay-scenario.ts';
 export {
   describeReplayResult,
+} from './replay-result.ts';
+export {
+  checkVideoScenarioSentences,
+} from './video-sentences.ts';
+export {
+  isAbortSignalAborted,
+} from './abort-signal-state.ts';
+export {
   replayRecordings,
   replayReportHasProblems,
   type RecordingReplayResult,

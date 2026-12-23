@@ -29,8 +29,7 @@ use crate::check_guest_removal_force_command::RemovalForceCommand;
 /// Import the arm catalog selection helper.
 /// What:
 ///     `selected_arms` validates the comma-separated `--arms` word and
-///     returns catalog-ordered arm references (siblings `filterset_of` and
-///     `markers_of` format the selected arms).
+///     returns catalog-ordered arm references (siblings `filterset_of` and `markers_of` format the selected arms).
 /// Why:
 ///     Options resolution runs this validation before step dispatch.
 ///
@@ -45,8 +44,7 @@ use crate::check_guest_removal_force_arms::{
 
 /// Import the resolved backend and its resolution refusal.
 /// What:
-///     `GuestBackend` is the full backend record and
-///     `resolve_guest_backend` returns the TypeScript-classed refusal
+///     `GuestBackend` is the full backend record and `resolve_guest_backend` returns the TypeScript-classed refusal
 ///     (sibling `GuestScriptRefusal` is this driver's error record).
 /// Why:
 ///     Backend resolution happens first and converts its refusal exactly.
@@ -56,6 +54,18 @@ use crate::check_guest_removal_force_arms::{
 /// import { resolveGuestBackend } from '../bin/mvm-guest-backend.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the shared backend resolver.
+/// What:
+///     `resolve_guest_backend(rawWord, envWord)` answers a `GuestBackend` from the explicit word or `MVM_BACKEND`
+///     and refuses a missing or unknown word with the shared `GuestBackendChoiceError`.
+/// Why:
+///     `resolve_removal_force_options` resolves the backend first and wraps that refusal as a plain error,
+///     the way the TypeScript resolver threw it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolveGuestBackend } from '../bin/mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend_resolution::resolve_guest_backend;
 
 /// Import the shared refusal record.
@@ -83,6 +93,17 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// type GuestFacts = { readonly name: string; readonly logDir: string };
 /// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder,
+///     the pair the shared script helpers take.
+/// Why:
+///     `RemovalForceOptions::chosen` builds one from the options for the script helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GuestChosen = { readonly name: string; readonly logDir: string };
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 
 /// Import the Node-compatible path join helper.
@@ -90,8 +111,7 @@ use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 ///     `join_posix` joins and normalizes POSIX path parts the way `node:path`
 ///     does (sibling `std::path` keeps `..` and replaces on absolute parts).
 /// Why:
-///     The default log folder and package root match the TypeScript `resolve`
-///     answers.
+///     The default log folder and package root match the TypeScript `resolve` answers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -101,8 +121,7 @@ use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
 
 /// Import `PathBuf` for the package root path value.
 /// What:
-///     `PathBuf` is an owned filesystem path (siblings `Path` borrows and
-///     `String` loses path handling).
+///     `PathBuf` is an owned filesystem path (siblings `Path` borrows and `String` loses path handling).
 /// Why:
 ///     The snapshot push takes an owned package root from the binary.
 ///
@@ -113,13 +132,10 @@ use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
 use std::path::PathBuf;
 
 /// What:
-///  Milliseconds the guest's build of the library and its test binary may
-///  take;
-///  `i64` matches the shared guest time bounds (siblings `u64` and `i32`
-///  are narrower or unsigned).
+///  Milliseconds the guest's build of the library and its test binary may take;
+///  `i64` matches the shared guest time bounds (siblings `u64` and `i32` are narrower or unsigned).
 /// Why:
-///  The bound stops a hung build rather than expecting the host to beat a
-///  deadline;
+///  The bound stops a hung build rather than expecting the host to beat a deadline;
 ///  the TypeScript driver uses this measured value.
 ///
 /// In TS you'd write (pseudocode):
@@ -141,8 +157,7 @@ pub const CRATE_BUILD_TIMEOUT_MS: i64 = 2_400_000;
 pub const ARM_TIMEOUT_MS: i64 = 1_800_000;
 
 /// What:
-///  Milliseconds the host waits past the build's bound so the guest can write
-///  its final status line;
+///  Milliseconds the host waits past the build's bound so the guest can write its final status line;
 ///  `i64` adds to the build bound without narrowing.
 /// Why:
 ///  The completion wait ends only after the guest has a chance to report.
@@ -154,8 +169,7 @@ pub const ARM_TIMEOUT_MS: i64 = 1_800_000;
 pub const BUILD_FINISH_MARGIN_MS: i64 = 180_000;
 
 /// What:
-///  Milliseconds the host waits past the arms' bound so the guest can write
-///  its final status line;
+///  Milliseconds the host waits past the arms' bound so the guest can write its final status line;
 ///  `i64` adds to the arm bound without narrowing.
 /// Why:
 ///  The arm-shell completion wait carries this extra margin.
@@ -180,8 +194,7 @@ pub const ARM_FINISH_MARGIN_MS: i64 = 120_000;
 pub const DEFAULT_GUEST_NAME: &str = "removal-force-guest";
 
 /// What:
-///  The host log folder name under `package/git-policy/cli/target` when
-///  `--log-dir` names none.
+///  The host log folder name under `package/git-policy/cli/target` when `--log-dir` names none.
 /// Why:
 ///  The default log path sits beside the old TypeScript driver's logs.
 ///
@@ -342,6 +355,19 @@ pub struct ResolvedRemovalForceOptions {
     pub backend: GuestBackend,
 }
 
+/// What:
+///     `impl RemovalForceOptions` gives the options record its two guest-record conversions:
+///     `chosen` answers the pair the shared script helpers take,
+///     and `facts` the same pair as the recipe and snapshot helper's `GuestFacts`.
+/// Why:
+///     The driver's steps need the guest name and log folder in those two types,
+///     and both are built from the one parsed record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = { name: options.name, logDir: options.logDir };
+/// const facts = { name: options.name, logDir: options.logDir };
+/// ```
 impl RemovalForceOptions {
     /// The chosen guest record for the shared script helpers.
     pub fn chosen(&self) -> GuestChosen {
@@ -361,8 +387,7 @@ impl RemovalForceOptions {
 }
 
 /// What:
-///  The default log folder the TypeScript driver derives from its own source
-///  folder,
+///  The default log folder the TypeScript driver derives from its own source folder,
 ///  which is this package's sibling `cli/target/removal-force-guest-logs`.
 ///  The returned `String` owns the normalized path.
 /// Why:
@@ -404,8 +429,7 @@ pub fn default_log_directory() -> String {
 ///  `PathBuf` owns the joined path for the snapshot copy.
 /// Why:
 ///  The wrapper snapshot copies crates below `package`,
-///  and the binary must
-///  find them without depending on the process directory.
+///  and the binary must find them without depending on the process directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -432,8 +456,7 @@ pub fn package_root_above_crate() -> PathBuf {
 /// Why:
 ///  Backend validation runs first,
 ///  then arm validation,
-///  matching the TypeScript driver's order before step dispatch or folder
-///  creation.
+///  matching the TypeScript driver's order before step dispatch or folder creation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

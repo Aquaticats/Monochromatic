@@ -5,6 +5,7 @@ use rustix::process::{
     Pid,
     Signal,
     kill_process_group,
+    test_kill_process,
 };
 use serde_json::{
     Map,
@@ -28,7 +29,8 @@ use std::time::{
     Instant,
 };
 
-/// Wait until one path exists, or panic after a bounded wait.
+/// Wait until one path exists,
+/// or panic after a bounded wait.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -295,6 +297,15 @@ fn run_interrupt_case(
         pids.extend(parsed);
     } else {
         wait_for_path(record_file.as_path(), "the ended marker");
+    }
+    for pid in pids.as_slice() {
+        let Some(process_id) = Pid::from_raw(*pid as i32) else {
+            panic!("the step pid {pid} has a process number");
+        };
+        assert!(
+            test_kill_process(process_id).is_ok(),
+            "the step {pid} was alive before the signal"
+        );
     }
     let Some(probe_number) = Pid::from_raw(probe_pid as i32) else {
         panic!("probe has no process number");

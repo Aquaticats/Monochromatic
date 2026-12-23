@@ -12,12 +12,42 @@
 //! import { buildInGuest } from './step-21-arms/crate-build.ts';
 //! import { layThePool, runTheArms } from './step-21-arms/arms.ts';
 //! ```
+/// What:
+///  `install_the_tools_script` and `build_guest_script` build the tool install and archive build scripts,
+///  `lay_the_pool_script` builds the pool script,
+///  and `run_the_arms_script` builds the arm script for one guest hostname.
+/// Why:
+///  the four step functions below each hand one of these exact script texts to a detached start,
+///  so the guest runs the captured lines unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildGuestScript, installTheToolsScript, layThePoolScript, runTheArmsScript } from './check-guest-zfs-step-21-arms.ts';
+/// ```
 use crate::check_guest_zfs_step_21_arms::{
     build_guest_script,
     install_the_tools_script,
     lay_the_pool_script,
     run_the_arms_script,
 };
+/// What:
+///  These seven helpers are the driver's binding to the shared guest commands:
+///  `backend_words_for` derives the script backend words for one guest,
+///  `start_detached` writes and launches a detached script,
+///  `complete_detached` waits for its status line and pulls its log,
+///  `pull_log` pulls one guest log,
+///  `write_owner_only_file` writes a file only its owner can read,
+///  `push_host_file` pushes one host file into the guest,
+///  and `sha256_of_file` hashes a host file.
+///  Their sibling `log_path` in the same module joins a log folder and log name.
+/// Why:
+///  the four step functions below start their scripts,
+///  wait for them and move the build stamp through exactly these helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { backendWordsFor, completeDetached, pullLog, pushHostFile, sha256OfFile, startDetached, writeOwnerOnlyFile } from './check-guest-zfs-step-21-commands.ts';
+/// ```
 use crate::check_guest_zfs_step_21_commands::{
     backend_words_for,
     complete_detached,
@@ -27,6 +57,28 @@ use crate::check_guest_zfs_step_21_commands::{
     start_detached,
     write_owner_only_file,
 };
+/// What:
+///  These constants are the step 21 driver's names,
+///  bounds and markers:
+///  `ARM_LOG` and `ARM_STEP_LOG` the arm log and the arm launcher log,
+///  `BUILD_LOG` the build log,
+///  `POOL_LOG` the pool log,
+///  `TOOLS_LOG` the tool install log,
+///  `STAMP_NAME` the digest stamp file,
+///  `EXPECTED_MARKERS` the lines a passing arm log holds,
+///  `ARM_TIMEOUT_MILLISECONDS`,
+///  `CRATE_BUILD_TIMEOUT_MILLISECONDS`,
+///  `POOL_TIMEOUT_MILLISECONDS` and `TOOLS_TIMEOUT_MILLISECONDS` the four step bounds,
+///  and `FINISH_MARGIN_MILLISECONDS` the extra host wait past each bound.
+///  Their sibling `is_known_step` in the same module answers the step-word check.
+/// Why:
+///  every start and every wait below passes its log name and its bound from these declarations,
+///  and the marker check reads the expected list from here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ARM_LOG, ARM_STEP_LOG, ARM_TIMEOUT_MILLISECONDS, BUILD_LOG, CRATE_BUILD_TIMEOUT_MILLISECONDS, EXPECTED_MARKERS, FINISH_MARGIN_MILLISECONDS, POOL_LOG, POOL_TIMEOUT_MILLISECONDS, STAMP_NAME, TOOLS_LOG, TOOLS_TIMEOUT_MILLISECONDS } from './check-guest-zfs-step-21-constants.ts';
+/// ```
 use crate::check_guest_zfs_step_21_constants::{
     ARM_LOG,
     ARM_STEP_LOG,
@@ -41,22 +93,176 @@ use crate::check_guest_zfs_step_21_constants::{
     TOOLS_LOG,
     TOOLS_TIMEOUT_MILLISECONDS,
 };
+/// What:
+///  `push_worktree_snapshot` packs this checkout into one archive and pushes it into the guest,
+///  ready for the guest to build.
+///  Its sibling `push_worktree_snapshot_in_checkout` resolves the package folder itself.
+/// Why:
+///  `build_in_guest` below pushes the exact tree it was given as the archive the guest builds from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pushWorktreeSnapshot } from '@monochromatic-dev/git-policy-cli-container-tests/guest-execution-host-command';
+/// ```
 use git_policy_cli_container_tests::guest_execution_host_command::push_worktree_snapshot;
+/// What:
+///  `ProgramRunner` is the injectable runner that starts one program with an argument array and answers how it ended.
+///  Its sibling in the same module is the production implementation over the shared program supervisor.
+/// Why:
+///  the step functions below are generic over it so a test can drive the tools,
+///  build,
+///  pool and arm steps without starting `mvm`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from '@monochromatic-dev/git-policy-cli-container-tests/guest-execution-program-runner';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// What:
+///  `GuestBackend` is one backend record:
+///  the backend kind,
+///  its `mvm` argument words,
+///  its hostname form,
+///  root words and shared folder.
+///  Its sibling `GuestScriptBackendWords` is the narrower words record the script helpers read.
+/// Why:
+///  every step function below takes the resolved backend to derive its script words
+///  and to read the guest's hostname.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestBackend } from '@monochromatic-dev/git-policy-cli-container-tests/guest-options-backend';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// What:
+///  `HOST_COMMAND_TIMEOUT_MS` is the bound a plain host command may take.
+///  Its sibling `FOLDER_MODE` in the same module is the owner-only folder mode.
+/// Why:
+///  the stamp push below is one host command,
+///  so it is bounded by this shared value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HOST_COMMAND_TIMEOUT_MS } from '@monochromatic-dev/git-policy-cli-container-tests/guest-options-bounds';
+/// ```
 use git_policy_cli_container_tests::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
+/// What:
+///  `GuestFacts` is the guest's `mvm` name and its host log folder as one small record.
+///  Its sibling `GuestChosen` carries the same two values inside the chosen-run record.
+/// Why:
+///  `build_in_guest` below builds this narrower record from the chosen guest before it pushes the snapshot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestFacts } from '@monochromatic-dev/git-policy-cli-container-tests/guest-options-guest-facts';
+/// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
+/// What:
+///  `require_markers` refuses a pulled log that lacks any marker an arm prints,
+///  and `holds_line_starting_with` says whether any line begins with one word.
+///  Its sibling `missing_markers` in the same module only lists what a text lacks.
+/// Why:
+///  the arm judgement below requires every expected marker on the pulled log and refuses a log holding a `SKIP` line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { holdsLineStartingWith, requireMarkers } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-arm-log';
+/// ```
 use git_policy_cli_container_tests::guest_script_arm_log::{
     holds_line_starting_with,
     require_markers,
 };
+/// What:
+///  `GuestChosen` is the host-side identity of one guest run:
+///  the guest name it drives and the folder its host logs land in.
+///  Its sibling `GuestFacts` is the same pair under a narrower name.
+/// Why:
+///  every step function below names the guest and its log folder through this record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-chosen-run';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// What:
+///  `join_posix` joins path parts with Node's POSIX `node:path` rules.
+///  Its sibling `basename_posix` takes the last component alone.
+/// Why:
+///  `build_in_guest` below names the archive and the stamp inside the chosen log folder with this joiner,
+///  as the TypeScript driver did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { joinPosix } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-host-paths';
+/// ```
 use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
+/// What:
+///  `GuestScriptRefusal` is the one failure type of a guest script step:
+///  the sentence it carries and which error class it stands for,
+///  `GuestDriverError` or a plain `Error`.
+///  Its sibling `GuestScriptRefusalKind` names those two classes alone.
+/// Why:
+///  every step function below answers this failure type,
+///  and the arm judgement returns its plain kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestScriptRefusal } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-refusal';
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// What:
+///  `GuestNameCheck` says which of a detached script's two files carries the check
+///  that the guest name matches:
+///  `Launcher`,
+///  `Step` or `None`.
+/// Why:
+///  every detached start below passes `GuestNameCheck::Step`,
+///  so the step file itself refuses to run in another guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestNameCheck } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-script-text';
+/// ```
 use git_policy_cli_container_tests::guest_script_script_text::GuestNameCheck;
+/// What:
+///  `PreparedGuests` records the guests a process has already prepared its shared folder for,
+///  so the folder-making command runs once per guest name.
+/// Why:
+///  every step function below hands the caller's record to its detached start,
+///  keeping that one command shared across tools,
+///  build,
+///  pool and arms.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PreparedGuests } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-shared-folder';
+/// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
+/// What:
+///  `Path` is a borrowed filesystem path slice.
+///  Its sibling `PathBuf` owns and grows a path,
+///  and `&str` is plain text with no path rules.
+/// Why:
+///  the package folder and the provider records folder are borrowed from the caller
+///  for the snapshot push and the backend word lookup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string; // TS has no separate path type
+/// ```
 use std::path::Path;
 
+/// How many trailing lines of a pulled arm log a failed arm refusal quotes.
+/// What:
+///  `TAIL_LINE_COUNT` is the unsigned count `20` (siblings `u32` and `i64` would need casts),
+///  and `log_tail` below keeps the last that many newline-separated parts.
+/// Why:
+///  a failed arms run quotes only the end of its log so one refusal stays readable inside the error message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TAIL_LINE_COUNT = 20;
+/// ```
 const TAIL_LINE_COUNT: usize = 20;
 /// Install the Node tools inside the guest.
 /// What:

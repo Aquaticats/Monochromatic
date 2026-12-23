@@ -6,8 +6,7 @@
 //!  script text,
 //!  recipe binding,
 //!  detached build and arm run,
-//!  and whole-run lifecycle are shared by the
-//!  `check_guest_cancel_and_settle` executable and captured reference tests.
+//!  and whole-run lifecycle are shared by the `check_guest_cancel_and_settle` executable and captured reference tests.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -42,7 +42,8 @@ adhoc_tool(
     name="lint",
     runnable="//:cargo",
     args=["check"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    # The Windows check runs with every lint: a Linux build compiles none of the Windows code.
+    execution_dependencies=[":sources", "//:gitignore", ":lint.clippy.windows"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -59,6 +60,23 @@ adhoc_tool(
     name="lint.clippy",
     runnable="//:cargo",
     args=["clippy", "--release", "--all-targets", "--", "--deny", "warnings"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "doc/**", "src/**", "tests/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+# task //package/async-prompt/cli:lint:clippy:windows
+# Workspace: Cargo reads and writes its target folder and records it in the checkout
+adhoc_tool(
+    name="lint.clippy.windows",
+    runnable="//:cargo",
+    args=["clippy", "--locked", "--all-targets", "--target", "x86_64-pc-windows-gnu", "--", "--deny", "warnings"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -92,6 +110,22 @@ adhoc_tool(
     name="format.rust",
     runnable="//:cargo",
     args=["fmt"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+# task //package/async-prompt/cli:format:rust:check
+# Workspace: Cargo reads the package in the checkout; it changes no file
+adhoc_tool(
+    name="format.rust.check",
+    runnable="//:cargo",
+    args=["fmt", "--check"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -195,7 +229,7 @@ adhoc_tool(
 adhoc_tool(
     name="release.wait",
     runnable="//:node",
-    args=["../../crate-release/cli/bin/await-release.ts", "--crate", "monochromatic-async-prompt", "--asset-template", "{crate}-{version}-x86_64-unknown-linux-gnu.tar.gz", "--asset-template", "{crate}-{version}-aarch64-unknown-linux-gnu.tar.gz", "--asset-template", "{crate}-{version}-x86_64-unknown-linux-musl.tar.gz", "--asset-template", "{crate}-{version}-aarch64-unknown-linux-musl.tar.gz", "--asset-template", "{crate}-{version}-sha256sums.txt"],
+    args=["../../crate-release/cli/bin/await-release.ts", "--crate", "monochromatic-async-prompt", "--asset-template", "{crate}-{version}-x86_64-unknown-linux-gnu.tar.gz", "--asset-template", "{crate}-{version}-aarch64-unknown-linux-gnu.tar.gz", "--asset-template", "{crate}-{version}-x86_64-unknown-linux-musl.tar.gz", "--asset-template", "{crate}-{version}-aarch64-unknown-linux-musl.tar.gz", "--asset-template", "{crate}-{version}-x86_64-pc-windows-msvc.zip", "--asset-template", "{crate}-{version}-aarch64-pc-windows-msvc.zip", "--asset-template", "{crate}-{version}-sha256sums.txt"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",

@@ -1,11 +1,9 @@
 //! What:
 //!  The gate image repository,
-//!  the environment variable naming its tag and the
-//!  launcher arguments that select it.
+//!  the environment variable naming its tag and the launcher arguments that select it.
 //! Why:
 //!  The gate builds `localhost/git-policy-native-test:<tag>`,
-//!  and every reader of the last gate image takes the tag from one function so
-//!  concurrent worktrees name one image.
+//!  and every reader of the last gate image takes the tag from one function so concurrent worktrees name one image.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -85,8 +83,7 @@ pub fn gate_image_tag_of(environment: &BTreeMap<String, String>) -> String {
 }
 
 /// What:
-///  `launcher_image_arguments(environment)` names the gate image repository and
-///  tag for the parallel launcher.
+///  `launcher_image_arguments(environment)` names the gate image repository and tag for the parallel launcher.
 /// Why:
 ///  The arguments go before a person's own arguments,
 ///  so a later `--from-tag` can name another gate image.

@@ -64,6 +64,17 @@ The boundary covers:
   which only reports a suite count,
   so its expected missing lists state the required behavior rather than a TypeScript capture.
 
+## The check list without `lint.oxlint`
+
+On 2026-12-22 the package `package/git-policy/cli` held no TypeScript any more,
+so its task `lint.oxlint` was removed.
+`answers.json` was edited over its parsed JSON,
+not recaptured:
+`recordedCheckTasks` and the default named-checks case lost the third task,
+and that case's name lists the two remaining task names.
+`ran-what-it-says.json` had its two type-check cases' three sentences replaced with what `cargo check` prints,
+because `lint.types` now runs `cargo check --all-targets --locked --offline`.
+
 ## Normalization limits
 
 - The disposable case root is recorded as `<case>` in messages,

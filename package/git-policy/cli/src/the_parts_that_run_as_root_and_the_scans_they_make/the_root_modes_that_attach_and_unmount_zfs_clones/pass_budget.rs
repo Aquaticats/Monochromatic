@@ -24,7 +24,11 @@ use super::pass_budget_record::{
     Window,
     charge,
 };
-use super::pass_mark::write_the_mark;
+use super::pass_mark::{
+    MarkReading,
+    the_waiting_request_mark_is_there,
+    write_the_mark,
+};
 use super::sweeps_folder::SweepsFolder;
 use std::time::Duration;
 
@@ -126,6 +130,20 @@ pub(super) enum Admission {
 }
 
 impl PassBudget<'_> {
+    /// What:
+    ///  Ask whether this event's own clone has an unanswered request.
+    /// Why:
+    ///   Both admission and a trigger that steps aside read the same question,
+    ///  so the one clone lookup is named once here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const pending = (this.unanswered)();
+    /// ```
+    pub(super) fn event_has_unanswered_request(&self) -> Result<bool, String> {
+        return (self.unanswered)();
+    }
+
     /// Ask about the event first.
     /// A missing answer skips even the admission read of the account.
     pub(super) fn admit(
@@ -149,11 +167,24 @@ impl PassBudget<'_> {
         &self,
         folder: &SweepsFolder,
     ) -> Result<Admission, String> {
-        let pending: bool = (self.unanswered)()?;
-        let now: Duration = (self.now)()?;
+        let pending: bool = self.event_has_unanswered_request()?;
         if pending {
+            let now: Duration = (self.now)()?;
             return Ok(Admission::ChargeFrom(now));
         }
+        // A trigger that stepped aside for an unanswered request left this mark,
+        // so its pass runs like the event's own unanswered request does.
+        match the_waiting_request_mark_is_there(folder) {
+            MarkReading::Absent => {}
+            MarkReading::Present => {
+                let now: Duration = (self.now)()?;
+                return Ok(Admission::ChargeFrom(now));
+            }
+            MarkReading::Unreadable {
+                reason,
+            } => return Err(reason),
+        }
+        let now: Duration = (self.now)()?;
         let Some(window) = read_window(folder, now)? else {
             return Ok(Admission::ChargeFrom(now));
         };

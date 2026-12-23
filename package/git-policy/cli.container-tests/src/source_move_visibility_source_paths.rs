@@ -13,7 +13,27 @@
 
 /// Import component and path types for lexical normalization.
 use std::path::Component;
+/// What:
+///  `Path` is a borrowed filesystem path.
+///  Its sibling `PathBuf` is owned and used for the paths these helpers answer.
+/// Why:
+///  the path helpers take their inputs as borrowed paths and answer owned ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const from: string = '...';
+/// ```
 use std::path::Path;
+/// What:
+///  `PathBuf` is an owned growable filesystem path.
+///  Its sibling `Path` is borrowed and would not outlive the call that answered it.
+/// Why:
+///  each normalized or resolved path is handed back as an owned path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const normalized = normalize(path);
+/// ```
 use std::path::PathBuf;
 
 /// Import sorted maps for folder paths.

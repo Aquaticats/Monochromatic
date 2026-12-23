@@ -1,0 +1,32 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/test-container-core",
+  "description": "Shared TypeScript helpers that run commands under deadlines, prepare container test base images and read the pinned nextest runner and fuzz base image.",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./ts/*": "./src/*"
+  },
+  "files": [
+    "src",
+    "LICENSES"
+  ],
+  "dependencies": {
+    "@monochromatic-dev/mutation-test-cli-cargo-mutants": "workspace:*",
+    "@monochromatic-dev/test-harness-core-matrix": "workspace:*"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/async-time-core": "workspace:*",
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/test-container/core"
+  },
+  "sideEffects": false,
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/test-container/core"
+}

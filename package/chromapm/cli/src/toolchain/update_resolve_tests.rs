@@ -1295,7 +1295,8 @@ fn the_chooser_prefers_the_commonest_archive_format_and_skips_baseline_and_debug
     assert_eq!(chosen(&names[..4], None)[2], "bun-linux-x64.zip");
 }
 
-/// The cargo-binstall v1.31.0 GNU pairs held both locks. Musl keeps its own archives.
+/// The cargo-binstall v1.31.0 GNU pairs held both locks.
+/// Musl keeps its own archives.
 #[test]
 fn glibc_variant_of_cargo_binstall_keeps_every_linux_target_and_respects_hints() {
     let arm = "cargo-binstall-aarch64-unknown-linux-gnu-glibc2.36.tgz";
@@ -1312,7 +1313,8 @@ fn glibc_variant_of_cargo_binstall_keeps_every_linux_target_and_respects_hints()
     );
 }
 
-/// The lock must still work on the oldest supported glibc, even on a newer resolver host.
+/// The lock must still work on the oldest supported glibc,
+/// even on a newer resolver host.
 #[test]
 fn glibc_variant_uses_the_repository_floor_in_numeric_order() {
     let plain = "tool-x86_64-unknown-linux-gnu.tar.gz";

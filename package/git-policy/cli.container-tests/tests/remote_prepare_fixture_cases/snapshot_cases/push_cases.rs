@@ -1,6 +1,7 @@
 //! Snapshot push and disposable Git cases.
 
 use super::*;
+use git_policy_cli_container_tests::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 
 #[test]
 fn snapshot_push_and_git_cases_match_the_committed_fixture() {
@@ -66,8 +67,8 @@ fn snapshot_push_and_git_cases_match_the_committed_fixture() {
     let expected_refusal: &Value = &fixture["trackedNames"]["noCheckout"];
     assert_eq!(refusal.name(), field(expected_refusal, "name"));
     assert_eq!(
-        refusal.message(),
-        field(expected_refusal, "message")
+        normalize_git_not_a_repository_sentence(refusal.message().as_str()),
+        normalize_git_not_a_repository_sentence(field(expected_refusal, "message"))
     );
 
     let gate_log_dir: PathBuf = scratch_git.path().join("gate-log");

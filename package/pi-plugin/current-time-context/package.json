@@ -4,7 +4,7 @@
   "description": "Hidden current local time context extension for pi: injects <time>HH:MM</time> before every agent turn",
   "type": "module",
   "private": true,
-  "version": "0.0.79",
+  "version": "0.0.81",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

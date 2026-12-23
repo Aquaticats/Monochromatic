@@ -4,7 +4,7 @@
   "description": "Shadow-records cost dismissals found in pi sessions: assistant prose is folded for size-dismissal sentences and recorded at tool_call, tool_result and turn_end, locally and as metadata only",
   "type": "module",
   "private": true,
-  "version": "0.0.91",
+  "version": "0.0.93",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

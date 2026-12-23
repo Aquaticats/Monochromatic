@@ -1,0 +1,12 @@
+//! What:
+//!  The fixture's folder that gains a file.
+//! Why:
+//!  The folder a changed row names.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `gamma.rs`:
+//!   the second folder's own file.
+
+pub mod gamma;

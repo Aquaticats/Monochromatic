@@ -1,8 +1,7 @@
 //! What:
 //!  Replay the captured backend log reader cases and backend selection.
 //! Why:
-//!  Mounted and guest-asking backends must choose their three readers by the
-//!  backend's folder rule.
+//!  Mounted and guest-asking backends must choose their three readers by the backend's folder rule.
 
 use super::fixture_support::{
     fixture,

@@ -5,8 +5,7 @@
 //! Why:
 //!  A list a package owes and no file stands at is a finding of both lines,
 //!  and both lines name the same packages in the plan's lift order.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-file-readings.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-file-readings.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -92,11 +91,9 @@ pub struct PackageListsReading {
 }
 
 /// What:
-///  Read the list one layout rule owes for each lifted package whose manifest
-///  stands.
+///  Read the list one layout rule owes for each lifted package whose manifest stands.
 /// Why:
-///  Both layout rounds read the same standing packages and only the list path
-///  each is owed differs.
+///  Both layout rounds read the same standing packages and only the list path each is owed differs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

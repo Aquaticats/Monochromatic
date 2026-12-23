@@ -100,6 +100,10 @@ export type GcloudCreateAttempt = {
    */
   readonly machineType: string;
   /**
+   Architecture the machine type needs, such as `X86_64` or `ARM64`.
+   */
+  readonly architecture?: string;
+  /**
    Custom machine type dimensions, or absent for a predefined type.
    */
   readonly custom?: GcloudCustomType;

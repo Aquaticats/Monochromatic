@@ -1442,13 +1442,17 @@ await describe({
           },
         },),
         it({
-          name: 'starts the git-policy-cli TypeScript unit tests when a push changes what they read',
+          name: 'starts the tests of the git-policy-cli tools when a push changes what they read',
           fn: async () => {
             const check = checkOfCatalogue('unit-git-policy-cli',);
             expect(check.task,).toBe('//package/git-policy/cli:test:unit',);
             for (const path of [
-              'package/git-policy/cli/bin/native-source-folder-move.unit.test.ts',
+              'package/git-policy/cli/Cargo.toml',
+              'package/git-policy/cli.container-tests/src/lib.rs',
+              'package/git-policy/cli.e2e/src/lib.rs',
               'package/git-policy/cli.fuzz/BUILD',
+              'package/git-policy/cli.mutation/src/lib.rs',
+              'package/mutation-test/cli-cargo-mutants/Cargo.toml',
               'package/linter/monochromatic-lint.fuzz/bin/build-image.ts',
               'package/crate-release/cli/releasable-crates.json',
               'doc/planning/cli-git-source-layout-groups.json',
@@ -1586,8 +1590,8 @@ await describe({
               'package/search-shadow/cli/tests/shadow_identity_copies.rs',
               'package/git-policy/cli.container-tests/src/bin/run_test_container.rs',
               'package/git-policy/cli.container-tests/src/bin/build_test_image.rs',
-              'package/git-policy/cli/bin/mutate-native-container.ts',
-              'package/git-policy/cli/bin/native-planted-controls-only.ts',
+              'package/git-policy/cli.mutation/src/bin/run_git_container_campaign.rs',
+              'package/git-policy/cli.mutation/src/bin/check_planted_controls.rs',
               'package/git-policy/cli.container-tests/src/bin/run_fuzz_container.rs',
               'package/git-policy/cli.container-tests/src/bin/run_fuzz_controls.rs',
               'package/linter/monochromatic-lint/bin/mutate-container.ts',

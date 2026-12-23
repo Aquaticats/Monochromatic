@@ -43,7 +43,8 @@ use serde_json::Value;
 /// ```
 #[derive(Serialize)]
 pub struct ErrorRecord {
-    /// The error class name, always `Error` for the captured TypeScript cases.
+    /// The error class name,
+    /// always `Error` for the captured TypeScript cases.
     pub name: String,
     /// The error message with paths and process IDs normalized.
     pub message: String,
@@ -69,7 +70,9 @@ pub struct InitialPidObservation {
 /// What:
 ///  Observations before any service process starts.
 /// Why:
-///  The service reports its runtime directory, true exit state, empty log and pid error before bind.
+///  The service reports its runtime directory,
+///  true exit state,
+///  empty log and pid error before bind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -93,7 +96,10 @@ pub struct InitialObservation {
 /// What:
 ///  Observations immediately after binding to one worktree's Git directory.
 /// Why:
-///  The fixture pins the instance name, socket path, pid token, log and helper launch events.
+///  The fixture pins the instance name,
+///  socket path,
+///  pid token,
+///  log and helper launch events.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -119,7 +125,8 @@ pub struct BindObservation {
 }
 
 /// What:
-///  Whether an operation left pid, log and event count unchanged.
+///  Whether an operation left pid,
+///  log and event count unchanged.
 /// Why:
 ///  `ensureRunning` on a live service and `restartAfterExit` after disposal must start nothing new.
 ///
@@ -187,7 +194,9 @@ pub struct KilledObservation {
 /// What:
 ///  Observations after one new service launch.
 /// Why:
-///  Restart variants and recovery record the new pid token, listening state, log and events.
+///  Restart variants and recovery record the new pid token,
+///  listening state,
+///  log and events.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -237,7 +246,8 @@ pub struct RestartAfterExitObservation {
 /// What:
 ///  Observations after disposal stops the current service.
 /// Why:
-///  Disposal reports the process exited, the socket refuses connections and the final log and events.
+///  Disposal reports the process exited,
+///  the socket refuses connections and the final log and events.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -307,7 +317,8 @@ pub struct LifecycleObservation {
 /// ```
 #[derive(Serialize)]
 pub struct BindFailureObservation {
-    /// Whether bind succeeded, false for the startup-failure case.
+    /// Whether bind succeeded,
+    /// false for the startup-failure case.
     pub ok: bool,
     /// The startup failure error record.
     pub error: ErrorRecord,
@@ -316,7 +327,9 @@ pub struct BindFailureObservation {
 /// What:
 ///  Observations of the startup-failure case.
 /// Why:
-///  The fixture pins the startup rejection text, exited state, log and helper event.
+///  The fixture pins the startup rejection text,
+///  exited state,
+///  log and helper event.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

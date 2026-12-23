@@ -14,6 +14,23 @@ use crate::source_move_apply_options::{
     ApplyOptions,
     GitContext,
 };
+/// What:
+///  The apply family's own plan records:
+///  a carried folder,
+///  the allow-list text,
+///  a made link,
+///  a moved path,
+///  a path rewrite,
+///  the plan itself,
+///  a rewritten file and one text write.
+///  Their sibling the composition plan's shared model shape holds the same facts before conversion.
+/// Why:
+///  the apply steps read these narrow shapes and not the composition records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plan: ApplyPlan = { moved, rewritten, texts, allowList };
+/// ```
 use crate::source_move_apply_plan_types::{
     ApplyCarriedFolder,
     ApplyListText,
@@ -26,7 +43,17 @@ use crate::source_move_apply_plan_types::{
 };
 /// Import the move option record.
 use crate::source_move_model_records::MoveOptions;
-/// Import the composition plan.
+/// What:
+///  `CompositionPlan` is the shared model plan the composition step composed,
+///  holding the ordered text writes and move records this module converts.
+///  Its sibling `ApplyPlan` is the converted shape the apply family reads.
+/// Why:
+///  `apply_plan_of` reads one composition plan and answers its apply plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plan: CompositionPlan = planOf({ ... });
+/// ```
 use crate::source_move_composition_plan::CompositionPlan;
 
 /// Convert one composition plan into the apply plan with ordered text writes.

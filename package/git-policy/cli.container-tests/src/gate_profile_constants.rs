@@ -12,8 +12,7 @@
 //! ```
 
 /// What:
-///  `THE_CALLS_THE_MOUNT_SWEEP_ASKS` lists the kernel calls the standing-mount sweep asks
-///  by a mount's number.
+///  `THE_CALLS_THE_MOUNT_SWEEP_ASKS` lists the kernel calls the standing-mount sweep asks by a mount's number.
 ///  `&[&str]` is a borrowed slice of borrowed string literals;
 ///  its sibling `Vec<String>` would allocate on every read.
 /// Why:
@@ -67,7 +66,7 @@ pub const THE_CALLS_AS_ONE_LINE_NAMES_THEM: &str = "listmount and statmount";
 pub const PODMAN_QUERY_DEADLINE_MILLISECONDS: u64 = 60_000;
 
 /// What:
-///  `THIS_FILE` is the TypeScript module path a refusal points a reader at.
+///  `THIS_FILE` is the source file a refusal points a reader at.
 ///  `&str` is a borrowed static literal;
 ///  its sibling `String` would allocate on every refusal.
 /// Why:
@@ -76,7 +75,8 @@ pub const PODMAN_QUERY_DEADLINE_MILLISECONDS: u64 = 60_000;
 /// ```ts
 /// export const thisFile = 'bin/native-gate-syscall-profile.ts';
 /// ```
-pub const THIS_FILE: &str = "bin/native-gate-syscall-profile.ts";
+pub const THIS_FILE: &str =
+    "package/git-policy/cli.container-tests/src/gate_profile_syscall_profile.rs";
 
 /// What:
 ///  `PODMAN_PROGRAM` is the word `podman`,

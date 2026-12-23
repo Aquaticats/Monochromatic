@@ -25,10 +25,35 @@ use std::path::{
 /// The prefix every library crate's package name adds its job name to.
 pub const PACKAGE_NAME_PREFIX: &str = "monochromatic-";
 
-// The manifest file every Cargo package publishes itself with.
+/// The manifest file every Cargo package publishes itself with.
+///
+/// What:
+///     `Cargo.toml`,
+///     the file naming a Cargo package and its targets;
+///     its sibling `Cargo.lock` holds the resolved versions,
+///     not the package declaration.
+/// Why:
+///     a lifted library's manifest path is this file under its package folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const manifestFile = 'Cargo.toml';
+/// ```
 const MANIFEST_FILE: &str = "Cargo.toml";
 
-// Join a root and one relative path with Node's `path.join` spelling.
+/// Join a root and one relative path with Node's `path.join` spelling.
+///
+/// What:
+///     resolves the relative path against the root through the shared Node path resolver,
+///     spelling an empty root `.` as Node does;
+///     its sibling the standard library's `Path::join` would leave `..` and trailing slashes in.
+/// Why:
+///     the folder and manifest path answer the exact text Node's `path.join` gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nodeJoin(root: string, relative: string): string { return path.posix.join(root === '' ? '.' : root, relative); }
+/// ```
 fn node_join(
     root: &Path,
     relative: &str,

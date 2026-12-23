@@ -605,6 +605,32 @@
       }
     },
     {
+      "id": "settings/known-pattern-prefix-test",
+      "group": "settings",
+      "sourceTest": "reads a list of landing files, compiled known patterns and the optional booleans",
+      "operation": "knownPatternTest",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"qa\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":[\"one.json\",\"two.json\"],\"known\":[\"^a::\",\"flaky$\"],\"lints\":[\"clippy\"],\"merge main\":false,\"one machine\":true}\n",
+        "relativePath": "settings/settings-known-prefix.json",
+        "knownIndex": 0,
+        "name": "a::b"
+      },
+      "expected": true
+    },
+    {
+      "id": "settings/known-pattern-suffix-test",
+      "group": "settings",
+      "sourceTest": "reads a list of landing files, compiled known patterns and the optional booleans",
+      "operation": "knownPatternTest",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"qa\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":[\"one.json\",\"two.json\"],\"known\":[\"^a::\",\"flaky$\"],\"lints\":[\"clippy\"],\"merge main\":false,\"one machine\":true}\n",
+        "relativePath": "settings/settings-known-suffix.json",
+        "knownIndex": 1,
+        "name": "a::flaky"
+      },
+      "expected": true
+    },
+    {
       "id": "settings/letters-uppercase",
       "group": "settings",
       "sourceTest": "refuses letters that are not two lowercase Latin letters",
@@ -5311,6 +5337,74 @@
           "destroy r1 exit 0",
           "destroy r2 exit 0",
           "listing after on the local-beam-gcloud backend: <machine> active\n<machine> active\n<machine> active\nzb-r1 active",
+          "listing after on the local-beam-gcloud backend: "
+        ],
+        "requests": [
+          {
+            "action": "destroy",
+            "slot": "r1",
+            "backendKind": "local-beam-gcloud"
+          },
+          {
+            "action": "destroy",
+            "slot": "r2",
+            "backendKind": "local-beam-gcloud"
+          }
+        ],
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "list",
+              "--prefix",
+              "qa-"
+            ],
+            "MVM_BACKEND": "local-beam-gcloud"
+          },
+          {
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "list",
+              "--prefix",
+              "qb-"
+            ],
+            "MVM_BACKEND": "local-beam-gcloud"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cleanup/machineCleanupOf-clean",
+      "group": "cleanup",
+      "sourceTest": "destroys both slots through the resolved backend and lists each prefix through it",
+      "operation": "machineCleanupOf",
+      "input": {
+        "letters": "qa",
+        "testLetters": "qb",
+        "backendKind": "local-beam-gcloud",
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        ]
+      },
+      "expected": {
+        "state": {
+          "proved": true
+        },
+        "printed": [
+          "destroy r1 exit 0",
+          "destroy r2 exit 0",
+          "listing after on the local-beam-gcloud backend: ",
           "listing after on the local-beam-gcloud backend: "
         ],
         "requests": [

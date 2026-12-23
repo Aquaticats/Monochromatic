@@ -4,6 +4,8 @@
   "lines": [
     {
       "start": [
+        "username",
+        "hostname",
         "folder",
         "git-branch",
         "git-status",
@@ -27,7 +29,7 @@
       "end": ["clock"]
     },
     {
-      "start": ["shell", "character"]
+      "start": ["jobs", "container", "netns", "shell", "character"]
     }
   ],
   "segments": {

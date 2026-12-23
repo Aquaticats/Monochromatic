@@ -4,8 +4,7 @@
 //!  bounds and marker lines of the checkout boot guest driver.
 //! Why:
 //!  The TypeScript `fixture.ts`,
-//!  `layout.ts` and `migration-layout-names.ts`
-//!  hold one answer for every arm;
+//!  `layout.ts` and `migration-layout-names.ts` hold one answer for every arm;
 //!  one Rust module keeps the scripts and tests on the same words.
 
 /// The guest name a run uses when the command line names none.
@@ -147,27 +146,6 @@ pub const EXPECTED_HEALTHY_BOOT_MARKERS: &[&str] = &[
 /// The expected failed boot markers.
 pub const EXPECTED_FAILED_BOOT_MARKERS: &[&str] = &["STEP19-BOOT failed-boot read"];
 
-/// The changeover markers before the reboot.
-pub const EXPECTED_CHANGEOVER_BEFORE_MARKERS: &[&str] = &[
-    "STEP19-CHANGEOVER old=0.6.1-alpha.106 new=0.6.1-alpha.110",
-    "STEP19-CHANGEOVER before=private",
-    "STEP19-CHANGEOVER step1=root-copy-replaced",
-    "STEP19-CHANGEOVER step2=nonroot-refused units=one-changed",
-    "STEP19-CHANGEOVER step3=manager-reloaded",
-    "STEP19-CHANGEOVER step4=shared",
-    "STEP19-CHANGEOVER step5=add-remove-done",
-    "STEP19-CHANGEOVER step6=root-run-already-shared",
-    "STEP19-CHANGEOVER before-done",
-];
-
-/// The changeover markers after the reboot.
-pub const EXPECTED_CHANGEOVER_AFTER_MARKERS: &[&str] = &[
-    "STEP19-CHANGEOVER step7=postboot-shared-dirty-intact",
-    "STEP19-CHANGEOVER step8=way-back-old-private",
-    "STEP19-CHANGEOVER restored=shared",
-    "STEP19-CHANGEOVER done",
-];
-
 /// Milliseconds the guest's build may take.
 pub const CRATE_BUILD_TIMEOUT_MILLISECONDS: i64 = 5_400_000;
 
@@ -228,7 +206,7 @@ pub const CONFIGURATION_PATH: &str =
 
 /// The steps the ordered step table names,
 /// in its map order.
-pub const KNOWN_STEPS: [&str; 26] = [
+pub const KNOWN_STEPS: [&str; 25] = [
     "create",
     "prepare",
     "destroy",
@@ -249,7 +227,6 @@ pub const KNOWN_STEPS: [&str; 26] = [
     "boot-read-failed",
     "migration",
     "shutdown",
-    "changeover",
     "refused-removal",
     "enclosed-unit",
     "claim-owner",

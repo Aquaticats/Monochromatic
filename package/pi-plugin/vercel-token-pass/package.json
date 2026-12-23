@@ -4,7 +4,7 @@
   "description": "Vercel Token Pass provider for pi: keeps Pi's built-in Vercel AI Gateway provider on the general key, registers vercel-token-pass with the featured Token Pass models copied at load from Pi's built-in Vercel catalog, and resolves its key from pi's vercel-token-pass credential or VERCEL_TOKEN_PASS_API_KEY",
   "type": "module",
   "private": true,
-  "version": "0.0.8",
+  "version": "0.0.10",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

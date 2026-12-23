@@ -1,8 +1,7 @@
 //! What:
 //!  The command line options,
 //!  backend resolution,
-//!  default log directory and step word table of the guest snapshot schedule
-//!  driver.
+//!  default log directory and step word table of the guest snapshot schedule driver.
 //! Why:
 //!  The driver reads its options with the shared legacy word scan,
 //!  resolves its backend before any step runs,
@@ -28,6 +27,19 @@
 /// import { resolveGuestBackend, guestBackendWordOf } from './mvm-guest-backend.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the backend resolution refusal and its two helpers.
+/// What:
+///     `GuestBackendChoiceError` carries the no-backend or unknown-backend sentence with the `Error` class name;
+///     `guest_backend_word_of(kind)` answers the word naming one backend kind and `resolve_guest_backend` resolves a
+///     word.
+/// Why:
+///     `check_guest_snapshot_schedule_backend` turns the error into a refusal and the backend word table reads the
+///     kind's word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { guestBackendWordOf, resolveGuestBackend, type GuestBackendChoiceError } from './mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend_resolution::{
     GuestBackendChoiceError,
     guest_backend_word_of,
@@ -37,8 +49,7 @@ use git_policy_cli_container_tests::guest_options_backend_resolution::{
 /// What:
 ///     `guest_driver_options` reads the step,
 /// name,
-/// log folder and keep flag
-///     from an argument list;
+/// log folder and keep flag from an argument list;
 ///     `GuestDriverOptions` owns those four answers.
 /// Why:
 ///     The TypeScript driver reads flags with this first-occurrence rule.
@@ -66,8 +77,7 @@ use std::path::Path;
 
 /// Import the fixed default log folder name.
 /// What:
-///     `DEFAULT_LOG_DIRECTORY_NAME` is the folder name the driver appends
-///     below the wrapper package's `target` folder;
+///     `DEFAULT_LOG_DIRECTORY_NAME` is the folder name the driver appends below the wrapper package's `target` folder;
 ///     the sibling guest name default is not a folder name.
 /// Why:
 ///     The default log directory must match the TypeScript driver's path.
@@ -134,8 +144,7 @@ pub const CHECK_GUEST_SNAPSHOT_SCHEDULE_STEP_WORDS: [&str; 6] = [
 ///  `cli_package_directory` is borrowed because the caller keeps the path;
 ///  the result owns the folder text because it becomes an option value.
 /// Why:
-///  A run that names no `--log-dir` writes beside the wrapper's own target
-///  folder,
+///  A run that names no `--log-dir` writes beside the wrapper's own target folder,
 ///  as the TypeScript driver does.
 ///
 /// In TS you'd write (pseudocode):
@@ -197,13 +206,11 @@ pub fn read_check_guest_snapshot_schedule_options(
 }
 
 /// What:
-///  Resolve this run's backend from its own `--backend` word and the
-///  `MVM_BACKEND` environment word.
+///  Resolve this run's backend from its own `--backend` word and the `MVM_BACKEND` environment word.
 ///  Both words are borrowed for the resolution;
 ///  the returned backend owns its argument words and hostname rule.
 /// Why:
-///  The TypeScript driver resolves its backend at module load before it reads
-///  options or dispatches a step.
+///  The TypeScript driver resolves its backend at module load before it reads options or dispatches a step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

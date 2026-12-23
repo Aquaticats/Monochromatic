@@ -1,0 +1,6 @@
+//! The file that names the moved module by its `crate::` path.
+use crate::first_folder::alpha::Alpha;
+/// Reads the moved module.
+pub fn read() {
+    let _ = Alpha;
+}

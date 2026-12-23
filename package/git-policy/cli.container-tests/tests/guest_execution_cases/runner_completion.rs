@@ -80,7 +80,8 @@ impl ProgramRunner for ReaderRunner {
         self.quiet.push(request.argument_words.clone());
         return Ok(0);
     }
-    /// Answer one visible step, unused here.
+    /// Answer one visible step,
+    /// unused here.
     fn run_visible(
         &mut self,
         _request: &GuestQuietCommandRequest,

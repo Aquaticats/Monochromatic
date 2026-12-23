@@ -1,11 +1,8 @@
 //! What:
-//!  The crate paths a Rust file writes and the lifted crate map the manifest
-//!  reader uses.
+//!  The crate paths a Rust file writes and the lifted crate map the manifest reader uses.
 //! Why:
-//!  Every search for a crate path asks one predicate that honors the word
-//!  boundary before the crate name,
-//!  and the library spelling and manifest path helpers already exist under the
-//!  lifted crate names group.
+//!  Every search for a crate path asks one predicate that honors the word boundary before the crate name,
+//!  and the library spelling and manifest path helpers already exist under the lifted crate names group.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -24,8 +21,7 @@ use crate::source_move_allow_collections::OrderedStringMap;
 /// What:
 ///  The crate path a Rust file writes for one crate name.
 /// Why:
-///  A hyphenated crate name is written with underscores and followed by two
-///  colons.
+///  A hyphenated crate name is written with underscores and followed by two colons.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -42,8 +38,7 @@ pub fn written_crate_path_of(crate_name: &str) -> String {
 /// What:
 ///  The crate path a Rust file writes for one lifted library.
 /// Why:
-///  The lifted library's package name adds the repository prefix before the
-///  same hyphen-to-underscore spelling,
+///  The lifted library's package name adds the repository prefix before the same hyphen-to-underscore spelling,
 ///  and the existing lifted-crate helper already owns that conversion.
 ///
 /// In TS you'd write (pseudocode):
@@ -61,10 +56,8 @@ pub fn written_crate_path_of_a_library(library: &str) -> String {
 ///  with no name character before the crate's name.
 /// Why:
 ///  A plain substring search would count `path_bytes::` as a use of `bytes`,
-///  `hyper_rustls::` as a use of `rustls` and
-///  `policy_forbidden_strings::` as a use of `forbidden_strings`.
-///  A path after two colons still counts because a colon is no name
-///  character.
+///  `hyper_rustls::` as a use of `rustls` and `policy_forbidden_strings::` as a use of `forbidden_strings`.
+///  A path after two colons still counts because a colon is no name character.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

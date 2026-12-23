@@ -1,0 +1,14 @@
+{
+  "command": "mutation-test",
+  "entry": "dist/final/node/cli.mjs",
+  "build": [
+    {
+      "program": "pants",
+      "arguments": [
+        "--no-pantsd",
+        "export-codegen",
+        "//package/mutation-test/cli:build"
+      ]
+    }
+  ]
+}

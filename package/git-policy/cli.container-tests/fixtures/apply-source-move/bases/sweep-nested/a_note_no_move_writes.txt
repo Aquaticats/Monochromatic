@@ -1,0 +1,1 @@
+A file of the fixture that no move of either folder writes.

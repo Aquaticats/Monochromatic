@@ -184,10 +184,12 @@ with the three tests that a signal once ended passing beside it.
   and is the cheapest way to see a control in the container.
   `native:rented:gate` has no filter option;
   a round that wants the gate's **own** bounds for a filtered run starts the container from the package's own modules
-  (`gateContainerBounds` and `containerBoundsOf`),
+  (`gate_bounds_for_this_run` and `container_bounds_of` in
+  `package/git-policy/cli.container-tests/src/remote_prepare_gate_images_bounds.rs`),
   as this round's one-off program did.
 - On a rootful engine the rented gate's suite carries `--security-opt apparmor=unconfined`
-  (`bin/native-rented-gate-images.ts`),
+  (`package/git-policy/cli.container-tests/src/remote_verdict_program_bounds.rs`,
+  `container_bounds_of`),
   and `bin/test-native-container.ts` carries the seccomp profile only.
   A filtered run through `native:test:container` on a rented machine therefore refuses a control that starts its own
   user namespace

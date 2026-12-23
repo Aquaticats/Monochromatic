@@ -16,8 +16,7 @@ evidence directory readers,
 fixture root constants,
 image tag helpers and gate path helpers.
 They were captured at commit `392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`;
-every captured TypeScript file is byte-identical to commit
-`4f99689a7756fec443314b6917628f6f9f565143`,
+every captured TypeScript file is byte-identical to commit `4f99689a7756fec443314b6917628f6f9f565143`,
 so the capture matches the sources of the earlier gate proof fixtures.
 No expected value holds a clock reading,
 scratch path,
@@ -62,8 +61,7 @@ Frozen here:
   default tag,
   tag lookup including an empty value,
   and launcher image arguments parsed by the shared launcher option parser.
-- `package/git-policy/cli/bin/native-gate-paths.ts` and
-  `package/git-policy/cli/bin/native-gate-error.ts`:
+- `package/git-policy/cli/bin/native-gate-paths.ts` and `package/git-policy/cli/bin/native-gate-error.ts`:
   path constants,
   lexical path resolution,
   path kind checks including symlinks and refusals,
@@ -81,8 +79,7 @@ Outside this corpus:
 - the gate runner command and its evidence log polling loop
 - permissions failures that depend on the account running the probe
 - relative paths resolved against the process working directory,
-  beyond the shared lexical resolution already covered by
-  `fixtures/release-smoke-paths`
+  beyond the shared lexical resolution already covered by `fixtures/release-smoke-paths`
 - the TypeScript tests that spawn guests or read the live package tree
 
 ## How a case is read
@@ -110,8 +107,7 @@ A setup entry is one of:
   create a symbolic link with the given target.
 
 Expected values use `<root>` for the disposable case directory.
-A missing evidence directory and a missing container ID are recorded as their
-sentinel kinds rather than as text.
+A missing evidence directory and a missing container ID are recorded as their sentinel kinds rather than as text.
 A write or read refusal records the Node error name and code.
 A `NativeGateError` keeps its sentence up to the colon and replaces the
 operating-system error text after the colon with `<runtime-error>`.
@@ -136,8 +132,7 @@ operating-system error text after the colon with `<runtime-error>`.
   not evidence records.
 
 The earlier fixtures in `fixtures/gate-verdicts/proof/manifest-record.json`
-and `fixtures/gate-verdicts/proof/run-manifest-record.json`
-remain the shared gate proof inputs.
+and `fixtures/gate-verdicts/proof/run-manifest-record.json` remain the shared gate proof inputs.
 The Rust tests read those fixtures beside this corpus and feed this writer's
 manifest output through the existing gate proof reader.
 
@@ -196,8 +191,7 @@ and the two trees were byte-identical with `diff -r`.
 
 Only these normalizations were applied:
 
-- The disposable case root in inputs and expected strings is written as
-  `<root>`.
+- The disposable case root in inputs and expected strings is written as `<root>`.
 - Expected directory trees list paths relative to the case directory.
 - A file with non-UTF-8 bytes is recorded as a number list.
 - Refused file operations record only the Node error name and code;
@@ -212,24 +206,19 @@ temporary path or machine-dependent metadata appears in any expected value.
 
 ## Limitations and gaps
 
-- The generator is not committed because the task forbids committing
-  TypeScript generators.
+- The generator is not committed because the task forbids committing TypeScript generators.
   The durable oracle is this corpus and the capture steps in `REPRODUCE.md`.
-- Permission failures are not captured because success depends on the account
-  running the probe.
+- Permission failures are not captured because success depends on the account running the probe.
   Refusals cover missing paths,
   files used as directories,
   directory targets,
   directory reads and symbolic-link loops.
 - The manifest partial file is fixed at `manifest.json.partial`,
   as the TypeScript writer names it;
-  interrupted publish is frozen through the directory-target refusal that
-  leaves the complete partial file behind.
-- The injected writer error text is fixed synthetic text from a stand-in
-  write step,
+  interrupted publish is frozen through the directory-target refusal that leaves the complete partial file behind.
+- The injected writer error text is fixed synthetic text from a stand-in write step,
   not a program's output.
-- `isMissingPathError` non-object JavaScript cases have no typed Rust
-  analogue;
+- `isMissingPathError` non-object JavaScript cases have no typed Rust analogue;
   the captured cases cover the error codes only.
 - `readContainerId` roles are the two declared roles `suite` and `clippy`;
   arbitrary role strings are outside the typed Rust boundary.

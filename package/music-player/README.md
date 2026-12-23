@@ -1201,6 +1201,9 @@ and the encrypted peak-cache store.
 It also holds the shared keystore notice decision and quiet retry schedule,
 and each app keeps its own cache service,
 platform keystore adapter and playback policy.
+**The rule for peaks in both apps**:
+measure and cache on disk and cache in memory aggressively,
+and only evict what doesn't fit.
 The shared core keeps meter,
 gain and cache records aligned and leaves platform source access and higher-level
 playback policy at their appropriate boundaries.

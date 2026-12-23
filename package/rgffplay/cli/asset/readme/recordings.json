@@ -1,0 +1,18 @@
+{
+  "command": "rgffplay",
+  "entry": "dist/readme-cli.mjs",
+  "build": [
+    {
+      "program": "./node_modules/.bin/rolldown",
+      "arguments": [
+        "package/rgffplay/cli/src/index.ts",
+        "--platform",
+        "node",
+        "--format",
+        "esm",
+        "--file",
+        "package/rgffplay/cli/dist/readme-cli.mjs"
+      ]
+    }
+  ]
+}

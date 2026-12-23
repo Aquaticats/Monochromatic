@@ -8,13 +8,13 @@
 
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
+import {
+  checkRunSettings,
+} from './checking-the-values-of-a-run.ts';
 import { FIX_BRIEF_WALL_SECONDS, } from './fix-brief.ts';
 import { optionIn, } from './option-in.ts';
 import { parseCommandLine, } from './parse-command-line-options.ts';
-import {
-  requiredPositiveNumber,
-  requiredText,
-} from './required-option-values.ts';
+import { requiredText, } from './required-option-values.ts';
 import {
   DEFAULT_REVIEWS_FOLDER_IN_HOME,
   DEFAULT_RUNS_FOLDER_IN_HOME,
@@ -199,12 +199,17 @@ export function parseFixBriefOptions({
     return argument.startsWith(REVIEW_OPTION,);
   },)
     .map(function reviewOf(argument,) {
-      return requiredText({
-        value: argument.slice(REVIEW_OPTION.length,),
-        name: 'review',
-        usage: FIX_BRIEFS_USAGE,
+      /**
+       The checked review name.
+       */
+      const checkedReview = checkRunSettings({
+        values: { name: argument.slice(REVIEW_OPTION.length,), },
+        required: ['name',],
+        optionNames: { name: 'review', },
         errorOf: fixBriefOptionsErrorOf,
+        usage: FIX_BRIEFS_USAGE,
       },);
+      return checkedReview.name;
     },);
   if (reviews.length === 0) {
     throw fixBriefOptionsErrorOf(`--review is required at least once.\nUsage: ${FIX_BRIEFS_USAGE}`,);
@@ -216,12 +221,16 @@ export function parseFixBriefOptions({
     return argument.startsWith(NAME_OPTION,);
   },)
     .map(function nameOf(argument,) {
-      return requiredText({
-        value: argument.slice(NAME_OPTION.length,),
-        name: 'name',
-        usage: FIX_BRIEFS_USAGE,
+      /**
+       The checked fix run name.
+       */
+      const checkedName = checkRunSettings({
+        values: { name: argument.slice(NAME_OPTION.length,), },
+        required: ['name',],
         errorOf: fixBriefOptionsErrorOf,
+        usage: FIX_BRIEFS_USAGE,
       },);
+      return checkedName.name;
     },);
   if (names.length !== reviews.length) {
     throw fixBriefOptionsErrorOf(
@@ -278,10 +287,19 @@ export function parseFixBriefOptions({
   /**
    The folder the runs live in.
    */
-  const runsFolder = optionIn({
+  const runsFolderValue = optionIn({
     commandLine,
     option: RUNS_FOLDER_OPTION,
   },);
+  /**
+   The folder the runs live in.
+   */
+  const runsFolder = (runsFolderValue === '')
+    ? join(
+      homedir(),
+      ...DEFAULT_RUNS_FOLDER_IN_HOME,
+    )
+    : runsFolderValue;
   /**
    The batch list the briefs are written into.
    */
@@ -292,9 +310,31 @@ export function parseFixBriefOptions({
   /**
    How long a fix's run may last.
    */
-  const wallSeconds = optionIn({
+  const wallSecondsValue = optionIn({
     commandLine,
     option: WALL_SECONDS_OPTION,
+  },);
+  /**
+   Every name, folder and limit this command reads as a run setting, checked in one place. The task time limit is left to the batch
+   list's reader and the launcher that start the run.
+   */
+  const checked = checkRunSettings({
+    values: {
+      runsFolder,
+      wallSeconds: (wallSecondsValue === '')
+        ? FIX_BRIEF_WALL_SECONDS
+        : wallSecondsValue,
+      ...((checkoutFolder === '') ? {} : { checkoutFolder, }),
+    },
+    required: [
+      'runsFolder',
+      'wallSeconds',
+    ],
+    optionNames: { wallSeconds: 'wall-seconds', },
+    wallRule: 'positive-number',
+    taskLimit: { enforce: false, },
+    errorOf: fixBriefOptionsErrorOf,
+    usage: FIX_BRIEFS_USAGE,
   },);
   return {
     reviews,
@@ -307,23 +347,11 @@ export function parseFixBriefOptions({
         ...DEFAULT_REVIEWS_FOLDER_IN_HOME,
       )
       : reviewsFolder,
-    runsFolder: (runsFolder === '')
-      ? join(
-        homedir(),
-        ...DEFAULT_RUNS_FOLDER_IN_HOME,
-      )
-      : runsFolder,
+    runsFolder: checked.runsFolder,
     ...((batchFile === '')
       ? {}
       : { batchFile, }),
-    wallSeconds: (wallSeconds === '')
-      ? FIX_BRIEF_WALL_SECONDS
-      : requiredPositiveNumber({
-        value: wallSeconds,
-        name: 'wall-seconds',
-        usage: FIX_BRIEFS_USAGE,
-        errorOf: fixBriefOptionsErrorOf,
-      },),
+    wallSeconds: checked.wallSeconds,
     checkoutFolder,
   };
 }

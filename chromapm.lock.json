@@ -502,10 +502,10 @@
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-12-22",
+      "version": "nightly-2026-12-23",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-12-22",
+      "packageId": "nightly-2026-12-23",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -519,7 +519,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-12-22"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-23"
       },
       "options": {
         "rustComponents": [
@@ -531,7 +531,8 @@
         ],
         "rustTargets": [
           "aarch64-linux-android",
-          "x86_64-linux-android"
+          "x86_64-linux-android",
+          "x86_64-pc-windows-gnu"
         ]
       },
       "artifacts": {}
@@ -699,7 +700,7 @@
     },
     "cargo:monochromatic-git-policy-cli": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.6.1-alpha.135",
+      "version": "0.6.1-alpha.136",
       "route": "archive",
       "bins": [
         "monochromatic-git-policy-cli"
@@ -721,12 +722,12 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.135/monochromatic-git-policy-cli-0.6.1-alpha.135-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "e0a023c63914d745abe4c41c77de419a705fc179dc1f90eff12edbf8fef3905a"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.136/monochromatic-git-policy-cli-0.6.1-alpha.136-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "1e2684a834a557af8b8261c9fcb6281e108f9f1dbe85ba621336b21a96a9a863"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.135/monochromatic-git-policy-cli-0.6.1-alpha.135-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "50d280c372af9f9076e802826b2fb410b00c85355e335db76872522c4cf1e0b4"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.136/monochromatic-git-policy-cli-0.6.1-alpha.136-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "a42aeae6b01796f33ad43df1eaf26286b44e51758d50c746b065a7c70ae445a7"
         }
       }
     },
@@ -1098,7 +1099,7 @@
     },
     "tombi": {
       "request": "github:tombi-toml/tombi@latest",
-      "version": "1.12.1",
+      "version": "1.12.2",
       "route": "bin-sourced",
       "bins": [
         "tombi"
@@ -1109,24 +1110,24 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.1/tombi-cli-1.12.1-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "44cb07157f8638423b6c3f78f5f7c99286cbc2ff7c70d0de12f68039c4a63d61"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.2/tombi-cli-1.12.2-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "4133e4e8aef439a56c0bc9854f90c245c3d119d4dfc418e375fd86a6d2e8f661"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.1/tombi-cli-1.12.1-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "44cb07157f8638423b6c3f78f5f7c99286cbc2ff7c70d0de12f68039c4a63d61"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.2/tombi-cli-1.12.2-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "4133e4e8aef439a56c0bc9854f90c245c3d119d4dfc418e375fd86a6d2e8f661"
         },
         "linux-x64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.1/tombi-cli-1.12.1-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "d7b4d8e8934e28fce9675e6bab8208c0f640867c1fffc32f611da0203c6b3f3c"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.2/tombi-cli-1.12.2-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "d4b57a0698cc3ddd52817ce7420853d267fd3621338137d2f2f10e380431f6ea"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.1/tombi-cli-1.12.1-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "d7b4d8e8934e28fce9675e6bab8208c0f640867c1fffc32f611da0203c6b3f3c"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.2/tombi-cli-1.12.2-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "d4b57a0698cc3ddd52817ce7420853d267fd3621338137d2f2f10e380431f6ea"
         },
         "macos-arm64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.1/tombi-cli-1.12.1-aarch64-apple-darwin.tar.gz",
-          "sha256": "1ca8be7d5be04c18287559d5021056e85669e36d3e770e65eff5b1674bbbf21e"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.2/tombi-cli-1.12.2-aarch64-apple-darwin.tar.gz",
+          "sha256": "cda4edcbb284838858ad3385688b34a4680476145ef2e9d9d5cb9df05fbc1a49"
         }
       }
     },
@@ -1430,7 +1431,7 @@
     },
     "opentofu": {
       "request": "github:opentofu/opentofu@latest",
-      "version": "1.13.12",
+      "version": "1.13.13",
       "route": "bin-sourced",
       "bins": [
         "tofu"
@@ -1439,16 +1440,16 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.12/tofu_1.13.12_linux_arm64.tar.gz",
-          "sha256": "527353c62e14b9204064511e0b41edf01891e920f4ae916bf729513ac850ddc1"
+          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.13/tofu_1.13.13_linux_arm64.tar.gz",
+          "sha256": "379df860e3b0961bb78d25762a6ef2b670a461cf40df4da9684221b4d9625a8e"
         },
         "linux-x64": {
-          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.12/tofu_1.13.12_linux_amd64.tar.gz",
-          "sha256": "febcebe26ebe2929634b30af516666aa37ca41a96d327c05282180e3f135eaa7"
+          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.13/tofu_1.13.13_linux_amd64.tar.gz",
+          "sha256": "a3abfbe70027d0fe860b3c47d8fb4cdc7c306a74cc7ffaf1761cd7a99234088f"
         },
         "macos-arm64": {
-          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.12/tofu_1.13.12_darwin_arm64.tar.gz",
-          "sha256": "12f61c1179823f2026f62c98c47bbb1a877e6a0b31a895adb864ede393dab655"
+          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.13/tofu_1.13.13_darwin_arm64.tar.gz",
+          "sha256": "adc367bc4250e6654d937750c45c9d07eab312ada42dabbb9c5d52faaa0e1268"
         }
       }
     },
@@ -1504,7 +1505,7 @@
     },
     "npm:socket": {
       "request": "npm:socket@latest",
-      "version": "1.25.1",
+      "version": "1.26.0",
       "route": "pnpm",
       "bins": [
         "socket",
@@ -1519,7 +1520,7 @@
     },
     "npm:wrangler": {
       "request": "npm:wrangler@latest",
-      "version": "4.176.2",
+      "version": "4.177.0",
       "route": "pnpm",
       "bins": [
         "cf-wrangler",
@@ -1751,5 +1752,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:91ae28f3056b8a6f7b7dbdb22f9948d5b95288cde58d4785613f2b443877bedf"
+  "digest": "sha256:e809ed512f4c39737752e52a76a38f227168faea0452f628261a5c160547df50"
 }

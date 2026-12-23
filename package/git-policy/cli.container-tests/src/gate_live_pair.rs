@@ -1,6 +1,5 @@
 //! What:
-//!  The top-level live gate checks pair call that binds the check layers to the
-//!  actual gate container runner.
+//!  The top-level live gate checks pair call that binds the check layers to the actual gate container runner.
 //! Why:
 //!  The TypeScript task starts both gate containers through `runGateChecks`,
 //!  records each Started ID in the run manifest and prints the pair lines;
@@ -21,8 +20,7 @@
 ///  of the shared mutation engine's container options;
 ///  its sibling the mutation option defaults use the process environment.
 /// Why:
-///  The top-level call builds the complete staged container bounds from the
-///  checked limits and shared flags.
+///  The top-level call builds the complete staged container bounds from the checked limits and shared flags.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,8 +78,7 @@ use crate::gate_checks_pair::{
 /// Import the layers implementation.
 ///
 /// What:
-///  `GateLivePairLayers` implements the check layer trait over the actual
-///  `run_gate_container` calls;
+///  `GateLivePairLayers` implements the check layer trait over the actual `run_gate_container` calls;
 ///  its sibling the input record supplies the real run values.
 /// Why:
 ///  The top-level call constructs these layers and passes them to the pair runner.

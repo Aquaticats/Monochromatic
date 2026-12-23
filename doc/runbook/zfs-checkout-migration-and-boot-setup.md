@@ -1939,7 +1939,7 @@ What the boot arms showed:
   and a shared checkout is reported as `already-shared`.
   Its kernel half is the arm in a throwaway guest
   (`propagation_guest_arms_tests.rs`,
-  driven by `package/git-policy/cli/e2e/propagation-step-guest.ts`),
+  driven by `package/git-policy/cli.e2e/src/bin/check_guest_propagation.rs`),
   which is also the measurement the accepted design asks of the provisional systemd trigger:
   whether it sees a replacement typed by hand and whether it loops.
   That measurement's numbers are recorded,

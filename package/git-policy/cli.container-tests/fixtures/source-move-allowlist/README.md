@@ -17,25 +17,29 @@ the case names and the digest and size of `cases.json`.
 The boundary covers these sources:
 
 - `package/git-policy/cli/bin/native-source-folder-move-the-allow-list-lines.ts`.
-- The allow-list line branches in
-  `native-source-folder-move-a-folder-named-in-the-allow-list.ts`,
+- The allow-list line branches in `native-source-folder-move-a-folder-named-in-the-allow-list.ts`,
   `native-source-folder-move-a-group-line-in-the-allow-list.ts`,
   `native-source-folder-move-a-link-in-the-allow-list.ts`,
   `native-source-folder-move-a-missing-link-in-the-allow-list.ts` and
   `native-source-folder-move-a-two-ended-line-in-the-allow-list.ts`.
 - `native-source-folder-move-the-folders-a-line-names.ts`,
   `native-source-folder-move-the-proof-of-an-allow-list-line.ts`,
-  `native-source-folder-move-a-use-that-proves-a-line.ts` and
-  `native-source-folder-move-summary-missing-lines.ts`.
+  `native-source-folder-move-a-use-that-proves-a-line.ts` and `native-source-folder-move-summary-missing-lines.ts`.
 - `native-source-folder-move-planning-the-allow-list.ts`,
-  `native-source-folder-move-reconciling-the-allow-list.ts` and
-  `native-source-folder-move-the-allow-list-graph.ts`.
+  `native-source-folder-move-reconciling-the-allow-list.ts` and `native-source-folder-move-the-allow-list-graph.ts`.
 
-The supporting behavior those sources call is captured through the same
-boundary:
-`wordOf`, `withoutLevel`, `folderAfterTheMove`, `targetsOf`, `lastSegment`,
-`modulePathOfFolder`, `productionTextOf`, `everyEntryUnder`, `isALink`,
-`foldersUsed`, `usesFolder` and the `ReadonlyMap` and `ReadonlySet` inputs.
+The supporting behavior those sources call is captured through the same boundary:
+`wordOf`,
+`withoutLevel`,
+`folderAfterTheMove`,
+`targetsOf`,
+`lastSegment`,
+`modulePathOfFolder`,
+`productionTextOf`,
+`everyEntryUnder`,
+`isALink`,
+`foldersUsed`,
+`usesFolder` and the `ReadonlyMap` and `ReadonlySet` inputs.
 
 The boundary excludes the mover commands,
 the filesystem write and commit steps,
@@ -55,9 +59,13 @@ Each case holds `name`,
   with the exact TypeScript error class name and sentence.
 
 Cases name every line branch:
-`uses`, `missing-link`,
+`uses`,
+`missing-link`,
 `link` out of and into the moved folder,
-`glob`, `names-group`, `summary-missing`, `group-file` and `unused-link`.
+`glob`,
+`names-group`,
+`summary-missing`,
+`group-file` and `unused-link`.
 They include the missing-link branches,
 both ends of a nested two-ended line,
 the empty answer of a line with both ends on the moved folder,
@@ -97,8 +105,7 @@ line counting and full `planAllowList` outcomes.
   The corpus and `index.json` are the durable oracle.
 - Filesystem error sentences are not captured as exact text,
   because Node and Rust report operating-system errors differently.
-  The one missing-folder case records the empty answer that
-  `sourceFoldersInside` returns for `ENOENT`.
+  The one missing-folder case records the empty answer that `sourceFoldersInside` returns for `ENOENT`.
 - The group record is supplied in the shape `readGroupRecord` consumes,
   while the reader and its validation stay outside this group.
 - No mover ran against a live checkout,

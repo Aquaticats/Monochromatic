@@ -68,6 +68,19 @@ including the rejection cases.
   the numeric fields and counters are.
 - No Markdown file digest is recorded here.
 
+## The check list without `lint.oxlint`
+
+On 2026-12-22 the package `package/git-policy/cli` held no TypeScript any more,
+so its task `lint.oxlint` was removed.
+`check-result-cases.json` was edited over its parsed JSON,
+not recaptured:
+`recordedCheckTasks` lost its third task,
+and the passing type-check case's expected lines now say what `cargo check` prints instead of the
+TypeScript type checker's `TSFILE` line and `--extendedDiagnostics` flag.
+`ts-checks-cases.json` had the same three type-check sentences replaced in its lint.types case.
+The TypeScript unit test wording of the other cases stays,
+because those cases are packages holding `.unit.test.ts` files and no Cargo manifest.
+
 ## Limits
 
 - The `endCappedScope` timeout sentence needs its fixed sixty-second deadline to occur in the TypeScript,

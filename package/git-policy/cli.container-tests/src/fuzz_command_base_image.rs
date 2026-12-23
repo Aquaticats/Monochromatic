@@ -97,6 +97,20 @@ const ALPINE_IMAGE: &str = "docker.io/library/alpine:latest";
 /// ```
 const IMAGE_ID_PREFIX: &str = "sha256:";
 
+/// Re-export the base image loader trait and its two implementations.
+///
+/// What:
+///     `BaseImageLoader` is the trait that answers one glibc loader report,
+///     `FixedBaseImageLoader` answers one fixed report for tests,
+///     and `HostBaseImageLoader` runs the host's loaders;
+///     their sibling implementations live in the loader module this re-exports from.
+/// Why:
+///     callers of this module name the loader as part of the base image resolution API.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { type BaseImageLoader, FixedBaseImageLoader, HostBaseImageLoader } from './fuzz-command-base-image-loader.ts';
+/// ```
 pub use crate::fuzz_command_base_image_loader::{
     BaseImageLoader,
     FixedBaseImageLoader,
@@ -163,6 +177,19 @@ fn cachyos_resolution(
     };
 }
 
+/// What:
+///  pick the CachyOS image for the highest x86-64 level the loader's `--help` output reports as supported,
+///  and answer that image,
+///  its family word and the sentence naming the chosen level.
+/// Why:
+///  the resolver's level choice and reason are shared with tests and the manifest,
+///  and a loader output with no supported line answers the level-one image with its reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const supported = loaderOutput.split('\n').filter((l) => l.startsWith(LEVEL_LINE_PREFIX) && l.endsWith(SUPPORTED_SUFFIX));
+/// return supported.includes('x86-64-v4') ? v4 : supported.includes('x86-64-v3') ? v3 : v2;
+/// ```
 pub fn detect_cachyos_level(loader_output: &str) -> BaseImageResolution {
     let mut level_lines: Vec<&str> = Vec::<&str>::new();
     for line in loader_output.split('\n') {

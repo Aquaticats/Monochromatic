@@ -33,6 +33,18 @@ use crate::split_rust_path_tokens_characters::CHAIN_SEPARATOR;
 use crate::split_syntax_in_code_lines::name_in_tree;
 /// Import ordered collections for module lookups.
 use std::collections::btree_map::Entry;
+/// Import the sorted map and set that keep the known names in order.
+///
+/// What:
+///     `BTreeMap` and `BTreeSet` are sorted collections of owned values in one balanced tree;
+///     their siblings `HashMap` and `HashSet` keep no order.
+/// Why:
+///     the known-name list a round reports is read in a fixed order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const known = new Map<string, string>();
+/// ```
 use std::collections::{
     BTreeMap,
     BTreeSet,
@@ -44,8 +56,7 @@ use std::path::Path;
 ///  One crate file the placement reading gives a crate,
 ///  with its text and its module chain.
 /// Why:
-///  Round five counts the paths of every placed file and resolves them against
-///  its module chain and crate placement.
+///  Round five counts the paths of every placed file and resolves them against its module chain and crate placement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

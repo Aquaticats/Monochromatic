@@ -16,7 +16,8 @@ use crate::module_index_text_units::compare_utf16;
 use crate::source_layout_error::SourceLayoutError;
 
 /// What:
-///  Every crate name the planning data spells, once each in code-unit order.
+///  Every crate name the planning data spells,
+///  once each in code-unit order.
 /// Why:
 ///  Rows name crates directly and folder targets name their crate before the slash.
 ///
@@ -50,7 +51,8 @@ pub fn data_crate_names(
 }
 
 /// What:
-///  The program crate's name, the one data crate the libraries file does not name.
+///  The program crate's name,
+///  the one data crate the libraries file does not name.
 /// Why:
 ///  A data set that leaves zero or several such names is refused with the counts.
 ///

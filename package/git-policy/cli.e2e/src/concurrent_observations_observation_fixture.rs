@@ -21,7 +21,8 @@
 /// ```
 use std::collections::BTreeMap;
 
-/// Import the existing ledger, event and observation records.
+/// Import the existing ledger,
+/// event and observation records.
 /// What:
 ///     `WorkloadLedger`,
 ///     `AuxiliaryRecord`,
@@ -45,14 +46,41 @@ use crate::commit_invariants_observation::{
     RunObservation,
     WorktreeExpectation,
 };
+/// What:
+///  `extract_policy_events` reads the policy events out of one output stream,
+///  `check_exit_consistency` builds the event issues that compare those events with the process exit,
+///  and `ExitConsistencyCheck` is the record those two calls compare.
+///  Its sibling in the same module is the policy event type the extraction answers.
+/// Why:
+///  `observe_run` below extracts each auxiliary's events and turns the exit check
+///  into the event issues the observation carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkExitConsistency, extractPolicyEvents, type ExitConsistencyCheck } from './concurrent-report-jsonl-events.ts';
+/// ```
 use crate::concurrent_report_jsonl_events::{
     ExitConsistencyCheck,
     check_exit_consistency,
     extract_policy_events,
 };
+/// What:
+///  `WorkloadLedger` is the mutable per-scenario ledger a workload recorded its attempts
+///  and writes in,
+///  and `observe_run` reads it to compare the recorded attempts with the real Git state.
+///  Its sibling `RunObservation` above is the finished report it answers.
+/// Why:
+///  `observe_run` below takes the caller's ledger as its input,
+///  so the recorded attempts reach the helpers that check them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { WorkloadLedger } from './ledger-fixture.ts';
+/// ```
 use crate::concurrent_report_ledger::WorkloadLedger;
 
-/// Import attempt observation, its helpers and re-exported settled push records.
+/// Import attempt observation,
+/// its helpers and re-exported settled push records.
 /// What:
 ///     `HookChecks`,
 ///     `observe_attempt` and `settled_push_records` build the attempt portion of one run.
@@ -69,6 +97,21 @@ use crate::concurrent_observations_attempt_fixture::{
     settled_push_records,
 };
 
+/// What:
+///  `ObservationRepositoryReads` is the trait of the real Git reads observation needs,
+///  `ScenarioRepository` is its view of the repository being read,
+///  `exit_code_as_i32` narrows a captured exit code to the observation's integer,
+///  and `observation_content_of` turns optional file bytes into the invariant's content state.
+///  Its sibling `settled_push_records` above counts the settled push records.
+/// Why:
+///  `observe_run` below is generic over that read trait,
+///  builds each repository view from the scenario repository,
+///  and converts exit codes and file bytes through these two helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { exitCodeAsI32, observationContentOf, type ObservationRepositoryReads, type ScenarioRepository } from './concurrent-observations-repository-reads.ts';
+/// ```
 use crate::concurrent_observations_repository_reads::{
     ObservationRepositoryReads,
     ScenarioRepository,

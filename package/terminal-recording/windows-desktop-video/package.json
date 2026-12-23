@@ -1,0 +1,38 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/terminal-recording-windows-desktop-video",
+  "description": "Records committed TypeScript scenarios of Windows tools in a throwaway mvm guest through QEMU keys and screenshots into an H.264 video and optional PNG still; terminal-recorder replay checks each scenario sentence against tool source.",
+  "type": "module",
+  "private": true,
+  "version": "0.0.1",
+  "bin": {
+    "windows-desktop-video": "bin/windows-desktop-video.ts"
+  },
+  "exports": {
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
+  },
+  "files": [
+    "bin",
+    "src",
+    "LICENSES",
+    "README.md"
+  ],
+  "dependencies": {
+    "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@monochromatic-dev/mvm-cli": "workspace:*",
+    "@monochromatic-dev/terminal-recording-recorder": "workspace:*"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/terminal-recording/windows-desktop-video"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/terminal-recording/windows-desktop-video",
+  "sideEffects": false
+}

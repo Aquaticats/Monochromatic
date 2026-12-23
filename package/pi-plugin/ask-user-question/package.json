@@ -4,7 +4,7 @@
   "description": "Pi extension that blocks the model while the user writes a free-form answer in the default editor",
   "type": "module",
   "private": true,
-  "version": "0.0.92",
+  "version": "0.0.94",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

@@ -18,6 +18,24 @@
 
 /// Import the placement data and its path-key helper.
 use crate::crate_loop_placement_data::{PlacementData, key_of_standing_path};
+/// Import the placement row helpers.
+///
+/// What:
+///     `module_of`,
+///     `folder_of` and `folder_name_of` read a path's module and folders,
+///     `is_old_index` and `is_sidecar` recognise index and sidecar files,
+///     `standing_key` builds a row's destination key,
+///     `hold_row` keeps the first row of a destination,
+///     `test_targets_of` reads the manifest's test roots,
+///     and `whole_folder_at_of` reads whole-folder targets;
+///     their sibling `crate_loop_placement_data` reads the plan files.
+/// Why:
+///     `Placements::new` and `row_of` build their indexes and place one file through them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { folderOf, holdRow, moduleOf, standingKey, ... } from './the-crate-split-rounds-left-source-paths.ts';
+/// ```
 use crate::crate_loop_placement_rows_helpers::{
     folder_name_of,
     folder_of,
@@ -42,24 +60,41 @@ use std::collections::{BTreeMap, BTreeSet};
 /// type Placements = { rowOf: (pathUnderSource: string) => { row?: PlacementRow } };
 /// ```
 pub struct Placements {
-    // The plan's data.
+    /// The plan's data (placements,
+    /// target lists,
+    /// decided rows,
+    /// stands and level) the indexes are built from.
     data: PlacementData,
-    // Planning rows by their destination.
+    /// Planning rows by their destination standing key,
+    /// kept to one row per destination.
     planned_at: BTreeMap<String, PlacementRow>,
-    // Planning row keys by target folder's own name.
+    /// Planning row keys grouped by the target folder's own name.
     planned_in_folder: BTreeMap<String, Vec<String>>,
-    // Decided rows by their destination.
+    /// Decided rows by their destination standing key.
     decided_at: BTreeMap<String, PlacementRow>,
-    // Whole source folders keyed by the target folder's path.
+    /// Whole source folders keyed by the target folder's path under the crate's `src`.
     whole_folder_at: BTreeMap<String, PlacementRow>,
-    // The modules standing in each source folder.
+    /// The modules standing in each source folder,
+    /// excluding old indexes and sidecars.
     standing_by_folder: BTreeMap<String, Vec<String>>,
-    // Every source path under the crate's `src`.
+    /// Every source path under the crate's `src` that the tree holds.
     paths: BTreeSet<String>,
-    // The test-target roots under the crate's `src`.
+    /// The test-target roots under the crate's `src`,
+    /// read from the crate manifest.
     test_targets: BTreeSet<String>,
 }
 
+/// What:
+///  `impl Placements` builds the placement indexes once for a whole reading
+///  and answers where one file goes in the plan's order.
+/// Why:
+///  many files are placed against the same plan,
+///  so the maps are built once instead of for each file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placements: Placements = { rowOf: (path) => ... };
+/// ```
 impl Placements {
     /// Build the placement reader over one tree's files and texts.
     ///
@@ -118,7 +153,16 @@ impl Placements {
         };
     }
 
-    // The modules standing in one folder.
+    /// What:
+    ///  answer the modules standing in one source folder,
+    ///  or an empty list when none stands there.
+    /// Why:
+    ///  `placement_in` and `index_target_folders` read a folder's modules through this lookup.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// standingByFolder.get(folder) ?? [];
+    /// ```
     fn standing_of(&self, folder: &str) -> Vec<String> {
         return match self.standing_by_folder.get(folder) {
             Some(found) => found.clone(),
@@ -196,7 +240,18 @@ impl Placements {
         return None;
     }
 
-    // The one target of a source folder, when every target names one crate and folder.
+    /// What:
+    ///  answer the one target row of a source folder when its target list names a single crate and single folder,
+    ///  and nothing when the list is empty or names several targets.
+    /// Why:
+    ///  a folder whose files share one target can be placed as a whole without reading every file's own row.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const targets = folderTargets.get(key); if (!targets?.length) return undefined;
+    /// const [crate, folder] = targets[0].split('/'); if (!targets.every((t) => t === targets[0])) return undefined;
+    /// return { crate, folder, file: module };
+    /// ```
     fn one_target_of(&self, folder: &str, module: &str) -> Option<PlacementRow> {
         let key: String = key_of_standing_path(folder, &self.data.level);
         let targets: &Vec<String> = self.data.folder_targets.get(&key)?;
@@ -222,7 +277,17 @@ impl Placements {
         });
     }
 
-    // The target folders of an old index's folder's files.
+    /// What:
+    ///  answer the distinct crate and target folder pairs that the files of an old index's folder place into,
+    ///  skipping indexes and sidecars.
+    /// Why:
+    ///  an index follows the files of its own folder,
+    ///  and the index itself has no row of its own.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const found = new Set(); for (const path of paths) if (inFolder && !index && !sidecar) found.add(rowOf(path));
+    /// ```
     fn index_target_folders(&self, folder: &str) -> Vec<(String, String)> {
         let mut found: BTreeSet<(String, String)> = BTreeSet::new();
         let prefix: String = if folder.is_empty() {

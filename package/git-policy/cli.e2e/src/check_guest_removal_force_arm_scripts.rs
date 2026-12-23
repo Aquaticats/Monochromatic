@@ -3,8 +3,7 @@
 //!  their shared constants and their pool list.
 //! Why:
 //!  The Rust driver writes these scripts into the guest shared folder and the
-//!  captured fixture pins them byte for byte against
-//!  `removal-force-guest-arm-scripts.ts`.
+//!  captured fixture pins them byte for byte against `removal-force-guest-arm-scripts.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -54,8 +53,7 @@ use git_policy_cli_container_tests::guest_script_script_text::shell_quote;
 pub const CRATE_DIR: &str = "/opt/removal-force-guest";
 
 /// What:
-///  The log the arms' own nextest output is kept in inside the guest's shared
-///  folder,
+///  The log the arms' own nextest output is kept in inside the guest's shared folder,
 ///  beside the host's pull logs.
 ///  `&'static str` names the one constant without allocation.
 /// Why:
@@ -68,8 +66,7 @@ pub const CRATE_DIR: &str = "/opt/removal-force-guest";
 pub const ARM_LOG: &str = "removal-force-arm.log";
 
 /// What:
-///  The word a test binary prints at the start of a line when its arm
-///  returned without running.
+///  The word a test binary prints at the start of a line when its arm returned without running.
 ///  `&'static str` is the one fixed refusal word.
 /// Why:
 ///  The arm script greps for this prefix and the driver rejects a read line.
@@ -107,13 +104,11 @@ const OPENZFS_PREFIX: &str = "/opt/openzfs-2.4.4";
 const OPENZFS_PATH: &str = "/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 
 /// What:
-///  One arm's pool name and the folder under the account's home whose file is
-///  its only vdev.
+///  One arm's pool name and the folder under the account's home whose file is its only vdev.
 ///  Both fields borrow static text because the catalog is fixed
 ///  (sibling `String` would allocate for each entry).
 /// Why:
-///  Each arm makes its own pool from its own file so a dead run leaves the
-///  next arm a machine it cannot see.
+///  Each arm makes its own pool from its own file so a dead run leaves the next arm a machine it cannot see.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -232,10 +227,8 @@ pub const THE_POOLS: &[ArmPool] = &[
 ];
 
 /// What:
-///  The script the guest runs to unpack the wrapper and build the library and
-///  its test binary.
-///  The returned `String` owns the newline-joined lines (sibling `&str` would
-///  borrow a temporary list).
+///  The script the guest runs to unpack the wrapper and build the library and its test binary.
+///  The returned `String` owns the newline-joined lines (sibling `&str` would borrow a temporary list).
 /// Why:
 ///  The build step pushes this exact script and requires zero status.
 ///

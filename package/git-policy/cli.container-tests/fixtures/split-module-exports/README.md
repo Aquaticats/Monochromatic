@@ -7,11 +7,9 @@ and of the round 6 re-export checks before any Rust port edit.
 
 ## Boundary and revision
 
-The captured TypeScript source revision is
-`9c793d149739949f0625f0e2066e4bed260034a3`,
+The captured TypeScript source revision is `9c793d149739949f0625f0e2066e4bed260034a3`,
 the last commit that changed the assigned files.
-The capture ran at repository commit
-`01d55b912ae30d722a780a88bb96adcc417120cd`.
+The capture ran at repository commit `01d55b912ae30d722a780a88bb96adcc417120cd`.
 
 The boundary covers these assigned fields:
 
@@ -25,27 +23,23 @@ The captures also exercised these non-owned TypeScript dependencies:
 - `package/git-policy/cli/bin/the-crate-split-rounds-left-code-readings.ts`
 - `package/git-policy/cli/bin/the-crate-split-rounds-left-sources.ts`
 
-`index.json` records each captured source file with its SHA-256 digest and
-byte count,
+`index.json` records each captured source file with its SHA-256 digest and byte count,
 each fixture data file with its digest and size,
 and the named test and extra case counts.
 Markdown pages are not hashed because their line wrapping is formatter-owned.
 
 ## What each capture file holds
 
-- `cases/named-tests.json` holds every call made by all 41 named tests of the
-  assigned TypeScript test suite,
+- `cases/named-tests.json` holds every call made by all 41 named tests of the assigned TypeScript test suite,
   grouped under the exact test name.
   Each recorded call keeps the function name,
   its borrowed input records and its output:
   `textOutsideItsCommentsAndLiterals`,
   `moduleShapeOf`,
   `reExportsANameOfAnInlineModule` or `roundSix`.
-- `cases/extra-cases.json` holds 15 direct edge cases captured from the same
-  live TypeScript functions:
+- `cases/extra-cases.json` holds 15 direct edge cases captured from the same live TypeScript functions:
   seven shape cases,
-  six re-export path cases including a synthetic malformed shape and an empty
-  use tree,
+  six re-export path cases including a synthetic malformed shape and an empty use tree,
   and two blanking cases with nested comments,
   an unclosed comment and non-ASCII text.
 
@@ -65,8 +59,7 @@ Markdown pages are not hashed because their line wrapping is formatter-owned.
   Their source ports stay with their own groups.
   The Rust tests here replay the captured calls through the two assigned
   modules and through a line-preserving test adapter over the existing
-  `crate_loop_source_characters` comment readers and
-  `crate_loop_source_literals` literal reader.
+  `crate_loop_source_characters` comment readers and `crate_loop_source_literals` literal reader.
   The captured `roundSix` readings are checked against the counted re-export
   results that the assigned module produces for each recorded file text.
 - No live service,
@@ -74,8 +67,7 @@ Markdown pages are not hashed because their line wrapping is formatter-owned.
   Git repository,
   container,
   installer or host state was used.
-  No Node runtime or host checkout path is needed by the Rust tests at
-  runtime.
+  No Node runtime or host checkout path is needed by the Rust tests at runtime.
 
 ## Reproduce
 

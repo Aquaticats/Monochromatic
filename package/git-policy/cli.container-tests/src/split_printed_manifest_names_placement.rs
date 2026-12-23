@@ -243,6 +243,7 @@ pub struct SplitPrintedManifestNamesPlacement {
     placements: Placements,
 }
 
+/// The methods that answer the crate and the placement a printed manifest name stands in.
 impl SplitPrintedManifestNamesPlacement {
     /// What:
     ///  The crate the placement gives one source file.

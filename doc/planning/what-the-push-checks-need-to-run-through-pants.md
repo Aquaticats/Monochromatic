@@ -136,7 +136,8 @@ which the pilot generator does not emit yet
 - `Linux host evidence checks` runs three `check-tasks` steps through `task-run`:
   `semantic-bridge-linux` runs `//package/oxlint-plugin/prefer-readonly-parameter-type:build:js:node`,
   `:test:semantic-bridge-host` and `:test:external-consumer-host`;
-  `env-local-json-host` runs `//package/test-harness/core-matrix:test`,
+  `env-local-json-host` runs `//package/test-harness/core-matrix:build`,
+  `//package/test-harness/core-matrix:test`,
   `//package/env-local-json/core:build`,
   `:test:unit`,
   `//package/search-fetch/core:build`,

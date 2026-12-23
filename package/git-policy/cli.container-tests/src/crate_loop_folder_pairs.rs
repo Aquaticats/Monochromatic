@@ -64,7 +64,16 @@ pub fn uses_after_the_move(
     };
 }
 
-// Turn a use into the directed edge the cut weighs.
+/// What:
+///  turn one use record into the directed edge from its file to the file it uses.
+/// Why:
+///  `fewest_files_that_end_the_pair` weighs these edges in its cut,
+///  which names endpoints rather than use records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const edges = uses.map((u) => ({ from: u.from, to: u.to }));
+/// ```
 fn edge_of_use(use_item: &Use) -> Edge {
     return Edge {
         from: use_item.from.clone(),
@@ -99,7 +108,19 @@ pub fn fewest_files_that_end_the_pair(
     return forwards.moved;
 }
 
-// Find the first loop between files that holds two of the pair's files.
+/// What:
+///  find the first file loop between the two folders' files that holds files from both sides,
+///  and answer its members,
+///  or nothing when no loop spans them.
+/// Why:
+///  moving files cannot end a loop that still runs through two folders,
+///  so such a pair ends by a code change and not by a row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const loop of loops) if (loop.filter((f) => combined.includes(f)).length > 1) return loop;
+/// return undefined;
+/// ```
 fn shared_file_loop(
     first: &[String],
     second: &[String],
@@ -136,8 +157,19 @@ fn shared_file_loop(
     return None;
 }
 
-// Sort pairs so code-ended pairs come first, then the smallest row, then the
-// largest file loop, then folder names.
+/// What:
+///  order the pairs so a code-ended pair comes before a row-ended one,
+///  then the smallest moved row,
+///  then the largest file loop,
+///  then by the two folder names.
+/// Why:
+///  the report lists the work that ends the most first,
+///  and the order is fixed so the captured output matches (MGN names the keys).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// pairs.sort((a, b) => (a.ends !== b.ends ? (a.ends === 'code' ? -1 : 1) : ...));
+/// ```
 fn sort_pairs(pairs: &mut [FolderPair]) {
     pairs.sort_by(|one, other| {
         if one.ends != other.ends {

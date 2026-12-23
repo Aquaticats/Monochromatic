@@ -4,8 +4,8 @@
 //! writes each result as it arrives,
 //! ends the whole process group when the shell's liveness pipe closes or the
 //! hook writes a stop byte through it,
-//! and ends by itself when every segment has its result and a shell watching a
-//! result pipe has drawn each notified result.
+//! and ends by itself when every segment has its result and the shell has drawn
+//! each notified result.
 //! Why:
 //! The design keeps slow prompt work out of the shell's hot path,
 //! ends it with the prompt through a pipe rather than a stored process number,
@@ -29,21 +29,30 @@
 /// ```
 use std::fs::File;
 
-/// Import the read and write traits.
+/// Import the byte-reading trait.
 /// What:
-/// `Read` gives `read` to types that can lend bytes,
-/// and `Write` gives `write_all` and `flush` to types that can accept bytes;
-/// both are close to TypeScript interfaces.
+/// `Read` gives `read` to types that can lend bytes;
+/// `Write` is the sibling trait that accepts them.
 /// Why:
 /// The liveness reader thread blocks in `read` and sees the pipe close as zero bytes,
-/// on Unix on the liveness descriptor and on Windows on the worker's standard input,
-/// while the main loop writes one notification line to the result pipe for zsh or to standard output for PowerShell.
+/// on Unix on the liveness descriptor and on Windows on the worker's standard input.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readSync, writeSync } from 'node:fs';
+/// import { readSync } from 'node:fs';
 /// ```
 use std::io::Read;
+/// Import the byte-writing trait.
+/// What:
+/// `Write` gives `write_all` and `flush` to types that can accept bytes;
+/// `Read` is the sibling trait that lends bytes.
+/// Why:
+/// The main loop writes one notification line to the result pipe for zsh or to standard output for PowerShell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeSync } from 'node:fs';
+/// ```
 use std::io::Write;
 
 /// Import the raw-descriptor conversion trait.
@@ -59,20 +68,31 @@ use std::io::Write;
 #[cfg(unix)]
 use std::os::fd::FromRawFd;
 
-/// Import the borrowed and owned path types.
+/// Import the borrowed path type.
 /// What:
-/// `Path` is a borrowed file path;
+/// `Path` borrows a file path;
 /// its sibling `PathBuf` owns its text and can grow.
 /// Why:
-/// The worker receives the results folder and working folder paths and keeps the state folder path.
+/// The worker hands borrowed paths to helpers without giving up the owned folders it keeps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { join } from 'node:path';
 /// // A path is a plain string in TS.
 /// ```
 #[cfg(unix)]
 use std::path::Path;
+/// Import the owned path type.
+/// What:
+/// `PathBuf` owns its text and can grow;
+/// its sibling `Path` only borrows a path.
+/// Why:
+/// The worker keeps the results folder,
+/// working folder and state folder paths past the call that received them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A path is a plain string in TS.
+/// ```
 use std::path::PathBuf;
 
 /// Import the message channel and its ends.
@@ -95,6 +115,46 @@ use std::sync::mpsc::{
     Sender,
 };
 
+/// Import the shared reference counter.
+/// What:
+/// `Arc` counts references shared between threads and frees the value when the last one drops;
+/// its sibling `Rc` counts references on one thread only.
+/// Why:
+/// The liveness reader thread and the main loop share the ended flag and the liveness path holder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a shared object reference serves this role in Node.
+/// ```
+#[cfg(unix)]
+use std::sync::Arc;
+/// Import the atomic boolean.
+/// What:
+/// `AtomicBool` is a true/false value changed safely from several threads;
+/// its sibling `Cell<bool>` is not safe to share across threads.
+/// Why:
+/// The liveness reader thread marks the prompt ended once it reads a stop byte or the pipe closes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a shared `{ value: boolean }` object serves this role in Node.
+/// ```
+#[cfg(unix)]
+use std::sync::atomic::AtomicBool;
+/// Import the atomic ordering enum.
+/// What:
+/// `Ordering` says how strictly an atomic change is ordered against other memory;
+/// its siblings are the other memory-order constants such as `Relaxed` and `SeqCst`.
+/// Why:
+/// The main loop reads the ended flag with an ordering that sees the reader thread's write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: JavaScript's single-threaded model has no memory ordering.
+/// ```
+#[cfg(unix)]
+use std::sync::atomic::Ordering;
+
 /// Import the thread starter.
 /// What:
 /// `std::thread::spawn` starts a function beside the caller in the same process.
@@ -116,8 +176,10 @@ use std::thread;
 /// `Signal::KILL` cannot be caught or ignored and `Signal::USR1` is fish's repaint signal.
 /// Why:
 /// Closing the liveness pipe must end the worker and every child it started,
-/// Git's own children included, with no process left behind,
-/// fish must be told of each result by signal, and its shell ending must end the worker.
+/// Git's own children included,
+/// with no process left behind,
+/// fish must be told of each result by signal,
+/// and its shell ending must end the worker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -138,11 +200,9 @@ use rustix::process::{
 /// What:
 /// `poll` waits a bounded or unbounded time for readiness on descriptors,
 /// `PollFd` names one watched descriptor and its events,
-/// `PollFlags::IN` asks for readable data,
-/// and `Timespec` holds a timeout.
+/// and `PollFlags::IN` asks for readable data.
 /// Why:
-/// The worker checks without waiting whether the shell's liveness pipe has a stop byte pending
-/// and watches the fish shell's descriptor until the shell ends.
+/// The worker watches the fish shell's descriptor until the shell ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -152,7 +212,6 @@ use rustix::process::{
 use rustix::event::{
     PollFd,
     PollFlags,
-    Timespec,
     poll,
 };
 
@@ -196,6 +255,35 @@ use rustix::io::fcntl_setfd;
 #[cfg(windows)]
 use crate::running_a_prompt_worker::keeping_this_worker_in_a_job_object::hold_this_worker_and_its_descendants_in_a_job_object;
 
+/// Import the worker's queue events and liveness path owner.
+/// What:
+/// `WorkerEvent` is what the main loop receives,
+/// and `LivenessPathToRemove` removes fish's named-pipe path when the worker ends.
+/// Why:
+/// The worker loop matches on those events and owns that path for its whole life.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WorkerEvent, LivenessPathToRemove } from './worker_events_and_the_liveness_path.ts';
+/// ```
+use crate::running_a_prompt_worker::worker_events_and_the_liveness_path::{
+    LivenessPathToRemove,
+    WorkerEvent,
+};
+
+/// Import the slow-segment starter.
+/// What:
+/// `start_every_slow_segment` starts every configured slow segment at once and returns the count started.
+/// Why:
+/// The main loop only waits for results;
+/// the segment-starting work lives in that function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startEverySlowSegment } from './starting_every_slow_segment.ts';
+/// ```
+use crate::running_a_prompt_worker::starting_every_slow_segment::start_every_slow_segment;
+
 /// Import the prompt's results folder owner.
 /// What:
 /// `ResultsFolder` owns one prompt's results folder and removes it when the value drops.
@@ -225,7 +313,9 @@ use crate::keeping_what_a_folder_needed::where_the_state_of_a_folder_lives::stat
 /// What:
 /// `load_configuration` merges the shipped default and the person's files into prepared settings.
 /// Why:
-/// The worker needs the segment names, rewrites, switches and account masking.
+/// The worker needs the segment names,
+/// rewrites,
+/// switches and account masking.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -245,42 +335,6 @@ use crate::reading_the_configuration::reading_the_configuration_folder::load_con
 /// ```
 use crate::reading_the_configuration::configuration_ready_to_use::Configuration;
 
-/// Import the Git status child runner.
-/// What:
-/// `start_git_status` starts the one `git status` child and `RunningGitStatus` finishes or ends it.
-/// Why:
-/// The `git-status` slow segment starts its child before any thread waits on it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { startGitStatus } from '../reading_git_status/running_the_git_status_child.ts';
-/// ```
-use crate::reading_git_status::running_the_git_status_child::start_git_status;
-
-/// Import the parsed Git status value type.
-/// What:
-/// `GitStatus` holds the branch headers, stash count and entry counts one completed status call gives.
-/// Why:
-/// The Git status thread handles the optional parsed status before turning it into result text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { GitStatus } from '../reading_git_status/git_status_of_a_folder.ts';
-/// ```
-use crate::reading_git_status::git_status_of_a_folder::GitStatus;
-
-/// Import the Google Cloud reader.
-/// What:
-/// `read_google_cloud_account_and_region` resolves the account and region from this process's files and variables.
-/// Why:
-/// The `gcloud` slow segment runs this work in its own thread at the same time as the other segments.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readGoogleCloudAccountAndRegion } from '../reading_the_google_cloud_account_and_region/resolving_account_and_region.ts';
-/// ```
-use crate::reading_the_google_cloud_account_and_region::resolving_account_and_region::read_google_cloud_account_and_region;
-
 /// Import the machine view for the switch decision.
 /// What:
 /// `MachineThePromptRunsOn` holds the file-tree root and the environment variables.
@@ -292,116 +346,6 @@ use crate::reading_the_google_cloud_account_and_region::resolving_account_and_re
 /// import { MachineThePromptRunsOn } from '../reading_what_is_known_at_once/the_machine_the_prompt_runs_on.ts';
 /// ```
 use crate::reading_what_is_known_at_once::the_machine_the_prompt_runs_on::MachineThePromptRunsOn;
-
-/// Import the entry switch decision.
-/// What:
-/// `entry_is_switched_on` checks a tool-version entry's file, extension, folder and environment switches.
-/// Why:
-/// The worker starts only the tool-version entries the configuration and folder switch on.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { entryIsSwitchedOn } from '../running_a_tool_version_entry/deciding_whether_an_entry_is_switched_on.ts';
-/// ```
-use crate::running_a_tool_version_entry::deciding_whether_an_entry_is_switched_on::entry_is_switched_on;
-
-/// Import the tool-version command starter.
-/// What:
-/// `start_entry_command` starts one entry's command and gives a handle with `result` and `end`.
-/// Why:
-/// Each switched-on entry's child starts before any thread waits for its output.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { startEntryCommand } from '../running_a_tool_version_entry/starting_a_command_its_caller_can_end.ts';
-/// ```
-use crate::running_a_tool_version_entry::starting_a_command_its_caller_can_end::start_entry_command;
-
-/// Import the started tool command handle type.
-/// What:
-/// `StartedCommand` is one running tool-version child handle.
-/// Why:
-/// The thread that waits for a tool command moves this handle and calls its `result` method.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { StartedCommand } from '../running_a_tool_version_entry/starting_a_command_its_caller_can_end.ts';
-/// ```
-use crate::running_a_tool_version_entry::starting_a_command_its_caller_can_end::StartedCommand;
-
-/// Import the compiled output pattern type.
-/// What:
-/// `OutputPattern` is one compiled regex and its source text.
-/// Why:
-/// The command starter takes the entry's output pattern by value, so each thread gets its copy.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { OutputPattern } from '../reading_the_configuration/configuration_ready_to_use.ts';
-/// ```
-use crate::reading_the_configuration::configuration_ready_to_use::OutputPattern;
-
-/// Import the compiled rewrite type.
-/// What:
-/// `CompiledRewrite` is one compiled regex and its resolved template.
-/// Why:
-/// Each segment thread applies its segment's rewrite to the finished text before sending it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { CompiledRewrite } from '../reading_the_configuration/configuration_ready_to_use.ts';
-/// ```
-use crate::reading_the_configuration::configuration_ready_to_use::CompiledRewrite;
-
-/// Import the code-backed tool-version reader.
-/// What:
-/// `is_a_code_backed_tool_version` says whether a segment name is one of the seven tools whose value comes from code,
-/// `code_backed_entry_is_switched_on` applies its switch decision,
-/// and `read_a_code_backed_tool_version_result` returns the rewritten visible result text.
-/// Why:
-/// The worker gives those seven tools their values through their code instead of a `run` list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import {
-///   codeBackedEntryIsSwitchedOn,
-///   isACodeBackedToolVersion,
-///   readACodeBackedToolVersionResult,
-/// } from './reading_a_code_backed_tool_version.ts';
-/// ```
-use crate::running_a_prompt_worker::reading_a_code_backed_tool_version::{
-    code_backed_entry_is_switched_on,
-    is_a_code_backed_tool_version,
-    read_a_code_backed_tool_version_result,
-};
-
-/// Import the function that makes text visible for the terminal.
-/// What:
-/// `visible` replaces control and hidden characters with visible names.
-/// Why:
-/// Every text stored for the prompt is made safe before layout reads it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { visible } from '../making_text_safe_for_a_shell_and_a_terminal/visible_text_for_a_terminal.ts';
-/// ```
-use crate::making_text_safe_for_a_shell_and_a_terminal::visible_text_for_a_terminal::visible;
-
-/// Import the result text builders for Git status and Google Cloud.
-/// What:
-/// `git_status_text`, `gcloud_text` and `text_after_rewrite` turn finished values into written result text.
-/// Why:
-/// Each slow segment's result is the text after its rewrites and visible names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { gitStatusText, gcloudText, textAfterRewrite } from './a_segment_result_after_its_rewrites.ts';
-/// ```
-use crate::running_a_prompt_worker::a_segment_result_after_its_rewrites::{
-    gcloud_text,
-    git_status_text,
-    text_after_rewrite,
-};
 
 /// Import the writer that stores a result and its folder's last value.
 /// What:
@@ -418,7 +362,9 @@ use crate::running_a_prompt_worker::writing_a_result_and_its_last_value::write_a
 /// Import the reserved-row painter and its settings.
 /// What:
 /// `ReservedRowsPainter` writes the rows bash or PowerShell on Linux reserved on the prompt's terminal;
-/// `PaintingSettings` holds the shell, width, reserved count and render values for that paint.
+/// `PaintingSettings` holds the shell,
+/// width,
+/// reserved count and render values for that paint.
 /// Why:
 /// The worker repaints the reserved rows each time a result arrives when `start` gave it painting settings.
 ///
@@ -467,8 +413,12 @@ const RESULT_NOTIFICATION_LINE: &[u8] = b"\n";
 const WINDOWS_RESULT_NOTIFICATION_LINE: &[u8] = b"result\n";
 
 /// What:
-/// The one byte zsh writes back through the liveness pipe after it has drawn a result.
-/// `u8` is one raw byte (siblings: `char`, which is a Unicode scalar value, and `usize`, a count).
+/// The one byte zsh and fish write back through the liveness pipe after they have drawn a result.
+/// `u8` is one raw byte (siblings:
+/// `char`,
+/// which is a Unicode scalar value,
+/// and `usize`,
+/// a count).
 /// Why:
 /// The worker keeps the results folder until the shell finishes rendering each notified result,
 /// while another shell's stop byte (`b'.'`) or a closed pipe still ends the worker.
@@ -480,98 +430,21 @@ const WINDOWS_RESULT_NOTIFICATION_LINE: &[u8] = b"result\n";
 #[cfg(unix)]
 const RESULT_ACKNOWLEDGED_BYTE: u8 = b'\n';
 
-/// What:
-/// Owns the fish liveness named-pipe path and removes it when the worker ends.
-/// Why:
-/// Fish writes one byte to that path to end the worker;
-/// removing it on every way the worker ends keeps the runtime folder clean and stops a later write blocking.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class LivenessPathToRemove {
-///   path: string | undefined;
-///   removeNow(): void;
-///   // a finalizer removes the file when the object is collected
-/// }
-/// ```
-struct LivenessPathToRemove {
-    /// The named-pipe path still to remove, or `None` after removal.
-    path: Option<PathBuf>,
-}
-
-impl LivenessPathToRemove {
-    /// What:
-    /// Removes the named-pipe path now when it has not been removed yet.
-    /// Why:
-    /// The worker calls this before ending its group, where a drop step cannot run after SIGKILL.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// removeNow(): void {
-    ///   if (this.path === undefined) return;
-    ///   const path = this.path;
-    ///   this.path = undefined;
-    ///   try { unlinkSync(path); } catch {}
-    /// }
-    /// ```
-    fn remove_now(&mut self) {
-        // `if let Some(path) = self.path.take()` moves the path out only when one remains.
-        if let Some(path) = self.path.take() {
-            // `std::fs::remove_file(&path)` deletes the named pipe;
-            // `let _ = ...` ignores a missing path because another end may have removed it first.
-            let _remove_result: Result<(), std::io::Error> = std::fs::remove_file(&path);
-        }
-    }
-}
-
-impl Drop for LivenessPathToRemove {
-    /// What:
-    /// Removes the named-pipe path when the owner value is dropped.
-    /// Why:
-    /// The worker removes it on every ordinary return, including an early error and a finished prompt.
-    fn drop(&mut self) {
-        self.remove_now();
-    }
-}
-
-/// What:
-/// The events the worker's main loop waits for.
-/// Why:
-/// Segment finishes and the liveness pipe's closure arrive on one channel,
-/// so whichever happens first wakes the main thread without polling.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type WorkerEvent =
-///   | { kind: 'segment'; segmentName: string; text: string | undefined }
-///   | { kind: 'result-acknowledged' }
-///   | { kind: 'pipe-closed' };
-/// ```
-enum WorkerEvent {
-    /// One slow segment reached its answer, or finished without one.
-    SegmentFinished {
-        /// The configured segment name whose result this is.
-        segment_name: String,
-        /// The rewritten, visible text to show, or `None` when the segment has no result.
-        text: Option<String>,
-    },
-    /// The shell finished drawing one result it was notified of.
-    #[cfg(unix)]
-    ResultAcknowledged,
-    /// The shell's end of the liveness pipe closed, or its standard input on Windows reached end of file.
-    PipeClosed,
-}
 
 /// What:
 /// Runs one prompt's slow segments until every one has a result and any
-/// shell watching a result pipe has drawn each notification, or the liveness pipe closes.
+/// shell watching a result pipe has drawn each notification,
+/// or the liveness pipe closes.
 /// `liveness_path` is the optional named-pipe path fish passed and the worker removes when it ends.
 /// `result_pipe_fd` is the optional descriptor of the pipe the shell watches for results.
 /// `shell_pid` is the optional fish shell process number the worker signals after each stored result.
 /// `results_folder_path` is adopted as the folder the worker owns and removes when it ends.
-/// `working_folder` is the folder whose Git status, tool switches and state file the worker reads.
-/// `painting` is the optional settings for painting the reserved rows, or `None` when the shell redraws itself.
-/// `Result<(), String>` is success or a message; `Result` carries failure as a value
+/// `working_folder` is the folder whose Git status,
+/// tool switches and state file the worker reads.
+/// `painting` is the optional settings for painting the reserved rows,
+/// or `None` when the shell redraws itself.
+/// `Result<(), String>` is success or a message;
+/// `Result` carries failure as a value
 /// and its sibling `Option` could not say why.
 /// Why:
 /// This is the worker process's whole job after its command line is read.
@@ -627,17 +500,17 @@ pub fn run_the_worker(
         path: liveness_path,
     };
     // What:
-    // On Unix the tuple holds the liveness file, the optional fish shell process and its probe file;
-    // on Windows none of them exists, because the shell-ending route is a later piece.
+    // On Unix the tuple holds the liveness file and the optional fish shell process;
+    // on Windows neither exists, because the shell-ending route is a later piece.
     // Why:
     // Only the Unix liveness code uses raw descriptors and signals.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [livenessFile, shellProcess, livenessProbeFile] = process.platform === 'win32' ? [] : openUnixLiveness(...);
+    // const [livenessFile, shellProcess] = process.platform === 'win32' ? [] : openUnixLiveness(...);
     // ```
     #[cfg(unix)]
-    let (mut liveness_file, shell_process, liveness_probe_file) = {
+    let (mut liveness_file, shell_process) = {
     // What:
     // The `if` checks that the descriptor number names an entry this process holds before taking ownership of it.
     // Why:
@@ -686,34 +559,18 @@ pub fn run_the_worker(
     // const shellProcess = shellPid === undefined ? undefined : toPid(shellPid);
     // ```
     let shell_process: Option<Pid> = shell_pid.and_then(Pid::from_raw);
-    // What:
-    // `liveness_probe_file` duplicates the liveness descriptor for the main loop when it must signal the shell.
-    // `try_clone` returns a second owned handle to the same pipe, and close-on-exec keeps it out of children.
+    (liveness_file, shell_process)
+    };
+    // On Unix `liveness_ended` is a shared true/false flag the liveness reader thread sets when it reads a stop byte or the pipe closes.
     // Why:
-    // The main loop checks the pipe without waiting before it sends fish `SIGUSR1`.
+    // The main loop checks that mark before sending fish `SIGUSR1`, without mistaking an acknowledgement newline for an ending.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const livenessProbeFile = shellProcess === undefined ? undefined : tryCloneFile(livenessFile, /* cloexec */ true);
+    // const livenessEnded = { value: false };
     // ```
-    let liveness_probe_file: Option<File> = match shell_process {
-        // `Some(_)` means this prompt signals the shell, so the main loop needs its own handle.
-        Some(_) => match liveness_file.try_clone() {
-            // `Ok(probe_file)` owns the duplicated descriptor; it is marked close-on-exec before use.
-            Ok(probe_file) => {
-                let _probe_close_on_exec: Result<(), rustix::io::Errno> =
-                    fcntl_setfd(&probe_file, FdFlags::CLOEXEC);
-                // `Some(probe_file)` wraps the duplicated handle as present.
-                Some(probe_file)
-            }
-            // `Err(_)` keeps no probe; the worker still ends on its liveness pipe.
-            Err(_) => None,
-        },
-        // `None` means no shell is signalled and no probe handle is made.
-        None => None,
-    };
-    (liveness_file, shell_process, liveness_probe_file)
-    };
+    #[cfg(unix)]
+    let liveness_ended: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     // What:
     // On Unix `match result_pipe_fd` takes the optional result notification descriptor,
     // checks it is open, wraps it as a `File`, and marks it close-on-exec;
@@ -838,6 +695,34 @@ pub fn run_the_worker(
     let mut reserved_rows_painter: Option<ReservedRowsPainter> =
         painting.map(ReservedRowsPainter::for_settings);
     // What:
+    // `#[cfg(target_os = "linux")]` compiles this block on Linux only, the one system whose worker waits before painting.
+    // `if let Some(painter) = reserved_rows_painter.as_mut()` runs it when this worker paints,
+    // borrowing the painter so it can be changed.
+    // Why:
+    // A painter waiting for its prompt must stop when the shell has already ended the prompt,
+    // and it learns that from its own duplicate of the liveness pipe.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (painter) painter.stopWaitingWhenThePipeEnds(duplicate(livenessFile));
+    // ```
+    #[cfg(target_os = "linux")]
+    if let Some(painter) = reserved_rows_painter.as_mut() {
+        // What:
+        // `liveness_file.try_clone()` returns a second owned handle to the same pipe, closed on exec;
+        // `if let Ok(probe_file)` takes it when the duplication worked.
+        // Why:
+        // Without a handle the painter still ends with the worker, so a failure changes nothing else.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { painter.stopWaitingWhenThePipeEnds(duplicate(livenessFile)); } catch {}
+        // ```
+        if let Ok(probe_file) = liveness_file.try_clone() {
+            painter.stop_waiting_when_this_pipe_ends(probe_file);
+        }
+    }
+    // What:
     // `mpsc::channel::<WorkerEvent>()` makes a queue and its two ends.
     // Why:
     // Segment threads and the liveness thread all report to the main loop through this one channel.
@@ -860,6 +745,17 @@ pub fn run_the_worker(
     // ```
     #[cfg(unix)]
     let liveness_sender: Sender<WorkerEvent> = sender.clone();
+    // What:
+    // `liveness_ended_reader` is this same flag cloned for the liveness reader thread to set.
+    // Why:
+    // The main loop needs its own handle to read the ending mark the reader thread writes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const livenessEndedReader = livenessEnded;
+    // ```
+    #[cfg(unix)]
+    let liveness_ended_reader: Arc<AtomicBool> = liveness_ended.clone();
     #[cfg(unix)]
     thread::spawn(move || {
         // What:
@@ -906,6 +802,8 @@ pub fn run_the_worker(
                 // if (read === 0) { sender.send({ kind: 'pipe-closed' }); return; }
                 // ```
                 Ok(0) => {
+                    // `liveness_ended_reader.store(true, Ordering::Relaxed)` marks the prompt ended for the main loop.
+                    liveness_ended_reader.store(true, Ordering::Relaxed);
                     // `liveness_sender.send(WorkerEvent::PipeClosed)` hands the closure event to the main loop.
                     let _send_result = liveness_sender.send(WorkerEvent::PipeClosed);
                     return;
@@ -954,6 +852,8 @@ pub fn run_the_worker(
                         }
                     }
                     if saw_stop_byte {
+                        // `liveness_ended_reader.store(true, Ordering::Relaxed)` marks the prompt ended for the main loop.
+                        liveness_ended_reader.store(true, Ordering::Relaxed);
                         // `liveness_sender.send(WorkerEvent::PipeClosed)` hands the stop event to the main loop.
                         let _send_result = liveness_sender.send(WorkerEvent::PipeClosed);
                         return;
@@ -980,6 +880,8 @@ pub fn run_the_worker(
                 // sender.send({ kind: 'pipe-closed' });
                 // ```
                 Err(_error) => {
+                    // `liveness_ended_reader.store(true, Ordering::Relaxed)` marks the prompt ended for the main loop.
+                    liveness_ended_reader.store(true, Ordering::Relaxed);
                     let _send_result = liveness_sender.send(WorkerEvent::PipeClosed);
                     return;
                 }
@@ -1115,9 +1017,10 @@ pub fn run_the_worker(
     // ```ts
     // let remaining = 0;
     // ```
-    let mut remaining: usize = 0;
+    let mut remaining: usize =
+        start_every_slow_segment(&sender, &configuration, &working_folder, &machine);
     // What:
-    // `pending_result_acknowledgements` counts zsh notifications the shell has not yet rendered.
+    // `pending_result_acknowledgements` counts the results the shell was notified of and has not yet drawn.
     // `usize` matches the other segment and notification counts here
     // (its siblings `u32` and `i64` would need casts).
     // Why:
@@ -1128,399 +1031,6 @@ pub fn run_the_worker(
     // let pendingResultAcknowledgements = 0;
     // ```
     let mut pending_result_acknowledgements: usize = 0;
-    // What:
-    // `configuration.segments.get("git-status")` borrows the optional settings for the built-in `git-status` segment.
-    // Why:
-    // The shipped default lists `git-status` in its lines without a `segments` entry,
-    // so starting it always is what the configuration calls for, and a rewrite is optional.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const gitStatusSettings = configuration.segments.get('git-status');
-    // ```
-    let git_status_settings = configuration.segments.get("git-status");
-    {
-        // What:
-        // `start_git_status(&working_folder)` starts the child and returns `Result<RunningGitStatus, io::Error>`.
-        // `match` handles a started child and a spawn failure; the failure gives no result.
-        // Why:
-        // Starting here, before any thread waits, lets Git run at the same time as every other segment.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // try { const running = startGitStatus(workingFolder); ... } catch { /* no result */ }
-        // ```
-        match start_git_status(&working_folder) {
-            Ok(mut running_git_status) => {
-                // `remaining += 1` adds this segment to the count of awaited results.
-                remaining += 1;
-                // What:
-                // `String::from("git-status")` copies the segment name into an owned `String`.
-                // Why:
-                // The thread sends the name back after the borrowed configuration is gone.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const segmentName = 'git-status';
-                // ```
-                let segment_name: String = String::from("git-status");
-                // What:
-                // `.clone()` copies the optional compiled rewrite so the thread owns it.
-                // Why:
-                // The rewrite must outlive the borrowed settings and be available when Git finishes.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const rewrite = gitStatusSettings.rewrite;
-                // ```
-                let rewrite: Option<CompiledRewrite> =
-                    git_status_settings.and_then(|settings| return settings.rewrite.clone());
-                // `sender.clone()` gives this thread its own writing end.
-                let segment_sender: Sender<WorkerEvent> = sender.clone();
-                // What:
-                // `thread::spawn(move || { ... })` starts a thread that moves the child handle, name, rewrite and sender.
-                // Why:
-                // The main loop can keep receiving other segments while this thread blocks in `finish`.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // spawnThread(() => {
-                //   const status = running.finish();
-                //   const text = status === undefined ? undefined : visible(rewrite ? rewrite.apply(gitStatusText(status)) : gitStatusText(status));
-                //   sender.send({ kind: 'segment', segmentName, text });
-                // });
-                // ```
-                thread::spawn(move || {
-                    // What:
-                    // `running_git_status.finish()` consumes or borrows the handle and gives `Option<GitStatus>`,
-                    // or `None` when Git failed or was ended early.
-                    // Why:
-                    // The design says a failing or ended Git status gives no result.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const status = running.finish();
-                    // ```
-                    let status: Option<GitStatus> = running_git_status.finish();
-                    // What:
-                    // `match status` builds the result text for a finished status and `None` for no status.
-                    // Why:
-                    // The result sent to the main loop carries either the rewritten visible text or no result.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const text = status === undefined ? undefined : visible(textAfterRewrite(rewrite, gitStatusText(status)));
-                    // ```
-                    let text: Option<String> = match status {
-                        Some(git_status) => {
-                            // `git_status_text(&git_status)` borrows the status and returns Starship's default status marks.
-                            let summary: String = git_status_text(&git_status);
-                            // What:
-                            // `rewrite.as_ref()` borrows the optional rewrite as `Option<&CompiledRewrite>`.
-                            // Why:
-                            // `text_after_rewrite` only reads the rewrite while applying it.
-                            //
-                            // In TS you'd write (pseudocode):
-                            // ```ts
-                            // const rewritten = textAfterRewrite(rewrite, summary);
-                            // ```
-                            let rewritten: String = text_after_rewrite(rewrite.as_ref(), summary);
-                            // `Some(visible(&rewritten))` wraps the visible owned text as present.
-                            Some(visible(&rewritten))
-                        }
-                        // What:
-                        // `None` is the absent case of `Option`.
-                        // Why:
-                        // A failed Git child gives no result to write.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // undefined;
-                        // ```
-                        None => None,
-                    };
-                    // What:
-                    // `WorkerEvent::SegmentFinished { ... }` constructs the finished-segment event.
-                    // `segment_sender.send(...)` hands it to the main loop; `let _ =` ignores a closed channel.
-                    // Why:
-                    // The main loop writes the text and counts this segment as done.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // segmentSender.send({ kind: 'segment', segmentName, text });
-                    // ```
-                    let _send_result = segment_sender.send(WorkerEvent::SegmentFinished {
-                        segment_name,
-                        text,
-                    });
-                });
-            }
-            // What:
-            // `Err(_error)` means the Git child could not start.
-            // Why:
-            // A missing Git gives no result and is not counted as an awaited segment.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // // no result, nothing to count
-            // ```
-            Err(_error) => {}
-        }
-    }
-    // The `if contains_key("gcloud")` block starts the Google Cloud file reading in its own thread.
-    if configuration.segments.contains_key("gcloud") {
-        // `remaining += 1` awaits this segment's result event.
-        remaining += 1;
-        // `String::from("gcloud")` owns the segment name for the thread.
-        let segment_name: String = String::from("gcloud");
-        // `configuration.clone()` copies the masking rules and segment writes for the thread.
-        let gcloud_configuration: Configuration = configuration.clone();
-        // `sender.clone()` gives the gcloud thread its own writing end.
-        let segment_sender: Sender<WorkerEvent> = sender.clone();
-        // What:
-        // `thread::spawn(move || { ... })` runs the file reading beside the children already started.
-        // Why:
-        // The Google Cloud files are read at the same time as Git and the tool commands.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // spawnThread(() => {
-        //   const values = readGoogleCloudAccountAndRegion();
-        //   const text = gcloudText(configuration, values);
-        //   sender.send({ kind: 'segment', segmentName, text });
-        // });
-        // ```
-        thread::spawn(move || {
-            // `read_google_cloud_account_and_region()` reads this process's environment and files.
-            let values = read_google_cloud_account_and_region();
-            // `gcloud_text(&gcloud_configuration, &values)` borrows both and gives the masked rewritten text or `None`.
-            let text: Option<String> = gcloud_text(&gcloud_configuration, &values);
-            // `WorkerEvent::SegmentFinished { ... }` carries the result to the main loop.
-            let _send_result = segment_sender.send(WorkerEvent::SegmentFinished {
-                segment_name,
-                text,
-            });
-        });
-    }
-    // What:
-    // `for (segment_name, settings) in &configuration.segments` borrows each configured segment pair.
-    // Why:
-    // Every switched-on tool-version entry with a command starts here.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const [segmentName, settings] of configuration.segments) { ... }
-    // ```
-    for (segment_name, settings) in &configuration.segments {
-        // What:
-        // `if segment_name == "git-status" || segment_name == "gcloud"` skips the two segments this file started already.
-        // Why:
-        // They are slow segments with their own start code and must not start twice.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (segmentName === 'git-status' || segmentName === 'gcloud') continue;
-        // ```
-        if segment_name == "git-status" || segment_name == "gcloud" {
-            continue;
-        }
-        // What:
-        // `if is_a_code_backed_tool_version(segment_name)` tests whether this name is one of the seven tools whose value comes from code.
-        // Why:
-        // Those seven entries give their values through their code when switched on, not through a `run` list.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (isACodeBackedToolVersion(segmentName)) { ... }
-        // ```
-        if is_a_code_backed_tool_version(segment_name) {
-            // What:
-            // `code_backed_entry_is_switched_on` checks the entry's switches and keeps an empty default `package` entry on.
-            // Why:
-            // A code-backed entry runs only when its configuration switches it on.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (!codeBackedEntryIsSwitchedOn(segmentName, workingFolder, machine, settings.switches)) continue;
-            // ```
-            if !code_backed_entry_is_switched_on(
-                segment_name,
-                &working_folder,
-                &machine,
-                &settings.switches,
-            ) {
-                continue;
-            }
-            // `remaining += 1` awaits this entry's result event.
-            remaining += 1;
-            // `.clone()` copies the entry's name into an owned thread argument.
-            let segment_name_owned: String = segment_name.clone();
-            // `.clone()` copies the entry's optional rewrite into the thread.
-            let rewrite: Option<CompiledRewrite> = settings.rewrite.clone();
-            // `sender.clone()` gives this entry's thread its own writing end.
-            let segment_sender: Sender<WorkerEvent> = sender.clone();
-            // `.clone()` copies the working folder into the thread.
-            let code_backed_folder: PathBuf = working_folder.clone();
-            // `.clone()` copies the machine view into the thread so its readers see the same snapshot.
-            let code_backed_machine: MachineThePromptRunsOn = machine.clone();
-            // What:
-            // `thread::spawn(move || { ... })` starts the thread that reads this code-backed value.
-            // Why:
-            // The main loop receives whichever segment finishes first while slower readers keep running.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // spawnThread(() => {
-            //   const text = readACodeBackedToolVersionResult(segmentNameOwned, codeBackedFolder, codeBackedMachine, rewrite);
-            //   sender.send({ kind: 'segment', segmentName: segmentNameOwned, text });
-            // });
-            // ```
-            thread::spawn(move || {
-                // `read_a_code_backed_tool_version_result` reads the value through its reader, applies the rewrite and makes it visible.
-                let text: Option<String> = read_a_code_backed_tool_version_result(
-                    &segment_name_owned,
-                    &code_backed_folder,
-                    &code_backed_machine,
-                    rewrite.as_ref(),
-                );
-                // `WorkerEvent::SegmentFinished { ... }` carries the result to the main loop.
-                let _send_result = segment_sender.send(WorkerEvent::SegmentFinished {
-                    segment_name: segment_name_owned,
-                    text,
-                });
-            });
-            // `continue` moves on to the next configured segment.
-            continue;
-        }
-        // What:
-        // `let Some(run) = &settings.run else { continue; }` borrows the entry's command list
-        // or skips a segment with no command, such as a code-backed version or a known-at-once segment.
-        // Why:
-        // Only declared tool-version entries with a command start a child here.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const run = settings.run;
-        // if (run === undefined) continue;
-        // ```
-        let Some(run) = &settings.run else {
-            continue;
-        };
-        // What:
-        // `entry_is_switched_on(&working_folder, &machine, &settings.switches)` decides whether the folder and environment switch this entry on.
-        // Why:
-        // Only a switched-on entry's command should start.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!entryIsSwitchedOn(workingFolder, machine, settings.switches)) continue;
-        // ```
-        if !entry_is_switched_on(&working_folder, &machine, &settings.switches) {
-            continue;
-        }
-        // What:
-        // `.clone()` copies the optional compiled output pattern into an owned value.
-        // Why:
-        // `start_entry_command` takes the pattern by value so the handle owns it until the command ends.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const outputPattern = settings.outputPattern;
-        // ```
-        let output_pattern: Option<OutputPattern> = settings.output_pattern.clone();
-        // What:
-        // `match start_entry_command(...)` starts the child; `Some(started)` binds the handle and `None` skips a missing program.
-        // `&working_folder` lends the folder, `run` borrows the command list, `&machine` lends the environment, and `output_pattern` moves in.
-        // Why:
-        // A command that cannot start gives no result, while a started child is awaited on its own thread.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const started = startEntryCommand(workingFolder, run, machine, outputPattern);
-        // if (started === undefined) continue;
-        // ```
-        let started_command: StartedCommand =
-            match start_entry_command(&working_folder, run, &machine, output_pattern) {
-                // What:
-                // `Some(started)` is a started child handle.
-                // Why:
-                // It moves into a thread that waits for its version text.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // started;
-                // ```
-                Some(started) => started,
-                // What:
-                // `None` means the program was missing or the command empty.
-                // Why:
-                // No child started, so this segment gives no result and is not awaited.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // continue;
-                // ```
-                None => continue,
-            };
-        // `remaining += 1` awaits this entry's result event.
-        remaining += 1;
-        // `.clone()` copies the entry's name into an owned thread argument.
-        let segment_name_owned: String = segment_name.clone();
-        // `.clone()` copies the entry's optional rewrite into the thread.
-        let rewrite: Option<CompiledRewrite> = settings.rewrite.clone();
-        // `sender.clone()` gives this entry's thread its own writing end.
-        let segment_sender: Sender<WorkerEvent> = sender.clone();
-        // What:
-        // `thread::spawn(move || { ... })` starts the thread that waits for the command's output.
-        // Why:
-        // The main loop receives whichever segment finishes first while slower commands keep running.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // spawnThread(() => {
-        //   const version = started.result();
-        //   const text = version === undefined ? undefined : visible(textAfterRewrite(rewrite, version));
-        //   sender.send({ kind: 'segment', segmentName: segmentNameOwned, text });
-        // });
-        // ```
-        thread::spawn(move || {
-            // What:
-            // `started_command.result()` consumes the handle, waits for the child and reads its text,
-            // giving `Option<String>` with `None` for a failed or ended child.
-            // Why:
-            // Only a successful command with usable output gives a result.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const version = started.result();
-            // ```
-            let version: Option<String> = started_command.result();
-            // `match version` turns the optional version into the optional rewritten visible result text.
-            let text: Option<String> = match version {
-                Some(version_text) => {
-                    // What:
-                    // `rewrite.as_ref()` borrows the optional rewrite for `text_after_rewrite`.
-                    // Why:
-                    // The rewrite is only read while the result text is built.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const rewritten = textAfterRewrite(rewrite, versionText);
-                    // ```
-                    let rewritten: String = text_after_rewrite(rewrite.as_ref(), version_text);
-                    // `Some(visible(&rewritten))` wraps the visible rewritten text as present.
-                    Some(visible(&rewritten))
-                }
-                // `None` means the command gave no result.
-                None => None,
-            };
-            // `WorkerEvent::SegmentFinished { ... }` carries the result to the main loop.
-            let _send_result = segment_sender.send(WorkerEvent::SegmentFinished {
-                segment_name: segment_name_owned,
-                text,
-            });
-        });
-    }
     // What:
     // `if remaining == 0` checks whether no slow segment was started or all failed to start.
     // Why:
@@ -1580,7 +1090,7 @@ pub fn run_the_worker(
                 // What:
                 // `pending_result_acknowledgements.saturating_sub(1)` subtracts one and stops at zero.
                 // Why:
-                // One notification line was drawn by zsh, so the folder can be removed once all are.
+                // The shell drew one notified result, so the folder can be removed once all are.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
@@ -1660,42 +1170,45 @@ pub fn run_the_worker(
                 text,
             } => {
                 // What:
-                // `if let Some(result_text) = text` runs only when the segment produced a result.
+                // `if let Some(result_text) = text` runs when the segment reached a fresh result,
+                // including an empty text that says the check found nothing to show.
                 // Why:
-                // A failed Git status or an absent version gives no result file.
+                // A failed segment sends `None` and keeps its old value; a completed empty result replaces it and clears its mark.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (text !== undefined && text !== '') { writeAResult(...); }
+                // if (text !== undefined) { writeAResult(...); }
                 // ```
                 if let Some(result_text) = text {
                     // What:
-                    // `if !result_text.is_empty()` checks that there is text to store.
+                    // `write_a_result` writes the result (even empty) and records it as the folder's last value
+                    // or removes that value when the text is empty;
+                    // `results_folder.path()` borrows the folder path, `state_folder.as_deref()` lends the optional state folder as `Option<&Path>`.
                     // Why:
-                    // A segment with no visible value takes no result file.
+                    // The shell reads the result now and the next prompt can show it until a fresh one arrives.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // if (result_text.length > 0) { ... }
+                    // writeAResult(resultsFolder.path(), workingFolder, stateFolder, segmentName, resultText);
                     // ```
-                    if !result_text.is_empty() {
-                        // What:
-                        // `write_a_result` writes the result and records it as the folder's last value;
-                        // `results_folder.path()` borrows the folder path, `state_folder.as_deref()` lends the optional state folder as `Option<&Path>`.
-                        // Why:
-                        // The shell reads the result now and the next prompt can show it until a fresh one arrives.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // writeAResult(resultsFolder.path(), workingFolder, stateFolder, segmentName, resultText);
-                        // ```
-                        write_a_result(
-                            results_folder.path(),
-                            &working_folder,
-                            state_folder.as_deref(),
-                            &segment_name,
-                            &result_text,
-                        );
+                    let changes_what_is_shown: bool = write_a_result(
+                        results_folder.path(),
+                        &working_folder,
+                        state_folder.as_deref(),
+                        &segment_name,
+                        &result_text,
+                    );
+                    // What:
+                    // `if changes_what_is_shown` runs the notifications and repaint only when the prompt changes visibly.
+                    // Why:
+                    // An empty fresh result with no kept value behind it leaves the prompt as it was,
+                    // so no shell needs a redundant repaint or signal.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (changesWhatIsShown) { /* notify and paint */ }
+                    // ```
+                    if changes_what_is_shown {
                         // What:
                         // `if let Some(result_pipe) = result_pipe_file.as_mut()` writes one notification line
                         // when the shell watches a result pipe.
@@ -1726,6 +1239,22 @@ pub fn run_the_worker(
                             }
                         }
                         // What:
+                        // `if shell_process.is_some()` counts one pending acknowledgement before
+                        // `SIGUSR1` tells fish a result is stored.
+                        // Why:
+                        // fish writes one acknowledgement newline for each result its next draw
+                        // finds in the folder, so the folder stays until fish has drawn the result.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // if (shellProcess !== undefined) pendingResultAcknowledgements += 1;
+                        // ```
+                        #[cfg(unix)]
+                        if shell_process.is_some() {
+                            // `pending_result_acknowledgements += 1` adds the result fish will acknowledge.
+                            pending_result_acknowledgements += 1;
+                        }
+                        // What:
                         // On Windows `std::io::stdout()` borrows this worker's standard output,
                         // `write_all` writes the fixed result line, and `flush` pushes it out now.
                         // Why:
@@ -1749,51 +1278,20 @@ pub fn run_the_worker(
                             let _flushed: std::io::Result<()> = result_stdout.flush();
                         }
                         // What:
-                        // `if let Some(pid) = shell_process` sends fish `SIGUSR1` while its liveness pipe has no stop pending.
+                        // `if let Some(pid) = shell_process` sends fish `SIGUSR1` while the liveness reader has not marked the prompt ended.
                         // Why:
                         // Fish's `--on-signal SIGUSR1` handler asks for a repaint so a late result shows without a key press.
                         //
                         // In TS you'd write (pseudocode):
                         // ```ts
-                        // if (shellProcess !== undefined && livenessPipeHasNoPendingEnd(livenessProbeFile)) {
+                        // if (shellProcess !== undefined && !livenessEnded.value) {
                         //   kill(shellProcess, 'SIGUSR1');
                         // }
                         // ```
                         #[cfg(unix)]
                         if let Some(pid) = shell_process {
-                            // What:
-                            // `pipe_has_pending_end` says whether the liveness pipe already holds a stop byte or closed.
-                            // Why:
-                            // The design sends the shell a signal only while its pipe is open and this prompt still runs.
-                            //
-                            // In TS you'd write (pseudocode):
-                            // ```ts
-                            // let pipeHasPendingEnd = false;
-                            // if (livenessProbeFile !== undefined) {
-                            //   const watched = [{ fd: livenessProbeFile, events: POLLIN }];
-                            //   pipeHasPendingEnd = poll(watched, 0) > 0;
-                            // }
-                            // ```
-                            let mut pipe_has_pending_end: bool = false;
-                            if let Some(probe_file) = liveness_probe_file.as_ref() {
-                                // `watched` asks for readable bytes on the liveness pipe with no wait.
-                                let mut watched: [PollFd<'_>; 1] =
-                                    [PollFd::new(probe_file, PollFlags::IN)];
-                                // `no_wait` is a zero timeout so the check returns at once.
-                                let no_wait: Timespec = Timespec {
-                                    tv_sec: 0,
-                                    tv_nsec: 0,
-                                };
-                                // `poll(&mut watched, Some(&no_wait))` answers how many watched descriptors are ready.
-                                match poll(&mut watched, Some(&no_wait)) {
-                                    // `Ok(ready_count)` treats any ready descriptor as a pending end or closure.
-                                    Ok(ready_count) => pipe_has_pending_end = ready_count > 0,
-                                    // `Err(_)` treats an unreadable pipe as closed so no stale signal is sent.
-                                    Err(_) => pipe_has_pending_end = true,
-                                }
-                            }
-                            // `if !pipe_has_pending_end` signals fish only when the pipe is still quiet and open.
-                            if !pipe_has_pending_end {
+                            // `liveness_ended.load(Ordering::Relaxed)` reads whether the liveness reader has seen the end.
+                            if !liveness_ended.load(Ordering::Relaxed) {
                                 // `kill_process(pid, Signal::USR1)` delivers fish's repaint signal;
                                 // `let _ = ...` ignores a shell that ended just before the signal.
                                 let _signal_result: Result<(), rustix::io::Errno> =
@@ -1833,7 +1331,7 @@ pub fn run_the_worker(
                 remaining = remaining.saturating_sub(1);
                 // What:
                 // `remaining == 0 && pending_result_acknowledgements == 0` asks whether every started segment
-                // reported and no zsh result is still waiting to be drawn.
+                // reported and no notified result is still waiting to be drawn.
                 // `break` leaves the receive loop.
                 // Why:
                 // The worker ends by itself when every segment has its result and the shell drew it.

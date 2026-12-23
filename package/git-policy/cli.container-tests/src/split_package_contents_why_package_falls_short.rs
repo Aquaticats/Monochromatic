@@ -3,8 +3,7 @@
 //! Why:
 //!  Round ten and round eleven print the sentences beside the lift reading,
 //!  and every fact contributes in the same order the TypeScript reader prints.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-what-a-lifted-package-holds.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-what-a-lifted-package-holds.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

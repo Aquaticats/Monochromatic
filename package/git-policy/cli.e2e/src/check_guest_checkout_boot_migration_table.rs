@@ -5,6 +5,30 @@
 //!  optional markers and log,
 //!  and the readings sit between the switch and the rollback.
 
+/// Import the migration fixture names the step table's commands spell.
+/// What:
+///     `CHECKOUT_PATH` and `CHECKOUT_RECORD` are the original checkout mountpoint and its root-mode record;
+///     `CONFIGURATION_PATH` is the handler configuration the migration rewrites;
+///     `INSTALLED_PROGRAM` is the root-owned handler the route's files and units are written through;
+///     `MIGRATION_CHECKOUT`,
+///     `MIGRATION_CHECKOUT_DATASET`,
+///     `MIGRATION_HOME_DATASET`,
+///     `MIGRATION_NESTED` and `MIGRATION_POOL` are the migrated checkout,
+///     its dataset,
+///     the home dataset it starts on,
+///     the nested dataset and the disposable pool;
+///     `MIGRATION_SNAPSHOT_PREFIX` is the prefix of the backup snapshot's name.
+/// Why:
+///     The table's before-anything,
+///     dataset,
+///     copy,
+///     switch,
+///     root-files and rollback commands name those exact folders and datasets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkoutPath, checkoutRecord, configurationPath, installedProgram, migrationCheckout, migrationCheckoutDataset, migrationHomeDataset, migrationNested, migrationPool, migrationSnapshotPrefix } from './migration-layout-names.ts';
+/// ```
 use crate::check_guest_checkout_boot_constants::{
     CHECKOUT_PATH,
     CHECKOUT_RECORD,
@@ -17,26 +41,130 @@ use crate::check_guest_checkout_boot_constants::{
     MIGRATION_POOL,
     MIGRATION_SNAPSHOT_PREFIX,
 };
+/// Import the boot-plan save and restore the table runs before and after the migration.
+/// What:
+///     `save_boot_plan` answers the lines that protect the existing drop-in,
+///     copy the config,
+///     record and gate units into a backup folder and read the live propagation dependency;
+///     `restore_boot_plan` answers the lines that put each file and the live dependency back and compare them.
+/// Why:
+///     The `before-anything` step saves the plan and the `roll-back` step restores it,
+///     so the migration can be undone from the driven runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { restoreBootPlan, saveBootPlan } from './migration-boot-plan.ts';
+/// ```
 use crate::check_guest_checkout_boot_migration_boot_plan::{
     restore_boot_plan,
     save_boot_plan,
 };
+/// Import the builder of the doctor-report reading step.
+/// What:
+///     `doctor_report_step(fault)` answers the `MigrationStep` that runs the doctor after the migration and judges its
+///     report,
+///     with one planted fault when a fault word is given.
+/// Why:
+///     The step table puts that reading between the units step and the unmounted-entry reading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { doctorReportStep } from './migration-doctor-report.ts';
+/// ```
 use crate::check_guest_checkout_boot_migration_doctor::doctor_report_step;
+/// Import two commands of the migration layout.
+/// What:
+///     `require_loaded_checkout(checkout)` answers the lines that ask the manager which checkout the gate requires and
+///     assert it is that path;
+///     `the_nested_mount_path` builds the nested mountpoint inside the migrated checkout.
+/// Why:
+///     The before-anything,
+///     units and rollback steps assert the manager still requires the checkout they expect,
+///     and the nested-mount marker and inventory name the nested path it mounts at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { requireLoadedCheckout, theNestedMountPath } from './migration-layout.ts';
+/// ```
 use crate::check_guest_checkout_boot_migration_layout::{
     require_loaded_checkout,
     the_nested_mount_path,
 };
+/// Import the record of one named migration step.
+/// What:
+///     `MigrationStep` holds a step's name,
+///     section heading,
+///     command lines,
+///     optional markers,
+///     optional log name and optional timeout.
+/// Why:
+///     `migration_steps` builds the whole ordered table out of these records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface MigrationStep { name: string; section: string; commands: string[]; markers?: string[]; log?: string; timeoutMilliseconds?: number }
+/// ```
 use crate::check_guest_checkout_boot_migration_step::MigrationStep;
+/// Import the checkout switch and rollback command builders.
+/// What:
+///     `the_checkout_switch_step` is the whole switch step with its two markers;
+///     `restore_the_original` answers the commands that exchange the original directory back,
+///     check the staged copy and the nested dataset and print the restored marker.
+/// Why:
+///     The step table places the switch step between the verification and the root-files step,
+///     and chains the restore commands into its rollback step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { restoreTheOriginal, theCheckoutSwitchStep } from './migration-checkout-switch.ts';
+/// ```
 use crate::check_guest_checkout_boot_migration_switch::{
     restore_the_original,
     the_checkout_switch_step,
 };
+/// Import the builder of the unmounted covered-entry reading step.
+/// What:
+///     `unmounted_entry_step(fault)` answers the `MigrationStep` that unmounts the checkout,
+///     runs the doctor's boot-protection check on the underlay,
+///     and puts the mount back,
+///     with the cleared-flag fault when it is named.
+/// Why:
+///     The step table puts that reading between the doctor report and the rollback.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { unmountedEntryStep } from './migration-unmounted-entry.ts';
+/// ```
 use crate::check_guest_checkout_boot_migration_unmounted::unmounted_entry_step;
+/// Import the typed refusal the guest helpers return.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     `migration_steps` answers `Result<Vec<MigrationStep>, GuestScriptRefusal>`,
+///     so an unknown doctor or unmounted fault word refuses the whole table before any command runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new Error("'no-such-fault' names no fault this reading can plant; it plants ...");
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// Milliseconds one migration step may take.
 pub const MIGRATION_STEP_TIMEOUT_MILLISECONDS: i64 = 900_000;
 
+/// What:
+///     `fn the_nested_mount_marker() -> String` builds the one marker line the before-anything step must print:
+///     `STEP19-MIGRATION nested-mount=<dataset> at=<path> type=zfs`.
+/// Why:
+///     The marker names the nested dataset and the mountpoint inside the migrated checkout,
+///     so a green step proves the nested mount was asked about at the right place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theNestedMountMarker(): string { return `STEP19-MIGRATION nested-mount=${migrationNested} at=${theNestedMountPath()} type=zfs`; }
+/// ```
 fn the_nested_mount_marker() -> String {
     return format!(
         "STEP19-MIGRATION nested-mount={MIGRATION_NESTED} at={} type=zfs",
@@ -44,6 +172,19 @@ fn the_nested_mount_marker() -> String {
     );
 }
 
+/// What:
+///     `fn require_the_nested_mount_inventory() -> Vec<String>` answers the shell lines that mount `MIGRATION_NESTED`,
+///     write the host's JSON mount table and require exactly that one zfs mount under the checkout,
+///     then unmount it and require no mount under the checkout.
+/// Why:
+///     The migrated checkout must see one nested dataset mounted at its own mountpoint and nothing else beneath it;
+///     the `jq` assertions refuse with a nonzero status when the table differs,
+///     so the before-anything step fails before anything is migrated.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function requireTheNestedMountInventory(): string[] { /* zfs mount; findmnt --json; jq asserts one nested zfs mount; unmount; assert none */ }
+/// ```
 fn require_the_nested_mount_inventory() -> Vec<String> {
     let nested_mount: String = the_nested_mount_path();
     let select: &str =

@@ -3,6 +3,10 @@
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
+/// Import `Duration` for the bounded wait around the pair.
+use std::time::Duration;
+/// Import `Instant` to measure how long the pair waited past its bound.
+use std::time::Instant;
 
 use serde_json::Value;
 use tokio::sync::Notify;
@@ -143,7 +147,20 @@ async fn reports_suite_failure_when_clippy_never_settles() {
         deadline_milliseconds: 40,
         stop_grace_milliseconds: 25,
     };
-    let (result, _printed) = run_with(&layers, options).await;
+    let started = Instant::now();
+    let (result, _printed) =
+        tokio::time::timeout(Duration::from_secs(5), run_with(&layers, options))
+            .await
+            .expect("the gate answers within five seconds of its bound and grace");
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "the gate answers promptly after its bound and grace"
+    );
+    assert_eq!(
+        *layers.bounds.lock().expect("bounds lock"),
+        vec![40, 40],
+        "both checks were started under the gate's bound"
+    );
     assert_eq!(result, Err(expected_message(&case)));
 }
 
@@ -162,4 +179,44 @@ async fn quotes_a_check_that_stopped_itself_as_its_own_error() {
     };
     let (result, _printed) = run_with(&layers, options).await;
     assert_eq!(result, Err(expected_message(&case)));
+}
+
+/// A check that answers itself after its deadline and inside the stop grace.
+///
+/// What:
+///  runs the pair with Clippy sleeping past the deadline before throwing.
+/// Why:
+///  the gate must report Clippy's own failure rather than the bound's refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(caught).toBeInstanceOf(NativeVerificationError);
+/// expect(caught.message).toContain('Clippy stopped itself past its bound');
+/// expect(caught.message).not.toContain('had still not answered');
+/// ```
+#[tokio::test]
+async fn quotes_a_check_that_stopped_itself_past_its_bound_as_its_own_error() {
+    let case: Value = fixture_case("rejected-clippy-stopped-itself-past-its-bound");
+    let layers = make_layers(
+        TestAction::Pass,
+        ClippyAction::DelayedFail {
+            message: String::from("Clippy stopped itself past its bound"),
+            delay_milliseconds: 40 + 25 / 2,
+        },
+    );
+    let options = GateChecksOptions {
+        deadline_milliseconds: 40,
+        stop_grace_milliseconds: 25,
+    };
+    let (result, _printed) = run_with(&layers, options).await;
+    let message: String = result.expect_err("Clippy stopped itself, so the gate refuses");
+    assert_eq!(
+        message,
+        expected_message(&case),
+        "the check's own failure is quoted"
+    );
+    assert!(
+        !message.contains("had still not answered"),
+        "the gate does not report the bound's refusal for a check that answered"
+    );
 }

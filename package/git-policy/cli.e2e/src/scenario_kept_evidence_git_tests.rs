@@ -30,6 +30,7 @@ use crate::scenario_kept_evidence_reads::{
     recovered_kept_references,
     side_refs,
 };
+use crate::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 use crate::scenario_kept_evidence_settle::{
     KeptReferenceSettleTiming,
     settled_kept_references_with_timing,
@@ -197,7 +198,11 @@ fn assert_git_result<ValueType: Serialize + std::fmt::Debug>(
         );
         return;
     }
-    assert_eq!(normalized, expected_error, "{name}");
+    assert_eq!(
+        normalize_git_not_a_repository_sentence(normalized.as_str()),
+        normalize_git_not_a_repository_sentence(expected_error),
+        "{name}"
+    );
 }
 
 /// Run every captured Git read case against its own materialized fixture repository.

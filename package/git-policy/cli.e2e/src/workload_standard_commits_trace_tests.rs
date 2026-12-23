@@ -22,7 +22,7 @@ use crate::seeded_random::SeededRandom;
 use crate::trace_replay_committed_shapes::TraceReplayChangeKind;
 use std::collections::BTreeMap;
 /// it('serializes staging runs so two adds never overlap each other\'s index lock')
-/// ```
+/// ```rust
 #[tokio::test(flavor = "multi_thread")]
 async fn staging_adds_are_serialized_across_in_flight_operations() {
     let (_root, layout) = trace_layout();
@@ -143,6 +143,15 @@ async fn operations_without_staging_remain_concurrent() {
     }
     let state = process.state();
     let guard = state.lock().expect("the native process state lock is healthy");
+    assert_eq!(
+        guard.commit_starts.len(),
+        2,
+        "both operations start one commit each"
+    );
+    assert_eq!(
+        guard.commit_ends, 2,
+        "both started commits settle once"
+    );
     assert!(
         guard.max_active_commits >= 2,
         "both commits were in flight at once, peak was {}",

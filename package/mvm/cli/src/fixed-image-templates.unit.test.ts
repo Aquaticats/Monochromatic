@@ -51,6 +51,7 @@ process.env.XDG_CACHE_HOME = join(
   home,
   'cache',
 );
+process.env.MVM_DEV_TOOLS_LOCK_ROOT = home;
 
 // The CLI harness also imports the built package, which reads the home on first load.
 const { templateSession, } = await import('./fixture.cli-harness.ts');
@@ -76,6 +77,7 @@ const {
   ensureTemplate,
   IMAGES,
   refreshTemplate,
+  TEMPLATE_BAKE_RECORD_SUFFIX,
 } = await import('../dist/final/node/index.mjs');
 
 /**
@@ -136,9 +138,9 @@ function ubuntuSpec(): FixedImageSpec {
   /**
    The registry entry, absent only if the registry stopped holding it.
    */
-  const spec = IMAGES.ubuntu;
+  const spec = IMAGES['ubuntu-plain'];
   if ((spec === undefined) || (spec.osFamily === 'reactos'))
-    throw new Error('the registry holds no fixed ubuntu entry any more',);
+    throw new Error('the registry holds no fixed ubuntu-plain entry any more',);
   return {
     ...spec,
     url: 'https://images.invalid/test-ubuntu.img',
@@ -392,7 +394,7 @@ await describe({
             /**
              The new dated template the refresh baked.
              */
-            const refreshed = await refreshTemplate(ubuntu,);
+            const refreshed = await refreshTemplate({ spec: ubuntu, },);
 
             expect(refreshed,).not.toBe(undatedPath,);
             expect(refreshed,).toContain('template-ubuntu-',);
@@ -425,7 +427,7 @@ await describe({
 
             await writeScenario('virsh-state-lookalike-kept',);
             await writeQemuImg();
-            await refreshTemplate(ubuntu,);
+            await refreshTemplate({ spec: ubuntu, },);
 
             expect(await contentOf(lookalikePath,),).toBe('a person\'s own file',);
           },
@@ -472,7 +474,7 @@ await describe({
             /**
              The first refresh's new dated template.
              */
-            const first = await refreshTemplate(ubuntu,);
+            const first = await refreshTemplate({ spec: ubuntu, },);
 
             expect(await contentOf(heldPath,),).toBe('old template a guest holds',);
             expect(await contentOf(unusedPath,),).toContain('unreadable',);
@@ -489,7 +491,7 @@ await describe({
             /**
              The second refresh's new dated template.
              */
-            const second = await refreshTemplate(ubuntu,);
+            const second = await refreshTemplate({ spec: ubuntu, },);
 
             expect(second,).not.toBe(first,);
             expect(await contentOf(heldPath,),).toContain('unreadable',);
@@ -524,7 +526,7 @@ await describe({
             /**
              The new dated template this refresh baked.
              */
-            const refreshed = await refreshTemplate(ubuntu,);
+            const refreshed = await refreshTemplate({ spec: ubuntu, },);
 
             expect(await contentOf(datedPath,),).toBe('old dated template',);
             expect(await contentOf(undatedPath,),).toBe('old undated template',);
@@ -534,6 +536,7 @@ await describe({
               ubuntu.templateFileName,
               OLDEST_NAME,
               refreshed.slice(IMAGES_DIR.length + 1,),
+              `${refreshed.slice(IMAGES_DIR.length + 1,)}${TEMPLATE_BAKE_RECORD_SUFFIX}`,
             ].toSorted(),);
           },
         },),

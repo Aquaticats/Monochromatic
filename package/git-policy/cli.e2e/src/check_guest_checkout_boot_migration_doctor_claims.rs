@@ -7,6 +7,19 @@
 //!  boot protection,
 //!  checkout dataset and exit status in one order.
 
+/// Import the installed program path and the migrated checkout's names.
+/// What:
+///     `INSTALLED_PROGRAM` is the root-owned handler path the doctor wrapper links to;
+///     `MIGRATION_CHECKOUT` is the migrated checkout the commands change into;
+///     `MIGRATION_CHECKOUT_DATASET` is the dataset the checkout-dataset check line must name.
+/// Why:
+///     `reading_commands` links the wrapper to the installed program and runs the doctor from the migrated checkout,
+///     and the claim lines compare against those exact names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { installedProgram, migrationCheckout, migrationCheckoutDataset } from './fixture.ts';
+/// ```
 use crate::check_guest_checkout_boot_constants::{
     INSTALLED_PROGRAM,
     MIGRATION_CHECKOUT,
@@ -33,8 +46,48 @@ pub struct PlantedFault {
     pub put_back: Vec<String>,
 }
 
+/// What:
+///     `const THE_SECTIONS_FIRST_WORDS: &str` is the exact phrase the doctor report's first route line carries:
+///     `doctor: zfs route: the checks below were answered`.
+/// Why:
+///     `section_claims` counts its occurrences in the report and refuses unless it stands exactly once,
+///     so a report that printed a different heading or printed it twice is red.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theSectionsFirstWords = 'doctor: zfs route: the checks below were answered';
+/// ```
 const THE_SECTIONS_FIRST_WORDS: &str = "doctor: zfs route: the checks below were answered";
+/// What:
+///     `const THE_REFUSALS_WORDS: &str` is the phrase `no check could be answered` that a report prints when the doctor
+///     refused to answer any check.
+/// Why:
+///     `section_claims` counts its occurrences and is red when the report holds it at all,
+///     because the reading runs against a migrated checkout where every check has an answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theRefusalsWords = 'no check could be answered';
+/// ```
 const THE_REFUSALS_WORDS: &str = "no check could be answered";
+/// What:
+///     `const THE_BOOT_SETUP_PASS_WORDS: [&str; 5]` holds the five words a passing `service-unit` check line must
+///     carry:
+///     `Wants=`,
+///     `TimeoutStartSec=`,
+///     `TimeoutStopSec=`,
+///     `stand unchanged` and `dataset(s) under the checkout`.
+/// Why:
+///     `boot_setup_claims` builds a shell case pattern from these words and is red when the pass line names no provider
+///     bounds,
+///     file or dataset;
+///     the length is part of the captured word list,
+///     not a typed bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theBootSetupPassWords = ['Wants=', 'TimeoutStartSec=', 'TimeoutStopSec=', 'stand unchanged', 'dataset(s) under the checkout'];
+/// ```
 const THE_BOOT_SETUP_PASS_WORDS: [&str; 5] = [
     "Wants=",
     "TimeoutStartSec=",
@@ -42,7 +95,11 @@ const THE_BOOT_SETUP_PASS_WORDS: [&str; 5] = [
     "stand unchanged",
     "dataset(s) under the checkout",
 ];
-const THE_CHECKS: [&str; 32] = [
+/// The checks that print one line each,
+/// in the order the doctor prints them.
+/// `slot-identity` is not among them:
+/// it prints a line for each worktree the store has a record of.
+const THE_CHECKS: [&str; 33] = [
     "device",
     "abi",
     "pool",
@@ -69,6 +126,7 @@ const THE_CHECKS: [&str; 32] = [
     "unresolved-requests",
     "staging-folder",
     "staging-bind-propagation",
+    "staging-claims",
     "cancel-command",
     "boot-protection",
     "service-unit",
@@ -77,6 +135,19 @@ const THE_CHECKS: [&str; 32] = [
     "sanoid",
 ];
 
+/// What:
+///     `fn section_claims() -> Vec<String>` answers the shell lines that count the report's section heading and refusal
+///     phrases and print either a red line or the section marker.
+/// Why:
+///     A green doctor report prints the section heading once and the refusal phrase never,
+///     so these are the first two claims the reading makes about it;
+///     a failed claim calls `red`,
+///     which puts any planted fault back and exits 1.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sectionClaims(): string[] { /* grep --count both phrases; echo the section marker when they hold */ }
+/// ```
 fn section_claims() -> Vec<String> {
     return vec![
         format!("if test \"$(grep --count --fixed-strings '{THE_SECTIONS_FIRST_WORDS}' \"$report\" || true)\" != 1; then"),
@@ -89,12 +160,27 @@ fn section_claims() -> Vec<String> {
     ];
 }
 
+/// What:
+///     `fn check_line_claims() -> Vec<String>` answers the shell lines that count the report's `zfs: ` check lines
+///     other than `slot-identity`,
+///     check their count equals `THE_CHECKS.len()` and their printed names match `THE_CHECKS` in order,
+///     and print every finding or unknown check as a not-a-pass line.
+/// Why:
+///     The doctor prints one line per check in a fixed order,
+///     so a missing,
+///     duplicated,
+///     renamed or reordered check line is proved red here rather than only when a person reads the report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkLineClaims(): string[] { /* compare the ids of the zfs: lines with THE_CHECKS */ }
+/// ```
 fn check_line_claims() -> Vec<String> {
     let count: String = THE_CHECKS.len().to_string();
     let names_in_order: String = THE_CHECKS.join(" ");
     return vec![
-        String::from("check_lines=$(grep --count '^zfs: ' \"$report\" || true)"),
-        String::from("names=$(sed --quiet --regexp-extended 's/^zfs: ([a-z0-9-]+): (pass|finding|unknown): .*$/\\1/p' \"$report\")"),
+        String::from("check_lines=$(grep '^zfs: ' \"$report\" | grep --count --invert-match '^zfs: slot-identity: ' || true)"),
+        String::from("names=$(sed --quiet --regexp-extended 's/^zfs: ([a-z0-9-]+): (pass|finding|unknown): .*$/\\1/p' \"$report\" | grep --invert-match --line-regexp slot-identity || true)"),
         String::from("shaped=$(printf '%s' \"$names\" | grep --count '' || true)"),
         String::from("printed=$(printf '%s\\n' \"$names\" | paste --serial --delimiters=' ')"),
         format!("if test \"$check_lines\" != \"{count}\"; then"),
@@ -111,6 +197,21 @@ fn check_line_claims() -> Vec<String> {
     ];
 }
 
+/// What:
+///     `fn boot_setup_claims() -> Vec<String>` answers the shell lines that read the report's `service-unit` line and,
+///     according to its state,
+///     require a pass line to name the five `THE_BOOT_SETUP_PASS_WORDS` or print the boot-setup marker.
+/// Why:
+///     The migrated checkout's boot plan stands,
+///     so a `finding`,
+///     an `unknown` or a missing line is red,
+///     and a pass that names none of the provider bounds,
+///     file or dataset is red too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function bootSetupClaims(): string[] { /* inspect the zfs: service-unit: line and echo the boot-setup marker */ }
+/// ```
 fn boot_setup_claims() -> Vec<String> {
     let pattern: String = format!("*'{}'*", THE_BOOT_SETUP_PASS_WORDS.join("'*'"));
     return vec![
@@ -129,6 +230,19 @@ fn boot_setup_claims() -> Vec<String> {
     ];
 }
 
+/// What:
+///     `fn boot_protection_claims() -> Vec<String>` answers the shell lines that read the report's `boot-protection` line
+///     and require the `finding: mount: ` answer,
+///     which is what a mounted checkout that is not immutable produces.
+/// Why:
+///     A missing line or the unread `unknown` wording loses the answer the check exists for,
+///     so the reading is red for those;
+///     the last line echoes the checkout the protection was checked on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function bootProtectionClaims(): string[] { /* require the boot-protection line to be the finding-mount answer */ }
+/// ```
 fn boot_protection_claims() -> Vec<String> {
     return vec![
         String::from("protection_line=$(grep --max-count=1 '^zfs: boot-protection: ' \"$report\" || true)"),
@@ -145,6 +259,17 @@ fn boot_protection_claims() -> Vec<String> {
     ];
 }
 
+/// What:
+///     `fn checkout_dataset_claims() -> Vec<String>` answers the shell lines that require the report's
+///     `checkout-dataset` line to name `MIGRATION_CHECKOUT_DATASET`.
+/// Why:
+///     The migrated checkout must be judged on the dataset the migration made for it,
+///     so a report that names any other dataset prints a red line instead of the dataset marker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkoutDatasetClaims(): string[] { /* require the checkout-dataset line to name the migrated dataset */ }
+/// ```
 fn checkout_dataset_claims() -> Vec<String> {
     return vec![
         String::from("dataset_line=$(grep --max-count=1 '^zfs: checkout-dataset: ' \"$report\" || true)"),
@@ -155,6 +280,17 @@ fn checkout_dataset_claims() -> Vec<String> {
     ];
 }
 
+/// What:
+///     `fn exit_status_claims() -> Vec<String>` answers the shell lines that print a red line when `doctor_status` is not
+///     zero and otherwise echo the exit-status marker.
+/// Why:
+///     The doctor command's own exit status is part of a green reading,
+///     so a report with every marker still fails the reading when the command ended nonzero.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function exitStatusClaims(): string[] { /* red unless doctor_status === '0'; echo the exit-status marker */ }
+/// ```
 fn exit_status_claims() -> Vec<String> {
     return vec![
         String::from("if test \"$doctor_status\" != 0; then"),

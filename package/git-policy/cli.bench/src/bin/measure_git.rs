@@ -54,7 +54,10 @@ use git_policy_cli_bench::measure_git_options::{
     validate_command,
 };
 /// What:
-///  `measure_program` runs fixtures, services, scenarios, evidence and cleanup.
+///  `measure_program` runs fixtures,
+///  services,
+///  scenarios,
+///  evidence and cleanup.
 /// Why:
 ///  the entry point stays thin and the run logic is tested with fixed inputs.
 ///

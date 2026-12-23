@@ -79,6 +79,11 @@ use crate::concurrent_worker_process::{
 /// type Future<T> = Promise<T>;
 /// ```
 use std::future::Future;
+/// What:
+/// `Pin` is the wrapper that fixes a value in place so a self-referential async future can be boxed;
+/// its sibling a plain reference cannot guarantee the future stays put.
+/// Why:
+/// the runner trait returns a boxed pinned future so it can be held as a trait object.
 use std::pin::Pin;
 
 /// What:

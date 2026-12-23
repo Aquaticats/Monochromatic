@@ -4,7 +4,7 @@
   "private": true,
   "description": "Fork of conf (by Sindre Sorhus, MIT) rewritten to this repository's TypeScript standards: JSON config file store with defaults, schema validation, dot-notation access, encryption, migrations, watching, and change events.",
   "type": "module",
-  "version": "0.0.76",
+  "version": "0.0.78",
   "module": "dist/final/neutral/index.mjs",
   "exports": {
     ".": {

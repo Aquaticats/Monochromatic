@@ -54,7 +54,9 @@ use clap::Parser;
 /// ```
 use std::collections::HashSet;
 /// What:
-///  `Path` and `PathBuf` name the binary, output, shape and tool paths.
+///  `Path` and `PathBuf` name the binary,
+///  output,
+///  shape and tool paths.
 /// Why:
 ///  validated options own every path the program later uses.
 ///
@@ -82,7 +84,8 @@ pub struct MeasureGitCommand {
     /// Path of the release wrapper executable to measure.
     #[arg(long)]
     pub binary: Option<String>,
-    /// Samples per scenario, an integer of at least five.
+    /// Samples per scenario,
+    /// an integer of at least five.
     #[arg(long, default_value = "30")]
     pub samples: String,
     /// Report JSON file written after the run.
@@ -94,7 +97,8 @@ pub struct MeasureGitCommand {
     /// Git directory whose policy hooks a shaped copy receives.
     #[arg(long = "hooks-from")]
     pub hooks_from: Option<String>,
-    /// Executable a hook needs on PATH, linked into the scratch tools directory.
+    /// Executable a hook needs on PATH,
+    /// linked into the scratch tools directory.
     #[arg(long = "tool")]
     pub tools: Vec<String>,
     /// Comma-separated scenario names;

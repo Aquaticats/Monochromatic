@@ -12,6 +12,18 @@
 //! ```ts
 //! const CRATE_DIR = '/opt/grammar-commands';
 //! ```
+/// Import the borrowed and owned filesystem path types.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     its sibling a `String` would keep the platform separator in the path text.
+/// Why:
+///     the script helpers resolve the package folder from the compile-time manifest path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,

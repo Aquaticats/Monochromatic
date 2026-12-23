@@ -245,8 +245,8 @@ and no other project's program is involved.
 
 On a machine that holds this worktree's tree and build folder,
 with the environment the rented action sets
-(`bin/native-rented-machine-command.ts`,
-`actionScriptOf`):
+(`package/git-policy/cli.container-tests/src/remote_machine_script.rs`,
+`action_script_of`):
 
 ```sh
 # package/git-policy/cli: the control alone, one process

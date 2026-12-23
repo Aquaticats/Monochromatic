@@ -6,7 +6,10 @@
 //!  so a pass runs under one claim and a contender marks instead of running:
 //!  `run.<generation>`,
 //!  then `another-pass-is-due`,
-//!  then a second claim attempt that never waits
+//!  then a second claim attempt that never waits.
+//!  A trigger that stepped aside while its own clone had an unanswered request
+//!  writes the waiting-request mark before `another-pass-is-due`,
+//!  and the taker treats that mark as an unanswered request for admission and for a further pass
 //!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
 //!  "What a taker does",
 //!  and "What the marks guarantee,
@@ -40,12 +43,17 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
     mark_left_with_no_pass_line,
     mark_not_removed_line,
     mark_unreadable_line,
+    waiting_request_pass_line,
+    waiting_request_unreadable_line,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_mark::{
     MarkReading,
     remove_the_mark,
+    remove_the_waiting_request_mark,
     the_mark_is_there,
+    the_waiting_request_mark_is_there,
     write_the_mark,
+    write_the_waiting_request_mark,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::run_claim::{
     ClaimAnswer,
@@ -54,13 +62,15 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder::SweepsFolder;
 
-/// The most passes one invocation runs:
+/// The most passes one invocation runs for idle work:
 /// the pass it was started for and one more for a mark.
 /// Value:
 ///  the design's own count of one extra pass per admitted run,
 ///  adopted with the project's veto open (V12's first option),
 ///  and not a measurement:
 ///  measurement M4 reports whether the device earns that cost.
+///  A further pass for a waiting request is allowed beyond this cap,
+///  because each one needs a new trigger with a new waiting request.
 pub const MOST_PASSES: usize = 2;
 
 /// What:
@@ -105,9 +115,76 @@ where
     return run_with_a_claim(folder, budget, pass, &mut no_call, &mut no_call);
 }
 
+/// What:
+///  Run one event-driven pass under the merge device with a budget and two seams.
+/// Why:
+///   A control of the waiting-request race must hold a spent budget and still answer the two windows
+///  the contended paths need.
+///  The budget travels beside the seams here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = runForEventSeamed(folder, budget, () => sweep(), () => releaseTheHold(), () => writeTheMark());
+/// ```
+#[cfg(test)]
+pub(crate) fn run_for_event_seamed<F>(
+    folder: &SweepsFolder,
+    budget: Option<&PassBudget<'_>>,
+    pass: F,
+    after_the_first_attempt: &mut dyn FnMut(),
+    after_the_first_pass_release: &mut dyn FnMut(),
+) -> Result<String, String>
+where
+    F: FnMut() -> Result<String, String>,
+{
+    return run_with_a_claim(
+        folder,
+        budget,
+        pass,
+        after_the_first_attempt,
+        after_the_first_pass_release,
+    );
+}
+
 /// The call a taker makes where no seam was asked for:
 /// none.
 fn no_call() {}
+
+/// What:
+///  Leave the marks a trigger that found the run claim held is due.
+/// Why:
+///   A trigger whose own clone has an unanswered request writes the waiting-request mark first,
+///  then `another-pass-is-due`,
+///  so a taker that sees the pass mark has seen the waiting request mark too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if ((budget?.eventHasUnansweredRequest().unwrapOr(true))) writeWaitingMark(folder);
+/// writeMark(folder);
+/// ```
+fn mark_for_this_trigger(
+    folder: &SweepsFolder,
+    budget: Option<&PassBudget<'_>>,
+    lines: &mut Vec<String>,
+) {
+    let waiting: bool = match budget {
+        None => false,
+        Some(rule) => match rule.event_has_unanswered_request() {
+            Ok(pending) => pending,
+            Err(reason) => {
+                // A request whose read failed is treated as waiting so it cannot be held.
+                lines.push(waiting_request_unreadable_line(reason.as_str()));
+                true
+            }
+        },
+    };
+    if waiting && let Err(reason) = write_the_waiting_request_mark(folder) {
+        lines.push(reason);
+    }
+    if let Err(reason) = write_the_mark(folder) {
+        lines.push(reason);
+    }
+}
 
 /// What:
 ///  Run one event-driven pass under the merge device,
@@ -155,7 +232,7 @@ where
     F: FnMut() -> Result<String, String>,
 {
     let mut lines: Vec<String> = Vec::new();
-    let claim: HeldRunClaim = match take_the_run_claim(folder) {
+    let first_claim: HeldRunClaim = match take_the_run_claim(folder) {
         ClaimAnswer::Unreadable {
             reason,
         } => {
@@ -165,10 +242,7 @@ where
         }
         ClaimAnswer::Held(claim) => claim,
         ClaimAnswer::HeldByAnother(_owner) => {
-            match write_the_mark(folder) {
-                Ok(()) => {}
-                Err(reason) => lines.push(reason),
-            }
+            mark_for_this_trigger(folder, budget, &mut lines);
             after_the_first_attempt();
             match take_the_run_claim(folder) {
                 ClaimAnswer::Held(claim) => claim,
@@ -185,71 +259,105 @@ where
             }
         }
     };
-    let Some(first) = run_the_pass(folder, budget, claim, &mut pass, &mut lines) else {
-        return Err(every_line(lines, String::new()));
-    };
+    let first = run_the_pass(folder, budget, first_claim, &mut pass, &mut lines);
     after_the_first_pass_release();
-    let reading: MarkReading = the_mark_is_there(folder);
-    if let MarkReading::Unreadable {
-        reason,
-    } = &reading
-    {
-        lines.push(mark_unreadable_line(reason.as_str()));
+    let mut waiting_mark_can_be_new: bool = match &first {
+        Some(ran) => ran.waiting_request_mark_was_removed,
+        None => true,
+    };
+    let mut outcome: Option<Result<String, String>> = match first {
+        Some(ran) => Some(ran.outcome),
+        None => None,
+    };
+    let mut passes_run: usize = if outcome.is_some() { 1 } else { 0 };
+    loop {
+        let waiting: MarkReading = the_waiting_request_mark_is_there(folder);
+        if let MarkReading::Unreadable {
+            reason,
+        } = &waiting
+        {
+            lines.push(mark_unreadable_line(reason.as_str()));
+        }
+        let reading: MarkReading = the_mark_is_there(folder);
+        if let MarkReading::Unreadable {
+            reason,
+        } = &reading
+        {
+            lines.push(mark_unreadable_line(reason.as_str()));
+        }
+        let waiting_asks: bool = waiting.asks_for_a_pass();
+        let reading_asks: bool = reading.asks_for_a_pass();
+        let wants_waiting_pass: bool = waiting_asks && waiting_mark_can_be_new;
+        // A hold supplies no idle extra pass: idle work needs a pass that already ran.
+        let wants_idle_pass: bool =
+            !wants_waiting_pass && reading_asks && (1..MOST_PASSES).contains(&passes_run);
+        if !wants_waiting_pass && !wants_idle_pass {
+            if reading_asks && passes_run >= 1 {
+                lines.push(mark_left_standing_line());
+            }
+            return match outcome {
+                Some(result) => answered(lines, result),
+                None => Err(every_line(lines, String::new())),
+            };
+        }
+        match take_the_run_claim(folder) {
+            ClaimAnswer::Held(claim) => {
+                let Some(next) = run_the_pass(folder, budget, claim, &mut pass, &mut lines) else {
+                    return match outcome {
+                        Some(result) => answered(lines, result),
+                        None => Err(every_line(lines, String::new())),
+                    };
+                };
+                passes_run += 1;
+                outcome = Some(next.outcome);
+                waiting_mark_can_be_new = next.waiting_request_mark_was_removed;
+                if wants_waiting_pass {
+                    lines.push(waiting_request_pass_line());
+                } else {
+                    lines.push(extra_pass_line());
+                }
+            }
+            ClaimAnswer::HeldByAnother(owner) => {
+                // The pass that holds the claim answers this trigger; this invocation's pass already ran.
+                lines.push(held_line(&owner));
+                lines.push(mark_left_standing_line());
+                return match outcome {
+                    Some(result) => answered(lines, result),
+                    None => Err(every_line(lines, String::new())),
+                };
+            }
+            ClaimAnswer::Unreadable {
+                reason,
+            } => {
+                lines.push(device_unreadable_line(reason.as_str()));
+                if wants_waiting_pass {
+                    lines.push(waiting_request_pass_line());
+                } else {
+                    lines.push(extra_pass_line());
+                }
+                return answered(lines, pass());
+            }
+        }
     }
-    if !reading.asks_for_a_pass() {
-        return answered(lines, first);
-    }
-    return one_more_pass(folder, budget, &mut pass, lines, first);
 }
 
 /// What:
-///  The one pass a mark buys,
-///  and nothing after it.
+///  One pass that ran and whether its removal dropped the waiting-request mark.
 /// Why:
-///   The cap is the shape of this function:
-///  a mark that survives the second pass is left standing for the next trigger and never read again here,
-///  so one invocation runs at most `MOST_PASSES` passes whatever the marks it meets.
+///   A waiting mark seen after a pass is a new request only when the pass removed the old one,
+///  so a mark that cannot be removed never makes this invocation loop forever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const answer = oneMorePass(folder, pass, lines, first);
+/// type PassRun = { outcome: Result; waitingRequestMarkWasRemoved: boolean };
 /// ```
-fn one_more_pass<F>(
-    folder: &SweepsFolder,
-    budget: Option<&PassBudget<'_>>,
-    pass: &mut F,
-    mut lines: Vec<String>,
-    first: Result<String, String>,
-) -> Result<String, String>
-where
-    F: FnMut() -> Result<String, String>,
-{
-    return match take_the_run_claim(folder) {
-        ClaimAnswer::Held(claim) => {
-            let Some(second) = run_the_pass(folder, budget, claim, pass, &mut lines) else {
-                return answered(lines, first);
-            };
-            lines.push(extra_pass_line());
-            if the_mark_is_there(folder).asks_for_a_pass() {
-                lines.push(mark_left_standing_line());
-            }
-            answered(lines, second)
-        }
-        ClaimAnswer::HeldByAnother(owner) => {
-            // The pass that holds the claim answers this trigger; this invocation's pass already ran.
-            lines.push(held_line(&owner));
-            lines.push(mark_left_standing_line());
-            answered(lines, first)
-        }
-        ClaimAnswer::Unreadable {
-            reason,
-        } => {
-            lines.push(device_unreadable_line(reason.as_str()));
-            lines.push(extra_pass_line());
-            answered(lines, pass())
-        }
-    };
+struct PassRun {
+    /// The pass's own answer.
+    outcome: Result<String, String>,
+    /// Whether the waiting-request mark was absent or unlinked before enumeration.
+    waiting_request_mark_was_removed: bool,
 }
+
 
 /// What:
 ///  One pass under the claim this invocation holds:
@@ -271,7 +379,7 @@ fn run_the_pass<F>(
     claim: HeldRunClaim,
     pass: &mut F,
     lines: &mut Vec<String>,
-) -> Option<Result<String, String>>
+) -> Option<PassRun>
 where
     F: FnMut() -> Result<String, String>,
 {
@@ -285,6 +393,11 @@ where
             None
         }
         Admission::ChargeFrom(_) | Admission::Uncharged => {
+            let mut waiting_request_mark_was_removed: bool = true;
+            if let Err(reason) = remove_the_waiting_request_mark(folder) {
+                lines.push(mark_not_removed_line(reason.as_str()));
+                waiting_request_mark_was_removed = false;
+            }
             if let Err(reason) = remove_the_mark(folder) {
                 lines.push(mark_not_removed_line(reason.as_str()));
             }
@@ -292,7 +405,10 @@ where
             if let (Some(rule), Admission::ChargeFrom(started)) = (budget, decision) {
                 rule.finish(folder, started, lines);
             }
-            Some(report)
+            Some(PassRun {
+                outcome: report,
+                waiting_request_mark_was_removed,
+            })
         }
     };
     if let Err(reason) = claim.release() {

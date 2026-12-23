@@ -8,6 +8,14 @@
  */
 
 export {
+  isAboveTheTaskTimeLimit,
+  TASK_TIME_LIMIT_NOT_ENFORCED_OPTION,
+  TASK_TIME_LIMIT_NOT_ENFORCED_WORD,
+  TASK_TIME_LIMIT_SECONDS,
+  aboveTheTaskTimeLimitRefusalOf,
+} from './the-time-limit-of-one-task.ts';
+export { secondsWithinTheTaskTimeLimit, } from './checking-a-time-limit.ts';
+export {
   type AnotherStart,
   anotherStartOf,
   type StartThatTookNoPrompt,

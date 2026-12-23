@@ -1,11 +1,9 @@
 //! What:
-//!  The program-manifest dependency check and the program files naming one
-//!  library crate.
+//!  The program-manifest dependency check and the program files naming one library crate.
 //! Why:
 //!  Both read the program crate's manifest or source text for one library,
 //!  keeping the combined reading file within its size.
-//!  Captured from
-//!  `the-crate-split-rounds-left-whether-a-library-has-left-the-library-readings.ts`.
+//!  Captured from `the-crate-split-rounds-left-whether-a-library-has-left-the-library-readings.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -26,8 +24,7 @@ use std::path::PathBuf;
 /// What:
 ///  Whether any program manifest line depends on one library.
 /// Why:
-///  The program manifest owes a dependency line wherever a program file names
-///  a library's crate.
+///  The program manifest owes a dependency line wherever a program file names a library's crate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

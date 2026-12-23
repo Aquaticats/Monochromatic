@@ -19,6 +19,18 @@ use crate::source_placement::{
     PlacementData,
     SourceFile,
 };
+/// Import the group record naming each target folder's shelf.
+///
+/// What:
+///     `TheGroupOfEachTargetFolder` is the group file as the placement cycle reads it;
+///     its sibling the raw group text would make every reader parse the shelves again.
+/// Why:
+///     a target folder's opening sentence is looked up in the group record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TheGroupOfEachTargetFolder } from './source-placement-group-record.ts';
+/// ```
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
 /// Import the directory helper,
 /// source folder targets and old-index readers.
@@ -26,18 +38,88 @@ use crate::source_placement_reading_where_a_file_stands::{
     dirname_of,
     source_folder_targets_of,
 };
+/// Import the carrier that splits an old index's body into its items.
+///
+/// What:
+///     `carried_items_of` carries every `mod` line and `use` item of an old index to its target folder or refuses it;
+///     its sibling a loop here would repeat the carrying rules a second time.
+/// Why:
+///     an index that stops carrying its lines needs the carried lines to write its new indexes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { carriedItemsOf } from './native-one-index-per-target-folder-carrying-the-lines-of-the-body.ts';
+/// ```
 use crate::source_placement_old_index_carrying_body::carried_items_of;
+/// Import the carrier of the old index's file list.
+///
+/// What:
+///     `carried_entries_of` moves each file-list entry to its module's target folder,
+///     and `module_of_file_of` maps each listed file to the module declaring it;
+///     their sibling a lookup by file name alone would miss a `#[path]` module.
+/// Why:
+///     the carried lines of a new index include the entries its list named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { carriedEntriesOf, moduleOfFileOf } from './native-one-index-per-target-folder-carrying-the-lines-of-the-list.ts';
+/// ```
 use crate::source_placement_old_index_carrying_list::{
     carried_entries_of,
     module_of_file_of,
 };
+/// Import the reader of one line's `#[path]` value.
+///
+/// What:
+///     `path_value_in` returns the `#[path]` value a line names,
+///     or empty when the line carries none;
+///     its sibling a hand split on `"` would miss the attribute opening.
+/// Why:
+///     a `mod` line with a `#[path]` attribute declares a file of the name that attribute gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pathValueIn } from './native-one-index-per-target-folder-reading-the-lines.ts';
+/// ```
 use crate::source_placement_old_index_lines::path_value_in;
+/// Import the reader that splits one index text into its parts.
+///
+/// What:
+///     `parse_old_index` returns the paragraph,
+///     list,
+///     fence and body items of one old index;
+///     its sibling a line-by-line scan here would read the same shape again.
+/// Why:
+///     the declared modules and carried lines are read from the parsed index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseOldIndex } from './native-one-index-per-target-folder-parsing-the-old-index.ts';
+/// ```
 use crate::source_placement_old_index_parse::parse_old_index;
+/// Import the old-index record shapes the reading answers in.
+///
+/// `DeclaredModulePlacement` is where a module's file goes after the move,
+/// `OldItem` is one body item of an old index,
+/// and `OldModItem` is one `mod` line with its comment block.
 use crate::source_placement_old_index_parts::{
     DeclaredModulePlacement,
     OldItem,
     OldModItem,
 };
+/// Import the test of whether a module name is its folder's index.
+///
+/// What:
+///     `is_index` answers whether a module name is exactly `mod`,
+///     the Rust name for a folder's index file;
+///     its sibling a path ending check would also match a child folder's `mod`.
+/// Why:
+///     the folder's own index file is skipped when the modules a folder declares are read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isIndex } from './native-source-placement-the-names-of-a-file.ts';
+/// ```
 use crate::source_placement_the_names_of_a_file::is_index;
 /// Import sorted maps for placements and module lookups.
 use std::collections::BTreeMap;

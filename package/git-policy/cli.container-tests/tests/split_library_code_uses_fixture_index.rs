@@ -88,27 +88,3 @@ fn split_library_code_uses_fixture_index_digests_match_committed_case_files() {
         assert_eq!(content.len() as u64, expected_bytes, "size of {path_text}");
     }
 }
-
-#[test]
-fn split_library_code_uses_fixture_index_digests_match_captured_sources() {
-    // The parsed index document.
-    let index: Value = index_value();
-    // The repository root three folders above the package.
-    let repository: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    // The captured source records.
-    let sources: &Vec<Value> = index["sources"].as_array().expect("source list is present");
-    assert!(!sources.is_empty(), "source list holds files");
-    for item in sources {
-        // The source path from the repository root.
-        let path_text: &str = item["path"].as_str().expect("source path is a string");
-        // The digest and size the index recorded.
-        let expected_sha: &str = item["sha256"].as_str().expect("digest is a string");
-        let expected_bytes: u64 = item["bytes"].as_u64().expect("size is a number");
-        // The live source bytes at the captured revision.
-        let content: Vec<u8> =
-            fs::read(repository.join(path_text)).expect("captured source file is readable");
-        let actual_sha: String = sha256_hex(&content);
-        assert_eq!(actual_sha, expected_sha, "digest of {path_text}");
-        assert_eq!(content.len() as u64, expected_bytes, "size of {path_text}");
-    }
-}

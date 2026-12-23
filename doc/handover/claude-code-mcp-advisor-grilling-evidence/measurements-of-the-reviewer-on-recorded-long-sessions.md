@@ -1,6 +1,7 @@
 # Measurements of the reviewer on recorded long sessions, 2026-12-20T16:22:06-05:00
 
-Step nine of `doc/planning/claude-code-mcp-advisor.md`, "Order of work".
+Step nine of `doc/planning/claude-code-mcp-advisor.md`,
+"Order of work".
 The owner chose seven runs (Q41 in `doc/handover/claude-code-mcp-advisor-grilling.md`):
 three recorded conversations of about 140,000,
 500,000 and 750,000 tokens read by Fable at effort `xhigh`,

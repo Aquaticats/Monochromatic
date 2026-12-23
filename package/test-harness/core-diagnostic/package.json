@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/test-harness-core-diagnostic",
   "description": "Test failure formatting, assertion-source inspection, and harness stack-frame filtering.",
   "type": "module",
-  "version": "0.0.75",
+  "version": "0.0.77",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {

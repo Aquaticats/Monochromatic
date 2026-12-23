@@ -220,8 +220,17 @@ and the finding stays reported:
 - A bare URL whose link text contains a backtick is reported without a fix,
   because the parser read a code span delimiter into the URL.
 
-One construct gets no finding of the line-break rule at all:
+Two constructs get no finding of the line-break rule at all:
 
+- A paragraph with a line that is not certainly prose is skipped whole,
+  because paragraph text can be the syntax of another program:
+  containers,
+  admonitions,
+  formulas,
+  templates or other front matter.
+  A line is certainly prose only when it begins with a word character,
+  sentence punctuation or parsed inline Markdown syntax;
+  one uncertain line makes the whole paragraph uncertain.
 - A fenced listing is quoted source,
   so `markdown/semantic-line-breaks` reports nothing inside one and writes no line there.
   This holds for a Rust listing in Markdown and for a doc example in a Rust file's doc comment,
@@ -248,7 +257,9 @@ or `null` for a rule that has no fix.
 
 - A `whitespace` fix changes line breaks and the spaces around them,
   and no token of the text.
-  `markdown/semantic-line-breaks` is the only rule of this class.
+  `markdown/semantic-line-breaks` is the only rule of this class,
+  and it only inserts breaks,
+  never joining two lines.
   A line the fix writes also takes the syntax of the container it continues,
   which is not a token of the text and which a renderer does not show:
   in a Rust file the line of a broken doc comment gains the comment marker,
@@ -921,6 +932,11 @@ The kinds:
   `cargo ndk-env --target arm64-v8a` must print the NDK variables,
   which are set for the build,
   and the check compiles for `aarch64-linux-android`.
+- `rust-target`:
+  one target triple from the `rustTargets` of the `rust` row in the nearest `chromapm.lock.json`;
+  the active compiler's sysroot must hold the target's standard library,
+  a `-windows-gnu` target must have its GNU C compiler such as `x86_64-w64-mingw32-gcc` or `zig` on `PATH`,
+  and the check compiles for that target with `--target`.
 
 A missing prerequisite skips the package with a warning finding that names it.
 There is no kind that runs a `mise` task:
@@ -3037,83 +3053,60 @@ in `run_command_whitespace_fix_tests.rs`.
 Each runs the flag that could apply its fix,
 so the table control and both URL controls run `--fix-content` too.
 
-The semantic break fix also joins the fragment an old hard wrap cut off,
-and only a fragment a break of the same pass cut:
-the joins hang on the breaks one pass plans
-(`markdown_semantic_breaks.rs`,
-the `breaks` list that feeds `fragment_joins`),
-so a break of this pass gives one fragment one join.
-A line already alone in the input is never joined by itself,
-and a fragment an earlier sweep left stays where it is until a break above it is planned again.
-When the rest of the author's line holds one or two words,
-does not end where the rule's own break lands,
-is not the paragraph's last line,
-carries no hard break,
-and the following line carries no block marker,
-the fragment joins the line that continues its clause through one space,
-where the line the host file shows stays under 120 characters.
-That width counts the widest prefix the host writes before the lines of the comment run,
-so a Rust doc comment's marker and indentation are part of it,
-and a comment inside a module joins a line shorter than a comment at column zero.
-The widest prefix is the run's,
-not the joined line's own,
-so a run whose lines sit at two depths declines a join its own line's prefix would allow,
-and the line that absorbs a fragment keeps the prefix it was written with.
-Only a join is bounded this way:
-a break writes the paragraph's continuation prefix before the rest of the author's line,
-and that line can be one the author wrote long,
-so a break inside a deep quote or a list writes a line of 120 characters or more:
-a third-level quote writes `> > > ` before a tail of 119 characters,
-a list item two levels deep writes six spaces before that tail,
-and an ordered item numbered `100.` writes five spaces before a tail of 118.
-The tail is the author's own clause,
-so no count shortens it,
-and the rule reports nothing on the line it wrote.
-A fragment that ends where the rule's own break lands stays alone,
-because the rule wants a line to end there and would break it again on the next pass.
-The parsed tree answers that,
-not a run of characters that look like closers:
-a bracket or a quote counts where it stands in the break point's own text node,
-and a `*`,
-`_` or `~` counts where it closes an emphasis,
-a strong emphasis or a strikethrough,
-so `4,`,
-`held,` and `*held,*` keep their lines,
-while `(*held,*)`,
-`"*held,*"`,
-`held,*` and `**held**,**` join,
-because nothing closes at their line's end.
-One line ending takes one join,
-so two breaks on one line leave one fragment joined and the other alone on its line.
-An ordinary top-level paragraph begins at the left margin.
-The rule reports extra leading spaces and tabs once per paragraph.
-`--fix` removes them on existing lines and replaces all separating spaces or tabs when inserting a break.
-This covers mixed indentation and paragraphs that already have every break they need.
-For example,
-a line beginning with a tag like `ABC:` and a continuation indented one space
-will have its continuation moved to the margin.
-A new break on that continuation also begins at the margin.
-A fragment join consumes the indentation of its own target exactly once.
-The join still measures the original column.
-In a deeply indented paragraph that can leave a short fragment on its own line after alignment.
+`markdown/semantic-line-breaks` sets a break only at a prose break point
+inside a paragraph whose every authored line is certainly prose.
+A line is certainly prose when its first visible byte,
+after horizontal spacing and any quote marker,
+is a word character,
+sentence punctuation,
+or the start of an inline Markdown node the parser recognized.
+Other programs' syntax can be paragraph text to the Markdown parser:
+a container marker (`::: warning`),
+an admonition (`!!! note`),
+a display formula (`$$`),
+a template tag (`{% endif %}` or `{{ name }}`),
+and front matter with a delimiter this parser does not know (`%%%` or indented `+++`).
+One such line makes its whole paragraph uncertain,
+because its other lines can be the body of that syntax,
+so the rule reports nothing there and writes no break.
+The rule also checks the tail a break would move to column zero:
+when that tail does not start as certain prose,
+the break is not planned,
+so `Intro sentence. ::: warning` stays on its line.
+
+The fix never joins two lines the author wrote.
+Decision 7 of `doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`
+keeps the format task,
+which runs plain `--fix`,
+from joining a line,
+so this rule only inserts breaks.
+A word left alone on its own line by a break stays there;
+`markdown/semantic-line-breaks-at-no-boundary` reports that break under its own rule,
+and `--fix-content` may join it.
+
+The fix leaves every existing leading space or tab exactly as written,
+including a continuation line of a paragraph and a line of a Rust block comment.
+It reports no indentation finding.
+When a break replaces spacing after a break point in an ordinary root paragraph,
+it consumes the whole horizontal run,
+so the new line begins at the left margin.
+In a container or projected comment it consumes only the original separator,
+and the new line takes the paragraph's continuation prefix as before:
+quote markers at the paragraph's own depth,
+spaces in place of other block markers,
+and for a line doc comment the host prefix and first continuation line indent.
+A new line inside a deep quote or list can be as long as that prefix plus the author's tail;
+the rule reports nothing on the line it wrote and no count shortens the tail.
 
 The fix preserves byte order marks,
 existing line endings,
 trailing spaces on hard breaks and blank lines.
 It leaves code blocks,
 list nesting and quote markers alone.
-A line inside a multiline code span or link keeps its original margin.
-So does a line whose left shift could introduce a heading,
-list,
-footnote or table.
-The footnote check respects escaped brackets in labels.
-The first line keeps its indentation if removing it would expose a TOML metadata delimiter.
-In MDX,
-paragraph openers resembling `import` or `export` declarations keep their indentation too.
-Ordinary Markdown can still align the same words.
-Paragraphs with inline HTML keep their existing margins because tag contents can require literal spacing.
-Projected comments and nested paragraphs retain their existing continuation logic.
-A Rust doc comment can still carry the indentation of its first continuation line.
+It never shifts an existing line,
+so it cannot turn a line into a heading,
+list item,
+footnote or table delimiter.
 A break inside a block quote is written with the quote markers of the paragraph's own first line,
 so a line broken there begins with its markers and copies no deeper indent.
 That keeps the new line in the quotation in the raw text and not only through the laziness CommonMark 0.31.2,
@@ -3121,20 +3114,15 @@ section 5.1,
 rule 2 allows:
 a line without its marker is a lazy continuation that a later edit can move out of the quote,
 and a reader sees nothing of the marker a renderer does not show.
-One pass writes every break it plans and every join it allows,
+A paragraph with an uncertain line is skipped whole and reports nothing of this rule.
+One pass writes every break it plans,
 so a second `--fix` changes nothing.
 The rule's own check after a fix is part of that contract:
 a file the fixer has run over reports no finding of this rule,
 and a second run writes the same bytes.
 A break this rule can neither write nor leave as work is one it does not report,
-which is why a fenced listing carries no finding of it (see "What `--fix` leaves alone").
-Prose alignment removes only whitespace.
-When a fragment joins its following line,
-its line ending and the following indentation become one space between words.
-Removing the deepest indent of a rustdoc run re-projects every line of that run
-(`processors_docs.rs`,
-`run_margin`),
-so such an edit would be refused instead of applied.
+which is why a fenced listing and an uncertain paragraph carry no finding of it
+(see "What `--fix` leaves alone").
 
 A fence is closed by the author's own line,
 and no rule here reports one that is never closed:
@@ -3176,9 +3164,8 @@ The measured fixture `fixtures/semantic-break-parity.json` keeps the incumbent's
 which this rule now refuses,
 and `markdown_parity_tests.rs` names that one departure beside the measurement.
 A break already in a file stays as it is,
-like any line the rule did not cut:
-the joins hang on the breaks one pass plans,
-so the lines an older fixer split are repaired by hand and by no fix of this rule.
+because the rule sets only missing breaks and does not join lines;
+a break at no boundary is reported by the rule of that name.
 
 ### Line breaks at no boundary
 
@@ -3605,7 +3592,7 @@ None of the three is pinned,
 so the suite runs on whatever pacman's current release is,
 and a failure that is the linter's own on a newer compiler is a finding to fix rather than a reason to pin.
 The `cargo-nextest` runner is the pinned musl release asset
-`package/git-policy/cli/bin/native-nextest-snapshot.ts` verifies by checksum,
+`package/test-container/core/src/native-nextest-snapshot.ts` verifies by checksum,
 because the image installs no toolchain of its own to build one with.
 The build reads the network for that package step alone,
 and podman reuses the step's layer until the CachyOS image or the file above it changes;

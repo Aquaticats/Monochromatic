@@ -76,7 +76,7 @@ use crate::gate_scope_arguments::gate_caps_from_options;
 /// Import the checks start and its default caps.
 ///
 /// What:
-///     `default_checks_unit_caps` and `start_checks_beside_gate_with_launcher` start the three checks.
+///     `default_checks_unit_caps` and `start_checks_beside_gate_with_launcher` start the checks.
 /// Why:
 ///     main tip starts them only after the gate was queued.
 ///
@@ -92,7 +92,8 @@ use crate::gate_scope_checks_start::{
 /// Import the clap option table and parser.
 ///
 /// What:
-///     `MainTipCli`, `gate_options_of` and `parse_main_tip_options` parse the flags and convert to gate options.
+///     `MainTipCli`,
+///     `gate_options_of` and `parse_main_tip_options` parse the flags and convert to gate options.
 /// Why:
 ///     main tip keeps its captured refusals while clap reads its flags.
 ///
@@ -265,7 +266,8 @@ pub const PRINTED_STATUS_CHARACTERS: usize = 800;
 /// ```
 pub const USAGE: &str = "usage: native:gate:main-tip [--repository <path>] [--worktree <name>] [--log-directory <path>] [--unit-cpu-quota <value>] [--unit-memory-max <value>] [--unit-tasks-max <count>] [--unit-io-weight <weight>] [--container-pids-limit <count>]";
 
-/// Build the Git child environment: this environment plus promptless settings.
+/// Build the Git child environment:
+/// this environment plus promptless settings.
 ///
 /// What:
 ///     copies `base` and inserts `GIT_ASKPASS` and `GIT_TERMINAL_PROMPT`.
@@ -326,7 +328,11 @@ fn run_git(
 /// ```
 enum GateStart {
     /// The start queued the gate.
-    Started(StartedGate),
+    Started(
+        /// The record of the queued gate naming its unit,
+        /// log file and worktree.
+        StartedGate,
+    ),
     /// The start was refused and reported.
     Refused,
 }

@@ -63,7 +63,8 @@ pub(crate) fn mark_left_with_no_pass_line(owner: &BusyOwner) -> String {
 ///  The line an invocation writes when it ran a second pass because a trigger marked.
 /// Why:
 ///  The extra pass is a cost the project adopted with its veto open (V12),
-///  so the line says why it ran and that one extra pass is the most one invocation runs.
+///  and a waiting request may buy one further pass,
+///  so the line says why it ran and that idle work gets the one extra pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,7 +72,40 @@ pub(crate) fn mark_left_with_no_pass_line(owner: &BusyOwner) -> String {
 /// ```
 pub(crate) fn extra_pass_line() -> String {
     return String::from(
-        "another-pass-is-due was there when this pass released the run claim, so this invocation ran one more pass; one more pass is the most one invocation runs",
+        "another-pass-is-due was there when this pass released the run claim, so this invocation ran one more pass; idle work gets one extra pass per invocation",
+    );
+}
+
+/// What:
+///  The line an invocation writes when it ran another pass for a waiting request.
+/// Why:
+///  A further pass is allowed beyond the idle cap only because a trigger stepped aside with a waiting request,
+///  so the line names the mark that asked for it and what bounds the count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = waitingRequestPassLine();
+/// ```
+pub(crate) fn waiting_request_pass_line() -> String {
+    return format!(
+        "{} was there when this pass released the run claim, so this invocation ran another pass for a waiting request; each such pass needs a new trigger with a new waiting request",
+        crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder::WAITING_REQUEST_MARK_NAME
+    );
+}
+
+/// What:
+///  The line a trigger writes when checking its own waiting request failed.
+/// Why:
+///  A request whose read failed is treated as waiting so a spent budget cannot hold its pass (V7),
+///  and the line names what could not be read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = waitingRequestUnreadableLine('the request could not be checked');
+/// ```
+pub(crate) fn waiting_request_unreadable_line(reason: &str) -> String {
+    return format!(
+        "this trigger's waiting request could not be checked ({reason}), so it wrote the waiting-request mark and the pass that covers it is not held"
     );
 }
 

@@ -1,0 +1,41 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      [
+        "'bin/two_spellings_of_a_deeper_path.ts' writes the folder 'source_folder' two ways: this move rewrote its path and left a run's 'source_folder' standing, where the folder's files stand at src/native/target_folder/ after this move; a file that names one folder as two paths is refused, so nothing of this move is written."
+      ]
+    ]
+  },
+  "name": "spellings-that-disagree-nested-run",
+  "request": {
+    "inputs": [
+      {
+        "after": "export const ONE_LITERAL = 'src/native/target_folder/first_module.rs';\nexport const ONE_RUN = join(root, 'source_folder', 'nested', 'first_module.rs');\n",
+        "before": "export const ONE_LITERAL = 'src/native/source_folder/first_module.rs';\nexport const ONE_RUN = join(root, 'source_folder', 'nested', 'first_module.rs');\n",
+        "carried": [
+          {
+            "from": "source_folder",
+            "pathUnderSrc": "native/source_folder",
+            "to": [
+              "src/native/target_folder/"
+            ],
+            "under": [
+              "src/native/source_folder"
+            ]
+          }
+        ],
+        "childFolders": [],
+        "path": "bin/two_spellings_of_a_deeper_path.ts",
+        "rewrites": [
+          {
+            "from": "src/native/source_folder/first_module.rs",
+            "to": "src/native/target_folder/first_module.rs"
+          }
+        ],
+        "sourceRoot": "native"
+      }
+    ],
+    "operation": "spellings-that-disagree"
+  }
+}

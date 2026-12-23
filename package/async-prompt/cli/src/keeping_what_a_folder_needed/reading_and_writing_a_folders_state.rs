@@ -86,7 +86,8 @@ use std::path::PathBuf;
 /// Import the integer that concurrent writers share.
 /// What:
 /// `AtomicU64` is a whole number of 64 bits that can be changed safely from several threads at once,
-/// unlike a plain `u64`, and without a lock unlike `Mutex<u64>`.
+/// unlike a plain `u64`,
+/// and without a lock unlike `Mutex<u64>`.
 /// Why:
 /// Each temporary file needs a number of its own even if two writes happen together in one process.
 ///
@@ -140,7 +141,8 @@ use crate::keeping_what_a_folder_needed::where_the_state_of_a_folder_lives::stat
 /// `u32` is the whole number type `Permissions::from_mode` takes;
 /// its siblings `u64` and `i32` would need a conversion first.
 /// Why:
-/// Only the owner may enter this folder, as the design requires `0700`.
+/// Only the owner may enter this folder,
+/// as the design requires `0700`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -152,7 +154,8 @@ const STATE_FOLDER_MODE: u32 = 0o700;
 /// The permission bits for each state file.
 /// `u32` is used for the same reason as `STATE_FOLDER_MODE`.
 /// Why:
-/// Only the owner may read or write a state file, as the design requires `0600`.
+/// Only the owner may read or write a state file,
+/// as the design requires `0600`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -182,7 +185,8 @@ fn set_private_permissions(
 /// What:
 /// Leaves a Windows state folder's or file's permissions unchanged.
 /// Why:
-/// The write already succeeded, and access lists are not Unix permission bits.
+/// The write already succeeded,
+/// and access lists are not Unix permission bits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -251,7 +255,8 @@ const RECORD_FIELD_COUNT: usize = 3;
 
 /// What:
 /// The position of the field that names a record's kind.
-/// `usize` indexes a list; its siblings `u32` and `u64` would need a conversion first.
+/// `usize` indexes a list;
+/// its siblings `u32` and `u64` would need a conversion first.
 /// Why:
 /// The state format writes the kind first,
 /// and naming its position keeps the format out of the reading code as a bare number.

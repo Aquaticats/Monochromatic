@@ -17,6 +17,10 @@ A follow-up Pi run on 2026-12-22 tightened issue ownership and removed
 `GITHUB_TOKEN` from child processes,
 and its lint,
 type check and unit tests passed.
+A further Pi run on 2026-12-22 added concurrent replay,
+`--concurrency`,
+interruption cleanup and their tests;
+its checks are recorded in the final report of that run.
 Open:
 the accepted design's pilot READMEs,
 the SVG converter and the player page are other work,
@@ -55,10 +59,23 @@ It carries the exact approved versions:
   recording.
 
 It also installs `wireguard-tools`,
-`sops` and `age` from the CachyOS repositories,
+`sops`,
+`age`,
+`ripgrep`,
+`mesa`,
+`libglvnd`,
+`libdrm`,
+`wayland`,
+`libxkbcommon`,
+`wayland-protocols` and
+`openbsd-netcat` from the CachyOS repositories,
 for recordings whose program needs `wg`,
 decrypts a sops/age store,
-or creates its own age identity.
+creates its own age identity,
+searches files with `rg`,
+renders a headless Wayland session with Mesa's software rasterizer,
+compiles a small Wayland client against xdg-shell,
+or reaches a control socket with `nc`.
 
 The GPL asciinema binary exists only in this local image and is never
 committed to the repository.
@@ -295,6 +312,39 @@ as are a missing or malformed issue,
 empty or multi-line text,
 a non-positive count and repeated lines.
 
+### Lines known defective in every scenario
+
+The recorder keeps a list in `src/every-scenario-known-defect-lines.ts`
+of session lines that belong to an open known defect for every scenario,
+each carrying its issue number and its line text after the comparison masks.
+The list holds the logger fallback notice of issue 7174:
+
+```text
+# package/terminal-recording/recorder/src/every-scenario-known-defect-lines.ts
+logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"
+```
+
+An entry is removed from the list once its issue is closed,
+so the line returns to normal comparison.
+
+The comparison ignores the presence and position of a listed line:
+it may appear before or after other output,
+and it may be absent from a replay.
+When the committed cast has no such line,
+one occurrence in a replay still matches;
+otherwise a replay may have at most as many occurrences as the committed cast.
+The terminal's bracketed-paste sequence may sit at the start of the notice line
+or at the start of the line after it when the notice moves,
+so leading terminal control sequences do not decide a line difference.
+An extra occurrence,
+a changed program line beside a moved notice,
+or any other changed,
+missing,
+new or reordered line is still reported.
+When a replay has fewer occurrences than the committed cast,
+the recording still matches and the replay output names the absent line and its issue.
+A scenario declaration for the same line takes precedence over the list.
+
 ### Container rights, packages and kernel modules
 
 A scenario that needs more than the default container asks for each right,
@@ -310,6 +360,7 @@ const scenario: Scenario = {
     sysctls: ['net.ipv4.conf.all.src_valid_mark=1'],
     packages: ['wireguard-tools'],
     kernelModules: ['wireguard'],
+    writableFolders: ['/usr/lib/modules'],
   },
   steps: [{ kind: 'waitForExit' }],
 };
@@ -320,11 +371,20 @@ The known capabilities are `NET_ADMIN`,
 the known sysctls are `net.ipv4.conf.all.src_valid_mark=1`,
 the known packages are `wireguard-tools`,
 `sops`,
-`age` and `rust-nightly`,
+`age`,
+`ripgrep`,
+`mesa`,
+`wayland`,
+`libxkbcommon`,
+`wayland-protocols`,
+`openbsd-netcat` and `rust-nightly`,
 and the known kernel module is `wireguard`.
 Capabilities become `--cap-add` flags and sysctls become `--sysctl` arguments;
 requested packages name what the image built from `Containerfile` carries;
 kernel modules are checked in the container's own kernel.
+Each `writableFolders` entry is an absolute path without `..` and outside the recorder's own folders;
+it becomes an empty writable `--tmpfs` mount with mode 1777,
+which the scenario's `.bashrc` can fill with sample files before the first prompt.
 The container still runs with `--network=none`,
 a read-only root,
 no `--privileged`,
@@ -338,6 +398,12 @@ each sysctl value in `/proc/sys`,
 `wg --version` for `wireguard-tools`,
 `sops --version` for `sops`,
 `age --version` for `age`,
+`rg --version` for `ripgrep`,
+the EGL and GLES libraries and Mesa's vendor file for `mesa`,
+`wayland-scanner --version` for `wayland`,
+the library and US keymap data for `libxkbcommon`,
+the xdg-shell protocol XML for `wayland-protocols`,
+`nc -h` for `openbsd-netcat`,
 `cargo --version` for `rust-nightly`,
 which must name a nightly version,
 and for each kernel module,
@@ -522,7 +588,9 @@ change while a changed image name still does.
 It then applies these declared masks to both sides:
 
 - `clock`:
-  ISO 8601 date-times and times of day with seconds.
+  ISO 8601 calendar dates and date-times,
+  including hyphen-separated times such as `2026-12-22T15-08-57Z`,
+  and times of day with seconds.
 - `log-file`:
   generated logger file paths with their day folder,
   timestamp and UUID.
@@ -539,12 +607,29 @@ It then applies these declared masks to both sides:
   a mechanism name from `monochromatic-fs-id` and the value after its
   underscore replaced by `<fs-id>`,
   keeping the mechanism name.
+- `spawn-id`:
+  a generated spawn identifier after a `spawnId` field,
+  a `SPAWN_ID` setting such as `CLAUDE_SPAWN_ID=` or
+  the spawns folder path,
+  replaced by `<spawn-id>` while the label stays.
+- `staged-command-position`:
+  line and column numbers in `<file>:<line>` or `<file>:<line>:<column>`,
+  only after the path of a staged command file,
+  keeping the file path,
+  the source excerpt and its caret line unmasked.
 
 A declared change outside those masks is reported.
-`compare` takes two casts and has no scenario,
-so it compares every session line in order;
-`replay` passes the scenario's `unorderedLines` and `knownDefectLines` declarations to the comparison.
+`replay` passes the manifest's staged command file paths to this mask,
+so a moved position in the rebuilt command still matches,
+while a changed message,
+file name or number elsewhere is reported.
+`compare` takes two casts and has no manifest,
+so it applies only the masks shared by every package and the every-scenario known-defect list
+and compares the remaining session lines in order;
+`replay` also passes the manifest's staged command file paths
+and the scenario's `unorderedLines` and `knownDefectLines` declarations to the comparison.
 The unit tests cover each mask,
+the staged command positions and the caret line they leave unmasked,
 the declared line orders,
 known-defect line presence,
 and still-reporting cases,
@@ -591,9 +676,14 @@ A package whose README tells a person to run it through `node` and declares no
 That stages the built entry under the invented home instead of the input bin folder.
 The recorder places the built entry at `node_modules/<package name>/<entry>` in the invented home
 and copies its runtime dependencies to the home's `node_modules`.
+When the manifest also sets `"stagePackageSource": true`,
+it copies the package's `src` folder beside the build and stages the workspace dependencies its manifest declares,
+for a package that runs its shipped source at run time.
 A scenario then types the README's built-output command,
 such as `node node_modules/@scope/package/dist/final/node/index.mjs`.
-The matching `record` option is `--install-in-home`.
+The matching `record` options are `--install-in-home` and,
+with it,
+`--stage-package-source`.
 
 Replay one package or every package:
 
@@ -606,10 +696,54 @@ node package/terminal-recording/recorder/dist/final/node/cli.mjs replay package/
 The `replay` command builds each selected package's program once from current source,
 replays each scenario in the throwaway recording environment,
 scans the replay cast,
-and compares it with the committed `.cast` using the declared masks and the
-scenario's optional `unorderedLines` and `knownDefectLines` declarations.
+and compares it with the committed `.cast` using the declared masks,
+the every-scenario known-defect lines
+and the scenario's optional `unorderedLines` and `knownDefectLines` declarations.
 It never writes the committed cast.
 Each scenario produces one result:
+
+Packages are prepared one after another because a build uses every processor.
+A package's scenario replays start as soon as that package's build ends,
+while the next package's manifest is read and built,
+and all scenario replays share one concurrency limit.
+The limit defaults to `os.availableParallelism()` from Node.js,
+the number of processors Node reports this process may run on
+(4 on a standard GitHub-hosted `ubuntu-latest` runner),
+because a replay mostly waits at reading speed.
+The limit changes how long a check takes,
+never what it checks.
+`--concurrency <count>` sets a positive whole number of its own.
+Results always appear in package and scenario order,
+whatever finished first;
+one failed or outdated recording never stops another;
+and `--update-issue` runs once after every replay ended.
+
+Two replays running at the same time share nothing on the host or in Podman:
+
+- Folder and files:
+each replay creates its own staging folder with `mkdtemp`
+under the recording cache base,
+and stages its scenario,
+recorder bundle,
+command,
+inputs and output inside that folder alone.
+- Container name:
+`buildPodmanRunArguments` passes `--name` derived from the staging folder's
+unique base name by `recordingContainerName`,
+so every replay has a distinct container name.
+- Port:
+no `--publish`,
+`-p`,
+`--publish-all` or `-P` option is passed,
+and the container runs with `--network=none`,
+so no replay claims a host port.
+
+An interrupted `replay` that receives `SIGINT` or `SIGTERM`
+stops every running build and replay,
+removes each recording container it started with `podman rm --force --ignore --time 0`,
+removes every staging folder,
+and exits with 128 plus the signal number (130 for `SIGINT`).
+An interrupted run does not write a report or update the GitHub issue.
 
 - `match`:
 the masked replay equals the committed cast;
@@ -632,6 +766,8 @@ this is never reported as unchanged and does not stop later scenarios.
 
 `replay` exits 0 when every recording matches and 1 when any is outdated,
 missing a requirement or unreplayable.
+`--concurrency <count>` limits how many scenario replays run at once;
+omitting it uses the default from Node's reported processors described above.
 `--report <file>` writes the results as JSON.
 `--update-issue` opens one GitHub issue,
 updates the open issue owned by the check,
@@ -704,7 +840,10 @@ The unit tests cover scenario validation,
 including refused unknown container rights,
 packages and kernel modules,
 the container requirement probe and missing-requirement report,
-including the `sops --version` and `age --version` package probes,
+including the `sops --version`,
+`age --version`,
+`rg --version`,
+`mesa` and `openbsd-netcat` package probes,
 the declared unordered session lines,
 the known-defect lines and every order and presence the `wg-quicker` writers produce for `up` and `down`,
 and what both declarations still report,
@@ -723,6 +862,12 @@ a matching replay,
 a changed first line,
 a missing-requirement replay result,
 a failed replay and build failures that leave later recordings checked,
+the concurrent replay limit,
+the fixed result order when replays finish in another order,
+a failure staying with its own recording,
+removing staging folders when the replay is aborted,
+each replay's distinct container name and mounts and the absent published port,
+replay concurrency option parsing,
 hostile text in the issue body,
 personal token refusal,
 stranger issue protection,
@@ -738,9 +883,10 @@ sysctl,
 packages and kernel module it names,
 including compiling and running a small Cargo crate with the nightly Rust toolchain,
 reports a planted change,
-and checks the missing-prompt,
+checks the missing-prompt,
 early-exit and private-data failure paths with the real `node-pty` and
-asciinema.
+asciinema,
+and checks that an interrupted `replay` removes its container and staging folder.
 
 ## Conditions and limits
 
@@ -758,6 +904,18 @@ asciinema.
 - The sample recording's cast events totalled about 5.6 seconds in the
   final run with the viewing pace;
   the 30 second step deadline leaves room for a slow CI host.
+- Several replays at once share the host's processors,
+  and each container is bounded to the default container limits
+  (`DEFAULT_CONTAINER_LIMITS`:
+  1 GiB,
+  2 CPUs and 256 processes).
+  The only waits with a deadline are `waitFor` and `waitForExit`,
+  each 30 seconds by default from `DEFAULT_STEP_TIMEOUT_MS`;
+  typing and reading pauses have no deadline.
+  A slower host or several replays at once can make a step miss its deadline,
+  which produces an `unreplayable` result naming the step,
+  never an `outdated` result,
+  because comparison runs only after a replay cast is complete.
 - The manifest declares build commands and command naming only;
   a package that needs other container rights,
   packages or kernel modules

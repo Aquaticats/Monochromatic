@@ -14,6 +14,7 @@ use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
 use git_policy_cli_container_tests::guest_script_host_paths::basename_posix;
 use git_policy_cli_container_tests::remote_verdict_error::RemoteVerdictError;
 use git_policy_cli_container_tests::remote_verdict_machine_operations::{
+    GateMachineDestroy,
     GateScriptRequest,
     HostCommandAnswer,
     HostCommandRequest,
@@ -31,7 +32,8 @@ use super::fake_machine_records::{
     ScriptCall,
 };
 
-/// Every call the fake machine recorded, in order.
+/// Every call the fake machine recorded,
+/// in order.
 #[derive(Debug, Default)]
 pub struct MachineCalls {
     pub order: Vec<String>,
@@ -45,6 +47,7 @@ pub struct MachineCalls {
     pub fetches: Vec<FetchRecord>,
     pub pushes: Vec<PushRecord>,
     pub destroys: Vec<(GuestFacts, GuestBackend)>,
+    pub gate_machine_destroys: Vec<(GuestFacts, GuestBackend)>,
     pub kernel_reads: Vec<(GuestFacts, GuestBackend)>,
     pub interrupts: Vec<(GuestFacts, GuestBackend)>,
     pub watch_drops: usize,
@@ -79,6 +82,7 @@ pub struct FakeMachine {
     pub make_made_now: bool,
     pub fetch_ok: bool,
     pub destroy_status: i32,
+    pub gate_machine_destroy: GateMachineDestroy,
     pub kernel_release: String,
 }
 
@@ -98,6 +102,7 @@ impl Default for FakeMachine {
             make_made_now: true,
             fetch_ok: true,
             destroy_status: 0,
+            gate_machine_destroy: GateMachineDestroy::Destroyed,
             kernel_release: String::from("7.0.0-28-generic"),
         };
     }
@@ -277,6 +282,17 @@ impl RemoteGateMachineOperations for FakeMachine {
         calls.order.push(String::from("destroy-machines"));
         calls.destroys.push((chosen.clone(), backend.clone()));
         return Ok(self.destroy_status);
+    }
+
+    fn destroy_the_gate_machine(
+        &self,
+        chosen: &GuestFacts,
+        backend: &GuestBackend,
+    ) -> Result<GateMachineDestroy, RemoteVerdictError> {
+        let mut calls = self.calls.borrow_mut();
+        calls.order.push(String::from("destroy-gate-machine"));
+        calls.gate_machine_destroys.push((chosen.clone(), backend.clone()));
+        return Ok(self.gate_machine_destroy.clone());
     }
 
     fn read_the_machines_kernel_release(

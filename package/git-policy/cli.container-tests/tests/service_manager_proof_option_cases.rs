@@ -1,10 +1,8 @@
 //! What:
-//!  Replays the captured install option cases and checks the reload proof's
-//!  documented defaults,
+//!  Replays the captured install option cases and checks the reload proof's documented defaults,
 //!  repeated options and clap raw collection.
 //! Why:
-//!  The option readers refuse invalid command lines with exact sentences and
-//!  keep the last value of a repeated option;
+//!  The option readers refuse invalid command lines with exact sentences and keep the last value of a repeated option;
 //!  both proofs depend on them.
 //!
 //! In TS you'd write (pseudocode):

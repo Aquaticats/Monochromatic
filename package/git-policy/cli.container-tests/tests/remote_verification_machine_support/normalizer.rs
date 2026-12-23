@@ -22,19 +22,25 @@ impl Normalizer {
         snapshot_root: &Path,
         token: Option<&str>,
     ) -> Self {
-        let mut replacements: Vec<(String, String)> = Vec::new();
-        replacements.push((
-            snapshot_root.to_string_lossy().into_owned(),
-            String::from("<snapshotRoot>"),
-        ));
-        replacements.push((
-            case_dir.to_string_lossy().into_owned(),
-            String::from("<case>"),
-        ));
-        replacements.push((
-            crate::corpus::repository_root().to_string_lossy().into_owned(),
-            String::from("<root>"),
-        ));
+        let mut replacements: Vec<(String, String)> = vec![
+            (
+                snapshot_root.to_string_lossy().into_owned(),
+                String::from("<snapshotRoot>"),
+            ),
+            (
+                case_dir.to_string_lossy().into_owned(),
+                String::from("<case>"),
+            ),
+            (
+                crate::corpus::repository_root().to_string_lossy().into_owned(),
+                String::from("<root>"),
+            ),
+            // The daily toolchain update moves this release, so no recording may hold one of its own.
+            (
+                crate::corpus::rust_release_of_the_repository_lock(),
+                String::from("<lockedRust>"),
+            ),
+        ];
         if let Some(value) = token {
             replacements.push((value.to_owned(), String::from("<callToken>")));
         }

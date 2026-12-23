@@ -1,5 +1,6 @@
 //! What:
-//!  Argument, environment and process construction for one launched scenario service.
+//!  Argument,
+//!  environment and process construction for one launched scenario service.
 //! Why:
 //!  The TypeScript fixture starts the wrapper in service mode with six option pairs,
 //!  captures its standard error and arms a fault variable;
@@ -13,7 +14,8 @@
 
 /// Import the scenario service configuration and constants.
 /// What:
-///     `ScenarioServiceConfig` holds the wrapper, Git path and complete environment,
+///     `ScenarioServiceConfig` holds the wrapper,
+/// Git path and complete environment,
 ///     and `SERVICE_MODE_WORDS` and `FAULT_VARIABLE` name the shipped service mode and fault switch.
 /// Why:
 ///     One spawn builds its arguments and environment from those values.
@@ -52,14 +54,41 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 /// const child = spawn(program, args, options);
 /// ```
 use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::spawn_retrying_without_blocking;
+/// What:
+///  `OwnedChild` is a running child together with the pidfd that says when it exits,
+///  so the start's result owns the child and can await it.
+///  Its sibling `adopt` below wraps a freshly started child into that owner.
+///  The crate is the repository's one process supervisor.
+/// Why:
+///  `spawn_service` below starts the service through the shared supervisor and keeps its child as an owned value,
+///  so it is awaited and reaped safely.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const owned: ChildProcess = child;
+/// ```
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::OwnedChild;
+/// What:
+///  `adopt` takes ownership of an already started child and gives back the `OwnedChild`
+///  that awaits and reaps it.
+///  Its sibling `adopt_with` in the same module injects a failure after the start for the invariant's controls.
+/// Why:
+///  once the service start succeeds,
+///  the child must belong to one owner so no later step reports a failed start the retry could repeat.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const owned = adopt(child);
+/// ```
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::adopt;
 
 /// Import the shared process identity and pidfd signalling types.
 /// What:
 ///     `MemberRead` reads a process record and `PinnedMember` holds a pidfd for one proven process.
 /// Why:
-///     A pin taken at the start lets later stall, resume, term and kill calls reach this child and never a reused process number.
+///     A pin taken at the start lets later stall,
+/// resume,
+/// term and kill calls reach this child and never a reused process number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,6 +98,21 @@ use monochromatic_starting_and_watching_programs::the_process_tree_the_device_an
     MemberRead,
     member_read,
 };
+/// What:
+///  `Pinned` says what pinning a process number proved:
+///  `Held` with its pidfd,
+///  `Gone` or `Unproven`,
+///  and `PinnedMember` is the pidfd plus the proven process behind it,
+///  through which a later signal reaches exactly that process.
+///  Its sibling `MemberRead` above reads one process record to prove identity.
+/// Why:
+///  `pin_started_process` below answers `Pinned` for the started service child,
+///  and `PinnedMember` is what a proven pin hands on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pin = pinAtStart(child.pid);
+/// ```
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::{
     Pinned,
     PinnedMember,
@@ -106,7 +150,8 @@ use std::process::{
 /// What:
 ///     `Path` borrows a path (siblings `PathBuf` owns and `String` is UTF-8 text).
 /// Why:
-///     The argument builder borrows journal, Git and socket paths.
+///     The argument builder borrows journal,
+/// Git and socket paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -222,7 +267,8 @@ fn pin_started_process(pid: u32) -> Pinned {
 }
 
 /// What:
-///  One launched service process with its capture, pin and owning await handle.
+///  One launched service process with its capture,
+///  pin and owning await handle.
 /// Why:
 ///  The service record and its background exit task need these values together.
 ///
@@ -244,7 +290,10 @@ pub(crate) struct StartedService {
 /// What:
 ///  Start one service process with the shared supervisor and capture its standard error.
 /// Why:
-///  Each bind, restart and recovery starts a fresh process with the socket, journal, instance and fault of the scenario.
+///  Each bind,
+///  restart and recovery starts a fresh process with the socket,
+///  journal,
+///  instance and fault of the scenario.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -52,6 +52,7 @@ use super::zfs_sweep_guest::{
     SBIN_VARIABLE,
     clone_the_checkouts_snapshot,
     command_ok,
+    forget_the_sweep_window,
     line_about,
     make_the_designs_layout,
     mount_request,
@@ -141,7 +142,9 @@ use std::time::Duration;
 const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_SLOT_STATE_GUEST";
 
 /// How long a control waits for the handler's phase marker or its end.
-const PHASE_WAIT: Duration = Duration::from_secs(300);
+/// It is shorter than the time nextest gives this test (`.config/nextest.toml`),
+/// so the control's own words are printed and not only a timeout.
+const PHASE_WAIT: Duration = Duration::from_secs(120);
 
 /// The slot this arm registers,
 /// clones and moves.
@@ -200,7 +203,7 @@ fn in_the_guest() -> bool {
         );
         return false;
     };
-    let running: String = std::fs::read_to_string("/etc/hostname")
+    let running: String = std::fs::read_to_string("/proc/sys/kernel/hostname")
         .map(|text| return text.trim().to_string())
         .unwrap_or_default();
     assert_eq!(running, name, "this arm runs only in the guest {name}");
@@ -307,6 +310,10 @@ fn said_of(output: &Output) -> String {
 ///  the snapshot it was made from and the checkout it stands beside are read
 ///  before the command and asserted afterwards.
 struct AScene {
+    /// The claim of the command that asks for this scene's unmount,
+    /// which counts as waiting until this value is dropped.
+    /// The root handler answers no request whose command has ended.
+    waiting_command: Option<LiveRemovalStagingFolder>,
     /// Where the slot,
     /// its registration and its record stand.
     place: Place,
@@ -653,6 +660,7 @@ impl ASceneToMake<'_> {
         self.publish_the_origin_inventory(&place);
         if !unmount {
             return AScene {
+                waiting_command: Some(staging),
                 place,
                 clone,
                 clone_guid,
@@ -724,7 +732,10 @@ impl ASceneToMake<'_> {
             self.slot_name,
             intent_word(&readings.intent)
         );
+        // The command that asked for this unmount has ended, so the removal the scene is for may take its claim over.
+        drop(staging);
         return AScene {
+            waiting_command: None,
             place,
             clone,
             clone_guid,
@@ -967,18 +978,36 @@ fn publish_the_readiness(
 }
 
 /// What:
-///  Wait until a path this arm's handler writes exists,
+///  Wait until the phase marker this arm's handler writes exists,
 ///  bounded so a handler that never reaches its phase fails the arm instead of holding the guest.
-fn wait_for_a_file(
-    path: &Path,
+/// Why:
+///  A handler that ends without reaching the phase never writes the marker,
+///  so its end is looked for too and its own words are printed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// while (!existsSync(marker)) { if (handler.exitCode !== null) throw new Error(readFileSync(log, 'utf8')); await wait(20); }
+/// ```
+fn wait_for_the_phase(
+    marker: &Path,
+    handler: &mut Child,
+    log: &Path,
     ceiling: Duration,
 ) {
     let started = std::time::Instant::now();
-    while !path.exists() {
+    while !marker.exists() {
+        let ended: Option<ExitStatus> = handler.try_wait().expect("the handler's state reads");
+        // The marker is looked for once more, because a handler may write it and end between the two looks.
+        assert!(
+            ended.is_none() || marker.exists(),
+            "the handler ended ({ended:?}) without writing {}: {}",
+            marker.display(),
+            std::fs::read_to_string(log).unwrap_or_else(|error| return format!("no log: {error}"))
+        );
         assert!(
             started.elapsed() < ceiling,
             "the handler never wrote {} within {ceiling:?}",
-            path.display()
+            marker.display()
         );
         std::thread::sleep(Duration::from_millis(20));
     }
@@ -1165,7 +1194,29 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         "SLOT-STATE mounted class={} dataset={}",
         mounted_report.state, mounted_report.dataset
     );
+    // What: the record falls back to `cloned`, which names the clone and has no receipt of its mount yet.
+    // Why:  an add can be interrupted between the mount and its receipt. The record already identifies the clone, so the
+    //  wrapper treats the mount as its own and does not hand the removal to Git (issue 7170).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // publish(place, 'cloned'); assert.equal(classOf(classifySlot(readingsOf(place))), 'mounted managed clone');
+    // ```
     publish(&place, Phase::Cloned, sbin.as_str(), SLOT);
+    let without_a_receipt: SlotReadings = readings_of(&place, SLOT, slot.as_path());
+    assert_eq!(
+        class_of(&classify_slot(&without_a_receipt)),
+        "mounted managed clone",
+        "the record identifies the clone that is mounted"
+    );
+    // What: one phase earlier, `snapshotted`, the record names no clone.
+    // Why:  nothing then ties the mount at the slot to this add, so its class cannot be proved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // publish(place, 'snapshotted'); assert.equal(classOf(classifySlot(readingsOf(place))), 'cannot be proved');
+    // ```
+    publish(&place, Phase::Snapshotted, sbin.as_str(), SLOT);
     let behind: SlotReadings = readings_of(&place, SLOT, slot.as_path());
     assert_eq!(class_of(&classify_slot(&behind)), "cannot be proved");
     println!(
@@ -1655,10 +1706,17 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         )
         .stdout(Stdio::from(replaced_log_file))
         .stderr(Stdio::from(replaced_log_error));
-    let replaced_child: Child =
+    // The adds and removals before this one run a sweep every second, which can use up this minute's time for sweeps.
+    forget_the_sweep_window();
+    let mut replaced_child: Child =
         spawn_owned(&mut replaced_handler).expect("the replaced control's handler starts");
     let reached: PathBuf = replaced_phase.join("zfs-slot-record-before-end.reached");
-    wait_for_a_file(reached.as_path(), PHASE_WAIT);
+    wait_for_the_phase(
+        reached.as_path(),
+        &mut replaced_child,
+        replaced_log.as_path(),
+        PHASE_WAIT,
+    );
     let slot_record_file: PathBuf =
         Path::new(SLOT_IDENTITY_STORE_PATH).join(SLOT_WITH_REPLACED_FOLDER);
     let record_before: Vec<u8> = std::fs::read(slot_record_file.as_path())
@@ -1718,7 +1776,7 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
     println!("SLOT-STATE replaced-folder refused record=kept");
 
     // A removal killed between the unmount and the end of the record leaves a state the next command settles.
-    let killed: AScene = ASceneToMake {
+    let mut killed: AScene = ASceneToMake {
         checkout: checkout.as_path(),
         pool: pool.as_str(),
         sbin: sbin.as_str(),
@@ -1747,6 +1805,7 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         PHASE_SIGNAL_VARIABLE,
         format!("zfs-slot-record-before-end:kill:{}", killed_phase.display()),
     );
+    forget_the_sweep_window();
     let killed_answer: Output =
         output_of_within_bound(&mut killed_handler, A_WRAPPER_ANSWER_CEILING)
             .expect("the killed control's handler runs and answers within the ceiling");
@@ -1766,6 +1825,8 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         killed_store.slot(SLOT_WITH_KILLED_RECORD_END).is_ok(),
         "the record stands when the handler is killed before its end"
     );
+    // The interrupted command is gone, so the next one may take its claim over.
+    killed.waiting_command = None;
     let settled: Output = the_removal_beside_a_sweeper(ARemovalToRun {
         checkout: checkout.as_path(),
         arguments: &[
@@ -1777,10 +1838,13 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
     });
     killed.assert_the_removal_destroyed(&settled);
     assert!(
-        killed_store.slot(SLOT_WITH_KILLED_RECORD_END).is_ok(),
-        "the next command answered from the finished staged unmount and left the record it found"
+        matches!(
+            killed_store.slot(SLOT_WITH_KILLED_RECORD_END),
+            Err(StoreRefusal::NoSlotRecord { .. })
+        ),
+        "the next removal's unmount was answered for the clone already unmounted, and that ended the record"
     );
-    println!("SLOT-STATE killed-record-end settled=removed record=stands");
+    println!("SLOT-STATE killed-record-end settled=removed record=ended");
 
     // A folder the account puts in the recorded one's place after an unmount ended the record is mounted on:
     // root has no record left to compare it against, the walk that follows no link and crosses no mount reaches it

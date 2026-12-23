@@ -68,8 +68,7 @@ use crate::gate_verdict_error::NativeGateError;
 ///
 /// What:
 ///     `parse_verification_checks_options`,
-///     `verification_checks_settings` and `named_checks_of_settings`
-///     turn the command line into named checks.
+///     `verification_checks_settings` and `named_checks_of_settings` turn the command line into named checks.
 /// Why:
 ///     options and defaults are resolved before any scope starts.
 ///

@@ -1,0 +1,12 @@
+//! What:
+//!  The fixture's folder whose one file leaves it.
+//! Why:
+//!  The folder goes with its index when its only file leaves.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `only_file.rs`:
+//!   the fixture's only file of this folder.
+
+pub mod only_file;

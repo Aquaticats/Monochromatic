@@ -20,23 +20,20 @@ import {
   fieldsOf,
   isRecord,
 } from './read-pi-fields.ts';
+import {
+  RUNS_OF_ONE_KIND_TO_TRUST,
+  turnCapSizedAbove,
+} from './run-settings-of-one-run.ts';
 
 /**
  The code the operating system gives a path that is not there.
  */
 const MISSING_PATH_CODE = 'ENOENT';
 
-/**
- The share above the longest finished run of a kind that a cap allows, so a run as long as the longest that finished still has
- room.
- */
-export const TURN_CAP_MARGIN = 1.25;
-
-/**
- How many finished runs of one kind a sample needs before it speaks for that kind alone. Fewer, and every kind is read together,
- because a kind with two finished runs says nothing about the next one.
- */
-export const RUNS_OF_ONE_KIND_TO_TRUST = 10;
+export {
+  RUNS_OF_ONE_KIND_TO_TRUST,
+  TURN_CAP_MARGIN,
+} from './run-settings-of-one-run.ts';
 
 /**
  No finished run says how long this kind of work takes, as a symbol so that no cap can be mistaken for it.
@@ -307,5 +304,5 @@ export async function turnCapOfAStart({
     );
   }
   report(`turn cap: longest of ${String(sizing.sampleRuns,)} finished runs (${sizing.sampleKind}) used ${String(sizing.longestTurns,)}`,);
-  return Math.ceil(sizing.longestTurns * TURN_CAP_MARGIN,);
+  return turnCapSizedAbove({ longestTurns: sizing.longestTurns, },);
 }

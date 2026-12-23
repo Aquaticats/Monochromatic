@@ -4,7 +4,7 @@
   "description": "Fitting serialized Advisor evidence to a reviewer's size limit",
   "type": "module",
   "private": true,
-  "version": "0.0.9",
+  "version": "0.0.11",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

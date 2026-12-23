@@ -3,6 +3,7 @@
   "include": [
     "${configDir}/src/**/*.ts",
     "${configDir}/control/**/*.ts",
+    "${configDir}/asset/readme/**/*.ts",
     "${configDir}/*.config.ts",
   ],
 }

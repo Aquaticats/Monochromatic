@@ -318,6 +318,22 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/linter/monochromatic-lint:format:rust:check
+# Workspace: Cargo reads the package in the checkout; it changes no file
+adhoc_tool(
+    name="format.rust.check",
+    runnable="//:cargo",
+    args=["fmt", "--check"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "CARGO_BUILD_JOBS=2"],
+    timeout=900,
+    log_output=True,
+)
+
 # task //package/linter/monochromatic-lint:lint:rustfmt
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
@@ -338,8 +354,8 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="test",
-    runnable="//:cargo-with-lock-toolchain",
-    args=["nextest", "run", "--all-targets"],
+    runnable="//:node",
+    args=["../monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts", "nextest", "run", "--all-targets"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",

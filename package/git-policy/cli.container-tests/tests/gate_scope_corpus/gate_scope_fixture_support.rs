@@ -194,7 +194,11 @@ pub use crate::gate_scope_git_fixture_support::{
     ThrowawayCheckout,
     create_gate_repository,
     create_throwaway_checkout,
+    create_throwaway_checkout_with_environment,
+    default_git_environment,
+    git_output_with_environment,
     git_run,
+    git_run_with_environment,
 };
 pub use crate::gate_scope_normalize_support::{
     NormalizeContext,
@@ -202,7 +206,9 @@ pub use crate::gate_scope_normalize_support::{
     normalize_value,
 };
 
-/// Names one folder holds, sorted, or none when the folder is absent.
+/// Names one folder holds,
+/// sorted,
+/// or none when the folder is absent.
 pub fn entries_if_exists(directory: &Path) -> Vec<String> {
     if !directory.exists() {
         return Vec::new();
@@ -216,7 +222,8 @@ pub fn entries_if_exists(directory: &Path) -> Vec<String> {
     return names;
 }
 
-/// Read a file's text, or none when it is absent.
+/// Read a file's text,
+/// or none when it is absent.
 pub fn read_if_exists(path: &Path) -> Option<String> {
     if !path.exists() {
         return None;

@@ -38,7 +38,7 @@ const DELETE_RULE = [
   '{',
   '  "rules": [',
   '    {',
-  '      "name": "find-delete-lists-first", "when": "^find(?:\\\\s|$)",',
+  String.raw`      "name": "find-delete-lists-first", "when": "^find(?:\\s|$)",`,
   '      "rewrite": { "replace": "-delete", "with": "-print" },',
   '      "warn": "This deletes files.", "hold": true,',
   '    },',

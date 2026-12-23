@@ -20,19 +20,90 @@ use crate::source_move_model_files_a_folder_leaves::{
     FilesLeavingWithInput,
     files_leaving_with,
 };
+/// What:
+///  `read_group` reads the group record of each target folder,
+///  `read_placement_with` reads one placement from records already loaded
+///  and `ReadPlacementWithInput` is the input that read takes.
+///  Their sibling `read_placement` reads the files itself from the crate root.
+/// Why:
+///  the file mover loads the layout and group once and passes them to the placement read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = await readPlacementWith({ crateRoot, sourceFolder, dataPath, decidedPath, layout, group });
+/// ```
 use crate::source_move_model_reading_the_placement::{
     read_group,
 };
+/// What:
+///  `read_target_blocks` reads the target blocks file the index report is made from.
+///  Its sibling `reported_indexes` only picks which split indexes the report lists.
+/// Why:
+///  the file mover reads the target blocks once before planning its move.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const blocks = await readTargetBlocks({ path: targetTreeFilesPath });
+/// ```
 use crate::source_move_model_reading_the_target_blocks::{
     read_target_blocks,
 };
+/// What:
+///  `FilesLeavingAnswer` is the placement answer with the list of files that leave the folder,
+///  which `files_leaving_with` computes.
+///  Its sibling `the_files_a_folder_keeps` answers the opposite side.
+/// Why:
+///  moving named files needs the leaving list of the folder they stand in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const leaving = await filesLeavingWith({ crateRoot, folder, files, layout, group, data, decided });
+/// ```
 use crate::source_move_model_files_a_folder_keeps::FilesLeavingAnswer;
+/// What:
+///  `PlanMoveOptions` carries the options,
+///  placement answer,
+///  target blocks,
+///  layout and group one plan is built from.
+///  Its sibling `MoveOptions` is only the command line the move runs with.
+/// Why:
+///  `plan_move` takes this one record of everything one move is planned from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plan: PlanMoveOptions = { options, answer, blocks, layout, group, data, levelTake, leaving };
+/// ```
 use crate::source_move_model_paths_a_move_writes::PlanMoveOptions;
+/// What:
+///  `MoveOptions` is the command line of the move,
+///  `MovedPath` is one path before and after the move,
+///  and `WritePlan` is the move's write plan with its write order.
+///  Their sibling the report records hold what the move answered rather than what it planned.
+/// Why:
+///  the file mover reads the options and the write plan and lists the moved paths in its report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plan: WritePlan = writePlanOf({ ... });
+/// ```
 use crate::source_move_model_records::{
     MoveOptions,
     MovedPath,
     WritePlan,
 };
+/// What:
+///  The report records the file mover fills:
+///  the index report,
+///  the commit report,
+///  the whole move report and the widening summary.
+///  Their sibling the plan records hold what was planned rather than what happened.
+/// Why:
+///  `move_source_files` answers one `MoveReport` built from these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const report: MoveReport = { dryRun, sourceFolder, ... };
+/// ```
 use crate::source_move_model_report_records::{
     IndexReport,
     MoveCommitReport,
@@ -44,7 +115,29 @@ use crate::source_placement::{
     PlacementData,
     PlacementRow,
 };
+/// What:
+///  `read_every_decided_row` reads the rows this repository's layout round has already decided,
+///  which the planning data is read beside.
+///  Its sibling `read_placement_data` holds the proposed rows.
+/// Why:
+///  a decided row decides a file's target without asking the planning rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const decided = await readEveryDecidedRow({ folder: decidedPath });
+/// ```
 use crate::source_placement_reading_the_decided_rows::read_every_decided_row;
+/// What:
+///  `read_placement_data` reads the planning data file the placement rules come from,
+///  which the already-decided rows are read beside.
+///  Its sibling `read_every_decided_row` holds the rows this run decided.
+/// Why:
+///  a move reads both before asking the placement rule about any file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const data = await readPlacementData({ path: dataPath });
+/// ```
 use crate::source_placement_reading_the_planning_data::read_placement_data;
 /// Import the visibility widening reader.
 use crate::source_move_visibility_widenings_of_move::widening_of_the_move;
@@ -59,15 +152,62 @@ use crate::source_move_composition_errors::{
 };
 /// Import the plan and apply compositions.
 use crate::source_move_composition_plan::plan_move;
+/// What:
+///  `item_list_report` builds the item-list report part for one plan,
+///  and `widening_parts` builds the widened items,
+///  widened fields and widening summary parts.
+///  Their sibling `MoveReport` holds those parts together with the rest of one move.
+/// Why:
+///  the file mover fills the item list and widening sections of its report with these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const parts = wideningParts({ plan });
+/// ```
 use crate::source_move_composition_report_parts::{
     item_list_report,
     widening_parts,
 };
+/// What:
+///  `MoveRuntime` holds the Git,
+///  formatter and check runners a move runs with,
+///  and `make_the_move` writes one plan and makes its commit.
+///  Their sibling `plan_move` only composes the plan those two write.
+/// Why:
+///  the file mover hands its completed plan to `make_the_move` with the runtime it was given.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const made = await makeTheMove({ options, plan, edition }, runtime);
+/// ```
 use crate::source_move_composition_apply::{
     MoveRuntime,
     make_the_move,
 };
+/// What:
+///  `load_layout` reads the crate's layout once from the crate root,
+///  planning file and lifts file.
+///  Its sibling `read_layout_callback` is the same read shaped for a sweep callback.
+/// Why:
+///  `move_source_files` reads the layout once before reading the placement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const layout = await loadLayout({ crateRoot, dataPath, liftsPath });
+/// ```
 use crate::source_move_composition_layout::load_layout;
+/// What:
+///  `SweepFailure` is the failure a mover reports:
+///  a refusal,
+///  an operating-system failure or a native gate failure.
+///  Its sibling `SourceMoveError` is the model's error before mapping.
+/// Why:
+///  `move_source_files` returns this type so the binary's sweep loop prints one kind of failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeGateError(message);
+/// ```
 use crate::source_move_sweep_failure::SweepFailure;
 
 /// Convert answer placements into report moved path pairs.

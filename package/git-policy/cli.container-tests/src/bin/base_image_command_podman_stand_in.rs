@@ -55,6 +55,19 @@ use std::io::Write;
 /// setTimeout(() => {}, 600000);
 /// ```
 use std::thread;
+/// Import the duration type of a held answer.
+///
+/// What:
+///     `Duration` is a length of time as whole seconds and nanoseconds,
+///     not a timestamp;
+///     its sibling `Instant` marks a moment.
+/// Why:
+///     both held answers sleep for `Duration::from_secs(600)` until the test's deadline stops the process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// setTimeout(() => {}, 600_000);
+/// ```
 use std::time::Duration;
 /// Import JSON values for reading the answer configuration.
 ///
@@ -418,6 +431,21 @@ fn answer_for(
                 // answer = wildcard;
                 // ```
                 chosen = wildcard.cloned();
+            }
+            // What: `if chosen.is_none()` uses an answer recorded under another allowed CachyOS reference.
+            // Why:  fixtures recorded the host-resolved reference one CPU level produced, and another level must still consume that recording.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (answer === undefined && allowed.includes(target)) answer = allowed.map(key => inspect[key]).find(value => value !== undefined);
+            // ```
+            if chosen.is_none() && CACHYOS_IMAGES.contains(&target) {
+                for image in CACHYOS_IMAGES {
+                    if let Some(answer) = table.get(image) {
+                        chosen = Some(answer.clone());
+                        break;
+                    }
+                }
             }
             // What: `if chosen.is_none()` falls back to the default inspect answer.
             // Why:  Missing tagged images use the default.
