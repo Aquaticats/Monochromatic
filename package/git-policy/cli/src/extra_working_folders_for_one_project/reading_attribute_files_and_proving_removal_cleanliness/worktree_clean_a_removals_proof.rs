@@ -61,7 +61,7 @@
 //! - A reftable store keeps its references in tables this crate's readers do not parse,
 //!   so `HEAD` names no commit in process.
 //!   The object reader's own proof answers that the ref store is one of those
-//!   (`repo_read_odb::the_repository_moved_its_refs_or_objects`),
+//!   (`whether_the_refs_or_objects_are_kept_elsewhere::the_repository_moved_its_refs_or_objects`),
 //!   and the one question of Git's own proof that the tables keep is then asked of Git:
 //!   whether the index equals the tree of `HEAD`
 //!   (`git diff-index --cached --exit-code --name-only HEAD`,
@@ -81,7 +81,7 @@
 //! ```
 
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
-use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::the_repository_moved_its_refs_or_objects;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::the_repository_moved_its_refs_or_objects;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::FlatEntry;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::repository_hash_length;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;

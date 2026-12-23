@@ -7266,7 +7266,7 @@ and it reads through four states and no others:
   by the operating system's own answer;
 - a worktree of a repository whose references are kept in reftable tables:
   the object reader's own proof says the store is one of those
-  (`repo_read_odb::the_repository_moved_its_refs_or_objects`),
+  (`whether_the_refs_or_objects_are_kept_elsewhere::the_repository_moved_its_refs_or_objects`),
   the index is read here,
   every tracked file is hashed against the blob its entry names,
   the untracked files are listed by the same Git run every other state makes,
