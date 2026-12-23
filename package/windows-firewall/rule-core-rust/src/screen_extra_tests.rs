@@ -291,3 +291,46 @@ fn long_rules_list_starts_with_heading_and_ends_with_question() {
     assert!(text.contains("folder48"));
     assert!(text.contains("program9.exe"));
 }
+
+#[test]
+fn doctor_wrapped_line_and_following_lines_start_under_check_text() {
+    let report: DoctorReport = DoctorReport {
+        checks: Vec::from([DoctorCheck {
+            name: "Windows Firewall".to_string(),
+            result: DoctorResult::Trouble,
+            reason: "a long reason that wraps to the next line because it is longer than the window width".to_string(),
+            details: Vec::from(["Something follows the check.".to_string()]),
+            mend_command: Some("wfwc".to_string()),
+        }]),
+        last_line: "1 thing needs your attention.".to_string(),
+    };
+    let text: String = plain_text(&doctor_screen(&report), 80);
+    let lines: Vec<&str> = text.lines().collect();
+    let first: usize = lines
+        .iter()
+        .position(|line| return line.starts_with("  trouble"))
+        .expect("first line");
+    assert!(
+        lines[first + 1].starts_with("                "),
+        "continuation indent: {:?}",
+        lines[first + 1]
+    );
+    let detail: usize = lines
+        .iter()
+        .position(|line| return line.trim() == "Something follows the check.")
+        .expect("detail");
+    assert!(
+        lines[detail].starts_with("                "),
+        "detail indent: {:?}",
+        lines[detail]
+    );
+    let command: usize = lines
+        .iter()
+        .position(|line| return line.contains("Type: wfwc"))
+        .expect("command");
+    assert!(
+        lines[command].starts_with("                "),
+        "command indent: {:?}",
+        lines[command]
+    );
+}

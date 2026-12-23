@@ -483,6 +483,14 @@ fn first_run_with_a_command_goes_on_after_setup() {
     assert!(output.contains("wfwc is set up."));
     assert!(output.contains("curl.exe will not be able to use the internet."));
     assert!(output.contains("Done."));
+    assert!(
+        output.contains(
+            "Windows Firewall is on.
+
+"
+        ),
+        "blank line before next question: {output}"
+    );
 }
 
 #[test]
