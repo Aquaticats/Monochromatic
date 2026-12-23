@@ -122,6 +122,21 @@ pub mod cache_store;
 #[cfg(feature = "service")]
 pub mod appended_records;
 
+/// The facts of one music library held in memory (behind `service`).
+/// What:
+///     `pub mod facts_of_a_library;` declares the module that recognizes files,
+///     takes over another device's levels,
+///     and says which facts records to write.
+/// Why:
+///     Both apps share one owner of the library facts before they read or write the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as factsOfALibrary from "./facts_of_a_library.ts";
+/// ```
+#[cfg(feature = "service")]
+pub mod facts_of_a_library;
+
 /// Single-generation folder-open flow for the encrypted peak cache (behind `service`).
 #[cfg(feature = "service")]
 pub mod cache_flow;
