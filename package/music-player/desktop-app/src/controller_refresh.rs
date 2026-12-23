@@ -767,7 +767,7 @@ impl Controller {
     /// ```ts
     /// private settleSelection(root: string, selectedPath: string | null): void { /* find it again, or clear and say it left */ }
     /// ```
-    fn settle_selection(
+    pub(crate) fn settle_selection(
         &mut self,
         root: &Path,
         selected_path: Option<PathBuf>,

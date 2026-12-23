@@ -127,6 +127,24 @@ pub(crate) enum Read {
         /// or `None` when the caller waits on the reply channel itself.
         wake: Option<Thread>,
     },
+    /// Store measured-looking gains from the music folder into the in-memory table.
+    /// Why:
+    /// a launch fills the table from the device's own cache file before a track can start.
+    RecordGains {
+        /// Absolute path and linear gain pairs to store.
+        entries: Vec<(PathBuf, f32)>,
+        /// One-shot channel answered after every gain is published.
+        reply: SyncSender<()>,
+    },
+    /// Drop gain-table entries for changed or removed tracks.
+    /// Why:
+    /// a changed file's old level must stop counting at once.
+    ForgetGains {
+        /// Absolute paths whose gains leave the table.
+        paths: Vec<PathBuf>,
+        /// One-shot channel answered after every entry is removed.
+        reply: SyncSender<()>,
+    },
     /// Report cumulative record-store reads and per-track lookups for tests and diagnostics.
     #[cfg(test)]
     Stats {

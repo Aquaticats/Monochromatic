@@ -12,6 +12,8 @@ use crate::music_folder_cache::{
 use crate::session::replace_file;
 /// Import path and I/O types.
 use std::io;
+/// What:
+/// imports `std::path::PathBuf` so desktop app folder can reach the shared types and helpers it names.
 use std::path::PathBuf;
 
 /// The app's own config folder and the held writer number.
@@ -33,6 +35,8 @@ pub(crate) struct DesktopAppFolder {
     pub(crate) held: HeldWriterNumber,
 }
 
+/// What:
+/// the methods of `impl DesktopAppFolder` used while desktop app folder runs.
 impl DesktopAppFolder {
     /// What:
     /// `fn note_path(&self, key: &str) -> PathBuf` names one note's file in the app folder.
@@ -51,6 +55,8 @@ impl DesktopAppFolder {
     }
 }
 
+/// What:
+/// the methods of `DesktopAppFolder` used while desktop app folder runs.
 impl AppFolder for DesktopAppFolder {
     /// Read one note,
     /// answering absent when its file does not exist.

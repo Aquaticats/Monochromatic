@@ -2,6 +2,8 @@
 
 /// Import the shared record file trait and folder traits.
 use truepeak_core::appended_records::RecordFile;
+/// What:
+/// imports `` so desktop cache folder can reach the shared types and helpers it names.
 use truepeak_core::music_folder_library::{
     CacheFileEntry,
     CacheFolder,
@@ -11,8 +13,14 @@ use std::ffi::{
     OsStr,
     OsString,
 };
+/// What:
+/// imports `std::fs::File` so desktop cache folder can reach the shared types and helpers it names.
 use std::fs::File;
+/// What:
+/// imports `std::io` so desktop cache folder can reach the shared types and helpers it names.
 use std::io;
+/// What:
+/// imports `` so desktop cache folder can reach the shared types and helpers it names.
 use std::path::{
     Path,
     PathBuf,
@@ -43,7 +51,35 @@ pub(crate) struct DesktopCacheFolder {
     pub(crate) hooks: Option<std::sync::Arc<super::DesktopTestHooks>>,
 }
 
+/// What:
+/// the methods of `impl DesktopCacheFolder` used while desktop cache folder runs.
 impl DesktopCacheFolder {
+    /// What:
+    /// `fn test_operation(&self, operation: &str)` runs the test hook for one cache operation.
+    /// Why:
+    /// a test blocks an operation to prove the controller never waits for the worker.
+    #[cfg(test)]
+    fn test_operation(
+        &self,
+        operation: &str,
+    ) {
+        if let Some(hooks) = &self.hooks
+            && let Some(callback) = &hooks.on_cache_operation
+        {
+            callback(operation);
+        }
+    }
+
+    /// What:
+    /// `fn test_operation(&self, _operation: &str)` is the production no-op.
+    /// Why:
+    /// production has no test hooks.
+    #[cfg(not(test))]
+    fn test_operation(
+        &self,
+        _operation: &str,
+    ) {}
+
     /// What:
     /// `fn ensure_folder(&self, folder: &Path) -> io::Result<()>` creates the hidden folder only for a real write.
     /// Why:
@@ -74,10 +110,13 @@ impl DesktopCacheFolder {
     }
 }
 
+/// What:
+/// the methods of `DesktopCacheFolder` used while desktop cache folder runs.
 impl CacheFolder for DesktopCacheFolder {
     /// List the cache folder's files,
     /// answering empty when the folder is absent or is a file.
     fn list(&self) -> io::Result<Vec<CacheFileEntry>> {
+        self.test_operation("list");
         let metadata = match std::fs::metadata(&self.cache_folder) {
             Ok(metadata) => metadata,
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -106,6 +145,7 @@ impl CacheFolder for DesktopCacheFolder {
 
     /// Open one cache file read-only and tell the test hook which path was opened.
     fn open_for_read(&self, name: &OsStr) -> io::Result<Box<dyn RecordFile>> {
+        self.test_operation("open_for_read");
         let path = self.cache_folder.join(name);
         #[cfg(test)]
         if let Some(hooks) = &self.hooks
@@ -120,6 +160,7 @@ impl CacheFolder for DesktopCacheFolder {
     /// Open an existing cache file read-write for appending,
     /// checking any injected fault.
     fn open_for_append(&self, name: &OsStr) -> io::Result<Box<dyn RecordFile>> {
+        self.test_operation("open_for_append");
         let path = self.cache_folder.join(name);
         #[cfg(test)]
         if let Some(hooks) = &self.hooks
@@ -143,6 +184,7 @@ impl CacheFolder for DesktopCacheFolder {
         final_name: &OsStr,
         write: &mut dyn FnMut(&mut dyn RecordFile) -> io::Result<()>,
     ) -> io::Result<()> {
+        self.test_operation("create_new_file");
         self.ensure_folder(&self.cache_folder)?;
         let final_path = self.cache_folder.join(final_name);
         #[cfg(test)]
@@ -165,6 +207,8 @@ impl CacheFolder for DesktopCacheFolder {
         // ```ts
         // const temp = join(cacheFolder, `.${finalName}.${process.pid}.${counter}.tmp`);
         // ```
+/// What:
+/// `TEMP_COUNTER` gives each temporary file a distinct suffix while desktop cache folder creates files.
         static TEMP_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
         let counter = TEMP_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let temp_name = format!(
@@ -179,7 +223,10 @@ impl CacheFolder for DesktopCacheFolder {
             .write(true)
             .create_new(true)
             .open(&temp_path)?;
-        let written = write(&mut file).and_then(|()| return std::fs::rename(&temp_path, &final_path));
+        let written = match write(&mut file) {
+            Ok(()) => std::fs::rename(&temp_path, &final_path),
+            Err(error) => Err(error),
+        };
         drop(file);
         if let Err(error) = written {
             let _ = std::fs::remove_file(&temp_path);
@@ -193,6 +240,7 @@ impl CacheFolder for DesktopCacheFolder {
 
     /// Delete one old numbered cache file.
     fn delete(&self, name: &OsStr) -> io::Result<()> {
+        self.test_operation("delete");
         return std::fs::remove_file(self.cache_folder.join(name));
     }
 }

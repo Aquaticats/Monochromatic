@@ -280,4 +280,45 @@ impl CacheHandle {
         return self.lookup_page_with_fit(paths).decisions;
     }
 
+    /// What:
+    /// `pub(crate) fn record_gains(&self, gains: &[(PathBuf, f32)])` stores gains from the music folder in the table.
+    /// Why:
+    /// a launch fills the table from the device's own cache file before a track can start,
+    /// and waiting for the barrier guarantees the start reads them.
+    pub(crate) fn record_gains(
+        &self,
+        gains: &[(PathBuf, f32)],
+    ) {
+        if gains.is_empty() {
+            return;
+        }
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if self.read_tx.send(Read::RecordGains {
+            entries: gains.to_vec(),
+            reply: reply_tx,
+        }) {
+            let _ = reply_rx.recv();
+        }
+    }
+
+    /// What:
+    /// `pub(crate) fn forget_gains(&self, paths: &[PathBuf])` drops gains of changed or removed tracks.
+    /// Why:
+    /// a changed file's old level must stop counting at once.
+    pub(crate) fn forget_gains(
+        &self,
+        paths: &[PathBuf],
+    ) {
+        if paths.is_empty() {
+            return;
+        }
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if self.read_tx.send(Read::ForgetGains {
+            paths: paths.to_vec(),
+            reply: reply_tx,
+        }) {
+            let _ = reply_rx.recv();
+        }
+    }
+
 }

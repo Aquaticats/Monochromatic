@@ -82,8 +82,6 @@ use crate::appended_records::{
 /// Import the in-memory facts and their public shapes.
 use crate::facts_of_a_library::{
     FolderLook,
-    LaunchEntry,
-    Level,
     LibraryFacts,
     LookReport,
     ObservedFile,
@@ -91,12 +89,12 @@ use crate::facts_of_a_library::{
 };
 /// Import the measurement decision and the cache identity.
 use crate::decision::Decision;
+/// What:
+/// imports `crate::policy::CacheIdentity` so music folder library can reach the shared types and helpers it names.
 use crate::policy::CacheIdentity;
 /// Import the slot state and opening functions.
 use self::opening::{
     OwnFileSlot,
-    open_facts,
-    open_listening,
 };
 /// Import the write plan and performer.
 use self::writing::{
@@ -166,69 +164,6 @@ pub struct MusicFolderLibrary {
 
 /// Methods of the library cache controller.
 impl MusicFolderLibrary {
-    /// What:
-    /// `pub fn open(folder: Box<dyn CacheFolder>, app: Box<dyn AppFolder>, identity: CacheIdentity) -> std::io::Result<(MusicFolderLibrary, OpenAnswer)>`
-    /// lists the cache folder and reads only this installation's two own files.
-    /// Why:
-    /// a launch shows the saved list and levels before any other file is opened,
-    /// and a library without a cache answers empty without creating anything.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// static open(folder, app, identity): [MusicFolderLibrary, OpenAnswer] { ... }
-    /// ```
-    pub fn open(
-        folder: Box<dyn CacheFolder>,
-        app: Box<dyn AppFolder>,
-        identity: CacheIdentity,
-    ) -> std::io::Result<(MusicFolderLibrary, OpenAnswer)> {
-        let writer_number: u64 = app.writer_number();
-        let entries: Vec<CacheFileEntry> = match folder.list() {
-            Ok(entries) => entries,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Vec::new(),
-            Err(error) => return Err(error),
-        };
-        let opened_facts = open_facts(folder.as_ref(), &entries, writer_number, identity)?;
-        let opened_listening = open_listening(folder.as_ref(), &entries, writer_number)?;
-        let launch_list: Vec<LaunchEntry> = opened_facts.facts.launch_list();
-        let levels: Vec<(Vec<u8>, Level)> = launch_list
-            .iter()
-            .filter_map(|entry| {
-                let level = entry.level?;
-                return Some((entry.path.clone(), level));
-            })
-            .collect();
-        let earlier_write_worked: bool =
-            opened_facts.slot.exists || opened_listening.slot.exists;
-        let answer: OpenAnswer = OpenAnswer {
-            launch_list,
-            levels,
-            last_listening_state: opened_listening.last_state.clone(),
-            writer_number,
-            damaged_start: opened_facts.damaged_start,
-            newer_format: opened_facts.newer_format,
-        };
-        let library: MusicFolderLibrary = MusicFolderLibrary {
-            folder,
-            app,
-            identity,
-            facts: opened_facts.facts,
-            writer_number,
-            facts_slot: opened_facts.slot,
-            listening_slot: opened_listening.slot,
-            last_state: opened_listening.last_state,
-            listening_total: opened_listening.total_records,
-            listening_obsolete: opened_listening.total_records.saturating_sub(1),
-            pending_facts: Vec::new(),
-            pending_listening: Vec::new(),
-            earlier_write_worked,
-            damaged_start: opened_facts.damaged_start,
-            newer_format: opened_facts.newer_format,
-            takeover_notes: Vec::new(),
-        };
-        return Ok((library, answer));
-    }
-
     /// What:
     /// `pub fn take_over(&mut self, present: &[ObservedFile]) -> std::io::Result<TakeOverReport>`
     /// reads other devices' facts files that changed since last taken over and takes what fits `present`.

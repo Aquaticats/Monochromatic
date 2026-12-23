@@ -1,10 +1,18 @@
 //! Choosing the next file number and deleting older files after a rewrite.
 
+/// What:
+/// imports `` so rewrite files can reach the shared types and helpers it names.
 use crate::appended_records::{
     parse_file_name,
 };
+/// What:
+/// imports `std::io` so rewrite files can reach the shared types and helpers it names.
 use std::io;
+/// What:
+/// imports `super::traits::CacheFolder` so rewrite files can reach the shared types and helpers it names.
 use super::traits::CacheFolder;
+/// What:
+/// imports `` so rewrite files can reach the shared types and helpers it names.
 use super::opening::{
     OwnFileSlot,
     is_own_name,

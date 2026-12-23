@@ -1,20 +1,35 @@
 //! Public request,
 //! answer and failure shapes plus test hooks of the desktop worker.
 
+/// What:
+/// imports `truepeak_core::CacheIdentity` so service types can reach the shared types and helpers it names.
 use truepeak_core::CacheIdentity;
+/// What:
+/// imports `` so service types can reach the shared types and helpers it names.
 use truepeak_core::appended_records::{
     ListeningState,
     TrackFact,
 };
+/// What:
+/// imports `` so service types can reach the shared types and helpers it names.
 use truepeak_core::facts_of_a_library::{
     LaunchEntry,
     Level,
+    LookReport,
+    TakeOverReport,
 };
+/// What:
+/// imports `crate::folder_write_failure::FolderWriteFailureNotice` so service types can reach the shared types and helpers it names.
 use crate::folder_write_failure::FolderWriteFailureNotice;
-#[cfg(test)]
+/// What:
+/// imports `std::io` so service types can reach the shared types and helpers it names.
 use std::io;
+/// What:
+/// `#[cfg(test)]` holds state for service types.
 #[cfg(test)]
 use std::path::Path;
+/// What:
+/// imports `std::path::PathBuf` so service types can reach the shared types and helpers it names.
 use std::path::PathBuf;
 
 /// Test-only callbacks the real folder runs on the worker thread.
@@ -28,6 +43,10 @@ pub(crate) struct DesktopTestHooks {
     /// Called before creating a new numbered file;
     /// an error stops that write.
     pub(crate) before_new_file: Option<Box<dyn Fn(&Path) -> io::Result<()> + Send + Sync>>,
+    /// Called before every cache folder operation with its name.
+    /// Why:
+    ///     a test blocks any folder operation to prove the controller never waits for the worker.
+    pub(crate) on_cache_operation: Option<Box<dyn Fn(&str) + Send + Sync>>,
 }
 
 /// What a caller gives `open` to open one desktop library cache.
@@ -90,4 +109,102 @@ pub struct ListeningFlushResult {
     pub failure: Option<FolderWriteFailureNotice>,
     /// Listening states still waiting to be written.
     pub kept: Vec<ListeningState>,
+}
+
+/// What one look,
+/// the takeover after it and the single flush changed.
+/// Why:
+/// the controller learns the diff in the same message and updates the list and gain table once.
+#[derive(Debug)]
+pub struct LookIntegration {
+    /// The folder look's report.
+    pub look: LookReport,
+    /// The takeover report when another device's file changed.
+    pub takeover: Option<TakeOverReport>,
+    /// The single flush after the look and takeover,
+    /// absent when nothing was held for a write.
+    pub flush: Option<FlushResult>,
+    /// The list after the look and takeover.
+    pub launch_list: Vec<LaunchEntry>,
+    /// Each live path with a usable level after the look and takeover.
+    pub levels: Vec<(Vec<u8>, Level)>,
+}
+
+/// One message the worker sends to the handle for the controller to handle.
+/// Why:
+/// every request is answered by message so no call waits for a slow folder.
+#[derive(Debug)]
+pub enum MusicFolderEvent {
+    /// The opening answer or the error that stopped opening.
+    Opened(
+        /// The opening answer or the error that stopped opening.
+        io::Result<OpenAnswer>,
+    ),
+    /// The look,
+    /// takeover and flush finished.
+    Looked(
+        /// The look,
+        /// takeover and flush result.
+        io::Result<LookIntegration>,
+    ),
+    /// One folder look was applied without the takeover and flush.
+    LookApplied(
+        /// The look report or the error that stopped it.
+        io::Result<LookReport>,
+        /// The levels after the look.
+        Vec<(Vec<u8>, Level)>,
+    ),
+    /// One measurement was recorded.
+    Measured(
+        /// The recorded track fact or the error that stopped measuring.
+        io::Result<Option<TrackFact>>,
+    ),
+    /// A takeover was applied without a look.
+    TookOver {
+        /// The shared error when listing another device's file failed.
+        error: Option<io::Error>,
+        /// The takeover report when it ran.
+        report: Option<TakeOverReport>,
+        /// The levels after the takeover.
+        levels: Vec<(Vec<u8>, Level)>,
+    },
+    /// One facts flush finished.
+    Flushed {
+        /// The desktop flush result.
+        result: FlushResult,
+        /// The levels after the flush.
+        levels: Vec<(Vec<u8>, Level)>,
+    },
+    /// One listening-state write finished.
+    ListeningWritten(
+        /// The listening-state flush result.
+        ListeningFlushResult,
+    ),
+    /// Private-cache levels were carried over and flushed.
+    CarriedOver {
+        /// The desktop flush result.
+        result: FlushResult,
+        /// The levels after the carry-over.
+        levels: Vec<(Vec<u8>, Level)>,
+    },
+    /// The launch list read from memory.
+    LaunchList(
+        /// The saved launch entries read from memory.
+        Vec<LaunchEntry>,
+    ),
+    /// The levels read from memory.
+    Levels(
+        /// The levels read from memory.
+        Vec<(Vec<u8>, Level)>,
+    ),
+    /// The last listening state read from memory.
+    LastListening(
+        /// The last listening state when one exists.
+        Option<ListeningState>,
+    ),
+    /// The writer number this copy holds.
+    WriterNumber(
+        /// The writer number this copy holds.
+        u64,
+    ),
 }

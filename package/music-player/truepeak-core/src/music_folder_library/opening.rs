@@ -20,9 +20,23 @@ use std::ffi::{
 use std::io;
 /// Import the cache identity and the in-memory facts holder.
 use crate::policy::CacheIdentity;
+/// What:
+/// imports `crate::facts_of_a_library::LibraryFacts` so opening can reach the shared types and helpers it names.
 use crate::facts_of_a_library::LibraryFacts;
 /// Import the cache-folder trait and the entry shape it lists.
 use super::traits::CacheFolder;
+/// Import the app-folder trait the open method takes.
+use super::traits::AppFolder;
+/// Import the library type,
+/// its open answer and its facts shapes.
+use super::{MusicFolderLibrary, OpenAnswer};
+/// Import the launch entry and level shapes returned by opening.
+use crate::facts_of_a_library::{
+    LaunchEntry,
+    Level,
+};
+/// What:
+/// imports `super::types::CacheFileEntry` so opening can reach the shared types and helpers it names.
 use super::types::CacheFileEntry;
 /// Import the last-record reader and note helpers.
 use super::state::read_last_record;
@@ -420,4 +434,71 @@ pub(crate) fn is_own_name(
         return false;
     };
     return parsed.kind == kind && parsed.installation_number == installation;
+}
+
+/// Methods of the shared library that opening provides.
+impl super::MusicFolderLibrary {
+    /// What:
+    /// `pub fn open(folder: Box<dyn CacheFolder>, app: Box<dyn AppFolder>, identity: CacheIdentity) -> std::io::Result<(MusicFolderLibrary, OpenAnswer)>`
+    /// lists the cache folder and reads only this installation's two own files.
+    /// Why:
+    /// a launch shows the saved list and levels before any other file is opened,
+    /// and a library without a cache answers empty without creating anything.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static open(folder, app, identity): [MusicFolderLibrary, OpenAnswer] { ... }
+    /// ```
+    pub fn open(
+        folder: Box<dyn CacheFolder>,
+        app: Box<dyn AppFolder>,
+        identity: CacheIdentity,
+    ) -> std::io::Result<(MusicFolderLibrary, OpenAnswer)> {
+        let writer_number: u64 = app.writer_number();
+        let entries: Vec<CacheFileEntry> = match folder.list() {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+            Err(error) => return Err(error),
+        };
+        let opened_facts = open_facts(folder.as_ref(), &entries, writer_number, identity)?;
+        let opened_listening = open_listening(folder.as_ref(), &entries, writer_number)?;
+        let launch_list: Vec<LaunchEntry> = opened_facts.facts.launch_list();
+        let levels: Vec<(Vec<u8>, Level)> = launch_list
+            .iter()
+            .filter_map(|entry| {
+                let level = entry.level?;
+                return Some((entry.path.clone(), level));
+            })
+            .collect();
+        let earlier_write_worked: bool =
+            opened_facts.slot.exists || opened_listening.slot.exists;
+        let answer: OpenAnswer = OpenAnswer {
+            launch_list,
+            levels,
+            last_listening_state: opened_listening.last_state.clone(),
+            writer_number,
+            damaged_start: opened_facts.damaged_start,
+            newer_format: opened_facts.newer_format,
+        };
+        let library: MusicFolderLibrary = MusicFolderLibrary {
+            folder,
+            app,
+            identity,
+            facts: opened_facts.facts,
+            writer_number,
+            facts_slot: opened_facts.slot,
+            listening_slot: opened_listening.slot,
+            last_state: opened_listening.last_state,
+            listening_total: opened_listening.total_records,
+            listening_obsolete: opened_listening.total_records.saturating_sub(1),
+            pending_facts: Vec::new(),
+            pending_listening: Vec::new(),
+            earlier_write_worked,
+            damaged_start: opened_facts.damaged_start,
+            newer_format: opened_facts.newer_format,
+            takeover_notes: Vec::new(),
+        };
+        return Ok((library, answer));
+    }
+
 }

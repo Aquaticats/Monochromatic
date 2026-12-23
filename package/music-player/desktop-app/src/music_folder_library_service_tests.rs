@@ -12,7 +12,12 @@ use truepeak_core::appended_records::{
     parse_file_name,
     read_records,
 };
-use truepeak_core::facts_of_a_library::ObservedFile;
+use truepeak_core::facts_of_a_library::{
+    Level,
+    LookReport,
+    ObservedFile,
+    TakeOverReport,
+};
 use std::fs;
 use std::path::{
     Path,
@@ -76,13 +81,83 @@ fn base_request(tree: &TempTree, opened: &Path, app: &Path) -> OpenRequest {
     };
 }
 
+fn wait_event(
+    library: &MusicFolderLibrary,
+) -> MusicFolderEvent {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        if let Some(event) = library.take_events().into_iter().next() {
+            return event;
+        }
+        assert!(Instant::now() < deadline, "the worker sent no event in time");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+fn wait_open(library: &MusicFolderLibrary) -> OpenAnswer {
+    return match wait_event(library) {
+        MusicFolderEvent::Opened(Ok(answer)) => answer,
+        MusicFolderEvent::Opened(Err(error)) => panic!("open failed: {error}"),
+        _ => panic!("expected an open event"),
+    };
+}
+
 fn open_library(
     tree: &TempTree,
     opened: &Path,
     app: &Path,
 ) -> (MusicFolderLibrary, OpenAnswer) {
-    return MusicFolderLibrary::open(base_request(tree, opened, app))
-        .expect("desktop library opens");
+    let library = MusicFolderLibrary::open(base_request(tree, opened, app), std::thread::current());
+    let answer = wait_open(&library);
+    return (library, answer);
+}
+
+fn apply_look(library: &MusicFolderLibrary, look: FolderLook, day: u32) -> LookReport {
+    library.apply_look(look, day).expect("look request");
+    return match wait_event(library) {
+        MusicFolderEvent::LookApplied(Ok(report), _) => report,
+        _ => panic!("expected a look answer"),
+    };
+}
+
+fn take_over(library: &MusicFolderLibrary, present: Vec<ObservedFile>) -> TakeOverReport {
+    library.take_over(present).expect("takeover request");
+    return match wait_event(library) {
+        MusicFolderEvent::TookOver { error: None, report: Some(report), .. } => report,
+        _ => panic!("expected a takeover answer"),
+    };
+}
+
+fn flush_facts(library: &MusicFolderLibrary) -> FlushResult {
+    library.flush_facts().expect("flush request");
+    return match wait_event(library) {
+        MusicFolderEvent::Flushed { result, .. } => result,
+        _ => panic!("expected a flush answer"),
+    };
+}
+
+fn write_listening(library: &MusicFolderLibrary, state: ListeningState) -> ListeningFlushResult {
+    library.write_listening_state(state).expect("listening request");
+    return match wait_event(library) {
+        MusicFolderEvent::ListeningWritten(result) => result,
+        _ => panic!("expected a listening answer"),
+    };
+}
+
+fn record_measurement_wait(library: &MusicFolderLibrary, file: ObservedFile, decision: Decision, content_id: Option<u128>) -> Option<TrackFact> {
+    library.record_measurement(file, decision, content_id).expect("measurement request");
+    return match wait_event(library) {
+        MusicFolderEvent::Measured(Ok(record)) => record,
+        _ => panic!("expected a measurement answer"),
+    };
+}
+
+fn levels_wait(library: &MusicFolderLibrary) -> Vec<(Vec<u8>, Level)> {
+    library.levels().expect("levels request");
+    return match wait_event(library) {
+        MusicFolderEvent::Levels(levels) => levels,
+        _ => panic!("expected a levels answer"),
+    };
 }
 
 fn cache_names(cache_folder: &Path) -> Vec<String> {
@@ -194,6 +269,7 @@ fn child_process_stops_between_note_and_write() {
             return Ok(());
         })),
         before_new_file: None,
+        on_cache_operation: None,
     });
     let request = OpenRequest {
         opened_folder: std::path::PathBuf::from(opened),
@@ -201,15 +277,14 @@ fn child_process_stops_between_note_and_write() {
         home_folder: std::path::PathBuf::from(home),
         identity: identity(),
     };
-    let (library, _) = MusicFolderLibrary::open_with_hooks(request, hooks).expect("child opens");
+    let library = MusicFolderLibrary::open_with_hooks(request, std::thread::current(), hooks);
+    let _answer = wait_open(&library);
     let files = vec![
         observed(b"A/1.flac", 10, TIME_A),
         observed(b"A/2.flac", 20, TIME_B),
     ];
-    library
-        .apply_look(look(files), 10)
-        .expect("child applies look");
-    let _ = library.flush_facts();
+    apply_look(&library, look(files), 10);
+    let _ = flush_facts(&library);
 }
 
 #[test]
@@ -233,14 +308,14 @@ fn launch_opens_only_the_own_facts_and_listening_files() {
     let present = vec![observed(b"A/1.flac", 10, TIME_A)];
     {
         let (library, _) = open_library(&tree, &opened, &app);
-        library.apply_look(look(present), 10).expect("look");
-        assert!(library.flush_facts().expect("flush").failure.is_none());
+        apply_look(&library, look(present), 10);
+        assert!(flush_facts(&library).failure.is_none());
         let state = ListeningState {
             path: b"A/1.flac".to_vec(),
             position_secs: 3.0,
             written_at_nanos: TIME_A,
         };
-        assert!(library.write_listening_state(state).expect("state").failure.is_none());
+        assert!(write_listening(&library, state).failure.is_none());
         let cache_folder = tree.path("library/.monochromatic-music-player");
         fs::write(
             cache_folder.join("facts-0000000000000009-00000000000003e7"),
@@ -258,10 +333,11 @@ fn launch_opens_only_the_own_facts_and_listening_files() {
         })),
         before_append: None,
         before_new_file: None,
+        on_cache_operation: None,
     });
     let request = base_request(&tree, &opened, &app);
-    let (_library, answer) =
-        MusicFolderLibrary::open_with_hooks(request, hooks).expect("open counted");
+    let library = MusicFolderLibrary::open_with_hooks(request, std::thread::current(), hooks);
+    let answer = wait_open(&library);
     let recorded = opened_paths.lock().expect("record list").clone();
     let mut names: Vec<String> = recorded
         .iter()
@@ -286,8 +362,8 @@ fn an_unchanged_library_writes_nothing_over_two_launches() {
     let present = vec![observed(b"A/1.flac", 10, TIME_A)];
     {
         let (library, _) = open_library(&tree, &opened, &app);
-        library.apply_look(look(present.clone()), 10).expect("look");
-        assert!(library.flush_facts().expect("flush").failure.is_none());
+        apply_look(&library, look(present.clone()), 10);
+        assert!(flush_facts(&library).failure.is_none());
     }
     let cache_folder = tree.path("library/.monochromatic-music-player");
     let names_before = cache_names(&cache_folder);
@@ -302,8 +378,8 @@ fn an_unchanged_library_writes_nothing_over_two_launches() {
         ));
     }
     let (library, _) = open_library(&tree, &opened, &app);
-    library.apply_look(look(present), 10).expect("look again");
-    let result = library.flush_facts().expect("flush again");
+    apply_look(&library, look(present), 10);
+    let result = flush_facts(&library);
     assert!(result.written.is_empty());
     assert!(result.kept.is_empty());
     assert!(result.failure.is_none());
@@ -336,18 +412,19 @@ fn a_full_disk_from_the_injected_writer_keeps_records_and_retries() {
             }
             return Ok(());
         })),
+        on_cache_operation: None,
     });
     let request = base_request(&tree, &opened, &app);
-    let (library, _) =
-        MusicFolderLibrary::open_with_hooks(request, hooks).expect("open with failure hook");
+    let library = MusicFolderLibrary::open_with_hooks(request, std::thread::current(), hooks);
+    let _answer = wait_open(&library);
     let present = vec![observed(b"A/1.flac", 10, TIME_A)];
-    library.apply_look(look(present), 10).expect("look");
-    let failed = library.flush_facts().expect("flush answers");
+    apply_look(&library, look(present), 10);
+    let failed = flush_facts(&library);
     let notice = failed.failure.expect("full disk notice");
     assert_eq!(notice.situation, FolderWriteFailureSituation::FullDrive);
     assert_eq!(failed.kept.len(), 1);
     assert!(failed.written.is_empty());
-    let retried = library.flush_facts().expect("retry flush");
+    let retried = flush_facts(&library);
     assert!(retried.failure.is_none());
     assert_eq!(retried.written.len(), 1);
     assert_eq!(retried.kept.len(), 0);
@@ -363,8 +440,8 @@ fn killed_process_between_note_and_write_keeps_the_own_file() {
     let second = observed(b"A/2.flac", 20, TIME_B);
     {
         let (library, _) = open_library(&tree, &opened, &app);
-        library.apply_look(look(vec![first.clone()]), 10).expect("look");
-        assert!(library.flush_facts().expect("flush").failure.is_none());
+        apply_look(&library, look(vec![first.clone()]), 10);
+        assert!(flush_facts(&library).failure.is_none());
     }
     let cache_folder = tree.path("library/.monochromatic-music-player");
     let facts_before: Vec<String> = cache_names(&cache_folder)
@@ -377,10 +454,8 @@ fn killed_process_between_note_and_write_keeps_the_own_file() {
     wait_for_marker(&marker, &mut child);
     kill_child(&mut child);
     let (library, _) = open_library(&tree, &opened, &app);
-    library
-        .apply_look(look(vec![first, second]), 10)
-        .expect("look after kill");
-    let done = library.flush_facts().expect("flush after kill");
+    apply_look(&library, look(vec![first, second]), 10);
+    let done = flush_facts(&library);
     assert!(done.failure.is_none());
     let facts_after: Vec<String> = cache_names(&cache_folder)
         .into_iter()
@@ -411,11 +486,9 @@ fn two_devices_copy_files_back_and_forth_and_take_over_each_others_levels() {
     {
         let (library, answer) = open_library(&tree, &lib_a, &app_a);
         a_number = answer.writer_number;
-        library.apply_look(look(vec![one.clone()]), 10).expect("look a");
-        library
-            .record_measurement(one.clone(), decision(0.4, DecisionKind::ProbeEstimate), Some(1))
-            .expect("measure a");
-        assert!(library.flush_facts().expect("flush a").failure.is_none());
+        apply_look(&library, look(vec![one.clone()]), 10);
+        record_measurement_wait(&library, one.clone(), decision(0.4, DecisionKind::ProbeEstimate), Some(1));
+        assert!(flush_facts(&library).failure.is_none());
     }
     let a_old_name: String = cache_names(&cache_a)
         .into_iter()
@@ -425,12 +498,10 @@ fn two_devices_copy_files_back_and_forth_and_take_over_each_others_levels() {
     copy_cache_files(&cache_a, &cache_b);
     {
         let (library, _) = open_library(&tree, &lib_b, &app_b);
-        let report = library.take_over(vec![one.clone()]).expect("takeover b");
+        let report = take_over(&library, vec![one.clone()]);
         assert_eq!(report.records_to_add.len(), 1);
-        library
-            .record_measurement(one.clone(), decision(0.7, DecisionKind::FullScanExact), Some(1))
-            .expect("measure b");
-        let flush = library.flush_facts().expect("flush b");
+        record_measurement_wait(&library, one.clone(), decision(0.7, DecisionKind::FullScanExact), Some(1));
+        let flush = flush_facts(&library);
         assert!(flush.failure.is_none());
     }
     let b_facts: String = cache_names(&cache_b)
@@ -444,20 +515,16 @@ fn two_devices_copy_files_back_and_forth_and_take_over_each_others_levels() {
     fs::copy(cache_b.join(&b_facts), cache_a.join(&b_facts)).expect("copy b to a");
     {
         let (library, _) = open_library(&tree, &lib_a, &app_a);
-        let report = library.take_over(vec![one.clone()]).expect("takeover a");
+        let report = take_over(&library, vec![one.clone()]);
         assert_eq!(report.records_to_add.len(), 1);
-        assert!(library.flush_facts().expect("flush a exact").failure.is_none());
+        assert!(flush_facts(&library).failure.is_none());
     }
     fs::write(cache_a.join(&a_old_name), &a_old_bytes).expect("awkward older copy over a file");
     {
         let (library, _) = open_library(&tree, &lib_a, &app_a);
-        library
-            .apply_look(look(vec![one.clone(), two.clone()]), 10)
-            .expect("look track two");
-        library
-            .record_measurement(two.clone(), decision(0.3, DecisionKind::FullScanExact), Some(2))
-            .expect("measure track two");
-        let flush = library.flush_facts().expect("flush track two");
+        apply_look(&library, look(vec![one.clone(), two.clone()]), 10);
+        record_measurement_wait(&library, two.clone(), decision(0.3, DecisionKind::FullScanExact), Some(2));
+        let flush = flush_facts(&library);
         assert!(flush.failure.is_none());
     }
     let facts_a: Vec<String> = cache_names(&cache_a)
@@ -468,9 +535,9 @@ fn two_devices_copy_files_back_and_forth_and_take_over_each_others_levels() {
     copy_cache_files(&cache_a, &cache_b);
     {
         let (library, _) = open_library(&tree, &lib_b, &app_b);
-        let report = library.take_over(vec![one.clone(), two.clone()]).expect("takeover b two");
+        let report = take_over(&library, vec![one.clone(), two.clone()]);
         assert_eq!(report.records_to_add.len(), 1);
-        let levels = library.levels().expect("levels");
+        let levels = levels_wait(&library);
         let two_level = levels
             .iter()
             .find(|(path, _)| return path.as_slice() == b"A/2.flac")
@@ -490,18 +557,12 @@ fn a_second_running_copy_holds_its_own_number() {
     let second = open_library(&tree, &opened, &app);
     assert_ne!(first.1.writer_number, second.1.writer_number);
     let present = vec![observed(b"A/1.flac", 10, TIME_A)];
-    first
-        .0
-        .apply_look(look(present.clone()), 10)
-        .expect("look first");
-    first
-        .0
-        .record_measurement(present[0].clone(), decision(0.6, DecisionKind::FullScanExact), Some(4))
-        .expect("measure first");
-    assert!(first.0.flush_facts().expect("flush first").failure.is_none());
-    let report = second.0.take_over(present).expect("takeover second");
+    apply_look(&first.0, look(present.clone()), 10);
+    record_measurement_wait(&first.0, present[0].clone(), decision(0.6, DecisionKind::FullScanExact), Some(4));
+    assert!(flush_facts(&first.0).failure.is_none());
+    let report = take_over(&second.0, present);
     assert_eq!(report.records_to_add.len(), 1);
-    assert!(second.0.flush_facts().expect("flush second").failure.is_none());
+    assert!(flush_facts(&second.0).failure.is_none());
     let cache_folder = tree.path("library/.monochromatic-music-player");
     let facts_files: Vec<String> = cache_names(&cache_folder)
         .into_iter()
@@ -521,8 +582,8 @@ fn a_cache_folder_that_is_a_file_keeps_records_and_reports_the_failure() {
     let (library, answer) = open_library(&tree, &opened, &app);
     assert!(answer.launch_list.is_empty());
     let present = vec![observed(b"A/1.flac", 10, TIME_A)];
-    library.apply_look(look(present), 10).expect("look");
-    let failed = library.flush_facts().expect("flush answers");
+    apply_look(&library, look(present), 10);
+    let failed = flush_facts(&library);
     assert!(failed.failure.is_some());
     assert_eq!(failed.kept.len(), 1);
     assert_eq!(fs::read(&cache_path).expect("cache file bytes"), b"not a folder");
@@ -536,14 +597,14 @@ fn a_vanished_music_folder_fails_the_write_and_retries_when_it_returns() {
     fs::create_dir_all(&opened).expect("library fixture");
     let (library, _) = open_library(&tree, &opened, &app);
     let present = vec![observed(b"A/1.flac", 10, TIME_A)];
-    library.apply_look(look(present), 10).expect("look");
+    apply_look(&library, look(present), 10);
     fs::remove_dir_all(&opened).expect("remove library folder");
-    let failed = library.flush_facts().expect("flush answers");
+    let failed = flush_facts(&library);
     assert!(failed.failure.is_some());
     assert_eq!(failed.kept.len(), 1);
     assert!(!opened.exists(), "a vanished folder is not silently recreated");
     fs::create_dir_all(&opened).expect("library returns");
-    let done = library.flush_facts().expect("retry flush");
+    let done = flush_facts(&library);
     assert!(done.failure.is_none());
     assert_eq!(done.written.len(), 1);
 }

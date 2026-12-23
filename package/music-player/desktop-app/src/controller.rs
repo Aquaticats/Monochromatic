@@ -26,7 +26,7 @@ mod command_dispatch;
 
 /// Declares the session-restore module in the sibling file `controller_restore.rs`.
 #[path = "controller_restore.rs"]
-mod controller_restore;
+pub(crate) mod controller_restore;
 
 /// What:
 ///      `use std::path::{Path, PathBuf};`.
@@ -549,6 +549,18 @@ pub(crate) struct Controller {
     /// Why:
     ///       Events from an older restore whose receivers were dropped can be ignored.
     pub(crate) restore_generation: u64,
+    /// What:
+    /// `pub(crate) music_folder_start: MusicFolderStart` keeps the async cache worker,
+    /// the running look and the pending open.
+    /// Why:
+    /// the controller sends requests and handles answers without waiting for a slow folder.
+    pub(crate) music_folder_start: crate::controller_music_folder::MusicFolderStart,
+    /// Test-only app and home folders for the music-folder cache.
+    #[cfg(test)]
+    pub(crate) music_folder_test_paths: Option<(PathBuf, PathBuf)>,
+    /// Test-only hooks for the cache folder operations.
+    #[cfg(test)]
+    pub(crate) music_folder_test_hooks: Option<Arc<crate::music_folder_library_service::DesktopTestHooks>>,
 }
 
 /// What:
@@ -629,6 +641,11 @@ impl Controller {
             restore_run: None,
             restore_notice_wait: None,
             restore_generation: 0,
+            music_folder_start: crate::controller_music_folder::MusicFolderStart::new(),
+            #[cfg(test)]
+            music_folder_test_paths: None,
+            #[cfg(test)]
+            music_folder_test_hooks: None,
         };
     }
 
