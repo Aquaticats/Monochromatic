@@ -90,6 +90,9 @@ fn gate_image_bounds_cases_match_the_committed_fixture() {
 #[test]
 fn the_rented_gate_image_bounds_read_this_machines_processor_count() {
     let count: u32 = rented_machine_processor_count();
+    let system_threads: usize =
+        std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
+    assert_eq!(count, u32::try_from(system_threads).expect("processor count fits in u32"));
     assert_eq!(gate_bounds_for_this_run().limits.cpus, f64::from(count));
     assert_eq!(
         gate_bounds_for_this_run().limits.pids_limit,

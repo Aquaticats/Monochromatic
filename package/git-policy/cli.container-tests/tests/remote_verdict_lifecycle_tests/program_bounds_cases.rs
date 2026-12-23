@@ -151,6 +151,9 @@ fn the_gate_program_bounds_read_this_machines_processor_count() {
         stderr: None,
     };
     let count: u32 = rented_machine_processor_count();
+    let system_threads: usize =
+        std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
+    assert_eq!(count, u32::try_from(system_threads).expect("processor count fits in u32"));
     let actual: ProgramContainerBounds = container_bounds_of(true, &profile, &mut options);
     let injected: ProgramContainerBounds =
         container_bounds_for_cpus(count, true, &profile, &mut options);
