@@ -16,7 +16,6 @@ their `README.md`,
 
 - `package/nested-wayland-session/cli`.
 - `package/pi-plugin/spawn`.
-- `package/crate-release/cli`.
 - `package/pi-shared/subagent-driver`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
@@ -68,7 +67,8 @@ and may change `package/terminal-recording`.
 `package/mutation-test/cli`,
 `package/config/opensnitch-ebpf-module-rebuild`,
 `package/monorepo-task/core-exec`,
-`package/mutation-test/cli-cargo-mutants` and `package/claude-code-plugin/source`.
+`package/mutation-test/cli-cargo-mutants`,
+`package/claude-code-plugin/source` and `package/crate-release/cli`.
 
 ## When you change the output of a recorded tool
 
