@@ -6510,6 +6510,28 @@
         "version": "1.1.0"
       }
     },
+    "package/terminal-recording/windows-desktop-video": {
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/mvm-cli": {
+        "kind": "workspace",
+        "path": "package/mvm/cli"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/test-container/core": {
       "@monochromatic-dev/async-time-core": {
         "kind": "workspace",
