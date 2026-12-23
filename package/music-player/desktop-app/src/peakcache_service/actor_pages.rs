@@ -264,6 +264,18 @@ impl ActorState {
         if screen {
             self.read_ahead.clear_pending();
         }
+        #[cfg(test)]
+        if screen {
+            self.page_lookups += 1;
+        }
+        // What:     Remember whether the store can answer this lookup before any early return.
+        // Why:      A locked or closed cache reports no decisions, and the controller leaves rows unchanged for it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const cacheAvailable = this.library !== null && this.unlocked;
+        // ```
+        let cache_available: bool = self.library.is_some() && self.unlocked;
         let mut planned_steps: Vec<ReadAheadStep> = Vec::new();
         // What:     Allocate one result slot per requested path, initially missing.
         // Why:      Every early return and every page group writes into the caller's exact path order.
@@ -342,6 +354,7 @@ impl ActorState {
             return PageLookup {
                 decisions,
                 whole_page: false,
+                available: cache_available,
             };
         }
         // What:     Unlock the library using the pending rows' listings.
@@ -364,6 +377,7 @@ impl ActorState {
             return PageLookup {
                 decisions,
                 whole_page: false,
+                available: false,
             };
         }
         // What:     Compute clusters for every catalog page touched by the pending rows.
@@ -386,6 +400,7 @@ impl ActorState {
                 return PageLookup {
                     decisions,
                     whole_page: false,
+                    available: cache_available,
                 };
             }
         }
@@ -519,6 +534,7 @@ impl ActorState {
         return PageLookup {
             decisions,
             whole_page,
+            available: cache_available,
         };
     }
     /// What:

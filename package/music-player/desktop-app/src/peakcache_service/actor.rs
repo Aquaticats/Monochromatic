@@ -136,6 +136,10 @@ pub(super) struct ActorState {
     /// for read-path tests.
     #[cfg(test)]
     path_lookups: u64,
+    /// Number of visible-page lookups served,
+    /// for the request-coalescing test.
+    #[cfg(test)]
+    pub(super) page_lookups: u64,
     /// Whether a folder listing is still reporting completed folders for time-lock attempts.
     pub(super) listing_active: bool,
     /// The keystore answer asked quietly at launch,
@@ -195,6 +199,8 @@ impl ActorState {
             read_ahead: ReadAheadState::new(),
             #[cfg(test)]
             path_lookups: 0,
+            #[cfg(test)]
+            page_lookups: 0,
             listing_active: false,
             keystore_answer: None,
             opened_by_secret: false,
@@ -246,6 +252,7 @@ impl ActorState {
             path_lookups: self.path_lookups,
             read_ahead_pending: self.read_ahead_pending_len(),
             folder_lock_attempts: self.folder_lock_attempts,
+            page_lookups: self.page_lookups,
         };
     }
 

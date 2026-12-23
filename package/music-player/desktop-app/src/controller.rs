@@ -84,6 +84,20 @@ use ringbuf::HeapProd;
 /// import { Update } from "./command";
 /// ```
 use crate::command::Update;
+/// What:
+///     `use crate::controller_measures::{PendingVisibleLookup, VisibleTrackLookupRequest}` imports the state of a
+///     visible-row lookup waiting for its answer.
+/// Why:
+///     The controller holds one visible lookup in flight and one newer request waiting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PendingVisibleLookup, VisibleTrackLookupRequest } from "./controllerMeasures";
+/// ```
+use crate::controller_measures::{
+    PendingVisibleLookup,
+    VisibleTrackLookupRequest,
+};
 
 /// What:
 ///      `use crate::watch::SourceWatcher;`.
@@ -400,6 +414,26 @@ pub(crate) struct Controller {
     /// Their gain never applies to the new track.
     pub(crate) previous_peaks: Vec<PendingPeakMeasurement>,
     /// What:
+    ///      `pending_visible_lookup: Option<PendingVisibleLookup>`.
+    ///  The one visible-row lookup already sent to the cache actor,
+    ///      if any.
+    /// Why:
+    ///       The controller polls its answer in its loop instead of waiting,
+    ///  and keeps at most one request in flight so scrolling cannot pile requests up.
+    pub(crate) pending_visible_lookup: Option<PendingVisibleLookup>,
+    /// What:
+    ///      `queued_visible_lookup: Option<VisibleTrackLookupRequest>`.
+    ///  The newest visible-row lookup held until the in-flight one answers.
+    /// Why:
+    ///       A newer scroll replaces an older unanswered request instead of queueing another actor request.
+    pub(crate) queued_visible_lookup: Option<VisibleTrackLookupRequest>,
+    /// What:
+    ///      `visible_lookup_generation: u64`.
+    ///  Monotonic identifier of the newest visible-row lookup request.
+    /// Why:
+    ///       An answer whose identifier is older than the newest request is dropped.
+    pub(crate) visible_lookup_generation: u64,
+    /// What:
     ///      `peaks: CacheHandle`.
     ///  The synchronous handle to the persistent true-peak cache actor.
     /// Why:
@@ -570,6 +604,9 @@ impl Controller {
             peak_generation: 0,
             pending_peak: None,
             previous_peaks: Vec::new(),
+            pending_visible_lookup: None,
+            queued_visible_lookup: None,
+            visible_lookup_generation: 0,
             peaks,
             clock: PlaybackClock::new(),
             staged: None,

@@ -13,6 +13,8 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 /// Imports the bounded one-shot reply channel sender.
 use std::sync::mpsc::SyncSender;
+/// Imports the thread handle whose worker the actor wakes after answering an off-thread lookup.
+use std::thread::Thread;
 
 /// Imports the cached decision type carried by requests and replies.
 use truepeak_core::Decision;
@@ -81,6 +83,9 @@ pub(crate) enum Read {
         paths: Vec<PathBuf>,
         /// One-shot channel carrying the decisions and page-fit flag.
         reply: SyncSender<PageLookup>,
+        /// Controller thread to wake after the answer is sent,
+        /// or `None` when the caller waits on the reply channel itself.
+        wake: Option<Thread>,
     },
     /// Report cumulative record-store reads and per-track lookups for tests and diagnostics.
     #[cfg(test)]
@@ -157,5 +162,14 @@ pub(crate) enum Read {
     DrainReadAhead {
         /// One-shot channel signalling that pending read ahead finished.
         reply: SyncSender<()>,
+    },
+    #[cfg(test)]
+    /// Hold the actor thread until the test releases it,
+    /// so the visible lookup and audio loop can be observed while the actor is busy.
+    HoldActorForTest {
+        /// One-shot channel signalling that the actor reached the hold.
+        entered: SyncSender<()>,
+        /// Channel whose message or close ends the hold.
+        release: std::sync::mpsc::Receiver<()>,
     },
 }

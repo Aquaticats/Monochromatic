@@ -52,6 +52,8 @@ pub(crate) mod pages;
 
 /// Re-export the handle type at `crate::peakcache::CacheHandle`.
 pub(crate) use handle::CacheHandle;
+/// Re-export the page lookup answer the controller reads for visible rows.
+pub(crate) use service::PageLookup;
 
 /// Convert a `SystemTime` into signed nanoseconds relative to the Unix epoch.
 pub(crate) fn system_time_ns(time: SystemTime) -> i128 {

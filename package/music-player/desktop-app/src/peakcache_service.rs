@@ -51,6 +51,10 @@ pub(crate) struct PageLookup {
     pub(crate) decisions: Vec<Option<Decision>>,
     /// True when every requested catalog page was brought into the chunk cache whole by one page read.
     pub(crate) whole_page: bool,
+    /// True when the store was open and unlocked for this lookup;
+    /// false for a locked or closed cache,
+    /// whose empty answer leaves rows unchanged.
+    pub(crate) available: bool,
 }
 
 /// Re-export the read request list defined in the sibling file.
@@ -77,6 +81,8 @@ pub(crate) struct CacheReadStats {
     pub(crate) read_ahead_pending: usize,
     /// Count of finished folders whose time locks this listing tried.
     pub(crate) folder_lock_attempts: u64,
+    /// Count of visible-page lookups the actor served.
+    pub(crate) page_lookups: u64,
 }
 
 /// Spawn the actor thread for `root` (`None` runs degraded with no disk I/O).
