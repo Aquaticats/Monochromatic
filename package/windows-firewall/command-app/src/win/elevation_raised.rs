@@ -213,7 +213,9 @@ fn wait_for_next(
     let next_path: String = format!("{path}.next");
     let mut answer_code: i32 = 0;
     loop {
-        if let Ok(text) = std::fs::read_to_string(next_path.as_str()) {
+        if let Ok(text) = std::fs::read_to_string(next_path.as_str())
+            && !text.trim().is_empty()
+        {
             let _ = std::fs::remove_file(next_path.as_str());
             answer_code = run_follow_up(path, text.as_str());
             break;

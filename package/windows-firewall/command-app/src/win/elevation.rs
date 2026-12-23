@@ -47,8 +47,10 @@ pub use crate::win::elevation_apply::apply_confirmed_change;
 /// Why:
 ///     The launch writes the confirmed change into that one new file.
 use crate::win::pending_data::{
+    create_locked_file,
     fresh_data_path,
     pending_folder,
+    write_locked_text,
 };
 /// What:
 ///     `windows::Win32::Foundation::{ CloseHandle, ERROR_CANCELLED, HANDLE, WAIT_TIMEOUT }`
@@ -155,6 +157,8 @@ pub struct RaisedSetup {
     /// The raised process handle,
     /// waited on when the session ends.
     process: HANDLE,
+    /// The locked file this console writes the next confirmed action into.
+    next_file: Option<std::fs::File>,
 }
 
 /// What:
@@ -195,11 +199,12 @@ pub fn send_change(
 /// ```ts
 /// function stop(session: RaisedSetup): void
 /// ```
-pub fn stop(session: RaisedSetup) {
+pub fn stop(mut session: RaisedSetup) {
     let action: ElevatedAction = ElevatedAction::Stop;
-    let next_path: String = format!("{}.next", session.data_path.to_string_lossy());
     let text: String = encode_elevated_action(&action).unwrap_or_default();
-    let _ = std::fs::write(next_path.as_str(), text);
+    if let Some(file) = session.next_file.as_mut() {
+        let _ = write_locked_text(file, text.as_str());
+    }
     if !session.process.is_invalid() {
         // SAFETY: The process handle came from ShellExecuteEx and is waited on once.
         unsafe {
@@ -218,7 +223,7 @@ pub fn stop(session: RaisedSetup) {
 /// ```ts
 /// function finishSession(session: RaisedSetup): void
 /// ```
-fn finish_session(session: RaisedSetup) {
+fn finish_session(mut session: RaisedSetup) {
     if !session.process.is_invalid() {
         // SAFETY: The process handle came from ShellExecuteEx and is closed once.
         unsafe {
@@ -226,6 +231,7 @@ fn finish_session(session: RaisedSetup) {
         }
     }
     let base: String = session.data_path.to_string_lossy().to_string();
+    session.next_file = None;
     let _ = std::fs::remove_file(base.as_str());
     let _ = std::fs::remove_file(format!("{base}.result"));
     let _ = std::fs::remove_file(format!("{base}.next"));
@@ -276,14 +282,19 @@ fn wait_for_answer(
 /// ```ts
 /// function shellLaunch(action: ElevatedAction): Result<{ dataPath: string; process: HANDLE }, string>
 /// ```
-fn shell_launch(action: &ElevatedAction) -> Result<(std::path::PathBuf, HANDLE), String> {
+fn shell_launch(
+    action: &ElevatedAction
+) -> Result<(std::path::PathBuf, HANDLE, std::fs::File), String> {
     let folder: std::path::PathBuf = pending_folder()?;
     std::fs::create_dir_all(folder.as_path())
         .map_err(|error| return format!("cannot create the pending folder: {error}"))?;
     let data_path: std::path::PathBuf = fresh_data_path(folder.as_path());
     let data_text: String = encode_elevated_action(action)?;
-    std::fs::write(data_path.as_path(), data_text)
-        .map_err(|error| return format!("cannot write the confirmed change: {error}"))?;
+    let mut locked: std::fs::File = create_locked_file(data_path.as_path())?;
+    if let Err(message) = write_locked_text(&mut locked, data_text.as_str()) {
+        let _ = std::fs::remove_file(data_path.as_path());
+        return Err(message);
+    }
     let exe: std::path::PathBuf = std::env::current_exe()
         .map_err(|error| return format!("cannot find the program path: {error}"))?;
     let verb: HSTRING = HSTRING::from("runas");
@@ -307,6 +318,7 @@ fn shell_launch(action: &ElevatedAction) -> Result<(std::path::PathBuf, HANDLE),
     let launched = unsafe { ShellExecuteExW(&mut info) };
     if let Err(error) = launched {
         let code: i32 = error.code().0;
+        drop(locked);
         let _ = std::fs::remove_file(data_path.as_path());
         if code == ERROR_CANCELLED.0 as i32 || (code & 0xFFFF) == ERROR_CANCELLED.0 as i32 {
             return Err("cancelled".to_string());
@@ -315,7 +327,7 @@ fn shell_launch(action: &ElevatedAction) -> Result<(std::path::PathBuf, HANDLE),
             "Windows did not open its permission window: {error}"
         ));
     }
-    return Ok((data_path, info.hProcess));
+    return Ok((data_path, info.hProcess, locked));
 }
 
 /// What:
@@ -329,7 +341,7 @@ fn shell_launch(action: &ElevatedAction) -> Result<(std::path::PathBuf, HANDLE),
 /// function launchElevated(action: ElevatedAction): Result<ElevatedResult, string>
 /// ```
 pub fn launch_elevated(action: &ElevatedAction) -> Result<ElevatedResult, String> {
-    let (data_path, process) = shell_launch(action)?;
+    let (data_path, process, locked) = shell_launch(action)?;
     let result_path: String = format!("{}.result", data_path.to_string_lossy());
     let answer: Result<ElevatedResult, String> = wait_for_answer(result_path.as_str(), process);
     if !process.is_invalid() {
@@ -340,6 +352,7 @@ pub fn launch_elevated(action: &ElevatedAction) -> Result<ElevatedResult, String
         }
     }
     let base: String = data_path.to_string_lossy().to_string();
+    drop(locked);
     let _ = std::fs::remove_file(base.as_str());
     let _ = std::fs::remove_file(result_path.as_str());
     return answer;
@@ -390,8 +403,8 @@ pub fn launch_setup_session(steps: &[wfwc_rule_core::screen::SetupStep]) -> Setu
     let action: ElevatedAction = ElevatedAction::Setup {
         steps: steps.to_vec(),
     };
-    let (data_path, process) = match shell_launch(&action) {
-        Ok((path, handle)) => (path, handle),
+    let (data_path, process, locked) = match shell_launch(&action) {
+        Ok((path, handle, file)) => (path, handle, file),
         Err(message) => {
             if message == "cancelled" {
                 return SetupSessionStart::Cancelled;
@@ -404,10 +417,29 @@ pub fn launch_setup_session(steps: &[wfwc_rule_core::screen::SetupStep]) -> Setu
     // `match` turns the read answer into the live session or a failed start.
     match answer {
         Ok(result) => {
+            let next_path: std::path::PathBuf =
+                std::path::PathBuf::from(format!("{}.next", data_path.to_string_lossy()));
+            let next_file: std::fs::File = match create_locked_file(next_path.as_path()) {
+                Ok(file) => file,
+                Err(message) => {
+                    if !process.is_invalid() {
+                        // SAFETY: The raised process handle is closed once.
+                        unsafe {
+                            let _ = CloseHandle(process);
+                        }
+                    }
+                    drop(locked);
+                    let _ = std::fs::remove_file(data_path.as_path());
+                    let _ = std::fs::remove_file(result_path.as_str());
+                    return SetupSessionStart::Failed(message);
+                }
+            };
+            drop(locked);
             return SetupSessionStart::Started {
                 session: RaisedSetup {
                     data_path,
                     process,
+                    next_file: Some(next_file),
                 },
                 result,
             };
@@ -419,6 +451,7 @@ pub fn launch_setup_session(steps: &[wfwc_rule_core::screen::SetupStep]) -> Setu
                     let _ = CloseHandle(process);
                 }
             }
+            drop(locked);
             let _ = std::fs::remove_file(data_path.as_path());
             let _ = std::fs::remove_file(result_path.as_str());
             return SetupSessionStart::Failed(message);

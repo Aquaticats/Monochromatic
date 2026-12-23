@@ -78,6 +78,9 @@ Taking it over comes in a later piece.
 - The raised part receives what was confirmed as data in a file this command made,
   never a command line built from text,
   and checks it again.
+- While Windows' permission window is open,
+  that data file is open with read-only sharing,
+  so another program running as this person cannot change or delete it.
 - A "no" in that window means nothing was changed.
 - In an already raised prompt no window opens.
 - Rules of Windows and other programs can be found,
@@ -120,12 +123,17 @@ Taking it over comes in a later piece.
 - Doctor does not write or fix anything;
   it only prints the commands that mend what it finds.
 - The raised permission window comes from Windows and is shown on its own screen.
-  It shows the program name `wfwc.exe` and,
-  because this build is not code-signed,
-  `Publisher: Unknown publisher` on a yellow band at the top of the window.
-  That yellow band is Windows saying it cannot prove who made this program;
+  It asks `Do you want to allow this app from an unknown publisher to make changes to your device?`
+  on a yellow band at the top of the window.
+  Under it are `wfwc.exe`,
+  `Publisher: Unknown`,
+  `File origin: Hard drive on this computer`,
+  the `Yes` and `No` buttons and `Show more details`.
+  The yellow band and `Unknown` are Windows saying this build is not code-signed
+  and it cannot prove who made the program;
   it does not mean Windows found a virus.
-  It asks before the first setup and before each later change.
+  It asks once before the first setup and the first change together,
+  and once for each later change.
 
 ## Building and testing
 
