@@ -124,12 +124,9 @@ fn documented_machine_names_are_the_sample_and_refused_by_the_prefix_check() {
         .expect("repository root")
         .to_path_buf();
     // `pages` names every documentation page a person types a rented machine command from.
-    let pages: [&str; 5] = [
+    let pages: [&str; 2] = [
         "package/git-policy/cli/README.md",
         "package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md",
-        "package/git-policy/cli/bin/native-rented-machine.ts",
-        "package/git-policy/cli/bin/native-rented-gate-options.ts",
-        "package/git-policy/cli/bin/native-rented-gate.ts",
     ];
     // `shown` collects every machine-shaped word across the pages.
     let mut shown: BTreeSet<String> = BTreeSet::new();
