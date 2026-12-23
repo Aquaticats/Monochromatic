@@ -362,7 +362,8 @@ pub fn write_run_blocker_stand_in(scratch: &mut WorkerScratch) -> PathBuf {
 
 /// Writes a configuration that switches one segment by the segment's switch marker file.
 /// Why:
-/// Each test turns only its target segment on or off and checks that any `run` list is ignored.
+/// Each test turns only its target segment on or off and checks that any `run` list is ignored,
+/// and a line names the hold segment when the test needs the worker kept alive.
 pub fn write_switched_configuration(
     scratch: &WorkerScratch,
     segment_name: &str,
@@ -370,6 +371,22 @@ pub fn write_switched_configuration(
 ) {
     // The marker file name matches what the test writes in the working folder.
     let marker_name: String = segment_switch_marker(segment_name);
+    // What:
+    // `line_segments` is the comma-separated names the line's `start` list holds.
+    // Why:
+    // A segment no line names starts no process, so the hold segment needs its own name there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lineSegments = withHold ? `"${segmentName}", "hold"` : `"${segmentName}"`;
+    // ```
+    let line_segments: String = if with_hold {
+        // `format!` builds the name pair when the hold segment is present.
+        format!("\"{segment_name}\", \"hold\"")
+    } else {
+        // `format!` builds the single target name when no hold segment exists.
+        format!("\"{segment_name}\"")
+    };
     // The hold segment entry is present only when the test needs the worker kept alive.
     let hold_entry: String = if with_hold {
         String::from(
@@ -380,7 +397,7 @@ pub fn write_switched_configuration(
     };
     // `format!` builds the JSONC configuration with the target segment's switch and a run list.
     let configuration: String = format!(
-        "{{\n  \"lines\": [{{\"start\": [\"{segment_name}\"], \"end\": []}}],\n  \"segments\": {{\n    \"{segment_name}\": {{\n      \"when-folder-has\": [\"{marker_name}\"],\n      \"when-folder-has-extension\": [],\n      \"when-folder-has-folder\": [],\n      \"when-env\": [],\n      \"run\": [\"run-should-not-start\"]\n    }}{hold_entry}\n  }}\n}}"
+        "{{\n  \"lines\": [{{\"start\": [{line_segments}], \"end\": []}}],\n  \"segments\": {{\n    \"{segment_name}\": {{\n      \"when-folder-has\": [\"{marker_name}\"],\n      \"when-folder-has-extension\": [],\n      \"when-folder-has-folder\": [],\n      \"when-env\": [],\n      \"run\": [\"run-should-not-start\"]\n    }}{hold_entry}\n  }}\n}}"
     );
     // `scratch.write_configuration` writes the fixture's only configuration file.
     scratch.write_configuration(&configuration);
