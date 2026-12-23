@@ -63,7 +63,8 @@ pub(crate) struct PageReply {
 /// What:
 ///     `StartableRequest` names the tracks that can start next without copying whole pages.
 /// Why:
-///     The player sends it on every scroll and start, so it holds page identities and only the visible rows.
+///     The player sends it on every scroll and start,
+///     so it holds page identities and only the visible rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,15 +75,20 @@ pub(crate) struct PageReply {
 /// ```
 #[derive(Clone, Debug)]
 pub(crate) struct StartableRequest {
-    /// Saved or selected track address, or None when nothing is selected.
+    /// Saved or selected track address,
+    /// or None when nothing is selected.
     pub(crate) saved: Option<String>,
-    /// Page identity of the folder being played, or None when no track is playing.
+    /// Page identity of the folder being played,
+    /// or None when no track is playing.
     pub(crate) playing_page: Option<String>,
-    /// Page identity of the open page, or None when none is open.
+    /// Page identity of the open page,
+    /// or None when none is open.
     pub(crate) open_page: Option<String>,
-    /// Track addresses of the visible open-page rows, at most one screenful.
+    /// Track addresses of the visible open-page rows,
+    /// at most one screenful.
     pub(crate) visible_page: Vec<String>,
-    /// Track addresses of the visible Search result rows, at most one screenful.
+    /// Track addresses of the visible Search result rows,
+    /// at most one screenful.
     pub(crate) visible_search: Vec<String>,
 }
 
@@ -167,7 +173,8 @@ pub(crate) enum Read {
         /// Quiet keystore answer read on the worker thread.
         answer: KeystoreAnswer,
     },
-    /// The player's startable tracks, sent without a reply.
+    /// The player's startable tracks,
+    /// sent without a reply.
     SetStartableTracks {
         /// Named pages plus the saved track and visible rows that can start next.
         request: StartableRequest,

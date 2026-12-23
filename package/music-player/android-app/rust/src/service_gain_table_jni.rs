@@ -20,7 +20,8 @@ use crate::service::{
 };
 /// Import the JNI error result type used by helper bodies.
 use jni::errors::Result as JniResult;
-/// Import the JNI array, class and string wrapper types used by the entries.
+/// Import the JNI array,
+/// class and string wrapper types used by the entries.
 use jni::objects::{
     JClass,
     JObjectArray,
@@ -78,7 +79,8 @@ struct ReadJavaStrings<'a, 'local> {
 
 /// Run the Java string-array conversion inside the borrowed JNI environment.
 impl<'local> JniBody<'local, Vec<String>> for ReadJavaStrings<'_, 'local> {
-    /// Read every element into an owned `String`, releasing each local reference.
+    /// Read every element into an owned `String`,
+    /// releasing each local reference.
     fn run(
         self,
         env: &mut Env<'local>,
@@ -130,7 +132,8 @@ impl<'local> JniBody<'local, Vec<String>> for ReadJavaStrings<'_, 'local> {
     }
 }
 
-/// Answer one track's saved gain from the memory table at once, or NaN when it is not known.
+/// Answer one track's saved gain from the memory table at once,
+/// or NaN when it is not known.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeTableGain<'local>(
     mut env: EnvUnowned<'local>,
@@ -177,7 +180,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeTab
     };
 }
 
-/// Send the named pages, saved track, and visible rows to the actor without waiting for a reply.
+/// Send the named pages,
+/// saved track,
+/// and visible rows to the actor without waiting for a reply.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSetStartableTracks<'local>(
     mut env: EnvUnowned<'local>,

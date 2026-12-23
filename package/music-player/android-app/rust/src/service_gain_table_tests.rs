@@ -63,7 +63,8 @@ const MTIME_STEP_NS: i128 = 2_000_000_000;
 const BASE_SIZE: u64 = 3_000_000;
 /// Library secret used by the test cache's keystore answer.
 const SECRET: [u8; 32] = [7_u8; 32];
-/// Binary size of the cache budget fixture, wide enough for the test library.
+/// Binary size of the cache budget fixture,
+/// wide enough for the test library.
 const TEST_CACHE_CAP: usize = 16 << 20;
 /// Transient sort budget of the cache budget fixture.
 const TEST_CACHE_TRANSIENT: usize = 4 << 20;
@@ -157,7 +158,8 @@ fn listed_track(track: usize) -> PrivacyCacheListed {
     };
 }
 
-/// Build one track's test address; every fixture track shares the last path segment so only the whole
+/// Build one track's test address;
+/// every fixture track shares the last path segment so only the whole
 /// address keeps two tracks' entries apart.
 fn uri_for(track: usize) -> String {
     return format!("content://test/audio/track-00000?track={track}");
@@ -255,7 +257,9 @@ fn open_actor(
     );
 }
 
-/// Build a view payload from rows, addresses, and page identities.
+/// Build a view payload from rows,
+/// addresses,
+/// and page identities.
 fn payload_rows(
     listed: Vec<PrivacyCacheListed>,
     uris: Vec<String>,
@@ -307,7 +311,8 @@ fn startable_request(
     };
 }
 
-/// Run idle fill steps until no table work remains, failing if the bound is exceeded.
+/// Run idle fill steps until no table work remains,
+/// failing if the bound is exceeded.
 fn fill_until_done(actor: &mut ActorState) {
     let mut steps: usize = 0;
     while actor.has_pending_gain_fill() {
@@ -330,7 +335,8 @@ fn preload_until_done(actor: &mut ActorState) {
 /// Snapshot of the actor's fill counters used by count assertions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct FillCounts {
-    /// Rows a slice visited, held or not.
+    /// Rows a slice visited,
+    /// held or not.
     visited: usize,
     /// Rows looked up in the cache.
     looked_up: usize,
@@ -376,7 +382,9 @@ fn files_under(dir: &Path) -> Vec<PathBuf> {
     return files;
 }
 
-/// The table fills after unlock in priority order, in slices, with a page read answered between them.
+/// The table fills after unlock in priority order,
+/// in slices,
+/// with a page read answered between them.
 #[test]
 fn the_gain_table_fills_after_unlock_in_priority_order_and_in_slices_with_a_page_read_between() {
     let slice: usize = super::gain_table::FILL_SLICE_TRACKS;
@@ -541,7 +549,9 @@ fn a_locked_cache_leaves_the_gain_table_empty() {
     }
 }
 
-/// A replaced file, a removed file, and a forgotten measurement drop their gain-table entries.
+/// A replaced file,
+/// a removed file,
+/// and a forgotten measurement drop their gain-table entries.
 #[test]
 fn a_replaced_or_removed_file_and_a_forgotten_measurement_drop_their_gain_table_entries() {
     let scratch = Scratch::new("replaced");
@@ -696,7 +706,8 @@ fn a_save_schedules_another_preload_slice() {
     assert!(after.preloads > 0, "the save's preload called the library again");
 }
 
-/// A full table stops reading the rest of the library, while startable tracks still enter.
+/// A full table stops reading the rest of the library,
+/// while startable tracks still enter.
 #[test]
 fn a_full_gain_table_stops_reading_the_library_but_still_takes_startable_tracks() {
     let slice: usize = super::gain_table::FILL_SLICE_TRACKS;
@@ -890,7 +901,8 @@ fn a_changed_visible_row_looks_up_only_that_row_before_the_library_walk() {
     );
 }
 
-/// One library slice visits a bounded number of rows, and the walk reruns only after a listing or lock change.
+/// One library slice visits a bounded number of rows,
+/// and the walk reruns only after a listing or lock change.
 #[test]
 fn one_library_slice_visits_bounded_rows_and_walks_again_only_after_listing_change_or_lock() {
     let slice: usize = super::gain_table::FILL_SLICE_TRACKS;

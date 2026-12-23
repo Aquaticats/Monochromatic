@@ -107,7 +107,9 @@ impl TruePeakService {
     ///     startable-tracks message and returns without waiting for the actor.
     /// Why:
     ///     The message is fire-and-forget:
-    ///     the player names the saved track, playing page, open page and only visible rows
+    ///     the player names the saved track,
+    ///     playing page,
+    ///     open page and only visible rows
     ///     without blocking a frame on the cache actor.
     ///
     /// In TS you'd write (pseudocode):

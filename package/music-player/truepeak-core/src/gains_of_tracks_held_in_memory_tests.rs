@@ -2901,8 +2901,11 @@ fn measure_filling_a_million_keys_in_slices_of_1024() {
     );
 }
 
-/// What:     `a_direct_entry_capacity_sets_the_table_bound` drives the public constructor that names the entry bound.
-/// Why:      Callers that keep their own small bound, such as the Android actor's full-table test,
+/// What:
+///     `a_direct_entry_capacity_sets_the_table_bound` drives the public constructor that names the entry bound.
+/// Why:
+///      Callers that keep their own small bound,
+/// such as the Android actor's full-table test,
 ///     must reach the same bounded table layout as `new`.
 ///
 /// In TS you'd write (pseudocode):

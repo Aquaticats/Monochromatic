@@ -41,7 +41,8 @@ fn cleanup_legacy_plain_files(files_dir: &Path) {
 ///     `open_library` takes `cap` and `transient` from the caller,
 ///     which also derived the gain table's share from the same `cap`.
 /// Why:
-///     One budget reading covers both the library and the gain table, so they cannot disagree.
+///     One budget reading covers both the library and the gain table,
+/// so they cannot disagree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

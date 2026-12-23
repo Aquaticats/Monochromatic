@@ -1,7 +1,8 @@
 //! Host tests of the audio callback's late-gain state.
 //!
 //! These cases drive the same `CallbackGain` value the realtime callback owns,
-//! so they check the one-decibel-per-second movement, a new load in the middle of a movement,
+//! so they check the one-decibel-per-second movement,
+//! a new load in the middle of a movement,
 //! pause,
 //! seek rebuilds,
 //! and immediate volume without AAudio.
@@ -33,7 +34,8 @@ const LATE_GAIN: f32 = 0.75;
 const START_GAIN: f32 = 0.5;
 /// The starting gain of a later invented load.
 const NEXT_TRACK_GAIN: f32 = 0.625;
-/// Half the user's volume, used to check an immediate volume change.
+/// Half the user's volume,
+/// used to check an immediate volume change.
 const HALF_VOLUME: f32 = 0.5;
 /// Full user volume.
 const FULL_VOLUME: f32 = 1.0;
@@ -153,7 +155,8 @@ fn a_seek_rebuild_keeps_the_level_and_continues_the_movement() {
     );
 }
 
-/// Pausing plays no frames, so the level stands still and continues from there on resume.
+/// Pausing plays no frames,
+/// so the level stands still and continues from there on resume.
 #[test]
 fn a_pause_keeps_the_level_where_it_is_during_a_movement() {
     let mut moving = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN);

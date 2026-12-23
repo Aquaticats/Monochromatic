@@ -585,7 +585,8 @@ impl NormalizationGainTarget for Control {
     ///      `fn store_track_starting_gain(&self, gain: f32)` stores the new track's starting gain as both
     ///      the published level and the target in raw bits.
     /// Why:
-    ///       A new track starts at its own level at once, and a rebuilt output reads the published level
+    ///       A new track starts at its own level at once,
+    ///      and a rebuilt output reads the published level
     ///  to seed the callback.
     ///
     /// In TS you'd write (pseudocode):

@@ -364,7 +364,8 @@ mod service_view_jni;
 /// JNI entry that reads one page's cached true peaks for the screen.
 #[cfg(target_os = "android")]
 mod service_page_jni;
-/// JNI entries for the in-memory gain table: one-track answers and the startable address message.
+/// JNI entries for the in-memory gain table:
+/// one-track answers and the startable address message.
 #[cfg(target_os = "android")]
 mod service_gain_table_jni;
 /// What:

@@ -135,7 +135,8 @@ pub(crate) struct ActorState {
     ///     while the actor keeps the table current as measurements arrive.
     pub(crate) gain_table: GainsOfTracksHeldInMemory,
     /// What:
-    ///     Reader handle onto the same gain table, used for lookups and host tests.
+    ///     Reader handle onto the same gain table,
+    ///     used for lookups and host tests.
     /// Why:
     ///     A lock-free reader answers whether a key already has an entry before a removal copies a snapshot.
     pub(crate) gain_table_reader: GainsOfTracksReader,
@@ -152,7 +153,8 @@ pub(crate) struct ActorState {
     /// Count of single-track lookups in host tests.
     #[cfg(test)]
     pub(crate) track_lookups: usize,
-    /// Count of table-fill rows visited in host tests, held or not.
+    /// Count of table-fill rows visited in host tests,
+    /// held or not.
     #[cfg(test)]
     pub(crate) gain_rows_visited: usize,
     /// Count of table-fill rows looked up in host tests.

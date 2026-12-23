@@ -57,7 +57,8 @@ pub(crate) struct ViewPayload {
     /// used to ask Kotlin for a descriptor.
     pub(crate) uris: Vec<String>,
     /// What:
-    ///     `pages` holds each row's page identity, so the actor can name a whole page without copying its rows.
+    ///     `pages` holds each row's page identity,
+    ///     so the actor can name a whole page without copying its rows.
     /// Why:
     ///     A startable message names the playing folder and the open page by identity and sends only visible rows.
     pub(crate) pages: Vec<String>,
@@ -203,7 +204,8 @@ impl UnitView {
     /// What:
     ///     `index_of_uri(&self, uri: &str) -> Option<usize>` finds the row position of a registered track address.
     /// Why:
-    ///     The player's startable list carries addresses, and the fill needs each address's metadata row.
+    ///     The player's startable list carries addresses,
+    ///     and the fill needs each address's metadata row.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

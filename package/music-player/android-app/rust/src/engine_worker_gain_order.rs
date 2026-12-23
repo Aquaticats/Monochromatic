@@ -40,7 +40,8 @@ pub(crate) trait NormalizationGainTarget {
     ///  `gain: f32` is the 32-bit float the new track's first sample uses.
     /// Why:
     ///       A new track begins at its own gain at once even in the middle of the previous track's
-    ///  movement, so the starting gain resets the published level as well as the target.
+    ///  movement,
+    ///      so the starting gain resets the published level as well as the target.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

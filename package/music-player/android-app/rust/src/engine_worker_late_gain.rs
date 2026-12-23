@@ -5,18 +5,23 @@
 //! to that state.
 //! Why:
 //! A gain that lands after a track started must move at most one decibel per second without allocating,
-//! locking, or logging in the realtime callback;
+//! locking,
+//! or logging in the realtime callback;
 //! keeping the state in one host-testable value lets the host nextest run check the movement,
-//! the seek rebuild, and the volume change without AAudio.
+//! the seek rebuild,
+//! and the volume change without AAudio.
 
 /// Import the caller-owned late gain state and its one-decibel-per-second limit.
 /// What:
-///     `LateGainChange` holds the current level, the target gain, and the per-frame multiplier that
+///     `LateGainChange` holds the current level,
+/// the target gain,
+/// and the per-frame multiplier that
 ///     moves one toward the other.
 ///     Its siblings in `truepeak-core` are the plain gain math (a single multiplication) and the meter;
 ///     `LateGainChange` is the one piece that keeps state between audio frames.
 /// Why:
-///     The Android callback owns this state by value, so it needs no lock or allocation while frames play.
+///     The Android callback owns this state by value,
+/// so it needs no lock or allocation while frames play.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -27,13 +32,16 @@ use truepeak_core::LateGainChange;
 /// What:
 ///     `pub(crate) struct CallbackGain { ... }` is the audio callback's owned gain state for one output
 ///     stream.
-///     It holds the shared `LateGainChange` plus the target bits last given to it, so an unchanged
+///     It holds the shared `LateGainChange` plus the target bits last given to it,
+///     so an unchanged
 ///     target costs no call.
 ///     Its sibling a reader might expect is a bare `LateGainChange` alone;
 ///     the remembered target bits stop the callback from recomputing the step factor on every block.
 /// Why:
 ///     The realtime callback reads the control block's target atomic and passes it here;
-///     this value keeps no lock, allocates nothing, and logs nothing.
+///     this value keeps no lock,
+///     allocates nothing,
+///     and logs nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -42,9 +50,13 @@ use truepeak_core::LateGainChange;
 pub(crate) struct CallbackGain {
     /// What:
     ///     `change: LateGainChange` is the moving level state owned by this callback.
-    ///     It is stored by value, with no `Box`, `Rc`, or `Arc` wrapper.
+    ///     It is stored by value,
+    ///     with no `Box`,
+    ///     `Rc`,
+    ///     or `Arc` wrapper.
     /// Why:
-    ///     The callback is the only code that touches it, so the state lives directly in the callback closure.
+    ///     The callback is the only code that touches it,
+    ///     so the state lives directly in the callback closure.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -81,7 +93,8 @@ impl CallbackGain {
     ///     `reconfigure_output` seeds every new callback from the control block's published level and
     ///     target:
     ///     a new load stores both as its starting gain,
-    ///     while a seek leaves a movement in progress, so its rebuilt output resumes at the saved level.
+    ///     while a seek leaves a movement in progress,
+    ///     so its rebuilt output resumes at the saved level.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -136,7 +149,8 @@ impl CallbackGain {
     ///     moves the level toward `target_gain` at most one decibel per played second,
     ///     and adopts `target_gain` when it differs from the last one used.
     ///     `samples: &mut [f32]` borrows the callback's output buffer for writing;
-    ///     `volume: f32` is the user's volume, applied at full strength without any rate limit;
+    ///     `volume: f32` is the user's volume,
+    ///     applied at full strength without any rate limit;
     ///     `target_gain: f32` is the control block's current target value.
     /// Why:
     ///     The audio callback owns one of these and calls this for every played block,
@@ -203,7 +217,8 @@ impl CallbackGain {
     ///     `f32` (sibling `f64`) matches the level the audio callback publishes and the gain the engine
     ///     reports.
     /// Why:
-    ///     After each processed block the callback stores this into the control block, so a rebuilt
+    ///     After each processed block the callback stores this into the control block,
+    ///     so a rebuilt
     ///     output for the same track starts from the level playback actually reached.
     ///
     /// In TS you'd write (pseudocode):
@@ -248,7 +263,8 @@ impl CallbackGain {
 /// What:
 ///     `#[cfg(test)] #[path = "engine_worker_late_gain_tests.rs"] mod tests;` attaches the sibling host tests.
 /// Why:
-///     Tests stay in a sidecar file, so this module holds production code only.
+///     Tests stay in a sidecar file,
+///     so this module holds production code only.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

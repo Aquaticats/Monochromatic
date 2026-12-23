@@ -386,7 +386,8 @@ impl NormalizationGainTarget for FakeLoadOutput {
     /// What:
     ///      `fn store_track_starting_gain(&self, gain: f32)` writes the starting gain into the cell.
     /// Why:
-    ///       The fake models one gain slot, so a new load's starting gain also becomes its target.
+    ///       The fake models one gain slot,
+    ///      so a new load's starting gain also becomes its target.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

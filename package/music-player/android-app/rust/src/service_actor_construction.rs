@@ -11,7 +11,8 @@
 /// Import the hash map that holds the dirty overlay and registered views.
 use std::collections::HashMap;
 
-/// Import shared encrypted peak-cache types, retry clock and the gain table from `truepeak-core`.
+/// Import shared encrypted peak-cache types,
+/// retry clock and the gain table from `truepeak-core`.
 use truepeak_core::{
     GainsOfTracksHeldInMemory,
     KeystoreAnswer,

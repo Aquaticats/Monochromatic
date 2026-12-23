@@ -37,7 +37,9 @@ use super::{
 
 /// Number of tracks filled in one idle slice of the table.
 /// What:
-///     `pub(super) const FILL_SLICE_TRACKS: usize = 1024;` bounds one slice's rows visited, lookups, and batched write.
+///     `pub(super) const FILL_SLICE_TRACKS: usize = 1024;` bounds one slice's rows visited,
+/// lookups,
+/// and batched write.
 /// Why:
 ///     The shared table's million-key measurement fills in slices of this same size,
 ///     and one slice is small enough that a queued request is answered before the next slice runs.
@@ -51,7 +53,8 @@ pub(super) const FILL_SLICE_TRACKS: usize = 1024;
 /// What:
 ///     `struct PageCursor` holds the next row of one named page to visit while filling its page.
 /// Why:
-///     A page can be larger than one slice; the cursor resolves its rows through the views' page indexes
+///     A page can be larger than one slice;
+///     the cursor resolves its rows through the views' page indexes
 ///     without the player sending the page's rows.
 ///
 /// In TS you'd write (pseudocode):
@@ -121,15 +124,18 @@ pub(crate) struct GainTableFill {
     pub(crate) playing: Option<PageCursor>,
     /// Cursor over the open page's rows.
     pub(crate) open: Option<PageCursor>,
-    /// Visible open-page track addresses sent by the player, at most one screenful.
+    /// Visible open-page track addresses sent by the player,
+    /// at most one screenful.
     pub(crate) visible_page: Vec<String>,
     /// Next visible open-page address to visit.
     pub(crate) visible_page_cursor: usize,
-    /// Visible Search result addresses sent by the player, at most one screenful.
+    /// Visible Search result addresses sent by the player,
+    /// at most one screenful.
     pub(crate) visible_search: Vec<String>,
     /// Next visible Search address to visit.
     pub(crate) visible_search_cursor: usize,
-    /// Keys of priority tracks already visited in this fill round, hit or miss.
+    /// Keys of priority tracks already visited in this fill round,
+    /// hit or miss.
     pub(crate) visited_priority: HashSet<TrackGainKey>,
     /// Whether the first screen's startable message or page read arrived.
     pub(crate) first_screen_seen: bool,
@@ -194,10 +200,14 @@ fn same_listed_metadata(
 impl ActorState {
     /// What:
     ///     `pub(crate) fn set_startable_request(&mut self, request: StartableRequest)` records the player's
-    ///     saved track, named pages, and visible rows, and queues only unfilled priority work.
+    ///     saved track,
+    ///     named pages,
+    ///     and visible rows,
+    ///     and queues only unfilled priority work.
     /// Why:
     ///     Every scroll and start sends one constant-size message naming pages plus visible rows;
-    ///     a page already in the table is not looked up again, and a repeated message never restarts filling.
+    ///     a page already in the table is not looked up again,
+    ///     and a repeated message never restarts filling.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -336,7 +346,8 @@ impl ActorState {
         *cursor = 0;
     }
 
-    /// Tell the fill that the first screen is available, scheduling the first preload once.
+    /// Tell the fill that the first screen is available,
+    /// scheduling the first preload once.
     pub(crate) fn note_first_screen(&mut self) {
         // What:     Return when the first screen was already marked seen.
         // Why:      Later messages must not schedule preload again.
@@ -481,7 +492,10 @@ impl ActorState {
         return matches!(cursor, Some(page) if !page.done);
     }
 
-    /// Run one idle slice of table work: priority rows, then one preload slice, then one library slice.
+    /// Run one idle slice of table work:
+    /// priority rows,
+    /// then one preload slice,
+    /// then one library slice.
     pub(crate) fn run_gain_table_step(&mut self) {
         // What:     Return when the cache is locked.
         // Why:      No lookup or table write runs without an unlocked cache.
@@ -1098,7 +1112,8 @@ impl ActorState {
     /// Why:
     ///     The cache's own records are held in memory too,
     ///     so the rest of the table and later page reads find their records there;
-    ///     an I/O error keeps the held gains and waits for the next save, while a locked cache clears the table.
+    ///     an I/O error keeps the held gains and waits for the next save,
+    ///     while a locked cache clears the table.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1166,7 +1181,8 @@ impl ActorState {
         }
     }
 
-    /// Note that the cache locked, emptying the table and restarting its fill after unlock.
+    /// Note that the cache locked,
+    /// emptying the table and restarting its fill after unlock.
     pub(crate) fn note_cache_locked(&mut self) {
         // What:     Mark the cache locked and clear the table.
         // Why:      A locked cache leaves the table empty and never records an unmeasured track.
