@@ -31,7 +31,10 @@ use std::path::{
 /// which decides the sentence about who removes that copy.
 use super::super::archive_staging::{
     Liveness,
+    Owner,
+    REMOVING_PURPOSE,
     WhyItCannotBeJudged,
+    hidden_sibling,
 };
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
@@ -110,30 +113,6 @@ pub(super) fn after_removing_on<T>(
 }
 
 /// What:
-/// The failure of a recursive removal,
-/// which may already have unlinked part of the tree,
-/// with what else this run removed.
-/// Why:
-/// `remove_dir_all` unlinks what it can before it stops,
-/// and the directory never reaches the list of removed directories,
-/// so the report must name it and say that part of it may be gone,
-/// whatever that list holds.
-pub(super) fn partly_removed(
-    directory: &Path,
-    error: &std::io::Error,
-    removed: &[PathBuf],
-) -> ToolchainError {
-    let mut message: String = format!(
-        "cannot remove {}: {error}; part of it may be gone",
-        shown_in_a_sentence(directory)
-    );
-    if !removed.is_empty() {
-        message.push_str(&format!(", and already removed: {}", paths_named(removed)));
-    }
-    return ToolchainError::failure(message);
-}
-
-/// What:
 /// One removed path as the text a report names it by.
 /// Why:
 /// A report joins the removed paths with commas,
@@ -179,8 +158,10 @@ pub(super) fn remove_a_version_directory(
     path: &Path,
     removed: &[PathBuf],
 ) -> Result<bool, ToolchainError> {
-    return match fs::remove_dir_all(path) {
-        Ok(()) => Ok(true),
+    let remover: Owner = Owner::here();
+    let taken_aside: PathBuf = hidden_sibling(path, REMOVING_PURPOSE, remover.clone());
+    match fs::rename(path, &taken_aside) {
+        Ok(()) => {}
         // What: the path is gone, which is the state the other run left behind it.
         // Why: nothing is left to delete, so this run's remaining deletions are still its work.
         //
@@ -188,9 +169,31 @@ pub(super) fn remove_a_version_directory(
         // ```ts
         // if (error.code === 'ENOENT') return false;
         // ```
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
-        Err(error) => Err(partly_removed(path, &error, removed)),
-    };
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(error) => {
+            return Err(after_removing(
+                ToolchainError::failure(format!(
+                    "cannot move {} aside to remove it: {error}",
+                    shown_in_a_sentence(path)
+                )),
+                removed,
+            ));
+        }
+    }
+    match fs::remove_dir_all(&taken_aside) {
+        Ok(()) => return Ok(true),
+        Err(error) => {
+            return Err(after_removing(
+                ToolchainError::failure(format!(
+                    "cannot remove {}: {error}; part of it may be gone; this run moved it aside to {} and {}",
+                    shown_in_a_sentence(path),
+                    shown_in_a_sentence(&taken_aside),
+                    what_a_later_prune_does_with_a_copy_it_moved_aside(remover.liveness())
+                )),
+                removed,
+            ));
+        }
+    }
 }
 
 /// What:

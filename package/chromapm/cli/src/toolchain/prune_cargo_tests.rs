@@ -998,7 +998,17 @@ fn a_partly_removed_version_directory_says_part_of_it_may_be_gone() {
         0,
     );
     let pruned = prune_toolchain(&rig.scope, &rig.runner, &[], false);
-    set_mode(&locked, 0o755);
+    let parent: PathBuf = victim.parent().expect("a tool folder").to_path_buf();
+    for entry in fs::read_dir(&parent)
+        .expect("list the tool folder")
+        .flatten()
+    {
+        let path: PathBuf = entry.path();
+        let name: String = entry.file_name().to_string_lossy().to_string();
+        if name.starts_with(".1.1.0.") && name.contains("removing") {
+            set_mode(&path.join("locked"), 0o755);
+        }
+    }
     let error = pruned.expect_err("the removal stops partway");
     assert!(
         error.text().contains(&victim.display().to_string()),
