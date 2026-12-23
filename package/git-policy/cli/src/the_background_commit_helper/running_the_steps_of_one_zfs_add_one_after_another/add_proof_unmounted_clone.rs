@@ -2,13 +2,15 @@
 //!  Proving an unmounted clone's tree before a rollback may destroy it.
 //! Why:
 //!  A power cut or restart can leave the add's clone unmounted while a person's draft lies in its dataset.
-//!  ZFS answers written space without a mount,
-//!  and when something was written the clone is mounted at its slot so the same tree proof runs as for a mounted one.
+//!  A flushed draft can be only in the dataset's intent log,
+//!  which written space does not count and a destroy throws away.
+//!  Mounting replays the log,
+//!  so an unmounted clone is always mounted at its slot first and then gets the mounted proof.
 //!  A clone that cannot be mounted is kept.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! proveAnUnmountedClone(steps); // sync pool, read written, mount if non-zero, prove mounted
+//! proveAnUnmountedClone(steps); // mount, then run the mounted proof
 //! ```
 
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
@@ -20,37 +22,27 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use std::path::Path;
 use std::time::Duration;
 
-/// One unmounted clone proof's four steps,
+/// One unmounted clone proof's two steps,
 /// named so a control can drive each answer without a pool.
 pub(super) trait UnmountedCloneSteps {
-    /// Sync the pool before its written space is read.
-    fn sync_the_pool(&mut self) -> Result<(), String>;
-    /// The space the clone wrote since its origin snapshot.
-    fn written_since_the_origin(&mut self) -> Result<u64, String>;
-    /// Mount the clone at its slot.
+    /// Mount the clone at its slot so the kernel replays its intent log.
     fn mount_the_clone_at_its_slot(&mut self) -> Result<(), String>;
     /// Run the same proof a mounted clone gets.
     fn prove_the_mounted_clone(&mut self) -> Result<(), String>;
 }
 
 /// What:
-///  Prove an unmounted clone's tree through the four steps.
+///  Mount an unmounted clone and run the proof a mounted clone gets.
 /// Why:
-///  Zero written space after the pool sync means nobody wrote,
-///  and any written space mounts the clone so the mounted proof can decide.
+///  The mount replays the dataset's intent log,
+///  so a draft that written space does not count still reaches the tree before the proof decides.
 ///
 /// # Errors
-/// The pool sync or written-space read failed,
-/// the clone could not be mounted,
+/// The clone could not be mounted,
 /// or the mounted proof kept the tree.
 pub(super) fn prove_an_unmounted_clone<S: UnmountedCloneSteps>(
     steps: &mut S,
 ) -> Result<(), String> {
-    steps.sync_the_pool()?;
-    let written: u64 = steps.written_since_the_origin()?;
-    if written == 0 {
-        return Ok(());
-    }
     steps.mount_the_clone_at_its_slot()?;
     return steps.prove_the_mounted_clone();
 }
@@ -88,7 +80,7 @@ fn no_mount_notice(_elapsed: Duration) {}
 /// What:
 ///  Mount the add's existing clone at its slot the way a normal add does.
 /// Why:
-///  An unmounted clone whose dataset wrote something needs the mounted proof,
+///  An unmounted clone needs the mounted proof after its intent log replays,
 ///  and the root handler attaches it through the same slot property and intent a new add writes.
 ///
 /// # Errors

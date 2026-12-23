@@ -490,6 +490,8 @@ export const POWER_CYCLE_STEPS: readonly string[] = [
   'zfs-add-boot-after',
   'zfs-add-power-before',
   'zfs-add-power-after',
+  'zfs-add-log-draft-before',
+  'zfs-add-log-draft-after',
 ];
 
 /**

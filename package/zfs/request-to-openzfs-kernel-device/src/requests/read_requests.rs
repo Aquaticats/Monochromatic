@@ -24,7 +24,7 @@ use super::request::{
 /// The field a request name is bound for.
 use crate::names::NameField;
 use super::request::checked_name as check_field_name;
-/// The boolean list builder for an input that names a value.
+// The boolean list builder for an input that names a value.
 use crate::nvlist::NvList;
 
 /// `ZFS_IOC_POOL_GET_PROPS` for a named pool.

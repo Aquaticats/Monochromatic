@@ -48,6 +48,8 @@ const asRoot = [
   'two_recoveries_of_one_slot_leave_no_recovery_slot_or_handler_record',
   'a_second_status_after_a_kept_tree_makes_no_second_clone',
   'what_happens_to_a_persons_files_written_before_the_restore',
+  'a_flushed_draft_in_an_unmounted_clone_survives_the_power_cut',
+  'an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot',
   'grants::every_withheld_permission_refuses_or_warns_as_the_record_says',
   'grants::the_whole_delegation_prints_no_line',
   'grants::the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld',

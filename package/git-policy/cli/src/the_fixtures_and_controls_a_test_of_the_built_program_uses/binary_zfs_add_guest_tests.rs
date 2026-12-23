@@ -264,6 +264,12 @@ const BOOT_PLANT_SLOT: &str = "boot-plant";
 
 /// The slot the power-loss arm fills.
 const POWER_SLOT: &str = "power";
+/// The slot the log-only draft arm fills.
+const LOG_DRAFT_SLOT: &str = "log-draft";
+/// The draft's name in the interrupted clone.
+const LOG_DRAFT_NAME: &str = "log-draft.txt";
+/// The draft bytes flushed into the clone's intent log.
+const LOG_DRAFT_BYTES: &[u8] = b"a flushed draft after the restore\n";
 
 /// The variable that makes the power-loss arm's before half cut the guest's power,
 /// once its own work is done.
@@ -4106,6 +4112,108 @@ fn adding_the_branch_a_stopped_add_made_continues_it() {
 
 //endregion A holder in another mount namespace and an add that names the branch
 
+/// What:
+///  An add killed at each stop between its clone and its first mount record,
+///  with and without a draft,
+///  rolls back clean when untouched and keeps a draft.
+/// Why:
+///  A missing mount record of this add compares with the binding's origin snapshot,
+///  and no change record can explain a draft,
+///  so only an untouched clone rolls back.
+#[test]
+fn an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot() {
+    if !guest() {
+        return;
+    }
+    let mut fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let _restore = fixture.shared_restore(Some("no-record-clone"));
+    for stop in ["clone", "clone-inventory", "mount-intent"] {
+        for with_draft in [false, true] {
+            let name: String = format!(
+                "no-record-{stop}-{}",
+                if with_draft { "draft" } else { "clean" }
+            );
+            _restore.watch(name.as_str());
+            fixture.clear_the_slot(name.as_str());
+            let mut command: Command = fixture.add_command(name.as_str(), Some(stop));
+            let child: Child = spawn_owned(&mut command).expect("the add starts");
+            fixture.serve_the_real_handler_until_end(&child);
+            let killed: Output = output_of_the_started_child(child);
+            assert_eq!(
+                killed.status.signal(),
+                Some(libc::SIGKILL),
+                "the switch killed the add at {stop}: {}",
+                String::from_utf8_lossy(killed.stderr.as_slice())
+            );
+            fixture.select_recovery_program();
+            let slot: PathBuf = fixture.slot(name.as_str());
+            let draft_bytes: &[u8] = b"a draft before the mount record\n";
+            if with_draft {
+                if !fixture.mounted_at(slot.as_path()) {
+                    std::fs::create_dir_all(slot.as_path()).expect("the slot folder");
+                    let mut mount: Command = Command::new("/usr/bin/mount");
+                    mount.args([
+                        "-t",
+                        "zfs",
+                        "-o",
+                        "nosuid,nodev",
+                        fixture.clone(name.as_str()).as_str(),
+                        slot.to_str().expect("the slot path"),
+                    ]);
+                    let mounted: Output = output_of_within_bound(&mut mount, COMMAND_CEILING)
+                        .expect("the fixture mounts the clone");
+                    assert!(
+                        mounted.status.success(),
+                        "the fixture mounts the clone at {stop}: {}",
+                        String::from_utf8_lossy(mounted.stderr.as_slice())
+                    );
+                }
+                let draft: PathBuf = slot.join("draft.txt");
+                let mut file: std::fs::File = std::fs::File::create(draft.as_path()).expect("the draft opens");
+                file.write_all(draft_bytes).expect("the draft is written");
+                file.sync_all().expect("the draft is flushed");
+                drop(file);
+                let mut unmount: Command = Command::new("/usr/bin/umount");
+                unmount.arg(slot.as_path());
+                let unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING)
+                    .expect("the fixture unmounts the clone");
+                assert!(
+                    unmounted.status.success(),
+                    "the fixture unmounts the clone at {stop}: {}",
+                    String::from_utf8_lossy(unmounted.stderr.as_slice())
+                );
+            }
+            let next: Output = fixture.run_wrapper_at_with_handler(
+                fixture.root.as_path(),
+                &["status", "--porcelain"],
+            );
+            let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+            assert!(next.status.success(), "the next command succeeds at {stop}: {said}");
+            if with_draft {
+                assert!(
+                    said.contains("cannot prove") && said.contains("are kept"),
+                    "the draft keeps the tree at {stop}: {said}"
+                );
+                assert_eq!(
+                    std::fs::read(slot.join("draft.txt").as_path()).expect("the draft survives"),
+                    draft_bytes,
+                    "the draft survives at {stop}"
+                );
+                assert!(fixture.dataset_stands(fixture.clone(name.as_str()).as_str()));
+            } else {
+                assert!(
+                    said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
+                    "the clean add rolls back at {stop}: {said}"
+                );
+                assert!(!fixture.dataset_stands(fixture.clone(name.as_str()).as_str()));
+                assert!(!fixture.mounted_at(slot.as_path()));
+            }
+            fixture.clear_the_slot(name.as_str());
+        }
+    }
+}
+
 //region The two arms a boot and a power cut split in half
 
 /// This boot's identifier,
@@ -4320,6 +4428,92 @@ fn boot_plant(fixture: &Fixture) {
 }
 
 /// What:
+///  The half before the guest loses power for the log-only draft arm:
+///  a killed add at restore leaves its clone mounted and its proof record written;
+///  the arm writes and flushes a draft in the slot,
+///  runs no pool sync after that,
+///  prints `zdb -i` for the clone's intent log,
+///  and cuts the guest's power at once.
+/// Why:
+///  The draft must be only in the dataset's intent log when the copy loses power:
+///  `File::sync_all` flushes the file data to the log,
+///  no `zpool sync` or `zfs sync` commits its transaction group afterward,
+///  the clone stays mounted until the cut,
+///  and the cut follows the fsync before `zfs_txg_timeout` closes that transaction group.
+///  `zdb -i <clone>` reads the dataset's intent log,
+///  so its output in this half records what the log holds.
+///  The next boot replays the log only when the clone is mounted.
+fn log_draft_power_before(fixture: &Fixture) {
+    fixture.prepare_the_real_handler();
+    fixture.clear_one_slot(LOG_DRAFT_SLOT);
+    let mut command: Command = fixture.add_command(LOG_DRAFT_SLOT, Some("restore"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch killed the add at restore: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(LOG_DRAFT_SLOT);
+    assert!(fixture.mounted_at(slot.as_path()), "the clone is mounted after the restore kill");
+    let draft: PathBuf = slot.join(LOG_DRAFT_NAME);
+    let mut file: std::fs::File = std::fs::File::create(draft.as_path()).expect("the draft opens");
+    file.write_all(LOG_DRAFT_BYTES).expect("the draft is written");
+    file.sync_all().expect("fsync flushes the draft into the log");
+    drop(file);
+    assert!(fixture.mounted_at(slot.as_path()), "the clone stays mounted until the cut");
+    let intent_log: Output = fixture.openzfs("zdb", &["-i", fixture.clone(LOG_DRAFT_SLOT).as_str()]);
+    fixture.keep("log-draft.bytes", LOG_DRAFT_BYTES);
+    fixture.keep("log-draft.boot-id", this_boot().as_bytes());
+    println!(
+        "MEASUREMENT log-draft slot={LOG_DRAFT_SLOT} fsync=1 syncs_after=0 mounted=1 zdb_i_status={:?} zdb_i={:?} boot-id={}",
+        intent_log.status.code(),
+        String::from_utf8_lossy(intent_log.stdout.as_slice()).lines().take(12).collect::<Vec<&str>>(),
+        this_boot()
+    );
+    if std::env::var(CUT_VARIABLE).is_ok() {
+        cut_the_power();
+    }
+}
+
+/// What:
+///  The half after the log-only draft arm's power cut:
+///  the next command meets the unmounted clone,
+///  mounts it so its intent log replays,
+///  and keeps the tree because the draft is unexplained.
+fn log_draft_power_after(fixture: &Fixture) {
+    let before: String =
+        String::from_utf8(fixture.kept("log-draft.boot-id")).expect("the kept boot identifier");
+    let now: String = this_boot();
+    assert_ne!(
+        now, before,
+        "the boot identifier is still {now}, so this half ran without the guest losing power"
+    );
+    let expected: Vec<u8> = fixture.kept("log-draft.bytes");
+    let slot: PathBuf = fixture.slot(LOG_DRAFT_SLOT);
+    assert!(!fixture.mounted_at(slot.as_path()), "the reboot left the clone unmounted");
+    let next: Output = fixture.run_wrapper_at_with_handler(
+        fixture.root.as_path(),
+        &["status", "--porcelain"],
+    );
+    let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+    assert!(next.status.success(), "the next command succeeds after the cut: {said}");
+    assert!(
+        said.contains("cannot prove") && said.contains("are kept"),
+        "the flushed draft keeps the tree after replay: {said}"
+    );
+    assert_eq!(
+        std::fs::read(slot.join(LOG_DRAFT_NAME).as_path()).expect("the draft survives"),
+        expected,
+        "the flushed draft in the log survived the cut and the next command"
+    );
+    assert!(fixture.dataset_stands(fixture.clone(LOG_DRAFT_SLOT).as_str()));
+    fixture.clear_one_slot(LOG_DRAFT_SLOT);
+}
+
+/// What:
 ///  The half before the guest loses power:
 ///  one whole add,
 ///  its record kept and this boot's identifier kept,
@@ -4475,6 +4669,41 @@ fn a_flushed_write_is_read_back_after_the_guest_loses_power() {
     power_after(&fixture);
 }
 
+/// What:
+///  A person writes and flushes a draft in the slot of an interrupted add,
+///  the guest loses power,
+///  and after the restart the next command mounts the clone,
+///  replays the log,
+///  and keeps the draft.
+/// Why:
+///  `SPACE_WRITTEN` counts neither log blocks nor a dataset's unmounted log,
+///  and a destroy throws the log away;
+///  mounting first replays it so the fresh-copy proof sees the draft.
+#[test]
+fn a_flushed_draft_in_an_unmounted_clone_survives_the_power_cut() {
+    if !guest() {
+        return;
+    }
+    let Some(half) = requested_half("the log-only draft power arm") else {
+        return;
+    };
+    let mut fixture: Fixture = Fixture::bare();
+    fixture.import_the_pool();
+    if half == BEFORE {
+        fixture.adopt_the_guest();
+        log_draft_power_before(&fixture);
+        return;
+    }
+    fixture.adopt_the_guest();
+    let cache = fixture.cache_dataset();
+    if fixture.dataset_stands(cache.as_str()) && fixture.zfs_value("mounted", cache.as_str()) != "yes" {
+        fixture.zfs_ok(&["mount", cache.as_str()]);
+    }
+    fixture.prepare_the_real_handler();
+    fixture.select_recovery_program();
+    log_draft_power_after(&fixture);
+}
+
 //endregion The two arms a boot and a power cut split in half
 
 //region The grant split, as the delegated account
@@ -4565,8 +4794,9 @@ fn an_unproved_mount_only_blocks_commands_that_need_that_worktree() {
     if !guest() {
         return;
     }
-    let mut fixture = Fixture::prepare();
+    let mut fixture: Fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
+    let _restore = fixture.shared_restore(Some("no-mount-digest"));
     let name = "no-mount-digest";
     fixture.clear_the_slot(name);
     let mut command = fixture.add_command(name, Some("index"));
@@ -4584,11 +4814,12 @@ fn an_unproved_mount_only_blocks_commands_that_need_that_worktree() {
     let file = git_policy_cli::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name(name);
     std::fs::remove_file(fixture.home().join(file)).expect("model a missing tree record");
 
-    let main = fixture.run_wrapper_at_without_handler(&fixture.root, &["rev-parse", "--show-toplevel"]);
+    fixture.select_recovery_program();
+    let main = fixture.run_wrapper_at_with_handler(&fixture.root, &["rev-parse", "--show-toplevel"]);
     let said = String::from_utf8_lossy(&main.stderr);
     assert!(main.status.success(), "a different worktree remains usable: {said}");
     assert_eq!(String::from_utf8_lossy(&main.stdout).trim(), fixture.root.to_str().expect("fixture path"));
-    assert!(said.contains(name) && said.contains("no tree digest"), "{said}");
+    assert!(said.contains(name) && said.contains("cannot prove") && said.contains("are kept"), "{said}");
     assert!(!said.contains("this command did not run"), "{said}");
 
     let path = slot.to_str().expect("fixture worktree");

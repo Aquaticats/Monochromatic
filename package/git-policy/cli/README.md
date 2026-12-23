@@ -994,22 +994,27 @@ run the real Git unchanged.
   At mount it writes `<slot>.fill-tree` naming the origin snapshot.
   After leave-outs it writes `<slot>.left-out-changes` naming the trash and its manifest hash.
   After restore it writes `<slot>.restore-changes` naming removed paths and written paths with the stat data Git recorded.
-  Before rolling back a clone,
-  mounted or unmounted,
-  the wrapper syncs the clone's file system and then the pool,
+  An unmounted clone is mounted at its slot first,
+  always,
+  before the proof;
+  mounting replays the dataset's intent log,
+  whose blocks written space does not count and a destroy would discard,
+  and a mount the handler cannot make keeps the tree and says how to go on.
+  Before rolling back a mounted clone the wrapper syncs the clone's file system and then the pool,
   and reads the space written since the origin snapshot.
   Zero written space proves nobody wrote,
-  and any other result compares the clone with a fresh clone of the same origin snapshot;
-  when the clone is not mounted and the space is not zero,
-  the handler mounts it at its slot and runs that comparison there,
-  and a mount the handler cannot make keeps the tree and says how to go on.
+  and any other result compares the clone with a fresh clone of the same origin snapshot.
+  When this add has no mount record at `<slot>.fill-tree` (missing or another add's nonce),
+  the proof uses `record.origin_snapshot` from the binding and makes that comparison directly,
+  even when written space would answer zero;
+  a damaged mount record or one naming another snapshot keeps the tree as before.
   It accepts only differences the add's records explain:
   a directory moved into the manifest's trash at the path its identity matches,
   a removed path the restore record names,
   or a written path whose stat data matches the restore record.
   A missing,
   unreadable,
-  damaged or other add's record explains nothing,
+  damaged or other add's change record explains nothing,
   and so does a record of an older format.
   An older add with its whole-tree digest record is still checked by that digest as before.
   A failed sync or space read goes on to the comparison with the fresh copy,

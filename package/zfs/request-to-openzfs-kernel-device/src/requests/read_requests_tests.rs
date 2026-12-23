@@ -70,7 +70,8 @@ fn a_bookmark_read_without_properties_carries_no_input() {
     assert_eq!(request.command().zc_nvlist_src, 0);
 }
 
-/// The pool sync carries the `force` key the kernel requires, set false.
+/// The pool sync carries the `force` key the kernel requires,
+/// set false.
 #[test]
 fn a_pool_sync_passes_force_false() {
     let request: Request = pool_sync("pool").expect("the name fits");

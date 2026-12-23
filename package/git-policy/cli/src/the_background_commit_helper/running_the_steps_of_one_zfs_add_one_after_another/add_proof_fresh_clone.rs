@@ -27,6 +27,10 @@ use super::add_proof_kept_path::{
 use super::add_proof_origin_changes::{
     compare_and_keep_path,
 };
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
+    FillTreeProof,
+    read_fill_tree_proof,
+};
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::wait_for_the_mount;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
@@ -36,6 +40,63 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// The proof the settle uses for one add,
+/// and whether the comparison must decide even when written space answers zero.
+#[derive(Debug)]
+pub(crate) struct TheFillsProof {
+    /// The record's proof,
+    /// or the binding's origin snapshot when no record of this add stands.
+    pub(crate) proof: FillTreeProof,
+    /// True when the record is missing,
+    /// so the fresh-copy comparison is the proof.
+    pub(crate) compare_always: bool,
+}
+
+/// Read this add's mount proof,
+/// or use the binding's origin snapshot when no record of this add stands.
+/// A damaged record or one of another format still refuses to the caller.
+///
+/// # Errors
+/// The record cannot be read or holds no recognized proof.
+pub(crate) fn fill_proof_for_settle(
+    home: &Path,
+    slot: &str,
+    record: &BindingRecord,
+) -> Result<TheFillsProof, String> {
+    return match read_fill_tree_proof(home, slot, &record.nonce)? {
+        Some(proof) => Ok(TheFillsProof {
+            proof,
+            compare_always: false,
+        }),
+        None => Ok(TheFillsProof {
+            proof: FillTreeProof::OriginSnapshot(record.origin_snapshot.clone()),
+            compare_always: true,
+        }),
+    };
+}
+
+/// Whether a proof names the origin snapshot the binding records,
+/// or a legacy whole-tree digest.
+///
+/// # Errors
+/// An origin proof names another snapshot.
+pub(crate) fn proof_names_the_adds_origin(
+    proof: &FillTreeProof,
+    record: &BindingRecord,
+) -> Result<(), String> {
+    return match proof {
+        FillTreeProof::OriginSnapshot(snapshot)
+            if snapshot.as_str() == record.origin_snapshot.as_str() =>
+        {
+            Ok(())
+        }
+        FillTreeProof::OriginSnapshot(_) => Err(String::from(
+            "the fill's proof names another origin snapshot",
+        )),
+        FillTreeProof::Legacy(_) => Ok(()),
+    };
+}
 
 /// Sync the file system that holds one open folder.
 fn sync_the_folder(folder: &Path) -> Result<(), String> {
@@ -122,23 +183,26 @@ pub(crate) fn the_clone_holds_only_the_adds_changes(
     record: &BindingRecord,
     clone_root: &Path,
     device: &OpenedDevice,
+    compare_always: bool,
 ) -> Result<(), String> {
-    if let Some(reason) = kept_tree_shortcut(clone_root, home, slot, &record.nonce) {
-        return Err(reason);
-    }
-    let synced_folder: bool = sync_the_folder(clone_root).is_ok();
-    let synced_pool: bool =
-        synced_folder && device.sync_pool(record.pool.as_str()).is_ok();
-    let wrote_nothing: bool = synced_pool
-        && match device.written_since(
-            record.clone_dataset.as_str(),
-            record.origin_snapshot.as_str(),
-        ) {
-            Ok(0) => true,
-            Ok(_) | Err(_) => false,
-        };
-    if wrote_nothing {
-        return Ok(());
+    if !compare_always {
+        if let Some(reason) = kept_tree_shortcut(clone_root, home, slot, &record.nonce) {
+            return Err(reason);
+        }
+        let synced_folder: bool = sync_the_folder(clone_root).is_ok();
+        let synced_pool: bool =
+            synced_folder && device.sync_pool(record.pool.as_str()).is_ok();
+        let wrote_nothing: bool = synced_pool
+            && match device.written_since(
+                record.clone_dataset.as_str(),
+                record.origin_snapshot.as_str(),
+            ) {
+                Ok(0) => true,
+                Ok(_) | Err(_) => false,
+            };
+        if wrote_nothing {
+            return Ok(());
+        }
     }
     let worktrees_parent: PathBuf = match clone_root.parent() {
         Some(parent) => parent.to_path_buf(),

@@ -21,7 +21,7 @@
 //          zfs-protocol-pool|zfs-protocol-arm|zfs-protocol-teardown|zfs-protocol-record|
 //          zfs-batch-pool|zfs-batch-arm|zfs-batch-teardown|zfs-batch-record|
 //          zfs-add-pool|zfs-add-arm|zfs-add-arm-account|zfs-add-boot-before|zfs-add-boot-reboot|zfs-add-boot-plant|
-//          zfs-add-boot-after|zfs-add-power-before|zfs-add-power-after|
+//          zfs-add-boot-after|zfs-add-power-before|zfs-add-power-after|zfs-add-log-draft-before|zfs-add-log-draft-after|
 //          zfs-add-teardown|zfs-add-record|zfs-add>
 //          [--name <guest>] [--log-dir <dir>] [--crate <dir>] [--keep-guest]
 //          --backend <beam|gcloud|libvirt|local-beam-gcloud|ovh> [--guest-image <name>] [--image <template>]
@@ -1614,6 +1614,8 @@ const STEP10_AFTER = 'after';
 const STEP10_BOOT_TEST = 'the_boot_arm_reads_a_record_written_before_the_guest_rebooted';
 /** T28's test name, which its two runs each run alone. */
 const STEP10_POWER_TEST = 'a_flushed_write_is_read_back_after_the_guest_loses_power';
+/** The log-only draft power arm's test name. */
+const STEP10_LOG_DRAFT_TEST = 'a_flushed_draft_in_an_unmounted_clone_survives_the_power_cut';
 /** The slot the red control replaces the folder of, whose record was written before the reboot. */
 const STEP10_BOOT_PLANT_SLOT = 'boot-plant';
 /** The folder the split arms keep their evidence in: the guest's own root disk, which a reboot and a cut both keep. */
@@ -1917,6 +1919,43 @@ function step10PowerBefore(options: Options): void {
 /** T28's second half: the record the route flushed read back after the guest lost power. */
 function step10PowerAfter(options: Options): void {
   step10SplitArm(options, STEP10_AFTER, STEP10_POWER_TEST, 'step10-power-after');
+}
+
+/** The log-only draft arm's first half: a flushed draft in an interrupted clone, then the power cut. */
+function step10LogDraftBefore(options: Options): void {
+  const log = 'step10-log-draft-before.log';
+  const kept = `${STEP10_KEPT}/log-draft.bytes`;
+  const bootOfTheCut = `${STEP10_KEPT}/log-draft.boot-id`;
+  guest({
+    options,
+    script: `set -eu\nrm --force ${kept} ${bootOfTheCut}`,
+    log: 'step10-log-draft-cleared.log',
+    timeout: RECORD_TIMEOUT_MS,
+  });
+  const script = [
+    'set -eu',
+    `cd ${STEP10_WRAPPER_DIR}`,
+    'export PATH=/root/.cargo/bin:$PATH',
+    `export ${STEP10_OPENZFS}`,
+    `export ${step10Environment(options)}`,
+    `export ${STEP10_PHASE_VARIABLE}=${STEP10_BEFORE}`,
+    `export ${STEP10_CUT_VARIABLE}=1`,
+    `${addNextest} --filterset "test(zfs_add_guest::${STEP10_LOG_DRAFT_TEST})" || true`,
+  ].join('\n');
+  guestThroughTheCut({ options, script, log, timeout: SUITE_TIMEOUT_MS });
+  step10WaitForTheGuest(options, 'step10-log-draft-wait.log');
+  const judged = [
+    'set -eu',
+    `test -s ${kept}`,
+    `test "$(cat ${bootOfTheCut})" != "$(cat /proc/sys/kernel/random/boot_id)"`,
+    `echo "log draft power cut: kept ${kept} under boot $(cat ${bootOfTheCut}), answering under $(cat /proc/sys/kernel/random/boot_id)"`,
+  ].join('\n');
+  guest({ options, script: judged, log: 'step10-log-draft-cut.log', timeout: RECORD_TIMEOUT_MS });
+}
+
+/** The log-only draft arm's second half: the next command mounts, replays the log and keeps the draft. */
+function step10LogDraftAfter(options: Options): void {
+  step10SplitArm(options, STEP10_AFTER, STEP10_LOG_DRAFT_TEST, 'step10-log-draft-after');
 }
 
 /** Take down every mount the arms left, destroy the pool, and record what remains. */
@@ -2381,6 +2420,8 @@ const step7Steps: Record<string, (checked: Options) => void> = {
   'zfs-add-boot-after': step10BootAfter,
   'zfs-add-power-before': step10PowerBefore,
   'zfs-add-power-after': step10PowerAfter,
+  'zfs-add-log-draft-before': step10LogDraftBefore,
+  'zfs-add-log-draft-after': step10LogDraftAfter,
   'zfs-add-teardown': step10Teardown,
   'zfs-add-record': step10Record,
   'zfs-protocol-teardown': step7Teardown,

@@ -6234,8 +6234,7 @@ clearing the managed lock,
 the registration and the empty underlay,
 and removing the add's records and claim.
 A changed clone,
-a missing,
-damaged or different proof record,
+a damaged or different proof record,
 and a person's edit in the mounted tree keep the tree,
 clone,
 snapshot and records.
@@ -6244,18 +6243,23 @@ At mount it writes the origin snapshot proof at `<slot>.fill-tree` and walks no 
 After the leave-outs it writes `<slot>.left-out-changes` with the trash name and the manifest's SHA-256.
 After the restore it writes `<slot>.restore-changes` with the paths the restore removed and the paths it wrote,
 each with the stat data the private index recorded for it.
-Before retrying an unfinished fill or rolling back a clone,
-mounted or unmounted,
-it syncs the clone's file system and then the pool,
+An unmounted clone is mounted at its slot first,
+always,
+before the proof;
+mounting replays the dataset's intent log,
+whose blocks written space does not count and a destroy would discard,
+and a mount the handler cannot make keeps the tree and says how to go on.
+Before retrying an unfinished fill or rolling back a mounted clone it syncs the clone's file system and then the pool,
 and reads the space written since the origin snapshot.
 Zero written space proves nobody wrote,
 so the clone may go.
-When the clone is not mounted and the space is not zero,
-the handler mounts it at its slot and runs the proof below there;
-a mount the handler cannot make keeps the tree and says how to go on.
 Any other result makes a second clone of the same origin snapshot,
 has the root handler mount it at a private slot under the worktrees folder,
 and compares the two trees.
+When this add has no mount record at `<slot>.fill-tree` (the file is missing or names another add's nonce),
+the proof uses `record.origin_snapshot` from the binding and makes that comparison directly,
+even when written space would answer zero;
+a damaged mount record or one that names another snapshot keeps the tree as before.
 Only differences the add's records explain are accepted:
 a directory moved into the manifest's trash at the path its identity matches,
 a path listed as removed by the restore record,
