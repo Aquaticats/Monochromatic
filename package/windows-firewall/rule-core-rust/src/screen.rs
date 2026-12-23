@@ -153,6 +153,11 @@ mod rules;
 /// ```
 mod run_values;
 /// What:
+///     `screen::setup_mend_screens` builds the end screens of a repair after setup already ran.
+/// Why:
+///     A mend reports only what it did instead of printing the first-setup end.
+mod setup_mend_screens;
+/// What:
 ///     `screen::setup_screens` builds the setup plan and outcome screens.
 /// Why:
 ///     `wfwc setup` says what it will do and what holds at the end.

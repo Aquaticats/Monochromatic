@@ -48,18 +48,21 @@ use crate::output::{
     show_screen,
 };
 /// What:
-///     `crate::setup_plan::{ SetupState, older_version_installed, plan_setup }` are the observed setup facts,
+///     `crate::setup_plan::{ SetupState, is_first_setup, older_version_installed, plan_setup }` are the observed setup facts,
+///     the first-setup check,
 ///     the older-version check and the pure planner.
 /// Why:
 ///     The offer reads the facts from the environment,
-///     hands older installs to takeover and turns the remaining problems into steps.
+///     hands older installs to takeover,
+///     turns the remaining problems into steps and picks the matching end screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SetupState, olderVersionInstalled, planSetup } from './setup_plan.ts';
+/// import { SetupState, isFirstSetup, olderVersionInstalled, planSetup } from './setup_plan.ts';
 /// ```
 use crate::setup_plan::{
     SetupState,
+    is_first_setup,
     older_version_installed,
     plan_setup,
 };
@@ -106,7 +109,7 @@ use wfwc_rule_core::screen::{
 };
 /// What:
 ///     `wfwc_rule_core::screen::{ Screen, firewall_needs_a_terminal_screen, setup_declined_again_screen,
-///     setup_failed_screen, setup_holds_screen, setup_needs_administrator_screen, setup_nonterminal_screen,
+///     setup_failed_screen, setup_holds_screen, setup_mend_screen, setup_needs_administrator_screen, setup_nonterminal_screen,
 ///     setup_offer_screen, switch_firewall_confirmation_screen, takeover_declined_screen, takeover_done_screen,
 ///     takeover_interrupted_screen, takeover_plan_changed_screen, takeover_run_failed_screen,
 ///     takeover_service_changed_screen, takeover_unknown_ending_screen }`
@@ -117,7 +120,7 @@ use wfwc_rule_core::screen::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Screen, firewallNeedsATerminalScreen, setupDeclinedAgainScreen, setupFailedScreen, setupHoldsScreen, setupNeedsAdministratorScreen, setupNonterminalScreen, setupOfferScreen, switchFirewallConfirmationScreen, takeoverDeclinedScreen, takeoverDoneScreen, takeoverInterruptedScreen, takeoverPlanChangedScreen, takeoverRunFailedScreen, takeoverServiceChangedScreen, takeoverUnknownEndingScreen } from 'wfwc_rule_core';
+/// import { Screen, firewallNeedsATerminalScreen, setupDeclinedAgainScreen, setupFailedScreen, setupHoldsScreen, setupMendScreen, setupNeedsAdministratorScreen, setupNonterminalScreen, setupOfferScreen, switchFirewallConfirmationScreen, takeoverDeclinedScreen, takeoverDoneScreen, takeoverInterruptedScreen, takeoverPlanChangedScreen, takeoverRunFailedScreen, takeoverServiceChangedScreen, takeoverUnknownEndingScreen } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
     Screen,
@@ -125,6 +128,7 @@ use wfwc_rule_core::screen::{
     setup_declined_again_screen,
     setup_failed_screen,
     setup_holds_screen,
+    setup_mend_screen,
     setup_needs_administrator_screen,
     setup_nonterminal_screen,
     setup_offer_screen,
@@ -447,7 +451,11 @@ pub(crate) fn perform_and_report(
             };
         }
     };
-    let holds_screen: Screen = setup_holds_screen(&holds);
+    let holds_screen: Screen = if is_first_setup(steps) {
+        setup_holds_screen(&holds)
+    } else {
+        setup_mend_screen(&holds, steps)
+    };
     show_screen(env, &holds_screen);
     // `&& let Some(plan) = ...` asks for the optional plan only when a take-over ran;
     // `.as_ref()` borrows the plan without taking it out of the option.

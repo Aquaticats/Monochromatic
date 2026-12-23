@@ -240,12 +240,14 @@ pub fn perform_setup_steps(
         // ```ts
         // return { ok: true, value: { folder: installFolder(), ..., recording: refusedConnectionsRecorded() ?? false, ... } };
         // ```
+        let recording: bool = refused_connections_recorded().unwrap_or(false);
+        crate::win::uninstall_recording::remember_current_recording_state(recording);
         return Ok(ScreenSetupHolds {
             folder: install_folder(),
             programs_present: programs_present(),
             service_installed: probe_before.installed,
             service_running: probe_before.running,
-            recording: refused_connections_recorded().unwrap_or(false),
+            recording,
             on_path: setup_registry::read_machine_path()
                 .map(|(value, _)| return path_has_folder(value.as_str()))
                 .unwrap_or(false),
@@ -356,7 +358,10 @@ pub fn perform_setup_steps(
                 match answer {
                     crate::environment::ChangeAnswer::Changed {
                         ..
-                    } => Ok(()),
+                    } => {
+                        crate::win::uninstall_recording::remember_current_recording_state(true);
+                        Ok(())
+                    }
                     crate::environment::ChangeAnswer::Refused {
                         reason,
                     } => Err(format!("cannot switch on recording: {reason}")),
@@ -430,12 +435,14 @@ pub fn perform_setup_steps(
             firewall_still_off = true;
         }
     }
+    let recording: bool = refused_connections_recorded().unwrap_or(false);
+    crate::win::uninstall_recording::remember_current_recording_state(recording);
     let holds: ScreenSetupHolds = ScreenSetupHolds {
         folder: install_folder(),
         programs_present: programs_present(),
         service_installed: probe_after.installed,
         service_running: probe_after.running,
-        recording: refused_connections_recorded().unwrap_or(false),
+        recording,
         on_path: setup_registry::read_machine_path()
             .map(|(value, _)| return path_has_folder(value.as_str()))
             .unwrap_or(false),

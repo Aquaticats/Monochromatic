@@ -1337,3 +1337,131 @@ fn other_rule_deletion_names_another_rule_that_still_lets_traffic_through() {
         )
     );
 }
+
+/// What:
+///     A stopped service with recording already on offers only starting the service and reports only that.
+/// Why:
+///     The trial offered recording again and printed the whole first-setup end for a moved program.
+#[test]
+fn mend_for_stopped_service_offers_and_reports_only_the_start() {
+    let mut env = FakeEnvironment::new().with_input("y");
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: true,
+        service_installed: true,
+        service_running: false,
+        recording: true,
+        on_path: true,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
+        install_entry_present: true,
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0, "output: {output}");
+    let flat: String = flat_text(&output);
+    assert!(
+        flat.contains("1 start the background service"),
+        "output: {output}"
+    );
+    assert!(
+        !flat.contains("remember what Windows stops"),
+        "output: {output}"
+    );
+    assert!(
+        flat.contains("Done. The background service is running."),
+        "output: {output}"
+    );
+    assert!(!flat.contains("wfwc is set up."), "output: {output}");
+    assert!(!flat.contains("The programs are in"), "output: {output}");
+    assert!(!flat.contains("The word wfwc works"), "output: {output}");
+    assert!(
+        !flat.contains("Windows Firewall is on."),
+        "output: {output}"
+    );
+    assert_eq!(
+        env.setup_steps_seen,
+        vec![Vec::from([SetupStep::StartService])]
+    );
+}
+
+/// What:
+///     A stopped service with recording off offers both steps and reports both done lines only.
+/// Why:
+///     Only the missing items are offered and only what ran is reported.
+#[test]
+fn mend_for_stopped_service_with_recording_off_reports_both_steps() {
+    let mut env = FakeEnvironment::new().with_input("y");
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: true,
+        service_installed: true,
+        service_running: false,
+        recording: false,
+        on_path: true,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
+        install_entry_present: true,
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0, "output: {output}");
+    let flat: String = flat_text(&output);
+    assert!(
+        flat.contains("1 start the background service"),
+        "output: {output}"
+    );
+    assert!(
+        flat.contains("2 remember what Windows stops"),
+        "output: {output}"
+    );
+    assert!(
+        flat.contains("Done. The background service is running."),
+        "output: {output}"
+    );
+    assert!(
+        flat.contains("wfwc remembers what Windows stops."),
+        "output: {output}"
+    );
+    assert!(!flat.contains("wfwc is set up."), "output: {output}");
+    assert!(!flat.contains("The programs are in"), "output: {output}");
+}
+
+/// What:
+///     Switching the firewall on after setup reports only that and not the first-setup end.
+/// Why:
+///     The trial printed the whole first-setup end again after switching the firewall on.
+#[test]
+fn mend_after_switching_firewall_on_reports_only_the_firewall() {
+    let mut env = FakeEnvironment::new().with_input("y");
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_off: true,
+        firewall_kept_off_by_policy: false,
+        install_entry_present: true,
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0, "output: {output}");
+    let flat: String = flat_text(&output);
+    assert!(
+        flat.contains("1 switch on Windows Firewall"),
+        "output: {output}"
+    );
+    assert!(
+        !flat.contains("start the background service"),
+        "output: {output}"
+    );
+    assert!(
+        flat.contains("Done. Windows Firewall is on."),
+        "output: {output}"
+    );
+    assert!(!flat.contains("wfwc is set up."), "output: {output}");
+    assert!(!flat.contains("The programs are in"), "output: {output}");
+    assert_eq!(
+        env.setup_steps_seen,
+        vec![Vec::from([SetupStep::SwitchOnFirewall])]
+    );
+}

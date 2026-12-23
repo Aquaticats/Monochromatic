@@ -299,6 +299,16 @@ pub use super::run_values::{
     TakeoverResult,
 };
 /// What:
+///     `super::setup_mend_screens::setup_mend_screen` reports only what a repair after setup did.
+/// Why:
+///     The setup command shows the short repair end through the `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { setupMendScreen } from './setup_mend_screens.ts';
+/// ```
+pub use super::setup_mend_screens::setup_mend_screen;
+/// What:
 ///     `super::setup_screens` builders for the setup plan,
 ///     its one question and what holds at the end re-exported here.
 /// Why:
@@ -308,7 +318,7 @@ pub use super::run_values::{
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export { blankLineScreen, firewallKeptOffScreen, firewallNeedsATerminalScreen,
-///   setupDeclinedAgainScreen, setupFailedScreen, setupHoldsScreen,
+///   setupDeclinedAgainScreen, setupFailedScreen, setupHoldsScreen, setupMendScreen,
 ///   setupNeedsAdministratorScreen, setupNonterminalScreen, setupOfferScreen,
 ///   setupPlanScreen, setupStepLabel, switchFirewallConfirmationScreen } from './setup_screens.ts';
 /// ```

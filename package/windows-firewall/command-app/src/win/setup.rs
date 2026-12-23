@@ -234,23 +234,23 @@ pub fn path_has_folder(value: &str) -> bool {
 }
 
 /// What:
-///     `service_recording_flag` reads the recording flag the service saved when setup switched it on.
+///     `service_recording_flag` reads the recording flag the service saved when it started or switched recording on.
 /// Why:
 ///     Reading Windows' audit policy needs raised rights,
-///     so an ordinary prompt asks the service that already recorded the answer.
+///     so an ordinary prompt asks the running service that already recorded the answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function serviceRecordingFlag(): boolean
+/// function serviceRecordingFlag(): boolean | undefined
 /// ```
-fn service_recording_flag() -> bool {
+fn service_recording_flag() -> Option<bool> {
     let answer = crate::win::pipe_client::send_read(&wfwc_service_messages::Request::ReadState);
-    // `match` reads the service's saved recording flag or treats no answer as off.
+    // `match` reads the service's saved flag or returns no answer when the service is stopped.
     return match answer {
         crate::environment::ReadAnswer::Value(wfwc_service_messages::Reply::ServiceState {
             state,
-        }) => state.recording,
-        _ => false,
+        }) => Some(state.recording),
+        _ => None,
     };
 }
 
@@ -349,10 +349,23 @@ pub fn inspect_setup() -> Result<SetupState, String> {
             .eq_ignore_ascii_case(expected_binary.as_str());
     let service_installed: bool = probe.installed && binary_ok;
     let service_running: bool = service_installed && probe.running;
-    let recording: bool = match refused_connections_recorded() {
-        Ok(value) => value,
-        Err(_) => service_recording_flag(),
+    let observed_recording: Option<bool> = refused_connections_recorded().ok();
+    let service_recording: Option<bool> = if observed_recording.is_none() {
+        service_recording_flag()
+    } else {
+        None
     };
+    let saved_recording: Option<bool> =
+        if observed_recording.is_none() && service_recording.is_none() {
+            crate::win::uninstall_recording::saved_current_recording_state()
+        } else {
+            None
+        };
+    let recording: bool = crate::setup_plan::recording_state_from_observations(
+        observed_recording,
+        service_recording,
+        saved_recording,
+    );
     let on_path: bool = setup_registry::read_machine_path()
         .map(|(value, _)| return path_has_folder(value.as_str()))
         .unwrap_or(false);

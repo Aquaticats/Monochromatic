@@ -187,6 +187,75 @@ fn setup_screens_match_the_file() {
     );
 }
 
+/// The mend end screens report only the performed steps and nothing else that already held.
+#[test]
+fn setup_mend_screens_match_the_file() {
+    let holds: SetupHolds = SetupHolds {
+        folder: path(r"C:\Program Files\wfwc"),
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_on: true,
+        firewall_kept_off_by_policy: false,
+        adopted_decisions: 0,
+    };
+    assert_screen_matches_section(
+        &setup_mend_screen(&holds, &[SetupStep::StartService]),
+        "wfwc mend done, background service started",
+    );
+    assert_screen_matches_section(
+        &setup_mend_screen(
+            &holds,
+            &[SetupStep::StartService, SetupStep::SwitchOnRecording],
+        ),
+        "wfwc mend done, service started and recording switched on",
+    );
+    assert_screen_matches_section(
+        &setup_mend_screen(&holds, &[SetupStep::SwitchOnFirewall]),
+        "wfwc mend done, Windows Firewall switched on",
+    );
+    assert_screen_matches_section(
+        &setup_mend_screen(
+            &holds,
+            &[SetupStep::ReplacePrograms {
+                folder: path(r"C:\Program Files\wfwc"),
+            }],
+        ),
+        "wfwc mend done, programs replaced",
+    );
+    assert_screen_matches_section(
+        &setup_mend_screen(&holds, &[SetupStep::SwitchOnRecording]),
+        "wfwc mend done, recording switched on",
+    );
+    assert_screen_matches_section(
+        &setup_mend_screen(
+            &holds,
+            &[SetupStep::PutOnPath {
+                folder: path(r"C:\Program Files\wfwc"),
+            }],
+        ),
+        "wfwc mend done, word wfwc put on PATH",
+    );
+    assert_screen_matches_section(
+        &setup_mend_screen(&holds, &[SetupStep::RegisterInstalledApp]),
+        "wfwc mend done, Installed apps entry written",
+    );
+    let mut kept: SetupHolds = holds.clone();
+    kept.adopted_decisions = 1;
+    assert_screen_matches_section(
+        &setup_mend_screen(&kept, &[SetupStep::StartService]),
+        "wfwc mend done, service started and one kept decision back",
+    );
+    let mut stopped: SetupHolds = holds.clone();
+    stopped.service_running = false;
+    assert_screen_matches_section(
+        &setup_mend_screen(&stopped, &[SetupStep::StartService]),
+        "wfwc mend done, service did not hold",
+    );
+}
+
 /// The duration confirmation matches the file and Enter leaves.
 #[test]
 fn own_duration_confirmation_matches_the_file() {

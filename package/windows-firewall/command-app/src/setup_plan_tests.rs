@@ -87,3 +87,77 @@ fn other_marker_never_starts_a_program() {
     });
     assert!(!older);
 }
+
+/// What:
+///     `recording_state_from_observations` picks Windows' own answer first,
+///     then the service's answer and then the saved state.
+/// Why:
+///     A stopped service cannot answer,
+///     and a stale saved state must not hide the service's fresh answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// assert(recordingStateFromObservations(false, true, true) === false);
+/// ```
+#[test]
+fn recording_state_prefers_fresh_answers_over_saved_state() {
+    let none: Option<bool> = None;
+    assert!(!crate::setup_plan::recording_state_from_observations(
+        Some(false),
+        Some(true),
+        Some(true),
+    ));
+    assert!(crate::setup_plan::recording_state_from_observations(
+        Some(true),
+        Some(false),
+        Some(false),
+    ));
+    assert!(!crate::setup_plan::recording_state_from_observations(
+        none,
+        Some(false),
+        Some(true),
+    ));
+    assert!(crate::setup_plan::recording_state_from_observations(
+        none,
+        none,
+        Some(true),
+    ));
+    assert!(!crate::setup_plan::recording_state_from_observations(
+        none,
+        none,
+        Some(false),
+    ));
+    assert!(!crate::setup_plan::recording_state_from_observations(
+        none, none, none,
+    ));
+}
+
+/// What:
+///     Only a plan that puts the programs in place counts as first setup.
+/// Why:
+///     A repair that only starts a service or switches the firewall on reports only what it did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// assert(isFirstSetup([{ kind: 'put_programs', folder }]) === true);
+/// assert(isFirstSetup([{ kind: 'start_service' }]) === false);
+/// ```
+#[test]
+fn first_setup_is_only_the_plan_that_puts_programs_in() {
+    let folder = wfwc_rule_core::WindowsPath::new(r"C:\Program Files\wfwc");
+    let first: Vec<wfwc_rule_core::screen::SetupStep> = Vec::from([
+        wfwc_rule_core::screen::SetupStep::PutPrograms {
+            folder: folder.clone(),
+        },
+        wfwc_rule_core::screen::SetupStep::InstallService,
+    ]);
+    let mend: Vec<wfwc_rule_core::screen::SetupStep> =
+        Vec::from([wfwc_rule_core::screen::SetupStep::StartService]);
+    let replace: Vec<wfwc_rule_core::screen::SetupStep> =
+        Vec::from([wfwc_rule_core::screen::SetupStep::ReplacePrograms {
+            folder,
+        }]);
+    assert!(crate::setup_plan::is_first_setup(first.as_slice()));
+    assert!(!crate::setup_plan::is_first_setup(mend.as_slice()));
+    assert!(!crate::setup_plan::is_first_setup(replace.as_slice()));
+}
