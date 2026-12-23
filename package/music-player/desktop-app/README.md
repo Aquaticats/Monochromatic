@@ -1031,7 +1031,8 @@ except while a number is being typed,
 when Escape restores the old number first.
 Changing the window width while the page is open switches between the two forms without closing the page.
 Selecting another Settings row from the wide list leaves the Text size page for that row's editor.
-The summary line under the row names all four current sizes and follows every change at once.
+The summary line under the row says `Default sizes` while all four are at their defaults and `Custom sizes` otherwise,
+and follows every change at once.
 
 The Playback group is one switch row in the same 72 px form:
 the `autoplay` icon circle,
@@ -1090,8 +1091,9 @@ while in a narrow window the page fills the window with a Back control.
 Back and Escape leave the page as they do the Licenses page,
 except that Escape while a number is being typed restores that number first.
 Resizing the window while the page is open switches between the two forms with the same page state.
-The list row's supporting line shows the four sizes in force in row order (such as `20 · 20 · 14 · 14 px`) and updates with every change in the page,
-and its spoken description names each text and its size.
+The list row's supporting line says `Default sizes` while all four are at their defaults and `Custom sizes` otherwise,
+and updates with every change in the page,
+and its spoken description still names each text and its size.
 
 The page has one row for each of the four texts:
 
@@ -1107,13 +1109,25 @@ The page has one row for each of the four texts:
 Each row is the shared `NumberStepper` component in `ui/number_stepper.slint`,
 which knows nothing about text sizes and takes its label,
 unit,
+spoken unit,
 value,
-limits and fixed cell widths from its caller,
+limits,
+fixed cell width,
+step and button descriptions from its caller,
 so the memory setting (D144) can reuse it.
 It has a 48 by 48 px minus button,
-a 60 by 48 px number cell showing the value and its `px` unit,
+a 60 by 48 px number cell showing the value and its `px` unit centred together with even space on both sides,
 and a 48 by 48 px plus button,
 in a fixed 156 px row width so no digits or value changes move anything and the four rows line up.
+The caller gives the cell width for what it shows:
+six digits with `MB` needs a wider cell,
+and the number and unit centre in that width in the same way.
+The number cell has a 1 px outline in the `outline` role at rest,
+the role the player uses for unselected controls,
+and while a number is being typed it changes to a 2 px `primary` outline over a `surface-high` fill,
+so the field reads as an input before focus and typing differs from rest by color,
+weight and fill;
+keyboard focus still draws the player's focus ring and changes nothing else (D117).
 In a page under 404 px wide the stepper sits under the name and the row grows to hold both.
 The Reset text sizes row sits under the four sizes and puts them all back to their defaults with one save;
 at the defaults it is faded,
@@ -1153,6 +1167,9 @@ and on the number,
 whose role is a spinbox,
 a name and value such as "Track titles,
 14 pixels" with the value "14 pixels" and the 10 to 32 limits.
+The stepper's step for assistive technology and each button's spoken description are properties its caller sets,
+so the memory setting can pass a step and wording such as "Larger,
+to 128 megabytes".
 The four sizes are four flat keys of the session file (`text_size_pane_title_px`,
 `text_size_group_heading_px`,
 `text_size_folder_name_px` and `text_size_track_title_px`).
@@ -1197,8 +1214,14 @@ the saves,
 the target sizes,
 the fixed row geometry,
 and the layout at 10 and at 32 px in both forms.
-The `text-size` session of the `desktop-e2e` package still drives the earlier in-place stepper row and was not changed with the desktop app
-in this worktree.
+`ui_number_stepper_window_tests.rs` checks the centring of the number and unit for a text size and for six-digit megabytes in the caller's width,
+and the step and button descriptions the caller sets.
+The `text-size` session of the `desktop-e2e` package drives the Text size page in the nested compositor,
+steps sizes with Left and Right,
+types a number,
+clamps one and restores one with Escape,
+resets with the Reset row,
+and checks the saved sizes after a restart.
 
 ## Search and scale
 
