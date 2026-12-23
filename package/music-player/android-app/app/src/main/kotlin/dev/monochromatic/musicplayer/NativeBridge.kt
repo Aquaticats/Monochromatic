@@ -480,22 +480,24 @@ object NativeBridge {
      */
     external fun nativeEngineCreate(): Long
 
-    // What:     `external fun nativeEngineLoad(handle: Long, fd: Int, play: Boolean): Int` is a JNI
-    //           native function. `handle: Long` is the opaque engine handle; `fd: Int` is the
-    //           track's file descriptor; `play: Boolean` says whether to start playing. Returns an
-    //           `Int` status code (`0` = success).
-    // Why:      Load the track at `fd` into the engine `handle`, optionally starting playback; the
-    //           native side dups `fd` synchronously so the JVM can close its copy after.
+    // What:     `external fun nativeEngineLoad(handle: Long, fd: Int, play: Boolean, startingGain: Float): Int`
+    //           is a JNI native function. `handle: Long` is the opaque engine handle; `fd: Int` is the
+    //           track's file descriptor; `play: Boolean` says whether to start playing; `startingGain: Float`
+    //           (32-bit float, sibling `Double`) is the gain the new track begins at. Returns an `Int` status
+    //           code (`0` = success).
+    // Why:      Load the track at `fd` into the engine `handle` at its starting gain, optionally starting
+    //           playback; the native side dups `fd` synchronously so the JVM can close its copy after. The gain
+    //           travels with the load so the worker stores it between closing the old output and starting the new.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // declare function nativeEngineLoad(handle: bigint, fd: number, play: boolean): number;
+    // declare function nativeEngineLoad(handle: bigint, fd: number, play: boolean, startingGain: number): number;
     // ```
     /**
      * Defines native engine load behavior for this music-player component; the TypeScript-oriented notes above
      * explain its call shape and effects.
      */
-    external fun nativeEngineLoad(handle: Long, fd: Int, play: Boolean): Int
+    external fun nativeEngineLoad(handle: Long, fd: Int, play: Boolean, startingGain: Float): Int
 
     // What:     `external fun nativeEnginePlay(handle: Long)` is a JNI native function taking the
     //           opaque `handle` and returning nothing (no return type = `Unit`/void).
@@ -558,8 +560,9 @@ object NativeBridge {
     // What:     `external fun nativeEngineSetNormalizationGain(handle: Long, gain: Float)` is a JNI
     //           native function taking the `handle` and a `gain` (`Float`, `0.0..1.0`), returning
     //           `Unit` (void).
-    // Why:      Set the per-track true-peak normalization gain on the native engine (applied inside
-    //           the native output callback, where the clamp also guards clipping).
+    // Why:      Queue a late normalization gain through the engine's command queue, where the output callback
+    //           applies it and the clamp guards clipping; queue order keeps it behind its own load and before
+    //           any later load.
     //
     // In TS you'd write (pseudocode):
     // ```ts

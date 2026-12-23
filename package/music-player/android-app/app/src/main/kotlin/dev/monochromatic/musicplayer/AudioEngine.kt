@@ -376,4 +376,8 @@ internal class PendingLoad(
     var play: Boolean,
     /** Position to seek to once loaded, or null to start at the beginning. */
     var seekSec: Double? = null,
+    /** Gain read from the shared table for this track, or null on a table miss. */
+    val tableGain: Float? = null,
+    /** Gain resolved while the file opened, or null while no answer has arrived. */
+    var gainWhileOpening: Float? = null,
 )
