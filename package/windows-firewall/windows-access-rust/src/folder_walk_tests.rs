@@ -192,6 +192,9 @@ fn junction_into_the_folder_of_windows_is_not_followed() {
     let found: Vec<FoundFile> =
         program_files_in_folder(root.as_path()).expect("folder is readable");
     let paths: Vec<PathBuf> = found_paths(found.as_slice());
+    let at_places: FolderWalk =
+        program_files_at_places(root.as_path(), &[root.join("system"), root.join("store")])
+            .expect("folder is readable");
     // `remove_dir` takes the junction away and leaves what it leads to.
     std::fs::remove_dir(root.join("system")).expect("junction is removed");
     std::fs::remove_dir(root.join("store")).expect("junction is removed");
@@ -200,6 +203,10 @@ fn junction_into_the_folder_of_windows_is_not_followed() {
     assert_eq!(
         paths,
         vec![root.join("app.exe"), root.join("store").join("tool.exe")]
+    );
+    assert_eq!(
+        found_paths(at_places.files.as_slice()),
+        vec![root.join("store").join("tool.exe")]
     );
 }
 
@@ -363,12 +370,64 @@ fn report_walk_reports_progress_and_cancels() {
     std::fs::remove_dir_all(root.as_path()).expect("scratch folder is removed");
 }
 
-/// A failure reading one directory entry marks the folder itself unreadable.
+/// Only the named places are looked at,
+/// a folder with everything below it.
+/// A place that is gone is nothing,
+/// and one inside another is found once.
 #[test]
-fn entry_failure_marks_current_folder_unreadable() {
-    let root: PathBuf = scratch_folder("entry-failure");
-    let mut unreadable: Vec<PathBuf> = Vec::new();
-    assert!(note_entry_failure(root.as_path(), &mut unreadable));
-    assert_eq!(unreadable, vec![root.clone()]);
+fn places_are_looked_at_and_nothing_else() {
+    let root: PathBuf = scratch_folder("places");
+    for name in [
+        "named.exe",
+        "other.exe",
+        "new/deep/inner.exe",
+        "new/notes.txt",
+    ] {
+        write_file(root.join(name).as_path(), "text");
+    }
+    let places: Vec<PathBuf> = ["named.exe", "new/deep", "new", "gone.exe"]
+        .iter()
+        .map(|name| return root.join(name))
+        .collect();
+    let report: FolderWalk =
+        program_files_at_places(root.as_path(), places.as_slice()).expect("the folder is there");
     std::fs::remove_dir_all(root.as_path()).expect("scratch folder is removed");
+    let inner: PathBuf = root.join("new").join("deep").join("inner.exe");
+    assert_eq!(
+        found_paths(report.files.as_slice()),
+        vec![root.join("named.exe"), inner]
+    );
+    assert_eq!(report.unreadable, Vec::<PathBuf>::new());
+}
+
+/// When the folder is gone nobody can say anything about places in it.
+#[test]
+fn places_in_a_missing_folder_are_an_error() {
+    let root: PathBuf = scratch_root().join("never-made");
+    assert!(program_files_at_places(root.as_path(), &[root.join("app.exe")]).is_err());
+}
+
+/// A new link is treated as in a search of the whole folder:
+/// one to another folder is gone through,
+/// and one to a whole drive is not.
+#[cfg(unix)]
+#[test]
+fn a_link_at_a_place_follows_the_rule_of_the_whole_search() {
+    let root: PathBuf = scratch_folder("place-links");
+    let target: PathBuf = scratch_folder("place-target");
+    write_file(target.join("outside.exe").as_path(), "outside");
+    std::os::unix::fs::symlink(target.as_path(), root.join("link")).expect("folder link is made");
+    std::os::unix::fs::symlink("/", root.join("everything")).expect("drive link is made");
+    let report: FolderWalk = program_files_at_places(
+        root.as_path(),
+        &[root.join("link"), root.join("everything")],
+    )
+    .expect("the folder is there");
+    std::fs::remove_file(root.join("everything")).expect("drive link is removed");
+    std::fs::remove_dir_all(root.as_path()).expect("scratch root is removed");
+    std::fs::remove_dir_all(target.as_path()).expect("scratch target is removed");
+    assert_eq!(
+        real_paths(report.files.as_slice()),
+        vec![target.join("outside.exe")]
+    );
 }
