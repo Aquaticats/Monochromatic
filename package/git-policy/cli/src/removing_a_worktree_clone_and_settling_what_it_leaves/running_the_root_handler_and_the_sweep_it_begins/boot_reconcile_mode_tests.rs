@@ -18,7 +18,11 @@ use super::{
     before_boot_enumeration,
     run_at_with_the_step,
 };
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_mark::write_the_mark;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_mark::{
+    the_waiting_request_mark_is_there,
+    write_the_mark,
+    write_the_waiting_request_mark,
+};
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::{
     ClaimAnswer,
     MarkReading,
@@ -208,6 +212,7 @@ fn readiness_clears_a_mark_without_taking_the_event_claim() {
     let ClaimAnswer::Held(held) = take_the_run_claim(&folder) else {
         panic!("the event could not take its claim");
     };
+    write_the_waiting_request_mark(&folder).expect("waiting request for another sweep");
     write_the_mark(&folder).expect("mark for another sweep");
     let opening: &str = "the checkout is private";
     assert_eq!(
@@ -215,6 +220,7 @@ fn readiness_clears_a_mark_without_taking_the_event_claim() {
         opening
     );
     assert_eq!(the_mark_is_there(&folder), MarkReading::Absent);
+    assert_eq!(the_waiting_request_mark_is_there(&folder), MarkReading::Absent);
     assert!(held.path().is_file());
     held.release().expect("the event still owns its claim");
 }
