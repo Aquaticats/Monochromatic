@@ -1995,6 +1995,13 @@ even when the linter ended with 0.
 A finding of another rule is left to the step that lints the changed Markdown,
 Rust and workflow files.
 A package that cannot fetch its Cargo dependencies is red without running the linter.
+Measured on this checkout on 2026-12-23:
+the check passed `package/before-enter/cli` with 103 warnings printed and `package/terminal/app` with no warning,
+after `pants --no-pantsd export-codegen //package/terminal/app:fetch.ghostty-offline-inputs` prepared that package's offline
+inputs.
+The job does not yet prepare a package's own lint prerequisites:
+a package whose prerequisite is missing is skipped and turns the job red,
+which `package/terminal/app` did before its offline inputs were fetched.
 The red packages are written into the record step's state token so the next push checks them again;
 `src/ci-push-checks-closure-rust.unit.test.ts` controls the plan's selection cases,
 the judgement cases,
