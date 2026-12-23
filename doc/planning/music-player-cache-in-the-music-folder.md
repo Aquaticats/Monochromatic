@@ -72,53 +72,131 @@ not the owner's words.
 ## What follows from the decisions
 
 Taken by the session,
-each open to the owner's veto:
+each open to the owner's veto.
+[A gate review on 2026-12-23](../audit/music-player-cache-in-the-music-folder-design-review-2026-12-23.md)
+(Claude Sonnet,
+reading only;
+the design is by a model of the same vendor,
+so it is a second pass) found gaps in an earlier version,
+and the rules here answer them.
 
-- One hidden folder at the root of the library holds everything the app writes.
+### Where the cache is
+
+- One hidden folder,
+  `.monochromatic-music-player`,
+  at the root of the library holds everything the app writes.
+- A folder inside a library with a cache uses that cache,
+  also if it has one of its own from before.
+  With several above each other the topmost counts,
+  so each folder has one cache whichever way it was opened.
+  Desktop looks upward from the opened folder
+  and stops at the edge of the drive and below the home folder.
+  Android looks among the folders it holds a grant for.
+- A cache further down is noticed only when the folder is listed anyway.
+  It is taken over once and left where it is.
+- Without one folder that is the library,
+  as with Android's whole media library,
+  the private cache stays.
+
+### Who writes which file
+
 - Each installation makes a random number once and writes only files that carry it:
-  one with facts about the files,
+  one with the facts,
   one with the listening state.
+  The number is left out of Android's backup and of a move to a new phone.
+- On desktop nothing stops two running copies of the app.
+  A running copy holds its number by a lock in the app's own folder,
+  which the system lets go when the process ends;
+  a second copy makes a number of its own.
+  A lock is needed because two processes adding to one file mix their records.
+- Before the first write the app compares its file's length and last record with what it wrote last.
+  If they differ,
+  as after a home folder was copied to a second computer,
+  it takes a new number and treats the old file as another device's.
+- Only names of the exact form the app gives are read.
+  A copy that a sync program made of a conflict has another name and is ignored;
+  since each file has one writer,
+  nothing is lost with it.
+
+### The facts
+
+- One record for each audio file of the library,
+  measured or not:
+  path below the root,
+  size,
+  time,
+  and once known the length,
+  the level,
+  how the level was found (whole file or estimate),
+  what measured it,
+  and the content ID.
+  So the file is also the list a launch shows.
+- What measured it is the `CacheIdentity` of the private cache.
+  Both apps use the same decoders today and differ only in the word before their description
+  (`desktop:`,
+  `android:`),
+  which goes,
+  so each accepts the other's levels.
+  A level of another identity is not used,
+  a whole measurement goes before an estimate,
+  and the device's own before another's.
+- A file is recognized by path,
+  size and time.
+  Where the time does not fit,
+  the rules of the private cache hold,
+  which are built and tested:
+  whole-second times modulo 15 minutes with the name,
+  and size with the folder's and the file's name
+  ([its section 5](music-player-peak-cache-privacy-design.md)).
+  Size and time alone never count.
+- No file is opened to take something over.
+  A content ID is compared only when the file is read anyway,
+  to be measured.
+- A file that is gone is marked as gone after a look at the opened folder that ended without an error;
+  what lies outside the opened folder is not touched.
+  Its record leaves the file when a look on a later day still misses it,
+  so half a sync or a card taken out costs no level.
+  Until then,
+  and in other devices' files and a sync service's history for longer,
+  the name of a deleted file can still be read.
+
+### Reading and writing
+
 - A launch reads the device's own two files and nothing else before the library is shown.
   Afterwards the app looks at the names,
   sizes and times of the other devices' files,
-  and reads one only if it changed since it was last taken over.
-  What it brings goes into the device's own file,
-  so nothing is read twice.
-- Only levels and lengths are taken over from another device,
-  and only for a file that is here with the same size and time,
-  or the same content.
-  What is in the library is decided by the library.
-- The facts are the path below the root,
-  size,
-  time,
-  length,
-  level and content ID.
-- A file that is gone is taken out of the facts after a complete look at the folder,
-  so the cache does not go on naming deleted music.
-- The device's own listening state is used at a launch;
-  a device that has none yet takes the newest of the others.
+  and reads one only if it changed since it was last taken over,
+  which it notes in its own folder.
+  What it brings goes into the device's own file.
 - Facts are written in batches when measuring pauses or ends.
-  The listening state is written when playback pauses or stops,
+- Whether a library can be written is found out by the first real write,
+  not by flags and not by a trial file,
+  because each file written there starts a sync.
+- What cannot be written goes into the private cache,
+  as for a folder that can never be written,
+  and is carried over at the next write that works.
+  That is also how the levels of today's private cache come over.
+  The carrying over counts as done only when the private cache was open and the results are written.
+  The private cache is not deleted.
+- Desktop's watcher ignores the hidden folder.
+
+### The listening state
+
+- It holds the last track,
+  its path below the root,
+  the position and the time of writing.
+  Volume,
+  playback mode and the list of files that cannot be played stay in the app's own folder.
+- It is written when playback pauses or stops,
   when the track changes,
   and when the app leaves the front.
-  The position by the second stays a bare number in the app's own folder,
-  because each write into the music folder starts a sync.
-- Whether a library can be written is found out by writing,
-  not by its flags.
-  If a write fails later,
-  the app goes on with what it holds and falls back.
-- A folder inside a library with a cache uses that cache.
-  Desktop looks upward from the opened folder.
-  Android compares the opened folder with the folders it still holds a grant for,
-  and uses the nearest one above that has a cache.
-  A cache found further down,
-  in a folder that was once opened on its own,
-  is taken over once and left where it is.
-- Without one folder that is the library,
-  as on Android with the whole media library and no chosen folder,
-  the private cache stays.
-- Levels in today's encrypted cache are carried over the first time a library can be written.
-  The encrypted cache is not deleted.
+  The position by the second stays in the app's own folder,
+  together with the library and the track it belongs to,
+  and counts only for these.
+- Which place a launch takes when another device has a newer one is open,
+  and put to the owner.
+  "Newer" goes by the devices' clocks;
+  a state from the future counts as written now.
 
 ## The warning for a folder that cannot be written
 
@@ -323,6 +401,11 @@ both show in what the folder says it supports (`FLAG_DIR_SUPPORTS_CREATE`).
 A draft had a text for a read-only grant,
 derived from the app's own code and not from Android's.
 
+The storage's own provider (`com.android.externalstorage.documents`) is never called another app,
+and a folder is said to belong to another account only when its owner is a different one;
+a refusal by a sandbox,
+by the system's privacy protection or by the folder's own permissions gets the last text.
+
 Each of these situations is therefore produced on a real system before its text is built,
 with the signs the app would recognize it by written down.
 One that cannot be produced gets no text,
@@ -354,8 +437,8 @@ It is built for both readers too:
 - Then "what you get if the app can write there",
   as things one can see:
   the same levels on every device without measuring again,
-  the place where another device stopped,
   and the library at once at each launch.
+  Whether the place where another device stopped belongs here follows from the owner's answer on it.
 - Then how to do that,
   for each system and each place,
   with what it changes for others who use the folder.
@@ -411,6 +494,16 @@ It was chosen by
   114 and 215 MB at a million tracks,
   and JSON Lines returned wrong data unnoticed for 78 of 512 flipped bits.
 
+Each record starts with a fixed mark and its length.
+After one whose checksum does not hold,
+the reader goes on at the next mark whose record holds,
+so a write cut short costs that record and nothing before or after it.
+The file starts with its format's version.
+An app that meets a newer version leaves that file alone and writes its own.
+
+It is written anew when more than half of it is records that a later one replaced.
+The older file is deleted only after the new one was read back whole.
+
 The file is not made for reading by a person.
 A sync program that copies whole files,
 like the owner's,
@@ -419,16 +512,24 @@ At a billion tracks the list no longer fits into memory,
 whatever the file:
 there the app has to go on with the private cache's way of loading only what is looked at.
 
-## Open: a shared folder that can be written
+## Open: who else can read the listening state
 
 The listening state goes into the music folder,
 readable,
 by the owner's decision.
-In a folder that several people write to,
-each of them can then see what the others played last.
-The device's file carries a random number and no name,
+It goes wherever the folder goes:
+to everyone who writes to a shared folder,
+to a sync service,
+and with a copy of the folder on somebody's stick.
+The file carries a random number and no name,
 but in a household that hides little.
 This is put to the owner before anything is built.
+
+Whatever the answer,
+Settings says in one line for a folder that can be written too
+what the app keeps there,
+with the same link,
+and the page says how to remove it.
 
 ## How the file lives on Android
 
@@ -451,8 +552,9 @@ through a folder grant from the system's picker:
   forced to the disk,
   and renamed to a name nobody uses yet;
   only then is the older one deleted.
-  A reader takes the highest number whose checksums hold,
+  A reader takes the highest number whose start and version can be read,
   and else the one before.
+  A bad record inside does not turn it down.
   Adding at the end works as on desktop.
   Desktop does the same,
   so that both read each other's files.
@@ -473,7 +575,8 @@ through a folder grant from the system's picker:
   Android takes the grant away,
   also if the old name comes back.
   The cache lies in the folder and is found again once the folder is chosen anew.
-  A card that is taken out and put back keeps its grant.
+  A card that was unmounted and mounted again on the emulator kept its grant;
+  pulling out a real one was not tried.
 - Without a folder grant no cache can lie beside the music:
   Android refuses a file that is not media in Music (`Primary directory Music not allowed`).
   It would accept one that pretends to be an MP3,
