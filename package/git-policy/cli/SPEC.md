@@ -9549,6 +9549,19 @@ of which the two that rewrite link layouts in place are the service's work whene
   and counted in the success line;
   the workspace is then cleaned as any other,
   and Cargo rebuilds what it needs of what is missing.
+  Each file the clone places is also checked for the name `CMakeCache.txt`.
+  A cache whose `CMAKE_CACHEFILE_DIR` entry names a directory other than the folder holding it in the copy
+  is removed there,
+  before the copy takes its final name,
+  while `CMakeFiles` and the artifacts a build script made for the linker stay,
+  so CMake configures anew in the copy and Cargo still calls the copied package fresh.
+  A cache that names its own folder or a file of that name that is no cache stays;
+  a cache that cannot be read or removed stays with one line in the job's log,
+  and the filling goes on.
+  This check rides the file pass the clone already makes and adds no walk.
+  A build directory already inside `target/`,
+  carried by a worktree copy or a Btrfs or ZFS snapshot or staged by the add,
+  is not walked by this check.
   Then `cargo clean --offline --package <member>` for every member,
   so registry and git dependencies are reused and the worktree's own crates rebuild with the worktree's own paths.
   That clean is not the add's work,

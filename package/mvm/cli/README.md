@@ -248,7 +248,13 @@ Each host that offers containers has its route:
    Linux only;
    `podman ps --all --filter label=mvm=true` lists what mvm may sweep;
    `MVM_PODMAN_COMMAND` names a stand-in command;
-   the image is Alpine unless `--image` names another.
+   the image is Alpine unless `--image` names another;
+   `--image cachyos-plain` makes the container from CachyOS's own image
+   for the x86-64 level this host's processor runs
+   (`docker.io/cachyos/cachyos-v4:latest`,
+   else `-v3`,
+   else plain `cachyos`),
+   and refuses that name on a host that is not x86-64.
 - **Beam's container sandbox** (`beam-container`):
    `beam container create` with `--format json`,
    `beam container exec`,
