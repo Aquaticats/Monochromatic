@@ -1,0 +1,14 @@
+# Stand-in recipe for the README recordings: it names the missing bc dependency.
+pkgname=opensnitch-ebpf-module-git
+pkgver=1.8.0
+pkgrel=1
+arch=('any')
+makedepends=('bc')
+source=()
+sha256sums=()
+build() {
+  echo 'never reached'
+}
+package() {
+  echo 'never reached'
+}

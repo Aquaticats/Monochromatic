@@ -57,6 +57,21 @@ pub const PASS_MARK_TEXT: &str = "v1";
 /// which lets the account's `doctor` read it.
 pub const PASS_MARK_MODE: u32 = 0o644;
 
+/// The waiting-request mark's file name inside the folder.
+/// What:
+///  `a-waiting-request-is-due` is the name of the second mark,
+///  written by a trigger that found the run claim held while its own clone had an unanswered request.
+/// Why:
+///  The run claim holder reads the waiting-request mark to let its extra pass run despite the budget,
+///  and a trigger writes this mark before `another-pass-is-due` so a taker that sees the pass mark
+///  has also seen the waiting-request mark.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WAITING_REQUEST_MARK_NAME = 'a-waiting-request-is-due';
+/// ```
+pub(crate) const WAITING_REQUEST_MARK_NAME: &str = "a-waiting-request-is-due";
+
 /// What:
 ///  Where the merge device's records are,
 ///  and which account must own them.
@@ -107,6 +122,11 @@ impl SweepsFolder {
     /// The mark's file.
     pub fn pass_mark_path(&self) -> PathBuf {
         return self.directory.join(PASS_MARK_NAME);
+    }
+
+    /// The waiting-request mark's file.
+    pub(crate) fn waiting_request_mark_path(&self) -> PathBuf {
+        return self.directory.join(WAITING_REQUEST_MARK_NAME);
     }
 
     /// One generation of the run claim,

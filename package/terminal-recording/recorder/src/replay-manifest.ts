@@ -51,6 +51,7 @@ export type ReplayManifest = {
   readonly entry: string;
   readonly build: readonly ReplayBuildStep[];
   readonly installInHome?: boolean;
+  readonly stagePackageSource?: boolean;
 };
 
 /**
@@ -202,6 +203,19 @@ export function parseReplayManifest({
     );
   }
   /**
+   Raw stage-package-source flag from the manifest.
+   */
+  const { stagePackageSource, } = value;
+  if ((stagePackageSource !== undefined) && ((typeof stagePackageSource) !== 'boolean')) {
+    throw new RecordingsManifestError(
+      `${sourceName}: "stagePackageSource" must be a boolean`,
+    );
+  }
+  if ((stagePackageSource === true) && (installInHome !== true))
+    throw new RecordingsManifestError(
+      `${sourceName}: "stagePackageSource" requires "installInHome": true`,
+    );
+  /**
    Raw alias command names from the manifest.
    */
   const { aliases: rawAliases, } = value;
@@ -264,6 +278,7 @@ export function parseReplayManifest({
     entry: normalizedEntry,
     build: steps,
     ...installInHome === undefined ? {} : { installInHome, },
+    ...stagePackageSource === undefined ? {} : { stagePackageSource, },
   };
 }
 

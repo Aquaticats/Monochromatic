@@ -404,6 +404,9 @@ async function stageSiblingModules({
  @param entryDirectory - staged folder of the entry, which receives its sibling
    modules; the bin folder unless the entry lies deeper
 
+ @param extraPackageNames - more packages of the CLI's own manifest to stage
+   beside the packages its built files import
+
  @throws RecordingEnvironmentError when an imported package is missing or a
    package name resolves to two different installed folders
 
@@ -416,10 +419,12 @@ export async function stageCliDependencies({
   cliExecutablePath,
   binDirectory,
   entryDirectory = binDirectory,
+  extraPackageNames = [],
 }: {
   readonly cliExecutablePath: string;
   readonly binDirectory: string;
   readonly entryDirectory?: string;
+  readonly extraPackageNames?: readonly string[];
 },): Promise<void> {
   await stageSiblingModules({
     cliExecutablePath,
@@ -453,6 +458,13 @@ export async function stageCliDependencies({
       optional: false,
     };
   },);
+  for (const name of extraPackageNames) {
+    pending.push({
+      name,
+      fromDirectory: cliPackageDirectory,
+      optional: false,
+    },);
+  }
   /**
    Installed folder chosen for each staged package name.
    */

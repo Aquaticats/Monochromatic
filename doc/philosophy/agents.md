@@ -368,6 +368,14 @@ moved rules keep their codes there.
    "Use Win vm locally anyway.
    The rule says only "prefer".
    And enhance the rule."
+- `RNT`:
+   The Git wrapper's rented gate leaves its machine up after a run,
+   because its images shorten the next one.
+   The owner said on 2026-12-22:
+   "On rented machines:
+   Destroy as soon as idle",
+   and "Spot's reclaim risk raises with time."
+   A machine kept for later costs money and may be gone when it is needed.
 - `PVQ`:
    A summary reads as a placeholder left in the draft.
 - `QRX`:

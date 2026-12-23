@@ -48,7 +48,10 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 };
 use super::enumerating_clones_with_the_current_mounts::enumerate_clones;
 use super::sweep_run::SweepRun;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_mark::remove_the_mark;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::pass_mark::{
+    remove_the_mark,
+    remove_the_waiting_request_mark,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
@@ -343,12 +346,18 @@ fn before_boot_enumeration(
             "{propagation}\n{reason}. Boot reconciliation continues without clearing a pending sweep."
         );
     }
-    return match remove_the_mark(folder) {
-        Ok(()) => propagation,
-        Err(reason) => format!(
-            "{propagation}\n{reason}. Boot reconciliation continues. A later event may repeat the sweep."
-        ),
-    };
+    let mut report: String = propagation;
+    if let Err(reason) = remove_the_waiting_request_mark(folder) {
+        report = format!(
+            "{report}\n{reason}. Boot reconciliation continues. A later event may repeat the sweep."
+        );
+    }
+    if let Err(reason) = remove_the_mark(folder) {
+        report = format!(
+            "{report}\n{reason}. Boot reconciliation continues. A later event may repeat the sweep."
+        );
+    }
+    return report;
 }
 
 /// Controls stay out of the release executable.

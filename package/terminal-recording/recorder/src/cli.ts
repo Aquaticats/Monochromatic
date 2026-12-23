@@ -95,6 +95,7 @@ const HELP_LINES: readonly string[] = [
   '  --image <image>        recording image, default localhost/monochromatic/terminal-recording:latest',
   '  --staging-root <dir>   parent folder for the temporary staging folder',
   '  --install-in-home      stage the built entry as an installed home package',
+  '  --stage-package-source also stage the package src and declared workspace dependencies (needs --install-in-home)',
   '',
   'Replay rebuilds each package program, replays every scenario and reports',
   'changed or unreplayable recordings; no package folder means all packages.',
@@ -141,6 +142,7 @@ async function runRecord(command: RecordCommand,): Promise<number> {
     ...command.image === undefined ? {} : { image: command.image, },
     ...command.stagingRoot === undefined ? {} : { stagingRoot: command.stagingRoot, },
     installInHome: command.installInHome,
+    stagePackageSource: command.stagePackageSource,
   },);
   console.log(`recorded: ${result.castPath}`,);
   console.log(`image: ${result.imageReference}`,);

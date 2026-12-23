@@ -4,5 +4,6 @@
     "src/**/*.ts",
     "*.config.ts",
     "package.json",
+    "asset/readme/**/*.ts",
   ],
 }

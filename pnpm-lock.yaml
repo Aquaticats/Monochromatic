@@ -1563,6 +1563,9 @@ importers:
       '@monochromatic-dev/git-executable-core':
         specifier: workspace:*
         version: link:../../git-executable/core
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -1716,6 +1719,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -1916,6 +1922,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -3498,6 +3507,9 @@ importers:
       '@monochromatic-dev/container-limit-core':
         specifier: workspace:*
         version: link:../../container-limit/core
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -3625,6 +3637,9 @@ importers:
       '@monochromatic-dev/fs-path-core':
         specifier: workspace:*
         version: link:../../fs-path/core
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -3650,6 +3665,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -3760,6 +3778,9 @@ importers:
       '@monochromatic-dev/fs-path-core':
         specifier: workspace:*
         version: link:../../fs-path/core
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -3800,6 +3821,15 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+
+  package/nested-wayland-session/cli:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
 
   package/null-record/core:
     devDependencies:
@@ -4757,6 +4787,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -4986,6 +5019,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core

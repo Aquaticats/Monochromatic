@@ -1,0 +1,18 @@
+{
+  "command": "spawn-claude",
+  "entry": "dist/readme-cli.mjs",
+  "build": [
+    {
+      "program": "./node_modules/.bin/rolldown",
+      "arguments": [
+        "package/claude-code-plugin/source/src/cli/spawn-claude.ts",
+        "--platform",
+        "node",
+        "--format",
+        "esm",
+        "--file",
+        "package/claude-code-plugin/source/dist/readme-cli.mjs"
+      ]
+    }
+  ]
+}

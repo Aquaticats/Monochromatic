@@ -6,6 +6,54 @@ Replaces the StrykerJS-based `dev-script-mutation-test`:
 mutants are enumerated host-side with `yuku-parser` and applied by span splicing,
 then executed in sharded disposable Podman containers with taint-aware re-runs.
 
+## What it does
+
+The command typed in these recordings is `mutation-test`,
+the package's bin name;
+in this repository run it from source as `node package/mutation-test/cli/src/cli.ts`.
+The recordings use an invented repository at `~/Projects/ring-size` holding a tiny
+package with one test that misses a mutant,
+a labelled `podman` stand-in that returns sample shard results,
+and `MONOCHROMATIC_LOG_CONSOLE=off`,
+which leaves out the shared logger's console lines about the base image chosen for the machine's processor.
+Run the mutation test on one package:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli/asset/readme/run-a-package.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/run-a-package-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/run-a-package-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/run-a-package-still-light.svg">
+<img src="asset/readme/run-a-package-animated-light.svg" width="1024" height="662" alt="Terminal recording: mutation-test runs a tiny package through a labelled podman stand-in, shows its source and test, and reports one survived mutant with six killed.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+List the mutants and selected test without starting any container,
+and count an equivalent mutant suppressed by a `mutation-test-disable-next-line` directive:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli/asset/readme/preview-mutants.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-mutants-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-mutants-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-mutants-still-light.svg">
+<img src="asset/readme/preview-mutants-animated-light.svg" width="1024" height="530" alt="Terminal recording: mutation-test --dry-run shows four mutants and the selected test, and reports one equivalent mutant suppressed by a directive.">
+</picture>
+</a>
+
+The suppressed `>` to `>=` swap in this invented function changes no result:
+at equality both branches return the same number.
+
+**Known issue**:
+with the default setting the tool writes its tagged `[info]` log lines to standard output around the result
+([issue 7237](https://github.com/Aquaticats/Monochromatic/issues/7237)).
+
+**Known issue**:
+the shared logger's `logger file sink:` notice can appear in a folder with no `node_modules` in it or above it,
+or be absent when the command exits before the logger's check finishes
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
 ## Trust model
 
 A mutant is arbitrary bad code.
@@ -87,13 +135,13 @@ never reporting a killed mutant.
 
 ```bash
 # Full run against one package (report JSON lands beside the cwd by default)
-mutation-test --package package/fs-path/core
+node package/mutation-test/cli/src/cli.ts --package package/fs-path/core
 
 # Enumerate mutants and selected tests without any containers
-mutation-test --package package/fs-path/core --dry-run
+node package/mutation-test/cli/src/cli.ts --package package/fs-path/core --dry-run
 
 # Narrow to specific source files (positional, package-relative)
-mutation-test --package package/fs-path/core src/trim.ts
+node package/mutation-test/cli/src/cli.ts --package package/fs-path/core src/trim.ts
 ```
 
 Flags:

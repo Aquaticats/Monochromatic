@@ -42,14 +42,23 @@ export const KNOWN_CONTAINER_SYSCTLS = [
  `wireguard-tools` supplies the `wg` program, `sops` decrypts and re-encrypts
  a sops/age store for a recorded program that reads one, `age` supplies
  `age-keygen` for a recording that creates its own identity, `ripgrep` supplies
- `rg` for a recorded program that searches files, and `rust-nightly` supplies
- the nightly Cargo, rustc and rustdoc of the repository's locked Rust toolchain.
+ `rg` for a recorded program that searches files, `mesa` supplies the EGL and
+ GLES software rasterizer, `wayland` supplies the client libraries and
+ `wayland-scanner`, `libxkbcommon` supplies the keymap library and its data,
+ `wayland-protocols` supplies the xdg-shell protocol XML, `openbsd-netcat`
+ supplies `nc` for control-socket examples, and `rust-nightly` supplies the
+ nightly Cargo, rustc and rustdoc of the repository's locked Rust toolchain.
  */
 export const KNOWN_CONTAINER_PACKAGES = [
   'wireguard-tools',
   'sops',
   'age',
   'ripgrep',
+  'mesa',
+  'wayland',
+  'libxkbcommon',
+  'wayland-protocols',
+  'openbsd-netcat',
   'rust-nightly',
 ] as const;
 
@@ -98,6 +107,18 @@ const NO_KNOWN_VALUES: unique symbol = Symbol(
 );
 
 /**
+ Folders the recorder uses itself, which a writable mount must not cover.
+ */
+const RECORDER_OWNED_FOLDERS = [
+  '/home/recorder',
+  '/recording',
+  '/tmp',
+  '/proc',
+  '/sys',
+  '/dev',
+] as const;
+
+/**
  Extra container rights and packages requested by a scenario.
  */
 export type ContainerRequirements = {
@@ -120,6 +141,11 @@ export type ContainerRequirements = {
    Kernel modules the container's host kernel must provide.
    */
   readonly kernelModules?: readonly ContainerKernelModule[];
+
+  /**
+   Folders mounted as empty writable temporary filesystems.
+   */
+  readonly writableFolders?: readonly string[];
 };
 
 /**
@@ -168,6 +194,8 @@ export function isContainerSysctl(value: string,): value is ContainerSysctl {
  @example
  ```ts
  isContainerPackage('wireguard-tools'); // true
+ isContainerPackage('mesa'); // true
+ isContainerPackage('openbsd-netcat'); // true
  isContainerPackage('rust-nightly'); // true
  ```
  */
@@ -259,6 +287,88 @@ function validateKnownList<const Requirement extends string>({
 }
 
 /**
+ Reports whether a folder path is recorder-owned or lies beneath one.
+
+ @param folder - absolute folder path
+
+ @returns whether the recorder already uses that folder
+ */
+function isRecorderOwnedFolder(folder: string,): boolean {
+  return RECORDER_OWNED_FOLDERS.some(function matches(owned,): boolean {
+    return (folder === owned) || folder.startsWith(`${owned}/`,);
+  },);
+}
+
+/**
+ Validates the optional writable folder list.
+
+ @param value - raw `writableFolders` field
+
+ @param where - error context
+
+ @returns checked paths, or the absence sentinel
+ */
+function validateWritableFolders({
+  value,
+  where,
+}: {
+  readonly value: unknown;
+  readonly where: string;
+},): readonly string[] | typeof NO_KNOWN_VALUES {
+  if (value === undefined)
+    return NO_KNOWN_VALUES;
+  if (!Array.isArray(value,)) {
+    throw new ScenarioError(
+      `${where}: "writableFolders" must be an array`,
+    );
+  }
+  /**
+   Checked folder paths in declaration order.
+   */
+  const checked: string[] = [];
+  for (const entry of value as readonly unknown[]) {
+    if ((typeof entry) !== 'string') {
+      throw new ScenarioError(
+        `${where}: "writableFolders" entries must be strings`,
+      );
+    }
+    if (
+      (!entry.startsWith('/',))
+        || (entry === '/')
+        || entry.endsWith('/',)
+        || entry.endsWith('/.',)
+        || entry.endsWith('/..',)
+        || entry.includes('/./',)
+        || entry.includes('/../',)
+        || entry.includes('//',)
+        || entry.includes('\0',)
+        || entry.includes('\\',)
+        || entry.includes(':',)
+        || entry.includes(',',)
+        || entry.includes(' ',)
+        || entry.includes('\t',)
+        || entry.includes('\n',)
+    ) {
+      throw new ScenarioError(
+        `${where}: "writableFolders" entry is not a safe absolute path: ${entry}`,
+      );
+    }
+    if (isRecorderOwnedFolder(entry,)) {
+      throw new ScenarioError(
+        `${where}: "writableFolders" entry covers a recorder folder: ${entry}`,
+      );
+    }
+    if (checked.includes(entry,)) {
+      throw new ScenarioError(
+        `${where}: "writableFolders" repeats ${JSON.stringify(entry,)}`,
+      );
+    }
+    checked.push(entry,);
+  }
+  return checked;
+}
+
+/**
  Validates a scenario's optional container requirements.
 
  @param value - raw `container` field from a scenario object
@@ -326,11 +436,19 @@ export function validateContainerRequirements(
     isKnown: isContainerKernelModule,
     known: KNOWN_CONTAINER_KERNEL_MODULES,
   },);
+  /**
+   Checked writable folders.
+   */
+  const writableFolders = validateWritableFolders({
+    value: value.writableFolders,
+    where,
+  },);
   return {
     ...capabilities === NO_KNOWN_VALUES ? {} : { capabilities, },
     ...sysctls === NO_KNOWN_VALUES ? {} : { sysctls, },
     ...packages === NO_KNOWN_VALUES ? {} : { packages, },
     ...kernelModules === NO_KNOWN_VALUES ? {} : { kernelModules, },
+    ...writableFolders === NO_KNOWN_VALUES ? {} : { writableFolders, },
   };
 }
 
@@ -363,9 +481,10 @@ export function containerFieldOf(value: unknown,): {
 /**
  Builds the Podman arguments for a scenario's requested container rights.
 
- Capabilities become `--cap-add` flags and sysctls become `--sysctl`
- arguments. Packages are checked by validation and supplied by the recording
- image, so they add no run argument; the network stays `--network=none`.
+ Capabilities become `--cap-add` flags, sysctls become `--sysctl` arguments
+ and writable folders become `--tmpfs` mounts. Packages are checked by
+ validation and supplied by the recording image, so they add no run argument;
+ the network stays `--network=none`.
 
  @param requirements - checked container requirements, or absent for none
 
@@ -390,6 +509,12 @@ export function containerRequirementArguments(
     args.push(
       '--sysctl',
       sysctl,
+    );
+  }
+  for (const folder of requirements.writableFolders ?? []) {
+    args.push(
+      '--tmpfs',
+      `${folder}:rw,mode=1777`,
     );
   }
   return args;

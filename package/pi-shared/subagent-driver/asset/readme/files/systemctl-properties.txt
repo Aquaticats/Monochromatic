@@ -1,0 +1,4 @@
+Id=pi-copy-route.service
+ActiveState=active
+ActiveEnterTimestampMonotonic=@START@
+MainPID=4001

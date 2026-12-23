@@ -14,8 +14,6 @@ their `README.md`,
 `asset/readme/`,
 `package.json` and `tsconfig.json` are being edited there:
 
-- `package/config/opensnitch-ebpf-module-rebuild`.
-- `package/mutation-test/cli`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
@@ -61,7 +59,17 @@ and may change `package/terminal-recording`.
 `package/wg/cli-quicker-exempt`,
 `package/cpu-temperature/cli`,
 `package/firewall/ivpn-ipv6-rule-repair`,
-`package/android-exempt-unused/cli` and `package/vmsync/cli`.
+`package/android-exempt-unused/cli`,
+`package/vmsync/cli`,
+`package/mutation-test/cli`,
+`package/config/opensnitch-ebpf-module-rebuild`,
+`package/monorepo-task/core-exec`,
+`package/mutation-test/cli-cargo-mutants`,
+`package/claude-code-plugin/source`,
+`package/crate-release/cli`,
+`package/pi-shared/subagent-driver`,
+`package/nested-wayland-session/cli`,
+`package/pi-plugin/spawn` and `package/mvm/cli`.
 
 ## When you change the output of a recorded tool
 
@@ -80,21 +88,6 @@ node package/terminal-recording/recorder/dist/final/node/cli.mjs replay <package
 
 A moved entry file or build command also needs a change in the package's `asset/readme/recordings.json`.
 
-## Next group, not started
-
-These start after the present group is reviewed.
-To hold one back,
-write it here or tell the session:
-
-- `package/claude-code-plugin/source`.
-- `package/mutation-test/cli-cargo-mutants`.
-- `package/mvm/cli`.
-- `package/nested-wayland-session/cli`.
-- `package/pi-plugin/spawn`.
-- `package/crate-release/cli`.
-- `package/monorepo-task/core-exec`.
-- `package/pi-shared/subagent-driver`.
-
 ## Coming later
 
 A package that another session is rebuilding is recorded after that work lands.
@@ -107,6 +100,14 @@ Known now:
   the new package `package/windows-firewall/command-app` replaces it,
   on branch `feat/windows-firewall-commands`.
   The new one is recorded after its session says that its output has settled and that it is on `main`.
+  Its commands are not final;
+  that session named `wfwc`,
+  `allow`,
+  `block`,
+  `open`,
+  `rules`,
+  `undo` and `doctor`,
+  with no setup command because `wfwc` offers to set itself up on its first run.
   It runs only on Windows,
   so its recording needs a Windows machine,
   which the recorder does not support yet.

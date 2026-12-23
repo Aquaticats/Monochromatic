@@ -60,11 +60,22 @@ It carries the exact approved versions:
 
 It also installs `wireguard-tools`,
 `sops`,
-`age` and `ripgrep` from the CachyOS repositories,
+`age`,
+`ripgrep`,
+`mesa`,
+`libglvnd`,
+`libdrm`,
+`wayland`,
+`libxkbcommon`,
+`wayland-protocols` and
+`openbsd-netcat` from the CachyOS repositories,
 for recordings whose program needs `wg`,
 decrypts a sops/age store,
 creates its own age identity,
-or searches files with `rg`.
+searches files with `rg`,
+renders a headless Wayland session with Mesa's software rasterizer,
+compiles a small Wayland client against xdg-shell,
+or reaches a control socket with `nc`.
 
 The GPL asciinema binary exists only in this local image and is never
 committed to the repository.
@@ -349,6 +360,7 @@ const scenario: Scenario = {
     sysctls: ['net.ipv4.conf.all.src_valid_mark=1'],
     packages: ['wireguard-tools'],
     kernelModules: ['wireguard'],
+    writableFolders: ['/usr/lib/modules'],
   },
   steps: [{ kind: 'waitForExit' }],
 };
@@ -360,11 +372,19 @@ the known sysctls are `net.ipv4.conf.all.src_valid_mark=1`,
 the known packages are `wireguard-tools`,
 `sops`,
 `age`,
-`ripgrep` and `rust-nightly`,
+`ripgrep`,
+`mesa`,
+`wayland`,
+`libxkbcommon`,
+`wayland-protocols`,
+`openbsd-netcat` and `rust-nightly`,
 and the known kernel module is `wireguard`.
 Capabilities become `--cap-add` flags and sysctls become `--sysctl` arguments;
 requested packages name what the image built from `Containerfile` carries;
 kernel modules are checked in the container's own kernel.
+Each `writableFolders` entry is an absolute path without `..` and outside the recorder's own folders;
+it becomes an empty writable `--tmpfs` mount with mode 1777,
+which the scenario's `.bashrc` can fill with sample files before the first prompt.
 The container still runs with `--network=none`,
 a read-only root,
 no `--privileged`,
@@ -379,6 +399,11 @@ each sysctl value in `/proc/sys`,
 `sops --version` for `sops`,
 `age --version` for `age`,
 `rg --version` for `ripgrep`,
+the EGL and GLES libraries and Mesa's vendor file for `mesa`,
+`wayland-scanner --version` for `wayland`,
+the library and US keymap data for `libxkbcommon`,
+the xdg-shell protocol XML for `wayland-protocols`,
+`nc -h` for `openbsd-netcat`,
 `cargo --version` for `rust-nightly`,
 which must name a nightly version,
 and for each kernel module,
@@ -563,7 +588,7 @@ change while a changed image name still does.
 It then applies these declared masks to both sides:
 
 - `clock`:
-  ISO 8601 date-times,
+  ISO 8601 calendar dates and date-times,
   including hyphen-separated times such as `2026-12-22T15-08-57Z`,
   and times of day with seconds.
 - `log-file`:
@@ -582,6 +607,11 @@ It then applies these declared masks to both sides:
   a mechanism name from `monochromatic-fs-id` and the value after its
   underscore replaced by `<fs-id>`,
   keeping the mechanism name.
+- `spawn-id`:
+  a generated spawn identifier after a `spawnId` field,
+  a `SPAWN_ID` setting such as `CLAUDE_SPAWN_ID=` or
+  the spawns folder path,
+  replaced by `<spawn-id>` while the label stays.
 - `staged-command-position`:
   line and column numbers in `<file>:<line>` or `<file>:<line>:<column>`,
   only after the path of a staged command file,
@@ -646,9 +676,14 @@ A package whose README tells a person to run it through `node` and declares no
 That stages the built entry under the invented home instead of the input bin folder.
 The recorder places the built entry at `node_modules/<package name>/<entry>` in the invented home
 and copies its runtime dependencies to the home's `node_modules`.
+When the manifest also sets `"stagePackageSource": true`,
+it copies the package's `src` folder beside the build and stages the workspace dependencies its manifest declares,
+for a package that runs its shipped source at run time.
 A scenario then types the README's built-output command,
 such as `node node_modules/@scope/package/dist/final/node/index.mjs`.
-The matching `record` option is `--install-in-home`.
+The matching `record` options are `--install-in-home` and,
+with it,
+`--stage-package-source`.
 
 Replay one package or every package:
 
@@ -806,7 +841,9 @@ including refused unknown container rights,
 packages and kernel modules,
 the container requirement probe and missing-requirement report,
 including the `sops --version`,
-`age --version` and `rg --version` package probes,
+`age --version`,
+`rg --version`,
+`mesa` and `openbsd-netcat` package probes,
 the declared unordered session lines,
 the known-defect lines and every order and presence the `wg-quicker` writers produce for `up` and `down`,
 and what both declarations still report,

@@ -440,16 +440,40 @@ await describe({
               container: {
                 capabilities: ['NET_ADMIN',],
                 sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
-                packages: ['wireguard-tools', 'sops', 'age', 'ripgrep', 'rust-nightly',],
+                packages: [
+                  'wireguard-tools',
+                  'sops',
+                  'age',
+                  'ripgrep',
+                  'mesa',
+                  'wayland',
+                  'libxkbcommon',
+                  'wayland-protocols',
+                  'openbsd-netcat',
+                  'rust-nightly',
+                ],
                 kernelModules: ['wireguard',],
+                writableFolders: ['/usr/lib/modules',],
               },
               steps: [{ kind: 'waitForExit', },],
             },);
             expect(scenario.container,).toEqual({
               capabilities: ['NET_ADMIN',],
               sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
-              packages: ['wireguard-tools', 'sops', 'age', 'ripgrep', 'rust-nightly',],
+              packages: [
+                'wireguard-tools',
+                'sops',
+                'age',
+                'ripgrep',
+                'mesa',
+                'wayland',
+                'libxkbcommon',
+                'wayland-protocols',
+                'openbsd-netcat',
+                'rust-nightly',
+              ],
               kernelModules: ['wireguard',],
+              writableFolders: ['/usr/lib/modules',],
             },);
           },
         },),
@@ -465,6 +489,12 @@ await describe({
               { capabilities: 'NET_ADMIN', },
               { packages: ['wireguard-tools', 'wireguard-tools',], },
               { capabilities: [7,], },
+              { writableFolders: 'relative', },
+              { writableFolders: [7,], },
+              { writableFolders: ['relative',], },
+              { writableFolders: ['/usr/lib/../run',], },
+              { writableFolders: ['/home/recorder/sample',], },
+              { writableFolders: ['/run', '/run',], },
             ];
             for (const container of cases) {
               try {
@@ -488,6 +518,12 @@ await describe({
             expect(failures[4],).toContain('must be an array',);
             expect(failures[5],).toContain('repeats "wireguard-tools"',);
             expect(failures[6],).toContain('entries must be strings',);
+            expect(failures[7],).toContain('must be an array',);
+            expect(failures[8],).toContain('entries must be strings',);
+            expect(failures[9],).toContain('not a safe absolute path',);
+            expect(failures[10],).toContain('not a safe absolute path',);
+            expect(failures[11],).toContain('covers a recorder folder',);
+            expect(failures[12],).toContain('repeats "/run"',);
           },
         },),
         it({

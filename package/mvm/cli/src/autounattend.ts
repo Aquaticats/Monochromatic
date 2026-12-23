@@ -1,6 +1,12 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
+  WINDOWS_DESKTOP_AUTOLOGON_COUNT,
+  windowsDesktopFirstLogonCommandsXml,
+  windowsDesktopLocalAccountsXml,
+  windowsDesktopSpecializeCommandsXml,
+} from './autounattend-desktop.ts';
+import {
   COMPONENT_ATTRS,
   virtioInstallCommand,
 } from './autounattend-virtio.ts';
@@ -44,9 +50,11 @@ const l = tagged({ tag: 'mvm', },);
  ```
  */
 export function generateAutounattend({
+  desktopExperience = false,
   hostname,
   imageIndex,
 }: {
+  readonly desktopExperience?: boolean;
   readonly hostname: string;
   readonly imageIndex: number;
 },): string {
@@ -57,7 +65,13 @@ ${windowsPeSection({ imageIndex, },)}
     <component name="Microsoft-Windows-Shell-Setup" ${COMPONENT_ATTRS}>
       <ComputerName>${hostname}</ComputerName>
       <TimeZone>UTC</TimeZone>
-    </component>
+    </component>${
+  desktopExperience
+    ? `\n    <component name="Microsoft-Windows-Deployment" ${COMPONENT_ATTRS}>${
+      windowsDesktopSpecializeCommandsXml()
+    }\n    </component>`
+    : ''
+}
     <component name="Microsoft-Windows-TerminalServices-LocalSessionManager" ${COMPONENT_ATTRS}>
       <fDenyTSConnections>false</fDenyTSConnections>
     </component>
@@ -84,7 +98,9 @@ ${windowsPeSection({ imageIndex, },)}
         <AdministratorPassword>
           <Value>mvm</Value>
           <PlainText>true</PlainText>
-        </AdministratorPassword>
+        </AdministratorPassword>${
+  desktopExperience ? windowsDesktopLocalAccountsXml() : ''
+}
       </UserAccounts>
       <AutoLogon>
         <Enabled>true</Enabled>
@@ -93,7 +109,9 @@ ${windowsPeSection({ imageIndex, },)}
           <Value>mvm</Value>
           <PlainText>true</PlainText>
         </Password>
-        <LogonCount>5</LogonCount>
+        <LogonCount>${
+  desktopExperience ? String(WINDOWS_DESKTOP_AUTOLOGON_COUNT,) : '5'
+}</LogonCount>
       </AutoLogon>
       <FirstLogonCommands>
         <SynchronousCommand wcm:action="add">
@@ -115,7 +133,9 @@ ${windowsPeSection({ imageIndex, },)}
           <Order>4</Order>
           <CommandLine>powershell -NoProfile -Command "Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled False"</CommandLine>
           <Description>Disable Windows Firewall for VM networking</Description>
-        </SynchronousCommand>
+        </SynchronousCommand>${
+  desktopExperience ? windowsDesktopFirstLogonCommandsXml() : ''
+}
       </FirstLogonCommands>
     </component>
   </settings>
@@ -145,9 +165,11 @@ ${windowsPeSection({ imageIndex, },)}
  ```
  */
 export function createAutounattendIso({
+  desktopExperience = false,
   hostname,
   imageIndex,
 }: {
+  readonly desktopExperience?: boolean;
   readonly hostname: string;
   readonly imageIndex: number;
 },): Uint8Array {
@@ -162,6 +184,7 @@ export function createAutounattendIso({
    Rendered ahead of ISO packing so the encoder operates on a final string.
    */
   const xml = generateAutounattend({
+    desktopExperience,
     hostname,
     imageIndex,
   },);
