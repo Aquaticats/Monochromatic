@@ -73,6 +73,19 @@ use crate::concurrent_repository_model::ScenarioRepository;
 /// import type { ConcurrentWorkerProcess } from './worker-process.ts';
 /// ```
 use crate::concurrent_report_ledger_model::AttemptMode;
+/// What:
+///  `ConcurrentWorkerProcess` is the injectable boundary that starts one wrapper commit
+///  and answers its process handle,
+///  so a workload's commits run through the shared supervisor or a recording stand-in.
+///  Its sibling `AttemptMode` above names how the attempt selects its content.
+/// Why:
+///  the baseline amend workload starts its amend through this boundary,
+///  and the runner trait it builds wraps that one process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ConcurrentWorkerProcess } from './worker-process.ts';
+/// ```
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// Import the attempt start helper.
 /// What:
