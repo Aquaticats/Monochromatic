@@ -122,6 +122,19 @@ pub mod rule_choice_from_other;
 /// export * as types from './types.ts';
 /// ```
 pub mod types;
+/// What:
+///     `mod values_wfwc_and_its_service_agree_on` declares the file with the waiting time,
+///     registry name,
+///     command word and exit codes both programs use.
+/// Why:
+///     They are no messages,
+///     so they stand apart from the message types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './values_wfwc_and_its_service_agree_on.ts';
+/// ```
+mod values_wfwc_and_its_service_agree_on;
 
 /// What:
 ///     `pub use client::{ ... }` passes the Windows client calls at the crate root.
@@ -191,18 +204,12 @@ pub use rule_choice_from_other::{
 pub use types::{
     AnswerView,
     AnswersView,
-    CONFIRM_POPUP_QUESTION_FLAG,
     ClientMessage,
     DecidedBy,
     KeptFolderView,
     KeptRuleView,
-    LAST_START_FAILURE_VALUE,
     LastChangeView,
     OtherRule,
-    PERMISSION_EXIT_ANSWERED,
-    PERMISSION_EXIT_DECLINED,
-    PERMISSION_EXIT_FAILED,
-    RECONCILE_INTERVAL_SECONDS,
     RefusalProtocol,
     Remaining,
     Reply,
@@ -216,4 +223,22 @@ pub use types::{
     TakeoverKeptView,
     UndecidedEvent,
     WaitingProgramView,
+};
+/// What:
+///     The values `wfwc.exe` and its service have to use alike are passed on at the crate root.
+/// Why:
+///     The command,
+///     the service and the pop-up name them next to the messages they belong to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './values_wfwc_and_its_service_agree_on.ts';
+/// ```
+pub use values_wfwc_and_its_service_agree_on::{
+    CONFIRM_POPUP_QUESTION_FLAG,
+    LAST_START_FAILURE_VALUE,
+    PERMISSION_EXIT_ANSWERED,
+    PERMISSION_EXIT_DECLINED,
+    PERMISSION_EXIT_FAILED,
+    RECONCILE_INTERVAL_SECONDS,
 };
