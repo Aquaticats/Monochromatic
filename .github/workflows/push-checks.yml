@@ -370,7 +370,7 @@ jobs:
       - name: record oxlint-packages ci-push-checks-oxlint-packages-v4 ${{ steps.plan.outputs.check-oxlint-packages-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-carry != '' }}
         run: echo oxlint-packages carried forward its last pass at this commit
-      - name: record closure-rust ci-push-checks-closure-rust-v1 ${{ steps.plan.outputs.check-closure-rust-carry }}
+      - name: record closure-rust ci-push-checks-closure-rust-v2 ${{ steps.plan.outputs.check-closure-rust-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-closure-rust-carry != '' }}
         run: echo closure-rust carried forward its last pass at this commit
       - name: record plugin-bundles ci-push-checks-plugin-bundles-v1 ${{ steps.plan.outputs.check-plugin-bundles-carry }}
@@ -652,7 +652,7 @@ jobs:
 # The record step runs whenever the lint step wrote its state, including when a package is red, so the packages that
 # passed are recorded at this head while the red ones stay selected for the next push. Each shard writes its own part,
 # and the plan reads the record only when every shard's part is present.
-      - name: record closure-rust ci-push-checks-closure-rust-v1 ${{ steps.closure-rust.outputs.record-state }}
+      - name: record closure-rust ci-push-checks-closure-rust-v2 ${{ steps.closure-rust.outputs.record-state }}
         if: ${{ !cancelled() && needs.quick.outputs.check-closure-rust-record != 'never' && needs.quick.outputs.check-closure-rust-runs == 'true' && steps.closure-rust.outputs.record-state != '' }}
         run: echo The closure rule check recorded its state at this commit
       - name: End this shard red when the closure rule check failed

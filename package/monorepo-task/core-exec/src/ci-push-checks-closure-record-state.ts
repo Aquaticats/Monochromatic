@@ -23,7 +23,7 @@ export const CLOSURE_RUST_CHECK_ID = 'closure-rust';
 /**
  The marker the closure rule check's record step carries.
  */
-export const CLOSURE_RUST_MARKER = 'ci-push-checks-closure-rust-v1';
+export const CLOSURE_RUST_MARKER = 'ci-push-checks-closure-rust-v2';
 
 /**
  The prefix every closure record state token starts with.

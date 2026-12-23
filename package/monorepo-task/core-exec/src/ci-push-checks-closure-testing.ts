@@ -36,13 +36,14 @@ export {
   closureShardMatrixOf,
 } from './ci-push-checks-closure-shards.ts';
 export {
-  CLOSURE_CONFIG_PATH,
   CLOSURE_RULE_CODE,
   closureChangedPackages,
+  closureRunJudgementOf,
   closureRunProblemOf,
   type ClosureCheckPrinter,
   type ClosureProgramAnswer,
   type ClosureProgramRunner,
+  type ClosureRunJudgement,
 } from './ci-push-checks-closure-packages.ts';
 export {
   PACKAGE_SYSTEM_LIBRARIES,

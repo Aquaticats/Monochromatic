@@ -4,19 +4,10 @@
  needs.
 
  Every case gives the plan or the lint step its own ranges and stand-in programs, so no case needs a checkout, a linter,
- Cargo or a network; the closure configuration case reads the repository's own configuration and library manifest.
+ Cargo or a network.
 
  @module
  */
-
-import {
-  existsSync,
-  readFileSync,
-} from 'node:fs';
-import {
-  join,
-  resolve,
-} from 'node:path';
 
 import {
   describe,
@@ -33,18 +24,21 @@ import {
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import {
   closureChangedPackages,
+  closureRunJudgementOf,
   closureRunProblemOf,
   closureShardCountOf,
-  CLOSURE_CONFIG_PATH,
   CLOSURE_RULE_CODE,
   encodeClosureRecordState,
-  CLOSURE_LIBRARY_PATH,
   PACKAGE_SYSTEM_LIBRARIES,
   systemLibrariesFor,
   type ClosureProgramAnswer,
   type ClosureProgramRunner,
 } from '../dist/final/node/ci-push-checks-closure-testing.mjs';
-import { findingLineOf, } from './ci-push-checks-lint-fixture.ts';
+import {
+  CLOSURE_ERROR_FINDING,
+  CLOSURE_WARNING_FINDING,
+  findingLineOf,
+} from './ci-push-checks-lint-fixture.ts';
 
 //region Fixtures
 
@@ -373,10 +367,145 @@ await describe({
               return `${request.file} ${request.args.join(' ',)}`;
             },),).toStrictEqual([
               'cargo fetch --locked --manifest-path package/a/core/Cargo.toml',
-              `monochromatic-lint --config ${CLOSURE_CONFIG_PATH} package/a/core`,
+              'monochromatic-lint package/a/core',
               'cargo fetch --locked --manifest-path package/b/core/Cargo.toml',
-              `monochromatic-lint --config ${CLOSURE_CONFIG_PATH} package/b/core`,
+              'monochromatic-lint package/b/core',
             ],);
+          },
+        },),
+        it({
+          name: 'passes a package whose closure rule findings are only warnings and prints their count',
+          fn: async () => {
+            /**
+             The stand-in linter's answer: two warning findings of the closure rule and status 0.
+             */
+            const warned: ClosureProgramAnswer = {
+              status: 0,
+              stdout: `${CLOSURE_WARNING_FINDING}${CLOSURE_WARNING_FINDING}`,
+              stderr: '',
+            };
+            /**
+             The stand-in programs.
+             */
+            const { run } = recordingRun({ answers: new Map([['package/a/core', warned,],],), },);
+            /**
+             The lines the step printed.
+             */
+            const printed: string[] = [];
+            /**
+             The packages that ended red.
+             */
+            const recorded: (readonly string[])[] = [];
+            /**
+             The step's status.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core',
+              cwd: '/checkout',
+              run,
+              print: function record(line: string,) {
+                printed.push(line,);
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+              onRecord: async function recordRed({ redPackages, },) {
+                recorded.push(redPackages,);
+              },
+            },);
+            expect(status,).toBe(0,);
+            expect(recorded,).toStrictEqual([[],],);
+            expect(printed.join('\n',),).toContain('Passed package/a/core: the closure rule reported 2 warning(s) and no error',);
+            expect(closureRunJudgementOf({ answer: warned, },),).toStrictEqual({
+              problem: '',
+              warnings: 2,
+            },);
+          },
+        },),
+        it({
+          name: 'turns red when the closure rule prints an error finding',
+          fn: async () => {
+            /**
+             The stand-in linter's answer: one error finding of the closure rule and status 1.
+             */
+            const errored: ClosureProgramAnswer = {
+              status: 1,
+              stdout: CLOSURE_ERROR_FINDING,
+              stderr: '',
+            };
+            /**
+             The stand-in programs.
+             */
+            const { run } = recordingRun({ answers: new Map([['package/a/core', errored,],],), },);
+            /**
+             The packages that ended red.
+             */
+            const recorded: (readonly string[])[] = [];
+            /**
+             The step's status.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core',
+              cwd: '/checkout',
+              run,
+              print: function quiet() {
+                // Nothing read.
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+              onRecord: async function record({ redPackages, },) {
+                recorded.push(redPackages,);
+              },
+            },);
+            expect(status,).toBe(1,);
+            expect(recorded,).toStrictEqual([['package/a/core',],],);
+            expect(closureRunProblemOf({ answer: errored, },),).toContain('rust/avoidable-closure error finding',);
+          },
+        },),
+        it({
+          name: 'passes a package whose linter printed an error finding of another rule',
+          fn: async () => {
+            /**
+             The stand-in linter's answer: an error finding of another rule and status 1.
+             */
+            const otherRule: ClosureProgramAnswer = {
+              status: 1,
+              stdout: findingLineOf({
+                code: 'rust/require-rustdoc',
+                severity: 'error',
+                filename: 'package/a/core/src/lib.rs',
+                message: 'missing documentation for a public item',
+              },),
+              stderr: '',
+            };
+            /**
+             The stand-in programs.
+             */
+            const { run } = recordingRun({ answers: new Map([['package/a/core', otherRule,],],), },);
+            /**
+             The packages that ended red.
+             */
+            const recorded: (readonly string[])[] = [];
+            /**
+             The step's status.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core',
+              cwd: '/checkout',
+              run,
+              print: function quiet() {
+                // Nothing read.
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+              onRecord: async function record({ redPackages, },) {
+                recorded.push(redPackages,);
+              },
+            },);
+            expect(status,).toBe(0,);
+            expect(recorded,).toStrictEqual([[],],);
           },
         },),
         it({
@@ -628,33 +757,5 @@ await describe({
       ],
     },),
     //endregion The system libraries
-    //region The closure configuration
-    describe({
-      name: 'the closure rule configuration',
-      children: [
-        it({
-          name: 'resolves the library from the checkout root and selects only the closure rule at error severity',
-          fn: async () => {
-            /**
-             The repository root, where the job runs the linter.
-             */
-            const root = resolve(import.meta.dirname, '../../../..',);
-            /**
-             The closure configuration's text.
-             */
-            const config = readFileSync(join(root, CLOSURE_CONFIG_PATH,), 'utf8',);
-            expect(config,).toContain(`"library": "${CLOSURE_LIBRARY_PATH}"`,);
-            expect(config,).toContain(`"${CLOSURE_RULE_CODE}"`,);
-            expect(config,).toContain('"severity": "error"',);
-            /**
-             The manifest the linter reads from the configured library folder.
-             */
-            const manifest = join(root, CLOSURE_LIBRARY_PATH, 'Cargo.toml',);
-            expect(existsSync(manifest,),).toBe(true,);
-          },
-        },),
-      ],
-    },),
-    //endregion The closure configuration
   ],
 },);

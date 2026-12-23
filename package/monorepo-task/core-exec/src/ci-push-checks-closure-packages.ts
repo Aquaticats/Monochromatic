@@ -1,11 +1,14 @@
 /**
  The closure rule check of `.github/workflows/push-checks.yml`: each Rust package the plan selected is fetched and
- checked with `rust/avoidable-closure` alone, once per package.
+ checked with `rust/avoidable-closure` at the severity the repository's `monochromatic-lint.config.jsonc` gives that
+ file, once per package.
 
- The check runs the linter over one package folder with a configuration that selects only the closure rule, so a finding
- of another rule in an unchanged file can never turn this job red. A package that cannot be fetched, whose check prints
- an error finding, or whose output names the rule as skipped or unable to run turns the check red, even when the linter
- itself ended with status 0.
+ The check runs the linter over one package folder with the repository's own configuration, and reads from its output
+ only findings of `rust/avoidable-closure` and runs that cannot be trusted: an unreadable output, a processing failure,
+ a gap of the closure rule, and a status other than the linter's own finding statuses. Another rule's finding is the
+ business of the step that lints the changed files. A package that cannot be fetched, whose closure finding has error
+ severity, or whose output names the rule as skipped or unable to run turns the check red, even when the linter itself
+ ended with status 0.
 
  @module
  */
@@ -13,7 +16,10 @@
 import {
   ERROR_SEVERITY,
   findingsOf,
+  type LintFinding,
   LintOutputError,
+  PROCESSING_FAILURE_CODE,
+  WARNING_SEVERITY,
 } from './ci-push-checks-lint-findings.ts';
 import {
   shardFoldersOf,
@@ -30,11 +36,6 @@ import {
  The closure rule's code, which names a gap line on standard error and a skip finding on standard output.
  */
 export const CLOSURE_RULE_CODE = 'rust/avoidable-closure';
-
-/**
- The configuration that selects only the closure rule, relative to the checkout root.
- */
-export const CLOSURE_CONFIG_PATH = 'package/monorepo-task/core-exec/closure-lint.config.jsonc';
 
 /**
  The linter program the job installs before this check runs.
@@ -106,11 +107,153 @@ function isClosureRuleGapLine(line: string,): boolean {
 }
 
 /**
- The first reason one package's linter run is red, or an empty string when it is clean.
+ What judging one package's linter run answered.
+ */
+export type ClosureRunJudgement = {
+  /**
+   Why this package is red, or an empty string when it is clean.
+   */
+  readonly problem: string;
+  /**
+   How many `rust/avoidable-closure` findings the linter printed at warning severity.
+   */
+  readonly warnings: number;
+};
+
+/**
+ Why a linter status does not describe a completed run this check can read.
+
+ The linter ends 0 for a clean run, 1 when it printed an error finding of any rule, 2 for a processing failure, and 3
+ when it left the closure rule out because its driver is missing. A status of 1 from another rule's error is the other
+ step's business and is not this check's; every other status, and a 1 with no finding printed, is a run that cannot be
+ trusted.
+
+ @param status - the linter's exit status
+
+ @param findings - the findings its output carried
+
+ @returns the red reason, or an empty string for a status this check can read
+
+ @example
+ ```ts
+ const problem = statusProblemOf({ status: 0, findings: [] }); // ''
+ ```
+ */
+function statusProblemOf({
+  status,
+  findings,
+}: {
+  readonly status: number;
+  readonly findings: readonly LintFinding[];
+},): string {
+  if (status === 0) return '';
+  if ((status === 1) && (findings.length > 0)) return '';
+  if (status === 1) return 'the linter ended with status 1 and printed no finding';
+  return `the linter ended with status ${String(status,)}`;
+}
+
+/**
+ The reason one package's linter run is red and its closure warning count.
 
  The linter's status alone is never trusted: it ends 0 when a package's own prerequisite is skipped, and prints the
- skip as a warning finding or names the rule as unable to run on standard error. Every error finding, every gap line of
- the rule, and every status other than 0 turns the package red.
+ skip as a warning finding or names the rule as unable to run on standard error. A processing failure, an error finding
+ of `rust/avoidable-closure`, a gap line of the rule, an unreadable output, and a status that is no completed lint turn
+ the package red. Findings of other rules are left to the step that lints the changed files; the closure rule's own
+ warning findings are counted and pass.
+
+ @param answer - what the linter printed and its status
+
+ @returns the red reason and the closure warning count
+
+ @example
+ ```ts
+ const judgement = closureRunJudgementOf({ answer: { status: 0, stdout: '', stderr: '' } });
+ ```
+ */
+export function closureRunJudgementOf({ answer, }: { readonly answer: ClosureProgramAnswer; },): ClosureRunJudgement {
+  /**
+   The findings the linter printed, or why its output cannot be read.
+   */
+  const read = findingsOrReason({ answer, },);
+  if (!read.present) return { problem: read.reason, warnings: 0, };
+  /**
+   Every finding the linter printed for the closure rule.
+   */
+  const closureFindings = read.findings
+    .filter(function isClosure(finding,) {
+      return finding.code === CLOSURE_RULE_CODE;
+    },);
+  /**
+   Every processing failure the linter printed, of any rule.
+   */
+  const processingFailures = read.findings
+    .filter(function isProcessingFailure(finding,) {
+      return finding.code === PROCESSING_FAILURE_CODE;
+    },);
+  if (processingFailures.length > 0) {
+    /**
+     The first processing failure, as code and file.
+     */
+    const [first,] = processingFailures;
+    return {
+      problem: `the linter reported ${String(processingFailures.length,)} processing failure finding(s), first ${first?.code ?? ''} at ${first?.filename ?? ''}`,
+      warnings: 0,
+    };
+  }
+  /**
+   Every error finding the closure rule printed.
+   */
+  const closureErrors = closureFindings
+    .filter(function isError(finding,) {
+      return finding.severity === ERROR_SEVERITY;
+    },);
+  if (closureErrors.length > 0) {
+    /**
+     The first error finding, as code and file.
+     */
+    const [first,] = closureErrors;
+    return {
+      problem: `the linter printed ${String(closureErrors.length,)} ${CLOSURE_RULE_CODE} error finding(s), first ${first?.code ?? ''} at ${first?.filename ?? ''}`,
+      warnings: 0,
+    };
+  }
+  for (const finding of closureFindings) {
+    if (isClosureRuleGapLine(finding.message,)) {
+      return {
+        problem: `the closure rule reported a gap: ${finding.message}`,
+        warnings: 0,
+      };
+    }
+  }
+  for (const line of answer.stderr
+    .split('\n',)) {
+    if (!isClosureRuleGapLine(line,)) continue;
+    return {
+      problem: `the closure rule reported a gap: ${line.trim()}`,
+      warnings: 0,
+    };
+  }
+  /**
+   Why the linter's status cannot be read, or an empty string when it can.
+   */
+  const statusProblem = statusProblemOf({
+    status: answer.status,
+    findings: read.findings,
+  },);
+  if (statusProblem !== '') return { problem: statusProblem, warnings: 0, };
+  /**
+   The closure rule's warning findings, which do not turn the check red.
+   */
+  const warnings = closureFindings
+    .filter(function isWarning(finding,) {
+      return (finding.severity === WARNING_SEVERITY) && (!isClosureRuleGapLine(finding.message,));
+    },)
+    .length;
+  return { problem: '', warnings, };
+}
+
+/**
+ The first reason one package's linter run is red, or an empty string when it is clean.
 
  @param answer - what the linter printed and its status
 
@@ -122,35 +265,7 @@ function isClosureRuleGapLine(line: string,): boolean {
  ```
  */
 export function closureRunProblemOf({ answer, }: { readonly answer: ClosureProgramAnswer; },): string {
-  /**
-   The findings the linter printed, or why its output cannot be read.
-   */
-  const read = findingsOrReason({ answer, },);
-  if (!read.present) return read.reason;
-  /**
-   Every error finding the linter printed.
-   */
-  const errorFindings = read.findings
-    .filter(function isError(finding,) {
-      return finding.severity === ERROR_SEVERITY;
-    },);
-  if (errorFindings.length > 0) {
-    /**
-     The first error finding, as code and file.
-     */
-    const [first,] = errorFindings;
-    return `the linter printed ${String(errorFindings.length,)} error finding(s), first ${first?.code ?? ''} at ${first?.filename ?? ''}`;
-  }
-  for (const finding of read.findings) {
-    if (isClosureRuleGapLine(finding.message,)) return `the closure rule reported a gap: ${finding.message}`;
-  }
-  for (const line of answer.stderr
-    .split('\n',)) {
-    if (!isClosureRuleGapLine(line,)) continue;
-    return `the closure rule reported a gap: ${line.trim()}`;
-  }
-  if (answer.status !== 0) return `the linter ended with status ${String(answer.status,)}`;
-  return '';
+  return closureRunJudgementOf({ answer, },).problem;
 }
 
 /**
@@ -369,23 +484,19 @@ export async function closureChangedPackages({
      */
     const answer = await run({
       file: LINTER_PROGRAM,
-      args: [
-        '--config',
-        CLOSURE_CONFIG_PATH,
-        folder,
-      ],
+      args: [folder,],
       cwd,
     },);
     /**
-     Why this package is red, or an empty string when it is clean.
+     This package's red reason and closure warning count.
      */
-    const problem = closureRunProblemOf({ answer, },);
-    if (problem === '') {
-      print(`Passed ${folder}: the closure rule reported no error`,);
+    const judgement = closureRunJudgementOf({ answer, },);
+    if (judgement.problem === '') {
+      print(`Passed ${folder}: the closure rule reported ${String(judgement.warnings,)} warning(s) and no error`,);
       continue;
     }
     redPackages.push(folder,);
-    printError(`::error::${folder} failed the closure rule check: ${problem}`,);
+    printError(`::error::${folder} failed the closure rule check: ${judgement.problem}`,);
     sayLinterOutput({
       answer,
       print,

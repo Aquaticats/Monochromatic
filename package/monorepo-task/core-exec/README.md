@@ -1980,17 +1980,20 @@ and the packages that were red at the last run that looked at them;
 and the plan writes the package list and shard matrix into the quick job's outputs.
 `src/ci-push-checks-closure-changed.ts` warms the driver with the same command `lint-monochromatic-lint.ts` runs,
 fetches each package's locked Cargo dependencies,
-then checks the package with `closure-lint.config.jsonc`,
-which selects only `rust/avoidable-closure` at error severity.
-With `--config`,
-the linter resolves the configured library path against the working directory,
-so that file names the library from the checkout root,
-where the job runs the linter.
+then runs `monochromatic-lint` over the package folder with the repository's own `monochromatic-lint.config.jsonc`,
+which gives each finding the severity that configuration selects for its file.
 
-`src/ci-push-checks-closure-packages.ts` turns the job red for any error finding,
-any package whose linter output says the rule skipped it or could not run,
-and any status other than 0,
+`src/ci-push-checks-closure-packages.ts` reads from that output only findings of `rust/avoidable-closure` and runs that
+cannot be trusted:
+a closure finding at warning severity passes and the count of warnings is printed,
+a closure finding at error severity turns the job red,
+and a processing failure,
+a line naming the rule as skipped or unable to run,
+unreadable output,
+or a status other than the linter's completed finding statuses turns it red,
 even when the linter ended with 0.
+A finding of another rule is left to the step that lints the changed Markdown,
+Rust and workflow files.
 A package that cannot fetch its Cargo dependencies is red without running the linter.
 The red packages are written into the record step's state token so the next push checks them again;
 `src/ci-push-checks-closure-rust.unit.test.ts` controls the plan's selection cases,
@@ -2595,6 +2598,14 @@ and the id in the step's name is what tells their records apart:
   a `v2` record has no state token and its check linted the whole range.
   `v4` is the bump the matrix shards took:
   a `v3` record has no `part` token and its check ran as one job.
+- `ci-push-checks-closure-rust-v2`:
+  `closure-rust`,
+  the Rust packages the plan selected,
+  and the state token the record step carries.
+  `v2` is the bump that made the check judge `rust/avoidable-closure` by the severity the repository configuration gives
+  each file,
+  read from a linter run without `--config`:
+  a `v1` record was written by a check that ran the rule at error severity for every file.
 - `ci-push-checks-committed-outputs-v1`:
   `committed-file-drift`.
 - `ci-push-checks-plan-lock-v1`:

@@ -409,7 +409,7 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     tier: 'quick',
     platform: 'linux',
     job: 'closure-rust',
-    marker: `${MARKER_MASTHEAD}-closure-rust-v1`,
+    marker: `${MARKER_MASTHEAD}-closure-rust-v2`,
     reads: [
       'package/linter/monochromatic-lint-closure/',
       'monochromatic-lint.config.jsonc',
