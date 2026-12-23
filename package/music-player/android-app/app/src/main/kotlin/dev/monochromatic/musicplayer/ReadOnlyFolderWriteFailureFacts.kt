@@ -36,14 +36,14 @@ import android.net.Uri
 // ```
 import android.os.StatFs
 
-// What:     `import android.os.storage.StorageManager` lists Android's storage volumes.
-// Why:      The chosen folder's volume supplies the directory whose free bytes StatFs measures.
+// What:     `import android.os.Environment` names the primary shared storage directory.
+// Why:      The primary volume's free bytes are measured at that directory below API 30 too.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// // No TypeScript equivalent without a native module.
+// // Node has no shared-storage directory call.
 // ```
-import android.os.storage.StorageManager
+import android.os.Environment
 
 // What:     `import android.provider.DocumentsContract` builds the document URI and reads the create flag.
 // Why:      A provider whose folder lacks DIR_SUPPORTS_CREATE is recognized as another app taking no files.
@@ -442,20 +442,13 @@ private fun readOnlyFolderBytesAvailableOf(context: Context, treeUri: Uri): Long
         val documentId: String = DocumentsContract.getTreeDocumentId(treeUri)
         /** Volume id before the document id's colon. */
         val volumeId: String = treeDocumentPathOf(documentId).documentVolume
-        /** System storage service that lists the storage volumes. */
-        val storageManager: StorageManager = context.getSystemService(StorageManager::class.java) ?: return null
-        /** Storage volume matching that volume id, or null when it is not a listed volume. */
-        val volume = storageManager.storageVolumes.firstOrNull { candidate ->
-            if (volumeId == PRIMARY_VOLUME_ID) {
-                candidate.isPrimary
-            } else {
-                candidate.uuid?.equals(volumeId, ignoreCase = true) == true ||
-                    candidate.directory?.name?.equals(volumeId, ignoreCase = true) == true
-            }
-        } ?: return null
-        /** Directory of that volume, or null when Android gives none. */
-        val directory = volume.directory ?: return null
-        StatFs(directory.path).availableBytes
+        /** Directory of the volume, matching Android's primary and card mount paths. */
+        val directoryPath: String = if (volumeId == PRIMARY_VOLUME_ID) {
+            Environment.getExternalStorageDirectory().path
+        } else {
+            "/storage/$volumeId"
+        }
+        StatFs(directoryPath).availableBytes
     } catch (caught: SecurityException) {
         logMusicFolderFailure("readOnlyFolderBytesAvailable", MUSIC_FOLDER_ERROR_NONE, caught)
         null
