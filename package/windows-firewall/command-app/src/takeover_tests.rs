@@ -157,22 +157,36 @@ fn yes_records_the_seen_plan_and_says_this_build_cannot_yet() {
         "output: {output}"
     );
     assert_plain_takeover_words(output.as_str());
-    let seen: &Vec<SetupStep> = &env.setup_steps_seen[0];
-    let found: Option<&OlderTakeover> = seen.iter().find_map(|step| {
-        return match step {
-            SetupStep::TakeOverOlder {
-                plan,
-            } => Some(plan),
-            _ => None,
-        };
-    });
-    let plan: &OlderTakeover = found.expect("the plan carries the takeover step");
-    assert!(plan.trusted);
-    assert!(plan.older);
-    assert_eq!(plan.folder_answers, 46);
-    assert_eq!(plan.single_programs, 6);
-    assert_eq!(plan.rules_kept, 153);
-    assert_eq!(plan.old_rules, 2009);
+    assert!(env.setup_steps_seen.is_empty());
+    assert_eq!(env.permission_windows, 0);
+}
+
+#[test]
+fn setup_plan_for_older_holds_the_step_the_person_saw() {
+    let offer: OlderTakeover = OlderTakeover {
+        trusted: true,
+        older: true,
+        half_done: false,
+        problems: Vec::new(),
+        unreadable: Vec::new(),
+        folders: 49,
+        folder_answers: 46,
+        single_programs: 6,
+        programs: 1856,
+        old_rules: 2009,
+        rules_kept: 153,
+    };
+    let mut state: SetupState = older_state();
+    state.recording = false;
+    let folder = wfwc_rule_core::WindowsPath::new(r"C:\Program Files\wfwc");
+    let plan = crate::setup_plan::plan_takeover_setup(&state, &folder, offer.clone());
+    assert_eq!(
+        plan.steps[0],
+        SetupStep::TakeOverOlder {
+            plan: offer
+        }
+    );
+    assert!(plan.steps.contains(&SetupStep::SwitchOnRecording));
 }
 
 #[test]
@@ -225,7 +239,8 @@ fn without_a_terminal_yes_goes_ahead_but_this_build_says_it_cannot_yet() {
     let (code, output) = run_words(&mut env, &["rules", "--yes"]);
     assert_eq!(code, 1, "output: {output}");
     assert!(collapse(&output).contains("This build cannot take the older wfwc's place yet."));
-    assert_eq!(env.setup_steps_seen.len(), 1);
+    assert!(env.setup_steps_seen.is_empty());
+    assert_eq!(env.permission_windows, 0);
 }
 
 #[test]

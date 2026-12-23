@@ -218,27 +218,25 @@ pub(crate) fn perform_and_report(
             has_takeover = true;
         }
     }
-    let performed: SetupOutcome = env.perform_setup(steps);
     if has_takeover {
         // What:
         //     The confirmed takeover step is not carried out by this build yet.
         // Why:
-        //     Carrying it out is the next piece;
-        //     this one branch is the place to replace with the real step.
+        //     Carrying it out is the next piece,
+        //     so this branch replaces the whole perform call and states that nothing changed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // env.finishSetup();
         // showScreen(env, takeoverNotBuiltScreen());
         // return { kind: 'exit', code: 1 };
         // ```
-        env.finish_setup();
         let screen: Screen = wfwc_rule_core::screen::takeover_not_built_screen();
         show_screen(env, &screen);
         return SetupOffer::Exit {
             code: 1,
         };
     }
+    let performed: SetupOutcome = env.perform_setup(steps);
     let holds: SetupHolds = match performed {
         SetupOutcome::Done(value) => value,
         SetupOutcome::PermissionDenied => {
