@@ -30,59 +30,6 @@ A plain-language overview is in
 
 ## What it does
 
-The recordings were made with `--headless --gpu software`,
-which runs on a machine with no graphics card.
-Each scenario's shell start-up compiles a small Wayland client,
-`tiny-window`,
-from a source file beside the scenario with `wayland-scanner` and `gcc`.
-The client fills its window with a colour built from three channel bits and toggles one bit on `r`,
-`g` or `b`.
-The recordings set `RUST_LOG=warn` and leave out `--list-gpus`,
-because those outputs name the recording machine's GPU, driver and kernel.
-The session runs in the background and writes its log to `nws.log`;
-the same shell sends control commands through `nc -N -U nws.sock`.
-Each picture opens the recording in a player where you can pause,
-seek and copy the text.
-
-Host a client with no display,
-take a screenshot,
-type `r` into it and take a second screenshot:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/headless-screenshot-and-input-still-light.svg">
-<img src="asset/readme/headless-screenshot-and-input-animated-light.svg" width="1024" height="596" alt="Terminal recording: a headless nested Wayland session starts a small client, cat shows the session log, screenshot before.png writes a PNG, type r recolours the client, screenshot after.png writes a second PNG, and file reports both as 320 x 200 PNGs.">
-</picture>
-</a>
-
-The session wrote `before.png` and `after.png` itself:
-before typing `r` the window is yellow with a blue square,
-and after typing `r` it is green with a magenta square.
-
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/0c3e69e693add91df140727df765deb9a849513ea2c00701f15533130ffbdab4/package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input-before.png" width="320" height="200" alt="320 x 200 screenshot before typing r: a yellow window with a blue square in the middle."> <img src="https://monochromatic-lfs.aquaticat.workers.dev/6fedffa8283ba56e7e0a83d00464f4490613e3f025e47f2433a6328e8152225b/package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input-after.png" width="320" height="200" alt="320 x 200 screenshot after typing r: a green window with a magenta square in the middle.">
-
-Resize the screen and change the output scale while a client runs:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/resize-and-scale.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resize-and-scale-still-light.svg">
-<img src="asset/readme/resize-and-scale-animated-light.svg" width="1024" height="530" alt="Terminal recording: a headless nested Wayland session takes a 320 x 200 screenshot, resize 480 240 makes the client repaint larger, scale 2 doubles the physical size, and file reports the three PNG sizes as 320 x 200, 480 x 240 and 960 x 480.">
-</picture>
-</a>
-
-With the software renderer there is no render node,
-so `nws.log` also warns that dmabuf falls back to version 3,
-as [Choosing the GPU](#choosing-the-gpu) describes.
-
-**Known issue**:
-the two `Erroneous EGL call didn't set EGLError` warnings come from Smithay's EGL wrappers
-and do not name the call that produced them;
-[issue 1055](https://github.com/Aquaticats/Monochromatic/issues/1055) tracks identifying them.
-
 - Gives exactly one app a private nested screen and keeps it fullscreen.
 - Runs the real GPU render path:
    it imports the client's `zwp_linux_dmabuf_v1` buffers
@@ -163,6 +110,58 @@ and do not name the call that produced them;
   reads what Orca says without sound,
   and can pass each utterance to the user's own speech service with `--screen-reader-audible-voice`;
   see [Screen reader (Orca)](#screen-reader-orca).
+
+The recordings were made with `--headless --gpu software`,
+which runs on a machine with no graphics card.
+Each scenario's shell start-up compiles a small Wayland client,
+`tiny-window`,
+from a source file beside the scenario with `wayland-scanner` and `gcc`.
+The client fills its window with a colour built from three channel bits and toggles one bit on `r`,
+`g` or `b`.
+`RUST_LOG=warn` keeps only warnings and errors in the log.
+The session runs in the background and writes its log to `nws.log`;
+the same shell sends control commands through `nc -N -U nws.sock`.
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+Host a client with no display,
+take a screenshot,
+type `r` into it and take a second screenshot:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/headless-screenshot-and-input-still-light.svg">
+<img src="asset/readme/headless-screenshot-and-input-animated-light.svg" width="1024" height="596" alt="Terminal recording: a headless nested Wayland session starts a small client, cat shows the session log, screenshot before.png writes a PNG, type r recolours the client, screenshot after.png writes a second PNG, and file reports both as 320 x 200 PNGs.">
+</picture>
+</a>
+
+The session wrote `before.png` and `after.png` itself:
+before typing `r` the window is yellow with a blue square,
+and after typing `r` it is green with a magenta square.
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/0c3e69e693add91df140727df765deb9a849513ea2c00701f15533130ffbdab4/package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input-before.png" width="320" height="200" alt="320 x 200 screenshot before typing r: a yellow window with a blue square in the middle."> <img src="https://monochromatic-lfs.aquaticat.workers.dev/6fedffa8283ba56e7e0a83d00464f4490613e3f025e47f2433a6328e8152225b/package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input-after.png" width="320" height="200" alt="320 x 200 screenshot after typing r: a green window with a magenta square in the middle.">
+
+Resize the screen and change the output scale while a client runs:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/resize-and-scale.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resize-and-scale-still-light.svg">
+<img src="asset/readme/resize-and-scale-animated-light.svg" width="1024" height="530" alt="Terminal recording: a headless nested Wayland session takes a 320 x 200 screenshot, resize 480 240 makes the client repaint larger, scale 2 doubles the physical size, and file reports the three PNG sizes as 320 x 200, 480 x 240 and 960 x 480.">
+</picture>
+</a>
+
+With the software renderer there is no render node,
+so `nws.log` also warns that dmabuf falls back to version 3,
+as [Choosing the GPU](#choosing-the-gpu) describes.
+
+**Known issue**:
+the two `Erroneous EGL call didn't set EGLError` warnings come from Smithay's EGL wrappers
+and do not name the call that produced them;
+[issue 1055](https://github.com/Aquaticats/Monochromatic/issues/1055) tracks identifying them.
 
 ## Requirements
 

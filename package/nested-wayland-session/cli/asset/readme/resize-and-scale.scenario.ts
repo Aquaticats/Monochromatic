@@ -85,7 +85,7 @@ const scenario: Scenario = {
     },
     {
       path: 'tiny-window.c',
-      from: 'files/tiny-window-source.txt',
+      from: 'files/tiny-window.c',
     },
   ],
   steps: [
