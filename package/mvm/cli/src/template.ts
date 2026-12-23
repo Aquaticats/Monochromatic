@@ -216,16 +216,27 @@ async function plainTemplateFor({
  
  @param spec - Image specification from the registry
  
+ @param force - bake a dev-tools template even when its name already carries
+ the current recipe digest, because its base image changed
+ 
  @returns Absolute path to the new dated template qcow2 image
  
  @throws Error when template creation fails, leaving any cached template whole
  
  @example
  ```ts
- const linuxTemplate = await refreshTemplate(IMAGES['ubuntu']);
+ const linuxTemplate = await refreshTemplate({ spec: IMAGES['ubuntu'] });
  ```
  */
-export async function refreshTemplate(spec: FixedImageSpec,): Promise<string> {
+export async function refreshTemplate(
+  {
+    force = false,
+    spec,
+  }: {
+    readonly force?: boolean;
+    readonly spec: FixedImageSpec;
+  },
+): Promise<string> {
   /**
    Tagged logger so template-baking messages name the call site.
    */
@@ -259,6 +270,14 @@ export async function refreshTemplate(spec: FixedImageSpec,): Promise<string> {
       return templatePath;
     }
     /**
+     Recipe the lock names.
+     */
+    const { recipe, } = choice;
+    /**
+     Recipe digest the lock names.
+     */
+    const { digest: recipeDigest, } = recipe;
+    /**
      Newest template already here, which a same-digest refresh keeps as it is.
      */
     const newest = await newestFixedImageTemplate(spec,);
@@ -270,11 +289,10 @@ export async function refreshTemplate(spec: FixedImageSpec,): Promise<string> {
         name: basename(newest,),
         spec,
       },);
-      if ((newestDigest !== NO_DEV_TOOLS_DIGEST) && (newestDigest
-        === choice.recipe
-          .digest)) {
-        rl.info(`template ${newest} already holds dev-tools digest ${choice.recipe
-          .digest}, so update leaves it`,);
+      if ((!force)
+        && (newestDigest !== NO_DEV_TOOLS_DIGEST)
+        && (newestDigest === recipeDigest)) {
+        rl.info(`template ${newest} already holds dev-tools digest ${recipeDigest}, so update leaves it`,);
         await removeOldFixedImageTemplates({
           keepPath: newest,
           spec,
@@ -282,8 +300,7 @@ export async function refreshTemplate(spec: FixedImageSpec,): Promise<string> {
         return newest;
       }
     }
-    rl.info(`rebuilding dev-tools template ${spec.templateFileName} for digest ${choice.recipe
-      .digest}`,);
+    rl.info(`rebuilding dev-tools template ${spec.templateFileName} for digest ${recipeDigest}`,);
     /**
      Path of the new dated template bake just published.
      */
