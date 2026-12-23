@@ -106,6 +106,18 @@ use crate::app_error::AppError;
 /// ```
 use crate::question::Question;
 
+/// Import the pop-up's fixed diagnostics from rule core.
+/// What:
+///     `wfwc_rule_core::pop_up_text` holds the window start-up and event-loop failure sentences.
+/// Why:
+///     Every sentence the pop-up reads is written in rule core.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popUpText from 'wfwc-rule-core/pop-up-text';
+/// ```
+use wfwc_rule_core::pop_up_text;
+
 /// Import the pure state machine.
 /// What:
 ///     `crate::prompt_state::PromptState` holds the selected scope,
@@ -353,7 +365,8 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
         // ```ts
         // throw new AppError(`cannot start the Slint backend: ${error}`);
         // ```
-        let reason = format!("cannot start the Slint backend: {error}");
+        let detail = error.to_string();
+        let reason = pop_up_text::slint_backend_start_error(&detail);
         // What: Return the wrapped start-up failure.
         // Why: The caller prints the sentence to standard error.
         //
@@ -420,7 +433,8 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
             // ```ts
             // const reason = `cannot create the pop-up: ${error}`;
             // ```
-            let reason = format!("cannot create the pop-up: {error}");
+            let detail = error.to_string();
+            let reason = pop_up_text::pop_up_create_error(&detail);
             // What: Return the wrapped failure.
             // Why: Main exits without printing an answer.
             //
@@ -537,7 +551,8 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
         // ```ts
         // const reason = `cannot show the pop-up: ${error}`;
         // ```
-        let reason = format!("cannot show the pop-up: {error}");
+        let detail = error.to_string();
+        let reason = pop_up_text::pop_up_show_error(&detail);
         // What: Return the wrapped failure.
         // Why: No answer line is printed when the window never shows.
         //
@@ -657,7 +672,8 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
         // ```ts
         // const reason = `the event loop failed: ${error}`;
         // ```
-        let reason = format!("the event loop failed: {error}");
+        let detail = error.to_string();
+        let reason = pop_up_text::event_loop_failed(&detail);
         // What: Return the wrapped failure.
         // Why: Main exits with the window-failed code.
         //
@@ -715,7 +731,7 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
         // ```ts
         // None => Err(new AppError('the window closed without an answer'))
         // ```
-        None => return Err(AppError::new("the window closed without an answer")),
+        None => return Err(AppError::new(pop_up_text::window_closed_without_answer())),
     }
 }
 
@@ -826,7 +842,7 @@ fn schedule_main_placement(
         // shared.recordStartupFailure('the pop-up window did not appear');
         // slint.quitEventLoop();
         // ```
-        shared.record_startup_failure("the pop-up window did not appear");
+        shared.record_startup_failure(pop_up_text::pop_up_window_missing());
         // What: Stop the event loop so the error can be returned.
         // Why: No countdown answer may be produced for a window nobody saw.
         //
@@ -842,7 +858,9 @@ fn schedule_main_placement(
             // ```ts
             // console.error(error);
             // ```
-            eprintln!("wfwc-popup: cannot stop the event loop: {error}");
+            let detail = error.to_string();
+            let line = pop_up_text::stderr_line(&pop_up_text::event_loop_stop_error(&detail));
+            eprintln!("{line}");
         }
     });
 }

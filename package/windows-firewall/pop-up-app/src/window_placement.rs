@@ -34,6 +34,7 @@ use core::ffi::c_void;
 /// ```
 use windows_sys::Win32::Foundation::{
     HWND,
+    POINT,
     RECT,
 };
 
@@ -54,7 +55,10 @@ use windows_sys::Win32::Foundation::{
 /// ```
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     FindWindowW,
+    GA_ROOT,
     GWL_EXSTYLE,
+    GetAncestor,
+    GetCursorPos,
     GetWindowLongPtrW,
     GetWindowRect,
     HWND_NOTOPMOST,
@@ -71,6 +75,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WS_EX_APPWINDOW,
     WS_EX_NOACTIVATE,
     WS_EX_TOOLWINDOW,
+    WindowFromPoint,
 };
 
 /// Import the DPI awareness and scale-factor calls.
@@ -106,6 +111,7 @@ use crate::layout::{
     SCREEN_MARGIN,
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
+    action_button_at,
 };
 
 /// Import the shared physical rectangle type.
@@ -121,6 +127,18 @@ use crate::layout::{
 /// import { PixelRect } from './layout';
 /// ```
 use crate::layout::PixelRect;
+
+/// Import the action button names used by the pointer presence check.
+/// What:
+///     `crate::click_guard::ActionButton` names Allow and Block.
+/// Why:
+///     The pointer presence check maps the point under the real pointer to one action button.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ActionButton } from './click_guard';
+/// ```
+use crate::click_guard::ActionButton;
 
 /// What:
 ///     `fn become_dpi_aware()` tells Windows the process works in physical pixels.
@@ -883,5 +901,255 @@ pub fn hide_topmost(title: &str) {
         // unsafe { SetWindowPos(handle, HWND_NOTOPMOST, 0, 0, 0, 0, flags) };
         // ```
         let _ok = unsafe { SetWindowPos(handle, HWND_NOTOPMOST, 0, 0, 0, 0, flags) };
+    }
+}
+
+/// What:
+///     `fn pointer_position() -> Option<(i32, i32)>` reads the real pointer's physical screen position.
+/// Why:
+///     Pointer reconciliation and movement checks need where the pointer is even when no Slint callback fired.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pointerPosition(): { x: number; y: number } | undefined
+/// ```
+pub fn pointer_position() -> Option<(i32, i32)> {
+    // What: Prepare zeroed storage for Windows' cursor point.
+    // Why: `GetCursorPos` writes the two coordinates through this pointer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let point = { x: 0, y: 0 };
+    // ```
+    let mut point = POINT {
+        x: 0,
+        y: 0,
+    };
+    // What: Ask Windows for the current pointer position.
+    // Why: The result is in physical screen pixels.
+    // Gotcha: This is an unsafe foreign call; a zero result means the query failed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ok = unsafe { GetCursorPos(&mut point) };
+    // ```
+    let ok = unsafe { GetCursorPos(&mut point) };
+    // What: Treat a zero result as no known pointer position.
+    // Why: A failed query must not reconcile against a made-up point.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (ok === 0) return undefined;
+    // ```
+    if ok == 0 {
+        // What: Return the absent point.
+        // Why: Callers skip reconciliation until Windows answers.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return undefined;
+        // ```
+        return None;
+    }
+    // What: Return the physical coordinates as a pair.
+    // Why: The hit test takes the two axis values.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { x: point.x, y: point.y };
+    // ```
+    return Some((point.x, point.y));
+}
+
+/// What:
+///     `fn main_window_is_under_point(title, x, y) -> bool` says whether this pop-up is the topmost window at a point.
+/// Why:
+///     A choice list or another window over the button must clear its pointer rest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mainWindowIsUnderPoint(title: string, x: number, y: number): boolean
+/// ```
+fn main_window_is_under_point(
+    title: &str,
+    x: i32,
+    y: i32,
+) -> bool {
+    // What: Find our main window by its unique title.
+    // Why: The root window under the point must be this exact window.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const main = findWindow(title); if (!main) return false;
+    // ```
+    let main = match find_window(title) {
+        // What: Use the found main window handle.
+        // Why: The topmost window under the pointer is compared with it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Some(value) => value
+        // ```
+        Some(value) => value,
+        // What: Report false when the main window is not found.
+        // Why: No button exists to hold a pointer rest.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // None => return false
+        // ```
+        None => return false,
+    };
+    // What: Build the Win32 point for the topmost lookup.
+    // Why: `WindowFromPoint` takes the point by value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const point = { x, y };
+    // ```
+    let point = POINT {
+        x,
+        y,
+    };
+    // What: Ask Windows which window is at the point.
+    // Why: A list window or another program may cover the main window.
+    // Gotcha: This is an unsafe foreign call; a null result means no window.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hit = unsafe { WindowFromPoint(point) };
+    // ```
+    let hit = unsafe { WindowFromPoint(point) };
+    // What: Report false when no window lies at the point.
+    // Why: An empty hit cannot be our main window.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (hit.isNull()) return false;
+    // ```
+    if hit.is_null() {
+        // What: Return the absent hit.
+        // Why: No window means no pointer over the button.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return false;
+        // ```
+        return false;
+    }
+    // What: Walk from a child window to its top-level root.
+    // Why: The point may hit a child handle belonging to the same top-level window.
+    // Gotcha: This is an unsafe foreign call; the handle came from Windows above.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = unsafe { GetAncestor(hit, GA_ROOT) };
+    // ```
+    let root = unsafe { GetAncestor(hit, GA_ROOT) };
+    // What: Compare the root with our main window handle.
+    // Why: Only when the pop-up itself is on top does the pointer rest on its button.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return root == main;
+    // ```
+    return root == main;
+}
+
+/// What:
+///     `fn pointer_over_action_buttons(title, main_rect) -> (bool, bool)` says whether the real pointer is on Allow or Block.
+/// Why:
+///     Both readiness painting and pointer reconciliation need the same measured presence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pointerOverActionButtons(title: string, mainRect: PixelRect): [boolean, boolean]
+/// ```
+pub fn pointer_over_action_buttons(
+    title: &str,
+    main_rect: PixelRect,
+) -> (bool, bool) {
+    // What: Read the real pointer position or report neither button.
+    // Why: Without a pointer position neither button holds the pointer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const point = cursorPoint(); if (!point) return [false, false];
+    // ```
+    let point = match pointer_position() {
+        // What: Use the measured physical point.
+        // Why: The hit test and topmost window check need its coordinates.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Some(value) => value
+        // ```
+        Some(value) => value,
+        // What: Report neither button when the cursor query failed.
+        // Why: There is no proved pointer presence.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // None => return [false, false]
+        // ```
+        None => return (false, false),
+    };
+    // What: Check whether this main window is topmost under the pointer.
+    // Why: A list or another program over the button means the button is not hovered.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!mainWindowIsUnderPoint(title, point.x, point.y)) return [false, false];
+    // ```
+    if !main_window_is_under_point(title, point.0, point.1) {
+        // What: Report neither button under a covering window.
+        // Why: A covered button cannot receive or count a pointer click.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return [false, false];
+        // ```
+        return (false, false);
+    }
+    // What: Hit test the physical point against the main window's button spans.
+    // Why: The pure layout helper owns the shared button geometry.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const button = actionButtonAt(point.x, point.y, mainRect);
+    // ```
+    let button = action_button_at(point.0, point.1, main_rect);
+    // What: Map the hit button to the Allow and Block presence pair.
+    // Why: Reconciliation updates each button's own rest cell.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (button) { case 'allow': return [true, false]; case 'block': return [false, true]; default: return [false, false]; }
+    // ```
+    match button {
+        // What: Report Allow under the pointer.
+        // Why: Allow's entry follows presence on its own.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Some(ActionButton::Allow) => (true, false)
+        // ```
+        Some(ActionButton::Allow) => return (true, false),
+        // What: Report Block under the pointer.
+        // Why: Block's entry follows presence on its own.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Some(ActionButton::Block) => (false, true)
+        // ```
+        Some(ActionButton::Block) => return (false, true),
+        // What: Report neither button for a point outside both.
+        // Why: Margins and the gap hold no pointer rest.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // None => (false, false)
+        // ```
+        None => return (false, false),
     }
 }

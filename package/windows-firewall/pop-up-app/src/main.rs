@@ -82,6 +82,22 @@ mod input_source;
 mod layout;
 
 /// What:
+///     `mod pointer_rest;` declares one button's pointer-rest record and its event rules.
+/// Why:
+///     Linux tests prove pointer arrival,
+///     leaving,
+///     lists,
+///     touch,
+///     pen and program moves before the Windows window uses them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as pointer_rest from './pointer_rest';
+/// ```
+#[cfg(any(windows, test))]
+mod pointer_rest;
+
+/// What:
 ///     `mod prompt_state;` declares the pure window state machine.
 /// Why:
 ///     Linux tests prove defaults,
@@ -180,6 +196,18 @@ use crate::question::parse_line;
 /// ```
 use crate::question::Question;
 
+/// Import the pop-up's fixed standard-error words from rule core.
+/// What:
+///     `wfwc_rule_core::pop_up_text` holds the read and platform refusal sentences.
+/// Why:
+///     Every word the pop-up prints is written in rule core.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popUpText from 'wfwc-rule-core/pop-up-text';
+/// ```
+use wfwc_rule_core::pop_up_text;
+
 /// Import the answer type for the writer signature on Windows.
 /// What:
 ///     `crate::answer::Answer` is the typed answer to print.
@@ -270,7 +298,8 @@ fn read_error_message(error: std::io::Error) -> String {
     // ```ts
     // return `cannot read standard input: ${error.message}`;
     // ```
-    return format!("cannot read standard input: {error}");
+    let detail = error.to_string();
+    return pop_up_text::standard_input_read_error(&detail);
 }
 
 /// What:
@@ -375,7 +404,49 @@ fn write_answer(answer: &Answer) -> bool {
     // ```ts
     // const text = toJson(answer);
     // ```
-    let text = crate::answer::to_json(answer);
+    let text = match crate::answer::to_json(answer) {
+        // What: Keep the serialized answer text.
+        // Why: Standard output receives this one compact line.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Ok(value) => value
+        // ```
+        Ok(value) => value,
+        // What: Report a serialization failure on standard error.
+        // Why: A failed answer write must not panic the service.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Err(message) => { console.error(popUpText.stderrLine(message)); return false; }
+        // ```
+        Err(message) => {
+            // What: Prefix the failure with the pop-up program name.
+            // Why: The service log shows which program failed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const line = popUpText.stderrLine(message);
+            // ```
+            let line = pop_up_text::stderr_line(&message);
+            // What: Print the failure line.
+            // Why: The exit code alone does not say why no answer was written.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // console.error(line);
+            // ```
+            eprintln!("{line}");
+            // What: Report that no answer reached standard output.
+            // Why: The caller returns the window-failed exit code.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return false;
+            // ```
+            return false;
+        }
+    };
     // What: Lock standard output for the one line.
     // Why: Locking avoids interleaving with any other write.
     //
@@ -461,7 +532,8 @@ fn run() -> i32 {
             // ```ts
             // console.error(message);
             // ```
-            eprintln!("wfwc-popup: {message}");
+            let line = pop_up_text::stderr_line(&message);
+            eprintln!("{line}");
             // What: Return the bad-question exit code.
             // Why: Nonzero tells the service no answer line exists.
             //
@@ -566,7 +638,9 @@ fn run_platform(question: Question) -> i32 {
             // ```ts
             // console.error(error);
             // ```
-            eprintln!("wfwc-popup: {error}");
+            let text = error.to_string();
+            let line = pop_up_text::stderr_line(&text);
+            eprintln!("{line}");
             // What: Return the window-failed exit code.
             // Why: Standard output stays empty.
             //
@@ -598,7 +672,8 @@ fn run_platform(_question: Question) -> i32 {
     // ```ts
     // console.error('the pop-up window only runs on Windows');
     // ```
-    eprintln!("wfwc-popup: the pop-up window only runs on Windows");
+    let line = pop_up_text::stderr_line(pop_up_text::windows_only_message());
+    eprintln!("{line}");
     // What: Return the window-failed exit code.
     // Why: No answer line is printed on this platform.
     //

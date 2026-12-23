@@ -8,6 +8,17 @@
 //! describe('layout', () => { ... });
 //! ```
 
+/// Import the action button names returned by the hit test.
+/// What:
+///     `crate::click_guard::ActionButton` names Allow and Block.
+/// Why:
+///     The hit test maps a physical pointer point to one of the two buttons.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ActionButton } from './click_guard';
+/// ```
+use crate::click_guard::ActionButton;
 /// Import the geometry helpers under test.
 /// What:
 ///     `crate::layout` holds `list_height_logical`,
@@ -23,6 +34,7 @@
 use crate::layout::{
     ListAnchor,
     PixelRect,
+    action_button_at,
     list_height_logical,
     list_position,
 };
@@ -274,4 +286,70 @@ fn rectangle_reports_width_and_height() {
     let work = screen();
     assert_eq!(work.width(), 1024);
     assert_eq!(work.height(), 720);
+}
+
+/// What:
+///     Checks that a physical pointer point maps to the action button under it at 100 and 150 percent scaling.
+/// Why:
+///     Pointer reconciliation must find the same two buttons the markup paints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('action button hit test', () => { ... });
+/// ```
+#[test]
+fn action_button_hit_test_follows_the_painted_buttons() {
+    // What: Build the main window rectangle measured in the trial at 100 percent.
+    // Why: The action buttons sit inside this physical rectangle.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const main = { left: 572, top: 420, right: 1012, bottom: 708 };
+    // ```
+    let main = PixelRect {
+        left: 572,
+        top: 420,
+        right: 1012,
+        bottom: 708,
+    };
+    // What: Check points inside each button, between them and above them.
+    // Why: The hit test must follow the 16..146 and 154..316 logical spans at row 224.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(actionButtonAt(610, 660, main)).toBe('allow');
+    // ```
+    assert_eq!(action_button_at(610, 660, main), Some(ActionButton::Allow));
+    assert_eq!(action_button_at(760, 660, main), Some(ActionButton::Block));
+    assert_eq!(action_button_at(720, 660, main), None);
+    assert_eq!(action_button_at(610, 640, main), None);
+    // What: Build a 150 percent scaled main window rectangle.
+    // Why: Scaling must divide physical offsets before comparing logical button bounds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scaled = { left: 100, top: 50, right: 760, bottom: 482 };
+    // ```
+    let scaled = PixelRect {
+        left: 100,
+        top: 50,
+        right: 760,
+        bottom: 482,
+    };
+    // What: Check scaled points inside Allow and Block and just above the row.
+    // Why: The hit test must work at 150 percent scaling too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(actionButtonAt(150, 396, scaled)).toBe('allow');
+    // ```
+    assert_eq!(
+        action_button_at(150, 396, scaled),
+        Some(ActionButton::Allow)
+    );
+    assert_eq!(
+        action_button_at(341, 396, scaled),
+        Some(ActionButton::Block)
+    );
+    assert_eq!(action_button_at(150, 385, scaled), None);
 }

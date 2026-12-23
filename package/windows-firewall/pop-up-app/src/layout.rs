@@ -12,6 +12,18 @@
 //! function clampListPosition(...): { x: number; y: number };
 //! ```
 
+/// Import the two action button names.
+/// What:
+///     `crate::click_guard::ActionButton` names Allow and Block.
+/// Why:
+///     The pointer hit test returns which action button contains a physical point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ActionButton } from './click_guard';
+/// ```
+use crate::click_guard::ActionButton;
+
 /// What:
 ///     `const WINDOW_WIDTH: i32` is the pop-up's logical width in device-independent pixels,
 ///     matching `width: 440px` in `ui/pop-up.slint`.
@@ -132,6 +144,66 @@ pub const TIME_CHOICE_WIDTH: i32 = 194;
 /// const CHOICE_HEIGHT = 48;
 /// ```
 pub const CHOICE_HEIGHT: i32 = 48;
+
+/// What:
+///     `const ALLOW_BUTTON_X: i32` is the logical left edge of the Allow button,
+///     matching `x: 16px` in `ui/pop-up.slint`.
+/// Why:
+///     The pointer hit test maps a physical point onto the same button geometry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ALLOW_BUTTON_X = 16;
+/// ```
+pub const ALLOW_BUTTON_X: i32 = 16;
+
+/// What:
+///     `const ALLOW_BUTTON_WIDTH: i32` is the logical width of the Allow button,
+///     matching `width: 130px` in `ui/pop-up.slint`.
+/// Why:
+///     The hit test ends the Allow span before the gap to Block.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ALLOW_BUTTON_WIDTH = 130;
+/// ```
+pub const ALLOW_BUTTON_WIDTH: i32 = 130;
+
+/// What:
+///     `const BLOCK_BUTTON_X: i32` is the logical left edge of the Block button,
+///     matching `x: 154px` in `ui/pop-up.slint`.
+/// Why:
+///     The hit test starts the Block span at its painted edge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BLOCK_BUTTON_X = 154;
+/// ```
+pub const BLOCK_BUTTON_X: i32 = 154;
+
+/// What:
+///     `const BLOCK_BUTTON_WIDTH: i32` is the logical width of the Block button,
+///     matching `width: 162px` in `ui/pop-up.slint`.
+/// Why:
+///     The hit test ends the Block span at its painted right edge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BLOCK_BUTTON_WIDTH = 162;
+/// ```
+pub const BLOCK_BUTTON_WIDTH: i32 = 162;
+
+/// What:
+///     `const ACTION_ROW_Y: i32` is the logical top of the two action buttons,
+///     matching `y: 224px` in `ui/pop-up.slint`.
+/// Why:
+///     The hit test needs the same vertical span the markup paints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ACTION_ROW_Y = 224;
+/// ```
+pub const ACTION_ROW_Y: i32 = 224;
 
 /// What:
 ///     `const LIST_ROW_HEIGHT: i32` is the logical height of one row in either choice list,
@@ -313,6 +385,129 @@ impl PixelRect {
         // ```
         return self.bottom - self.top;
     }
+}
+
+/// What:
+///     `fn action_button_at(x, y, main_rect) -> Option<ActionButton>` names the action button under a physical screen point.
+/// Why:
+///     Pointer reconciliation must know whether the pointer is really on Allow,
+///     Block or neither at every scaling level.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function actionButtonAt(x: number, y: number, mainRect: PixelRect): ActionButton | undefined
+/// ```
+pub fn action_button_at(
+    x: i32,
+    y: i32,
+    main_rect: PixelRect,
+) -> Option<ActionButton> {
+    // What: Guard against a zero-sized window rectangle.
+    // Why: Dividing by zero would make every point look like a button.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (mainRect.width() <= 0 || mainRect.height() <= 0) return undefined;
+    // ```
+    if main_rect.width() <= 0 || main_rect.height() <= 0 {
+        // What: Return no button for an unusable window rectangle.
+        // Why: There is no painted button to point at.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return undefined;
+        // ```
+        return None;
+    }
+    // What: Compute the horizontal scale from the placed window width.
+    // Why: Physical pixels must become the logical coordinates the markup uses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scaleX = mainRect.width() / WINDOW_WIDTH;
+    // ```
+    let scale_x = main_rect.width() as f32 / WINDOW_WIDTH as f32;
+    // What: Compute the vertical scale from the placed window height.
+    // Why: Rounding at high scaling can make the two scales differ by a tiny amount.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scaleY = mainRect.height() / WINDOW_HEIGHT;
+    // ```
+    let scale_y = main_rect.height() as f32 / WINDOW_HEIGHT as f32;
+    // What: Convert the physical point into logical window coordinates.
+    // Why: The button spans below are logical pixels shared with the markup.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const logicalX = (x - mainRect.left) / scaleX;
+    // const logicalY = (y - mainRect.top) / scaleY;
+    // ```
+    let logical_x = (x - main_rect.left) as f32 / scale_x;
+    let logical_y = (y - main_rect.top) as f32 / scale_y;
+    // What: Check whether the point lies in the action row.
+    // Why: Points above or below the buttons map to neither action.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (logicalY < ACTION_ROW_Y || logicalY >= ACTION_ROW_Y + CHOICE_HEIGHT) return undefined;
+    // ```
+    if logical_y < ACTION_ROW_Y as f32 || logical_y >= (ACTION_ROW_Y + CHOICE_HEIGHT) as f32 {
+        // What: Return no button outside the action row.
+        // Why: Only the painted action button rectangles count.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return undefined;
+        // ```
+        return None;
+    }
+    // What: Check whether the point lies inside Allow's span.
+    // Why: Allow occupies the left action slot.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (logicalX >= ALLOW_BUTTON_X && logicalX < ALLOW_BUTTON_X + ALLOW_BUTTON_WIDTH) return 'allow';
+    // ```
+    if logical_x >= ALLOW_BUTTON_X as f32
+        && logical_x < (ALLOW_BUTTON_X + ALLOW_BUTTON_WIDTH) as f32
+    {
+        // What: Report Allow under the point.
+        // Why: Reconciliation stores or clears Allow's pointer rest.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return 'allow';
+        // ```
+        return Some(ActionButton::Allow);
+    }
+    // What: Check whether the point lies inside Block's span.
+    // Why: Block occupies the right action slot after the gap.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (logicalX >= BLOCK_BUTTON_X && logicalX < BLOCK_BUTTON_X + BLOCK_BUTTON_WIDTH) return 'block';
+    // ```
+    if logical_x >= BLOCK_BUTTON_X as f32
+        && logical_x < (BLOCK_BUTTON_X + BLOCK_BUTTON_WIDTH) as f32
+    {
+        // What: Report Block under the point.
+        // Why: Reconciliation stores or clears Block's pointer rest.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return 'block';
+        // ```
+        return Some(ActionButton::Block);
+    }
+    // What: Report no button for a point in the gap or margins.
+    // Why: Only the two painted action spans hold a rest.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return undefined;
+    // ```
+    return None;
 }
 
 /// What:

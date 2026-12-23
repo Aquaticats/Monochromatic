@@ -65,6 +65,19 @@ use crate::question::{
 /// ```
 use crate::input_source::ClickSource;
 
+/// Import the pop-up's fixed labels from rule core.
+/// What:
+///     `wfwc_rule_core::pop_up_text` holds the scope,
+///     time and Block labels a person reads.
+/// Why:
+///     Every word the window shows is written in rule core.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popUpText from 'wfwc-rule-core/pop-up-text';
+/// ```
+use wfwc_rule_core::pop_up_text;
+
 /// What:
 ///     `const COUNTDOWN_SECONDS: u32` is the length of the Block countdown fixed by the owner at thirty seconds.
 /// Why:
@@ -395,32 +408,26 @@ impl PromptState {
         // ```ts
         // if (this.countdownStopped) return 'Block';
         // ```
-        if self.countdown_stopped {
-            // What: Return the plain Block label.
-            // Why: The timer is no longer running, so a number would mislead.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return 'Block';
-            // ```
-            return "Block".to_string();
-        }
-        // What: Read the remaining seconds through the state accessor.
-        // Why: Every tick updates the visible Block button through this string.
+        // What: Pass no remaining seconds when a choice stopped the countdown.
+        // Why: A stopped timer shows plain Block rather than a frozen number.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const remaining = this.secondsLeft();
+        // const remaining = this.countdownStopped ? undefined : this.secondsLeft();
         // ```
-        let remaining = self.seconds_left();
-        // What: Format the label with the remaining number.
-        // Why: The shown text starts as "Block (30)" and counts down.
+        let remaining = if self.countdown_stopped {
+            None
+        } else {
+            Some(self.seconds_left())
+        };
+        // What: Ask rule core for the Block button label.
+        // Why: The owner's wording and number format live in one place.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return `Block (${remaining})`;
+        // return popUpText.blockLabel(remaining);
         // ```
-        return format!("Block ({remaining})");
+        return pop_up_text::block_label(remaining);
     }
 
     /// What:
@@ -859,7 +866,7 @@ pub fn scope_choice_label(
         // ```ts
         // case 'program': return 'this program';
         // ```
-        ScopeChoice::Program => return "this program".to_string(),
+        ScopeChoice::Program => return pop_up_text::scope_program_label().to_string(),
         // What: The port scope names the port and, for UDP, the protocol.
         // Why: The person can tell the rule apart and UDP is worth saying.
         //
@@ -876,31 +883,15 @@ pub fn scope_choice_label(
             // const port = connection.port;
             // ```
             let port = connection.port;
-            // What: Add UDP where the protocol changes the rule.
-            // Why: TCP needs no protocol words in the window.
+            // What: Ask rule core for the port wording with the right protocol.
+            // Why: UDP is named where it changes the rule and TCP stays plain.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (connection.protocol === 'udp') return `this program, only UDP port ${port}`;
+            // return popUpText.scopePortLabel(port, connection.protocol === 'udp');
             // ```
-            if connection.protocol == Protocol::Udp {
-                // What: Return the UDP port wording.
-                // Why: The person sees which protocol the port rule uses.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return `this program, only UDP port ${port}`;
-                // ```
-                return format!("this program, only UDP port {port}");
-            }
-            // What: Return the plain TCP port wording.
-            // Why: TCP is the common case and needs no extra words.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return `this program, only port ${port}`;
-            // ```
-            return format!("this program, only port {port}");
+            let udp = connection.protocol == Protocol::Udp;
+            return pop_up_text::scope_port_label(port, udp);
         }
         // What: The address scope names the remote address.
         // Why: The person can tell which address the answer covers.
@@ -910,14 +901,14 @@ pub fn scope_choice_label(
         // case 'program-address': return `this program, only ${connection.address}`;
         // ```
         ScopeChoice::ProgramAddress => {
-            // What: Return the address wording with the address text.
+            // What: Ask rule core for the address wording.
             // Why: The address identifies the narrowed rule.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return `this program, only ${connection.address}`;
+            // return popUpText.scopeAddressLabel(connection.address);
             // ```
-            return format!("this program, only {}", connection.address);
+            return pop_up_text::scope_address_label(&connection.address);
         }
     }
 }
