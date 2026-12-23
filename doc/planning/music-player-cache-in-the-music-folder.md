@@ -211,6 +211,18 @@ and the rules here answer them.
 
 ## The warning for a folder that cannot be written
 
+It is a system notification.
+On 2026-12-23 the owner was shown it built inside both apps,
+at the top of the list and over the list's end,
+and answered:
+"System notification instead."
+So nothing appears in the player's window,
+and how it looks and leaves the screen is the system's.
+The notification has the texts of this section and **Learn more** as its action.
+Settings keeps its one line for as long as the folder cannot be written,
+which is also where it can be read again,
+and the only place where notifications are switched off.
+
 Both apps show it when a folder is opened and the first write there fails,
 and Android also for its media library.
 
