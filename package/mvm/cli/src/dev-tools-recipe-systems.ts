@@ -158,7 +158,7 @@ export function devToolsPackageInstallLinesOf(system: DevToolsSystem,): readonly
 export function devToolsPackageCleanLinesOf(system: DevToolsSystem,): readonly string[] {
   if (system === 'cachyos') {
     return [
-      'pacman --sync --clean --clean --noconfirm',
+      'rm --recursive --force /var/cache/pacman/pkg/*',
       'rm --recursive --force /var/lib/pacman/sync/*',
     ];
   }

@@ -270,7 +270,9 @@ await describe({
         expect(cachyos.script,).toContain(
           'pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed $missing_packages',
         );
-        expect(cachyos.script,).toContain('pacman --sync --clean --clean --noconfirm',);
+        expect(cachyos.script,).toContain('rm --recursive --force /var/cache/pacman/pkg/*',);
+        expect(cachyos.script,).toContain('rm --recursive --force /var/lib/pacman/sync/*',);
+        expect(cachyos.script,).not.toContain('--clean',);
         expect(cachyos.script,).toContain(`'packages=${DEV_TOOLS_CACHYOS_PACKAGES.join(' ',)}'`,);
         expect(cachyos.script,).not.toContain('apt-get',);
         expect(cachyos.script,).not.toContain('dpkg-query',);
