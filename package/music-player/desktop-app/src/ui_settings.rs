@@ -9,6 +9,11 @@
 //! this module keeps the editor value in the screen
 //! state while either page is open and applies the valid templates to the track rows and the deck.
 
+/// Imports the shared ownership type that keeps the engine handle in the memory applier.
+use std::rc::Rc;
+
+/// Imports the engine whose cache handle receives a memory limit change.
+use music_player::engine::Engine;
 /// Imports the supporting text of the auto-play setting.
 use music_player::row_activation::auto_play_on_select_supporting_text;
 /// Imports the session that stores the settings.
@@ -112,7 +117,21 @@ pub(crate) fn replace_auto_play_saver(saver: SaveAutoPlay) {
 /// so the rows show the templates,
 /// the switch shows its state,
 /// and the first click on a track already follows the saved setting.
-pub(crate) fn wire(app: &AppWindow) {
+pub(crate) fn wire(
+    app: &AppWindow,
+    engine: &Rc<Engine>,
+) {
+    // What:     Give the memory setting a closure that hands a limit to the engine's cache actor.
+    // Why:      A limit change reaches the actor without waiting for a command reply.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // uiMemory.installApplier((chosen) => engine.setMemoryLimit(chosen));
+    // ```
+    let engine_for_memory: Rc<Engine> = Rc::clone(engine);
+    crate::ui_memory::set_applier(move |chosen| {
+        engine_for_memory.set_memory_limit(chosen);
+    });
     let stored = Session::load();
     let (track_rows, playing) = (stored.track_rows_template, stored.playing_template);
     let auto_play_on_select = stored.auto_play_on_select;
@@ -123,6 +142,14 @@ pub(crate) fn wire(app: &AppWindow) {
         "loaded the Auto-play on select setting"
     );
     crate::ui_text_size::load_into_state();
+    // What:     Load the saved memory limit into the screen state. Comment on the new call.
+    // Why:      The first projection shows Automatic or the saved size.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // uiMemory.loadIntoState();
+    // ```
+    crate::ui_memory::load_into_state();
     {
         let mut state = write_screen();
         state.track_rows_template = track_rows;
@@ -184,6 +211,14 @@ pub(crate) fn wire_callbacks(app: &AppWindow) {
     });
     crate::ui_licenses::wire_callbacks(app);
     crate::ui_text_size::wire_callbacks(app);
+    // What:     Register the memory setting's callbacks. Comment on the new call.
+    // Why:      The row, page Back and typed number reach the same apply path as the buttons.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // uiMemory.wireCallbacks(app);
+    // ```
+    crate::ui_memory::wire_callbacks(app);
     wire_editor(app);
 }
 

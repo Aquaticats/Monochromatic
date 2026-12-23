@@ -140,6 +140,10 @@ export component NumberStepper inherits Rectangle {
     in property <string> focus-prefix: "number";
     // Corner radius the focus ring follows around the number cell.
     in property <length> number-radius: 4px;
+    // False when no smaller size is allowed, such as below the smallest power of two.
+    in property <bool> can-decrease: true;
+    // False when no larger size is allowed, such as above the largest power of two that fits the device.
+    in property <bool> can-increase: true;
     // Fires when the minus button is pressed.
     callback decrease();
     // Fires when the plus button is pressed.
@@ -243,7 +247,7 @@ export component NumberStepper inherits Rectangle {
         x: 0px;
         y: 0px;
         plus: false;
-        available: root.value > root.minimum;
+        available: root.value > root.minimum && root.can-decrease;
         description: root.decrease-description == "" ? "Smaller " + root.label : root.decrease-description;
         focus-label: root.focus-prefix + "-minus";
         focused => { root.touched(); }
@@ -310,12 +314,12 @@ export component NumberStepper inherits Rectangle {
             accessible-value-step: root.step;
             accessible-action-default => { root.start-editing(); }
             accessible-action-increment => {
-                if (root.value < root.maximum) {
+                if (root.value < root.maximum && root.can-increase) {
                     root.increase();
                 }
             }
             accessible-action-decrement => {
-                if (root.value > root.minimum) {
+                if (root.value > root.minimum && root.can-decrease) {
                     root.decrease();
                 }
             }
@@ -335,13 +339,13 @@ export component NumberStepper inherits Rectangle {
                     return true;
                 }
                 if (event.text == Key.LeftArrow) {
-                    if (root.value > root.minimum) {
+                    if (root.value > root.minimum && root.can-decrease) {
                         root.decrease();
                     }
                     return true;
                 }
                 if (event.text == Key.RightArrow) {
-                    if (root.value < root.maximum) {
+                    if (root.value < root.maximum && root.can-increase) {
                         root.increase();
                     }
                     return true;
@@ -447,7 +451,7 @@ export component NumberStepper inherits Rectangle {
         x: 48px + root.number-width;
         y: 0px;
         plus: true;
-        available: root.value < root.maximum;
+        available: root.value < root.maximum && root.can-increase;
         description: root.increase-description == "" ? "Larger " + root.label : root.increase-description;
         focus-label: root.focus-prefix + "-plus";
         focused => { root.touched(); }

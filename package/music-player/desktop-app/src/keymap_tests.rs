@@ -1034,6 +1034,15 @@ fn d106_player_page_chords_do_nothing_on_other_pages() {
         (KeyRoute::Search, FocusZone::Button),
         (KeyRoute::TextSize, FocusZone::Button),
         (KeyRoute::TextSize, FocusZone::TextField),
+        // What:     Nothing bare fires on the Memory page either.
+        // Why:      The Memory page owns only its own number field and Back.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // (KeyRoute.Memory, FocusZone.Button), (KeyRoute.Memory, FocusZone.TextField),
+        // ```
+        (KeyRoute::Memory, FocusZone::Button),
+        (KeyRoute::Memory, FocusZone::TextField),
     ];
     for (name, chord) in chords {
         for (route, zone) in pages {
@@ -1073,6 +1082,14 @@ fn d106_bare_keys_never_fire_while_a_text_field_has_focus() {
         KeyRoute::EditorPage,
         KeyRoute::Search,
         KeyRoute::TextSize,
+        // What:     Bare keys never fire in the Memory number field either.
+        // Why:      The Memory number is a text field while being typed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // KeyRoute.Memory,
+        // ```
+        KeyRoute::Memory,
     ] {
         for key in keys {
             let request = on_route(route, FocusZone::TextField, pressed(key));

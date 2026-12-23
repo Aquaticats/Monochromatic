@@ -26,6 +26,8 @@ global SettingsColors {
     out property <color> on-playback: #8D0053;
     out property <color> appearance: #FFB683;
     out property <color> on-appearance: #753403;
+    out property <color> memory: #B5EAD7;
+    out property <color> on-memory: #00513B;
     out property <color> about: #A1C9FF;
     out property <color> on-about: #04409F;
 }
@@ -247,6 +249,8 @@ export component SettingsPage inherits Rectangle {
     in property <bool> licenses-selected: false;
     // True when the Text size row is selected in the two-pane form and its page is in the right pane.
     in property <bool> text-size-selected: false;
+    // True when the Memory for track levels row is selected in the two-pane form and its page is in the right pane.
+    in property <bool> memory-selected: false;
     // Fires with the index of a row when that row is tapped in the single form, so the host opens that editor page.
     callback open-template(int);
     // Fires with the index of a row when that row is chosen in the two-pane form, so the host shows its editor in place.
@@ -268,6 +272,10 @@ export component SettingsPage inherits Rectangle {
     in property <string> text-size-spoken: "";
     // Fires when the Text size row is clicked, or Space or Enter is pressed on it; the host opens the Text size page.
     callback open-text-size();
+    // The line under the Memory for track levels row's title, stating Automatic or the chosen size.
+    in property <string> memory-summary: "";
+    // Fires when the Memory for track levels row is clicked, or Space or Enter is pressed on it.
+    callback open-memory();
     // Fires when the Licenses row is clicked, or Space or Enter is pressed on it; the host opens the Licenses page.
     callback open-licenses();
     // True when the page opens with the keyboard on the Licenses row, as when the Licenses page was just closed. The page
@@ -275,6 +283,8 @@ export component SettingsPage inherits Rectangle {
     in-out property <bool> start-on-licenses: false;
     // True when the page opens with the keyboard on the Text size row, as when the Text size page was just closed.
     in-out property <bool> start-on-text-size: false;
+    // True when the page opens with the keyboard on the Memory for track levels row.
+    in-out property <bool> start-on-memory: false;
     // True when the list should take keyboard focus: when the page opens and each time `focus-tick` changes (Escape out
     // of the template field returns here).
     in property <bool> wants-focus: false;
@@ -330,12 +340,13 @@ export component SettingsPage inherits Rectangle {
     property <int> switch-index: root.rows.length;
     property <int> invert-index: root.switch-index + 1;
     property <int> size-index: root.invert-index + 1;
-    property <int> licenses-index: root.size-index + 1;
+    property <int> memory-index: root.size-index + 1;
+    property <int> licenses-index: root.memory-index + 1;
     property <int> stop-count: root.licenses-index + 1;
     changed licenses-selected => {
         if (root.licenses-selected) {
             root.focus-index = root.licenses-index;
-        } else if (!root.text-size-selected) {
+        } else if (!root.text-size-selected && !root.memory-selected) {
             root.focus-index = root.selected-index;
             list-focus.focus();
         }
@@ -343,7 +354,15 @@ export component SettingsPage inherits Rectangle {
     changed text-size-selected => {
         if (root.text-size-selected) {
             root.focus-index = root.size-index;
-        } else if (!root.licenses-selected) {
+        } else if (!root.licenses-selected && !root.memory-selected) {
+            root.focus-index = root.selected-index;
+            list-focus.focus();
+        }
+    }
+    changed memory-selected => {
+        if (root.memory-selected) {
+            root.focus-index = root.memory-index;
+        } else if (!root.licenses-selected && !root.text-size-selected) {
             root.focus-index = root.selected-index;
             list-focus.focus();
         }
@@ -367,6 +386,9 @@ export component SettingsPage inherits Rectangle {
         } else if (root.start-on-text-size || root.text-size-selected) {
             root.focus-index = root.size-index;
             root.start-on-text-size = false;
+        } else if (root.start-on-memory || root.memory-selected) {
+            root.focus-index = root.memory-index;
+            root.start-on-memory = false;
         }
         list-focus.focus();
     }
@@ -396,6 +418,8 @@ export component SettingsPage inherits Rectangle {
             root.invert-changed(Theme.invert-theme);
         } else if (index == root.size-index) {
             root.open-text-size();
+        } else if (index == root.memory-index) {
+            root.open-memory();
         } else if (index == root.switch-index) {
             root.toggle-auto-play();
         } else if (root.wide) {
@@ -601,7 +625,7 @@ export component SettingsPage inherits Rectangle {
 
                     // One template row: icon circle, the template's name on top and the line it yields below.
                     for row[index] in root.rows : row-box := Rectangle {
-                        property <bool> selected: root.wide && !root.licenses-selected && !root.text-size-selected && index == root.selected-index;
+                        property <bool> selected: root.wide && !root.licenses-selected && !root.text-size-selected && !root.memory-selected && index == root.selected-index;
                         property <bool> keyboard-focused: list-focus.ring && index == root.focus-index;
                         // Group rounding for the state layers, or the pill when the row is selected.
                         property <length> radius-top: self.selected ? root.pill-radius : (index == 0 ? root.group-radius : root.joint-radius);
@@ -874,6 +898,121 @@ export component SettingsPage inherits Rectangle {
                                 // A click takes keyboard focus from the editor's text field, so Escape closes Settings.
                                 list-focus.focus();
                                 root.activate(root.size-index);
+                            }
+                        }
+                    }
+                }
+
+                // Section heading of the Memory group, the same 44 px as the other groups.
+                Rectangle {
+                    height: 44px;
+                    Text {
+                        x: 24px;
+                        y: 16px;
+                        width: parent.width - 48px;
+                        height: 20px;
+                        text: "Memory";
+                        font-size: Theme.label-large;
+                        font-weight: 500;
+                        color: Theme.primary;
+                    }
+                }
+
+                // The Memory group: one row opening the memory limit page. Like the Text size row, it is a selection
+                // when wide and keeps the editor beside it as it was.
+                memory-group := VerticalLayout {
+                    padding-left: root.side-margin;
+                    padding-right: root.side-margin;
+
+                    memory-row := Rectangle {
+                        property <bool> selected: root.wide && root.memory-selected;
+                        property <length> radius: self.selected ? root.pill-radius : root.group-radius;
+                        property <bool> keyboard-focused: list-focus.ring && root.focus-index == root.memory-index;
+                        changed keyboard-focused => {
+                            if (self.keyboard-focused) {
+                                root.reveal(memory-group.y + self.y, self.height);
+                            }
+                        }
+                        height: root.row-height;
+
+                        // Selection pill and the hover and pressed layer over the row, with pill rounding when selected.
+                        RowShape {
+                            fill: parent.selected ? Theme.secondary-container : transparent;
+                            tint: parent.selected ? Theme.on-secondary-container : Theme.on-surface;
+                            hovered: memory-touch.has-hover;
+                            pressed: memory-touch.pressed;
+                            radius-top: memory-row.radius;
+                            radius-bottom: memory-row.radius;
+                        }
+                        FocusRing {
+                            active: memory-row.keyboard-focused;
+                            radius-tl: memory-row.radius;
+                            radius-tr: memory-row.radius;
+                            radius-bl: memory-row.radius;
+                            radius-br: memory-row.radius;
+                        }
+                        memory-icon := Rectangle {
+                            x: root.icon-x;
+                            y: (root.row-height - root.icon-circle) / 2;
+                            width: root.icon-circle;
+                            height: root.icon-circle;
+                            border-radius: root.icon-circle / 2;
+                            background: SettingsColors.memory;
+                            Text {
+                                text: "MB";
+                                color: SettingsColors.on-memory;
+                                font-size: Theme.body-medium;
+                                font-weight: 500;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                        // Width probe at the bold weight, never shown, so selecting the row never changes where its title sits.
+                        memory-title-measure := Text {
+                            visible: false;
+                            text: "Memory for track levels";
+                            font-size: Theme.body-large;
+                            font-weight: root.bold-weight;
+                        }
+                        memory-title := Text {
+                            x: root.title-x;
+                            y: 14px;
+                            width: min(parent.width - root.title-x - 16px, memory-title-measure.preferred-width);
+                            height: 24px;
+                            text: "Memory for track levels";
+                            font-size: Theme.body-large;
+                            font-weight: parent.selected ? root.bold-weight : 400;
+                            color: parent.selected ? Theme.on-secondary-container : Theme.on-surface;
+                            overflow: elide;
+                        }
+                        memory-line := Text {
+                            x: root.title-x;
+                            y: 38px;
+                            width: parent.width - root.title-x - 16px;
+                            height: 20px;
+                            text: root.memory-summary;
+                            font-size: Theme.body-medium;
+                            color: parent.selected ? Theme.on-secondary-container : Theme.on-surface-variant;
+                            overflow: elide;
+                        }
+                        memory-touch := TouchArea {
+                            x: 0px;
+                            y: 0px;
+                            width: parent.width;
+                            height: root.row-height;
+                            mouse-cursor: pointer;
+                            accessible-role: button;
+                            accessible-label: "Memory for track levels";
+                            accessible-description: root.memory-summary;
+                            accessible-checkable: root.wide;
+                            accessible-checked: parent.selected;
+                            accessible-action-default => { root.activate(root.memory-index); }
+                            clicked => {
+                                Focus.ring-visible = false;
+                                root.focus-index = root.memory-index;
+                                // A click takes keyboard focus from the editor's text field, so Escape closes Settings.
+                                list-focus.focus();
+                                root.activate(root.memory-index);
                             }
                         }
                     }

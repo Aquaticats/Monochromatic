@@ -15,6 +15,18 @@
 use truepeak_core::cache_budget;
 
 /// What:
+/// `AUTOMATIC` is the chosen limit of the default automatic state,
+/// written as no whole-MB choice.
+/// Why:
+/// the window state and the session field share this value for Automatic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const AUTOMATIC: number | null = null;
+/// ```
+pub const AUTOMATIC: Option<usize> = None;
+
+/// What:
 /// `MEGABYTE_BYTES` is one whole MB in bytes,
 /// the unit the setting and `cache_budget::CAP_MIN` use.
 /// Why:

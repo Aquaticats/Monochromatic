@@ -1,0 +1,824 @@
+//! Window tests of the Memory for track levels setting (D144):
+//! the Settings row and its Memory page,
+//! the power-of-two steps,
+//! the typed number and its clamp,
+//! the reset to Automatic,
+//! the spoken names,
+//! the saves and a failed save,
+//! and the layout at six digits, at the narrowest window and at both text size ends.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use i_slint_backend_testing::{
+    AccessibleRole,
+    ElementHandle,
+};
+use music_player::memory_limit::{
+    MEMORY_LABEL,
+    automatic_megabytes,
+    largest_megabytes,
+};
+use music_player::settings_layout::{
+    ROW_HEIGHT,
+    SIDE_MARGIN,
+};
+use slint::platform::{
+    PointerEventButton,
+    WindowEvent,
+};
+use slint::{
+    ComponentHandle,
+    LogicalPosition,
+    SharedString,
+};
+
+use crate::ui_screen::{
+    project,
+    read_state,
+    update_state,
+};
+use crate::ui_settings::open_settings;
+use crate::ui_test_support::{
+    RecordingHost,
+    advance,
+    focus_label,
+    fresh_window_at,
+    load_library,
+    settle,
+    tap,
+};
+use crate::{
+    AppWindow,
+    ui_screen_view::Route,
+};
+
+/// What:
+/// `WIDE_WIDTH` is a window that shows the Settings list and the Memory page side by side.
+/// Why:
+/// the wide form begins at the Settings breakpoint.
+const WIDE_WIDTH: f32 = 900.0;
+
+/// What:
+/// `NARROW_WIDTH` is a window narrower than the Settings breakpoint.
+/// Why:
+/// the narrow form shows the Memory page by itself with a Back control.
+const NARROW_WIDTH: f32 = 443.0;
+
+/// What:
+/// `NARROWEST_WIDTH` is the narrowest window the app allows.
+/// Why:
+/// the layout must hold at six digits at the narrowest window as well.
+const NARROWEST_WIDTH: f32 = 360.0;
+
+/// What:
+/// `WINDOW_HEIGHT` is the height of the test window.
+/// Why:
+/// every page fits in it without a vertical scroll hiding a target.
+const WINDOW_HEIGHT: f32 = 900.0;
+
+/// What:
+/// `SIX_DIGIT_MB` is a whole-MB size with six digits.
+/// Why:
+/// the widest number the control must hold without moving.
+const SIX_DIGIT_MB: usize = 500_000;
+
+thread_local! {
+    /// What:
+    /// `SAVED` holds the limits the window asked to save during a test.
+    /// Why:
+    /// the window saves through a callback the production run writes to a file,
+    /// so the tests replace that callback and read every record instead.
+    static SAVED: RefCell<Vec<Option<usize>>> = const { RefCell::new(Vec::new()) };
+    /// What:
+    /// `APPLIED` holds the limits the window handed to the cache actor during a test.
+    /// Why:
+    /// the tests check the actor receives the same limit the window shows.
+    static APPLIED: RefCell<Vec<Option<usize>>> = const { RefCell::new(Vec::new()) };
+    /// What:
+    /// `FAIL_SAVES` makes the recording saver return an error while it is true.
+    /// Why:
+    /// a failed save must still leave the limit in force and log the error.
+    static FAIL_SAVES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// What:
+/// `record_save` keeps one saved limit for the test to read and reports success or the injected failure.
+/// Why:
+/// `replace_saver` takes a function that would write the session file;
+/// this one records its value instead.
+fn record_save(chosen: Option<usize>) -> std::io::Result<()> {
+    SAVED.with(|saved| return saved.borrow_mut().push(chosen));
+    if FAIL_SAVES.with(std::cell::Cell::get) {
+        return Err(std::io::Error::other("the session file could not be written"));
+    }
+    return Ok(());
+}
+
+/// What:
+/// `saves` gives the limits saved since the last clear.
+/// Why:
+/// the tests assert how many saves an action made and what they held.
+fn saves() -> Vec<Option<usize>> {
+    return SAVED.with(|saved| return saved.borrow().clone());
+}
+
+/// What:
+/// `applied` gives the limits handed to the cache actor since the last clear.
+/// Why:
+/// the tests assert the actor received the same limit.
+fn applied() -> Vec<Option<usize>> {
+    return APPLIED.with(|applied| return applied.borrow().clone());
+}
+
+/// What:
+/// `clear_records` forgets the earlier saves and actor messages.
+/// Why:
+/// an action's own records are what each test checks.
+fn clear_records() {
+    SAVED.with(|saved| return saved.borrow_mut().clear());
+    APPLIED.with(|applied| return applied.borrow_mut().clear());
+}
+
+/// What:
+/// `window_at` builds a window at `width` with recording savers, a recording actor applier and a library loaded.
+/// Why:
+/// every test starts from the same empty records and the same invented library.
+fn window_at(width: f32) -> AppWindow {
+    let (app, _host) = fresh_window_at(width, WINDOW_HEIGHT);
+    clear_records();
+    crate::ui_memory::replace_saver(record_save);
+    crate::ui_memory::set_applier(|chosen| {
+        APPLIED.with(|applied| return applied.borrow_mut().push(chosen));
+    });
+    FAIL_SAVES.with(|flag| return flag.set(false));
+    load_library(&app);
+    return app;
+}
+
+/// What:
+/// `window_with_host_at` gives the window and the host commands it sent.
+/// Why:
+/// a shortcut test asserts that typing fired no command on the host.
+fn window_with_host_at(width: f32) -> (AppWindow, Rc<RecordingHost>) {
+    let (app, host) = fresh_window_at(width, WINDOW_HEIGHT);
+    clear_records();
+    crate::ui_memory::replace_saver(record_save);
+    crate::ui_memory::set_applier(|chosen| {
+        APPLIED.with(|applied| return applied.borrow_mut().push(chosen));
+    });
+    FAIL_SAVES.with(|flag| return flag.set(false));
+    load_library(&app);
+    return (app, host);
+}
+
+/// What:
+/// `settings_at` builds the window and opens Settings on it.
+/// Why:
+/// the row and its supporting line live in the Settings list.
+fn settings_at(width: f32) -> AppWindow {
+    let app = window_at(width);
+    open_settings(&app);
+    settle();
+    return app;
+}
+
+/// What:
+/// `page_at` opens Settings and then the Memory page.
+/// Why:
+/// most tests start on the page itself.
+fn page_at(width: f32) -> AppWindow {
+    let app = settings_at(width);
+    labelled(&app, "Memory for track levels")
+        .invoke_accessible_default_action();
+    settle();
+    advance(160);
+    return app;
+}
+
+/// What:
+/// `labelled` finds the visible element whose accessible label is `label`.
+/// Why:
+/// the tests click and read controls by the name a screen reader would announce.
+fn labelled(
+    app: &AppWindow,
+    label: &str,
+) -> ElementHandle {
+    let mut found: Vec<ElementHandle> = ElementHandle::find_by_accessible_label(app, label)
+        .filter(|element| return element.accessible_role() != Some(AccessibleRole::Text))
+        .collect();
+    assert_eq!(
+        found.len(),
+        1,
+        "exactly one non-text element is labelled {label:?}, found {}",
+        found.len()
+    );
+    return found.remove(0);
+}
+
+/// What:
+/// `has_type` tells whether a component type is mounted.
+/// Why:
+/// the wide and narrow forms keep or drop the list and the page.
+fn has_type(
+    app: &AppWindow,
+    name: &str,
+) -> bool {
+    return ElementHandle::find_by_element_type_name(app, name).count() > 0;
+}
+
+/// What:
+/// `box_of` gives an element's window position and size as `(x, y, width, height)`.
+/// Why:
+/// layout tests compare where the panes and the controls sit.
+fn box_of(element: &ElementHandle) -> (f32, f32, f32, f32) {
+    let position = element.absolute_position();
+    let size = element.size();
+    return (position.x, position.y, size.width, size.height);
+}
+
+/// What:
+/// `elements` lists the elements with a qualified id,
+/// in tree order.
+/// Why:
+/// layout tests find repeated rows and controls by id.
+fn elements(
+    app: &AppWindow,
+    id: &str,
+) -> Vec<ElementHandle> {
+    return ElementHandle::find_by_element_id(app, id).collect();
+}
+
+/// What:
+/// `limit` reads the chosen whole-MB limit in the screen state.
+/// Why:
+/// a test checks what the window keeps.
+fn limit() -> Option<usize> {
+    return read_state(|state| return state.memory_limit_mb);
+}
+
+/// What:
+/// `shown` reads the whole MB the Memory page shows.
+/// Why:
+/// while Automatic holds the number shown is the automatic size.
+fn shown(app: &AppWindow) -> i32 {
+    return app.get_memory_value();
+}
+
+/// What:
+/// `click_center` sends a press and release at the middle of `element`.
+/// Why:
+/// a click on a target is what a user does.
+fn click_center(
+    app: &AppWindow,
+    element: &ElementHandle,
+) {
+    let origin = element.absolute_position();
+    let size = element.size();
+    let position = LogicalPosition::new(
+        origin.x + size.width / 2.0,
+        origin.y + size.height / 2.0,
+    );
+    app.window().dispatch_event(WindowEvent::PointerPressed {
+        button: PointerEventButton::Left,
+        position,
+    });
+    app.window().dispatch_event(WindowEvent::PointerReleased {
+        button: PointerEventButton::Left,
+        position,
+    });
+    settle();
+}
+
+/// What:
+/// `type_text` sends `text` as input to the focused element.
+/// Why:
+/// typed digits arrive as text input on the testing backend.
+fn type_text(
+    app: &AppWindow,
+    text: &str,
+) {
+    app.window().dispatch_event(WindowEvent::KeyPressed {
+        text: SharedString::from(text),
+    });
+    app.window().dispatch_event(WindowEvent::KeyReleased {
+        text: SharedString::from(text),
+    });
+    settle();
+}
+
+/// What:
+/// `number_label` builds the accessible label of the memory number at `megabytes`.
+/// Why:
+/// the label carries the setting's name and the number in megabytes.
+fn number_label(megabytes: usize) -> String {
+    return format!("{MEMORY_LABEL}, {megabytes} megabytes");
+}
+
+/// What:
+/// `number_of` gives the accessible element of the memory number.
+/// Why:
+/// focus and stepping tests start from that element.
+fn number_of(
+    app: &AppWindow,
+    megabytes: usize,
+) -> ElementHandle {
+    return labelled(app, &number_label(megabytes));
+}
+
+/// What:
+/// `show_limit` puts `chosen` into the state and projects without saving.
+/// Why:
+/// a layout test sets a value directly instead of stepping through a user's clicks.
+fn show_limit(
+    app: &AppWindow,
+    chosen: Option<usize>,
+) {
+    update_state(|state| {
+        state.memory_limit_mb = chosen;
+    });
+    project(app);
+    advance(64);
+}
+
+/// What:
+/// `next_power` gives the next larger power of two in MB that fits the device.
+/// Why:
+/// the step test asserts against the rule's own arithmetic.
+fn next_power(value: usize) -> Option<usize> {
+    return music_player::memory_limit::next_power_of_two_megabytes(
+        value,
+        largest_megabytes(),
+    );
+}
+
+/// What:
+/// `previous_power` gives the next smaller power of two in MB.
+/// Why:
+/// the step test asserts against the rule's own arithmetic.
+fn previous_power(value: usize) -> Option<usize> {
+    return music_player::memory_limit::previous_power_of_two_megabytes(value);
+}
+
+
+/// What:
+/// `SharedBuffer` is a writer that appends every record to one shared byte list.
+/// Why:
+/// the window test checks that a failed save wrote a warning without touching stderr.
+#[derive(Clone)]
+struct SharedBuffer {
+    /// Bytes written so far, shared with the test.
+    bytes: std::sync::Arc<std::sync::Mutex<Vec<u8>>>,
+}
+
+/// Writes record bytes into the shared buffer.
+impl std::io::Write for SharedBuffer {
+    /// Appends the whole slice and reports its length.
+    fn write(
+        &mut self,
+        bytes: &[u8],
+    ) -> std::io::Result<usize> {
+        self.bytes
+            .lock()
+            .expect("the capture buffer is readable")
+            .extend_from_slice(bytes);
+        return Ok(bytes.len());
+    }
+
+    /// Does nothing, because an in-memory buffer needs no flushing.
+    fn flush(&mut self) -> std::io::Result<()> {
+        return Ok(());
+    }
+}
+
+/// Hands the subscriber one handle on the shared buffer per record.
+impl<'writer> tracing_subscriber::fmt::MakeWriter<'writer> for SharedBuffer {
+    /// The writer type, which is this same buffer handle.
+    type Writer = SharedBuffer;
+
+    /// Returns another handle on the shared buffer.
+    fn make_writer(&'writer self) -> Self::Writer {
+        return self.clone();
+    }
+}
+
+/// What:
+/// `capture_log` runs `emit` under a scoped subscriber writing the application's records into a buffer.
+/// Why:
+/// the failed-save test checks the warning text without installing a global subscriber.
+fn capture_log(emit: impl FnOnce()) -> String {
+    let bytes: std::sync::Arc<std::sync::Mutex<Vec<u8>>> = std::sync::Arc::default();
+    let sink = SharedBuffer {
+        bytes: std::sync::Arc::clone(&bytes),
+    };
+    let subscriber = tracing_subscriber::fmt()
+        .with_env_filter(music_player::logging::filter(None))
+        .with_ansi(false)
+        .with_writer(sink)
+        .finish();
+    let guard = tracing::subscriber::set_default(subscriber);
+    emit();
+    drop(guard);
+    return String::from_utf8_lossy(&bytes.lock().expect("the capture buffer is readable")).into_owned();
+}
+
+//region
+/// The Memory row shows Automatic's supporting line at a fresh start.
+#[test]
+fn the_memory_row_shows_automatic_and_its_automatic_size() {
+    let app = settings_at(NARROW_WIDTH);
+    let automatic = automatic_megabytes();
+    let expected = format!("Automatic, up to {automatic} MB on this device");
+    assert_eq!(app.get_memory_summary(), expected);
+    assert_eq!(limit(), None);
+    assert_eq!(shown(&app) as usize, automatic);
+    let row = labelled(&app, "Memory for track levels");
+    assert_eq!(row.accessible_description().as_deref(), Some(expected.as_str()));
+}
+
+/// The Memory row opens its own page in both forms, marks the row selected wide, and Back returns.
+#[test]
+fn the_memory_row_opens_its_page_in_both_forms() {
+    let wide = page_at(WIDE_WIDTH);
+    assert_eq!(read_state(|state| return state.route), Route::Memory);
+    assert!(has_type(&wide, "SettingsPage"), "the wide form keeps the list mounted");
+    assert!(has_type(&wide, "MemoryPage"), "the page fills the right pane");
+    let page = ElementHandle::find_by_element_type_name(&wide, "MemoryPage")
+        .next()
+        .expect("the Memory page");
+    let page_box = box_of(&page);
+    assert!(page_box.0 >= WIDE_WIDTH * 0.36 - 1.0, "the page starts in the right pane: {page_box:?}");
+    assert_eq!(
+        ElementHandle::find_by_element_id(&wide, "MemoryPage::back-touch").count(),
+        0,
+        "the wide form has no Back control"
+    );
+    assert_eq!(wide.get_settings_selected(), 0, "the selected template stays selected");
+
+    let narrow = page_at(NARROW_WIDTH);
+    assert_eq!(read_state(|state| return state.route), Route::Memory);
+    assert!(has_type(&narrow, "MemoryPage"));
+    assert!(
+        !has_type(&narrow, "SettingsPage"),
+        "the narrow form shows the page alone"
+    );
+    let page = ElementHandle::find_by_element_type_name(&narrow, "MemoryPage")
+        .next()
+        .expect("the Memory page");
+    let page_box = box_of(&page);
+    assert_eq!(page_box.0, 0.0);
+    assert!(page_box.2 <= NARROW_WIDTH + 0.5);
+    assert_eq!(
+        ElementHandle::find_by_element_id(&narrow, "MemoryPage::back-touch").count(),
+        1,
+        "the narrow form has a Back control"
+    );
+}
+
+/// The keyboard opens the page on its number and leaves it with Escape or Back.
+#[test]
+fn the_keyboard_opens_and_leaves_the_memory_page() {
+    let app = page_at(NARROW_WIDTH);
+    assert_eq!(
+        focus_label(&app),
+        "memory-number",
+        "the number takes the keyboard when the page opens"
+    );
+    let used = app.invoke_key_pressed("\u{1b}".into(), false, false, false, false, false, false);
+    settle();
+    assert!(used, "Escape was used on the Memory page");
+    assert_eq!(
+        read_state(|state| return state.route),
+        Route::Settings,
+        "Escape returned to the Settings list in the narrow form"
+    );
+    assert_eq!(
+        app.get_settings_start_on_memory(),
+        true,
+        "the list asks for the Memory row to hold the keyboard"
+    );
+    let wide = page_at(WIDE_WIDTH);
+    let used = wide.invoke_key_pressed("\u{1b}".into(), false, false, false, false, false, false);
+    settle();
+    assert!(used);
+    assert_eq!(
+        read_state(|state| return state.route),
+        Route::Player,
+        "Escape closes Settings in the wide form, as the Text size page does"
+    );
+}
+
+/// Minus and plus step to the next smaller and larger power of two in MB and save each change.
+#[test]
+fn minus_and_plus_step_between_powers_of_two_and_save() {
+    let app = page_at(NARROW_WIDTH);
+    let automatic = automatic_megabytes();
+    let up = next_power(automatic).expect("the test machine can step above the automatic size");
+    let down = previous_power(automatic);
+    let minus = labelled(&app, &format!("{}", music_player::memory_limit::decrease_description(automatic)));
+    click_center(&app, &minus);
+    settle();
+    if let Some(down) = down {
+        assert_eq!(limit(), Some(down), "minus chose the smaller power of two");
+        assert_eq!(shown(&app) as usize, down);
+        assert_eq!(app.get_memory_summary(), format!("Up to {down} MB"));
+        assert_eq!(saves(), vec![Some(down)]);
+        assert_eq!(applied(), vec![Some(down)]);
+    }
+    let plus = labelled(&app, &format!("{}", music_player::memory_limit::increase_description(automatic, largest_megabytes())));
+    click_center(&app, &plus);
+    settle();
+    assert_eq!(limit(), Some(up), "plus chose the larger power of two");
+    assert_eq!(shown(&app) as usize, up);
+    assert_eq!(app.get_memory_summary(), format!("Up to {up} MB"));
+    assert_eq!(saves().last(), Some(&Some(up)));
+    assert_eq!(applied().last(), Some(&Some(up)));
+    // A click on the same button again steps to the next larger power of two.
+    let next = next_power(up).expect("the test machine can step once more");
+    let plus = labelled(&app, &music_player::memory_limit::increase_description(up, largest_megabytes()));
+    click_center(&app, &plus);
+    settle();
+    assert_eq!(limit(), Some(next));
+}
+
+/// The typed number applies on Enter and on leaving, clamps outside the range and an empty field keeps the old value.
+#[test]
+fn the_typed_number_applies_clamps_and_keeps_the_old_value_when_empty() {
+    let app = page_at(NARROW_WIDTH);
+    let automatic = automatic_megabytes();
+    let target = number_of(&app, automatic);
+    click_center(&app, &target);
+    settle();
+    assert_eq!(focus_label(&app), "memory-field", "a click starts typing");
+    type_text(&app, "200");
+    tap(&app, "Enter");
+    settle();
+    assert_eq!(limit(), Some(200));
+    assert_eq!(shown(&app), 200);
+    assert_eq!(saves().last(), Some(&Some(200)));
+    // Typing past the device's memory becomes the largest allowed size on leaving the field.
+    let target = number_of(&app, 200);
+    click_center(&app, &target);
+    settle();
+    type_text(&app, "999999999");
+    tap(&app, "Escape");
+    settle();
+    assert_eq!(limit(), Some(200), "Escape restored the old number");
+    let target = number_of(&app, 200);
+    click_center(&app, &target);
+    settle();
+    type_text(&app, "999999999");
+    tap(&app, "Tab");
+    settle();
+    let largest = largest_megabytes();
+    assert_eq!(limit(), Some(largest), "an oversized number becomes the device's memory");
+    // Zero becomes the smallest allowed size.
+    let target = number_of(&app, largest);
+    click_center(&app, &target);
+    settle();
+    type_text(&app, "0");
+    tap(&app, "Enter");
+    settle();
+    assert_eq!(limit(), Some(1));
+    // An empty field keeps the old value and saves nothing.
+    let before = saves().len();
+    let target = number_of(&app, 1);
+    click_center(&app, &target);
+    settle();
+    tap(&app, "Backspace");
+    tap(&app, "Backspace");
+    tap(&app, "Enter");
+    settle();
+    assert_eq!(limit(), Some(1));
+    assert_eq!(saves().len(), before, "an empty field saves nothing");
+}
+
+/// The reset is active only when a size was chosen, restores Automatic and saves it.
+#[test]
+fn the_reset_returns_to_automatic_only_when_a_size_was_chosen() {
+    let app = page_at(NARROW_WIDTH);
+    let reset = labelled(&app, "Reset to Automatic");
+    assert_eq!(reset.accessible_enabled(), Some(false), "the reset is disabled at Automatic");
+    let before = saves().len();
+    reset.invoke_accessible_default_action();
+    settle();
+    assert_eq!(limit(), None);
+    assert_eq!(saves().len(), before, "the disabled reset saves nothing");
+    show_limit(&app, Some(64));
+    let reset = labelled(&app, "Reset to Automatic");
+    assert_eq!(reset.accessible_enabled(), Some(true));
+    reset.invoke_accessible_default_action();
+    settle();
+    assert_eq!(limit(), None, "the reset put the limit back to Automatic");
+    assert_eq!(shown(&app) as usize, automatic_megabytes());
+    assert_eq!(saves().last(), Some(&None));
+    assert_eq!(applied().last(), Some(&None));
+}
+
+/// The number speaks its name, value and unit, each button the size it leads to, and the reset what it does.
+#[test]
+fn the_spoken_names_match_the_shown_size_and_the_actions() {
+    let app = page_at(NARROW_WIDTH);
+    let automatic = automatic_megabytes();
+    let number = number_of(&app, automatic);
+    assert_eq!(number.accessible_role(), Some(AccessibleRole::Spinbox));
+    assert_eq!(
+        number.accessible_value().as_deref(),
+        Some(format!("{automatic} megabytes").as_str())
+    );
+    let minus = labelled(&app, &music_player::memory_limit::decrease_description(automatic));
+    assert_eq!(minus.accessible_role(), Some(AccessibleRole::Button));
+    let plus = labelled(&app, &music_player::memory_limit::increase_description(automatic, largest_megabytes()));
+    assert_eq!(plus.accessible_role(), Some(AccessibleRole::Button));
+    let reset = labelled(&app, "Reset to Automatic");
+    assert_eq!(
+        reset.accessible_description().as_deref(),
+        Some("Automatic is already in use")
+    );
+    show_limit(&app, Some(64));
+    let reset = labelled(&app, "Reset to Automatic");
+    let expected_reset = format!(
+        "Use the automatic limit, up to {automatic} MB on this device"
+    );
+    assert_eq!(
+        reset.accessible_description().as_deref(),
+        Some(expected_reset.as_str())
+    );
+}
+
+/// A failed save leaves the limit in force, still reaches the actor and logs the error.
+#[test]
+fn a_failed_save_keeps_the_limit_in_force_and_logs_the_error() {
+    let app = page_at(NARROW_WIDTH);
+    FAIL_SAVES.with(|flag| return flag.set(true));
+    let automatic = automatic_megabytes();
+    let up = next_power(automatic).expect("the test machine can step up");
+    let records = capture_log(|| {
+        let plus = labelled(&app, &music_player::memory_limit::increase_description(automatic, largest_megabytes()));
+        click_center(&app, &plus);
+        settle();
+    });
+    assert_eq!(limit(), Some(up), "the limit stays in force after a failed save");
+    assert_eq!(shown(&app) as usize, up);
+    assert_eq!(applied(), vec![Some(up)], "the actor still received the limit");
+    assert!(
+        records.contains("failed to save the memory limit setting"),
+        "the failed save is logged: {records}"
+    );
+}
+
+/// Another Settings row chosen from the wide list leaves the Memory page for that row's editor.
+#[test]
+fn selecting_another_row_leaves_the_memory_page_for_its_editor() {
+    let app = page_at(WIDE_WIDTH);
+    let row = elements(&app, "SettingsPage::row-touch")[1].clone();
+    click_center(&app, &row);
+    settle();
+    assert_eq!(read_state(|state| return state.route), Route::Settings);
+    assert!(has_type(&app, "TemplateEditor"));
+    assert!(!has_type(&app, "MemoryPage"));
+    assert_eq!(
+        app.get_memory_summary(),
+        format!(
+            "Automatic, up to {} MB on this device",
+            automatic_megabytes()
+        ),
+        "leaving the page keeps the setting in the list"
+    );
+}
+
+/// The stepper and reset keep their target sizes, the fixed stepper width and the row geometry.
+#[test]
+fn the_memory_controls_keep_their_targets_and_fixed_geometry() {
+    let app = page_at(NARROW_WIDTH);
+    let stepper = ElementHandle::find_by_element_type_name(&app, "NumberStepper")
+        .next()
+        .expect("the page has one stepper");
+    let (x, _y, width, height) = box_of(&stepper);
+    assert!(x >= 0.0);
+    assert_eq!(width, 192.0, "two 48 px buttons and the 96 px number cell");
+    assert_eq!(height, 48.0);
+    let reset = labelled(&app, "Reset to Automatic");
+    let (_rx, _ry, _rw, reset_height) = box_of(&reset);
+    assert!(reset_height >= 48.0, "the reset target is at least 48 px tall");
+    let stepper_width = width;
+    show_limit(&app, Some(SIX_DIGIT_MB));
+    let stepper = ElementHandle::find_by_element_type_name(&app, "NumberStepper")
+        .next()
+        .expect("the page has one stepper");
+    assert_eq!(box_of(&stepper).2, stepper_width, "six digits do not move the stepper");
+    show_limit(&app, Some(1));
+    let stepper = ElementHandle::find_by_element_type_name(&app, "NumberStepper")
+        .next()
+        .expect("the page has one stepper");
+    assert_eq!(box_of(&stepper).2, stepper_width, "one digit does not move the stepper");
+}
+
+/// Six digits fit at the narrowest window and at both text size ends without cutting or overlapping.
+#[test]
+fn six_digits_fit_at_the_narrowest_window_and_both_text_size_ends() {
+    for px in [10_u16, 32_u16] {
+        for width in [NARROWEST_WIDTH, WIDE_WIDTH] {
+            let (app, _host) = fresh_window_at(width, WINDOW_HEIGHT);
+            clear_records();
+            crate::ui_memory::replace_saver(record_save);
+            crate::ui_memory::set_applier(|chosen| {
+                APPLIED.with(|applied| return applied.borrow_mut().push(chosen));
+            });
+            load_library(&app);
+            open_settings(&app);
+            settle();
+            update_state(|state| {
+                state.text_sizes = music_player::text_size::TextSizes::default()
+                    .with(music_player::text_size::TextElement::PaneTitle, px)
+                    .with(music_player::text_size::TextElement::GroupHeading, px)
+                    .with(music_player::text_size::TextElement::FolderName, px)
+                    .with(music_player::text_size::TextElement::TrackTitle, px);
+                state.memory_limit_mb = Some(SIX_DIGIT_MB);
+            });
+            project(&app);
+            advance(64);
+            labelled(&app, "Memory for track levels").invoke_accessible_default_action();
+            settle();
+            advance(160);
+            let page = ElementHandle::find_by_element_type_name(&app, "MemoryPage")
+                .next()
+                .expect("the Memory page is mounted");
+            let page_box = box_of(&page);
+            assert!(page_box.2 <= width + 0.5, "the page stays inside {width} px");
+            let row = ElementHandle::find_by_element_type_name(&app, "MemoryRow")
+                .next()
+                .expect("the memory row");
+            let label = elements(&app, "MemoryRow::label-line")
+                .into_iter()
+                .next()
+                .expect("the memory row label");
+            let controls = elements(&app, "MemoryRow::controls")
+                .into_iter()
+                .next()
+                .expect("the memory row controls");
+            let (rx, ry, rw, rh) = box_of(&row);
+            let (lx, ly, lw, lh) = box_of(&label);
+            let (cx, cy, cw, ch) = box_of(&controls);
+            assert!(rx >= page_box.0 && rx + rw <= page_box.0 + page_box.2 + 0.5, "row inside the page at {px} px");
+            assert!(lx >= rx && lx + lw <= rx + rw + 0.5, "label inside its row at {px} px");
+            assert!(ly >= ry && ly + lh <= ry + rh + 0.5, "label inside the row height at {px} px");
+            assert!(cx >= rx && cx + cw <= rx + rw + 0.5, "controls inside the row at {px} px");
+            assert!(cy >= ry && cy + ch <= ry + rh + 0.5, "controls inside the row height at {px} px");
+            assert!(
+                ly + lh <= cy + 0.01 || lx + lw <= cx + 0.01,
+                "label meets its controls at {px} px in {width} px"
+            );
+            assert_eq!(box_of(&controls).2, 192.0, "the six-digit stepper keeps its fixed 192 px width");
+            let reset = labelled(&app, "Reset to Automatic");
+            let (rsx, rsy, rsw, rsh) = box_of(&reset);
+            assert!(rsx >= page_box.0 && rsx + rsw <= page_box.0 + page_box.2 + 0.5, "reset stays inside the page at {px} px");
+            assert!(rsy + rsh <= page_box.1 + page_box.3 + 0.5, "reset stays inside the page height at {px} px");
+        }
+    }
+}
+
+/// The Settings row keeps the Settings geometry at both text size ends.
+#[test]
+fn the_settings_memory_row_keeps_the_row_geometry() {
+    let app = settings_at(NARROW_WIDTH);
+    let row = elements(&app, "SettingsPage::memory-row")
+        .into_iter()
+        .next()
+        .expect("the Memory row in the Settings list");
+    let (_x, y, w, h) = box_of(&row);
+    assert_eq!(h, ROW_HEIGHT, "the row keeps the 72 px height at {y} and width {w}");
+    let icon = elements(&app, "SettingsPage::memory-icon")
+        .into_iter()
+        .next()
+        .expect("the Memory row icon");
+    let (ix, _iy, _iw, ih) = box_of(&icon);
+    assert_eq!(ix, SIDE_MARGIN + 16.0, "the icon circle sits at x = 32 px from the window edge");
+    assert_eq!(ih, 40.0, "the icon circle is 40 px across");
+}
+
+/// Typing a number fires no engine command.
+#[test]
+fn typing_a_memory_limit_sends_no_engine_command() {
+    let (app, host) = window_with_host_at(NARROW_WIDTH);
+    open_settings(&app);
+    settle();
+    labelled(&app, "Memory for track levels").invoke_accessible_default_action();
+    settle();
+    advance(160);
+    host.clear();
+    let automatic = automatic_megabytes();
+    let target = number_of(&app, automatic);
+    click_center(&app, &target);
+    settle();
+    type_text(&app, "128");
+    tap(&app, "Enter");
+    settle();
+    assert_eq!(limit(), Some(128));
+    assert!(
+        host.sent_texts().is_empty(),
+        "no engine command: {:?}",
+        host.sent_texts()
+    );
+}
+//endregion

@@ -36,7 +36,7 @@ use super::{
 };
 
 /// Open the encrypted cache library at `root`.
-fn open_library(
+pub(super) fn open_library(
     root: Option<PathBuf>,
     cleanup_legacy: bool,
     identity: CacheIdentity,

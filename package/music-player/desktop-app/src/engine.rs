@@ -495,6 +495,17 @@ pub struct Engine {
     /// updates: UpdateRelay;
     /// ```
     updates: Arc<UpdateRelay>,
+    /// What:
+    ///     `cache` is a clone of the peak-cache actor handle for the Settings page to send a memory limit.
+    /// Why:
+    ///     The worker owns the controller's handle; the window reaches the same actor through this clone without
+    ///     waiting for the worker thread.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// cache: CacheHandle;
+    /// ```
+    cache: CacheHandle,
 }
 
 /// What:
@@ -823,6 +834,14 @@ impl Engine {
         // ```ts
         // const handle = startWorker(() => run(rx, selfTx, cache, setupAudio, runUpdates));
         // ```
+        // What:     Keep one clone of the cache handle for the window before the worker takes the original.
+        // Why:      The Settings page applies a memory limit through this handle while the worker owns its own.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const uiCache = cache.clone();
+        // ```
+        let ui_cache: CacheHandle = cache.clone();
         let handle = thread::spawn(move || run(rx, self_tx, cache, setup_audio, run_updates));
 
         // What:     `let worker = handle.thread().clone();`. `handle.thread()` borrows the
@@ -852,7 +871,32 @@ impl Engine {
             worker,
             handle: Some(handle),
             updates,
+            cache: ui_cache,
         };
+    }
+
+    /// What:
+    ///     `pub fn set_memory_limit(&self, chosen)` asks the peak-cache actor to take a chosen whole-MB limit,
+    ///     or Automatic when `chosen` is `None`.
+    /// Why:
+    ///     The Settings page sends the limit straight to the cache actor without waiting for the worker thread.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setMemoryLimit(chosen: number | null): void { this.cache.setMemoryLimit(chosen); }
+    /// ```
+    pub fn set_memory_limit(
+        &self,
+        chosen: Option<usize>,
+    ) {
+        // What:     Forward the limit through the engine's clone of the cache handle.
+        // Why:      The handle queues one fire-and-forget actor message.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.cache.setMemoryLimit(chosen);
+        // ```
+        self.cache.set_memory_limit(chosen);
     }
 
     /// What:
