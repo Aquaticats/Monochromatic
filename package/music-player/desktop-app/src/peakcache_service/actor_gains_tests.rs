@@ -659,3 +659,169 @@ fn a_scroll_on_the_open_page_rebuilds_no_startable_keys() {
         "a changed current track must rebuild the startable keys once"
     );
 }
+
+/// What:
+///     `add_solo_catalog_track` writes a track on a page of its own and seeds its measurement.
+/// Why:
+///     The helper needs a startable track whose page holds no library-only row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function addSoloCatalogTrack(fixture: Fixture): string {
+///   const solo = writeTrack(dir, "solo"); const row = listedRow(solo);
+///   library.putMeasurement([row], library.clusters([row]), 0, id, decision, 0); library.save();
+///   actor.addPageListing([{ identity: "folder:Solo", rows: [{ path: solo, listed: row }] }]);
+///   return solo;
+/// }
+/// ```
+fn add_solo_catalog_track(fixture: &mut Fixture) -> PathBuf {
+    let solo = fixture.paths[0]
+        .parent()
+        .expect("the fixture has a parent folder")
+        .join("solo.flac");
+    std::fs::write(&solo, b"solo-payload").expect("the solo track is written");
+    let solo_listed = listed_row(&solo);
+    {
+        let library = fixture
+            .actor
+            .library
+            .as_mut()
+            .expect("the fixture library is open");
+        let clusters = library.clusters(std::slice::from_ref(&solo_listed));
+        library.put_measurement(
+            std::slice::from_ref(&solo_listed),
+            &clusters,
+            0,
+            u128::from(fixture.paths.len() as u64 + 1),
+            Decision {
+                gain: 0.4,
+                kind: DecisionKind::FullScanExact,
+                measured_peak: 0.5,
+                duration_secs: 1.0,
+            },
+            0,
+        );
+        library.save().expect("the solo measurement saves");
+    }
+    fixture.actor.add_page_listing(vec![crate::peakcache::pages::PageListingChunk {
+        identity: "folder:Solo".to_string(),
+        rows: vec![crate::peakcache::pages::PageListingRow {
+            path: solo.clone(),
+            listed: solo_listed,
+        }],
+    }]);
+    return solo;
+}
+
+/// What:
+///     `locked_lookup_fills_the_startable_track_first` runs one locked lookup,
+///     unlocks the cache and checks the first fill slice looks up the startable track alone.
+/// Why:
+///     A locked lookup emptied the fill's startable queue,
+///     so after the unlock the listing walk ran first instead of the track that can start next.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lockedLookupFillsStartableFirst(tag: string, seedEntry: boolean) {
+///   const fixture = fixture(tag, 1);
+///   const current = fixture.paths[4];
+///   fixture.actor.setStartableTracks(current, null, []);
+///   if (seedEntry) fixture.actor.recordMeasuredGain(current, 0.4);
+///   fixture.actor.unlocked = false;
+///   fixture.actor.lookupPage([fixture.paths[0]], false);
+///   fixture.actor.unlocked = true;
+///   fixture.actor.gainFill.preloadRan = true;
+///   const before = fixture.actor.readStats();
+///   fixture.actor.runGainFillSlice();
+///   assert(reader.gain(keyOfPath(current)) is present);
+///   assert(lookedUp delta === 1);
+/// }
+/// ```
+fn locked_lookup_fills_the_startable_track_first(
+    tag: &str,
+    seed_entry: bool,
+) {
+    let mut fixture = fixture(tag, 1);
+    let current = add_solo_catalog_track(&mut fixture);
+    // What:     Name only the current track as startable so the listing rows are not startable.
+    // Why:      The first slice then proves whether the startable track or the listing rows were filled.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fixture.actor.setStartableTracks(solo, null, []);
+    // ```
+    fixture.actor.set_startable_tracks(Some(current.clone()), None, Vec::new());
+    if seed_entry {
+        fixture.actor.record_measured_gain(&current, 0.4);
+    }
+    fixture.actor.unlocked = false;
+    // What:     Hold the listing active so the locked lookup starts no keystore ask worker.
+    // Why:      The test drives the unlock through the answer path directly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fixture.actor.listingActive = true;
+    // ```
+    fixture.actor.listing_active = true;
+    let lookup = fixture
+        .actor
+        .lookup_page(std::slice::from_ref(&fixture.paths[0]), false);
+    assert!(!lookup.available, "the lookup answers while the cache is locked");
+    fixture.actor.listing_active = false;
+    // What:     Unlock through the keystore answer path production uses.
+    // Why:      The unlock helper runs the same transition the app does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unlocked = actor.applyKeystoreAnswer(Opened(SEED_SECRET), null);
+    // ```
+    let unlocked = fixture
+        .actor
+        .apply_keystore_answer(KeystoreAnswer::Opened(SEED_SECRET), None);
+    assert!(unlocked, "the keystore answer unlocks the cache");
+    fixture.actor.gain_fill.preload_ran = true;
+    let before = fixture.actor.read_stats();
+    fixture.actor.run_gain_fill_slice();
+    let after = fixture.actor.read_stats();
+    let reader = fixture.actor.gains.reader();
+    assert!(
+        reader.gain(key_of_path(&current)).is_some(),
+        "the first fill slice after the unlock fills the track that can start next"
+    );
+    assert_eq!(
+        after.gain_fill_paths_looked_up - before.gain_fill_paths_looked_up,
+        1,
+        "the first slice after the unlock looks up only the startable track"
+    );
+}
+
+/// A locked lookup with an empty table keeps the startable queue for the unlock.
+/// What:
+///     `a_locked_lookup_keeps_the_startable_queue_when_the_table_is_empty` starts with no table entry.
+/// Why:
+///     Even an empty table cleared the startable queue,
+/// so the unlock walked in listing order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test("locked lookup with an empty table", () => lockedLookupFillsStartableFirst("locked-lookup-empty", false));
+/// ```
+#[test]
+fn a_locked_lookup_keeps_the_startable_queue_when_the_table_is_empty() {
+    locked_lookup_fills_the_startable_track_first("locked-lookup-empty", false);
+}
+
+/// A locked lookup with a held gain keeps the startable queue for the unlock.
+/// What:
+///     `a_locked_lookup_keeps_the_startable_queue_when_the_table_had_gains` starts with the startable entry held.
+/// Why:
+///     Clearing a non-empty table also forgot the startable ordering and the cached page keys.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test("locked lookup with a held gain", () => lockedLookupFillsStartableFirst("locked-lookup-held", true));
+/// ```
+#[test]
+fn a_locked_lookup_keeps_the_startable_queue_when_the_table_had_gains() {
+    locked_lookup_fills_the_startable_track_first("locked-lookup-held", true);
+}

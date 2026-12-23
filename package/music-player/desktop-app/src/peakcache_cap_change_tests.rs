@@ -539,6 +539,341 @@ fn a_chosen_limit_opens_the_cache_under_the_chosen_cap() {
     );
 }
 
+/// What:
+/// `CAP_BYTES_PER_GAIN_ENTRY` is the resident-cap bytes that pay for one gain-table entry.
+/// Why:
+/// the tests choose small caps whose table shares hold an exact entry count without writing a table that big.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CAP_BYTES_PER_GAIN_ENTRY = 8 * 13;
+/// ```
+const CAP_BYTES_PER_GAIN_ENTRY: usize = 8 * 13;
+
+/// Raising the limit after lowering it holds again what fits,
+/// fills the startable evicted track first,
+/// and never looks a still-held track up again.
+/// What:
+///     `a_raise_after_a_lower_limit_holds_again_what_fits_with_startable_tracks_first` lowers,
+///     then raises the cap over a table whose lower bound evicted one startable track and three library tracks.
+/// Why:
+///     The raise must rewind the library walk,
+///     requeue the startable track ahead of the listing,
+///     and leave the track that stayed held unlooked-up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // hold five tracks, lower to one entry, raise to five, run preload and fill slices.
+/// ```
+#[test]
+fn a_raise_after_a_lower_limit_holds_again_what_fits_with_startable_tracks_first() {
+    let mut fixture = fixture("raise-refill");
+    let lower_cap: usize = CAP_BYTES_PER_GAIN_ENTRY;
+    // What:     Put the current track on a page of its own, so only it and one visible row are startable.
+    // Why:      A shared page would make every library row startable and hide the startable-first order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const solo = writeTrack(dir, "solo"); const soloRow = listedRow(solo);
+    // actor.addPageListing([{ identity: "folder:Solo", rows: [{ path: solo, listed: soloRow }] }]);
+    // library.putMeasurement([soloRow], library.clusters([soloRow]), 0, ...); library.save();
+    // ```
+    let solo = fixture.paths[0]
+        .parent()
+        .expect("the fixture has a parent folder")
+        .join("solo.flac");
+    std::fs::write(&solo, b"solo-payload").expect("the solo track is written");
+    let solo_listed = listed_row(&solo);
+    {
+        let library = fixture
+            .actor
+            .library
+            .as_mut()
+            .expect("the fixture library is open");
+        let clusters = library.clusters(std::slice::from_ref(&solo_listed));
+        library.put_measurement(
+            std::slice::from_ref(&solo_listed),
+            &clusters,
+            0,
+            u128::from(fixture.paths.len() as u64 + 1),
+            Decision {
+                gain: 0.4,
+                kind: DecisionKind::FullScanExact,
+                measured_peak: 0.5,
+                duration_secs: 1.0,
+            },
+            0,
+        );
+        library.save().expect("the solo measurement saves");
+    }
+    fixture.actor.add_page_listing(vec![crate::peakcache::pages::PageListingChunk {
+        identity: "folder:Solo".to_string(),
+        rows: vec![crate::peakcache::pages::PageListingRow {
+            path: solo.clone(),
+            listed: solo_listed,
+        }],
+    }]);
+    let all_paths: Vec<PathBuf> = fixture
+        .paths
+        .iter()
+        .cloned()
+        .chain(std::iter::once(solo.clone()))
+        .collect();
+    let higher_cap: usize = all_paths.len() * CAP_BYTES_PER_GAIN_ENTRY;
+    for path in &all_paths {
+        fixture.actor.record_measured_gain(path, 0.4);
+    }
+    let current = solo.clone();
+    let visible = fixture.paths[0].clone();
+    fixture.actor.set_startable_tracks(
+        Some(current.clone()),
+        None,
+        vec![visible.clone()],
+    );
+    fixture.actor.gain_fill.preload_ran = true;
+    fixture.actor.gain_fill.preload_pending = false;
+    fixture.actor.gain_fill.library_done = true;
+    fixture.actor.gain_fill.library_page = fixture.actor.pages.page_count();
+    fixture.actor.gain_fill.library_row = 0;
+    fixture
+        .actor
+        .set_memory_cap(lower_cap, lower_cap / 4);
+    assert_eq!(
+        fixture.actor.gains.entry_count(),
+        1,
+        "the lower limit holds one entry"
+    );
+    let reader = fixture.actor.gains.reader();
+    // What:     Collect the tracks the lower limit evicted and pick the evicted startable track.
+    // Why:      The raise must refill these, startable first, and skip the one still-held track.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const evicted = paths.filter((path) => reader.gain(keyOfPath(path)) === undefined);
+    // const evictedStartable = [current, visible].find((path) => reader.gain(keyOfPath(path)) === undefined);
+    // ```
+    let mut evicted_paths: Vec<PathBuf> = Vec::new();
+    for path in &all_paths {
+        if reader.gain(key_of_path(path)).is_none() {
+            evicted_paths.push(path.clone());
+        }
+    }
+    let evicted_startable: PathBuf = match reader.gain(key_of_path(&current)).is_none() {
+        true => current.clone(),
+        false => visible.clone(),
+    };
+    assert!(
+        evicted_paths.contains(&evicted_startable),
+        "the lower limit evicted one of the two startable tracks"
+    );
+    let evicted_library: PathBuf = fixture
+        .paths
+        .iter()
+        .find(|path| {
+            return **path != visible && reader.gain(key_of_path(path)).is_none();
+        })
+        .cloned()
+        .expect("the lower limit evicted a library-only track");
+    fixture
+        .actor
+        .set_memory_cap(higher_cap, higher_cap / 4);
+    assert!(
+        fixture.actor.gain_fill.preload_pending,
+        "the raise schedules the preload"
+    );
+    assert!(
+        !fixture.actor.gain_fill.library_done,
+        "the raise reopens the library walk"
+    );
+    let mut guard: usize = 0;
+    while fixture.actor.gain_fill.preload_pending {
+        fixture.actor.run_gain_preload();
+        guard += 1;
+        assert!(guard < 100, "the preload finishes in a few slices");
+    }
+    let before_fill = fixture.actor.read_stats();
+    fixture.actor.run_gain_fill_slice();
+    let after_first = fixture.actor.read_stats();
+    assert!(
+        reader.gain(key_of_path(&evicted_startable)).is_some(),
+        "the first fill slice after the raise fills the evicted startable track"
+    );
+    assert!(
+        reader.gain(key_of_path(&evicted_library)).is_none(),
+        "the first fill slice after the raise looks up no library-only track before the startable one"
+    );
+    assert_eq!(
+        after_first.gain_fill_paths_looked_up - before_fill.gain_fill_paths_looked_up,
+        1,
+        "the first slice looks up only the one missing startable track"
+    );
+    let mut slices: usize = 0;
+    while fixture.actor.gain_fill_wants_work() {
+        fixture.actor.run_gain_fill_slice();
+        slices += 1;
+        assert!(slices < 100, "the rest of the fill finishes in a few slices");
+    }
+    for path in &all_paths {
+        assert!(
+            reader.gain(key_of_path(path)).is_some(),
+            "every track that fits is held again after the raise"
+        );
+    }
+    let after_all = fixture.actor.read_stats();
+    assert_eq!(
+        after_all.gain_fill_paths_looked_up - before_fill.gain_fill_paths_looked_up,
+        evicted_paths.len() as u64,
+        "only the evicted tracks are looked up again after the raise"
+    );
+}
+
+/// A limit change while the cache is locked keeps the pending preload for the unlock,
+/// and the unlock then preloads and walks the library.
+/// What:
+///     `a_limit_change_while_locked_keeps_the_pending_preload_for_the_unlock` changes the cap while locked.
+/// Why:
+///     The first screen already scheduled the preload while the cache was locked;
+///     the change must not drop it before the unlock runs it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // seed firstScreenSeen and preloadPending while locked; setMemoryCap; assert pending survives; unlock; run preload and walk.
+/// ```
+#[test]
+fn a_limit_change_while_locked_keeps_the_pending_preload_for_the_unlock() {
+    let mut fixture = fixture("locked-pending-preload");
+    seed_table_and_preload_state(&mut fixture);
+    fixture.actor.unlocked = false;
+    fixture.actor.gain_fill.preload_pending = true;
+    fixture.actor.gain_fill.preload_ran = false;
+    let higher_cap: usize = OPENING_CAP * 2;
+    fixture
+        .actor
+        .set_memory_cap(higher_cap, higher_cap / 4);
+    assert!(
+        fixture.actor.gain_fill.preload_pending,
+        "a locked cap change keeps the pending preload for the unlock"
+    );
+    // What:     Unlock through the keystore answer path production uses.
+    // Why:      The unlock helper must see a real transition from locked to unlocked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unlocked = actor.applyKeystoreAnswer(Opened(SEED_SECRET), null);
+    // ```
+    let unlocked = fixture
+        .actor
+        .apply_keystore_answer(KeystoreAnswer::Opened(SEED_SECRET), None);
+    assert!(unlocked, "the keystore answer unlocks the cache");
+    assert!(fixture.actor.unlocked, "the actor records the unlock");
+    // What:     Drain the startable priority queue first, then check the preload is due.
+    // Why:      The design fills the tracks that can start next before the idle preload runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (actor.gainFill.priorityCursor < actor.gainFill.priorityPaths.length) actor.runGainFillSlice();
+    // assert(actor.preloadWantsWork());
+    // ```
+    let mut priority_guard: usize = 0;
+    while fixture.actor.gain_fill.priority_cursor < fixture.actor.gain_fill.priority_paths.len()
+        || fixture.actor.gain_fill.startable_requeue_pending
+    {
+        fixture.actor.run_gain_fill_slice();
+        priority_guard += 1;
+        assert!(priority_guard < 100, "the priority fill finishes in a few slices");
+    }
+    assert!(
+        fixture.actor.preload_wants_work(),
+        "the unlock lets the pending preload run"
+    );
+    let mut guard: usize = 0;
+    while fixture.actor.gain_fill.preload_pending {
+        fixture.actor.run_gain_preload();
+        guard += 1;
+        assert!(guard < 100, "the preload finishes in a few slices");
+    }
+    assert!(fixture.actor.gain_fill.preload_ran);
+    let reader = fixture.actor.gains.reader();
+    assert!(
+        reader.gain(key_of_path(&fixture.paths[0])).is_none(),
+        "the locked cap change emptied the table before the unlock"
+    );
+    let mut slices: usize = 0;
+    while fixture.actor.gain_fill_wants_work() {
+        fixture.actor.run_gain_fill_slice();
+        slices += 1;
+        assert!(slices < 100, "the walk finishes in a few slices");
+    }
+    for path in &fixture.paths {
+        assert!(
+            reader.gain(key_of_path(path)).is_some(),
+            "the library walk fills every track after the unlock"
+        );
+    }
+}
+
+/// A raised limit while the cache is locked schedules the preload and the walk for the unlock.
+/// What:
+///     `a_raise_while_locked_runs_the_preload_and_the_walk_after_the_unlock` raises the cap while locked
+///     after the first preload already ran.
+/// Why:
+///     The unlock must still preload again and walk the library as a raise on an unlocked cache would.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // seed firstScreenSeen with preloadRan true while locked; setMemoryCap higher; unlock; check preload and walk.
+/// ```
+#[test]
+fn a_raise_while_locked_runs_the_preload_and_the_walk_after_the_unlock() {
+    let mut fixture = fixture("locked-raise-preload");
+    seed_table_and_preload_state(&mut fixture);
+    fixture.actor.unlocked = false;
+    let higher_cap: usize = OPENING_CAP * 2;
+    fixture
+        .actor
+        .set_memory_cap(higher_cap, higher_cap / 4);
+    assert!(
+        !fixture.actor.gain_fill.preload_pending,
+        "a locked cache still starts no preload by itself"
+    );
+    // What:     Unlock through the keystore answer path production uses.
+    // Why:      The unlock helper must see a real transition from locked to unlocked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unlocked = actor.applyKeystoreAnswer(Opened(SEED_SECRET), null);
+    // ```
+    let unlocked = fixture
+        .actor
+        .apply_keystore_answer(KeystoreAnswer::Opened(SEED_SECRET), None);
+    assert!(unlocked, "the keystore answer unlocks the cache");
+    assert!(fixture.actor.unlocked, "the actor records the unlock");
+    assert!(
+        fixture.actor.preload_wants_work(),
+        "the unlock schedules the raised limit's preload"
+    );
+    let mut guard: usize = 0;
+    while fixture.actor.gain_fill.preload_pending {
+        fixture.actor.run_gain_preload();
+        guard += 1;
+        assert!(guard < 100, "the preload finishes in a few slices");
+    }
+    assert!(fixture.actor.gain_fill.preload_ran);
+    let mut slices: usize = 0;
+    while fixture.actor.gain_fill_wants_work() {
+        fixture.actor.run_gain_fill_slice();
+        slices += 1;
+        assert!(slices < 100, "the walk finishes in a few slices");
+    }
+    let reader = fixture.actor.gains.reader();
+    for path in &fixture.paths {
+        assert!(
+            reader.gain(key_of_path(path)).is_some(),
+            "the walk after the unlock holds every track again"
+        );
+    }
+}
+
 /// The cache handle queues the limit message and the actor's table takes it without a reply.
 #[test]
 fn the_cache_handle_sends_the_limit_message_without_waiting() {

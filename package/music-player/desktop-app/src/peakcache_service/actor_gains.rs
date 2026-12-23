@@ -55,11 +55,15 @@ pub(super) const GAIN_FILL_SLICE: usize = 64;
 ///     `pub(super) struct StartablePreference` remembers what the last startable message built its keys from.
 /// Why:
 ///     A scroll over the same listing,
-///     current track and open page needs no second build or sort of the whole page's keys.
+///     current track and open page needs no second build or sort of the whole page's keys,
+///     and a cleared or raised table can queue the same startable tracks again without another message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StartablePreference = { listingGeneration: number; current: string | null; anchorSlot: number | null; pageSlots: number[] };
+/// type StartablePreference = {
+///   listingGeneration: number; current: string | null; anchorSlot: number | null;
+///   pageSlots: number[]; visible: string[]; startableKeys: Uint8Array[];
+/// };
 /// ```
 pub(super) struct StartablePreference {
     /// Catalog generation the keys were built from.
@@ -71,6 +75,28 @@ pub(super) struct StartablePreference {
     pub(super) anchor_slot: Option<usize>,
     /// Catalog page slots whose full key lists were included.
     pub(super) page_slots: Vec<usize>,
+    /// What:
+    ///     `visible` holds the visible rows the keys were built from.
+    /// Why:
+    ///     Re-queueing the startable tracks after a table clear needs every path the preference covered,
+    ///     including Search rows outside the open page.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// visible: string[];
+    /// ```
+    pub(super) visible: Vec<PathBuf>,
+    /// What:
+    ///     `startable_keys` holds the keys handed to the table writer for this preference.
+    /// Why:
+    ///     Clearing the table drops its startable key list,
+    ///     and these keys restore the eviction preference without hashing the page again.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// startableKeys: Uint8Array[];
+    /// ```
+    pub(super) startable_keys: Vec<TrackGainKey>,
 }
 
 /// What:
@@ -93,6 +119,8 @@ pub(super) struct StartablePreference {
 ///   libraryPage: number;
 ///   libraryRow: number;
 ///   libraryDone: boolean;
+///   startableRequeuePending: boolean;
+///   preloadPendingAfterUnlock: boolean;
 /// };
 /// ```
 pub(super) struct GainFillState {
@@ -121,6 +149,28 @@ pub(super) struct GainFillState {
     pub(super) library_row: usize,
     /// Whether the current catalog was already walked by the rest-of-library fill.
     pub(super) library_done: bool,
+    /// What:
+    ///     `startable_requeue_pending` says the remembered startable paths must be queued again for the current table.
+    /// Why:
+    ///     A table clear or a raised limit left the startable entries missing despite keys already queued,
+    ///     so the next fill slice queues those paths before the listing walk.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// startableRequeuePending: boolean;
+    /// ```
+    pub(super) startable_requeue_pending: bool,
+    /// What:
+    ///     `preload_pending_after_unlock` says a limit raised while locked owes a preload when the cache unlocks.
+    /// Why:
+    ///     Nothing may preload against a locked cache,
+    ///     and the unlock must still run the preload and walk.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// preloadPendingAfterUnlock: boolean;
+    /// ```
+    pub(super) preload_pending_after_unlock: bool,
     /// Whether a test hold pauses the idle gain fill and preload so page-read counts stay isolated.
     pub(super) paused_for_test: bool,
     /// What the last startable message built its keys from,
@@ -139,7 +189,8 @@ impl GainFillState {
     /// ```ts
     /// static new(): GainFillState {
     ///   return { startableReceived: false, priorityPaths: [], priorityCursor: 0, firstScreenSeen: false,
-    ///            preloadPending: false, preloadRan: false, libraryPage: 0, libraryRow: 0, libraryDone: false };
+    ///            preloadPending: false, preloadRan: false, libraryPage: 0, libraryRow: 0, libraryDone: false,
+    ///            startableRequeuePending: false, preloadPendingAfterUnlock: false };
     /// }
     /// ```
     pub(super) fn new() -> GainFillState {
@@ -149,7 +200,8 @@ impl GainFillState {
         // In TS you'd write (pseudocode):
         // ```ts
         // return { startableReceived: false, priorityPaths: [], priorityCursor: 0, firstScreenSeen: false,
-        //          preloadPending: false, preloadRan: false, libraryPage: 0, libraryRow: 0, libraryDone: false };
+        //          preloadPending: false, preloadRan: false, libraryPage: 0, libraryRow: 0, libraryDone: false,
+        //          startableRequeuePending: false, preloadPendingAfterUnlock: false };
         // ```
         return Self {
             startable_received: false,
@@ -163,6 +215,22 @@ impl GainFillState {
             library_page: 0,
             library_row: 0,
             library_done: false,
+            // What:     Start with no startable requeue owed. Tail field of the struct literal.
+            // Why:      Nothing is cleared or raised before the first startable message.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // startableRequeuePending: false,
+            // ```
+            startable_requeue_pending: false,
+            // What:     Start with no preload owed by a locked limit change. Tail field of the struct literal.
+            // Why:      The cache starts locked without a limit change to replay at the unlock.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // preloadPendingAfterUnlock: false,
+            // ```
+            preload_pending_after_unlock: false,
             paused_for_test: false,
             // What:     Start with no startable preference built yet. Tail field of the struct literal.
             // Why:      The first message has nothing to compare against and must build its keys.
@@ -469,18 +537,43 @@ impl ActorState {
         // ```
         self.gains.set_startable_keys(&keys);
         self.gain_fill.startable_received = true;
-        // What:     Remember the catalog, current track and pages this preference was built from.
-        // Why:      The next scroll that changes none of them and stays on the open page builds nothing.
+        // What:     Clear the pending requeue because this message just queued the startable paths itself.
+        // Why:      A rebuild replaces the remembered selection with the current one.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.gainFill.startablePreference = { listingGeneration: pages.generation(), current, anchorSlot, pageSlots };
+        // this.gainFill.startableRequeuePending = false;
+        // ```
+        self.gain_fill.startable_requeue_pending = false;
+        // What:     Remember the catalog, current track, pages, visible rows and keys this preference was built from.
+        // Why:      The next scroll that changes none of them builds nothing,
+        //           and a later clear or raise can queue missing paths without another message.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.gainFill.startablePreference = { listingGeneration: pages.generation(), current, anchorSlot, pageSlots, visible, startableKeys: keys };
         // ```
         self.gain_fill.startable_preference = Some(StartablePreference {
             listing_generation: self.pages.generation(),
             current: current.clone(),
             anchor_slot,
             page_slots,
+            // What:     Keep the visible row paths the keys came from.
+            // Why:      A requeue after a clear needs rows outside the scheduled pages as well.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // visible,
+            // ```
+            visible,
+            // What:     Keep the same keys handed to the table writer.
+            // Why:      Restoring the table's startable preference after a clear needs no page hashing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // startableKeys: keys,
+            // ```
+            startable_keys: keys,
         });
     }
 
@@ -488,7 +581,8 @@ impl ActorState {
     ///     `pub(super) fn set_memory_cap(&mut self, cap, transient)` applies a new memory limit to the open cache
     ///     and the gain table:
     ///     a lower limit evicts at once and schedules no preload,
-    ///     a higher limit lets the next idle turn preload again.
+    ///     a higher limit preloads again and fills every track that fits,
+    ///     and a change while locked is replayed at the unlock.
     /// Why:
     ///     The Settings page changes the limit while the app runs;
     ///     the cache library and the table must take it together in one actor turn.
@@ -499,8 +593,8 @@ impl ActorState {
     ///   const previous = this.memoryCap; this.memoryCap = cap;
     ///   this.library?.setCap(cap, transient);
     ///   this.gains.setBudget(split(cap).gainTable);
-    ///   if (!this.unlocked) { this.clearGains(); this.gainFill.preloadPending = false; return; }
-    ///   if (cap > previous) { if (this.gainFill.startableReceived) this.gainFill.preloadPending = true; this.gainFill.libraryDone = false; }
+    ///   if (!this.unlocked) { this.clearGains(); if (cap > previous && startableReceived) pendingAfterUnlock = true; return; }
+    ///   if (cap > previous) { if (startableReceived) preloadPending = true; rewindGainFillForRaise(); }
     /// }
     /// ```
     pub(super) fn set_memory_cap(
@@ -546,20 +640,34 @@ impl ActorState {
         // ```
         self.gains
             .set_budget(truepeak_core::cache_budget::split(cap).gain_table);
-        // What:     Hold an empty table and no preload while the cache stays locked.
-        // Why:      A locked cache leaves the table empty and has no records to preload.
+        // What:     Hold an empty table while the cache stays locked and remember what the unlock owes.
+        // Why:      A locked cache has no records to preload,
+        //           and a raise must still preload and walk after the unlock like an unlocked raise.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!this.unlocked) { this.clearGains(); this.gainFill.preloadPending = false; return; }
+        // if (!this.unlocked) {
+        //   this.clearGains();
+        //   if (cap > previous && this.gainFill.startableReceived) this.gainFill.preloadPendingAfterUnlock = true;
+        //   return;
+        // }
         // ```
         if !self.unlocked {
             self.clear_gains();
-            self.gain_fill.preload_pending = false;
+            // What:     Remember that a raise while locked owes a preload at the unlock.
+            // Why:      The locked cache cannot preload now, and the pending preload must not be dropped.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (cap > previous && this.gainFill.startableReceived) this.gainFill.preloadPendingAfterUnlock = true;
+            // ```
+            if cap > previous && self.gain_fill.startable_received {
+                self.gain_fill.preload_pending_after_unlock = true;
+            }
             return;
         }
-        // What:     Ask for another idle preload and resume the library walk only when the limit rose.
-        // Why:      A higher limit has room for more records; a lower one evicts at once and starts no preload.
+        // What:     Ask for another idle preload and rebuild the fill order only when the limit rose.
+        // Why:      A higher limit has room for the evicted records; a lower one evicts at once and starts no preload.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -569,7 +677,14 @@ impl ActorState {
             if self.gain_fill.startable_received {
                 self.gain_fill.preload_pending = true;
             }
-            self.gain_fill.library_done = false;
+            // What:     Rewind the walk and arm the startable queue for the entries the lower limit evicted.
+            // Why:      Everything that fits must be held again, startable tracks first, without re-looking-up held tracks.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.rewindGainFillForRaise();
+            // ```
+            self.rewind_gain_fill_for_raise();
         }
         // What:     Keep the library walk marked done after a lower limit.
         // Why:      A lower limit cannot fit what the table already failed to fit.
@@ -629,13 +744,23 @@ impl ActorState {
     }
 
     /// What:
-    ///     `pub(super) fn clear_gains(&mut self)` empties the table when the cache is locked or closed.
+    ///     `pub(super) fn clear_gains(&mut self)` empties the table when the cache is locked or closed
+    ///     and keeps the remembered startable ordering for the refill after the unlock.
     /// Why:
-    ///     A locked cache leaves the table empty and never stores an "unmeasured" answer.
+    ///     A locked cache leaves the table empty and never stores an "unmeasured" answer,
+    ///     while the unlock still fills the tracks that can start next first.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// clearGains(): void { if (this.gains.entryCount() > 0) this.gains.clear(); }
+    /// clearGains(): void {
+    ///   if (this.gains.entryCount() > 0) {
+    ///     this.gains.clear();
+    ///     if (this.gainFill.startablePreference) this.gains.setStartableKeys(this.gainFill.startablePreference.startableKeys);
+    ///   }
+    ///   this.gainFill.startableRequeuePending = this.gainFill.startablePreference !== null;
+    ///   this.gainFill.libraryPage = 0; this.gainFill.libraryRow = 0; this.gainFill.libraryDone = false;
+    ///   this.gainFill.priorityPaths = []; this.gainFill.priorityCursor = 0; this.gainFill.priorityQueuedKeys.clear();
+    /// }
     /// ```
     pub(super) fn clear_gains(&mut self) {
         // What:     Publish the empty snapshot only when something is stored.
@@ -647,15 +772,256 @@ impl ActorState {
         // ```
         if self.gains.entry_count() > 0 {
             self.gains.clear();
+            // What:     Restore the table's startable key list from the remembered preference.
+            // Why:      Clearing the table dropped the list, and the eviction rule still prefers those keys.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (this.gainFill.startablePreference) this.gains.setStartableKeys(this.gainFill.startablePreference.startableKeys);
+            // ```
+            if let Some(preference) = self.gain_fill.startable_preference.as_ref() {
+                self.gains.set_startable_keys(&preference.startable_keys);
+            }
         }
-        // What:     Reset the library walk and scheduled priority work after the cache was locked or closed.
-        // Why:      The table was emptied, so the walk must rerun from the start once the cache answers again.
+        // What:     Remember whether missing startable paths must be queued again after the unlock.
+        // Why:      The saved track and page rows can still start next, so the unlock queues them before the listing walk.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.resetLibraryFillForNewListing();
+        // this.gainFill.startableRequeuePending = this.gainFill.startablePreference !== null;
         // ```
-        self.reset_library_fill_for_new_listing();
+        self.gain_fill.startable_requeue_pending =
+            self.gain_fill.startable_preference.is_some();
+        // What:     Rewind the rest-of-library cursor so the emptied table walks the catalog from its start.
+        // Why:      The table was emptied, and the walk must reach every row once the cache answers again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.gainFill.libraryPage = 0; this.gainFill.libraryRow = 0; this.gainFill.libraryDone = false;
+        // ```
+        self.gain_fill.library_page = 0;
+        self.gain_fill.library_row = 0;
+        self.gain_fill.library_done = false;
+        // What:     Clear the pending priority queue and its queued-key set for the emptied table.
+        // Why:      Entries that were looked up before are missing again and must be queued anew.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.gainFill.priorityPaths = []; this.gainFill.priorityCursor = 0; this.gainFill.priorityQueuedKeys.clear();
+        // ```
+        self.gain_fill.priority_paths.clear();
+        self.gain_fill.priority_cursor = 0;
+        self.gain_fill.priority_queued_keys.clear();
+    }
+
+    /// What:
+    ///     `pub(super) fn mark_unlocked(&mut self)` applies the fill work a limit change owed while the cache was locked.
+    /// Why:
+    ///     The unlock is the first moment the store can preload again;
+    ///     a limit raised while locked must still preload and walk as an unlocked raise does.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// markUnlocked(): void {
+    ///   if (this.gainFill.preloadPendingAfterUnlock) { this.gainFill.preloadPending = true; this.gainFill.preloadPendingAfterUnlock = false; }
+    /// }
+    /// ```
+    pub(super) fn mark_unlocked(&mut self) {
+        // What:     Turn a raise's deferred preload into an ordinary pending preload.
+        // Why:      The unlocked actor's preload scheduling then runs it and the library walk after it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.gainFill.preloadPendingAfterUnlock) { this.gainFill.preloadPending = true; this.gainFill.preloadPendingAfterUnlock = false; }
+        // ```
+        if self.gain_fill.preload_pending_after_unlock {
+            self.gain_fill.preload_pending = true;
+            self.gain_fill.preload_pending_after_unlock = false;
+        }
+    }
+
+    /// What:
+    ///     `fn rewind_gain_fill_for_raise(&mut self)` restarts the walk and arms the startable requeue after a raised limit.
+    /// Why:
+    ///     The lower limit evicted gains and left the queued-key bookkeeping in place;
+    ///     the raise replays the remembered startable tracks before the rest of the library and skips held ones.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// rewindGainFillForRaise(): void {
+    ///   this.gainFill.libraryPage = 0; this.gainFill.libraryRow = 0; this.gainFill.libraryDone = false;
+    ///   this.gainFill.priorityPaths = []; this.gainFill.priorityCursor = 0; this.gainFill.priorityQueuedKeys.clear();
+    ///   const pref = this.gainFill.startablePreference;
+    ///   if (pref) { this.gains.setStartableKeys(pref.startableKeys); this.gainFill.startableRequeuePending = true; }
+    /// }
+    /// ```
+    fn rewind_gain_fill_for_raise(&mut self) {
+        // What:     Rewind the rest-of-library cursor so the evicted rows are visited again.
+        // Why:      The walk skipped rows already held and stopped when the lower table filled.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.gainFill.libraryPage = 0; this.gainFill.libraryRow = 0; this.gainFill.libraryDone = false;
+        // ```
+        self.gain_fill.library_page = 0;
+        self.gain_fill.library_row = 0;
+        self.gain_fill.library_done = false;
+        // What:     Clear the priority queue and queued-key set so missing startable tracks can be queued again.
+        // Why:      The queued keys belonged to the old table and stopped evicted tracks from being scheduled.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.gainFill.priorityPaths = []; this.gainFill.priorityCursor = 0; this.gainFill.priorityQueuedKeys.clear();
+        // ```
+        self.gain_fill.priority_paths.clear();
+        self.gain_fill.priority_cursor = 0;
+        self.gain_fill.priority_queued_keys.clear();
+        // What:     Restore the table's startable keys and arm the requeue when a preference exists.
+        // Why:      The request runs before the next fill slice, which then fills the startable tracks first.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pref = this.gainFill.startablePreference;
+        // if (pref) { this.gains.setStartableKeys(pref.startableKeys); this.gainFill.startableRequeuePending = true; }
+        // ```
+        let has_preference: bool = self.gain_fill.startable_preference.is_some();
+        if let Some(preference) = self.gain_fill.startable_preference.as_ref() {
+            self.gains.set_startable_keys(&preference.startable_keys);
+        }
+        self.gain_fill.startable_requeue_pending = has_preference;
+    }
+
+    /// What:
+    ///     `fn requeue_startable_tracks(&mut self)` rebuilds the pending priority path list from the remembered preference.
+    /// Why:
+    ///     After a lock or a raised limit the page keys stay cached,
+    ///     and only missing startable paths are queued in saved track,
+    ///     page,
+    ///     then visible order.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// requeueStartableTracks(): void {
+    ///   this.gainFill.startableRequeuePending = false;
+    ///   const pref = this.gainFill.startablePreference; if (!pref) return;
+    ///   const current = pref.current; const pageSlots = pref.pageSlots.slice(); const visible = pref.visible.slice();
+    ///   this.gainFill.priorityPaths = []; this.gainFill.priorityCursor = 0; this.gainFill.priorityQueuedKeys.clear();
+    ///   const reader = this.gains.reader();
+    ///   if (current) queuePriorityIfMissing(current, keyOf(current), true);
+    ///   for (const slot of pageSlots) { const keys = cachedOrBuiltPageKeys(slot); rows(slot).forEach((row, i) => queuePriorityIfMissing(row.path, keys[i], false)); }
+    ///   for (const path of visible) queuePriorityIfMissing(path, keyOf(path), false);
+    /// }
+    /// ```
+    fn requeue_startable_tracks(&mut self) {
+        // What:     Clear the pending flag so this requeue runs once.
+        // Why:      The rebuilt queue is then drained by the ordinary priority fill slice.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.gainFill.startableRequeuePending = false;
+        // ```
+        self.gain_fill.startable_requeue_pending = false;
+        // What:     Copy the remembered current path, page slots and visible rows before changing the fill state.
+        // Why:      Walking the catalog and queueing paths borrow the fill state mutably.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pref = this.gainFill.startablePreference;
+        // if (!pref) return;
+        // const current = pref.current; const pageSlots = pref.pageSlots.slice(); const visible = pref.visible.slice();
+        // ```
+        let mut sources: Option<(Option<PathBuf>, Vec<usize>, Vec<PathBuf>)> =
+            self.gain_fill.startable_preference.as_ref().map(|preference| {
+                return (
+                    preference.current.clone(),
+                    preference.page_slots.clone(),
+                    preference.visible.clone(),
+                );
+            });
+        // What:     Take the copied sources, returning when no startable preference was ever built.
+        // Why:      `let Some(...) else` is Rust's early exit for a missing optional value.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!sources) return; const [current, pageSlots, visible] = sources;
+        // ```
+        let Some((current, page_slots, visible)) = sources.take() else {
+            return;
+        };
+        let reader: GainsOfTracksReader = self.gains.reader();
+        // What:     Start from an empty queue so the saved track takes the next lookup position.
+        // Why:      The cleared table makes every missing startable track eligible again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.gainFill.priorityPaths = []; this.gainFill.priorityCursor = 0; this.gainFill.priorityQueuedKeys.clear();
+        // ```
+        self.gain_fill.priority_paths.clear();
+        self.gain_fill.priority_cursor = 0;
+        self.gain_fill.priority_queued_keys.clear();
+        // What:     Queue the current track at the front when its gain is missing.
+        // Why:      The saved track is the first track that can start next.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (current) queuePriorityIfMissing(current, keyOf(current), true);
+        // ```
+        if let Some(path) = current.as_ref() {
+            let key: TrackGainKey = key_of_path(path);
+            queue_priority_if_missing(&mut self.gain_fill, &reader, path, key, true);
+        }
+        // What:     Queue every missing row of each remembered catalog page using its cached keys.
+        // Why:      Cached page keys need no new hashing, and held rows are skipped by the missing check.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const slot of pageSlots) { const keys = cachedOrBuiltPageKeys(slot); rows(slot).forEach((row, i) => queuePriorityIfMissing(row.path, keys[i], false)); }
+        // ```
+        for slot in page_slots {
+            // What:     Read the cached page keys or derive them when no cache entry exists.
+            // Why:      A catalog page listed before the preference kept its keys in the scheduled map.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const keys = cachedOrBuiltPageKeys(slot);
+            // ```
+            let page_keys: Vec<TrackGainKey> = match self.gain_fill.scheduled_pages.get(&slot) {
+                Some(keys) => keys.clone(),
+                None => {
+                    let mut derived: Vec<TrackGainKey> = Vec::new();
+                    for row in &self.pages.page(slot).rows {
+                        derived.push(key_of_path(&row.path));
+                    }
+                    derived
+                }
+            };
+            // What:     Visit each row of the page together with its cached key.
+            // Why:      Missing rows of a previously scheduled page must be queued again after an eviction.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // rows(slot).forEach((row, i) => queuePriorityIfMissing(row.path, keys[i], false));
+            // ```
+            let rows = &self.pages.page(slot).rows;
+            for (row_index, row) in rows.iter().enumerate() {
+                let key: TrackGainKey = page_keys
+                    .get(row_index)
+                    .copied()
+                    .unwrap_or_else(|| return key_of_path(&row.path));
+                queue_priority_if_missing(&mut self.gain_fill, &reader, &row.path, key, false);
+            }
+        }
+        // What:     Queue each missing visible row after the remembered pages.
+        // Why:      Visible rows outside the open page can start next too.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const path of visible) queuePriorityIfMissing(path, keyOf(path), false);
+        // ```
+        for path in visible {
+            let key: TrackGainKey = key_of_path(&path);
+            queue_priority_if_missing(&mut self.gain_fill, &reader, &path, key, false);
+        }
     }
 
     /// What:
@@ -759,6 +1125,16 @@ impl ActorState {
         if !self.unlocked || self.library.is_none() || !self.gain_fill.startable_received {
             return false;
         }
+        // What:     Run one fill slice while a requeue of the startable tracks is owed.
+        // Why:      After a clear or a raised limit the first slice rebuilds the startable queue before any lookup.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.gainFill.startableRequeuePending) return true;
+        // ```
+        if self.gain_fill.startable_requeue_pending {
+            return true;
+        }
         // What:     Run priority slices while any startable path waits, even when the table is full.
         // Why:      The design stops reading at the bound except for tracks that can start next.
         //
@@ -791,11 +1167,22 @@ impl ActorState {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// runGainFillSlice(): void {
+    ///   if (this.gainFill.startableRequeuePending) this.requeueStartableTracks();
     ///   if (this.gainFill.priorityCursor < this.gainFill.priorityPaths.length) { /* take up to 64, lookupPage, advance */ return; }
     ///   /* take up to 64 missing catalog paths from the cursor, lookupPage, advance */
     /// }
     /// ```
     pub(super) fn run_gain_fill_slice(&mut self) {
+        // What:     Rebuild the startable queue before the first slice after a clear or a raised limit.
+        // Why:      The startable tracks must be filled before the listing walk, skipping the ones still held.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.gainFill.startableRequeuePending) this.requeueStartableTracks();
+        // ```
+        if self.gain_fill.startable_requeue_pending {
+            self.requeue_startable_tracks();
+        }
         // What:     Handle a priority slice while startable paths remain.
         // Why:      The saved track and the visible tracks get their entries before the rest of the library.
         //
@@ -987,20 +1374,22 @@ impl ActorState {
         if self.gain_fill.paused_for_test {
             return false;
         }
-        // What:     Require an open store, a startable order, a first screen, and a finished priority fill.
-        // Why:      The design's idle preload follows those steps and must not delay them.
+        // What:     Require an open store, a startable order, no owed requeue, a first screen, and a finished priority fill.
+        // Why:      The design's idle preload follows those steps and must not delay them;
+        //           an owed requeue runs the startable fill first.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // return this.unlocked && this.library !== null && this.gainFill.startableReceived
-        //   && this.gainFill.firstScreenSeen && this.gainFill.preloadPending
+        //   && !this.gainFill.startableRequeuePending && this.gainFill.firstScreenSeen && this.gainFill.preloadPending
         //   && this.gainFill.priorityCursor >= this.gainFill.priorityPaths.length;
         // ```
         return self.unlocked
             && self.library.is_some()
             && self.gain_fill.startable_received
+            && !self.gain_fill.startable_requeue_pending
             && self.gain_fill.first_screen_seen
-            && self.gain_fill.preload_pending
+            && (self.gain_fill.preload_pending || self.gain_fill.preload_pending_after_unlock)
             && self.gain_fill.priority_cursor >= self.gain_fill.priority_paths.len();
     }
 
@@ -1026,6 +1415,17 @@ impl ActorState {
     /// }
     /// ```
     pub(super) fn run_gain_preload(&mut self) {
+        // What:     Turn a deferred raise preload into an ordinary pending preload before calling the store.
+        // Why:      A caller that unlocked the cache without the helper still runs the owed preload.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.gainFill.preloadPendingAfterUnlock) { this.gainFill.preloadPending = true; this.gainFill.preloadPendingAfterUnlock = false; }
+        // ```
+        if self.gain_fill.preload_pending_after_unlock {
+            self.gain_fill.preload_pending = true;
+            self.gain_fill.preload_pending_after_unlock = false;
+        }
         // What:     Call the library's preload once and keep read errors separate from a locked cache.
         // Why:      A failed read must keep the held gains and retry only at the next save, not every idle turn.
         //
@@ -1056,6 +1456,14 @@ impl ActorState {
                     "peak cache preload failed; keeping held gains and retrying at the next save"
                 );
                 self.gain_fill.preload_pending = false;
+                // What:     Drop any deferred raise preload that this failed call just consumed.
+                // Why:      A read error retries only at the next save and must not leave the deferred flag set.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.gainFill.preloadPendingAfterUnlock = false;
+                // ```
+                self.gain_fill.preload_pending_after_unlock = false;
                 return;
             }
         };
@@ -1189,6 +1597,14 @@ impl ActorState {
         self.gain_fill.library_page = 0;
         self.gain_fill.library_row = 0;
         self.gain_fill.library_done = false;
+        // What:     Clear any owed startable requeue for the old catalog.
+        // Why:      The preference is forgotten below, so the old requeue must not run for the new catalog.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.gainFill.startableRequeuePending = false;
+        // ```
+        self.gain_fill.startable_requeue_pending = false;
         // What:     Forget scheduled page slots and pending priority work for the old catalog or cleared table.
         // Why:      Cached page keys and queued paths belong to the cleared catalog and table state.
         //
