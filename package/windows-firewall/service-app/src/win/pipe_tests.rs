@@ -190,7 +190,7 @@ fn read_channel_sddl_grants_no_append_data() {
 /// Forty dynamic-tracking and forty anonymous-level held connections leave an honest client answered within a second.
 #[test]
 fn hidden_identity_flood_leaves_room_for_honest_client() {
-    let pipe_name: &'static str = READ_PIPE_NAME;
+    let pipe_name: &'static str = r"\\.\pipe\wfwc-review-limits-fairness-test";
     let (sender, receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
     start_pipe_server(pipe_name, false, sender);
     let _runtime = std::thread::spawn(move || {
@@ -220,9 +220,8 @@ fn hidden_identity_flood_leaves_room_for_honest_client() {
         }
     }
     let started: PipeInstant = PipeInstant::now();
-    let reply = wfwc_service_messages::client::call_read(Request::ReadState);
+    let reply = honest_call_on_pipe(pipe_name);
     let elapsed = started.elapsed();
-    let _ = reply;
     for handle in held {
         // SAFETY: each held handle was opened by this test and is closed once.
         unsafe {
@@ -234,6 +233,44 @@ fn hidden_identity_flood_leaves_room_for_honest_client() {
         elapsed < std::time::Duration::from_secs(1),
         "honest client waited {elapsed:?}"
     );
+}
+
+/// Opens one ordinary identified client on one pipe and sends one read-state request.
+fn honest_call_on_pipe(name: &str) -> Result<wfwc_service_messages::Reply, String> {
+    use std::os::windows::io::FromRawHandle;
+    let wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
+    let flags = windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES(
+        windows::Win32::Storage::FileSystem::SECURITY_SQOS_PRESENT.0
+            | windows::Win32::Storage::FileSystem::SECURITY_IDENTIFICATION.0,
+    );
+    // SAFETY: the wide name and flags are valid; the handle is owned by the File below.
+    let opened = unsafe {
+        windows::Win32::Storage::FileSystem::CreateFileW(
+            windows::core::PCWSTR(wide.as_ptr()),
+            windows::Win32::Storage::FileSystem::FILE_READ_DATA.0
+                | windows::Win32::Storage::FileSystem::FILE_WRITE_DATA.0,
+            windows::Win32::Storage::FileSystem::FILE_SHARE_NONE,
+            None,
+            windows::Win32::Storage::FileSystem::OPEN_EXISTING,
+            flags,
+            None,
+        )
+    };
+    let handle = opened.map_err(|error| return format!("open honest client: {error}"))?;
+    // SAFETY: the handle came from CreateFileW and is owned once by this File.
+    let mut file = unsafe { std::fs::File::from_raw_handle(handle.0) };
+    let message = ClientMessage {
+        version: PROTOCOL_VERSION,
+        request: Request::ReadState,
+    };
+    let body: Vec<u8> =
+        encode_client_message(&message).map_err(|error| return error.to_string())?;
+    write_frame(&mut file, body.as_slice()).map_err(|error| return error.to_string())?;
+    let reply_body =
+        wfwc_service_messages::read_frame(&mut file).map_err(|error| return error.to_string())?;
+    let server = wfwc_service_messages::decode_server_message(reply_body.as_slice())
+        .map_err(|error| return error.to_string())?;
+    return Ok(server.reply);
 }
 
 /// Opens one held connection with chosen security flags or returns None.
