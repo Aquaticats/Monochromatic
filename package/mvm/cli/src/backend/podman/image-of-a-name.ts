@@ -29,7 +29,11 @@ export type PodmanCachyosImageOptions = Pick<ResolveBaseImageOptions, 'arch' | '
 
  @param image - image the caller named, or an empty text for none
 
- @param options - host inputs for the CachyOS image choice, omitted in normal use
+ @param arch - host architecture in `process.arch` spelling, or the running process's when absent
+
+ @param l - logger the CachyOS choice logs to, or the shared logger when absent
+
+ @param readLoader - loader report reader, or the glibc loader when absent
 
  @returns the dev-tools image for no name and for mvm's default name, the plain Ubuntu image for its name, the
  CachyOS image for this host's x86-64 level for the plain CachyOS name, and any other name unchanged, because it is
@@ -40,20 +44,26 @@ export type PodmanCachyosImageOptions = Pick<ResolveBaseImageOptions, 'arch' | '
 
  @example
  ```ts
- const image = await podmanImageNamed('ubuntu-plain',); // docker.io/library/ubuntu:24.04
+ const image = await podmanImageNamed({ image: 'ubuntu-plain', }); // docker.io/library/ubuntu:24.04
  ```
  */
-export async function podmanImageNamed(
-  image: string,
-  options: PodmanCachyosImageOptions = {},
-): Promise<string> {
+export async function podmanImageNamed({
+  arch,
+  image,
+  l,
+  readLoader,
+}: {
+  readonly image: string;
+} & PodmanCachyosImageOptions,): Promise<string> {
   if ((image === '') || (image === DEFAULT_IMAGE))
     return await ensureDefaultPodmanImage();
   if (image === PLAIN_UBUNTU_IMAGE_NAME)
     return PODMAN_BASE_IMAGE;
   if (image === PLAIN_CACHYOS_IMAGE_NAME)
     return (await resolveBaseImage({
-      ...options,
+      ...(arch === undefined ? {} : { arch, }),
+      ...(l === undefined ? {} : { l, }),
+      ...(readLoader === undefined ? {} : { readLoader, }),
       alpineVariant: false,
       imageName: PLAIN_CACHYOS_IMAGE_NAME,
     },)).image;

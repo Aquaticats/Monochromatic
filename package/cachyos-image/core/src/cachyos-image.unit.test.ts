@@ -382,25 +382,5 @@ await describe({
     },),
 
     //endregion readLoaderOutput
-
-    //region readLoaderOutput
-
-    describe({
-      name: readLoaderOutput.name,
-      children: [
-        it({
-          name: 'reads a level report on a glibc x64 Linux host and rejects with LoaderUnavailableError elsewhere',
-          fn: async () => {
-            const output = readLoaderOutput({ l: recordingLogger([],), },);
-            if ((process.platform === 'linux') && (process.arch === 'x64'))
-              expect(await output,).toContain('glibc-hwcaps',);
-            else
-              await expect(output,).rejects.toBeInstanceOf(LoaderUnavailableError,);
-          },
-        },),
-      ],
-    },),
-
-    //endregion readLoaderOutput
   ],
 },);

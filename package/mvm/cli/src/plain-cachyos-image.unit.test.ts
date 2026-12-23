@@ -84,7 +84,8 @@ await describe({
         /**
          Chosen image reference.
          */
-        const image = await podmanImageNamed(PLAIN_CACHYOS_IMAGE_NAME, {
+        const image = await podmanImageNamed({
+          image: PLAIN_CACHYOS_IMAGE_NAME,
           arch: 'x64',
           readLoader: async () => LOADER_V4,
         },);
@@ -97,7 +98,8 @@ await describe({
         /**
          Chosen image reference.
          */
-        const image = await podmanImageNamed(PLAIN_CACHYOS_IMAGE_NAME, {
+        const image = await podmanImageNamed({
+          image: PLAIN_CACHYOS_IMAGE_NAME,
           arch: 'x64',
           readLoader: async () => LOADER_V3,
         },);
@@ -110,7 +112,8 @@ await describe({
         /**
          Chosen image reference.
          */
-        const image = await podmanImageNamed(PLAIN_CACHYOS_IMAGE_NAME, {
+        const image = await podmanImageNamed({
+          image: PLAIN_CACHYOS_IMAGE_NAME,
           arch: 'x64',
           readLoader: async () => LOADER_V2,
         },);
@@ -123,7 +126,8 @@ await describe({
         /**
          Chosen image reference.
          */
-        const image = await podmanImageNamed(PLAIN_CACHYOS_IMAGE_NAME, {
+        const image = await podmanImageNamed({
+          image: PLAIN_CACHYOS_IMAGE_NAME,
           arch: 'x64',
           readLoader: async () => LOADER_NO_LEVELS,
         },);
@@ -138,7 +142,8 @@ await describe({
          */
         let caught: unknown;
         try {
-          await podmanImageNamed(PLAIN_CACHYOS_IMAGE_NAME, {
+          await podmanImageNamed({
+            image: PLAIN_CACHYOS_IMAGE_NAME,
             arch: 'arm64',
           },);
         }
@@ -156,7 +161,7 @@ await describe({
         /**
          Image reference the caller gave.
          */
-        const image = await podmanImageNamed('docker.io/library/alpine:3',);
+        const image = await podmanImageNamed({ image: 'docker.io/library/alpine:3', },);
         expect(image,).toBe('docker.io/library/alpine:3',);
       },
     },),

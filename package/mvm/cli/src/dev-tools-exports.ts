@@ -64,7 +64,10 @@ export {
   DEV_TOOLS_BUILD_MEMORY,
   podmanDevToolsReleasesPathOf,
 } from './backend/podman/dev-tools-image.ts';
-export { podmanImageNamed, type PodmanCachyosImageOptions, } from './backend/podman/image-of-a-name.ts';
+export {
+  type PodmanCachyosImageOptions,
+  podmanImageNamed,
+} from './backend/podman/image-of-a-name.ts';
 export { PLAIN_CACHYOS_IMAGE_NAME, } from './plain-cachyos-image-name.ts';
 export {
   LOWEST_CPU_SHARES,

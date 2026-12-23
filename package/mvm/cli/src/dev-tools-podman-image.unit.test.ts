@@ -345,10 +345,10 @@ await describe({
         expect(builds.length,).toBe(1,);
         expect((builds[0] ?? []).join(' ',),).toContain(`--cpu-shares ${LOWEST_CPU_SHARES}`,);
         expect(builds[0],).toContain(`--memory=${DEV_TOOLS_BUILD_MEMORY}`,);
-        expect(await podmanImageNamed('',),).toBe(current,);
-        expect(await podmanImageNamed(DEFAULT_IMAGE,),).toBe(current,);
-        expect(await podmanImageNamed(PLAIN_UBUNTU_IMAGE_NAME,),).toBe(PODMAN_BASE_IMAGE,);
-        expect(await podmanImageNamed('docker.io/library/alpine:3',),).toBe('docker.io/library/alpine:3',);
+        expect(await podmanImageNamed({ image: '', },),).toBe(current,);
+        expect(await podmanImageNamed({ image: DEFAULT_IMAGE, },),).toBe(current,);
+        expect(await podmanImageNamed({ image: PLAIN_UBUNTU_IMAGE_NAME, },),).toBe(PODMAN_BASE_IMAGE,);
+        expect(await podmanImageNamed({ image: 'docker.io/library/alpine:3', },),).toBe('docker.io/library/alpine:3',);
         await podmanCreate({ image: PLAIN_UBUNTU_IMAGE_NAME, name: 'plain-by-name', },);
         expect(
           (await podmanCalls()).some(function createsFromTheBaseImage(args,) {
