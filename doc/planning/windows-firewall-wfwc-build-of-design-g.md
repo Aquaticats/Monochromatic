@@ -112,6 +112,16 @@ This page says in what order, and how each piece is shown to work.
 - A refused program is known to a listener about a second later:
   twelve tries took between 1005 and 1364 ms from the attempt to the event, on the same machine.
   That is soon enough for the pop-up, and it needs no repeated reading of the log.
+- Taking over is written on branch `feat/windows-firewall-take-over-older` and was sent back once.
+  Shown on the test machine: 49 folders and 2013 old rules taken over in about 95 s, an allowed program never lost its connection,
+  a kill in each phase was taken up again, and going back works in 18 s.
+  Found while reading it:
+  - The new service refuses to start on an ordinary PC, because it takes two rights that Windows itself sets on `C:\` for a danger.
+    One only allows reading, the other only counts for what is made inside.
+    The owner's PC has both. All three runs of 2026-12-22 had changed `C:\` on their test machines to get past it,
+    so whatever they showed there has to be shown again with the mended service.
+  - The record of an unfinished take-over was believed without checking who wrote it.
+  - A restart of the PC in the middle would have started the older service again.
 - The README of `wfwc` gets a true video of its window and commands,
   made by the session that records every README:
   [Terminal recordings in every CLI README](terminal-recordings-in-every-cli-readme.md).
