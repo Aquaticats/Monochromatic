@@ -1042,6 +1042,42 @@
           "started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
         }
       }
+    },
+    {
+      "name": "accepted-another-gates-log-reads-its-own-started-record",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500\",\n  \"unit\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks\",\n  \"commit\": \"fedcba9876\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+        },
+        "logPath": "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500.log"
+      },
+      "expected": {
+        "kind": "started",
+        "gate": "gpc-gate-b-on-fedcba9876-20261130T110000-0500",
+        "unit": "gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks",
+        "commit": "fedcba9876",
+        "worktree": "/work/git-policy-cli",
+        "checks": [
+          {
+            "task": "//package/git-policy/cli:test.unit",
+            "label": "package-git-policy-cli-test-unit"
+          },
+          {
+            "task": "//package/git-policy/cli:lint.types",
+            "label": "package-git-policy-cli-lint-types"
+          },
+          {
+            "task": "//package/git-policy/cli:lint.oxlint",
+            "label": "package-git-policy-cli-lint-oxlint"
+          }
+        ],
+        "end": {
+          "kind": "running"
+        },
+        "answers": []
+      }
     }
   ]
 }
