@@ -4,11 +4,78 @@ Multi-hypervisor VM image manager with incremental block-level sync.
 Manages disk images across KVM (qcow2) and Hyper-V (vhdx) formats,
 automatically syncing changes after each boot session.
 
+## What it does
+
+The recordings use invented small disk image files,
+sample NBD device size files and a pre-made VM at the invented home folder.
+Before the first prompt,
+the scenario's `.bashrc` sample puts labelled stand-ins for `qemu-img`,
+`qemu-nbd`,
+`fdisk`,
+`modprobe` and `dd` first on `PATH`;
+they answer with sample data.
+
+Import an existing disk image as a managed VM:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/vmsync/cli/asset/readme/import-an-image.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/import-an-image-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/import-an-image-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/import-an-image-still-light.svg">
+<img src="asset/readme/import-an-image-animated-light.svg" width="1024" height="420" alt="Terminal recording: vmsync imports an invented qcow2 disk image as a new VM named alpine, reporting each step and printing the import result.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+List a VM,
+change its boot settings and show its new status:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/vmsync/cli/asset/readme/update-boot-settings.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/update-boot-settings-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/update-boot-settings-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/update-boot-settings-still-light.svg">
+<img src="asset/readme/update-boot-settings-animated-light.svg" width="1024" height="442" alt="Terminal recording: vmsync lists the invented alpine VM, updates its memory and CPU count, and shows the updated status.">
+</picture>
+</a>
+
+Sync changed blocks from a KVM boot overlay into the VHDX image:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/vmsync/cli/asset/readme/sync-changed-blocks.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/sync-changed-blocks-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/sync-changed-blocks-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/sync-changed-blocks-still-light.svg">
+<img src="asset/readme/sync-changed-blocks-animated-light.svg" width="1024" height="398" alt="Terminal recording: vmsync syncs changed blocks from the invented KVM overlay into the VHDX image and commits the overlay to the qcow2 base image.">
+</picture>
+</a>
+
+**Known issue**:
+every subcommand writes tagged `[info]` log lines to standard output before and after its result,
+and the recordings show them as they are
+([issue 7233](https://github.com/Aquaticats/Monochromatic/issues/7233)).
+
+**Known issue**:
+the shared logger's `logger file sink:` notice appears in a folder with no `node_modules` in it or above it,
+and nothing is wrong when you see it
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
+**Known issue**:
+`vmsync boot` does not find the OVMF firmware that `edk2-ovmf` installs on CachyOS and Arch,
+so boot stops before launching the VM and leaves the overlay it created behind
+([issue 7238](https://github.com/Aquaticats/Monochromatic/issues/7238)).
+
+**Known issue**:
+a failing subcommand prints an uncaught Node.js stack trace from the built bundle instead of a short message
+([issue 7239](https://github.com/Aquaticats/Monochromatic/issues/7239)).
+
 ## Usage
 
 ```bash
 # Import an existing disk image (any format qemu-img supports)
-vmsync import alpine-3.21-cloud.qcow2
+vmsync import alpine-3.21-cloud.qcow2 --name alpine
 vmsync import fedora-server.raw --name fedora-dev
 
 # Boot a VM (auto-detects KVM on Linux, Hyper-V on Windows)
@@ -29,9 +96,8 @@ Every command that takes a machine name (`boot`,
 `sync`,
 `status`,
 `config`,
-and `import --name`)
-refuses a name that does not start with an ASCII letter or digit or that contains anything
-other than letters,
+and `import --name`) refuses a name that does not start with an ASCII letter or digit,
+or that contains anything other than letters,
 digits,
 hyphens,
 or underscores,
@@ -69,8 +135,7 @@ The refusal names the bad value and says what a valid name looks like.
 6. The overlay is committed back into `base.qcow2` and deleted
 
 If a previous boot left `overlay.qcow2` in place,
-`vmsync boot` refuses to start and
-names `vmsync sync <name>`,
+`vmsync boot` refuses to start and names `vmsync sync <name>`,
 so guest writes in the old overlay are never overwritten.
 
 For a 100 GB disk with 2 GB of changes,
@@ -172,8 +237,7 @@ the repository's JSONC owner:
 A config whose text is not valid JSONC,
 or whose fields do not match the shape above,
 is refused with an error naming the config file and field.
-`vmsync list` warns about
-such a VM and still lists every readable VM.
+`vmsync list` warns about such a VM and still lists every readable VM.
 
 ## Owner answers of 2026-11-10
 
