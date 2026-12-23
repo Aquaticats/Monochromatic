@@ -122,7 +122,24 @@ impl ActorState {
         }
         self.keystore_retry = None;
         self.keystore_unreachable_exhausted = false;
-        self.unlock_from_current_answer();
+        // What:     Remember whether this final answer unlocked the cache.
+        // Why:      A final answer that leaves the cache locked must release every waiting request.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const unlockedNow = this.unlockFromCurrentAnswer();
+        // ```
+        let unlocked_now: bool = self.unlock_from_current_answer();
+        // What:     Release waiting requests with the locked answer when unlock did not succeed.
+        // Why:      The wait ends when the keystore has given its final answer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!unlockedNow) this.answerUnlockLockedFinal();
+        // ```
+        if !unlocked_now {
+            self.answer_unlock_locked_final();
+        }
     }
 
     /// What:
@@ -256,12 +273,31 @@ impl ActorState {
     fn finish_keystore_retry_unreachable(&mut self) {
         self.keystore_retry = None;
         self.keystore_unreachable_exhausted = true;
-        if self.unlocked || self.library.is_none() {
-            return;
+        // What:     Try one unlock through a registered view when the cache and a view exist.
+        // Why:      The exhausted window goes on as for Lost, and a view's locks may still open the store.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.unlocked && this.library !== null) {
+        //   const unit = this.views.keys().next().value;
+        //   if (unit !== undefined) this.ensureUnlocked(unit, []);
+        // }
+        // ```
+        if !self.unlocked && self.library.is_some() {
+            let unit: Option<String> = self.views.keys().next().cloned();
+            if let Some(unit_key) = unit {
+                let _ = self.ensure_unlocked(Some(&unit_key), &[]);
+            }
         }
-        let unit: Option<String> = self.views.keys().next().cloned();
-        if let Some(unit_key) = unit {
-            let _ = self.ensure_unlocked(Some(&unit_key), &[]);
+        // What:     Release waiting requests with the locked answer when the retry window ended locked.
+        // Why:      The wait ends when the shared retry schedule has ended.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.unlocked) this.answerUnlockLockedFinal();
+        // ```
+        if !self.unlocked {
+            self.answer_unlock_locked_final();
         }
     }
 }

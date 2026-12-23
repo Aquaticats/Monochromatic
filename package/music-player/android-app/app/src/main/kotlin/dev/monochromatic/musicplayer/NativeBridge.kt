@@ -233,10 +233,31 @@ object NativeBridge {
      */
     external fun nativeSealSelected(handle: Long, plaintext: ByteArray): ByteArray?
 
+    // What:     `external fun nativeOpenSelectedState(handle: Long, sealed: ByteArray, waitForUnlock: Boolean):
+    //           ByteArray?` opens sealed selected-track bytes and answers one tagged byte array instead of a nullable
+    //           plaintext, so a cache that is still locked is told apart from a selection no secret opens.
+    // Why:      a Play request that finds the saved selection locked waits for the unlock and resumes the track,
+    //           while "nothing saved" must stay a different answer all the way from this call.
+    // Gotcha:   The first byte is the wire tag: `0` unusable, `1` locked for now, `2` opened with the plaintext after
+    //           it; Rust writes it at `selected_open_bytes` in `rust/src/service_jni.rs`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeOpenSelectedState(handle: bigint, sealed: Uint8Array, waitForUnlock: boolean): Uint8Array;
+    // ```
     /**
-     * Opens sealed selected-track bytes under any unlocked generation's secret, or null.
+     * Opens sealed selected-track bytes, answering tagged bytes: `0` unusable, `1` locked for now, or `2` followed by
+     * the plaintext; with [waitForUnlock] true the call blocks until the cache unlocks or the keystore settles.
+     *
+     * @param handle native cache service handle
+     * @param sealed sealed selected-track bytes read from the session store
+     * @param waitForUnlock whether to hold the reply until the cache unlocks or the keystore settles
      */
-    external fun nativeOpenSelected(handle: Long, sealed: ByteArray): ByteArray?
+    external fun nativeOpenSelectedState(
+        handle: Long,
+        sealed: ByteArray,
+        waitForUnlock: Boolean,
+    ): ByteArray?
 
     // What:     `external fun nativeTruePeakServiceRelease(handle: Long)` closes the service, stopping
     //           its cache thread. No-op for the `0` handle.

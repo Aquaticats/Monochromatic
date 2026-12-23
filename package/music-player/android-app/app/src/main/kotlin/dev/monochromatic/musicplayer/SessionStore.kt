@@ -209,8 +209,13 @@ object SessionStore {
     fun hasStoredSealedSelection(context: Context): Boolean =
         prefs(context).contains(KEY_SELECTED_SEALED)
 
-    /** Restores a session and atomically upgrades former playback settings. */
-    fun load(context: Context): Session {
+    /**
+     * Reads the session's plain values and the sealed selected-track bytes without opening them, so a locked cache
+     * keeps its saved selection apart from "nothing saved".
+     *
+     * @param context any context of this app
+     */
+    fun read(context: Context): StoredSessionRead {
         /** Preferences handle reused for all reads and any migration write. */
         val preferences: SharedPreferences = prefs(context)
         /** Current-format text, or null when this store still uses the old schema. */
@@ -239,38 +244,132 @@ object SessionStore {
         }
         /** Base64 sealed selected-track text, or null when the store holds no sealed selection. */
         val sealedText: String? = preferences.getString(KEY_SELECTED_SEALED, null)
-        /** Selected track and display path, either from the sealed text or from the legacy keys. */
-        val unsealedPair: Pair<String?, String?> = if (sealedText != null) {
-            try {
-                /** Sealed selected-track bytes decoded from Base64. */
-                val sealedBytes = android.util.Base64.decode(sealedText, android.util.Base64.NO_WRAP)
-                /** Plain UTF-8 selected-track bytes after unsealing, or null when they cannot be opened. */
-                val plainBytes = openBytes(context, sealedBytes)
-                if (plainBytes != null) {
-                    /** Selected URI and display path split on the first newline. */
-                    val parts = String(plainBytes, Charsets.UTF_8).split('\n', limit = 2)
-                    parts.getOrNull(0)?.takeIf { it.isNotEmpty() } to parts.getOrNull(1)?.takeIf { it.isNotEmpty() }
-                } else {
-                    null to null
-                }
-            } catch (_: Exception) {
-                null to null
-            }
+        // What:     `val sealedBytes: ByteArray?` decodes the sealed selection bytes without opening them.
+        // Why:      opening needs the cache secret, which may still be locked when the library loads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const sealedBytes = sealedText === null ? null : base64Decode(sealedText);
+        // ```
+        /** Sealed selected-track bytes decoded from Base64, or null when the store holds no sealed selection. */
+        val sealedBytes: ByteArray? = if (sealedText == null) {
+            null
         } else {
-            preferences.getString(KEY_SELECTED, null) to preferences.getString(KEY_SELECTED_DISPLAY, null)
+            try {
+                android.util.Base64.decode(sealedText, android.util.Base64.NO_WRAP)
+            } catch (_: IllegalArgumentException) {
+                ByteArray(0)
+            }
         }
-        return Session(
-            selected = unsealedPair.first,
-            selectedDisplay = unsealedPair.second,
+        // What:     `val legacyPair` reads the legacy plaintext selection only when no sealed text exists.
+        // Why:      a sealed selection stays unread until an unlocked cache opens it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const legacyPair = sealedText === null
+        //   ? [prefs.getString("selected", null), prefs.getString("selected_display", null)]
+        //   : [null, null];
+        // ```
+        /** Legacy plaintext selected track and display path, or two nulls when a sealed selection exists or none is set. */
+        val legacyPair: Pair<String?, String?> = if (sealedText == null) {
+            preferences.getString(KEY_SELECTED, null) to preferences.getString(KEY_SELECTED_DISPLAY, null)
+        } else {
+            null to null
+        }
+        // What:     Build the plain session and keep the sealed bytes beside it.
+        // Why:      the settings, position and volume apply at once while the selection opens off the main thread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { session: new Session(legacyPair, position, volume, mode), sealedSelection: sealedBytes };
+        // ```
+        /** Plain session values with the legacy selection, or null selection when sealed bytes exist. */
+        val session: Session = Session(
+            selected = legacyPair.first,
+            selectedDisplay = legacyPair.second,
             positionSecs = Double.fromBits(preferences.getLong(KEY_POSITION, 0L)),
             volume = preferences.getFloat(KEY_VOLUME, 1.0f),
             playbackMode = playbackMode,
         )
+        return StoredSessionRead(session = session, sealedSelection = sealedBytes)
+    }
+
+    /**
+     * Restores a session synchronously and atomically upgrades former playback settings; a sealed selection tries the
+     * injected byte opener at once, which host tests stub.
+     *
+     * @param context any context of this app
+     */
+    fun load(context: Context): Session {
+        /** Plain session values and the sealed selection bytes read from the store. */
+        val stored: StoredSessionRead = read(context)
+        /** Sealed selected-track bytes, or null when the store holds none. */
+        val sealed: ByteArray = stored.sealedSelection ?: return stored.session
+        // What:     `val opened: ByteArray? = try { openBytes(context, sealed) } catch ...` opens the sealed bytes now.
+        // Why:      a synchronous caller expects the selected track beside the plain values.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const opened = try { openBytes(context, sealed) } catch { null };
+        // return withOpenedSelection(stored.session, opened);
+        // ```
+        /** Plain UTF-8 selected-track bytes after unsealing, or null when they cannot be opened. */
+        val opened: ByteArray? = try {
+            openBytes(context, sealed)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+        return withOpenedSelection(session = stored.session, opened = opened)
+    }
+
+    /**
+     * Splits opened selected-track bytes into the selected URI and its display path.
+     *
+     * @param plainBytes UTF-8 bytes the sealed selection carried
+     */
+    internal fun parseSelection(plainBytes: ByteArray): Pair<String?, String?> {
+        /** Selected URI and display path split on the first newline. */
+        val parts: List<String> = String(plainBytes, Charsets.UTF_8).split('\n', limit = 2)
+        /** Selected track URI, or null when the first line is empty. */
+        val uri: String? = parts.getOrNull(0)?.takeIf { it.isNotEmpty() }
+        /** Selected track display path, or null when the second line is empty or absent. */
+        val display: String? = parts.getOrNull(1)?.takeIf { it.isNotEmpty() }
+        return uri to display
+    }
+
+    /**
+     * Returns [session] with the selection [opened] carries, or with no selection when [opened] is null.
+     *
+     * @param session plain session values whose selection is filled in
+     * @param opened plaintext bytes opened from the sealed selection, or null when none opened
+     */
+    internal fun withOpenedSelection(session: Session, opened: ByteArray?): Session {
+        // What:     `val pair = opened?.let(::parseSelection) ?: (null to null)` parses the selection or takes two nulls.
+        // Why:      an unopened selection leaves the session without a selected track, as before.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pair = opened === null ? [null, null] : parseSelection(opened);
+        // ```
+        /** Selected URI and display path parsed from [opened], or two nulls. */
+        val pair: Pair<String?, String?> = if (opened == null) null to null else parseSelection(opened)
+        return session.copy(selected = pair.first, selectedDisplay = pair.second)
     }
 
     /** Persists current state using only the four-state playback schema and sealed selected-track fields. */
     fun save(context: Context, session: Session) {
-        /** Base64 sealed selected track and display path, or null when neither is set. */
+        save(context = context, session = session, keepLockedSelection = false)
+    }
+
+    /**
+     * Persists current state, keeping an unopened stored selection when [keepLockedSelection] is true.
+     *
+     * @param context any context of this app
+     * @param session session to write
+     * @param keepLockedSelection whether a selection that stayed locked must stay stored instead of being removed
+     */
+    internal fun save(context: Context, session: Session, keepLockedSelection: Boolean) {
+        /** Base64 sealed selected track and display path, or null when neither is set or sealing failed. */
         val sealedEncoded: String? = if (session.selected != null || session.selectedDisplay != null) {
             /** Plain text of the selected URI and display path, one per line. */
             val payload = "${session.selected.orEmpty()}\n${session.selectedDisplay.orEmpty()}"
@@ -279,12 +378,21 @@ object SessionStore {
         } else {
             null
         }
+        /** Whether the store holds a sealed selection this save must leave in place. */
+        val keepStored: Boolean = sealedEncoded == null && keepLockedSelection &&
+            prefs(context).contains(KEY_SELECTED_SEALED)
+        /** Whether the session named a track that could not be sealed, so the old sealed record stays. */
+        val sealingFailed: Boolean = sealedEncoded == null &&
+            (session.selected != null || session.selectedDisplay != null)
+        if (sealingFailed) {
+            Log.w(LOG_TAG, "could not seal the selected track; keeping the stored selection")
+        }
         prefs(context).edit {
             remove(KEY_SELECTED)
             remove(KEY_SELECTED_DISPLAY)
             if (sealedEncoded != null) {
                 putString(KEY_SELECTED_SEALED, sealedEncoded)
-            } else {
+            } else if (!keepStored && !sealingFailed) {
                 remove(KEY_SELECTED_SEALED)
             }
             putLong(KEY_POSITION, session.positionSecs.toRawBits())

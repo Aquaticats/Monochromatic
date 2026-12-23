@@ -139,6 +139,8 @@ impl ActorState {
             next_keystore_ask: 1,
             keystore_answer_sink,
             pending_reseal: None,
+            pending_selection_opens: Vec::new(),
+            pending_unlock_waiters: Vec::new(),
             dirty: HashMap::new(),
             first_dirty: None,
             last_dirty: None,

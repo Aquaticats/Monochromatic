@@ -92,6 +92,33 @@ pub(crate) struct StartableRequest {
     pub(crate) visible_search: Vec<String>,
 }
 
+/// What:
+///     `SelectedOpenState` is the three-way answer to opening sealed selected-track bytes:
+///     the opened plaintext,
+///     still locked for now,
+///     or unlocked with no retained secret that opens those bytes.
+/// Why:
+///     "locked for now" and "nothing saved" must stay different answers from this call to the app.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SelectedOpenState =
+///   | { kind: "opened"; plaintext: Uint8Array }
+///   | { kind: "locked" }
+///   | { kind: "unusable" };
+/// ```
+pub(crate) enum SelectedOpenState {
+    /// The cache opened the bytes with a retained generation secret.
+    Opened(
+        /// Plaintext bytes the sealed selection carried.
+        Vec<u8>,
+    ),
+    /// The cache is not unlocked yet, so no answer whether the bytes open exists.
+    Locked,
+    /// The cache is unlocked and no retained generation secret opens the bytes.
+    Unusable,
+}
+
 /// Read requests served ahead of queued mutations.
 pub(crate) enum Read {
     /// Look up one track's cached decision.
@@ -146,8 +173,15 @@ pub(crate) enum Read {
     OpenSelected {
         /// Sealed selected-track bytes to open.
         sealed: Vec<u8>,
-        /// One-slot reply channel for the plaintext bytes.
-        reply: SyncSender<Option<Vec<u8>>>,
+        /// Whether a locked cache holds the reply until the cache unlocks or the keystore settles.
+        wait_for_unlock: bool,
+        /// One-slot reply channel for the three-way opening answer.
+        reply: SyncSender<SelectedOpenState>,
+    },
+    /// Wait until the cache unlocks or the keystore settles without unlocking it.
+    AwaitUnlocked {
+        /// One-slot reply channel carrying whether the cache is unlocked.
+        reply: SyncSender<bool>,
     },
     /// Take the secret that unlock asked Kotlin to reseal.
     TakeReseal {

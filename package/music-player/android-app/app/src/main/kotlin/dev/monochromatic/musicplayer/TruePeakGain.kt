@@ -105,6 +105,36 @@ object TruePeakGain {
         return handle
     }
 
+    // What:     `fun startEarly(context: Context): Long` creates and unlocks the cache service on the caller's worker
+    //           thread at process start, without waiting for a first screen or a track start.
+    // Why:      the table fills and the saved selection opens as soon as possible, while nothing on the main thread
+    //           waits for the service to exist.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function startEarly(context: Context): bigint { return handle(context); }
+    // ```
+    /**
+     * Creates the shared cache service on this worker thread and starts its quiet keystore unlock; call from a worker
+     * thread at process start, never from the main thread.
+     *
+     * @param context any context of this app
+     * @return the shared native service handle, or zero when creation failed
+     */
+    fun startEarly(context: Context): Long = handle(context)
+
+    // What:     `fun currentHandle(): Long` reads the shared service handle without creating it or waiting for it.
+    // Why:      a main-thread read or save must never wait for the process-start worker to finish creating the service.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function currentHandle(): bigint { return handle; }
+    // ```
+    /**
+     * Returns the shared native service handle when it already exists, otherwise zero, without creating it.
+     */
+    internal fun currentHandle(): Long = handle
+
     /** Reads the names of the peak-cache generation directories under [cacheDirectory]. */
     private fun generationDirectoryNames(cacheDirectory: File): Set<String> {
         if (!cacheDirectory.isDirectory) {
@@ -175,8 +205,15 @@ object TruePeakGain {
 
     /** If unlock created or rotated a secret, wrap and persist it via AndroidKeyStore. */
     fun maybeReseal(context: Context) {
-        /** Shared native service handle. */
-        val h = handle(context)
+        // What:     `val h: Long = currentHandle()` reads the existing service handle without creating or waiting.
+        // Why:      this runs after a main-thread save and must not wait for the process-start worker.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const h = currentHandle();
+        // ```
+        /** Shared native service handle as it existed at this call, or zero when not created yet. */
+        val h: Long = currentHandle()
         if (h == 0L) {
             return
         }
@@ -349,8 +386,8 @@ object TruePeakGain {
 
     /** Flush unsaved encrypted cache writes to disk. */
     fun flush(context: Context) {
-        /** Shared native service handle. */
-        val h = handle(context)
+        /** Shared native service handle, or zero when no service has opened yet. */
+        val h: Long = currentHandle()
         if (h != 0L) {
             NativeBridge.nativeTruePeakFlush(h)
             maybeReseal(context)
@@ -359,8 +396,15 @@ object TruePeakGain {
 
     /** Seal selected-track or ledger bytes using the working generation's secret. */
     fun sealSelected(context: Context, plaintext: ByteArray): ByteArray? {
-        /** Shared native service handle. */
-        val h = handle(context)
+        // What:     `val h: Long = currentHandle()` reads the service handle without creating or waiting for it.
+        // Why:      saving the session runs on the main thread and must not wait for the process-start worker.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const h = currentHandle();
+        // ```
+        /** Shared native service handle as it existed at this call, or zero when not created yet. */
+        val h: Long = currentHandle()
         if (h == 0L) {
             return null
         }
@@ -373,18 +417,37 @@ object TruePeakGain {
 
     /** Open sealed selected-track or ledger bytes using any unlocked generation's secret. */
     fun openSelected(context: Context, sealed: ByteArray): ByteArray? {
-        /** Shared native service handle. */
-        val h = handle(context)
-        if (h == 0L) {
+        // What:     `val open: SelectionOpen = openSelectionNow(context, sealed)` asks an existing service for the
+        //           three-way opening answer without creating a service or waiting for an unlock.
+        // Why:      a locked cache or a not-yet-created service must not be mistaken for unopenable bytes on a main
+        //           thread call, and must not block waiting.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const open = openSelectionNow(context, sealed);
+        // ```
+        /** Three-way answer for the sealed bytes at this moment. */
+        val open: SelectionOpen = openSelectionNow(context = context, sealed = sealed)
+        // What:     Return the plaintext only when the cache opened the bytes.
+        // Why:      the synchronous caller expects plaintext or null; locked and unusable bytes both open nothing here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (open.kind !== "opened") return null;
+        // ```
+        if (open !is SelectionOpen.Opened) {
             return null
         }
-        /** Plaintext reopened from the sealed bytes, or null when no retained secret opens them. */
-        val opened: ByteArray? = NativeBridge.nativeOpenSelected(h, sealed)
         noteCacheAccess(context)
-        if (opened != null) {
-            KeystoreNotices.secretOpened()
-        }
-        return opened
+        KeystoreNotices.secretOpened()
+        // What:     Return the opened plaintext bytes.
+        // Why:      the caller decodes the saved selection from them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return open.plaintext;
+        // ```
+        return open.plaintext
     }
 
     /**

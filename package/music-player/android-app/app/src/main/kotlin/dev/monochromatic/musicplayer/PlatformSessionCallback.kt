@@ -88,6 +88,15 @@ import androidx.media3.session.MediaSession
 // ```
 import dev.monochromatic.musicplayer.core.Resumption
 
+// What:     `import com.google.common.base.Function` pulls in Guava's single-argument function interface.
+// Why:      `Futures.transform` takes this interface to turn one future's value into another.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type Function<T, R> = (value: T) => R;
+// ```
+import com.google.common.base.Function
+
 // What:     `import com.google.common.util.concurrent.Futures` pulls in Guava's `Futures` helpers.
 //           `ListenableFuture` is Guava's promise type; `Futures.immediateFuture(x)` is an already-resolved one.
 // Why:      `onConnectAsync` must return a `ListenableFuture`; the answer is known at once.
@@ -97,6 +106,15 @@ import dev.monochromatic.musicplayer.core.Resumption
 // // Promise.resolve(x)
 // ```
 import com.google.common.util.concurrent.Futures
+
+// What:     `import com.google.common.util.concurrent.MoreExecutors` supplies Guava's direct executor.
+// Why:      the transform of a completed answer runs on the thread that completes it, which is the main thread here.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const directExecutor = (task: () => void) => task();
+// ```
+import com.google.common.util.concurrent.MoreExecutors
 
 // What:     `import com.google.common.util.concurrent.ListenableFuture` pulls in Guava's promise type.
 // Why:      It is the declared return type of `onConnectAsync`.
@@ -116,6 +134,18 @@ import com.google.common.util.concurrent.ListenableFuture
 // ```
 /** Log tag of this file. */
 private const val TAG: String = "PlatformSessionCallback"
+
+// What:     `internal const val NO_RESUMPTION_MEDIA_URI` names the invented offered item that stands for "nothing to
+//           resume".
+// Why:      media3 still calls `play()` after an empty resumption answer; this item makes media3 offer it first, so
+//           BrainPlayer can ignore that follow-up play after a pause or tap won.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const NO_RESUMPTION_MEDIA_URI = "monochromatic://no-resumption";
+// ```
+/** Invented offered-item URI that makes media3 announce an empty resumption before its follow-up play. */
+internal const val NO_RESUMPTION_MEDIA_URI: String = "monochromatic://no-resumption"
 
 // What:     `private const val MILLIS_PER_SEC: Double = 1000.0` is the number of milliseconds in one second, as a
 //           64-bit float (the sibling `Long` would lose a fractional second before the conversion).
@@ -248,17 +278,16 @@ class PlatformSessionCallback(private val savedSession: SavedSessionResumption) 
         controller: MediaSession.ControllerInfo,
         isForPlayback: Boolean,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
-        // What:     `val answer: Resumption = savedSession.answer(startPlayback = isForPlayback)` asks the app what
-        //           this request resumes, passing media3's flag by name.
-        // Why:      The app restores the track only when playback is wanted, so a metadata-only ask describes the item
-        //           without starting audio.
+        // What:     `val answerFuture: ListenableFuture<Resumption> = savedSession.answerAsync(startPlayback =
+        //           isForPlayback)` asks the app for the answer, which may wait off the main thread for a locked cache.
+        // Why:      The app restores the track only when playback is wanted, and the wait never blocks the main thread.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const answer: Resumption = this.savedSession.answer(isForPlayback);
+        // const answerFuture: Promise<Resumption> = this.savedSession.answerAsync(isForPlayback);
         // ```
-        /** What the request resumes, or why it resumes nothing. */
-        val answer: Resumption = savedSession.answer(startPlayback = isForPlayback)
+        /** Future of what the request resumes, or why it resumes nothing. */
+        val answerFuture: ListenableFuture<Resumption> = savedSession.answerAsync(startPlayback = isForPlayback)
         // What:     `Log.i(TAG, "onPlaybackResumption playback=...")` records that media3 asked, and whether audio was
         //           wanted; `${isForPlayback}` interpolates the boolean.
         // Why:      The device log then shows the resumption path ran, which is what the pixel-run report lacked.
@@ -268,16 +297,44 @@ class PlatformSessionCallback(private val savedSession: SavedSessionResumption) 
         // console.info(`[${TAG}] onPlaybackResumption playback=${isForPlayback}`);
         // ```
         Log.i(TAG, "onPlaybackResumption playback=$isForPlayback")
-        // What:     `return Futures.immediateFuture(startPositionFor(answer))` wraps the built record in an
-        //           already-resolved promise, the same helper the connection answer above uses.
-        // Why:      The answer is known at once, so media3 can go on to set the item and play it.
+        // What:     `Futures.transform(answerFuture, Function { answer -> startPositionFor(answer) }, directExecutor())`
+        //           turns the future answer into media3's item list when it completes.
+        // Why:      media3 waits for the item list, so the wait for a locked cache passes through this future.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return Promise.resolve(startPositionFor(answer));
+        // return answerFuture.then(answer => startPositionFor(answer));
         // ```
-        return Futures.immediateFuture(startPositionFor(answer))
+        return Futures.transform(
+            answerFuture,
+            Function<Resumption, MediaSession.MediaItemsWithStartPosition> { answer ->
+                mediaItemsForResumption(answer)
+            },
+            MoreExecutors.directExecutor(),
+        )
     }
+}
+
+// What:     `internal fun mediaItemsForResumption(answer)` maps one resumption answer to what media3 is offered,
+//           returning the invented marker item for the two "nothing to resume" answers.
+// Why:      media3 calls `play()` after any resumption answer; offering the marker first lets BrainPlayer observe the
+//           empty resumption and ignore that play when a newer pause or tap already won.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function mediaItemsForResumption(answer: Resumption) {
+//   return answer.kind === "resume" ? startPositionFor(answer) : { mediaItems: [markerItem], startIndex: 0, startPositionMs: 0 };
+// }
+// ```
+@OptIn(UnstableApi::class)
+/** The offered item list for [answer]: the saved track, or the marker item of an empty resumption. */
+internal fun mediaItemsForResumption(answer: Resumption): MediaSession.MediaItemsWithStartPosition = when (answer) {
+    is Resumption.Resume -> startPositionFor(answer)
+    Resumption.NothingSaved, is Resumption.SavedTrackGone -> MediaSession.MediaItemsWithStartPosition(
+        listOf(MediaItem.fromUri(NO_RESUMPTION_MEDIA_URI)),
+        0,
+        0L,
+    )
 }
 
 // What:     `internal fun startPositionFor(answer: Resumption): MediaSession.MediaItemsWithStartPosition` turns one

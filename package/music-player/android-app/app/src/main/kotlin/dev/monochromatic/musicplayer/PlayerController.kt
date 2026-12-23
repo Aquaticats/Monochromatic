@@ -246,6 +246,27 @@ class PlayerController(private val engine: AudioEngine) {
     // ```
     /** Display path of a loaded track the library does not list yet, or null; only a resume fills it. */
     private var detachedDisplayPath: String? = null
+
+    // What:     `private var requestSequence: Int = 0` counts every newer transport or selection request a person or
+    //           the media session makes.
+    // Why:      a Play request that waits for the cache to unlock drops itself when a newer Play, tap or pause arrives.
+    // Gotcha:   Read from a worker thread, so it is volatile; writes happen on the main thread only.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private requestSequence = 0;
+    // ```
+    /** Number of the newest request a person or the media session made, for a pending resume to compare. */
+    @Volatile
+    private var requestSequence: Int = 0
+
+    /** The number of the newest transport or selection request, read by a waiting saved-session resume. */
+    internal val requestNumber: Int get() = requestSequence
+
+    /** Records one newer transport or selection request, so a waiting saved-session resume drops itself. */
+    private fun noteRequest() {
+        requestSequence += 1
+    }
     // What:     `private var isPlaying: Boolean = false` declares a private, reassignable
     //           boolean field, initialised `false`.
     // Why:      Mirrors the engine's playing state for the UI snapshot.
@@ -1034,6 +1055,7 @@ class PlayerController(private val engine: AudioEngine) {
      * its call shape and effects.
      */
     fun playIndex(index: Int) {
+        noteRequest()
         // What:     `queue.playIndex(index)` selects that track in the queue (switching
         //           scope if it is on another page).
         // Why:      Make the tapped track current.
@@ -1071,6 +1093,7 @@ class PlayerController(private val engine: AudioEngine) {
     // ```
     /** Selects the track at [index] and loads it paused, stopping a playing track; an unknown index does nothing. */
     fun selectIndex(index: Int) {
+        noteRequest()
         if (queue.playIndex(index) == null) {
             return
         }
@@ -1112,6 +1135,7 @@ class PlayerController(private val engine: AudioEngine) {
      * @param displayPath name the last save recorded for the track, used while the library does not list it
      */
     fun resumeTrack(uri: String, positionSecs: Double, displayPath: String? = null) {
+        noteRequest()
         // What:     `val index: Int = uris.indexOf(uri)` is the track's load-order position in the library, or -1 when
         //           the library does not hold that URI (a scan still running, or a file the device no longer lists).
         // Why:      The queue's selection and the timeline can only name a track the library holds, so the detached
@@ -1235,6 +1259,7 @@ class PlayerController(private val engine: AudioEngine) {
      * explain its call shape and effects.
      */
     fun seekToScopeIndex(scopeIndex: Int, positionSec: Double = 0.0) {
+        noteRequest()
         // What:     `if (queue.moveCursorTo(scopeIndex) == null) { return }`. `moveCursorTo`
         //           returns `Int?` (the now-current index, or null for out-of-range);
         //           `== null` tests that; `return` bails out (returning `Unit`).
@@ -1341,6 +1366,7 @@ class PlayerController(private val engine: AudioEngine) {
      * its call shape and effects.
      */
     fun togglePlay() {
+        noteRequest()
         // What:     `if (isPlaying) { ... } else if (loadedUri != null && loadedUri == currentUri()) { ... } else { ...
         //           }`
         //           is an if / else-if / else CHAIN. `loadedUri != null` is a null check;
@@ -1414,6 +1440,7 @@ class PlayerController(private val engine: AudioEngine) {
      * explain its call shape and effects.
      */
     fun setPlayWhenReady(play: Boolean) {
+        noteRequest()
         // What:     `if (play) { ... } else { engine.pause() }` branches on the requested
         //           intent: play vs pause.
         // Why:      Apply exactly the named state.
@@ -1487,6 +1514,7 @@ class PlayerController(private val engine: AudioEngine) {
      * call shape and effects.
      */
     fun next() {
+        noteRequest()
         // What:     `queue.advance(natural = false)` advances the queue with the `natural`
         //           argument by NAME as `false` (a manual Next does NOT honour repeat-track).
         // Why:      Move forward one track on an explicit Next.
@@ -1518,6 +1546,7 @@ class PlayerController(private val engine: AudioEngine) {
      * call shape and effects.
      */
     fun prev() {
+        noteRequest()
         // What:     `queue.prev()` moves the cursor to the previous track in scope.
         // Why:      Step backward on an explicit Prev.
         //
@@ -1612,6 +1641,7 @@ class PlayerController(private val engine: AudioEngine) {
      * call shape and effects.
      */
     fun seek(positionSec: Double) {
+        noteRequest()
         // What:     `engine.seekTo(positionSec)` moves the playhead within the current track.
         // Why:      Scrub to the requested position.
         //

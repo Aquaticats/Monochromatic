@@ -619,6 +619,18 @@ class BrainPlayer(
     /** Playlist that [baseState] was built from. */
     private var keptPlaylist: List<MediaItemData>? = null
 
+    // What:     `private var ignorePlayAfterNoResumption: Boolean = false` records that the offered playlist was the
+    //           marker item of an empty resumption, so the play media3 sends right after it must not start anything.
+    // Why:      a saved-session resume that was superseded or resumed nothing still gets a `play()` from media3; a pause
+    //           or tap that arrived while the resume waited must win over that play.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private ignorePlayAfterNoResumption = false;
+    // ```
+    /** Whether the play media3 sends after an empty resumption's marker item must be ignored. */
+    private var ignorePlayAfterNoResumption: Boolean = false
+
     // What:     `private fun playlistFor(snapshot: PlaybackSnapshot): List<MediaItemData>` returns the timeline rows of
     //           [snapshot], reusing the row of the previous pull at every position that did not change.
     // Why:      Only the row that stopped being current and the row that became current carry different data (the
@@ -713,6 +725,23 @@ class BrainPlayer(
      * above explain its call shape and effects.
      */
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
+        // What:     `val ignore: Boolean = playWhenReady && ignorePlayAfterNoResumption` tests whether this is the play
+        //           media3 sends right after an empty resumption, then clears the one-shot flag.
+        // Why:      a newer pause or tap while a saved-session resume waited wins over the stale resumption's play.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ignore = playWhenReady && this.ignorePlayAfterNoResumption;
+        // this.ignorePlayAfterNoResumption = false;
+        // if (ignore) return Promise.resolve();
+        // ```
+        /** Whether this play follows an empty resumption and must therefore change nothing. */
+        val ignore: Boolean = playWhenReady && ignorePlayAfterNoResumption
+        ignorePlayAfterNoResumption = false
+        if (ignore) {
+            Log.i(LOG_TAG, "ignoring the play after an empty resumption")
+            return Futures.immediateVoidFuture()
+        }
         // What:     `controller.setPlayWhenReady(playWhenReady)` forwards the
         //           play/pause intent into the brain (the single source of
         //           truth), which will start/stop the engine and re-pull state.
@@ -762,6 +791,18 @@ class BrainPlayer(
         startIndex: Int,
         startPositionMs: Long,
     ): ListenableFuture<*> {
+        // What:     `ignorePlayAfterNoResumption = mediaItems.size == 1 && mediaItems[0]... == NO_RESUMPTION_MEDIA_URI`
+        //           arms the one-shot ignore when the offered list is the empty resumption's marker item.
+        // Why:      an empty resumption still gets a `play()` from media3, which must not start another track after a
+        //           newer pause or tap.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.ignorePlayAfterNoResumption = mediaItems.length === 1
+        //   && mediaItems[0].localConfiguration?.uri?.toString() === NO_RESUMPTION_MEDIA_URI;
+        // ```
+        ignorePlayAfterNoResumption = mediaItems.size == 1 &&
+            mediaItems[0].localConfiguration?.uri?.toString() == NO_RESUMPTION_MEDIA_URI
         // What:     `Log.i(LOG_TAG, "...count=${mediaItems.size}")` records that a playlist was offered and how many
         //           items it held, so a logcat read shows whether the play request came through resumption.
         // Why:      The items are discarded, and a reader of the device log must see that they were, not guess it.

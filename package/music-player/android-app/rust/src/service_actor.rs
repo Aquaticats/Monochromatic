@@ -7,6 +7,8 @@
 //! All methods run only on the actor thread,
 //! so no lock protects this state.
 
+/// Import the bounded queue sender held by selection wait replies.
+use std::sync::mpsc::SyncSender;
 /// Import the hash map that holds the dirty read-your-writes overlay and registered views.
 use std::collections::HashMap;
 /// Import the instant type for debounced automatic save timestamps.
@@ -38,6 +40,7 @@ use crate::service_keystore::{
 use crate::service::{
     Forget,
     Mutation,
+    SelectedOpenState,
     Write,
 };
 /// Import the registered view's actor-side state.
@@ -65,6 +68,9 @@ mod saving;
 /// Construction of the actor state.
 #[path = "service_actor_construction.rs"]
 mod construction;
+/// Selected-track opening and unlock waits for the actor.
+#[path = "service_actor_selection.rs"]
+mod selection;
 /// Filling and maintaining the in-memory table of track gains.
 #[path = "service_actor_gain_table.rs"]
 mod gain_table;
@@ -116,6 +122,16 @@ pub(crate) struct ActorState {
     pub(crate) keystore_answer_sink: KeystoreAnswerSink,
     /// The secret unlock asked Kotlin to reseal until Kotlin takes it.
     pub(crate) pending_reseal: Option<[u8; 32]>,
+    /// What:
+    ///     Selected-open requests whose reply waits for the cache to unlock or the keystore to settle.
+    /// Why:
+    ///     A Play request that finds the cached selection locked waits off the main thread for this reply.
+    pub(crate) pending_selection_opens: Vec<(Vec<u8>, SyncSender<SelectedOpenState>)>,
+    /// What:
+    ///     Unlock waiters whose reply waits for the cache to unlock or the keystore to settle locked.
+    /// Why:
+    ///     A gain lookup during a file open waits for the cache to unlock without blocking the actor thread.
+    pub(crate) pending_unlock_waiters: Vec<SyncSender<bool>>,
     /// Read-your-writes overlay keyed by track path,
     /// holding the size,
     /// mtime and decision.
@@ -388,17 +404,6 @@ impl ActorState {
         }
         return self.library.as_ref()?.seal_session_selected(plaintext);
     }
-
-    /// Open sealed selected-track bytes after unlocking the cache when needed.
-    pub(crate) fn open_selected(
-        &mut self,
-        sealed: &[u8],
-    ) -> Option<Vec<u8>> {
-        if !self.unlocked && !self.ensure_unlocked(None, &[]) {
-            return None;
-        }
-        return self.library.as_ref()?.open_session_selected(sealed);
-    }
 }
 
 /// Host tests of the Android service's lock recovery.
@@ -413,6 +418,10 @@ mod page_tests;
 #[cfg(test)]
 #[path = "service_keystore_tests.rs"]
 mod keystore_tests;
+/// Host tests of the Android service's selected-track opening waits.
+#[cfg(test)]
+#[path = "service_selection_tests.rs"]
+mod selection_tests;
 /// Host tests of the Android service's in-memory table of track gains.
 #[cfg(test)]
 #[path = "service_gain_table_tests.rs"]

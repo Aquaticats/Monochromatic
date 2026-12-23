@@ -92,6 +92,14 @@ impl ActorState {
         self.unlocked = true;
         self.keystore_retry = None;
         self.keystore_unreachable_exhausted = false;
+        // What:     Release every request that waited for the cache to unlock.
+        // Why:      A waiting Play request and a waiting gain lookup resume as soon as an unlock succeeds.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.answerUnlockSettled();
+        // ```
+        self.answer_unlock_settled();
         return true;
     }
 

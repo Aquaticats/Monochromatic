@@ -27,6 +27,7 @@ use super::{
     Forget,
     Mutation,
     Read,
+    SelectedOpenState,
     SharedQueues,
     StartableRequest,
     TruePeakService,
@@ -353,11 +354,13 @@ impl TruePeakService {
         return reply_rx.recv().ok().flatten();
     }
 
-    /// Open sealed selected-track bytes under any unlocked generation's secret.
+    /// Open sealed selected-track bytes,
+    /// waiting for the cache to unlock or the keystore to settle when `wait_for_unlock` is true.
     pub(crate) fn open_selected(
         &self,
         sealed: Vec<u8>,
-    ) -> Option<Vec<u8>> {
+        wait_for_unlock: bool,
+    ) -> SelectedOpenState {
         let (reply_tx, reply_rx) = mpsc::sync_channel(1);
         {
             let mut guard = self
@@ -366,15 +369,38 @@ impl TruePeakService {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             if !guard.open {
-                return None;
+                return SelectedOpenState::Locked;
             }
             guard.reads.push_back(Read::OpenSelected {
                 sealed,
+                wait_for_unlock,
                 reply: reply_tx,
             });
             self.shared.wake.notify_one();
         }
-        return reply_rx.recv().ok().flatten();
+        return reply_rx
+            .recv()
+            .unwrap_or(SelectedOpenState::Locked);
+    }
+
+    /// Block the calling worker until the cache unlocks or the keystore settles locked.
+    pub(crate) fn await_unlocked(&self) -> bool {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        {
+            let mut guard = self
+                .shared
+                .state
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if !guard.open {
+                return false;
+            }
+            guard.reads.push_back(Read::AwaitUnlocked {
+                reply: reply_tx,
+            });
+            self.shared.wake.notify_one();
+        }
+        return reply_rx.recv().unwrap_or(false);
     }
 
     /// Fetch once any secret that `PrivacyCacheLibrary::unlock` asked Kotlin to seal.

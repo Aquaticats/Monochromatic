@@ -283,10 +283,14 @@ pub(crate) fn run(
                 }
                 Read::OpenSelected {
                     sealed,
+                    wait_for_unlock,
                     reply,
                 } => {
-                    let _ = reply.send(actor.open_selected(&sealed));
+                    actor.open_selected_request(sealed, wait_for_unlock, reply);
                 }
+                Read::AwaitUnlocked {
+                    reply,
+                } => actor.await_unlocked_request(reply),
                 Read::TakeReseal {
                     reply,
                 } => {

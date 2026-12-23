@@ -1,0 +1,305 @@
+//! Host tests of the Android service's selected-track opening waits.
+//!
+//! What:
+//! Each test opens a throwaway cache,
+//! drives the actor's three-way selected-track answer through a locked cache,
+//! an unlock and a keystore that settles locked,
+//! and checks the unlock waiters.
+//! Why:
+//! a Play request and a gain lookup must wait off the main thread for unlock,
+//! and "locked for now" must stay different from "nothing opens these bytes".
+
+/// Import the actor state and shared test helpers from the parent module.
+use super::*;
+/// Import the queued startable request type used by the no-view fill check.
+use crate::service::StartableRequest;
+/// Import the quiet keystore source type for the actor construction.
+use crate::service_keystore::{
+    KeystoreSource,
+    noop_answer_sink,
+};
+/// Import the Android cache identity used to seed and reopen test stores.
+use crate::service_run::android_identity;
+/// Import filesystem and path types for the throwaway cache folder.
+use std::fs;
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// Import the bounded reply channel used by the waiting requests.
+use std::sync::mpsc;
+/// Import the duration type the manual retry clock is moved by.
+use std::time::Duration;
+
+/// Import the shared retry window, clock and answer types.
+use truepeak_core::{
+    Decision,
+    DecisionKind,
+    KEYSTORE_RETRY_WINDOW,
+    KeystoreAnswer,
+    KeystoreRetryClock,
+    PrivacyCacheLibrary,
+    PrivacyCacheListed,
+    track_gain_key,
+};
+
+/// Secret generation one is seeded with.
+const SEED_SECRET: [u8; 32] = [0x55_u8; 32];
+/// Plaintext saved selection the tests seal and reopen.
+const SEALED_PLAINTEXT: &[u8] = b"content://invented/beta/3\nBeta/Three.mp3";
+/// Unit identity standing in for the media library's external volume.
+const UNIT: &str = "external_primary";
+/// Folder name shared by the test rows.
+const ALBUM: &str = "Album";
+/// File name of the one test row.
+const TRACK_NAME: &str = "track-00.mp3";
+/// Whole-second modification time shared by the test rows.
+const BASE_MTIME_NS: i128 = 1_650_000_000_000_000_000;
+/// Exact decision stored in the seeded measurement test.
+const TEST_DECISION: Decision = Decision {
+    gain: 0.7,
+    kind: DecisionKind::FullScanExact,
+    measured_peak: 0.9,
+    duration_secs: 210.5,
+};
+
+/// Disposable scratch folder under the crate's target directory.
+struct Scratch(PathBuf);
+
+/// Create a unique scratch folder and remove it when dropped.
+impl Scratch {
+    /// Create a fresh folder named after `label` and this process.
+    fn new(label: &str) -> Scratch {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("target")
+            .join("test-scratch")
+            .join(format!("service-selection-{label}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("scratch folder created");
+        return Scratch(dir);
+    }
+
+    /// Borrow the scratch folder's path.
+    fn path(&self) -> &Path {
+        return &self.0;
+    }
+}
+
+/// Remove the scratch folder when the test ends.
+impl Drop for Scratch {
+    /// Delete the scratch folder and its synthetic cache files.
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Build one metadata row for the selection tests.
+fn one_row() -> PrivacyCacheListed {
+    return PrivacyCacheListed {
+        folder: vec![ALBUM.to_owned()],
+        name: TRACK_NAME.to_owned(),
+        size: 3_000_000,
+        mtime_ns: BASE_MTIME_NS,
+        btime_ns: None,
+    };
+}
+
+/// Seed one cache generation with `secret`,
+/// optionally one measurement and no locks,
+/// and return the sealed selection bytes from that generation.
+fn seed_cache_with_sealed_selection(
+    cache_root: &Path,
+    secret: [u8; 32],
+    seed_measurement: bool,
+) -> Vec<u8> {
+    let rows: [PrivacyCacheListed; 1] = [one_row()];
+    let mut library = PrivacyCacheLibrary::open(cache_root, android_identity(), 16 << 20, 4 << 20)
+        .expect("seeded cache opens");
+    let unlocked = library
+        .unlock(&rows, KeystoreAnswer::Opened(secret), &mut |_| return None)
+        .expect("seeded cache unlocks");
+    assert_eq!(unlocked.opened, truepeak_core::PrivacyCacheOpened::Keystore);
+    if seed_measurement {
+        let clusters = library.clusters(&rows);
+        library.put_measurement(&rows, &clusters, 0, 0x4242_u128, TEST_DECISION, 0);
+    }
+    let sealed: Vec<u8> = library
+        .seal_session_selected(SEALED_PLAINTEXT)
+        .expect("the seeded generation seals the selection");
+    library.save().expect("seeded generation is saved");
+    return sealed;
+}
+
+/// Build a manual-clock actor over the cache root with an initially unknown keystore.
+fn locked_actor(cache_root: &Path) -> (ActorState, KeystoreRetryClock) {
+    let library = PrivacyCacheLibrary::open(cache_root, android_identity(), 16 << 20, 4 << 20)
+        .expect("test cache reopens");
+    let clock = KeystoreRetryClock::manual();
+    let actor = ActorState::new(
+        Some(library),
+        KeystoreAnswer::Unreachable,
+        false,
+        KeystoreSource::constant(KeystoreAnswer::Unreachable),
+        clock.clone(),
+        noop_answer_sink(),
+    );
+    return (actor, clock);
+}
+
+/// Feed the service's first quiet keystore answer into the actor without a worker thread.
+fn feed_initial_answer(
+    actor: &mut ActorState,
+    answer: KeystoreAnswer,
+) {
+    actor.keystore_initial_pending = Some(1);
+    actor.receive_keystore_initial_answer(1, answer);
+}
+
+/// A locked cache keeps the open request waiting, and the keystore answer unlocks and opens it.
+#[test]
+fn a_locked_selection_waits_and_opens_when_the_keystore_answers() {
+    let scratch = Scratch::new("locked-then-unlocked");
+    let cache_root = scratch.path().join("peak-cache");
+    let sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, false);
+    let (mut actor, _clock) = locked_actor(&cache_root);
+    let (open_tx, open_rx) = mpsc::sync_channel(1);
+    actor.open_selected_request(sealed, true, open_tx);
+    assert!(
+        open_rx.try_recv().is_err(),
+        "a locked cache keeps the waiting open request pending"
+    );
+    let (unlock_tx, unlock_rx) = mpsc::sync_channel(1);
+    actor.await_unlocked_request(unlock_tx);
+    assert!(unlock_rx.try_recv().is_err(), "the unlock waiter is pending too");
+    feed_initial_answer(&mut actor, KeystoreAnswer::Opened(SEED_SECRET));
+    let opened = open_rx
+        .recv_timeout(Duration::from_secs(2))
+        .expect("the unlock answers the waiting open request");
+    match opened {
+        SelectedOpenState::Opened(plaintext) => assert_eq!(plaintext, SEALED_PLAINTEXT),
+        SelectedOpenState::Locked => panic!("the unlocked cache reported its selection as locked"),
+        SelectedOpenState::Unusable => panic!("the unlocked cache could not open its own sealed selection"),
+    }
+    assert_eq!(
+        unlock_rx.recv_timeout(Duration::from_secs(2)).expect("the unlock waiter is answered"),
+        true
+    );
+    assert!(
+        matches!(actor.selected_open_state(SEALED_PLAINTEXT), SelectedOpenState::Unusable),
+        "plain bytes no generation sealed are the unusable answer once unlocked"
+    );
+}
+
+/// A keystore that settles Lost answers waiting requests with the locked answer and later waits at once.
+#[test]
+fn a_keystore_that_settles_lost_answers_waiting_requests_locked() {
+    let scratch = Scratch::new("locked-lost");
+    let cache_root = scratch.path().join("peak-cache");
+    let sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, false);
+    let (mut actor, _clock) = locked_actor(&cache_root);
+    let (open_tx, open_rx) = mpsc::sync_channel(1);
+    actor.open_selected_request(sealed.clone(), true, open_tx);
+    let (unlock_tx, unlock_rx) = mpsc::sync_channel(1);
+    actor.await_unlocked_request(unlock_tx);
+    feed_initial_answer(&mut actor, KeystoreAnswer::Lost);
+    let reason = open_rx
+        .recv_timeout(Duration::from_secs(2))
+        .expect("a final keystore answer releases the waiting open request");
+    assert!(
+        matches!(reason, SelectedOpenState::Locked),
+        "the cache stayed locked after the final answer"
+    );
+    assert_eq!(
+        unlock_rx.recv_timeout(Duration::from_secs(2)).expect("the unlock waiter is answered"),
+        false
+    );
+    let (later_tx, later_rx) = mpsc::sync_channel(1);
+    actor.open_selected_request(sealed, true, later_tx);
+    let later = later_rx
+        .try_recv()
+        .expect("a request after the final answer ends at once");
+    assert!(matches!(later, SelectedOpenState::Locked), "a settled locked cache answers locked at once");
+}
+
+/// An unreachable keystore that uses up the shared retry window answers waiting requests locked.
+#[test]
+fn an_exhausted_retry_window_answers_waiting_requests_locked() {
+    let scratch = Scratch::new("locked-window");
+    let cache_root = scratch.path().join("peak-cache");
+    let sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, false);
+    let (mut actor, clock) = locked_actor(&cache_root);
+    let (open_tx, open_rx) = mpsc::sync_channel(1);
+    actor.open_selected_request(sealed, true, open_tx);
+    let (unlock_tx, unlock_rx) = mpsc::sync_channel(1);
+    actor.await_unlocked_request(unlock_tx);
+    feed_initial_answer(&mut actor, KeystoreAnswer::Unreachable);
+    assert!(
+        open_rx.try_recv().is_err(),
+        "an unreachable answer before the window ends keeps the request waiting"
+    );
+    clock.set_manual(KEYSTORE_RETRY_WINDOW);
+    actor.poll_keystore_retry();
+    let reason = open_rx
+        .recv_timeout(Duration::from_secs(2))
+        .expect("the exhausted window releases the waiting open request");
+    assert!(
+        matches!(reason, SelectedOpenState::Locked),
+        "the cache stayed locked when the retry window ended"
+    );
+    assert_eq!(
+        unlock_rx.recv_timeout(Duration::from_secs(2)).expect("the unlock waiter is answered"),
+        false
+    );
+}
+
+/// A non-waiting open request reports a locked cache at once instead of holding its reply.
+#[test]
+fn a_non_waiting_open_reports_locked_at_once() {
+    let scratch = Scratch::new("non-waiting");
+    let cache_root = scratch.path().join("peak-cache");
+    let sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, false);
+    let (mut actor, _clock) = locked_actor(&cache_root);
+    let (open_tx, open_rx) = mpsc::sync_channel(1);
+    actor.open_selected_request(sealed, false, open_tx);
+    let state = open_rx
+        .try_recv()
+        .expect("a non-waiting open request answers immediately");
+    assert!(matches!(state, SelectedOpenState::Locked), "the locked cache reports locked at once");
+}
+
+/// A startable saved track ignored before any view exists is filled from the cache after a view registers.
+#[test]
+fn a_measured_saved_track_fills_after_the_first_view_registers() {
+    let scratch = Scratch::new("gain-table-saved");
+    let cache_root = scratch.path().join("peak-cache");
+    let _sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, true);
+    let (mut actor, _clock) = locked_actor(&cache_root);
+    feed_initial_answer(&mut actor, KeystoreAnswer::Opened(SEED_SECRET));
+    assert!(actor.unlocked, "the keystore answer unlocked the seeded generation");
+    let saved_address: String = "content://invented/beta/3".to_owned();
+    actor.set_startable_request(StartableRequest {
+        saved: Some(saved_address.clone()),
+        playing_page: None,
+        open_page: None,
+        visible_page: Vec::new(),
+        visible_search: Vec::new(),
+    });
+    actor.run_gain_table_step();
+    let rows: [PrivacyCacheListed; 1] = [one_row()];
+    let payload = crate::service_views::ViewPayload {
+        unit: UNIT.to_owned(),
+        listed: rows.to_vec(),
+        uris: vec![saved_address.clone()],
+        pages: vec!["folder:Album".to_owned()],
+        opener: None,
+    };
+    let _ = actor.register_view(payload);
+    while actor.has_pending_gain_fill() {
+        actor.run_gain_table_step();
+    }
+    assert_eq!(
+        actor.gain_table_reader.gain(track_gain_key(&saved_address)),
+        Some(TEST_DECISION.gain),
+        "the saved track's cached gain reaches the table after its view registers"
+    );
+}

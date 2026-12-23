@@ -43,12 +43,23 @@ open class MusicPlayerApplication : Application() {
         Class.forName(NativeBridge::class.java.name)
     }
 
+    /**
+     * Starts the native cache service and its quiet keystore unlock on this warm-up worker thread.
+     * A startup test overrides this method to observe which thread creates the service.
+     */
+    internal open fun startCacheService() {
+        TruePeakGain.startEarly(this)
+    }
+
     /** Loads the native library and reads the preference files, logging each step's outcome and time. */
     private fun warmUp() {
         /** Start of the native library load. */
         val nativeStart: Long = System.nanoTime()
+        /** Whether the native library loaded, which the cache service needs before it can exist. */
+        var nativeLoaded: Boolean = false
         try {
             loadNativeBridge()
+            nativeLoaded = true
             Log.i(WARM_UP_TAG, "native library loaded ms=${(System.nanoTime() - nativeStart) / NANOS_PER_MILLI}")
         } catch (expectedFailure: Throwable) {
             Log.e(
@@ -56,6 +67,21 @@ open class MusicPlayerApplication : Application() {
                 "native library load failed ms=${(System.nanoTime() - nativeStart) / NANOS_PER_MILLI}",
                 expectedFailure,
             )
+        }
+        // What:     `if (nativeLoaded) { startCacheService() }` creates the cache service right after the library loads.
+        // Why:      the cache unlocks and fills its gain table as early as the process allows, all on this worker.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (nativeLoaded) { try { startCacheService(); } catch (e) { log.error("cache service start failed", e); } }
+        // ```
+        if (nativeLoaded) {
+            try {
+                startCacheService()
+                Log.i(WARM_UP_TAG, "cache service start requested")
+            } catch (expectedFailure: Throwable) {
+                Log.e(WARM_UP_TAG, "cache service start failed", expectedFailure)
+            }
         }
         /** Start of the preference reads. */
         val prefsStart: Long = System.nanoTime()

@@ -916,12 +916,12 @@ class RustEngine(context: Context) : AudioEngine {
     //           the main thread and posts the answer back to the main thread.
     // Why:      The lookup runs concurrent with the descriptor open, so an answer that arrives before the native
     //           load becomes that load's starting gain; a later answer is queued for the loaded track through the
-    //           engine's command queue.
+    //           engine's command queue. It runs on the IO pool because its native call may wait for the cache to unlock.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // private launchGainLookup(generation: number, uri: string): void {
-    //   this.resolveScope.launch {
+    //   this.resolveScope.launch(Dispatchers.IO) {
     //     const gain = await this.resolveNormalizationGain(uri);
     //     this.poller.post { this.deliverGain(generation, gain); };
     //   };
@@ -934,7 +934,14 @@ class RustEngine(context: Context) : AudioEngine {
      * @param uri track whose normalization gain is resolved
      */
     private fun launchGainLookup(generation: Int, uri: String) {
-        resolveScope.launch {
+        // What:     `resolveScope.launch(Dispatchers.IO) { ... }` runs the gain lookup on the IO pool.
+        // Why:      its native call may wait for the cache to unlock, which must not hold a compute thread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // resolveScope.launch(Dispatchers.IO, async () => { ... });
+        // ```
+        resolveScope.launch(Dispatchers.IO) {
             /** Normalization gain from the cache or a native measurement, or null when the lookup cannot run. */
             val gain: Float? = resolveNormalizationGain(uri)
             poller.post {
