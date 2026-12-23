@@ -5,9 +5,10 @@ import { mkdir, writeFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import type { RecordingEnvironment, } from './host.ts';
+import { LIMITS, type RecordingEnvironment, } from './host.ts';
 import { namedKeyOf, typeKeyOf, } from './keys.ts';
-import { recordScenarioToVideo, } from './recording.ts';
+import { pointerEventsAt, pointerPath, } from './pointer.ts';
+import { frameShownAt, recordScenarioToVideo, } from './recording.ts';
 
 const SENTENCE = 'Firewall is on for this profile';
 const SCENARIO = 'package/demo/cli/asset/readme/videos/demo.scenario.ts';
@@ -15,10 +16,48 @@ await describe({
   name: '',
   children: [
     it({
+      name: 'moves the pointer in even steps that end on the target',
+      fn: async () => {
+        const corner = { x: LIMITS.screenWidth, y: LIMITS.screenHeight, };
+        const path = pointerPath({ from: { x: 0, y: 0, }, to: corner, },);
+        expect(path.length,).toBe(LIMITS.pointerMoves,);
+        expect(path[0],).toEqual({ x: corner.x / LIMITS.pointerMoves, y: corner.y / LIMITS.pointerMoves, },);
+        expect(path.at(-1,),).toEqual(corner,);
+        expect(pointerEventsAt(corner,),).toEqual([
+          { type: 'abs', data: { axis: 'x', value: LIMITS.pointerAxisMaximum, }, },
+          { type: 'abs', data: { axis: 'y', value: LIMITS.pointerAxisMaximum, }, },
+        ],);
+        expect(pointerEventsAt({ x: 0, y: 0, },),).toEqual([
+          { type: 'abs', data: { axis: 'x', value: 0, }, },
+          { type: 'abs', data: { axis: 'y', value: 0, }, },
+        ],);
+      },
+    },),
+    it({
+      name: 'picks the picture shown at a moment counted from the first picture',
+      fn: async () => {
+        const start = Date.now();
+        const [first, second, third,] = [
+          { path: 'first', timeMs: start, },
+          { path: 'second', timeMs: start + 1_000, },
+          { path: 'third', timeMs: start + 2_000, },
+        ];
+        const frames = [first, second, third,];
+        expect(frameShownAt({ atMs: 0, frames, },),).toBe(first,);
+        expect(frameShownAt({ atMs: second.timeMs - start, frames, },),).toBe(second,);
+        expect(frameShownAt({ atMs: third.timeMs - start - 1, frames, },),).toBe(second,);
+        expect(frameShownAt({ atMs: third.timeMs, frames, },),).toBe(third,);
+        expect(() => frameShownAt({ atMs: 0, frames: [], },),).toThrow('no screen picture was captured',);
+      },
+    },),
+    it({
       name: 'maps keys and refuses an outdated scenario before a guest',
       fn: async () => {
         expect(typeKeyOf('A',),).toBe('shift-a',);
         expect(typeKeyOf('|',),).toBe('shift-backslash',);
+        expect(typeKeyOf('\\',),).toBe('backslash',);
+        expect(typeKeyOf('.',),).toBe('dot',);
+        expect(namedKeyOf('newtab',),).toBe('ctrl-shift-t',);
         expect(namedKeyOf('enter',),).toBe('ret',);
         expect(() => namedKeyOf('bogus',),).toThrow('unknown named key',);
         await using scratch = await usingTempDirectory({ prefix: 'video-outdated-', },);
@@ -26,7 +65,7 @@ await describe({
         await mkdir(join(scratch.path, 'package/demo/cli/asset/readme/videos',), { recursive: true, },);
         await mkdir(join(scratch.path, 'package/demo/cli/src',), { recursive: true, },);
         await writeFile(join(scratch.path, 'package/demo/cli/src/tool.ts',), 'export const text = "changed";', 'utf8',);
-        const scenario = { name: 'demo', sentences: [SENTENCE,], sourceFolder: 'package/demo/cli/src', steps: [], };
+        const scenario = { name: 'demo', sentences: [SENTENCE,], sourceFolder: 'package/demo/cli/src', posterAtMs: 0, steps: [], };
         await writeFile(path, `export default ${JSON.stringify(scenario,)}`, 'utf8',);
         const called = { listed: false, created: false, };
         const environment: RecordingEnvironment = {
@@ -37,6 +76,7 @@ await describe({
           exec: async () => ({ exitCode: 0, stdout: '', stderr: '', }),
           pushFile: async () => {},
           sendKey: async () => {},
+          sendPointerEvents: async () => {},
           screenshot: async () => {},
         };
         await expect(recordScenarioToVideo({ scenario, scenarioPath: path, outputPath: join(scratch.path, SCENARIO.replace('.scenario.ts', '.mp4'),), repositoryRoot: scratch.path, environment, },),).rejects.toThrow('outdated:',);
@@ -56,6 +96,7 @@ await describe({
           name: 'demo',
           sentences: [SENTENCE,],
           sourceFolder: 'package/demo/cli/src',
+          posterAtMs: 0,
           pushFiles: [{ hostPath: 'demo.cmd', guestPath: String.raw`C:\Windows\Temp\demo.cmd`, }],
           commands: ['ok', 'bad',],
           steps: [],
@@ -73,6 +114,7 @@ await describe({
           },
           pushFile: async (file) => { pushed.push(`${file.hostPath} -> ${file.guestPath}`,); },
           sendKey: async () => {},
+          sendPointerEvents: async () => {},
           screenshot: async () => {},
         };
         await expect(recordScenarioToVideo({

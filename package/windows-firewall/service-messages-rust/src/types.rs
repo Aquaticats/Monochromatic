@@ -424,6 +424,11 @@ pub struct StoppedEntry {
     /// or `None` when nothing allows it.
     #[serde(default)]
     pub blocked_by_rule: Option<crate::stopped_connection::StoppingRule>,
+    /// Whether a question about it ended without an answer,
+    /// so that it is blocked for now although nobody decided.
+    /// The service works this out for each reply and never stores it.
+    #[serde(default)]
+    pub nobody_answered: bool,
 }
 
 /// What:

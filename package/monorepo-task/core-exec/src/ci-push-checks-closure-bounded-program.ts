@@ -108,7 +108,8 @@ type BoundedProgramNotStarted = {
  Runs one program in its own process group and kills the whole group when the bound is reached.
 
  The program's standard output and error go to the step's own, so apt's progress and messages stay in the job log. The
- group is killed with `SIGKILL` so neither sudo nor apt-get can keep a download running after the bound.
+ group is killed with `SIGKILL`. That does not reach a program `sudo` started, which belongs to root: put `timeout`
+ behind `sudo` for the bound of such a program, and this one is what ends a `sudo` that does not come back.
 
  @param file - program to start, found on `PATH`
 

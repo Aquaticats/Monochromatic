@@ -24,16 +24,19 @@ use crate::lean_container_references::{
 };
 use crate::lean_identity::Deadline;
 use crate::lean_podman_cleanup::{
+    Container,
     Image,
     PodmanApi,
     PodmanOutcome,
     Volume,
+    builds_running,
     clean_podman,
     judge_images,
     judge_volumes,
 };
 use crate::lean_podman_real::{
     CONTAINER_LIST_ARGUMENTS,
+    parse_containers,
     parse_images,
     parse_volumes,
 };
@@ -64,8 +67,11 @@ fn spare_time() -> Deadline {
 struct Fake {
     /// The image rows.
     images: Vec<Image>,
-    /// The containers' image ids.
-    containers: Vec<String>,
+    /// The container rows.
+    containers: Vec<Container>,
+    /// Whether a build of this account is running now,
+    /// or why that cannot be told.
+    builds: Result<bool, String>,
     /// The dangling volumes.
     volumes: Vec<Volume>,
     /// The refusal Podman gives for a removal whose first reference is this key.
@@ -81,6 +87,10 @@ struct Fake {
     inspect_calls: RefCell<Vec<String>>,
     /// Volume names asked for.
     removed_volumes: RefCell<Vec<String>>,
+    /// Container ids asked for.
+    removed_containers: RefCell<Vec<String>>,
+    /// Refusals Podman gives when removing a container of this id.
+    container_refusals: HashMap<String, String>,
 }
 
 impl Fake {
@@ -89,12 +99,15 @@ impl Fake {
         return Fake {
             images,
             containers: Vec::new(),
+            builds: Ok(false),
             volumes: Vec::new(),
             refusals: HashMap::new(),
             moved: HashMap::new(),
             removal_calls: RefCell::new(Vec::new()),
             inspect_calls: RefCell::new(Vec::new()),
             removed_volumes: RefCell::new(Vec::new()),
+            removed_containers: RefCell::new(Vec::new()),
+            container_refusals: HashMap::new(),
         };
     }
 }
@@ -103,8 +116,14 @@ impl PodmanApi for Fake {
     fn images(&self) -> Result<Vec<Image>, String> {
         return Ok(self.images.clone());
     }
-    fn container_image_ids(&self) -> Result<Vec<String>, String> {
+    fn containers(&self) -> Result<Vec<Container>, String> {
         return Ok(self.containers.clone());
+    }
+    fn builds_running(
+        &self,
+        _deadline: &Deadline,
+    ) -> Result<bool, String> {
+        return self.builds.clone();
     }
     fn dangling_volumes(&self) -> Result<Vec<Volume>, String> {
         return Ok(self.volumes.clone());
@@ -155,6 +174,16 @@ impl PodmanApi for Fake {
     ) -> Result<(), String> {
         self.removed_volumes.borrow_mut().push(name.to_string());
         return Ok(());
+    }
+    fn remove_container(
+        &self,
+        id: &str,
+    ) -> Result<(), String> {
+        self.removed_containers.borrow_mut().push(id.to_string());
+        return match self.container_refusals.get(id) {
+            Some(refusal) => Err(refusal.clone()),
+            None => Ok(()),
+        };
     }
 }
 
@@ -770,8 +799,14 @@ impl PodmanApi for Slow {
     fn images(&self) -> Result<Vec<Image>, String> {
         return self.inner.images();
     }
-    fn container_image_ids(&self) -> Result<Vec<String>, String> {
-        return self.inner.container_image_ids();
+    fn containers(&self) -> Result<Vec<Container>, String> {
+        return self.inner.containers();
+    }
+    fn builds_running(
+        &self,
+        deadline: &Deadline,
+    ) -> Result<bool, String> {
+        return self.inner.builds_running(deadline);
     }
     fn dangling_volumes(&self) -> Result<Vec<Volume>, String> {
         return self.inner.dangling_volumes();
@@ -794,6 +829,12 @@ impl PodmanApi for Slow {
         name: &str,
     ) -> Result<(), String> {
         return self.inner.remove_volume(name);
+    }
+    fn remove_container(
+        &self,
+        id: &str,
+    ) -> Result<(), String> {
+        return self.inner.remove_container(id);
     }
 }
 
@@ -829,5 +870,323 @@ fn a_deadline_that_passes_inside_the_loop_stops_it_at_the_next_removal() {
     assert!(
         started > 0 && started < judged,
         "the loop stopped between two removals: {started} of {judged} started"
+    );
+}
+
+/// A Buildah working container holding this image.
+fn working_container(
+    id: &str,
+    image_id: &str,
+    age: i64,
+) -> Container {
+    return Container {
+        id: id.to_string(),
+        image_id: image_id.to_string(),
+        created: NOW - age,
+        state: String::from("storage"),
+        command: vec![String::from("buildah")],
+    };
+}
+
+/// An old working container no build holds is removed,
+/// and its image is then judged like any other:
+/// the image goes when nothing else holds it.
+#[test]
+fn an_old_working_container_is_removed_and_its_image_is_then_judged_like_any_other() {
+    let mut fake: Fake = Fake::with_images(vec![
+        // What: this image is held only by the old working container and is older than the grace period.
+        // Why: once the container is removed, nothing uses the image, so the judgement must remove it too.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const rows = [image('ccc333', '<none>', '<none>', 30 * DAY)];
+        // ```
+        image("ccc333", "<none>", "<none>", 30 * DAY),
+        // What: this image is held by a young working container.
+        // Why: the young container stays and keeps its image.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const rows = [image('ddd444', '<none>', '<none>', 30 * DAY)];
+        // ```
+        image("ddd444", "<none>", "<none>", 30 * DAY),
+    ]);
+    fake.containers = vec![
+        working_container("old-work", "ccc333", 30 * DAY),
+        working_container("young-work", "ddd444", DAY),
+    ];
+    let mut dry_log: Vec<String> = Vec::new();
+    let dry: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        true,
+        &spare_time(),
+        &mut dry_log,
+    );
+    assert_eq!(dry.containers, vec![String::from("old-work")], "{dry:?}");
+    assert_eq!(dry.images, vec![String::from("ccc333")], "{dry:?}");
+    assert!(fake.removed_containers.borrow().is_empty());
+    assert!(dry_log.iter().any(|line| {
+        return line.starts_with(
+            "would remove working container old-work (image ccc333): podman listed 2 containers, this one is state storage with command buildah, created 2592000 s ago (older than 604800 s), and no build of this account is running",
+        );
+    }));
+    let mut log: Vec<String> = Vec::new();
+    let real: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut log,
+    );
+    assert_eq!(real.containers, vec![String::from("old-work")], "{real:?}");
+    assert_eq!(
+        *fake.removed_containers.borrow(),
+        vec![String::from("old-work")]
+    );
+    assert_eq!(real.images, vec![String::from("ccc333")], "{real:?}");
+    assert!(!real.images.contains(&String::from("ddd444")), "{real:?}");
+    assert!(
+        real.kept_images.iter().any(|(id, _)| {
+            return id == "ddd444";
+        }),
+        "{:?}",
+        real.kept_images
+    );
+}
+
+/// A young working container and an old one while a build of this account runs both stay,
+/// and both keep their images.
+#[test]
+fn a_young_working_container_and_an_old_one_while_a_build_runs_stay_and_keep_their_image() {
+    let mut young_fake: Fake =
+        Fake::with_images(vec![image("ddd444", "<none>", "<none>", 30 * DAY)]);
+    young_fake.containers = vec![working_container("young-work", "ddd444", DAY)];
+    let mut young_log: Vec<String> = Vec::new();
+    let young_outcome: PodmanOutcome = clean_podman(
+        &young_fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut young_log,
+    );
+    assert!(young_outcome.containers.is_empty(), "{young_outcome:?}");
+    assert!(young_outcome.images.is_empty(), "{young_outcome:?}");
+    assert!(young_fake.removed_containers.borrow().is_empty());
+    assert!(
+        young_outcome.kept_containers.iter().any(|(id, why)| {
+            return id == "young-work" && why.contains("within the grace period");
+        }),
+        "{:?}",
+        young_outcome.kept_containers
+    );
+
+    let mut old_fake: Fake = Fake::with_images(vec![image("ccc333", "<none>", "<none>", 30 * DAY)]);
+    old_fake.containers = vec![working_container("old-work", "ccc333", 30 * DAY)];
+    old_fake.builds = Ok(true);
+    let mut old_log: Vec<String> = Vec::new();
+    let old_outcome: PodmanOutcome = clean_podman(
+        &old_fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut old_log,
+    );
+    assert!(old_outcome.containers.is_empty(), "{old_outcome:?}");
+    assert!(old_outcome.images.is_empty(), "{old_outcome:?}");
+    assert!(old_fake.removed_containers.borrow().is_empty());
+    assert!(
+        old_outcome.kept_containers.iter().any(|(id, why)| {
+            return id == "old-work" && why.contains("build of this account is running");
+        }),
+        "{:?}",
+        old_outcome.kept_containers
+    );
+    assert!(
+        old_outcome.kept_images.iter().any(|(id, _)| {
+            return id == "ccc333";
+        }),
+        "{:?}",
+        old_outcome.kept_images
+    );
+}
+
+/// A container Podman itself made is never touched,
+/// whatever its state,
+/// and its image stays held by it.
+#[test]
+fn a_container_podman_made_is_never_touched_whatever_its_state() {
+    let states: [&str; 3] = ["running", "exited", "stopped"];
+    let mut containers: Vec<Container> = Vec::new();
+    let mut images: Vec<Image> = Vec::new();
+    for (index, state) in states.iter().enumerate() {
+        let image_id: String = format!("img{index:03}");
+        images.push(image(&image_id, "<none>", "<none>", 30 * DAY));
+        containers.push(Container {
+            id: format!("podman-{index}"),
+            image_id,
+            created: NOW - 30 * DAY,
+            state: state.to_string(),
+            command: vec![String::from("/usr/sbin/nginx")],
+        });
+    }
+    let mut fake: Fake = Fake::with_images(images);
+    fake.containers = containers;
+    let mut log: Vec<String> = Vec::new();
+    let outcome: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut log,
+    );
+    assert!(outcome.containers.is_empty(), "{outcome:?}");
+    assert!(fake.removed_containers.borrow().is_empty());
+    assert!(outcome.images.is_empty(), "{outcome:?}");
+    assert_eq!(outcome.kept_images.len(), 3, "{:?}", outcome.kept_images);
+}
+
+/// When whether a build runs cannot be told,
+/// an old working container stays and keeps its image.
+#[test]
+fn when_whether_a_build_runs_cannot_be_told_the_old_container_stays() {
+    let mut fake: Fake = Fake::with_images(vec![image("ccc333", "<none>", "<none>", 30 * DAY)]);
+    fake.containers = vec![working_container("old-work", "ccc333", 30 * DAY)];
+    fake.builds = Err(String::from(
+        "/proc/7/status could not be read: permission denied",
+    ));
+    let mut log: Vec<String> = Vec::new();
+    let outcome: PodmanOutcome = clean_podman(
+        &fake,
+        &HashSet::new(),
+        GRACE,
+        NOW,
+        false,
+        &spare_time(),
+        &mut log,
+    );
+    assert!(outcome.containers.is_empty(), "{outcome:?}");
+    assert!(fake.removed_containers.borrow().is_empty());
+    assert!(outcome.images.is_empty(), "{outcome:?}");
+    assert!(
+        outcome.kept_containers.iter().any(|(id, why)| {
+            return id == "old-work"
+                && why.contains("cannot tell whether a build of this account is running");
+        }),
+        "{:?}",
+        outcome.kept_containers
+    );
+}
+
+/// The container JSON rows carry the image id,
+/// creation time,
+/// state and command,
+/// and only a `storage` row whose command is `buildah` is a working container.
+#[test]
+fn podmans_container_json_parses_into_working_and_podman_made_rows() {
+    let text: &str = r#"[{"Id":"a1b2c3d4e5f6","ImageID":"1111222233334444","Created":1794110000,"State":"storage","Command":["buildah"]},{"Id":"b2c3d4e5f6a1","ImageID":"4444555566667777","Created":1794110001,"State":"running","Command":["/usr/sbin/nginx"]},{"Id":"","ImageID":"","Created":0,"State":"","Command":[]}]"#;
+    let rows: Vec<Container> = parse_containers(text).expect("parses");
+    assert_eq!(rows.len(), 2, "{rows:?}");
+    assert!(rows[0].is_working_container(), "{rows:?}");
+    assert!(!rows[1].is_working_container(), "{rows:?}");
+    assert_eq!(rows[0].image_id, String::from("111122223333"));
+    assert_eq!(rows[0].created, 1_794_110_000);
+    assert_eq!(rows[0].state, String::from("storage"));
+    assert_eq!(rows[0].command, vec![String::from("buildah")]);
+}
+
+/// Writing one process entry's status and command line for the running-build question.
+fn write_process(
+    proc_root: &std::path::Path,
+    pid: &str,
+    uid: u32,
+    arguments: &[&str],
+) {
+    let folder: std::path::PathBuf = proc_root.join(pid);
+    std::fs::create_dir_all(&folder).expect("creates the process folder");
+    std::fs::write(
+        folder.join("status"),
+        format!("Name:\tfixture\nUid:\t{uid}\t{uid}\t{uid}\t{uid}\n"),
+    )
+    .expect("writes the status");
+    let mut cmdline: Vec<u8> = Vec::new();
+    for argument in arguments {
+        cmdline.extend_from_slice(argument.as_bytes());
+        cmdline.push(0);
+    }
+    std::fs::write(folder.join("cmdline"), cmdline).expect("writes the command line");
+}
+
+/// A build process of this account is found by its program and subcommand,
+/// another account's is not,
+/// a non-build podman is not,
+/// and a passed deadline is an error rather than "no build".
+#[test]
+fn builds_running_finds_a_build_of_this_account_only() {
+    let own_uid: u32 = 4242;
+    let root = scratch();
+    write_process(root.path(), "10", own_uid, &["/usr/bin/podman", "images"]);
+    let deadline: Deadline = spare_time();
+    assert_eq!(
+        builds_running(root.path(), own_uid, &deadline),
+        Ok(false),
+        "a podman images call is not a build"
+    );
+    write_process(
+        root.path(),
+        "11",
+        own_uid + 1,
+        &["/usr/bin/buildah", "build"],
+    );
+    assert_eq!(
+        builds_running(root.path(), own_uid, &deadline),
+        Ok(false),
+        "another account's build does not keep this account's containers"
+    );
+    write_process(
+        root.path(),
+        "12",
+        own_uid,
+        &["podman", "build", "--file", "Containerfile"],
+    );
+    assert_eq!(
+        builds_running(root.path(), own_uid, &deadline),
+        Ok(true),
+        "this account's podman build is a running build"
+    );
+    let script_root = scratch();
+    write_process(
+        script_root.path(),
+        "14",
+        own_uid,
+        &["/bin/sh", "/fixture/podman", "build"],
+    );
+    assert_eq!(
+        builds_running(script_root.path(), own_uid, &deadline),
+        Ok(true),
+        "a stand-in podman build run through its interpreter is a running build"
+    );
+    let none_root = scratch();
+    assert_eq!(
+        builds_running(none_root.path(), own_uid, &deadline),
+        Ok(false),
+        "no process is no build"
+    );
+    write_process(none_root.path(), "13", own_uid, &["buildah", "build"]);
+    assert_eq!(
+        builds_running(none_root.path(), own_uid, &Deadline::after(Duration::ZERO)),
+        Err(String::from(
+            "the deadline passed while scanning the processes for a running build"
+        ))
     );
 }

@@ -9,17 +9,14 @@ import {
   replaySignalAbort,
 } from '@monochromatic-dev/terminal-recording-recorder/ts/replay-signal-abort.ts';
 
-import {
-  LIMITS,
-  createRealEnvironment,
-} from '../src/host.ts';
+import { createRealEnvironment, } from '../src/host.ts';
 import { recordScenarioToVideo, } from '../src/recording.ts';
 import { loadScenarioFile, } from '../src/scenario.ts';
 
 /**
  Usage text printed for `--help` and usage mistakes.
  */
-const USAGE = 'Usage: windows-desktop-video record <scenario.ts> --out <file.mp4> [--still <seconds>]\nRecord checks scenario sentences, boots a windows-desktop guest and muxes an H.264 video.';
+const USAGE = 'Usage: windows-desktop-video record <scenario.ts> --out <file.mp4>\nRecord checks scenario sentences, boots a windows-desktop guest and muxes an H.264 video.';
 
 /**
  Runs the record command.
@@ -40,24 +37,13 @@ async function run(signal: AbortSignal,): Promise<number> {
   /**
    Positional scenario and option arguments in order.
    */
-  const [command, scenarioArg, outFlag, outArg, stillFlag, stillArg, ...extra] = argv.slice(2,);
+  const [command, scenarioArg, outFlag, outArg, ...extra] = argv.slice(2,);
   if ((command !== 'record')
     || (scenarioArg === undefined)
     || (outFlag !== '--out')
     || (outArg === undefined)
-    || (extra.length > 0)
-    || ((stillFlag !== undefined) && ((stillFlag !== '--still') || (stillArg === undefined)))) {
+    || (extra.length > 0)) {
     err.write(`${USAGE}\n`,);
-    return 1;
-  }
-  /**
-   Still time in milliseconds when `--still` was given.
-   */
-  const stillAtMs = stillArg === undefined
-    ? undefined
-    : Math.round(Number(stillArg,) * LIMITS.millisecondsPerSecond,);
-  if ((stillAtMs !== undefined) && ((!Number.isFinite(stillAtMs,)) || (stillAtMs < 0))) {
-    err.write(`--still must be a non-negative number of seconds, not "${stillArg}"\n`,);
     return 1;
   }
   try {
@@ -69,7 +55,6 @@ async function run(signal: AbortSignal,): Promise<number> {
       scenarioPath: resolve(scenarioArg,),
       outputPath: resolve(outArg,),
       repositoryRoot: process.cwd(),
-      ...stillAtMs === undefined ? {} : { stillAtMs, },
       environment: createRealEnvironment(),
       signal,
     },);

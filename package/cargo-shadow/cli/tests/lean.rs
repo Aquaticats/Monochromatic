@@ -317,17 +317,18 @@ fn a_full_run_prints_the_cheap_mechanisms_before_the_units_pass() {
             })
             .unwrap_or_else(|| panic!("no line starts with `{prefix}`: {stdout}"));
     };
-    // The units pass is the one a three-hour deadline cuts off, so it must be last;
-    // the passes behind it in the plan's order are the ones that starved (measured 2026-11-08).
-    let cheapest_first: [&str; 5] = [
+    // The units pass is the one the run's deadline cuts off, so it must be last;
+    // the passes behind it in the plan's order are the ones that starved (measured 2026-11-08),
+    // and Podman comes first of the short steps because it frees the drive space they need (issue 7254).
+    let short_first: [&str; 5] = [
+        "podman:",
         "run records:",
         "toolchains:",
-        "podman:",
         "idle trees:",
         "older-compiler sweep:",
     ];
     let mut previous: usize = 0;
-    for prefix in cheapest_first {
+    for prefix in short_first {
         let here: usize = at(prefix);
         assert!(
             here >= previous,
@@ -2254,7 +2255,7 @@ fn a_podman_that_lists_two_images(
              printf '%s\\n' \"$*\" >> \"{log}\"\n\
              case \"$1\" in\n\
              images) printf '%s\\n' '{images}' ;;\n\
-             ps) exit 0 ;;\n\
+             ps) printf '%s\\n' '[]' ;;\n\
              volume) printf '%s\\n' '[]' ;;\n\
              image) case \"$5\" in localhost/fixture:old) printf '%s\\n' 'sha256:{AN_OLD_IMAGE}' ;; *) printf '%s\\n' 'sha256:{THE_NEWEST_IMAGE}' ;; esac ;;\n\
              *) exit 0 ;;\n\
@@ -2327,6 +2328,94 @@ fn the_podman_pass_weighs_an_image_on_the_corrected_clock_and_not_the_wall_clock
     assert!(
         keeping.contains("podman: would remove 0 images"),
         "an image six days old to the corrected clock was judged against the wall clock: {keeping}"
+    );
+}
+
+/// Writes a stand-in `podman` that lists an old Buildah working container holding the old image,
+/// and the newest image of the same repository.
+/// Why:
+/// The pass is the real `run_podman`,
+/// and this shows the container JSON is read,
+/// the old working container is promised for removal,
+/// and its image is then judged like any other.
+fn a_podman_that_lists_an_old_working_container(
+    world: &World,
+    old_created: i64,
+    new_created: i64,
+) {
+    let images: String = format!(
+        "[{{\"Id\":\"{AN_OLD_IMAGE}\",\"Names\":[\"localhost/fixture:old\"],\"Created\":{old_created}}},\
+         {{\"Id\":\"{THE_NEWEST_IMAGE}\",\"Names\":[\"localhost/fixture:new\"],\"Created\":{new_created}}}]"
+    );
+    let containers: String = format!(
+        "[{{\"Id\":\"old-working-container\",\"ImageID\":\"{AN_OLD_IMAGE}\",\"Created\":{old_created},\"State\":\"storage\",\"Command\":[\"buildah\"]}}]"
+    );
+    let program: PathBuf = world.fakes.join("podman");
+    std::fs::write(
+        &program,
+        format!(
+            "#!/bin/sh\n\
+             printf '%s\\n' \"$*\" >> \"{log}\"\n\
+             case \"$1\" in\n\
+             images) printf '%s\\n' '{images}' ;;\n\
+             ps) printf '%s\\n' '{containers}' ;;\n\
+             volume) printf '%s\\n' '[]' ;;\n\
+             image) case \"$5\" in localhost/fixture:old) printf '%s\\n' 'sha256:{AN_OLD_IMAGE}' ;; *) printf '%s\\n' 'sha256:{THE_NEWEST_IMAGE}' ;; esac ;;\n\
+             *) exit 0 ;;\n\
+             esac\n",
+            log = world.log.display()
+        ),
+    )
+    .expect("write the stand-in podman");
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("executable");
+}
+
+/// What:
+/// `fn a_dry_run_removes_an_old_working_container_and_judges_its_image()` is the control of the working-container cleanup through the real
+/// Podman reader and its stand-in program.
+/// Why:
+/// The old working container holds the only old image,
+/// so the image is judged like any other only after the container is gone from its users.
+#[test]
+fn a_dry_run_removes_an_old_working_container_and_judges_its_image() {
+    let world: World = make_world();
+    let wall: i64 = i64::try_from(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("a clock after the epoch")
+            .as_secs(),
+    )
+    .expect("a second the fixture can hold");
+    a_podman_that_lists_an_old_working_container(
+        &world,
+        wall - i64::try_from(EIGHT_DAYS).expect("an age in seconds"),
+        wall - 60,
+    );
+    record_the_clock(&world, 60, 60);
+    let output: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "podman"],
+    );
+    let text: String = everything(&output);
+    assert_eq!(output.status.code(), Some(0), "{text}");
+    assert!(
+        started(&world).contains("ps --all --external --no-trunc --format json"),
+        "the pass never listed the containers: {text} {}",
+        started(&world)
+    );
+    assert!(
+        text.contains("would remove working container old-working-container (image aaaaaaaaaaaa): podman listed 1 containers"),
+        "the old working container was not promised for removal: {text}"
+    );
+    assert!(
+        text.contains("podman: would remove 1 images, 1 working containers and 0 volumes"),
+        "the image was not judged after the working container was removed from its users: {text}"
+    );
+    assert!(
+        !started(&world).contains("rm --force") && !started(&world).contains("rmi"),
+        "a dry run asked Podman to remove something: {}",
+        started(&world)
     );
 }
 
