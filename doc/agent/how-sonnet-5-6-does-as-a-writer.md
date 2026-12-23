@@ -128,6 +128,126 @@ A run that went badly belongs here as much as one that went well.
 - **Rounds:**
   one.
 
+### Three more descriptor tests hold the numbers they ask for, 2026-12-23
+
+- **Asked:**
+  the same repair for three neighbors of the descriptor test in `package/cargo-shadow/cli`.
+- **Time:**
+  34 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with one shared helper.
+  Its first version went red once in a run with threads;
+  it found out why (a program's pipe is closed a moment after its answer was sent),
+  made that happen every time with a planted delay,
+  and repaired it.
+- **Report against diff:**
+  every claim that was checked held.
+  It named a fourth test of the kind.
+- **Found by the session:**
+  nothing to send back.
+  The fourth test went to the same agent.
+- **Rounds:**
+  two.
+
+### The lost tests of the tree listing come back, 2026-12-23
+
+- **Asked:**
+  account for each of 93 tests that a rewrite of `package/cargo-shadow/cli` had dropped,
+  and bring back those whose behaviour still exists.
+- **Time:**
+  22 minutes,
+  ended by itself.
+- **Done:**
+  16 are back,
+  each shown red with its guard broken,
+  9 were covered already,
+  and 68 went with the behaviour they were about,
+  each named with the reason.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that no guard was broken for the 9 covered ones.
+- **Found by the session:**
+  nothing to send back.
+  Of the three findings it reported,
+  one was a question of how long the survey takes,
+  which a run of the same day had already measured.
+- **Rounds:**
+  one.
+
+### The daily update renews the CachyOS guest, 2026-12-23
+
+- **Asked:**
+  the daily update of `package/mvm/cli` renews the CachyOS templates that stand on the computer.
+- **Time:**
+  34 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with fifteen guards each shown to be needed.
+  It opened its report with the two points where the work may fall short of the task.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+  Its remark that every bake uses one machine name was confirmed in the code and became a task.
+- **Rounds:**
+  one.
+
+### CachyOS in a Beam container, 2026-12-23
+
+- **Asked:**
+  `mvm --backend beam-container create --image cachyos-plain` starts a container that is CachyOS.
+- **Time:**
+  19 minutes for the first round.
+- **Done:**
+  everything that was asked,
+  against a stand-in only.
+  The real build at Beam then failed where the report had said it might:
+  Beam's builder adds Python with `apt-get`,
+  which CachyOS does not have.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  the real failure,
+  with its log,
+  which went back to the same agent.
+- **Rounds:**
+  two,
+  the second one running at 2026-12-23T18:15-05:00.
+
+### CachyOS at Google Cloud, 2026-12-23
+
+- **Asked:**
+  `mvm --backend gcloud create --image cachyos-plain` starts a machine that runs CachyOS,
+  which Google does not offer (`package/mvm/cli`).
+- **Time:**
+  25 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  against a stand-in only.
+  The first run on real machines worked without a change:
+  the image in 248 seconds,
+  then a machine with login,
+  `sudo` and `pacman`,
+  and a second one in 42 seconds.
+- **Report against diff:**
+  every claim that was checked held.
+  It listed what only a real machine could show,
+  and said that its expected time was borrowed from another image.
+- **Found by the session:**
+  nothing it had not named.
+  One of its own findings went back to it:
+  the helper machine had no end of its own.
+  Doing that,
+  it found in Google's documentation that stopping a machine clears its end,
+  and changed how the image is made so that nothing is stopped.
+  A second real run worked at once.
+- **Rounds:**
+  two.
+
 ### Every rented machine of the Git wrapper has an end, 2026-12-23
 
 - **Asked:**

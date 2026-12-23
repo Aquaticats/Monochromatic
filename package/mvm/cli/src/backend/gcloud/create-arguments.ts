@@ -18,6 +18,10 @@ import {
   GCLOUD_PLAIN_IMAGE_NAME,
   type GcloudNetworkRoute,
 } from './config.ts';
+import {
+  GCLOUD_CACHYOS_GUEST_ACCOUNT,
+  labelListNamesCachyos,
+} from './cachyos-guest.ts';
 import { customNeedsExtensions, } from './create-size-line.ts';
 import type {
   GcloudCreateAttempt,
@@ -181,6 +185,8 @@ function guestNameSetup(guestName: string,): string {
 
  @param guestName - the name the guest is to call itself, or omitted for the one the network hands it
 
+ @param account - account the key is for, the image's default user
+
  @returns the `--metadata=` argument
 
  @throws Error when the public key line carries a comma or newline, which the
@@ -192,9 +198,11 @@ function guestNameSetup(guestName: string,): string {
  ```
  */
 export function gcloudMetadataArg({
+  account = GCLOUD_GUEST_ACCOUNT,
   guestName,
   publicKey,
 }: {
+  readonly account?: string;
   readonly guestName?: string;
   readonly publicKey: string;
 },): string {
@@ -206,7 +214,7 @@ export function gcloudMetadataArg({
   /**
    The entry every machine has.
    */
-  const key = `ssh-keys=${GCLOUD_GUEST_ACCOUNT}:${publicKey}`;
+  const key = `ssh-keys=${account}:${publicKey}`;
   if (guestName === undefined)
     return `--metadata=${key}`;
   return `--metadata=^${METADATA_ENTRY_SEPARATOR}^${
@@ -448,6 +456,7 @@ export function gcloudCreateArgs({
     ...gcloudNetworkArgs(route,),
     `--labels=${labels}`,
     gcloudMetadataArg({
+      ...(labelListNamesCachyos(labels,) ? { account: GCLOUD_CACHYOS_GUEST_ACCOUNT, } : {}),
       guestName: fullName,
       publicKey,
     },),
