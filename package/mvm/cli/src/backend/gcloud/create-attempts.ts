@@ -175,8 +175,7 @@ export async function runGcloudCreateAttempts({
    */
   const signals = watchGcloudCreateSignals({
     onSignal(signal: NodeJS.Signals,): void {
-      if (state.interrupted === undefined)
-        state.interrupted = signal;
+      state.interrupted ??= signal;
     },
   },);
   for (const option of plan.options) {
