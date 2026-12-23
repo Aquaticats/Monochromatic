@@ -2208,6 +2208,9 @@ fun playerHost(
 
                     if (settingsIsWide) {
                         settingsWidePage(
+                            // The open folder cannot be written: the line stands for as long as that holds.
+                            readOnlyFolderNotice = MusicFolderSettingsLine.notice.value,
+                            onLearnMoreReadOnlyFolder = { url -> openReadOnlyFolderHelp(context, url) },
                             templateLines = editor.settingsLines,
                             selected = if (route == PlayerRoute.Licenses) null else shownKind,
                             onSelect = { kind ->
@@ -2257,6 +2260,9 @@ fun playerHost(
                         templateEditor(state = pageState, actions = actionsFor(pageState))
                     } else {
                         settingsPageContent(
+                            // The open folder cannot be written: the line stands for as long as that holds.
+                            readOnlyFolderNotice = MusicFolderSettingsLine.notice.value,
+                            onLearnMoreReadOnlyFolder = { url -> openReadOnlyFolderHelp(context, url) },
                             templateLines = editor.settingsLines,
                             autoPlayOnSelect = autoPlayOnSelect,
                             onToggleAutoPlay = { toggleAutoPlayOnSelect() },

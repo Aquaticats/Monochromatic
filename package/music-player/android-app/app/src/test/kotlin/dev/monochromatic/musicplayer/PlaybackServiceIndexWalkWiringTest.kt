@@ -171,8 +171,12 @@ class PlaybackServiceIndexWalkWiringTest {
         )
         assertTrue(
             "each listing from the index says that a walk follows",
-            Regex("""registerViews\(this@PlaybackService, tracks, walkFollows = indexed != null\)""")
+            Regex("""registerViews\(\s*this@PlaybackService,\s*tracks,\s*walkFollows = indexed != null""")
                 .findAll(service).count() >= INDEX_LISTING_SITES,
+        )
+        assertTrue(
+            "a list from the folder's file says that a walk follows too",
+            service.contains("walkFollows = indexed != null || fromFile != null"),
         )
     }
 

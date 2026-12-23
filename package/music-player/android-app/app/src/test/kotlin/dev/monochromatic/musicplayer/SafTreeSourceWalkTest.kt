@@ -164,6 +164,24 @@ class SafTreeSourceWalkTest {
         )
     }
 
+    /** Every finished walk, also one that is not whole, is handed to whoever keeps the folder's library. */
+    @Test(timeout = 30_000L)
+    fun aWalkThatIsNotWholeIsHandedToTheFoldersLibrary() {
+        provider.answers = mapOf("primary:Music" to FolderAnswer.NoCursor)
+        /** Walks handed over. */
+        val handed: MutableList<Pair<String, FolderWalkResult>> = mutableListOf()
+        /** Receiver the application had set. */
+        val earlier = ChosenFolderWalks.receiver
+        ChosenFolderWalks.receiver = { folder, walk -> handed.add(folder to walk) }
+        try {
+            /** Result of the walk. */
+            val result = walk()
+            assertEquals(listOf(treeUri.toString() to result), handed)
+        } finally {
+            ChosenFolderWalks.receiver = earlier
+        }
+    }
+
     /** A folder that is really empty is a whole walk and asks only the root folder. */
     @Test(timeout = 30_000L)
     fun aReallyEmptyFolderIsCompleteAndAsksOnce() {

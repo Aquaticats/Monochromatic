@@ -1,0 +1,192 @@
+// The one owner of the music folder's library in this process, and what connects it to the app.
+
+// What:     `package dev.monochromatic.musicplayer` is the namespace of the app's own classes.
+// Why:      the application, the service and the folder walk share one owner.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the file path.
+// ```
+package dev.monochromatic.musicplayer
+
+// What:     `Context` gives preferences, grants and the resolver.
+// Why:      the owner reads the remembered folder through it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Context } from "android/content";
+// ```
+import android.content.Context
+
+// What:     `Uri` is a parsed address.
+// Why:      the folder's provider is read from it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // the built-in URL
+// ```
+import android.net.Uri
+
+// What:     the name of the system's own storage provider.
+// Why:      only its document ids say where a file lies.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY } from "./core/FolderIndexPath";
+// ```
+import dev.monochromatic.musicplayer.core.EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
+
+// What:     `CompletableDeferred<T>` is a promise made resolved or resolved later.
+// Why:      a folder without a list answers at once.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// Promise.resolve([]);
+// ```
+import kotlinx.coroutines.CompletableDeferred
+
+// What:     `Deferred<T>` is a promise of a value.
+// Why:      the list arrives when the folder answers.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type Deferred<T> = Promise<T>;
+// ```
+import kotlinx.coroutines.Deferred
+
+// What:     `toUri` parses a text into an address.
+// Why:      the owner keeps folders as text.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// (text: string) => new URL(text);
+// ```
+import androidx.core.net.toUri
+// What:     `FolderWalkResult` is what one walk of the chosen folder found, with whether it was whole.
+// Why:      a walk is handed to the folder's library so the file in the folder follows what is there.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FolderWalkResult } from "./core/FolderWalkResult";
+// ```
+import dev.monochromatic.musicplayer.core.FolderWalkResult
+
+// What:     `Executors` makes thread pools.
+// Why:      folder switches run one after another on one thread.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // a serial task queue
+// ```
+import java.util.concurrent.Executors
+
+/**
+ * What:
+ * `object` is a single instance, as a module-level constant is.
+ * Why:
+ * the table of gains lives in the native service, reached here.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const nativeMusicFolderGains: MusicFolderGains = { set, forget };
+ * ```
+ */
+private class NativeMusicFolderGains(private val context: Context) : MusicFolderGains {
+    /** Queues the levels into the native table. */
+    override fun set(levels: List<Pair<String, MusicFolderLevel>>) {
+        /** Native cache service; making it asks neither the folder nor the key store. */
+        val handle: Long = TruePeakGain.handle(context)
+        if (handle == 0L) {
+            return
+        }
+        NativeBridge.nativeSetMusicFolderLevels(
+            handle,
+            Array(levels.size) { index -> levels[index].first },
+            FloatArray(levels.size) { index -> levels[index].second.gain },
+            ByteArray(levels.size) { index -> levels[index].second.kind },
+        )
+    }
+
+    /** Queues the removal of levels that no longer count. */
+    override fun forget(uris: List<String>) {
+        /** Native cache service. */
+        val handle: Long = TruePeakGain.handle(context)
+        if (handle != 0L) {
+            NativeBridge.nativeForgetMusicFolderLevels(handle, uris.toTypedArray())
+        }
+    }
+}
+
+/**
+ * What:
+ * `object` holding the process's single owner, made on first use.
+ * Why:
+ * two owners would write one file from two places.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * let owner: MusicFolderOwner | undefined;
+ * function ownerOf(context: Context): MusicFolderOwner;
+ * ```
+ */
+object MusicFolderProcessOwner {
+    /** The owner once made. */
+    private var owner: MusicFolderOwner? = null
+
+    /** The teller of how writing goes, once made. */
+    private var notices: MusicFolderNotices? = null
+
+    /** The one owner; making it asks nothing. */
+    @Synchronized
+    internal fun of(context: Context): MusicFolderOwner {
+        owner?.let { made -> return made }
+        /** Context that lives as long as the process. */
+        val app: Context = context.applicationContext
+        /** Teller of writes for this owner. */
+        val teller = MusicFolderNotices(app)
+        notices = teller
+        /** The owner being made. */
+        val made = MusicFolderOwner(
+            facadeFor = { folder -> PresentMusicFolderFacade(app, folder.toUri()) },
+            gains = NativeMusicFolderGains(app),
+            writes = teller,
+            control = Executors.newSingleThreadExecutor { task ->
+                Thread(task, "music-folder-owner").also { thread -> thread.isDaemon = true }
+            },
+        )
+        owner = made
+        return made
+    }
+
+    /** Opens the remembered folder, or closes the open one when none is remembered. Returns at once. */
+    fun followRememberedFolder(context: Context) {
+        of(context).follow { LibraryRoot.heldRoot(context)?.toString() }
+    }
+
+    /**
+     * List in the file of [folder] as pairs of track URI and path, for a provider whose document ids say where a
+     * file lies; empty for every other, whose walk stays the first list. It never resolves while the folder hangs.
+     */
+    fun fileListOf(context: Context, folder: Uri): Deferred<List<Pair<String, String>>> =
+        if (folder.authority == EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY) {
+            of(context).listOf(folder.toString())
+        } else {
+            CompletableDeferred(emptyList())
+        }
+
+    /** Tells about Android's media library, unless a chosen folder has gone. Returns at once. */
+    fun mediaLibraryOpened(context: Context) {
+        /** Context that lives as long as the process. */
+        val app: Context = context.applicationContext
+        of(app).afterFollowing {
+            if (mediaLibraryIsToBeTold(app)) {
+                notices?.mediaLibraryOpened()
+            }
+        }
+    }
+
+    /** Hands a walk of [folder] to the library when it is the remembered folder. Returns at once. */
+    fun walked(context: Context, folder: String, walk: FolderWalkResult) {
+        of(context).offerWalk(folder, walk) { LibraryRoot.rememberedRoot(context)?.toString() }
+    }
+}

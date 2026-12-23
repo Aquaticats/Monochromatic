@@ -81,8 +81,7 @@ class PeakSweepService : Service() {
     /** Marks this process as needing the peak cache before the service runs any sweep. */
     override fun onCreate() {
         super.onCreate()
-        ProcessStartCacheGate.needCache()
-    }
+        ProcessStartCacheGate.needCache()    }
 
     /** Bound clients are not supported; this service is start-only. */
     override fun onBind(intent: Intent?): IBinder? = null

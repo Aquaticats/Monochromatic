@@ -1496,6 +1496,8 @@ class MainActivity : ComponentActivity() {
         // LibraryRoot.save(this, treeUri);
         // ```
         LibraryRoot.save(this, treeUri)
+        // The other folder's library closes now and the picked one opens; it returns at once.
+        MusicFolderProcessOwner.followRememberedFolder(this)
         // What:     `heldFolderName = heldFolderNameOf(treeUri)` updates the name the first-run copy shows.
         // Why:      A new folder replaces the old one, so the first-run decision reads the new name on the next frame.
         //

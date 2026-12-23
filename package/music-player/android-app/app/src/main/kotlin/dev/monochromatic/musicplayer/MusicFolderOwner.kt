@@ -1,0 +1,264 @@
+// The one owner of the library in the chosen music folder: which folder is open, and where its answers go.
+
+// What:     `package dev.monochromatic.musicplayer` is the namespace of the app's own classes.
+// Why:      every part of the process that needs the folder asks this one owner.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the file path.
+// ```
+package dev.monochromatic.musicplayer
+
+// What:     `FolderWalkResult` is what one walk of the chosen folder found, with whether it was whole.
+// Why:      a walk is handed to the folder's library so the file in the folder follows what is there.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FolderWalkResult } from "./core/FolderWalkResult";
+// ```
+import dev.monochromatic.musicplayer.core.FolderWalkResult
+
+// What:     `Executor` runs tasks handed to it, here one after another on one thread.
+// Why:      folder switches and walks arrive from several threads and are taken in the order they came.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type Executor = (task: () => void) => void;
+// ```
+import java.util.concurrent.Executor
+
+// What:     `Log` writes to the system log.
+// Why:      a library that threw must leave a trace.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// console.warn(tag, message);
+// ```
+import android.util.Log
+
+// What:     `CompletableDeferred<T>` is a promise that other code resolves.
+// Why:      a launch can wait for the list of the folder without blocking a thread.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const { promise, resolve } = Promise.withResolvers<T>();
+// ```
+import kotlinx.coroutines.CompletableDeferred
+
+// What:     `Deferred<T>` is the reading side of that promise.
+// Why:      a caller may await the list but never set it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type Deferred<T> = Promise<T>;
+// ```
+import kotlinx.coroutines.Deferred
+
+// What:     `fun interface`-like `interface` of the two calls the gain table takes.
+// Why:      the tests record the calls instead of loading the native library.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// interface MusicFolderGains { set(levels: Map): void; forget(uris: string[]): void; }
+// ```
+/** The table of gains, as the owner sees it. */
+internal interface MusicFolderGains {
+    /** Puts levels into the table of gains and returns at once. */
+    fun set(levels: List<Pair<String, MusicFolderLevel>>)
+
+    /** Takes out levels that no longer count and returns at once. */
+    fun forget(uris: List<String>)
+}
+
+/** Log source of the owner. */
+private const val OWNER_LOG_TAG: String = "MusicFolderOwner"
+
+/** Who is told how writing into the open folder goes. */
+internal interface MusicFolderWrites {
+    /** Another folder, or none, is open now. */
+    fun switched()
+
+    /** A write into the open folder failed. */
+    fun failed(folder: String, report: MusicFolderWriteFailureReport)
+
+    /** Records were written without a failure. */
+    fun worked(folder: String)
+}
+
+/** One open folder: its facade and the list its file answered with. */
+private class OpenFolder(
+    val folder: String,
+    val facade: MusicFolderFacade,
+) {
+    /** Track URIs and paths of the folder's list; empty when there is none. */
+    val list: CompletableDeferred<List<Pair<String, String>>> = CompletableDeferred()
+}
+
+/**
+ * What:
+ * `class MusicFolderOwner` holds at most one open folder and reads its answers on a thread of its own.
+ * Why:
+ * two owners in one process would mix their records in one file.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * class MusicFolderOwner { follow(folder); offerWalk(folder, walk); listOf(folder): Promise<...>; }
+ * ```
+ */
+internal class MusicFolderOwner(
+    /** Makes a facade for one folder; it must neither ask a provider nor wait. */
+    private val facadeFor: (folder: String) -> MusicFolderFacade,
+    /** Table of gains the answered levels go into. */
+    private val gains: MusicFolderGains,
+    /** Who is told how writing goes. */
+    private val writes: MusicFolderWrites,
+    /** Single thread that switches folders and hands walks over, so no caller waits for either. */
+    private val control: Executor,
+    /** Told when a folder's library threw, which must not end the process. */
+    private val reportFailure: (Exception) -> Unit = { failure ->
+        Log.w(OWNER_LOG_TAG, "the music folder's library stopped with an error", failure)
+    },
+    /** Starts the thread that reads one folder's answers. */
+    private val startAnswerThread: (Runnable) -> Unit = { task ->
+        Thread(task, "music-folder-answers").also { thread -> thread.isDaemon = true }.start()
+    },
+) {
+    /** Guards [open]: an answer is applied only while its folder is the open one. */
+    private val lock: Any = Any()
+
+    /** The open folder, or null when none is chosen. */
+    private var open: OpenFolder? = null
+
+    /** Opens the folder [chosen] answers, closing another; null closes. Returns at once. */
+    fun follow(chosen: () -> String?) {
+        control.execute { use(chosen()) }
+    }
+
+    /**
+     * Hands one walk of [folder] to its library when it is the chosen folder. Returns at once.
+     *
+     * @param folder folder that was walked
+     * @param walk what the walk found, whole or not
+     * @param chosen remembered folder, asked on the control thread
+     */
+    fun offerWalk(folder: String, walk: FolderWalkResult, chosen: () -> String?) {
+        control.execute {
+            use(chosen())
+            /** The open folder, when it is the walked one. */
+            val current: OpenFolder? = synchronized(lock) { open }
+            if (current != null && current.folder == folder) {
+                current.facade.look(walk)
+            }
+        }
+    }
+
+    /**
+     * List of the file in [folder] as pairs of track URI and path, resolved once the folder answered.
+     * It stays unresolved while the folder hangs, so nothing may wait for it alone.
+     */
+    fun listOf(folder: String): Deferred<List<Pair<String, String>>> {
+        /** Answer for this caller. */
+        val answer: CompletableDeferred<List<Pair<String, String>>> = CompletableDeferred()
+        control.execute {
+            use(folder)
+            /** The folder just opened. */
+            val current: OpenFolder? = synchronized(lock) { open }
+            if (current == null) {
+                answer.complete(emptyList())
+                return@execute
+            }
+            // `await` is not possible on this thread; the completion callback passes the list on.
+            current.list.invokeOnCompletion { answer.complete(current.list.getCompleted()) }
+        }
+        return answer
+    }
+
+    /** Runs [action] after every switch asked for before it. Returns at once. */
+    fun afterFollowing(action: () -> Unit) {
+        control.execute { action() }
+    }
+
+    /** Switches to [folder] on the control thread. */
+    private fun use(folder: String?) {
+        /** Folder open before this switch. */
+        val previous: OpenFolder?
+        /** Folder to read answers for, or null when none is chosen. */
+        val next: OpenFolder?
+        synchronized(lock) {
+            previous = open
+            if (previous?.folder == folder) {
+                return
+            }
+            next = if (folder == null) null else OpenFolder(folder, facadeFor(folder))
+            open = next
+            writes.switched()
+        }
+        previous?.facade?.close()
+        previous?.list?.complete(emptyList())
+        if (next != null) {
+            startAnswerThread { readAnswers(next) }
+        }
+    }
+
+    /** Opens one folder's library and applies its answers until it ends. */
+    private fun readAnswers(current: OpenFolder) {
+        try {
+            current.facade.start()
+            while (true) {
+                /** Next answer; null ends the loop for good. */
+                val answer: MusicFolderAnswer = current.facade.nextEvent() ?: break
+                apply(current, answer)
+            }
+        } catch (expectedFailure: Exception) {
+            // The player goes on without the folder's library.
+            reportFailure(expectedFailure)
+        } finally {
+            current.list.complete(emptyList())
+        }
+    }
+
+    /** Applies one answer, unless its folder is no longer open. */
+    private fun apply(current: OpenFolder, answer: MusicFolderAnswer) {
+        synchronized(lock) {
+            if (open !== current) {
+                return
+            }
+            when (answer) {
+                is MusicFolderAnswer.Opened -> {
+                    setLevels(current, answer.levels)
+                    current.list.complete(
+                        answer.paths.mapNotNull { path ->
+                            current.facade.trackUriOf(path)?.let { uri -> uri to path }
+                        },
+                    )
+                }
+                is MusicFolderAnswer.Written -> {
+                    /** URIs whose levels no longer count. */
+                    val gone: List<String> = answer.noLongerCounting.mapNotNull(current.facade::trackUriOf)
+                    if (gone.isNotEmpty()) {
+                        gains.forget(gone)
+                    }
+                    setLevels(current, answer.levels)
+                    /** The failed write, when one failed. */
+                    val failure: MusicFolderWriteFailureReport? = answer.failure
+                    if (failure != null) {
+                        writes.failed(current.folder, failure)
+                    } else if (answer.recordsWritten > 0) {
+                        writes.worked(current.folder)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Puts the levels of the named files into the table of gains. */
+    private fun setLevels(current: OpenFolder, levels: List<MusicFolderLevel>) {
+        /** Levels with the track URI each belongs to. */
+        val named: List<Pair<String, MusicFolderLevel>> = levels.mapNotNull { level ->
+            current.facade.trackUriOf(level.path)?.let { uri -> uri to level }
+        }
+        if (named.isNotEmpty()) {
+            gains.set(named)
+        }
+    }
+}

@@ -682,7 +682,7 @@ private fun currentReadOnlyFolderVerdict(
  * @return the non-blank version name, such as `0.1.21`
  * @throws IllegalArgumentException when the package reports no version name
  */
-private fun appVersionName(context: Context): String {
+internal fun appVersionName(context: Context): String {
     // What:     `val info` is the package record of this app, read with flags 0 for its version name.
     // Why:      The help URL tag must match the build the person is running.
     //
