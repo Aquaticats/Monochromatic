@@ -1,6 +1,5 @@
 //! Android implementations of the shared cache-folder and app-folder traits over low-level folder operations.
 // The next task connects these implementations to the library service; until then tests and JNI are the only callers.
-#![allow(dead_code)]
 //! What:
 //! `FolderOps` is the small provider interface the JNI bridge or a test stand-in implements.
 //! `AndroidCacheFolder` and `AndroidAppFolder` implement the shared traits on top of it.
@@ -74,34 +73,45 @@ pub(crate) fn error_from_code(code: i32) -> io::Error {
 pub(crate) trait FolderOps: Send + Sync {
     /// List the cache folder's files;
     /// an absent cache folder answers empty.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task calls this"))]
     fn list(&self) -> io::Result<Vec<CacheFileEntry>>;
     /// Open a fresh read handle for one cache file;
     /// dropping the handle closes it.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task calls this"))]
     fn open_read_handle(&self, name: &str) -> io::Result<Box<dyn RecordFile>>;
     /// Open a fresh read-write handle for one cache file;
     /// dropping the handle closes it.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task calls this"))]
     fn open_append_handle(&self, name: &str) -> io::Result<Box<dyn RecordFile>>;
     /// Create one new file and hand back its open handle;
     /// dropping the handle closes it.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task calls this"))]
     fn create_file_handle(&self, name: &str) -> io::Result<Box<dyn RecordFile>>;
     /// Give one file its final unused name,
     /// refusing a changed name or existing target.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task calls this"))]
     fn rename(&self, from: &str, to: &str) -> io::Result<()>;
     /// Delete one cache file.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task calls this"))]
     fn delete(&self, name: &str) -> io::Result<()>;
     /// Read one app-folder note.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task calls this"))]
     fn read_note(&self, key: &str) -> io::Result<Option<Vec<u8>>>;
     /// Replace one app-folder note whole.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task calls this"))]
     fn write_note(&self, key: &str, bytes: &[u8]) -> io::Result<()>;
     /// Delete one app-folder note.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task calls this"))]
     fn delete_note(&self, key: &str) -> io::Result<()>;
     /// Return the writer number this installation holds now.
     fn writer_number(&self) -> io::Result<u64>;
     /// Make and persist a new writer number.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task calls this"))]
     fn take_new_writer_number(&self) -> io::Result<u64>;
 }
 
 /// One access mode an `AndroidRecordFile` reopens its descriptor for.
+#[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task builds this record file"))]
 #[derive(Clone, Copy)]
 enum RecordAccess {
     /// Read-only access.
@@ -111,6 +121,7 @@ enum RecordAccess {
 }
 
 /// A record file that opens a descriptor for one positioned read or write and closes it before returning.
+#[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task builds this record file"))]
 pub(crate) struct AndroidRecordFile {
     /// Low-level folder operations that open the descriptor.
     ops: Arc<dyn FolderOps>,
@@ -123,6 +134,7 @@ pub(crate) struct AndroidRecordFile {
 /// Methods of this implementation.
 impl AndroidRecordFile {
     /// Open one fresh short-lived handle for this record file's access mode.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task opens this record file"))]
     fn handle(&self) -> io::Result<Box<dyn RecordFile>> {
         return match self.access {
             RecordAccess::Read => self.ops.open_read_handle(&self.name),
@@ -176,6 +188,7 @@ impl RecordFile for AndroidRecordFile {
 }
 
 /// Cache folder implementation whose descriptors live only for one call.
+#[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task builds this cache folder"))]
 pub(crate) struct AndroidCacheFolder {
     /// Provider operations or test stand-in.
     ops: Arc<dyn FolderOps>,
@@ -186,6 +199,7 @@ pub(crate) struct AndroidCacheFolder {
 /// Methods of this implementation.
 impl AndroidCacheFolder {
     /// Build a cache folder over the given provider operations.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task builds this cache folder"))]
     pub(crate) fn new(ops: Arc<dyn FolderOps>) -> AndroidCacheFolder {
         return AndroidCacheFolder {
             ops,
@@ -302,6 +316,7 @@ impl CacheFolder for AndroidCacheFolder {
 }
 
 /// App folder implementation that keeps the cached writer number beside the provider operations.
+#[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task builds this app folder"))]
 pub(crate) struct AndroidAppFolder {
     /// Provider operations or test stand-in.
     ops: Arc<dyn FolderOps>,
@@ -312,6 +327,7 @@ pub(crate) struct AndroidAppFolder {
 /// Methods of this implementation.
 impl AndroidAppFolder {
     /// Build an app folder with the writer number opened at construction.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task builds this app folder"))]
     pub(crate) fn new(
         ops: Arc<dyn FolderOps>,
         writer_number: u64,

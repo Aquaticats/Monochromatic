@@ -7,14 +7,6 @@
 //! so its calls must leave the caller's thread,
 //! own the main and cache actor threads.
 
-#![allow(dead_code)]
-
-/// Import raw-descriptor ownership conversion for the descriptor Kotlin detaches.
-use std::os::fd::{
-    FromRawFd,
-    OwnedFd,
-    RawFd,
-};
 /// Import the owned file type wrapped as the record-file handle.
 use std::fs::File;
 /// Import the owned name type.
@@ -29,21 +21,16 @@ use std::thread::JoinHandle;
 use jni::{
     Env,
     JavaVM,
-    JValue,
     jni_sig,
     jni_str,
     objects::{
         Global,
-        JByteArray,
         JLongArray,
         JObject,
         JObjectArray,
         JString,
     },
-    sys::{
-        jint,
-        jlong,
-    },
+    sys::jint,
 };
 /// Import the convenience value type for reading object fields.
 use jni::objects::JValueOwned;
@@ -55,6 +42,7 @@ use truepeak_core::music_folder_library::CacheFileEntry;
 use crate::music_folder_cache_folders::error_from_code;
 
 /// A record file over a real file that maps a failed sync to the full-card error kind.
+#[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task wraps descriptors in this file"))]
 pub(crate) struct SyncMappedFile {
     /// The open operating-system file whose descriptor closes when this value drops.
     pub(crate) file: File,
@@ -211,6 +199,7 @@ impl JniKotlinStore {
     }
 
     /// Call the Kotlin list method and convert its result fields.
+    #[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task lists cache files"))]
     pub(crate) fn list(&self) -> io::Result<Vec<CacheFileEntry>> {
         let outcome = self.with_env("list", |env| -> jni::errors::Result<Result<Vec<CacheFileEntry>, i32>> {
             let result_value: JValueOwned = env.call_method(
@@ -251,6 +240,7 @@ impl JniKotlinStore {
 }
 
 /// Read one Java string array into owned Rust strings.
+#[cfg_attr(not(test), expect(dead_code, reason = "the list call in the next task reads this string array"))]
 fn read_string_array(
     env: &mut Env<'_>,
     boxed: JObject<'_>,
@@ -266,6 +256,7 @@ fn read_string_array(
 }
 
 /// Read one Java long array into owned Rust numbers.
+#[cfg_attr(not(test), expect(dead_code, reason = "the list call in the next task reads this number array"))]
 fn read_long_array(
     env: &mut Env<'_>,
     boxed: JObject<'_>,
