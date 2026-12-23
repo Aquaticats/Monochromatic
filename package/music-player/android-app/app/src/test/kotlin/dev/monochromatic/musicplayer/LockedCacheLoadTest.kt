@@ -140,7 +140,7 @@ class LockedCacheLoadTest {
     fun aSaveWhileTheSelectionStayedLockedKeepsTheStoredSealedBytes() {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putString(KEY_SELECTED_SEALED, KEPT_SEALED_TEXT)
-            .putLong("position", 7.25.toRawBits())
+            .putLong("position_bits", 7.25.toRawBits())
             .commit()
         SessionStore.save(context, Session(selected = null, positionSecs = 0.0, volume = 0.5f), keepLockedSelection = true)
         /** Preferences after the save that kept the locked selection. */
@@ -149,7 +149,7 @@ class LockedCacheLoadTest {
         assertEquals(
             "the stored selection's saved second stays when the plain load saves no selection",
             7.25,
-            Double.fromBits(preferences.getLong("position", 0L)),
+            Double.fromBits(preferences.getLong("position_bits", 0L)),
             0.0,
         )
         assertEquals(0.5f, preferences.getFloat("volume", 1.0f), 0.0f)
