@@ -6,7 +6,8 @@ automatically syncing changes after each boot session.
 
 ## What it does
 
-The recordings use invented small disk image files and a pre-made VM at the invented home folder.
+The recordings use invented small disk image files,
+sample NBD device size files and a pre-made VM at the invented home folder.
 Before the first prompt,
 the scenario's `.bashrc` sample puts labelled stand-ins for `qemu-img`,
 `qemu-nbd`,
@@ -50,11 +51,6 @@ Sync changed blocks from a KVM boot overlay into the VHDX image:
 <img src="asset/readme/sync-changed-blocks-animated-light.svg" width="1024" height="398" alt="Terminal recording: vmsync syncs changed blocks from the invented KVM overlay into the VHDX image and commits the overlay to the qcow2 base image.">
 </picture>
 </a>
-
-**Known issue**:
-when the `/sys/block/nbdN/size` files cannot be read,
-sync treats every NBD device as free and connects both the overlay and the VHDX image to `/dev/nbd0`
-([issue 7240](https://github.com/Aquaticats/Monochromatic/issues/7240)).
 
 **Known issue**:
 every subcommand writes tagged `[info]` log lines to standard output before and after its result,

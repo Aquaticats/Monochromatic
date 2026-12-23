@@ -8,7 +8,10 @@
  @module
  */
 
-import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
+import type {
+  Scenario,
+  ScenarioSampleFile,
+} from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
  Prompt of the recorded shell.
@@ -16,9 +19,25 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
 const PROMPT = 'recorder@recording:~$ ';
 
 /**
- Shell start-up that puts the labelled stand-in programs first on PATH.
+ Number of NBD device slots the nbd module provides, matching `nbd.ts`.
+ */
+const NBD_DEVICE_COUNT = 16;
+
+/**
+ Shell start-up that enters a private user and mount namespace, mounts the
+ sample NBD device sizes over `/sys/block`, and puts the labelled stand-in
+ programs first on PATH.
  */
 const HOME_BASHRC = [
+  '# Invented shell start-up for the recording: enters a private user and mount',
+  '# namespace, mounts sample NBD device sizes over /sys/block, and puts the',
+  '# labelled stand-in programs first on PATH.',
+  'if [[ -z "$SAMPLE_SYSTEM_MOUNTED" ]]; then',
+  '  export SAMPLE_SYSTEM_MOUNTED=1',
+  '  exec unshare --user --map-root-user --mount --propagation private /bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i',
+  'fi',
+  String.raw`PS1='recorder@recording:\w$ '`,
+  'mount --bind "$HOME/sample-sys-block" /sys/block',
   'mkdir --parents "$HOME/bin"',
   'chmod u+x "$HOME/stand-in/vm-tools.ts"',
   'ln --symbolic --force -- "$HOME/stand-in/vm-tools.ts" "$HOME/bin/qemu-img"',
@@ -56,6 +75,26 @@ const SAMPLE_CONFIG = [
 ].join('\n',);
 
 /**
+ Builds the sample `/sys/block/nbdN/size` files, all free.
+
+ @returns sample files for every NBD device slot
+ */
+function sampleNbdSizes(): readonly ScenarioSampleFile[] {
+  return Array.from(
+    { length: NBD_DEVICE_COUNT, },
+    function sizeFile(
+      _,
+      index,
+    ): ScenarioSampleFile {
+      return {
+        path: `sample-sys-block/nbd${String(index,)}/size`,
+        content: '0\n',
+      };
+    },
+  );
+}
+
+/**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
@@ -72,6 +111,7 @@ const scenario: Scenario = {
       path: 'stand-in/vm-tools.ts',
       from: 'files/standin-vm-tools.ts',
     },
+    ...sampleNbdSizes(),
     {
       path: `${VM_DIRECTORY}/vmsync.jsonc`,
       content: SAMPLE_CONFIG,
