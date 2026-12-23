@@ -451,3 +451,76 @@ fn starts_at_own_gain_for_names_that_differ_only_in_invalid_bytes() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Seeking back while the next track is staged resumes the audible track's limited movement without a jump.
+/// What:
+///     `a_seek_during_hand_over_keeps_the_audible_tracks_level_moving` stages a next track while the first track moves late.
+/// Why:
+///     Restarting the audible track at its table gain would jump the level above the 1 dB/s limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Start first at 0.4 and move toward 0.2 for one second; stage second; seek back; check the current level and rate.
+/// ```
+#[test]
+fn a_seek_during_hand_over_keeps_the_audible_tracks_level_moving() {
+    let dir = temp_cache("seek-handover");
+    let cache = CacheHandle::open_at(dir.join("peak-cache"));
+    let first = dir.join("t1.wav");
+    let second = dir.join("t2.wav");
+    write_short_wav(&first, 3);
+    write_short_wav(&second, 3);
+    cache.seed_gain_for_test(&first, 0.4);
+    cache.seed_gain_for_test(&second, 0.8);
+    let mut controller = controller_with_cache(cache);
+    controller.queue.set_tracks(vec![first.clone(), second.clone()]);
+    controller.queue.play_index(0);
+    assert!(controller.load_current());
+    let (producer, _consumer) = ringbuf::HeapRb::<f32>::new(RATE as usize).split();
+    controller.producer = Some(producer);
+    // What:     Move the audible track from its table gain toward a lower target for one second.
+    // Why:      The hand-over starts while the level is between the table gain and the target.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // controller.gainChange.startTrack(RATE, 1, 0.4); controller.gainChange.setTarget(0.2);
+    // ```
+    controller.gain_change.start_track(RATE, 1, 0.4);
+    controller.gain_change.set_target(0.2);
+    let mut block = vec![0.0_f32; RATE as usize];
+    controller.gain_change.process(&mut block, 1.0);
+    let moving = controller.gain_change.current_gain();
+    assert!(
+        moving < 0.4 && moving > 0.2,
+        "the fixture must place the audible track mid-movement, got {moving}"
+    );
+    assert!(
+        controller.stage_next_track(),
+        "the next track should stage behind the audible one"
+    );
+    assert!(controller.staged.is_some());
+    assert!(
+        controller.return_to_audible_track(),
+        "returning to the audible track should succeed"
+    );
+    assert!(
+        approx_eq(controller.gain_change.current_gain(), moving),
+        "the audible track jumped from {moving} to {} instead of continuing",
+        controller.gain_change.current_gain()
+    );
+    assert!(
+        approx_eq(controller.gain_change.target_gain(), 0.2),
+        "the audible track kept its late target"
+    );
+    let mut one_frame = [0.0_f32; 1];
+    controller.gain_change.process(&mut one_frame, 1.0);
+    let db_step: f64 = 20.0
+        * (f64::from(controller.gain_change.current_gain()) / f64::from(moving))
+            .abs()
+            .log10();
+    assert!(
+        db_step.abs() <= truepeak_core::MAX_LEVEL_CHANGE_DB_PER_SECOND / f64::from(RATE) + 1e-9,
+        "one frame moved the level by {db_step} dB, above the 1 dB/s limit"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

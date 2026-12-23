@@ -55,6 +55,8 @@ use crate::command::Update;
 /// import type { KeystoreNoticeEvent } from "truepeak-core";
 /// ```
 use truepeak_core::KeystoreNoticeEvent;
+/// Import the late gain movement state that a seek returns to with the audible track.
+use truepeak_core::LateGainChange;
 
 /// What:
 ///      `use crate::controller::Controller;`.
@@ -149,6 +151,18 @@ pub(crate) struct StagedTrack {
     /// previousSpec: AudioSpec;
     /// ```
     pub(crate) previous_spec: AudioSpec,
+    /// What:
+    ///      `previous_gain_change: LateGainChange`.
+    ///  The still-audible track's gain movement state when the next track was staged.
+    /// Why:
+    ///       A seek back to the audible track must continue from its current level at the same limited rate,
+    ///  not restart at its table gain.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// previousGainChange: LateGainChange;
+    /// ```
+    pub(crate) previous_gain_change: LateGainChange,
 }
 
 /// What:
