@@ -7,15 +7,19 @@
 //! All methods run only on the actor thread,
 //! so no lock protects this state.
 
+/// Import the bounded queue sender held by selection wait replies.
+use std::sync::mpsc::SyncSender;
 /// Import the hash map that holds the dirty read-your-writes overlay and registered views.
 use std::collections::HashMap;
-/// Import the instant type for debounced automatic save timestamps.
-use std::time::Instant;
+/// Import the instant and elapsed-duration types for save timestamps and request wait deadlines.
+use std::time::{Duration, Instant};
 
 /// Import shared encrypted peak-cache types from `truepeak-core`.
 use truepeak_core::{
     Decision,
     DecisionKind,
+    GainsOfTracksHeldInMemory,
+    GainsOfTracksReader,
     KeystoreAnswer,
     KeystoreRetry,
     KeystoreRetryClock,
@@ -36,6 +40,7 @@ use crate::service_keystore::{
 use crate::service::{
     Forget,
     Mutation,
+    SelectedOpenState,
     Write,
 };
 /// Import the registered view's actor-side state.
@@ -60,9 +65,18 @@ mod keystore;
 /// Save scheduling and flushing for the actor.
 #[path = "service_actor_saving.rs"]
 mod saving;
+/// Applying a new memory limit to the open cache and gain table.
+#[path = "service_actor_memory_limit.rs"]
+mod memory_limit;
 /// Construction of the actor state.
 #[path = "service_actor_construction.rs"]
 mod construction;
+/// Selected-track opening and unlock waits for the actor.
+#[path = "service_actor_selection.rs"]
+mod selection;
+/// Filling and maintaining the in-memory table of track gains.
+#[path = "service_actor_gain_table.rs"]
+mod gain_table;
 
 /// Stable in-memory key for the dirty overlay (never persisted to disk).
 fn dirty_key(listed: &PrivacyCacheListed) -> String {
@@ -111,6 +125,30 @@ pub(crate) struct ActorState {
     pub(crate) keystore_answer_sink: KeystoreAnswerSink,
     /// The secret unlock asked Kotlin to reseal until Kotlin takes it.
     pub(crate) pending_reseal: Option<[u8; 32]>,
+    /// What:
+    ///     Selected-open requests whose reply waits for the cache to unlock or the keystore to settle,
+    ///     each paired with the retry-clock deadline after which it answers `Locked`.
+    /// Why:
+    ///     A Play request that finds the cached selection locked waits off the main thread for this reply,
+    ///     and its own deadline bounds that wait even when a keystore call never returns.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pendingSelectionOpens: Array<[Uint8Array, Reply, Duration]>;
+    /// ```
+    pub(crate) pending_selection_opens: Vec<(Vec<u8>, SyncSender<SelectedOpenState>, Duration)>,
+    /// What:
+    ///     Unlock waiters whose reply waits for the cache to unlock or the keystore to settle locked,
+    ///     each paired with the retry-clock deadline after which it answers `false`.
+    /// Why:
+    ///     A gain lookup during a file open waits for the cache to unlock without blocking the actor thread,
+    ///     and its own deadline bounds that wait even when a keystore call never returns.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pendingUnlockWaiters: Array<[Reply, Duration]>;
+    /// ```
+    pub(crate) pending_unlock_waiters: Vec<(SyncSender<bool>, Duration)>,
     /// Read-your-writes overlay keyed by track path,
     /// holding the size,
     /// mtime and decision.
@@ -123,9 +161,62 @@ pub(crate) struct ActorState {
     pub(crate) last_dirty: Option<Instant>,
     /// Read-ahead work waiting for the actor thread to be idle.
     pub(crate) pending_read_ahead: Option<read_ahead_window::PendingReadAhead>,
+    /// What:
+    ///     The in-memory table of track gains this actor alone writes.
+    /// Why:
+    ///     A track start reads its saved gain from memory without waiting for the actor,
+    ///     while the actor keeps the table current as measurements arrive.
+    pub(crate) gain_table: GainsOfTracksHeldInMemory,
+    /// What:
+    ///     Reader handle onto the same gain table,
+    ///     used for lookups and host tests.
+    /// Why:
+    ///     A lock-free reader answers whether a key already has an entry before a removal copies a snapshot.
+    pub(crate) gain_table_reader: GainsOfTracksReader,
+    /// What:
+    ///     Progress of filling the gain table from cache records.
+    /// Why:
+    ///     The actor fills one slice per idle step so queued requests are answered between them.
+    pub(crate) gain_table_fill: gain_table::GainTableFill,
+    /// What:
+    ///     Resident cache cap in bytes currently in force for the library and gain table.
+    /// Why:
+    ///     A memory-limit change compares the new cap with this one to tell a raise from a lowering.
+    pub(crate) memory_cap: usize,
+    /// What:
+    ///     Transient sort budget in bytes currently in force for the library.
+    /// Why:
+    ///     A memory-limit change records the transient budget beside the cap it came with.
+    pub(crate) memory_transient: usize,
+    /// What:
+    ///     When this service actor started.
+    /// Why:
+    ///     The once-per-launch fill log names the milliseconds elapsed since service start.
+    pub(crate) service_started: Instant,
     /// Count of single-track lookups in host tests.
     #[cfg(test)]
     pub(crate) track_lookups: usize,
+    /// Count of table-fill rows visited in host tests,
+    /// held or not.
+    #[cfg(test)]
+    pub(crate) gain_rows_visited: usize,
+    /// Count of table-fill rows looked up in host tests.
+    #[cfg(test)]
+    pub(crate) gain_rows_looked_up: usize,
+    /// Count of cache-records preload calls in host tests.
+    #[cfg(test)]
+    pub(crate) preload_calls: usize,
+    /// Count of startable keys derived in host tests,
+    /// including page rows,
+    /// the saved track and visible Search rows.
+    #[cfg(test)]
+    pub(crate) startable_keys_built: usize,
+    /// Count of old view rows copied during view re-registration in host tests.
+    #[cfg(test)]
+    pub(crate) view_rows_copied: usize,
+    /// Count of failed save attempts during a memory-limit change in host tests.
+    #[cfg(test)]
+    pub(crate) memory_limit_save_failures: usize,
 }
 
 /// Cache operations performed on the actor thread.
@@ -136,6 +227,14 @@ impl ActorState {
         unit: &str,
         listed: &PrivacyCacheListed,
     ) -> Option<Decision> {
+        // What:     Mark the first screen seen on the first lookup so preload runs after it.
+        // Why:      A headless start with no window still runs the cache-records preload before the library walk.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.noteFirstScreen();
+        // ```
+        self.note_first_screen();
         #[cfg(test)]
         {
             self.track_lookups += 1;
@@ -252,6 +351,14 @@ impl ActorState {
                 self.dirty
                     .insert(key, (listed.size, listed.mtime_ns, Some(decision)));
                 self.mark_dirty();
+                // What:     Replace the track's gain-table entry with the new measurement's gain.
+                // Why:      A later start reads the new gain from the table without waiting for a fill slice.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.noteNewMeasurement(unit, listed, decision.gain);
+                // ```
+                self.note_new_measurement(&unit, &listed, decision.gain);
             }
         }
         if let Some(applied) = applied_reply {
@@ -288,6 +395,14 @@ impl ActorState {
         lib.cache_mut()
             .forget_measurement(view, &clusters, 0, request.content_id, next_ver);
         self.observe_content(&request.unit, &request.listed, request.content_id);
+        // What:     Drop the forgotten track's gain-table entry.
+        // Why:      A forgotten measurement must stop answering its old gain at the next start.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.dropGainForTrack(request.unit, request.listed);
+        // ```
+        self.drop_gain_for_track(&request.unit, &request.listed);
         self.dirty.insert(
             dirty_key(&request.listed),
             (request.listed.size, request.listed.mtime_ns, None),
@@ -327,17 +442,6 @@ impl ActorState {
         }
         return self.library.as_ref()?.seal_session_selected(plaintext);
     }
-
-    /// Open sealed selected-track bytes after unlocking the cache when needed.
-    pub(crate) fn open_selected(
-        &mut self,
-        sealed: &[u8],
-    ) -> Option<Vec<u8>> {
-        if !self.unlocked && !self.ensure_unlocked(None, &[]) {
-            return None;
-        }
-        return self.library.as_ref()?.open_session_selected(sealed);
-    }
 }
 
 /// Host tests of the Android service's lock recovery.
@@ -352,3 +456,11 @@ mod page_tests;
 #[cfg(test)]
 #[path = "service_keystore_tests.rs"]
 mod keystore_tests;
+/// Host tests of the Android service's selected-track opening waits.
+#[cfg(test)]
+#[path = "service_selection_tests.rs"]
+mod selection_tests;
+/// Host tests of the Android service's in-memory table of track gains.
+#[cfg(test)]
+#[path = "service_gain_table_tests.rs"]
+mod gain_table_tests;

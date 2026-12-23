@@ -16,6 +16,21 @@ use crate::cache_record::{
     Kind,
     StoredDecision,
 };
+/// Import the preload outcome type returned to callers.
+/// What:
+///     `PreloadOutcome` tells whether all records are held,
+///     the cache budget is full,
+///     a read-size slice left more to read,
+///     or the cache is locked.
+/// Why:
+///     `Cache::preload` forwards the outcome from its measurement store
+///     and reports `Locked` when that store is not open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PreloadOutcome } from './cache_store.ts';
+/// ```
+use crate::cache_store::PreloadOutcome;
 
 /// Import the set type used for hinted indices.
 use std::collections::HashSet;
@@ -303,23 +318,56 @@ impl Cache {
         return Ok((out, whole_page));
     }
 
-    /// Preload all `Stat` chunks into memory when they fit within `cap` (shrinking `ids` cache to fit).
-    pub fn preload(&mut self) -> io::Result<bool> {
-        let total_budget = self.split.ids_cache + self.split.measure_cache + self.split.sort_floor;
-        let min_ids_cache = self.split.ids_cache.min(64 << 10);
-        let max_measure_budget = total_budget.saturating_sub(min_ids_cache);
+    /// What:
+    ///     `pub fn preload(&mut self) -> io::Result<PreloadOutcome>` fills the measurement store's chunk cache
+    ///     with as many size+time (`Stat`) chunks as the generation's share allows,
+    ///     passes the generation's configured read size as the per-call bound,
+    ///     and reports whether every record is held,
+    ///     the budget is full,
+    ///     a slice left more,
+    ///     or the cache is locked.
+    /// Why:
+    ///     When the records fit they are read once and later lookups read no file;
+    ///     a larger cache still holds as much as fits instead of reading nothing,
+    ///     and callers can call again at idle after a save or merge for only the missing chunks.
+    ///     The budget stays inside `cache_budget::split` by moving the unused part of the `ids` share
+    ///     and the sort floor to the measurement chunk cache without touching the gain table or raising the cap.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// preload(): PreloadOutcome {
+    ///   this.applyStoreBudgets();
+    ///   if (!this.measure) return "locked";
+    ///   return this.measure.preload([ARRAY_STAT], this.readSize);
+    /// }
+    /// ```
+    pub fn preload(&mut self) -> io::Result<PreloadOutcome> {
+        // What:     Rework the movement between the ids and measurement chunk budgets.
+        // Why:      Preload and cap changes share one allocation rule so neither store keeps another cap's room.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.applyStoreBudgets();
+        // ```
+        self.apply_store_budgets();
+        // What:     Borrow the opened measurement store or report that the cache is locked.
+        // Why:      A locked generation has no store to preload and callers must not loop on it as `MoreLeft`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.measure) return "locked";
+        // ```
         let Some(measure) = self.measure.as_mut() else {
-            return Ok(false);
+            return Ok(PreloadOutcome::Locked);
         };
-        let need = measure.loaded_bytes(&[ARRAY_STAT]);
-        if need > max_measure_budget {
-            return Ok(false);
-        }
-        if let Some(ids_store) = self.ids.as_mut() {
-            ids_store.set_cache_bytes(total_budget - need);
-        }
-        measure.set_cache_bytes(need.max(self.split.measure_cache));
-        return measure.preload(&[ARRAY_STAT]);
+        // What:     Preload the size+time chunks in a slice bounded by the generation's configured read size.
+        // Why:      Returning the store outcome lets the caller distinguish done, budget full, and more left.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.measure.preload([ARRAY_STAT], this.readSize);
+        // ```
+        return measure.preload(&[ARRAY_STAT], self.read_size);
     }
 
 }

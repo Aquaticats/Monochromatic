@@ -87,4 +87,18 @@ data class Session(
     // ```
     /** Selected behavior for completion and transport. */
     val playbackMode: PlaybackMode = PlaybackMode.IN_ORDER,
+
+    // What:     `selectedGain: Float?` is nullable 32-bit floating-point gain the saved track is known to have, or
+    //           null when the session knew none. `Double` is its 64-bit sibling; the native attenuation path carries
+    //           gains as 32-bit `f32`, so `Float` matches it bit for bit.
+    // Why:      A resume by media key and the launch restore start at this gain before the cache answers, and null
+    //           keeps an unmeasured track's ceiling start from being saved as a measurement.
+    // Gotcha:   `selectedGain` is only filled when the sealed selection is opened; a plain read has no gain yet.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly selectedGain: number | null;
+    // ```
+    /** Gain the saved track is known to have, or null when the session knows none. */
+    val selectedGain: Float? = null,
 )

@@ -29,6 +29,7 @@ use truepeak_core::{
     KeystoreAnswer,
     PrivacyCacheLibrary,
     PrivacyCacheListed,
+    GainsOfTracksHeldInMemory,
     content_id,
 };
 /// Import the shared callback the actor uses to report keystore notice events.
@@ -49,6 +50,8 @@ use super::Upsert;
 use super::page_catalog::PageCatalog;
 /// Import the wide-page read-ahead state owned by this actor state.
 use super::read_ahead::ReadAheadState;
+/// Import the gain-table fill state owned by this actor state.
+use super::actor_gains::GainFillState;
 
 /// What:
 ///     `PendingInitialAsk` holds one running first quiet keystore call and the listing replies waiting on it.
@@ -132,10 +135,28 @@ pub(super) struct ActorState {
     pub(super) pages: PageCatalog,
     /// Wide-page read-ahead rows waiting for the actor's next turn.
     pub(super) read_ahead: ReadAheadState,
+    /// In-memory table of measured track gains whose single writer is this actor.
+    pub(super) gains: GainsOfTracksHeldInMemory,
+    /// Ordering and idle flags of the gain-table fill.
+    pub(super) gain_fill: GainFillState,
+    /// What:
+    ///     `memory_cap` is the resident cap in bytes the open cache and its gain table last took.
+    /// Why:
+    ///     A cap change compares the new limit with this one to know whether to preload again.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// memoryCap: number;
+    /// ```
+    pub(super) memory_cap: usize,
     /// Number of single-path `get_path` lookups served,
     /// for read-path tests.
     #[cfg(test)]
     path_lookups: u64,
+    /// Number of visible-page lookups served,
+    /// for the request-coalescing test.
+    #[cfg(test)]
+    pub(super) page_lookups: u64,
     /// Whether a folder listing is still reporting completed folders for time-lock attempts.
     pub(super) listing_active: bool,
     /// The keystore answer asked quietly at launch,
@@ -159,6 +180,25 @@ pub(super) struct ActorState {
     /// for the skip test.
     #[cfg(test)]
     pub(super) folder_lock_attempts: u64,
+    /// Number of path entries compact startable messages carried,
+    /// for the message-size test.
+    #[cfg(test)]
+    pub(super) startable_path_entries_received: u64,
+    /// Number of paths the gain fill looked up,
+    /// for the scroll and page lookup-count test.
+    #[cfg(test)]
+    pub(super) gain_fill_paths_looked_up: u64,
+    /// Number of catalog rows the rest-of-library fill visited,
+    /// for the bounded slice test.
+    #[cfg(test)]
+    pub(super) gain_fill_rows_visited: u64,
+    /// Number of startable preferences built from scratch,
+    /// for the unchanged-scroll test.
+    #[cfg(test)]
+    pub(super) startable_keys_built: u64,
+    /// Whether the next test preload reports a read error instead of reading.
+    #[cfg(test)]
+    pub(super) preload_fails_for_test: bool,
 }
 
 /// Read-side actor operations over the shared cache state.
@@ -172,6 +212,8 @@ impl ActorState {
         retry_clock: RetryClock,
         events: KeystoreNoticeSink,
         wake: WakeSender,
+        gains: GainsOfTracksHeldInMemory,
+        memory_cap: usize,
     ) -> Self {
         return Self {
             library,
@@ -193,8 +235,13 @@ impl ActorState {
             events,
             pages: PageCatalog::new(),
             read_ahead: ReadAheadState::new(),
+            gains,
+            gain_fill: GainFillState::new(),
+            memory_cap,
             #[cfg(test)]
             path_lookups: 0,
+            #[cfg(test)]
+            page_lookups: 0,
             listing_active: false,
             keystore_answer: None,
             opened_by_secret: false,
@@ -204,6 +251,16 @@ impl ActorState {
             pending_flush_replies: Vec::new(),
             #[cfg(test)]
             folder_lock_attempts: 0,
+            #[cfg(test)]
+            startable_path_entries_received: 0,
+            #[cfg(test)]
+            gain_fill_paths_looked_up: 0,
+            #[cfg(test)]
+            gain_fill_rows_visited: 0,
+            #[cfg(test)]
+            startable_keys_built: 0,
+            #[cfg(test)]
+            preload_fails_for_test: false,
         };
     }
 
@@ -246,6 +303,11 @@ impl ActorState {
             path_lookups: self.path_lookups,
             read_ahead_pending: self.read_ahead_pending_len(),
             folder_lock_attempts: self.folder_lock_attempts,
+            page_lookups: self.page_lookups,
+            startable_path_entries_received: self.startable_path_entries_received,
+            gain_fill_paths_looked_up: self.gain_fill_paths_looked_up,
+            gain_fill_rows_visited: self.gain_fill_rows_visited,
+            startable_keys_built: self.startable_keys_built,
         };
     }
 
@@ -419,6 +481,14 @@ impl ActorState {
         if let Err(error) = lib.save() {
             tracing::warn!(%error, "encrypted peak cache save failed");
         }
+        // What:     Ask for another idle preload because a save made the store the table's source again.
+        // Why:      The design calls Library::preload again at idle after a save so new records join the table.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.requestGainPreloadAfterSave();
+        // ```
+        self.request_gain_preload_after_save();
         self.dirty.clear();
         self.first_dirty = None;
         self.last_dirty = None;

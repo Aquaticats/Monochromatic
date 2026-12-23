@@ -61,7 +61,14 @@ impl Store {
         seg_index: usize,
     ) -> io::Result<()> {
         let seg = self.segs.remove(seg_index);
-        self.drop_cache();
+        // What:     Drop only the corrupted segment's cached chunks.
+        // Why:      Other segments' chunks stay held while the gone segment frees its room.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.forgetCachedSegments([seg.id]);
+        // ```
+        self.forget_cached_segments(&[seg.id]);
         self.write_manifest(false)?;
         for (arr_idx, arr_levels) in seg.levels.iter().enumerate() {
             for lvl_idx in 0..arr_levels.len() {

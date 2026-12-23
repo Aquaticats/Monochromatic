@@ -28,6 +28,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
 //region Disposable home and stand-in host tools
 
 /**
@@ -65,12 +67,17 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
   FAKE_VIRSH_PATH,
 ]);
 
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
 const {
   verifyVirtioBoot,
   WINDOWS_VIRTIO_BIND_DISK_SIZE,
   windowsVirtioBindTemplateDefinition,
   windowsVirtioVerifyTemplateDefinition,
-} = await import('../dist/final/node/index.mjs');
+} = mvm;
 
 /**
  A logger that records nothing: the cases read the recorded calls, not progress lines.

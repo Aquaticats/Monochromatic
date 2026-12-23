@@ -299,18 +299,75 @@ and how each piece is shown to work.
   While the place is being taken,
   the marker in the program folder holds another text than afterwards,
   so a healthy `wfwc` starts no second program to look.
-- Being tried on Windows since 2026-12-23,
-  before anything goes into `main`:
-  taking over as a person meets it,
-  refused,
-  cut off and failing;
-  the first run with its questions and `wfwc undo`;
-  and visitors,
-  `wfwc doctor` and removal.
-- Being cleaned up since 2026-12-23,
-  each part on a branch of its own:
-  comments that say nothing about their line,
-  and one check for folders only administrators can write instead of two.
+- Tried on Windows Server 2025 on 2026-12-23,
+  with the programs of `4a2beab5055`:
+  - Taking over 49 folders and 2009 rules:
+    a program that was allowed stayed connected,
+    and one that was blocked got out in none of 1818 tries.
+  - After a restart soon after the start,
+    a closed terminal and Ctrl+C,
+    `wfwc` recognised the half-done state and finished it after one yes.
+  - Refusing the permission,
+    or not answering it,
+    changes nothing.
+  - `wfwc undo` did what it had said before for programs,
+    folders,
+    decisions and rules of Windows,
+    in both settings of Windows.
+  - A program copied into a blocked folder was blocked within a second.
+  - `wfwc` and `wfwc rules` took 70 to 100 ms.
+  - Microsoft Defender had nothing to say about any of the three programs.
+- Taking over was tried a second time on 2026-12-23,
+  with the programs of `2ca5c98ef06` on Windows Server 2025.
+  What a person meets there works:
+  an ordinary person with an administrator's password,
+  a script without a terminal,
+  one more folder between the offer and the yes,
+  an exchanged program,
+  and a start by double click.
+  The numbers in the offer,
+  at the end and in `wfwc rules` agree,
+  and a new program in a folder that was taken over gets its decision within a second.
+  Faults found there and mended in the joined branch:
+  - The counting line stood at "0 of 1856" for over a minute.
+    Old rules are now removed in portions,
+    and the count moves about every second.
+  - Doctor promised a repair for five folders that no longer exist.
+    A folder without programs needs no rule.
+  - A new terminal did not know the word `wfwc` when the older version had put its folder on PATH.
+    Setting up now tells the desktop in every case.
+  - Undoing a deleted decision said "Done."
+    a second or two before its Windows rule was there,
+    because the service had forgotten the program.
+    It now knows it for as long as undo is possible.
+    Windows itself is not slow:
+    a new rule held for the first try in 72 of 72 changes,
+    with 2000 rules and a slow query running too.
+- The new parts had lost a protection of the older ones:
+  a link in a decided folder that leads into the folder of Windows,
+  or to a whole drive,
+  is not followed.
+  Otherwise blocking the folder would block Windows' own programs.
+- Being mended since 2026-12-23,
+  each on a branch of its own:
+  - a taking over that a restart cuts off near its end,
+    or that fails:
+    it must stop where it is while Windows shuts down,
+    name the step that failed with its reason,
+    name the program to start with its path,
+    and leave the folders as they were;
+  - sentences about folders,
+    deleting and undo;
+  - a pop-up that asked about a program which a rule of Windows blocks.
+- Left to try with the programs of the last build:
+  going back that fails too,
+  an older service that was stopped before,
+  whether kept decisions come back after setting up again,
+  removal from Installed apps with everything deleted,
+  an ordinary person who removes `wfwc`,
+  and a real visitor through an opened port.
+  QEMU can let one in:
+  `hostfwd_add` in the monitor of the guest.
 - `wfwc rules` says why the taking over left an old rule alone,
   and `wfwc rules left alone` lists them all,
   grouped by reason.

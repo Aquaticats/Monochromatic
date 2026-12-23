@@ -284,6 +284,14 @@ pub mod remote_machine_listing;
 #[path = "remote_machine_recipe_step.rs"]
 pub mod remote_machine_recipe_step;
 
+/// Live log lines passed on while one guest recipe step runs.
+#[path = "remote_machine_live_log_lines.rs"]
+pub mod remote_machine_live_log_lines;
+
+/// Masking of provider-sensitive words in one recipe step's reported line.
+#[path = "remote_machine_step_text_masking.rs"]
+pub mod remote_machine_step_text_masking;
+
 /// The check and Clippy actions in one rented container.
 #[path = "remote_machine_container_action.rs"]
 pub mod remote_machine_container_action;

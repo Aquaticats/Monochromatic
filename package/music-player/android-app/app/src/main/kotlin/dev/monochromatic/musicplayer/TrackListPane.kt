@@ -52,6 +52,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -251,6 +252,19 @@ internal val LocalFirstVisibleTrack: ProvidableCompositionLocal<MutableIntState?
 /** Composition local holding the cell the list writes its visible track row count to, or null. */
 internal val LocalVisibleTrackCount: ProvidableCompositionLocal<MutableIntState?> = staticCompositionLocalOf { null }
 
+// What:     `internal val LocalVisibleTrackIndices` carries the cell where the list reports the library indices of
+//           its visible track rows.
+// Why:      The startable message sends the visible rows, and copying only laid-out rows costs the same whatever the
+//           page size.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalVisibleTrackIndices = createContext<{ value: number[] } | null>(null);
+// ```
+/** Composition local holding the cell the list writes its visible track rows' library indices to, or null. */
+internal val LocalVisibleTrackIndices: ProvidableCompositionLocal<MutableState<List<Int>>?> =
+    staticCompositionLocalOf { null }
+
 // What:     `val HostKeyLocalRevealFolder: ProvidableCompositionLocal<Int>` carries the folder reveal count.
 // Why:      The host bumps the count when the deck's folder part is tapped, and the track list scrolls to the playing
 //           track's subfolder header. It sits here, not beside HostKeyLocalReveal, because the list is its only reader.
@@ -295,6 +309,8 @@ fun trackListPane(
     val firstVisibleSink: MutableIntState? = LocalFirstVisibleTrack.current
     /** Cell the host reads the visible track row count from, or null when no host asks for it. */
     val visibleCountSink: MutableIntState? = LocalVisibleTrackCount.current
+    /** Cell the host reads the visible track rows' library indices from, or null when no host asks for it. */
+    val visibleIndicesSink: MutableState<List<Int>>? = LocalVisibleTrackIndices.current
     /** Page identity the page effect last handled, or null before its first run. */
     var shownPage: List<String>? by remember { mutableStateOf<List<String>?>(null) }
     /** Identity of the shown page, which follows the folder's tracks and not the playing row, measures, or indexes. */
@@ -373,6 +389,22 @@ fun trackListPane(
         val at: Int? = ringPosition
         if (at != null && listState.layoutInfo.visibleItemsInfo.none { item -> item.index == at }) {
             listState.scrollToItem(at)
+        }
+    }
+    LaunchedEffect(listState, entries, visibleIndicesSink) {
+        if (visibleIndicesSink != null) {
+            snapshotFlow {
+                /**
+                 * Visible list items of the track list this layout pass.
+                 * Only the laid-out items are read, so the cost follows the screen and not the page size.
+                 */
+                val visibleItems = listState.layoutInfo.visibleItemsInfo
+                visibleItems.mapNotNull { item ->
+                    (entries.getOrNull(item.index) as? TrackListEntry.RowEntry)?.row?.indexInLibrary
+                }
+            }.collect { indices ->
+                visibleIndicesSink.value = indices
+            }
         }
     }
     LaunchedEffect(listState, entries, firstVisibleSink, visibleCountSink) {

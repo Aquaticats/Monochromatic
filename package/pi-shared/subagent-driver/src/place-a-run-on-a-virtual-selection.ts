@@ -15,7 +15,6 @@ import {
   type PoolMembership,
   type VirtualPool,
   membershipOfAVirtualSelection,
-  virtualTextOf,
 } from './pool-limits.ts';
 import {
   poolsForTheCountsOfAStart,
@@ -23,10 +22,10 @@ import {
 } from './pool-counts-before-a-launch.ts';
 import { poolChoiceFor, } from './pool-gate.ts';
 import {
-  summaryTextOf,
   talliesOf,
 } from './pool-tallies.ts';
 import type { RunCommand, } from './run-command.ts';
+import { virtualPoolPlacementLineOf, } from './the-line-a-virtual-pool-placement-prints.ts';
 import type { WorktreeLaunchPlacement, } from './worktree-launch-placement.ts';
 
 /**
@@ -132,14 +131,6 @@ export async function placeARunOnAVirtualSelection({
   if (choice.destination !== 'a-virtual-pool') {
     throw new Error('a run on a virtual selection was placed on something else than that selection',);
   }
-  /**
-   The names of the pools that selection's router may take, in its own order.
-   */
-  const members = choice.pools
-    .map(function nameOf(pool,) {
-      return pool.name;
-    },)
-    .join(', ',);
   return {
     took: 'a-run',
     provider,
@@ -148,6 +139,10 @@ export async function placeARunOnAVirtualSelection({
       wallSeconds,
       wallFactor: choice.wallFactor,
     },),
-    lines: [`pool: ${virtualTextOf({ virtual, },)}, its router may take ${members}, and the run holds no slot in any pool: ${summaryTextOf(tallies,)}`,],
+    lines: [virtualPoolPlacementLineOf({
+      virtual,
+      pools: choice.pools,
+      tallies,
+    },),],
   };
 }

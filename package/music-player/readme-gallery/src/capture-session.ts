@@ -69,6 +69,11 @@ import {
 } from './capture-run.ts';
 
 /**
+ Marks the time before a session's first action, whose state wait accepts any state already in the log.
+ */
+const NO_ACTION_YET: unique symbol = Symbol('time before the first input, when a wait may read any status already logged');
+
+/**
  Everything one session needs from the run.
  */
 type SessionContext = {
@@ -156,17 +161,50 @@ export async function runOneSession(context: SessionContext,): Promise<readonly 
    Every PNG this session wrote.
    */
   const written: CapturedPng[] = [];
+  /**
+   Sequence number of the last state read before the most recent action, which a wait for a state after it compares
+   against so a repeated page visit waits for the new line rather than an earlier one.
+   */
+  let afterAction: number | typeof NO_ACTION_YET = NO_ACTION_YET;
   for (const step of sessionEntry.steps) {
+    /**
+     Sequence number before this step, read only when this step is an action that can make the app write a state.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- a capture's steps reach the app in the order it needs them
+    const beforeStep: number | typeof NO_ACTION_YET = isActionStep(step) ? await session.seq() : afterAction;
     // oxlint-disable-next-line eslint/no-await-in-loop -- a capture's steps reach the app in the order it needs them
     await runStep({
+      ...afterAction === NO_ACTION_YET ? {} : { after: afterAction, },
       context,
       scale,
       session,
       step,
       written,
     },);
+    afterAction = beforeStep;
   }
   return written;
+}
+
+/**
+ Tells whether a capture step sends input that can make the app write a `ui_state` line.
+
+ @param step - the step
+
+ @returns whether the step is an action rather than a wait or a shot
+
+ @example
+ ```ts
+ isActionStep({ does: 'tap', key: 'enter', },); // true
+ ```
+ */
+function isActionStep(step: CaptureStep,): boolean {
+  return (step.does === 'chord')
+    || (step.does === 'tap')
+    || (step.does === 'down')
+    || (step.does === 'up')
+    || (step.does === 'type')
+    || (step.does === 'click');
 }
 
 /**
@@ -182,6 +220,9 @@ export async function runOneSession(context: SessionContext,): Promise<readonly 
 
  @param written - the PNGs of this session, which a shot adds to
 
+ @param after - sequence number before the last action, which a state wait ignores earlier lines for; absent before any
+ action of the session
+
  @throws CheckFailureError when a wait times out or a shot is not the size the table promises
 
  @example
@@ -191,12 +232,14 @@ export async function runOneSession(context: SessionContext,): Promise<readonly 
  */
 async function runStep(
   {
+    after,
     context,
     scale,
     session,
     step,
     written,
   }: {
+    readonly after?: number;
     readonly context: SessionContext;
     readonly scale: number;
     readonly session: Session;
@@ -210,6 +253,7 @@ async function runStep(
   }
   if (step.does === 'waitForState') {
     await waitForState({
+      ...after === undefined ? {} : { after, },
       condition: step.condition,
       session,
     },);

@@ -107,6 +107,34 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_refusals_before_the_clone_leaves_its_slot::the_refusal_before_the_unmount;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_requesters_unit::NoUnitNamesThisCommand;
+/// What:
+///  The seam that lets a control state the command's own control-group line and tasks on this thread.
+/// Why:
+///  The unit and control group a two-force removal spares come from that line,
+///  so a control states it rather than the machine the test happens to run on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { aCommandOwnLineAControlStates, ACommandOwnLineStatedByAControl } from '.../the_requesters_unit';
+/// ```
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_requesters_unit::{
+    ACommandOwnLineStatedByAControl,
+    a_command_own_line_a_control_states,
+};
+/// What:
+///  The seam that lets a control state the holder's control-group line on this thread.
+/// Why:
+///  The holder's unit is read from that line,
+///  so a control states it rather than the machine the test happens to run on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { aHolderCgroupLineAControlStates, AHolderCgroupLineStatedByAControl } from '.../a_locked_holders_own_unit';
+/// ```
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_locked_holders_own_unit::{
+    AHolderCgroupLineStatedByAControl,
+    a_holder_cgroup_line_a_control_states,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
     HowItHolds,
@@ -188,6 +216,75 @@ use std::rc::Rc;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::guid;
 
 /// What:
+///  The command's own control-group line and holder line a control states for its removals:
+///  one scope of the control's own,
+///  so the holder is not a service unit of the account's manager and the removal ends it through its signal stage.
+/// Why:
+///  A test process and its children run in whichever unit or scope started the test,
+///  so a removal reading the machine's own line took the service route inside a service and the scope route inside a scope;
+///  stating one line makes every test hold the same way in both starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_CONTROLS_OWN_SCOPE_LINE = '0::/user.slice/user-1000.slice/user@1000.service/agent.slice/agent-work.slice/run-a-controls-removal.scope\n';
+/// ```
+const A_CONTROLS_OWN_SCOPE_LINE: &str = "0::/user.slice/user-1000.slice/user@1000.service/agent.slice/agent-work.slice/run-a-controls-removal.scope\n";
+
+/// What:
+///  The command's own control-group line and its holder's line one control stated,
+///  held until the whole removal goes.
+/// Why:
+///  One removal asks both reads,
+///  so one guard states both and puts both back when the control ends however it ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AStatedUnitsTheRemovalReads = { command: ACommandOwnLineStatedByAControl; holder: AHolderCgroupLineStatedByAControl };
+/// ```
+struct AStatedUnitsTheRemovalReads {
+    /// The command's own control-group line and tasks this control stated.
+    _command: ACommandOwnLineStatedByAControl,
+    /// The line every holder task reads as its control group.
+    _holder: AHolderCgroupLineStatedByAControl,
+}
+
+impl AStatedUnitsTheRemovalReads {
+    /// What:
+    ///  State one command line and one holder line for this thread.
+    /// Why:
+    ///  The removal reads the command's line and each holder's line,
+    ///  and a control states both so neither read reaches the machine the test runs on.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// AStatedUnitsTheRemovalReads.of(commandLine, holderLine);
+    /// ```
+    fn of(
+        command_line: &str,
+        holder_line: &str,
+    ) -> AStatedUnitsTheRemovalReads {
+        return AStatedUnitsTheRemovalReads {
+            // What: the command's own line and no tasks, since a holder is spared by its path under the unit's group.
+            // Why:  no task list is read from the machine's cgroup tree.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // _command: aCommandOwnLineAControlStates(commandLine, []),
+            // ```
+            _command: a_command_own_line_a_control_states(command_line, &[]),
+            // What: the line every holder task reads as its control group.
+            // Why:  the holder's unit is read from that line.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // _holder: aHolderCgroupLineAControlStates(holderLine),
+            // ```
+            _holder: a_holder_cgroup_line_a_control_states(holder_line),
+        };
+    }
+}
+
+/// What:
 ///  One whole removal a control drives with the arm it answers,
 ///  and the seams whose own records it reads afterwards.
 /// Why:
@@ -214,6 +311,8 @@ struct AWholeRemovalForTheArm {
     /// Whether the clone has been destroyed,
     /// which the absence proof reads.
     hidden: Rc<Cell<bool>>,
+    /// The unit and control group this control stated for the removal's own line and its holders' lines.
+    _stated: AStatedUnitsTheRemovalReads,
 }
 
 impl AWholeRemovalForTheArm {
@@ -247,6 +346,41 @@ impl AWholeRemovalForTheArm {
         holders: ScriptedHolders,
         pool: LivePool,
     ) -> AWholeRemovalForTheArm {
+        return AWholeRemovalForTheArm::over_a_pool_stating(
+            fixture_name,
+            holders,
+            pool,
+            A_CONTROLS_OWN_SCOPE_LINE,
+            A_CONTROLS_OWN_SCOPE_LINE,
+        );
+    }
+
+    /// What:
+    ///  The same removal over a pool and the command and holder control-group lines a control states.
+    /// Why:
+    ///  A control that shows the route a `.service` holder takes states that unit's line,
+    ///  and every other control states the scope line this file holds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const whole = AWholeRemovalForTheArm.overAPoolStating(name, holders, pool, commandLine, holderLine);
+    /// ```
+    fn over_a_pool_stating(
+        fixture_name: &str,
+        holders: ScriptedHolders,
+        pool: LivePool,
+        command_line: &str,
+        holder_line: &str,
+    ) -> AWholeRemovalForTheArm {
+        // What: the two stated lines, held for as long as this whole removal stands.
+        // Why:  the removal reads both during its steps and its forked child inherits them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stated = AStatedUnitsTheRemovalReads.of(commandLine, holderLine);
+        // ```
+        let stated: AStatedUnitsTheRemovalReads =
+            AStatedUnitsTheRemovalReads::of(command_line, holder_line);
         let fixture: RemovalFixture = a_fixture(fixture_name);
         let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
         let head: ScriptedHead = ScriptedHead::succeeding(
@@ -262,6 +396,7 @@ impl AWholeRemovalForTheArm {
             device,
             head,
             hidden,
+            _stated: stated,
         };
     }
 
@@ -872,6 +1007,14 @@ fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
         "forced-act-spares-a-holder",
         ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
     );
+    // What: the clone's GUID before the child removes the binding that names it.
+    // Why:  a failed status assertion reads the child's trace files by this GUID.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cloneGuid = whole.fixture.recorded().cloneGuid;
+    // ```
+    let clone_guid: DatasetGuid = whole.fixture.recorded().clone_guid;
     let stop: RemovalStop = whole
         .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
         .expect_err("a holder of the removal's own unit takes the detach");
@@ -906,7 +1049,12 @@ fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
     // ```
     let number: i32 = the_child_the_line_names(said.as_str());
     let status: i32 = wait_for_own_child(number);
-    assert_eq!(status, 0, "the child ended as one that finished");
+    assert_eq!(
+        status,
+        0,
+        "the child ended as one that finished\n{}",
+        the_answer_the_child_filed(whole.fixture.common(), clone_guid)
+    );
     assert!(
         child.try_wait().expect("the holder answers").is_some(),
         "the child ended the holder the command's own group spared"
@@ -926,6 +1074,101 @@ fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
         ended.is_some_and(|ending| return ending.is_ok()),
         "the task this control planted ended with it"
     );
+}
+
+/// What:
+///  A holder in a service unit of this account's own user manager takes the route that asks that manager to stop the unit,
+///  and with no session bus in the test build the child refuses and says so without stopping or ending anything.
+/// Why:
+///  The product's rule stops such a unit through that manager and the removal goes on,
+///  and no test may ask the real manager to stop anything;
+///  the test build hands the child no bus,
+///  so a control that states a `.service` line shows that route and the sentence it refuses with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const uid = geteuid();
+/// const line = `0::/user.slice/user-${uid}.slice/user@${uid}.service/app.slice/a-holders-own.service\n`;
+/// const whole = AWholeRemovalForTheArm.overAPoolStating(name, scans, healthy, line, line);
+/// const stop = whole.completedWith(twoForces, TheForcedArmThisBuildHas).expectErr();
+/// const status = waitFor(theChildTheLineNames(stop.said));
+/// expect(status).toBe(1);
+/// expect(theAnswerTheChildFiled(whole)).toContain('no bus of its own');
+/// expect(holder.tryWait()).toBeUndefined();
+/// ```
+#[test]
+fn a_holder_in_this_accounts_own_service_unit_takes_the_managers_stop_route() {
+    let name: &str = "forced-act-a-holder-in-a-service-unit";
+    let held: AHolderHoldingTheClone = a_holder_holding_the_clone(name);
+    let before_the_unmount: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let before_the_act: HolderScan = a_scan_of_the_holder_that_holds_the_clone(&held);
+    let mut holder: Child = held.child;
+    // SAFETY: `geteuid` reads this process's effective account number and cannot fail.
+    let uid: u32 = unsafe { libc::geteuid() };
+    // What: the control-group line of a holder inside a service unit of this account's own manager.
+    // Why:  the line names that unit, so the product takes the route that stops it through the manager.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const serviceLine = `0::/user.slice/user-${uid}.slice/user@${uid}.service/app.slice/a-holders-own.service\n`;
+    // ```
+    let service_line: String = format!(
+        "0::/user.slice/user-{uid}.slice/user@{uid}.service/app.slice/a-holders-own.service\n"
+    );
+    let whole: AWholeRemovalForTheArm = AWholeRemovalForTheArm::over_a_pool_stating(
+        name,
+        ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
+        LivePool::healthy(ORIGIN_OWN_NAME),
+        service_line.as_str(),
+        service_line.as_str(),
+    );
+    // What: the clone's GUID before the child removes the binding that names it.
+    // Why:  a failed status assertion reads the child's trace files by this GUID.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cloneGuid = whole.fixture.recorded().cloneGuid;
+    // ```
+    let clone_guid: DatasetGuid = whole.fixture.recorded().clone_guid;
+    let stop: RemovalStop = whole
+        .completed_with(RemovalForce::of_count(2), &TheForcedArmThisBuildHas)
+        .expect_err("a holder of the removal's own unit takes the detach");
+    let said: String = match &stop {
+        RemovalStop::TheActWentToAChildOfItsOwnSession {
+            said,
+        } => said.clone(),
+        other => {
+            panic!("the act goes to a child for a holder of the removal's own unit, not {other:?}")
+        }
+    };
+    let number: i32 = the_child_the_line_names(said.as_str());
+    let status: i32 = wait_for_own_child(number);
+    assert_eq!(
+        status,
+        1,
+        "the child refused the stop through the manager because this test build has no bus\n{}",
+        the_answer_the_child_filed(whole.fixture.common(), clone_guid)
+    );
+    let filed: String = the_answer_the_child_filed(whole.fixture.common(), clone_guid);
+    assert!(
+        filed.contains("service unit of this account's own user manager"),
+        "the refusal says the holder is a service unit of the account's own manager: {filed}"
+    );
+    assert!(
+        filed.contains("no bus of its own"),
+        "the refusal says no session bus was there to ask that manager on: {filed}"
+    );
+    assert!(
+        whole.device.sent.borrow().is_empty() && whole.head.sent.borrow().is_empty(),
+        "nothing was destroyed under the child's refusal"
+    );
+    assert!(
+        holder.try_wait().expect("the holder answers").is_none(),
+        "the holder still runs, because no bus was there to stop or end it"
+    );
+    let _killed: std::io::Result<()> = holder.kill();
+    let _waited: std::io::Result<std::process::ExitStatus> =
+        wait_within(holder, THE_CEILING_OF_A_CONTROLS_WAIT);
 }
 
 /// What:
@@ -1681,7 +1924,12 @@ fn a_detached_removal_files_the_report_of_what_it_destroyed_beside_its_endings()
     // ```
     let number: i32 = the_child_the_line_names(said.as_str());
     let status: i32 = wait_for_own_child(number);
-    assert_eq!(status, 0, "the child ended as one that finished");
+    assert_eq!(
+        status,
+        0,
+        "the child ended as one that finished\n{}",
+        the_answer_the_child_filed(whole.fixture.common(), clone_guid)
+    );
     assert!(
         child.try_wait().expect("the holder answers").is_some(),
         "the child ended the holder the command's own group spared"
@@ -1779,7 +2027,12 @@ fn a_handed_on_removal_that_left_work_is_a_line_at_the_three_commands() {
     };
     let number: i32 = the_child_the_line_names(said.as_str());
     let status: i32 = wait_for_own_child(number);
-    assert_eq!(status, 0, "the child ended as one that finished");
+    assert_eq!(
+        status,
+        0,
+        "the child ended as one that finished\n{}",
+        the_answer_the_child_filed(whole.fixture.common(), clone_guid)
+    );
     // What: the holder the child ended,
     // waited for under the control's own ceiling.
     // Why: a holder a control started is ended on every path,
@@ -2154,8 +2407,10 @@ fn a_removal_that_gave_up_waiting_for_its_child_leaves_the_slots_claim_to_that_c
     hold.let_the_child_go();
     let status: i32 = wait_for_own_child(number);
     assert_eq!(
-        status, 0,
-        "the child the command gave up on went on and finished"
+        status,
+        0,
+        "the child the command gave up on went on and finished\n{}",
+        the_answer_the_child_filed(whole.fixture.common(), clone_guid)
     );
     assert!(
         holder.try_wait().expect("the holder answers").is_some(),
@@ -2409,6 +2664,14 @@ fn a_sentence_that_says_the_act_may_be_running_names_the_lock_two_forces_deleted
         name,
         ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
     );
+    // What: the clone's GUID before the child removes the binding that names it.
+    // Why:  a failed status assertion reads the child's trace files by this GUID.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cloneGuid = whole.fixture.recorded().cloneGuid;
+    // ```
+    let clone_guid: DatasetGuid = whole.fixture.recorded().clone_guid;
     let locked: PathBuf = whole.fixture.registration.join("locked");
     std::fs::write(locked.as_path(), A_PERSONS_LOCK_WORDS).expect("the person's lock");
     // What: the file the held child writes its own process number into once it has taken the claim over.
@@ -2505,8 +2768,10 @@ fn a_sentence_that_says_the_act_may_be_running_names_the_lock_two_forces_deleted
     hold.let_the_child_go();
     let status: i32 = wait_for_own_child(number);
     assert_eq!(
-        status, 0,
-        "the child the command gave up on went on and finished"
+        status,
+        0,
+        "the child the command gave up on went on and finished\n{}",
+        the_answer_the_child_filed(whole.fixture.common(), clone_guid)
     );
     assert!(
         holder.try_wait().expect("the holder answers").is_some(),
@@ -2539,6 +2804,14 @@ fn a_sentence_that_says_the_act_may_be_running_after_no_act_of_force_names_none(
         name,
         ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
     );
+    // What: the clone's GUID before the child removes the binding that names it.
+    // Why:  a failed status assertion reads the child's trace files by this GUID.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cloneGuid = whole.fixture.recorded().cloneGuid;
+    // ```
+    let clone_guid: DatasetGuid = whole.fixture.recorded().clone_guid;
     let number_file: PathBuf =
         crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name).join("the-held-childs-number");
     let window: TimeoutWindow =
@@ -2581,8 +2854,10 @@ fn a_sentence_that_says_the_act_may_be_running_after_no_act_of_force_names_none(
     hold.let_the_child_go();
     let status: i32 = wait_for_own_child(number);
     assert_eq!(
-        status, 0,
-        "the child the command gave up on went on and finished"
+        status,
+        0,
+        "the child the command gave up on went on and finished\n{}",
+        the_answer_the_child_filed(whole.fixture.common(), clone_guid)
     );
     assert!(
         holder.try_wait().expect("the holder answers").is_some(),
@@ -3812,6 +4087,88 @@ fn wait_for_own_child(number: i32) -> i32 {
     panic!("the control's own child {number} outlasted the control's deadline");
 }
 
+/// What:
+///  The receipt and lines a detached child filed for one clone,
+///  or the reason each file could not be read,
+///  for a failed status assertion to print.
+/// Why:
+///  A child that ended with the status a control did not expect says why in those two files,
+///  so an assertion that printed only the two numbers left the next reader to trace it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theAnswerTheChildFiled(commonDir: string, cloneGuid: DatasetGuid): string {
+///   const traces = ForcedActTraces.home(commonDir);
+///   return `receipt:\n${readText(traces.receiptPath(cloneGuid))}\nlines:\n${readText(traces.linesPath(cloneGuid))}`;
+/// }
+/// ```
+fn the_answer_the_child_filed(
+    common_dir: &Path,
+    clone_guid: DatasetGuid,
+) -> String {
+    return the_two_files_a_child_files(ForcedActTraces::home(common_dir), clone_guid);
+}
+
+/// What:
+///  Both trace files of one clone's child as text,
+///  each with its own path and any read error.
+/// Why:
+///  The two files are the child's own account of what it did and why it failed,
+///  and a control's failure message quotes both without parsing them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theTwoFilesAChildFiles(traces: ForcedActTraces, cloneGuid: DatasetGuid): string {
+///   const receipt = traces.receiptPath(cloneGuid);
+///   const lines = traces.linesPath(cloneGuid);
+///   return `the child's receipt at ${receipt}:\n${readText(receipt)}\nthe child's lines at ${lines}:\n${readText(lines)}`;
+/// }
+/// ```
+fn the_two_files_a_child_files(
+    traces: ForcedActTraces,
+    clone_guid: DatasetGuid,
+) -> String {
+    // What: the answer file's path, which names the clone's GUID.
+    // Why:  a failed assertion says where the child's own account stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const receiptPath = traces.receiptPath(cloneGuid);
+    // ```
+    let receipt_path: PathBuf = traces.receipt_path(clone_guid);
+    // What: the lines file's path, which names the same GUID.
+    // Why:  the child's own steps and its sentence of refusal are filed there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const linesPath = traces.linesPath(cloneGuid);
+    // ```
+    let lines_path: PathBuf = traces.lines_path(clone_guid);
+    // What: the answer file's text, or why it could not be read.
+    // Why:  a child that ended before filing it still leaves a file the message names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const receipt = readTextOrError(receiptPath);
+    // ```
+    let receipt: String = std::fs::read_to_string(receipt_path.as_path())
+        .unwrap_or_else(|error| return format!("(could not be read: {error})"));
+    // What: the lines file's text, or why it could not be read.
+    // Why:  the refusal sentence a person reads stands among those lines.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lines = readTextOrError(linesPath);
+    // ```
+    let lines: String = std::fs::read_to_string(lines_path.as_path())
+        .unwrap_or_else(|error| return format!("(could not be read: {error})"));
+    return format!(
+        "the child's receipt at {}:\n{receipt}\nthe child's lines at {}:\n{lines}",
+        receipt_path.display(),
+        lines_path.display()
+    );
+}
+
 //region the threads a removal has at the line of its hand-over fork
 
 /// What:
@@ -3993,6 +4350,14 @@ fn the_threads_of_one_removal_at_the_fork(
         fixture_name,
         ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
     );
+    // What: the clone's GUID before the child removes the binding that names it.
+    // Why:  a failed status assertion reads the child's trace files by this GUID.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cloneGuid = whole.fixture.recorded().cloneGuid;
+    // ```
+    let clone_guid: DatasetGuid = whole.fixture.recorded().clone_guid;
     // What: the reading the fork writes as it makes its child, planted before the removal that reaches it.
     // Why:  the count is taken by the release's own fork, so a reading planted after the call would be a file nothing
     //  wrote, and one planted for another thread would be read by no fork at all.
@@ -4033,7 +4398,12 @@ fn the_threads_of_one_removal_at_the_fork(
     };
     let number: i32 = the_child_the_line_names(said.as_str());
     let status: i32 = wait_for_own_child(number);
-    assert_eq!(status, 0, "the child ended as one that finished");
+    assert_eq!(
+        status,
+        0,
+        "the child ended as one that finished\n{}",
+        the_answer_the_child_filed(whole.fixture.common(), clone_guid)
+    );
     assert!(
         child.try_wait().expect("the holder answers").is_some(),
         "the child ended the holder the command's own group spared"

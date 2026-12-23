@@ -42,6 +42,7 @@ import {
   poolHasRoom,
   summaryTextOf,
 } from './pool-tallies.ts';
+import { virtualPoolPlacementLineOf, } from './the-line-a-virtual-pool-placement-prints.ts';
 
 /**
  The status a gate exits with when it starts nothing for want of room, which is no pool having a slot free or the build volume
@@ -256,6 +257,16 @@ export type GateOutcome =
       readonly status: number;
       readonly lines: readonly string[];
       readonly arguments: LauncherArguments;
+
+      /**
+       The lines the launcher's placement prints, which are the virtual selection's line when the run takes one and none otherwise.
+       */
+      readonly placementLines: readonly string[];
+
+      /**
+       The session file the gate found for a resumed run, when the run resumes one.
+       */
+      readonly sessionFile?: string;
     };
 
 /**
@@ -444,5 +455,13 @@ export async function gateOutcomeOf({
       ...(sessionFile === undefined ? {} : { sessionFile, }),
       runsFolder: options.runsFolder,
     },),
+    placementLines: ((requested.holds === 'a-virtual-selection') && (choice.destination === 'a-virtual-pool'))
+      ? [virtualPoolPlacementLineOf({
+        virtual: requested.virtual,
+        pools: choice.pools,
+        tallies,
+      },),]
+      : [],
+    ...(sessionFile === undefined ? {} : { sessionFile, }),
   };
 }

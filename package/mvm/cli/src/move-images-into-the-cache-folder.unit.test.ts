@@ -39,13 +39,35 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import {
+import type { FixedImageSpec, } from '../dist/final/node/index.mjs';
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
+//region Disposable home
+
+/**
+ Home directory for this test process; the package is loaded after it is set,
+ so every folder it computed lives inside this directory.
+ */
+const home = await mkdtemp(join(
+  scratchRoot(),
+  'mvm-move-images-home-',
+),);
+process.env.HOME = home;
+process.env.XDG_CACHE_HOME = join(home, 'cache',);
+
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
+const {
   IMAGE_FILE_NAMES_MVM_MADE,
   IMAGES,
-  type FixedImageSpec,
   moveImagesIntoTheCacheFolder,
   TEMPLATE_FILE_NAMES_MVM_BAKES,
-} from '../dist/final/node/index.mjs';
+} = mvm;
+
+//endregion Disposable home
 
 //region Fixtures
 

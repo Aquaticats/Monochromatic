@@ -114,6 +114,16 @@ fn routes_map_to_the_classifier_routes() {
     assert_eq!(key_route(Route::Search), KeyRoute::Search);
     assert_eq!(key_route(Route::Settings), KeyRoute::Settings);
     assert_eq!(key_route(Route::TemplateEditor), KeyRoute::EditorPage);
+    assert_eq!(key_route(Route::Licenses), KeyRoute::Licenses);
+    assert_eq!(key_route(Route::TextSize), KeyRoute::TextSize);
+    // What:     The Memory page maps to its own key route. Comment on the new assertion line.
+    // Why:      Escape there is classified as Back like on the Text size page.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(keyRoute(Route.Memory)).toBe(KeyRoute.Memory);
+    // ```
+    assert_eq!(key_route(Route::Memory), KeyRoute::Memory);
 }
 
 #[test]

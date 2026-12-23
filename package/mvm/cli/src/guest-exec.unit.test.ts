@@ -28,6 +28,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+
 //region Disposable home: the package derives its data directory from the home directory when it loads
 
 /**
@@ -38,7 +40,13 @@ const home = await mkdtemp(join(
   'mvm-guest-exec-home-',
 ),);
 process.env.HOME = home;
+process.env.XDG_CACHE_HOME = join(home, 'cache',);
 
+const mvm = await import('../dist/final/node/index.mjs');
+assertMvmFoldersInsideHome({
+  home,
+  mvmFolders: mvm,
+},);
 const {
   asciiJson,
   DEFAULT_GUEST_EXEC_LIMITS,
@@ -48,7 +56,7 @@ const {
   GuestExecOutputTooLargeError,
   GuestExecStatusUnavailableError,
   runGuestCommand,
-} = await import('../dist/final/node/index.mjs');
+} = mvm;
 
 /**
  Writes metadata for a Windows VM into the disposable home, so `exec` selects PowerShell.

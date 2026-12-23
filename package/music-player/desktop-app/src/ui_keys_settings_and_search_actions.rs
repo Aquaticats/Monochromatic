@@ -94,6 +94,26 @@ pub(super) fn run_settings_action(
             Route::Settings => crate::ui_settings::close_settings(window),
             Route::Search => crate::ui_search::close_search_route(window),
             Route::Licenses => crate::ui_licenses::close_licenses(window),
+            Route::TextSize => {
+                // While a number is being typed, Escape puts its old value back in the field instead of leaving the page.
+                if window.get_number_editing() {
+                    return false;
+                }
+                crate::ui_text_size::close_text_size_page(window);
+            }
+            // What:     Escape on the Memory page leaves its number field or closes it. Tail-like match arm.
+            // Why:      The Memory page follows the Text size page's Escape rule.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Route.Memory => { if (window.numberEditing) return false; uiMemory.closeMemoryPage(window); },
+            // ```
+            Route::Memory => {
+                if window.get_number_editing() {
+                    return false;
+                }
+                crate::ui_memory::close_memory_page(window);
+            }
             Route::Player | Route::TemplateEditor => {
                 tracing::warn!(route = ?context.route, "Back was classified on a page this action does not close");
                 return false;

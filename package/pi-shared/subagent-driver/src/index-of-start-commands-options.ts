@@ -36,7 +36,6 @@ export {
   WorktreeLauncherOptionsError,
   parseWorktreeLauncherOptions,
   worktreeFolderOf,
-  writtenWordsIn,
 } from './parse-worktree-launcher-options.ts';
 export {
   DRIVER_OPTION_NAMES,
@@ -47,6 +46,7 @@ export {
   SHARED_START_OPTION_SPECS,
   optionSpecsWithOptionsInsertedAfter,
   optionWordsOf,
+  retryStartWordsOf,
   turnCapSizedAbove,
 } from './run-settings-of-one-run.ts';
 export {

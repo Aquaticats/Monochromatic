@@ -105,6 +105,11 @@ export type RequestOfAStart = {
    The session file the run resumes, when it resumes one.
    */
   readonly session?: string;
+
+  /**
+   Whether the task time limit's exception was given for this run, which a wall clock above the limit needs at the driver.
+   */
+  readonly noEnforceTaskTimeLimit: boolean;
 };
 /**
  Builds the request one run's unit is started with, asking this package's own built entries where the driver is and running the
@@ -167,5 +172,6 @@ export async function unitRequestOfAStart(request: RequestOfAStart,): Promise<Un
     fileSystem: request.fileSystem,
     ...((launcherRuntimeDirectory === undefined) ? {} : { launcherRuntimeDirectory, }),
     ...(request.session === undefined ? {} : { session: request.session, }),
+    noEnforceTaskTimeLimit: request.noEnforceTaskTimeLimit,
   };
 }

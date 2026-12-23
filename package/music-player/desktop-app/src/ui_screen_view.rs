@@ -72,6 +72,12 @@ pub enum Route {
     /// The licenses page,
     /// opened by the Licenses row of Settings.
     Licenses,
+    /// The Text size page,
+    /// opened by the Text size row of Settings (D146).
+    TextSize,
+    /// The Memory page,
+    /// opened by the Memory for track levels row of Settings (D144).
+    Memory,
 }
 
 /// Methods of `Route`.
@@ -80,7 +86,7 @@ impl Route {
     /// `to_int` gives the integer the window's `route` property uses.
     /// Why:
     /// Slint has no enum binding in this crate,
-    /// so routes cross as 0 to 4.
+    /// so routes cross as 0 to 5.
     pub fn to_int(self) -> i32 {
         return match self {
             Route::Player => 0,
@@ -88,6 +94,8 @@ impl Route {
             Route::Settings => 2,
             Route::TemplateEditor => 3,
             Route::Licenses => 4,
+            Route::TextSize => 5,
+            Route::Memory => 6,
         };
     }
 }
@@ -177,6 +185,18 @@ pub struct ScreenState {
     /// the pixel size of each of four texts,
     /// which the window draws them at.
     pub text_sizes: music_player::text_size::TextSizes,
+    /// What:
+    /// `memory_limit_mb` is the chosen whole-MB limit for saved track levels,
+    /// or `None` for Automatic.
+    /// Why:
+    /// the Settings row and the Memory page show it,
+    /// and the cache actor takes a change of it at once.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// memoryLimitMb: number | null;
+    /// ```
+    pub memory_limit_mb: Option<usize>,
     /// Template editor value while Settings or the editor is open.
     pub editor: Option<TemplateEditorState>,
     /// Length and peak of each library path,

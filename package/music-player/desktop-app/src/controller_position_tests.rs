@@ -341,7 +341,7 @@ fn guard_the_saved_position_is_the_audible_one() {
 #[test]
 fn guard_a_same_format_next_track_follows_in_the_same_ring_and_is_announced_when_audible() {
     let mut rig = rig("gapless", RATE);
-    let first_gain = rig.controller.track_gain;
+    let first_gain = rig.controller.gain_change.current_gain();
     let mut played: Vec<f32> = Vec::new();
     let mut staged_while_old_audible = false;
     let mut announced_at_samples = None;
@@ -376,7 +376,7 @@ fn guard_a_same_format_next_track_follows_in_the_same_ring_and_is_announced_when
     assert_eq!(rig.controller.queue.current_index(), Some(1));
     assert!(rig.controller.staged.is_none());
     // No sample of the first track is lost and the second begins on the very next sample.
-    let second_gain = rig.controller.track_gain;
+    let second_gain = rig.controller.gain_change.current_gain();
     let first = decode_all(&rig.directory.join("t1.wav"));
     let second = decode_all(&rig.directory.join("t2.wav"));
     assert_eq!(first.len(), TRACK_SAMPLES);
@@ -538,7 +538,7 @@ fn seeking_while_the_next_track_is_staged_seeks_the_audible_track() {
     let (producer, mut consumer) = HeapRb::<f32>::new(RATE as usize).split();
     rig.controller.producer = Some(producer);
     pump_all(&mut rig.controller);
-    let gain = rig.controller.track_gain;
+    let gain = rig.controller.gain_change.current_gain();
     let reference = decode_all(&rig.directory.join("t1.wav"));
     let played = consume(&mut consumer, 500);
     assert_eq!(played.len(), 500);

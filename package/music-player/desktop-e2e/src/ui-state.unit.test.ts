@@ -49,6 +49,7 @@ const APP_STATE = {
   position: 12.5,
   duration: 200,
   settings_selected: 0,
+  memory_limit_mb: null,
   ring_visible: true,
   focus_request: 0,
   deck_disabled: false,

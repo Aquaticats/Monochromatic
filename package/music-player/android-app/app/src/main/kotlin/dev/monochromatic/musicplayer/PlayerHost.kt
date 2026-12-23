@@ -108,6 +108,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import android.net.Uri
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
@@ -212,11 +213,44 @@ import dev.monochromatic.musicplayer.core.SearchState
 import dev.monochromatic.musicplayer.core.TemplateEditorState
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrackListEntry
+import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
 import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.core.buildPlayerContent
 import dev.monochromatic.musicplayer.core.SearchResultKind
 import dev.monochromatic.musicplayer.core.playingResultId
 import dev.monochromatic.musicplayer.core.searchStateFor
+// What:     `import dev.monochromatic.musicplayer.core.StartableTracks` brings in the compact message value.
+// Why:      The player sends named pages plus visible rows instead of copying whole pages.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { StartableTracks } from "./core/StartableTracks";
+// ```
+import dev.monochromatic.musicplayer.core.StartableTracks
+// What:     `import dev.monochromatic.musicplayer.core.pageIdentityForItems` brings in the page-name rule.
+// Why:      The saved track, playing folder, and open page travel as page identities or one address.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { pageIdentityForItems } from "./core/StartableTracks";
+// ```
+import dev.monochromatic.musicplayer.core.pageIdentityForItems
+// What:     `import dev.monochromatic.musicplayer.core.visiblePageTrackUris` brings in the bounded visible-row rule.
+// Why:      Only the open page's screenful of rows is sent.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { visiblePageTrackUris } from "./core/StartableTracks";
+// ```
+import dev.monochromatic.musicplayer.core.visiblePageTrackUris
+// What:     `import dev.monochromatic.musicplayer.core.visibleSearchResultUris` brings in the visible Search row rule.
+// Why:      Only the laid-out Search rows' track addresses are sent.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { visibleSearchResultUris } from "./core/StartableTracks";
+// ```
+import dev.monochromatic.musicplayer.core.visibleSearchResultUris
 
 // What:     `sealed interface PlayerRoute` names the five destinations the host can show.
 // Why:      One closed type lets the host draw exactly one destination and makes Back a total function.
@@ -482,6 +516,7 @@ private fun hostKeyRouteOf(route: PlayerRoute): HostKeyRoute = when (route) {
  *     callback that opens the Settings route; null when the player shows.
  * @param libraryName Name of the opened folder, or of the MediaStore library, shown above the unfolded folders.
  * @param readLicenseNotices Reads the text of the Licenses page for a context; the APK's notice asset by default.
+ * @param deviceMemoryMb Device memory in whole megabytes that bounds the memory limit, or null to read this device.
  */
 @Composable
 fun playerHost(
@@ -492,6 +527,7 @@ fun playerHost(
     firstRunContent: (@Composable (onSettings: () -> Unit) -> Unit)? = null,
     libraryName: String = libraryDisplayName(null),
     readLicenseNotices: suspend (Context) -> String = ::readLicenseNoticesAsset,
+    deviceMemoryMb: Int? = null,
 ) {
     /** Android context that the template preferences are read and written through. */
     val context: Context = LocalContext.current
@@ -551,6 +587,26 @@ fun playerHost(
     }
     /** Auto-play on select (D129): whether selecting a track also starts it, loaded from the store on first compose. */
     var autoPlayOnSelect: Boolean by remember { mutableStateOf(SessionStore.loadAutoPlayOnSelect(context)) }
+    /** Device memory in whole megabytes read from the system, remembered for this host composition. */
+    val detectedDeviceMemoryMb: Int = remember { deviceMemoryMegabytes(context) }
+    /** Device memory in whole megabytes that bounds the memory limit setting. */
+    val boundedDeviceMemoryMb: Int = deviceMemoryMb ?: detectedDeviceMemoryMb
+    /**
+     * Process runtime of the memory limit setting: the first caller starts it and applies the saved choice once, and
+     * the Settings control changes and saves it through the same object.
+     */
+    val trackLevelMemoryRuntime: TrackLevelMemoryLimitRuntime = remember {
+        TrackLevelMemoryLimitProcess.ensureStarted(
+            context = context,
+            deviceMemoryMb = boundedDeviceMemoryMb,
+        )
+    }
+    /** Memory limit for track levels (D144), loaded from the store by the shared process runtime at start. */
+    var trackLevelMemoryLimit: TrackLevelMemoryLimit by remember {
+        mutableStateOf(trackLevelMemoryRuntime.limit)
+    }
+    /** True while the Settings memory number field is being typed in. */
+    var trackLevelMemoryEditing: Boolean by remember { mutableStateOf(false) }
     /** Template whose editor the wide Settings page shows; Track rows each time Settings opens (D110). */
     var settingsSelection: TemplateKind by rememberSaveable { mutableStateOf(TemplateKind.entries.first()) }
     /** Controller snapshot the host draws this frame. */
@@ -626,6 +682,10 @@ fun playerHost(
     val firstVisibleTrack: MutableIntState = remember { mutableIntStateOf(NO_VISIBLE_TRACK) }
     /** Count of track rows on screen, which a page too wide for one read looks up first. */
     val visibleTrackCount: MutableIntState = remember { mutableIntStateOf(0) }
+    /** Library indices of the track rows laid out on screen, collected from the track list. */
+    val visibleTrackIndices: MutableState<List<Int>> = remember { mutableStateOf(emptyList()) }
+    /** Indices of Search result rows laid out on screen, collected from the Search list. */
+    var visibleSearchIndices: List<Int> by remember { mutableStateOf(emptyList()) }
     /** Source of each visible row's supporting line, which reads that row's own measure when the row is drawn. */
     val rowLines: TrackRowLineSource = remember(state.pageItems, trackRowsTemplate, controller) {
         TrackRowLineSource.forPage(
@@ -673,6 +733,67 @@ fun playerHost(
         state.pageItems.mapNotNull { entry ->
             controller.uriAt(entry.index)?.let { uri -> Track(uri = uri, displayPath = entry.name) }
         }
+    }
+    /** Compact startable message: saved track, named pages, and only the visible rows. */
+    val startableRequest: StartableTracks = remember(
+        route,
+        state.currentIndex,
+        state.playingPageIndex,
+        state.playingItems,
+        state.selectedPage,
+        state.pageItems,
+        state.pageLabels,
+        pageTracks,
+        controller.urisSnapshot(),
+        visibleTrackIndices.value,
+        visibleSearchIndices,
+        controller.searchHost?.shownAnswer,
+    ) {
+        /** Tab label of the folder being played, or null when no track is playing. */
+        val playingLabel: String? = state.playingPageIndex?.let { index -> state.pageLabels.getOrNull(index) }
+        /** Page identity of the folder being played, which may differ from the open page. */
+        val playingPage: String? = pageIdentityForItems(label = playingLabel, items = state.playingItems)
+        /** Tab label of the open page, or null when the library has no page. */
+        val openLabel: String? = state.pageLabels.getOrNull(state.selectedPage)
+        /** Page identity of the open page. */
+        val openPage: String? = pageIdentityForItems(label = openLabel, items = state.pageItems)
+        /** Visible open-page track addresses, at most one screenful. */
+        val visiblePage: List<String> = if (route == PlayerRoute.Player) {
+            visiblePageTrackUris(
+                pageIndices = visibleTrackIndices.value,
+                uriAt = { index -> controller.uriAt(index) },
+            )
+        } else {
+            emptyList()
+        }
+        /** Visible Search result track addresses while the Search page is open, otherwise empty. */
+        val visibleSearch: List<String> = if (route == PlayerRoute.Search) {
+            visibleSearchResultUris(
+                state = controller.searchHost?.shownAnswer?.state,
+                visibleIndices = visibleSearchIndices,
+            )
+        } else {
+            emptyList()
+        }
+        StartableTracks(
+            saved = state.currentIndex?.let { index -> controller.uriAt(index) },
+            playingPage = playingPage,
+            openPage = openPage,
+            visiblePage = visiblePage,
+            visibleSearch = visibleSearch,
+        )
+    }
+    // What:     `LaunchedEffect(startableRequest) { TruePeakGain.setStartableTracks(startableRequest) }` sends the
+    //           compact named-page and visible-row message whenever it changes.
+    // Why:      The actor fills these tracks first and keeps them at the table bound; the player never waits for it,
+    //           and the message size does not grow with the page or library.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => { void TruePeakGain.setStartableTracks(startableRequest); }, [startableRequest]);
+    // ```
+    LaunchedEffect(startableRequest) {
+        TruePeakGain.setStartableTracks(startableRequest)
     }
     // What:     `LaunchedEffect(staleMeasures, pageTracks)` hands the page and its reads to `pageMeasurePasses`, which
     //           reads the unmeasured tracks, a pass per sweep step.
@@ -803,6 +924,21 @@ fun playerHost(
         autoPlayOnSelect = !autoPlayOnSelect
         SessionStore.saveAutoPlayOnSelect(context = context, enabled = autoPlayOnSelect)
         Log.i(LOG_TAG, "auto-play on select set to $autoPlayOnSelect")
+    }
+
+    // What:     `fun chooseTrackLevelMemoryLimit(next)` applies, saves and shows a changed memory limit.
+    // Why:      D144 applies each change at once through the one applier and keeps the new choice for a restart; the
+    //           runtime ignores an unchanged value so no second apply happens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const chooseMemoryLimit = (next) => { runtime.choose(next); setMemoryLimit(runtime.limit); };
+    // ```
+    /** Applies, saves and shows [next] as the memory limit for track levels. */
+    fun chooseTrackLevelMemoryLimit(next: TrackLevelMemoryLimit) {
+        trackLevelMemoryRuntime.choose(next)
+        trackLevelMemoryLimit = trackLevelMemoryRuntime.limit
+        Log.i(LOG_TAG, "memory limit for track levels set to $trackLevelMemoryLimit")
     }
 
     // What:     `fun selectFolder(folder: String)` selects a folder by its name without starting a track.
@@ -1522,6 +1658,7 @@ fun playerHost(
         layout = keyLayout,
         zone = keyZone,
         pickerOpen = pickerOpen,
+        numberEditing = route == PlayerRoute.Settings && trackLevelMemoryEditing,
     )
 
     // What:     `val keyActions: HostKeyActions` runs each keyboard command through its on-screen control's path.
@@ -1889,6 +2026,7 @@ fun playerHost(
                                 LocalPlayingIndex provides state.currentIndex,
                                 LocalFirstVisibleTrack provides firstVisibleTrack,
                                 LocalVisibleTrackCount provides visibleTrackCount,
+                                LocalVisibleTrackIndices provides visibleTrackIndices,
                             ) {
                                 playerContent(
                                     model = model,
@@ -2017,6 +2155,7 @@ fun playerHost(
                             },
                             isPlaying = state.playing,
                             complete = answer?.complete ?: true,
+                            onVisibleResultRows = { indices -> visibleSearchIndices = indices },
                             folderBrowser = { browserModifier ->
                                 // The retained browser keeps its header (D51), which also pads for the status bar, so
                                 // the rail letters never draw over the clock while the keyboard shortens the viewport.
@@ -2077,6 +2216,10 @@ fun playerHost(
                             onOpenLicenses = { go(PlayerRoute.Licenses) },
                             onBack = { go(PlayerRoute.Player) },
                             creaseWidthPx = creaseWidthPx,
+                            trackLevelMemoryLimit = trackLevelMemoryLimit,
+                            deviceMemoryMb = boundedDeviceMemoryMb,
+                            onChooseTrackLevelMemoryLimit = { next -> chooseTrackLevelMemoryLimit(next) },
+                            onTrackLevelMemoryEdit = { editing -> trackLevelMemoryEditing = editing },
                             showNoKeystoreNotice = keystoreDecision.noKeyring,
                             editor = { kind, startInset ->
                                 if (kind == null) {
@@ -2114,6 +2257,10 @@ fun playerHost(
                             onBack = { go(PlayerRoute.Player) },
                             onOpenTemplate = { kind -> openTemplate(kind) },
                             onOpenLicenses = { go(PlayerRoute.Licenses) },
+                            trackLevelMemoryLimit = trackLevelMemoryLimit,
+                            deviceMemoryMb = boundedDeviceMemoryMb,
+                            onChooseTrackLevelMemoryLimit = { next -> chooseTrackLevelMemoryLimit(next) },
+                            onTrackLevelMemoryEdit = { editing -> trackLevelMemoryEditing = editing },
                             showNoKeystoreNotice = keystoreDecision.noKeyring,
                         )
                     }

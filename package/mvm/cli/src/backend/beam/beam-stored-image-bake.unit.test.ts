@@ -15,6 +15,7 @@ import {
   resolve as resolvePath,
 } from 'node:path';
 
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
@@ -32,10 +33,13 @@ import {
 import {
   createSandbox,
   installFakeSystemdRun,
-  systemdRunCalls,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
 import { CLAIM_DELAY_ENV, } from '../../fixture.fake-systemd-run.ts';
+import {
+  WAIT_CASE_TIMEOUT_MS,
+  waitForSystemdRunCalls,
+} from '../../fixture.wait-for-systemd-run-calls.ts';
 import {
   beamCalls,
   beamEnv,
@@ -280,12 +284,7 @@ async function waitForCalls({
     if (check(await beamCalls({ state, },),))
       return true;
     // oxlint-disable-next-line no-await-in-loop -- one short poll interval between call-log reads
-    await new Promise(function waitTick(resolve,) {
-      setTimeout(
-        resolve,
-        20,
-      );
-    },);
+    await wait(20,);
   }
   return false;
 }
@@ -702,37 +701,12 @@ await describe({
         expect(started,).toBe(true,);
         expect(elapsedMs,).toBeLessThan(SLOW_SYSTEMD_RUN_MS,);
         /**
-         When the poll for the recorded detached call gives up.
+         The recorded call's arguments once the detached stand-in wrote them.
          */
-        const deadline = Date.now() + 5_000;
-        /**
-         The recorded call's arguments, or empty when none arrived.
-         */
-        let unitArgs: readonly string[] = [];
-        while (Date.now() < deadline) {
-          /**
-           Recorded fake systemd-run calls so far.
-           */
-          // oxlint-disable-next-line no-await-in-loop -- one short poll until the detached fake records its start
-          const calls = await systemdRunCalls(sandbox,);
-          /**
-           Call naming the Beam bake unit.
-           */
-          const found = calls.find(function isBakeUnit(call,) {
-            return call.args.includes(`--unit=${BEAM_BAKE_UNIT}`,);
-          },);
-          if (found !== undefined) {
-            unitArgs = found.args;
-            break;
-          }
-          // oxlint-disable-next-line no-await-in-loop -- one short poll interval between call-log reads
-          await new Promise(function waitTick(resolve,) {
-            setTimeout(
-              resolve,
-              20,
-            );
-          },);
-        }
+        const unitArgs = await waitForSystemdRunCalls({
+          sandbox,
+          unitName: BEAM_BAKE_UNIT,
+        },);
         expect(unitArgs,).toContain(`--unit=${BEAM_BAKE_UNIT}`,);
         expect(unitArgs,).toContain('--user',);
         expect(unitArgs,).toContain('--collect',);
@@ -741,7 +715,7 @@ await describe({
         expect(unitArgs,).toContain('bake-stored-image',);
         expect(unitArgs,).toContain('beam',);
       },
-      timeout: 30_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'reads the repository recipe from the root environment when no recipe is given',

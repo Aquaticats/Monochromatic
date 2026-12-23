@@ -22,6 +22,9 @@ import {
   CONTAINER_SERVICE_SECONDS,
   type ContainerServiceRequest,
   KILL_MODE_OF_A_CONTAINER_SERVICE,
+  LAUNCH_UNIT_CPU_PERCENT,
+  LAUNCH_UNIT_MEMORY,
+  LAUNCH_UNIT_TASK_COUNT,
   containerCleanupCommandLineOf,
   handOverOf,
 } from '../dist/final/node/index.mjs';
@@ -139,6 +142,63 @@ await describe({
             ],);
             expect(handOver.waits,).toBe(true,);
             expect(handOver.containerName,).toBe('',);
+          },
+        },),
+        it({
+          name: 'writes the whole words of an attached run service in the recorded order',
+          fn: async () => {
+            /**
+             The cleanup command the service runs when it stops.
+             */
+            const cleanup = containerCleanupCommandLineOf({
+              podman: ACCOUNT_PODMAN,
+              unitName: SERVICE_UNIT,
+            },);
+            /**
+             What the attached run becomes.
+             */
+            const handOver = handOverOf(requestOf({
+              words: ['run', '--rm', 'alpine', '/bin/true',],
+              environment: {
+                HOME: '/fixture/homedir',
+                PATH: '/usr/bin:/bin',
+                TMPDIR: '/fixture/homedir/tmp',
+                XDG_RUNTIME_DIR: '/run/user/1000',
+              },
+            },),);
+            expect(handOver.words,).toEqual([
+              '--user',
+              `--slice=${AGENT_WORK_SLICE}`,
+              '--quiet',
+              '--collect',
+              `--unit=${SERVICE_UNIT}`,
+              `--property=RuntimeMaxSec=${String(CONTAINER_SERVICE_SECONDS,)}`,
+              `--property=MemoryMax=${LAUNCH_UNIT_MEMORY}`,
+              `--property=MemorySwapMax=${LAUNCH_UNIT_MEMORY}`,
+              `--property=CPUQuota=${String(LAUNCH_UNIT_CPU_PERCENT,)}%`,
+              `--property=TasksMax=${String(LAUNCH_UNIT_TASK_COUNT,)}`,
+              '--property=Type=exec',
+              `--property=KillMode=${KILL_MODE_OF_A_CONTAINER_SERVICE}`,
+              `--property=BindsTo=${OWN_UNIT}`,
+              `--property=After=${OWN_UNIT}`,
+              `--property=ExecStop=${cleanup}`,
+              `--property=ExecStopPost=${cleanup}`,
+              '--wait',
+              '--pipe',
+              `--working-directory=${WORKING_FOLDER}`,
+              '--setenv=HOME=/fixture/homedir',
+              '--setenv=PATH=/usr/bin:/bin',
+              '--setenv=TMPDIR=/fixture/homedir/tmp',
+              '--setenv=XDG_RUNTIME_DIR=/run/user/1000',
+              ACCOUNT_PODMAN,
+              'run',
+              `--label=${CONTAINER_LABEL_OF_A_RUN}=${OWN_UNIT}`,
+              `--label=${CONTAINER_SERVICE_LABEL}=${SERVICE_UNIT}`,
+              `--timeout=${String(CONTAINER_SERVICE_SECONDS,)}`,
+              '--rm',
+              'alpine',
+              '/bin/true',
+            ],);
           },
         },),
         it({

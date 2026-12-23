@@ -452,7 +452,7 @@ fn selecting_by_keyboard_changes_only_the_selection_and_shifts_nothing() {
     // With Text size collapsed, Up crosses the disclosure and both switches before the templates.
     press(&app, Key::End);
     assert_eq!(selected_flags(&app), vec![true, false]);
-    for _ in ["Text size", "Invert theme", "Auto-play on select"] {
+    for _ in ["Text size", "Memory for track levels", "Invert theme", "Auto-play on select"] {
         press(&app, Key::UpArrow);
         assert_eq!(selected_flags(&app), vec![true, false]);
     }

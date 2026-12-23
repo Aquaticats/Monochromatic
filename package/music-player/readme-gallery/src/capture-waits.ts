@@ -46,6 +46,8 @@ import {
 
  @param session - the running session
 
+ @param after - sequence number that a waiting state must be newer than; absent accepts any state in the log
+
  @example
  ```ts
  await waitForState({ condition: 'playing', session, },);
@@ -53,14 +55,17 @@ import {
  */
 export async function waitForState(
   {
+    after,
     condition,
     session,
   }: {
+    readonly after?: number;
     readonly condition: StateCondition;
     readonly session: Session;
   },
 ): Promise<void> {
   await session.waitState({
+    ...after === undefined ? {} : { after, },
     what: `the app to be ${condition}`,
     predicate: function isThere(state,): boolean {
       return stateConditionHolds({

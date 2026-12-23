@@ -52,6 +52,8 @@ pub(crate) mod pages;
 
 /// Re-export the handle type at `crate::peakcache::CacheHandle`.
 pub(crate) use handle::CacheHandle;
+/// Re-export the page lookup answer the controller reads for visible rows.
+pub(crate) use service::PageLookup;
 
 /// Convert a `SystemTime` into signed nanoseconds relative to the Unix epoch.
 pub(crate) fn system_time_ns(time: SystemTime) -> i128 {
@@ -206,3 +208,8 @@ mod page_tests;
 #[cfg(test)]
 #[path = "peakcache_keystore_retry_tests.rs"]
 mod keystore_retry_tests;
+
+/// Actor-level tests for the in-memory gain table.
+#[cfg(test)]
+#[path = "gain_table_tests.rs"]
+mod gain_table_tests;

@@ -106,6 +106,17 @@ export type WorldRouter = {
 };
 
 /**
+ One family-and-region quota the stand-in refuses, with an optional refusal
+ count so a case can clear it after a stated number of tries.
+ */
+export type WorldFamilyQuotaRefusal = {
+  readonly metric: string;
+  readonly region: string;
+  readonly limit?: number;
+  readonly times?: number;
+};
+
+/**
  The scenario and records a case writes for the stand-in.
  */
 export type GcloudWorld = {
@@ -150,6 +161,7 @@ export type GcloudWorld = {
   readonly spotCapacityZones?: readonly string[];
   readonly standardCapacityZones?: readonly string[];
   readonly createQuotaRefusals?: number;
+  readonly familyQuotaRefusals?: readonly WorldFamilyQuotaRefusal[];
   readonly createFails?: string;
   readonly createLeavesInstanceOnFailure?: boolean;
   readonly createUnreadable?: boolean;

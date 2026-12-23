@@ -219,13 +219,85 @@ pub(crate) fn build_editor(state: &ScreenState) -> TemplateEditorState {
 /// Settings shows the applied line of each template,
 /// so the editor value is built from the saved texts.
 pub(crate) fn open_settings(window: &AppWindow) {
+    leave_page_for_route_switch(window);
     window.set_settings_start_on_licenses(false);
+    window.set_settings_start_on_text_size(false);
+    // What:     Clear the Memory row start flag when Settings opens from the player. Comment on the new line.
+    // Why:      Only returning from the narrow Memory page asks for the Memory row to hold the keyboard.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // window.setSettingsStartOnMemory(false);
+    // ```
+    window.set_settings_start_on_memory(false);
     {
         let mut state = write_screen();
         state.editor = Some(build_editor(&state));
         state.route = Route::Settings;
     }
     project(window);
+}
+
+/// What:
+/// `leave_page_for_route_switch` drops what the page being left held before another page opens.
+/// Why:
+/// switching rows in the wide Settings list used to leave the open number field and the notice text behind,
+/// so an editing flag outlived its page and the license text stayed in memory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leavePageForRouteSwitch(window: AppWindow): void {
+///   const route = readScreen().route;
+///   if (route === Route.Licenses) { window.setLicensesLines(emptyModel()); window.setSettingsStartOnLicenses(false); }
+///   if (route === Route.TextSize) { window.setNumberEditing(false); window.setSettingsStartOnTextSize(false); }
+///   if (route === Route.Memory) { window.setNumberEditing(false); window.setSettingsStartOnMemory(false); }
+/// }
+/// ```
+pub(crate) fn leave_page_for_route_switch(window: &AppWindow) {
+    // What:     Read which page is being left.
+    // Why:      Each page holds its own temporary state that no other page should see.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const route = readScreen().route;
+    // ```
+    let route = read_screen().route;
+    if route == Route::Licenses {
+        // What:     Release the notice text model held by the Licenses page.
+        // Why:      The text is about 2 MB and is built only while its page is open.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // window.setLicensesLines(emptyModel());
+        // ```
+        window.set_licenses_lines(slint::ModelRc::default());
+        window.set_settings_start_on_licenses(false);
+        return;
+    }
+    if route == Route::TextSize {
+        // What:     Clear the editing flag and the row start flag of the Text size page.
+        // Why:      The open field is destroyed with the page and the next visit starts as from Settings.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // window.setNumberEditing(false); window.setSettingsStartOnTextSize(false);
+        // ```
+        window.set_number_editing(false);
+        window.set_settings_start_on_text_size(false);
+        return;
+    }
+    if route == Route::Memory {
+        // What:     Clear the editing flag and the row start flag of the Memory page.
+        // Why:      The open field is destroyed with the page and the next visit starts as from Settings.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // window.setNumberEditing(false); window.setSettingsStartOnMemory(false);
+        // ```
+        window.set_number_editing(false);
+        window.set_settings_start_on_memory(false);
+        return;
+    }
 }
 
 /// What:
@@ -243,6 +315,7 @@ pub(super) fn open_template(
         );
         return;
     };
+    leave_page_for_route_switch(window);
     if let Some(editor) = current_editor() {
         store_editor(editor.open(kind));
     }
@@ -271,16 +344,19 @@ pub(super) fn select_template(
         );
         return;
     };
-    let leaving_licenses = read_screen().route == Route::Licenses;
-    if leaving_licenses {
-        window.set_licenses_lines(slint::ModelRc::default());
+    let leaving_page = matches!(
+        read_screen().route,
+        Route::Licenses | Route::TextSize | Route::Memory
+    );
+    if leaving_page {
+        leave_page_for_route_switch(window);
         write_screen().route = Route::Settings;
     }
     let already_selected = match read_screen().editor.as_ref() {
         Some(editor) => editor.kind() == kind,
         None => false,
     };
-    if already_selected && !leaving_licenses {
+    if already_selected && !leaving_page {
         tracing::debug!(
             ?kind,
             "the selected Settings row was chosen again; nothing changes"
@@ -306,6 +382,16 @@ pub(super) fn select_template(
 pub(crate) fn close_settings(window: &AppWindow) {
     tracing::info!("closing Settings");
     window.set_licenses_lines(slint::ModelRc::default());
+    window.set_number_editing(false);
+    window.set_settings_start_on_text_size(false);
+    // What:     Clear the Memory row start flag when Settings closes. Comment on the new line.
+    // Why:      A later opening starts on the first row unless a page's Back asks otherwise.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // window.setSettingsStartOnMemory(false);
+    // ```
+    window.set_settings_start_on_memory(false);
     commit_templates();
     {
         let mut state = write_screen();

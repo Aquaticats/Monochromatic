@@ -64,7 +64,7 @@ async function filesAfterRemoval({ disk, records, templates, }: Case,): Promise<
     },
   };
   const images = join(home, 'cache', 'mvm', 'images',);
-  const machine = join(home, 'home', '.local', 'share', 'mvm', 'vms', 'ros-a',);
+  const machine = join(home, '.local', 'share', 'mvm', 'vms', 'ros-a',);
   await Promise.all([mkdir(images, { recursive: true, },), mkdir(machine, { recursive: true, },),],);
   await Promise.all([
     ...templates.map(async (id,) => await writeFile(join(images, templateOf(id,),), 'template',),),
@@ -76,7 +76,7 @@ async function filesAfterRemoval({ disk, records, templates, }: Case,): Promise<
     execFile(
       process.execPath,
       [join(import.meta.dirname, 'fixture.reactos-template-removal.ts',), NEWEST, BEFORE,],
-      { env: { ...process.env, HOME: join(home, 'home',), XDG_CACHE_HOME: join(home, 'cache',), }, },
+      { env: { ...process.env, HOME: home, XDG_CACHE_HOME: join(home, 'cache',), }, },
       (error, out,) => {
         if (error === null)
           resolve(out,);

@@ -233,6 +233,48 @@ impl TextSizes {
     pub fn is_default(&self) -> bool {
         return *self == TextSizes::default();
     }
+
+    /// What:
+    /// `summary` gives `Default sizes` when every element is at its default and `Custom sizes` otherwise.
+    /// Why:
+    /// the Settings row beside the page says at a glance whether anything differs from the defaults,
+    /// while the spoken summary below still names each text and its size.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const summary = (sizes: TextSizes): string =>
+    ///   sizes.isDefault() ? "Default sizes" : "Custom sizes";
+    /// ```
+    #[must_use]
+    pub fn summary(&self) -> String {
+        return if self.is_default() {
+            "Default sizes".to_owned()
+        } else {
+            "Custom sizes".to_owned()
+        };
+    }
+
+    /// `spoken_summary` names each text and its size in pixels for assistive technology,
+    /// in row order.
+    /// Why:
+    /// the Settings row announces what each number sizes while its visible line only says whether the sizes are the
+    /// defaults.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const spokenSummary = (sizes: TextSizes): string =>
+    ///   ALL.map((element) => `${element.label} ${sizes.get(element)} pixels`).join(", ");
+    /// ```
+    #[must_use]
+    pub fn spoken_summary(&self) -> String {
+        let parts: Vec<String> = TextElement::ALL
+            .iter()
+            .map(|element| {
+                return format!("{} {} pixels", element.label(), self.get(*element));
+            })
+            .collect();
+        return parts.join(", ");
+    }
 }
 
 /// What:

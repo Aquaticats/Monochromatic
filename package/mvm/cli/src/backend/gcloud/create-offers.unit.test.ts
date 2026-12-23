@@ -18,8 +18,10 @@ import {
 
 import {
   chooseGcloudCreatePlan,
+  GCLOUD_NAT_PAIR_HOURLY_USD,
   gcloudPricedOffersFromPlan,
   gcloudOptionsOfAttempts,
+  orderGcloudOptionsByStandingNatPairs,
   type GcloudCreateAttempt,
   type GcloudMachineType,
 } from '../../../dist/final/node/index.mjs';
@@ -94,6 +96,83 @@ await describe({
         expect(offers[0]?.zone,).toBe('northamerica-northeast1-a',);
         expect(offers[0]?.priceReadOn,).toBe(FIXTURE_PRICE_READ_ON,);
         expect(offers[0]?.priceStatus,).toBe('current',);
+      },
+    },),
+    it({
+      name: 'puts a region whose NAT pair stands first when its price is within the pair hourly cost and not when it costs more',
+      fn: async () => {
+        /**
+         The close-priced offers: C3 in Iowa costs 0.057272 USD per hour and E2
+         in Montreal 0.05756 USD per hour, less than the measured pair cost apart.
+         */
+        const closeTypes: readonly GcloudMachineType[] = [
+          {
+            memoryGiB: 8,
+            name: 'c3-highcpu-4',
+            region: 'us-central1',
+            vcpus: 4,
+            zone: 'us-central1-a',
+          },
+          {
+            memoryGiB: 16,
+            name: 'e2-standard-4',
+            region: 'northamerica-northeast1',
+            vcpus: 4,
+            zone: 'northamerica-northeast1-a',
+          },
+        ];
+        const closePlan = await chooseGcloudCreatePlan({
+          named: '',
+          overrideOptions: '--server-type or MVM_GCLOUD_MACHINE_TYPE',
+          prices: fixtureGcloudPriceListRead(),
+          project: PROJECT,
+          request: {},
+          types: closeTypes,
+          zones: ['us-central1-a', 'northamerica-northeast1-a',],
+        },);
+        expect(closePlan.options[0]?.attempt.machineType,).toBe('c3-highcpu-4',);
+        expect(GCLOUD_NAT_PAIR_HOURLY_USD,).toBeCloseTo(0.0064,);
+        const closeWithPair = orderGcloudOptionsByStandingNatPairs({
+          options: closePlan.options,
+          standingPairRegions: new Set(['northamerica-northeast1',]),
+        },);
+        expect(closeWithPair[0]?.attempt.machineType,).toBe('e2-standard-4',);
+        expect(closeWithPair[0]?.attempt.region,).toBe('northamerica-northeast1',);
+        /**
+         The far-priced offers: N4 in Montreal costs 0.02964 USD per hour, more
+         than the pair cost below C3 in Iowa at 0.057272 USD per hour.
+         */
+        const farTypes: readonly GcloudMachineType[] = [
+          {
+            memoryGiB: 8,
+            name: 'n4-highcpu-4',
+            region: 'northamerica-northeast1',
+            vcpus: 4,
+            zone: 'northamerica-northeast1-a',
+          },
+          {
+            memoryGiB: 8,
+            name: 'c3-highcpu-4',
+            region: 'us-central1',
+            vcpus: 4,
+            zone: 'us-central1-a',
+          },
+        ];
+        const farPlan = await chooseGcloudCreatePlan({
+          named: '',
+          overrideOptions: '--server-type or MVM_GCLOUD_MACHINE_TYPE',
+          prices: fixtureGcloudPriceListRead(),
+          project: PROJECT,
+          request: {},
+          types: farTypes,
+          zones: ['us-central1-a', 'northamerica-northeast1-a',],
+        },);
+        const farWithPair = orderGcloudOptionsByStandingNatPairs({
+          options: farPlan.options,
+          standingPairRegions: new Set(['us-central1',]),
+        },);
+        expect(farWithPair[0]?.attempt.machineType,).toBe('n4-highcpu-4',);
+        expect(orderGcloudOptionsByStandingNatPairs({ options: farPlan.options, }),).toBe(farPlan.options,);
       },
     },),
     it({

@@ -41,7 +41,7 @@ path = "src/bin/collect.rs"
 anyhow = { workspace = true }
 # The production meter, gain math, window placement, and policy identity, by path so the
 # bench scores candidates with the exact code playback will run.
-truepeak-core = { path = "../truepeak-core", version = "=0.3.0" }
+truepeak-core = { path = "../truepeak-core", version = "=0.4.0" }
 
 # Read the per-track measurement file (one JSON object per line) the corpus collector
 # emits: derive feature lets the track record declare its fields.

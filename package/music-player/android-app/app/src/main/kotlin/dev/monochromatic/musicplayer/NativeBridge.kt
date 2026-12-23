@@ -212,10 +212,15 @@ object NativeBridge {
 
     /**
      * Opens the native encrypted true-peak cache service with a quiet keystore loader it calls on worker threads.
+     *
+     * @param cacheRoot absolute path of the encrypted peak-cache directory
+     * @param loader quiet keystore loader the native service calls on worker threads
+     * @param memoryLimitMegabytes initial whole-MB limit, or 0 for Automatic
      */
     external fun nativeTruePeakServiceCreateWithKeystore(
         cacheRoot: String,
         loader: PeakKeystoreLoader,
+        memoryLimitMegabytes: Int,
     ): Long
 
     /**
@@ -233,10 +238,31 @@ object NativeBridge {
      */
     external fun nativeSealSelected(handle: Long, plaintext: ByteArray): ByteArray?
 
+    // What:     `external fun nativeOpenSelectedState(handle: Long, sealed: ByteArray, waitForUnlock: Boolean):
+    //           ByteArray?` opens sealed selected-track bytes and answers one tagged byte array instead of a nullable
+    //           plaintext, so a cache that is still locked is told apart from a selection no secret opens.
+    // Why:      a Play request that finds the saved selection locked waits for the unlock and resumes the track,
+    //           while "nothing saved" must stay a different answer all the way from this call.
+    // Gotcha:   The first byte is the wire tag: `0` unusable, `1` locked for now, `2` opened with the plaintext after
+    //           it; Rust writes it at `selected_open_bytes` in `rust/src/service_jni.rs`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeOpenSelectedState(handle: bigint, sealed: Uint8Array, waitForUnlock: boolean): Uint8Array;
+    // ```
     /**
-     * Opens sealed selected-track bytes under any unlocked generation's secret, or null.
+     * Opens sealed selected-track bytes, answering tagged bytes: `0` unusable, `1` locked for now, or `2` followed by
+     * the plaintext; with [waitForUnlock] true the call blocks until the cache unlocks or the keystore settles.
+     *
+     * @param handle native cache service handle
+     * @param sealed sealed selected-track bytes read from the session store
+     * @param waitForUnlock whether to hold the reply until the cache unlocks or the keystore settles
      */
-    external fun nativeOpenSelected(handle: Long, sealed: ByteArray): ByteArray?
+    external fun nativeOpenSelectedState(
+        handle: Long,
+        sealed: ByteArray,
+        waitForUnlock: Boolean,
+    ): ByteArray?
 
     // What:     `external fun nativeTruePeakServiceRelease(handle: Long)` closes the service, stopping
     //           its cache thread. No-op for the `0` handle.
@@ -262,6 +288,7 @@ object NativeBridge {
         sizes: LongArray,
         mtimes: LongArray,
         uris: Array<String>,
+        pages: Array<String>,
         opener: PeakCacheFileOpener,
     ): Boolean
 
@@ -461,6 +488,87 @@ object NativeBridge {
         mtimeNs: Long,
     ): Boolean
 
+    // What:     `external fun nativeTableGain(handle: Long, uri: String): Float` answers the gain saved in the
+    //           shared in-memory table for one track address, or `NaN` when the table has no entry for it.
+    // Why:      A track start reads its saved gain from memory without creating the cache service and without
+    //           waiting for its actor; the caller turns `NaN` into "not known".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeTableGain(handle: bigint, uri: string): number; // NaN = not known
+    // ```
+    /**
+     * Answers the gain saved in the shared memory table for the track at [uri], or NaN when it is not known.
+     *
+     * @param handle native cache-service handle, or 0 when no service has opened
+     * @param uri track address whose table gain is read
+     */
+    external fun nativeTableGain(handle: Long, uri: String): Float
+
+    // What:     `external fun nativeSetStartableTracks` sends the saved track, named pages, and only the visible
+    //           rows to the native cache actor without waiting for a reply.
+    // Why:      The message stays constant-size whatever the page or library size, and the player never blocks a
+    //           frame on the cache actor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeSetStartableTracks(handle: bigint, saved: string, playingPage: string, openPage: string,
+    //   visiblePage: string[], visibleSearch: string[]): void;
+    // ```
+    /**
+     * Sends the saved track, named pages, and visible rows to the native cache actor without waiting for a reply.
+     *
+     * @param handle native cache-service handle
+     * @param saved saved or selected track address, or an empty string when none is selected
+     * @param playingPage page identity of the folder being played, or an empty string when none
+     * @param openPage page identity of the open page, or an empty string when none
+     * @param visiblePage track addresses of the visible open-page rows
+     * @param visibleSearch track addresses of the visible Search result rows
+     */
+    external fun nativeSetStartableTracks(
+        handle: Long,
+        saved: String,
+        playingPage: String,
+        openPage: String,
+        visiblePage: Array<String>,
+        visibleSearch: Array<String>,
+    )
+
+    // What:     `external fun nativeSetMemoryLimit(handle: Long, megabytes: Int)` sends a new memory limit
+    //           for the peak cache records and gain table to the native actor; `0` means Automatic and a positive
+    //           value is a whole number of megabytes. It returns without waiting for a reply.
+    // Why:      The settings control applies a new limit while the app runs, and the actor evicts, preloads and
+    //           walks the library on its own thread without blocking the UI.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeSetMemoryLimit(handle: bigint, megabytes: number): void;
+    // ```
+    /**
+     * Sends the memory limit in whole megabytes, or `0` for Automatic, to the native cache actor without waiting.
+     *
+     * @param handle native cache-service handle
+     * @param megabytes whole-MB limit, or 0 for Automatic
+     */
+    external fun nativeSetMemoryLimit(handle: Long, megabytes: Int)
+
+    // What:     `external fun nativeMemoryLimitSizes(): LongArray` answers two whole-MB sizes from the shared
+    //           cache budget without creating or waiting for the cache service: the automatic size first and the
+    //           largest size a person may choose second.
+    // Why:      Settings shows the Automatic default and clamps a typed number against the device's memory before
+    //           any playback or cache service exists.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeMemoryLimitSizes(): bigint[]; // [automaticMb, largestMb]
+    // ```
+    /**
+     * Answers the automatic and largest allowed memory limits in whole megabytes, without the cache service.
+     *
+     * @return a two-element array holding the automatic MB size first and the largest allowed MB size second
+     */
+    external fun nativeMemoryLimitSizes(): LongArray
+
     // What:     `external fun nativeEngineCreate(): Long` is a JNI native function returning a `Long`
     //           (64-bit signed integer). The `Long` is an OPAQUE HANDLE: a native pointer/address
     //           the Rust engine owns, passed back on every later call. Sibling `Int` (32-bit) is
@@ -480,22 +588,24 @@ object NativeBridge {
      */
     external fun nativeEngineCreate(): Long
 
-    // What:     `external fun nativeEngineLoad(handle: Long, fd: Int, play: Boolean): Int` is a JNI
-    //           native function. `handle: Long` is the opaque engine handle; `fd: Int` is the
-    //           track's file descriptor; `play: Boolean` says whether to start playing. Returns an
-    //           `Int` status code (`0` = success).
-    // Why:      Load the track at `fd` into the engine `handle`, optionally starting playback; the
-    //           native side dups `fd` synchronously so the JVM can close its copy after.
+    // What:     `external fun nativeEngineLoad(handle: Long, fd: Int, play: Boolean, startingGain: Float): Int`
+    //           is a JNI native function. `handle: Long` is the opaque engine handle; `fd: Int` is the
+    //           track's file descriptor; `play: Boolean` says whether to start playing; `startingGain: Float`
+    //           (32-bit float, sibling `Double`) is the gain the new track begins at. Returns an `Int` status
+    //           code (`0` = success).
+    // Why:      Load the track at `fd` into the engine `handle` at its starting gain, optionally starting
+    //           playback; the native side dups `fd` synchronously so the JVM can close its copy after. The gain
+    //           travels with the load so the worker stores it between closing the old output and starting the new.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // declare function nativeEngineLoad(handle: bigint, fd: number, play: boolean): number;
+    // declare function nativeEngineLoad(handle: bigint, fd: number, play: boolean, startingGain: number): number;
     // ```
     /**
      * Defines native engine load behavior for this music-player component; the TypeScript-oriented notes above
      * explain its call shape and effects.
      */
-    external fun nativeEngineLoad(handle: Long, fd: Int, play: Boolean): Int
+    external fun nativeEngineLoad(handle: Long, fd: Int, play: Boolean, startingGain: Float): Int
 
     // What:     `external fun nativeEnginePlay(handle: Long)` is a JNI native function taking the
     //           opaque `handle` and returning nothing (no return type = `Unit`/void).
@@ -558,8 +668,9 @@ object NativeBridge {
     // What:     `external fun nativeEngineSetNormalizationGain(handle: Long, gain: Float)` is a JNI
     //           native function taking the `handle` and a `gain` (`Float`, `0.0..1.0`), returning
     //           `Unit` (void).
-    // Why:      Set the per-track true-peak normalization gain on the native engine (applied inside
-    //           the native output callback, where the clamp also guards clipping).
+    // Why:      Queue a late normalization gain through the engine's command queue, where the output callback
+    //           applies it and the clamp guards clipping; queue order keeps it behind its own load and before
+    //           any later load.
     //
     // In TS you'd write (pseudocode):
     // ```ts
