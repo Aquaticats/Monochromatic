@@ -372,7 +372,7 @@ fn budget_caps_match_spec() {
     assert_eq!(cache_budget::cap_for(16 << 30), cache_budget::CAP_MAX);
     assert_eq!(cache_budget::cap_for(64 << 30), cache_budget::CAP_MAX);
     let split = cache_budget::split(16 << 20);
-    assert!(split.ids_cache + split.measure_cache + split.locks_cache + split.sort_floor + split.unsaved <= (16 << 20));
+    assert!(split.ids_cache + split.measure_cache + split.locks_cache + split.sort_floor + split.unsaved + split.gain_table <= (16 << 20));
 }
 
 #[test]

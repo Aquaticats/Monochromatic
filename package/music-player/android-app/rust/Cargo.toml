@@ -51,7 +51,7 @@ uniffi-bindgen-kotlin-jni-runtime = { workspace = true }
 # ../../../doc/decision/music-player-fingerprint-hash.md. Common to host and Android so
 # the service actor's host tests and the notice decider's JNI export compile the same
 # library code.
-truepeak-core = { path = "../../truepeak-core", features = ["service", "fingerprint"], version = "=0.3.0" }
+truepeak-core = { path = "../../truepeak-core", features = ["service", "fingerprint"], version = "=0.4.0" }
 
 # The host JVM runs the same text-layout bridge. Only Android loads the engine.
 [target.'cfg(target_os = "android")'.dependencies]
