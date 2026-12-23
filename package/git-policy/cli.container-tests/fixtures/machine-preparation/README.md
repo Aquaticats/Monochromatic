@@ -100,6 +100,22 @@ On the same day the first run on a rented machine showed that the Rust checks ne
 Both kinds of expected script got a line with Cargo settings and four `cargo fetch` lines after the launcher build,
 put in by a script over the parsed JSON.
 
+## The dev-tools image marker
+
+On 2026-12-23 the recorded scripts were edited over the parsed JSON, not recaptured.
+`scripts.json` now carries the marker lookup, per-tool link-or-install branches and the
+one log line naming what was found, used from the image and installed for the rented
+prepare and gate preparation scripts and the downloaded release line builders.
+The marker requires a 39-character `digest=<hex>` first line and unique `name=value`
+lines, and a tool uses the image only when its `name=release` line names the wanted
+release.
+The recorded preparation script uses `/opt/mvm-dev-tools/rustup` for the shared Rust
+toolchain while each account keeps its own Cargo home, and package installation checks
+`dpkg` and installs only missing packages.
+`tests/dev_tools_marker_shell_tests.rs` runs the generated shell in a scratch root
+with a stand-in marker and stand-in programs, covering an intact matching marker,
+an absent marker, a damaged marker, another release for each tool and missing packages.
+
 ## Normalizations and limits
 
 - Disposable case and log folders are recorded as `<case>`;

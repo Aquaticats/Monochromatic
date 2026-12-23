@@ -2313,6 +2313,9 @@ pub mod source_layout_repair_placings;
 /// Release records and pinned tool versions the rented machine scripts install.
 pub mod remote_prepare_release_types;
 
+/// The mvm dev-tools image marker and the paths of the tools it already holds.
+pub mod remote_prepare_dev_tools;
+
 /// Constants of the releases a rented machine downloads and installs.
 pub mod remote_prepare_downloaded_release_constants;
 

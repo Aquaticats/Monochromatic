@@ -20,6 +20,7 @@ use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 use git_policy_cli_container_tests::guest_script_script_text::shell_quote;
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
+use git_policy_cli_container_tests::remote_prepare_dev_tools::guest_rust_toolchain_lines_of;
 use git_policy_cli_container_tests::remote_prepare_machine_pins::repository_rented_machine_pins;
 use std::path::Path;
 
@@ -93,8 +94,7 @@ pub fn build_in_guest<Runner: ProgramRunner>(
     push_worktree_snapshot(runner, &target.backend, &facts, package_root)?;
     let directory_quote: String = shell_quote(locations.directory);
     let compiler_log_quote: String = shell_quote(locations.compiler_log);
-    let rust_quote: String = shell_quote(pins.rust.as_str());
-    let script: String = vec![
+    let mut script_lines: Vec<String> = vec![
         String::from("set -eu"),
         String::from(
             "if test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi",
@@ -105,10 +105,9 @@ pub fn build_in_guest<Runner: ProgramRunner>(
             "tar --extract --gzip --file /root/subject.tar.gz --directory {directory_quote}"
         ),
         format!("cd {directory_quote}/package/git-policy/cli"),
-        String::from("export PATH=/root/.cargo/bin:$PATH"),
-        format!(
-            "rustup toolchain install {rust_quote} --profile minimal --no-self-update --override"
-        ),
+    ];
+    script_lines.extend(guest_rust_toolchain_lines_of(pins.rust.as_str()));
+    script_lines.extend(vec![
         String::from("rustc --version"),
         String::from("cargo nextest --version"),
         format!(
@@ -120,8 +119,8 @@ pub fn build_in_guest<Runner: ProgramRunner>(
         ),
         format!("tail --lines=30 {compiler_log_quote}"),
         String::from("exit \"$status\""),
-    ]
-    .join("\n");
+    ]);
+    let script: String = script_lines.join("\n");
     let _pulled: String = detached_step(
         runner,
         prepared,
