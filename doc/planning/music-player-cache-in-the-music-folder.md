@@ -203,6 +203,15 @@ and the rules here answer them.
 - One walk of the opened folder gives the look,
   the walk that an opening makes anyway.
   A library without a file of this device gets it from that first look.
+- On Android the list at a launch stays the media index's,
+  which is as quick and already knows new files;
+  the file's list stands in only where the index has nothing for the folder,
+  such as a folder with a `.nomedia` file.
+  The levels and the last track come from the file,
+  so a launch needs no keystore for them.
+  A second list to compare with the index at each launch would only be more code.
+- On Android everything that needs the library in the folder shares one owner,
+  because its parts run in one process and write under one number.
 - A look is whole only when every folder below the opened one was listed without an error.
   Only a whole look marks a file as gone;
   from another one what it found counts,
