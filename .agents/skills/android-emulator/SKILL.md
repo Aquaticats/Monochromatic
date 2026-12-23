@@ -42,6 +42,16 @@ Start an emulator run's adb server first,
 as `adb -P <port> --one-device <emulator serial> start-server`:
 a server without it claims every USB phone on the machine.
 
+EMK:
+Use a console port above 5585 and start the emulator with `ANDROID_ADB_SERVER_PORT=<your adb port>`:
+every adb server on the machine connects to 5554 through 5585,
+each raising its own dialog there.
+
+EMJ:
+After boot,
+look at your emulator's screen:
+another adb server's dialog can wait there while your own adb says `device`.
+
 EMA:
 Always allow USB debugging on an emulator:
 accept the authorization dialog with always allow from this computer ticked,
