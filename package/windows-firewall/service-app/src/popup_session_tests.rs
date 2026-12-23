@@ -2,8 +2,10 @@
 
 /// What:
 ///     `super::*` brings the session choice of `popup_session.rs` into this test file,
-///     private names included: `choose_popup_session`, `SessionRow`, `SessionChoice`
-///     and `group_grants_administrator`.
+///     private names included:
+///     `choose_popup_session`,
+///     `SessionRow`,
+///     `SessionChoice` and `group_grants_administrator`.
 /// Why:
 ///     The controls build session rows and check which single signed-in session
 ///     `choose_popup_session` picks for the window.

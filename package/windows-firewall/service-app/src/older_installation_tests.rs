@@ -2,9 +2,12 @@
 
 /// What:
 ///     `super::*` brings the detection helpers of `older_installation.rs` into this test file,
-///     private names included: `classify_older_installation`, `OlderInstallation`,
-///     `has_new_service_dependencies`, `service_program_path`, `normalize_path`
-///     and `describe_older_installation`.
+///     private names included:
+///     `classify_older_installation`,
+///     `OlderInstallation`,
+///     `has_new_service_dependencies`,
+///     `service_program_path`,
+///     `normalize_path` and `describe_older_installation`.
 /// Why:
 ///     The controls feed watch-list and service facts to `classify_older_installation`
 ///     and check the detected older installation or the described problems.

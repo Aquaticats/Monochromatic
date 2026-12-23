@@ -2,7 +2,8 @@
 
 /// What:
 ///     `super::*` brings `replace_before_action` from `pipe_instance_order.rs`
-///     into this test file, private names included.
+///     into this test file,
+///     private names included.
 /// Why:
 ///     The control passes it a create closure and an action closure and checks the order recorded.
 ///
@@ -14,7 +15,8 @@ use super::*;
 /// What:
 ///     `Cell` is a single shared value that may be changed through a shared reference,
 ///     and `RefCell` allows borrowing its inside mutably or immutably while checking at run time;
-///     their sibling is a plain `let` binding, which stays single-owner.
+///     their sibling is a plain `let` binding,
+///     which stays single-owner.
 /// Why:
 ///     The two closures must share the `alive` flag and the `order` list after the test created them,
 ///     and `Cell::new` and `RefCell::new` store those values in the shared holders.

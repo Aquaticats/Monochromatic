@@ -2,7 +2,8 @@
 
 /// Import every name of `client.rs` under test.
 /// What:
-///     `super::*` is the parent module, `client.rs`;
+///     `super::*` is the parent module,
+/// `client.rs`;
 ///     a glob import brings all its names into this test file,
 ///     private ones included because a child module may read them.
 /// Why:

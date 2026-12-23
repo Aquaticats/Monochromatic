@@ -2,8 +2,10 @@
 
 /// Import every name of `types.rs` under test.
 /// What:
-///     `super::*` is the parent module, `types.rs`;
-///     a glob import brings its request, reply and view types
+///     `super::*` is the parent module,
+/// `types.rs`;
+///     a glob import brings its request,
+/// reply and view types
 ///     and the `serde` traits they derive into this test file.
 /// Why:
 ///     The checks build requests and views and parse JSON through the derives on them,

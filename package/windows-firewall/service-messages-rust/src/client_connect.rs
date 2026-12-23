@@ -75,7 +75,8 @@ use windows::Win32::Security::{
 ///     `windows::Win32::Storage::FileSystem` supplies `CreateFileW`,
 ///     `FILE_FLAG_OVERLAPPED` and `OPEN_EXISTING`,
 ///     the `FILE_READ_*` and `FILE_WRITE_*` access rights,
-///     `READ_CONTROL`, `SYNCHRONIZE`,
+///     `READ_CONTROL`,
+///     `SYNCHRONIZE`,
 ///     `SECURITY_SQOS_PRESENT` and `SECURITY_IDENTIFICATION`.
 /// Why:
 ///     `connect_named_pipe` opens an existing pipe overlapped for timed I/O
@@ -131,7 +132,9 @@ use windows::core::{
 
 /// What:
 ///     `crate::client::{ CLIENT_TIME_LIMIT_SECONDS, ClientError, TRUSTED_PIPE_SIDS, remaining_millis }`
-///     are the time limit, the failure type, the allowed owner SID texts
+///     are the time limit,
+///     the failure type,
+///     the allowed owner SID texts
 ///     and the conversion from a deadline to remaining milliseconds.
 /// Why:
 ///     Connecting shares the client time limit and failure values,

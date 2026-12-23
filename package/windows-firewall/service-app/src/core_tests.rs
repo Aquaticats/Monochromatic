@@ -5,7 +5,8 @@
 ///     `super::*` brings `ServiceCore` and every name of `core.rs` into this test file,
 ///     private names included.
 /// Why:
-///     The controls build a `ServiceCore` and call its read, cache and plan methods directly.
+///     The controls build a `ServiceCore` and call its read,
+///     cache and plan methods directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -13,11 +14,19 @@
 /// ```
 use super::*;
 /// What:
-///     `Action`, `Expiry`, `PortProtocol`, `ProgramFile`, `Rule`, `Signature` and `Target` are
-///     the stored answer values, and `LookupInput`, `PresentFile` and `ProgramFile` feed
+///     `Action`,
+///     `Expiry`,
+///     `PortProtocol`,
+///     `ProgramFile`,
+///     `Rule`,
+///     `Signature` and `Target` are
+///     the stored answer values,
+///     and `LookupInput`,
+///     `PresentFile` and `ProgramFile` feed
 ///     present-file and word lookups.
 /// Why:
-///     The controls build stored answers, present rows and lookup sources as these rule-core values.
+///     The controls build stored answers,
+///     present rows and lookup sources as these rule-core values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -36,8 +45,10 @@ use wfwc_rule_core::{
     Target,
 };
 /// What:
-///     `Request` is a read or change message, `SeenTarget` the observed state a change was made against,
-///     and `KeptFolderView`, `KeptRuleView` and `TakeoverKeptView` are the read-channel values
+///     `Request` is a read or change message,
+///     `SeenTarget` the observed state a change was made against,
+///     and `KeptFolderView`,
+///     `KeptRuleView` and `TakeoverKeptView` are the read-channel values
 ///     for taken-over items left alone.
 /// Why:
 ///     The controls send `Request` values through the core and store takeover-kept views on it.

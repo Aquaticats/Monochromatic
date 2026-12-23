@@ -4,7 +4,8 @@
 
 /// Import every name of `frame.rs` under test.
 /// What:
-///     `super::*` is the parent module, `frame.rs`;
+///     `super::*` is the parent module,
+/// `frame.rs`;
 ///     a glob import brings its names into this test file,
 ///     private encoding helpers and constants included.
 /// Why:
@@ -267,7 +268,8 @@ fn server_version_mismatch_is_refused() {
 /// What:
 ///     `broken_json_is_refused` decodes the bytes `{not json` and requires an `InvalidJson` refusal.
 /// Why:
-///     A malformed message must yield a plain refusal, not a crash or a default value.
+///     A malformed message must yield a plain refusal,
+///     not a crash or a default value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

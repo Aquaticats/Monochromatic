@@ -67,7 +67,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 /// What:
 ///     `windows::core::{ HSTRING, PCWSTR }` own a UTF-16 string and lend a pointer to its text.
-///     Their siblings are the Rust `String`/`&str`, which Win32 calls do not accept.
+///     Their siblings are the Rust `String`/`&str`,
+///     which Win32 calls do not accept.
 /// Why:
 ///     The registry and broadcast calls take null-terminated UTF-16 names,
 ///     and `HSTRING` keeps each name alive for the call.

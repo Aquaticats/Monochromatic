@@ -2,7 +2,8 @@
 
 /// What:
 ///     `super::*` brings `last_change_view` and `change_description` from `undo_view.rs`
-///     into this test file, private names included.
+///     into this test file,
+///     private names included.
 /// Why:
 ///     The controls build undo records and call the view builder and description helpers.
 ///
@@ -23,7 +24,8 @@ use super::*;
 /// ```
 use crate::data::UndoRecord;
 /// What:
-///     `ReplacedRule` is one rule answer a change removed or replaced, with its decision.
+///     `ReplacedRule` is one rule answer a change removed or replaced,
+///     with its decision.
 /// Why:
 ///     The undo record fixture lists removed rules as `ReplacedRule` values
 ///     so the view restores them.
@@ -34,8 +36,13 @@ use crate::data::UndoRecord;
 /// ```
 use wfwc_rule_core::ReplacedRule;
 /// What:
-///     `UndoneChange` names what undo changes, such as `ProgramAllowed`; `RuleChoice` is the
-///     earlier decision choice (blocked, allowed, port allowed, nobody decided).
+///     `UndoneChange` names what undo changes,
+///     such as `ProgramAllowed`;
+///     `RuleChoice` is the
+///     earlier decision choice (blocked,
+///     allowed,
+///     port allowed,
+///     nobody decided).
 /// Why:
 ///     The controls compare the described undone changes with `UndoneChange` values
 ///     and the earlier decision with `RuleChoice` values.
@@ -49,11 +56,16 @@ use wfwc_rule_core::screen::{
     UndoneChange,
 };
 /// What:
-///     `Action` is allow or block, `Direction` incoming or outgoing, `Expiry` when an answer ends,
-///     `Networks` the covered profiles, `PortProtocol` a port's protocol, `Rule` one stored answer,
+///     `Action` is allow or block,
+///     `Direction` incoming or outgoing,
+///     `Expiry` when an answer ends,
+///     `Networks` the covered profiles,
+///     `PortProtocol` a port's protocol,
+///     `Rule` one stored answer,
 ///     `Target` what an answer covers and `WindowsPath` a normalized Windows path.
 /// Why:
-///     The controls build program, folder and port rules with these values
+///     The controls build program,
+///     folder and port rules with these values
 ///     for the undo views and their descriptions.
 ///
 /// In TS you'd write (pseudocode):

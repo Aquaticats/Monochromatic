@@ -11,8 +11,10 @@
 //! ```
 
 /// What:
-///     `OsString` is the standard library's owned file-system string, holding text the platform allows
-///     in a file name; its siblings `String` and `&str` require valid Unicode text.
+///     `OsString` is the standard library's owned file-system string,
+///     holding text the platform allows
+///     in a file name;
+///     its siblings `String` and `&str` require valid Unicode text.
 /// Why:
 ///     The temporary file beside the journal is named by taking the target's `OsString` file name
 ///     and appending `.new` without losing platform text.
@@ -23,7 +25,8 @@
 /// ```
 use std::ffi::OsString;
 /// What:
-///     `OpenOptions` builds a file open with explicit flags such as write, create and truncate.
+///     `OpenOptions` builds a file open with explicit flags such as write,
+///     create and truncate.
 /// Why:
 ///     `write_text_atomically` creates and truncates the temporary journal file through it
 ///     before writing the text.
@@ -78,8 +81,12 @@ use serde::{
 };
 
 /// What:
-///     `ServiceData` is the stored service state record: answers, undo, stopped list,
-///     present files, wanted rules and signature cache.
+///     `ServiceData` is the stored service state record:
+///     answers,
+///     undo,
+///     stopped list,
+///     present files,
+///     wanted rules and signature cache.
 /// Why:
 ///     The journal carries the newly prepared state whole in `new_state`
 ///     so the prepared write and rollback use the exact state the takeover planned.
@@ -101,7 +108,8 @@ use crate::data::ServiceData;
 /// ```
 use crate::takeover_fingerprint::FileFingerprint;
 /// What:
-///     `TakeoverPlan` is the report record of counts, trust state and kept reasons.
+///     `TakeoverPlan` is the report record of counts,
+///     trust state and kept reasons.
 /// Why:
 ///     The journal stores the confirmed plan in `plan`,
 ///     so a resumed takeover or rollback carries the values the person agreed to.
@@ -112,8 +120,11 @@ use crate::takeover_fingerprint::FileFingerprint;
 /// ```
 use crate::takeover_report::TakeoverPlan;
 /// What:
-///     `ServiceConfiguration` holds the full service settings: service and start type, binary path,
-///     dependencies, display name and failure policy.
+///     `ServiceConfiguration` holds the full service settings:
+///     service and start type,
+///     binary path,
+///     dependencies,
+///     display name and failure policy.
 /// Why:
 ///     The journal keeps the settings read before any change in `old_service_configuration`,
 ///     so rollback restores every one of them.

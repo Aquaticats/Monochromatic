@@ -14,7 +14,8 @@
 
 /// What:
 ///     `crate::environment::{ Environment, SetupOutcome }` are the machine boundary and the result
-///     of running setup: done,
+///     of running setup:
+///     done,
 ///     permission denied,
 ///     failed,
 ///     or one of the take-over endings.

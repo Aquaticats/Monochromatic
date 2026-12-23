@@ -13,7 +13,8 @@
 
 /// What:
 ///     `BTreeSet` is the standard library's sorted set of unique owned keys;
-///     its sibling `HashSet` is hashed and unordered, and `BTreeMap` holds values beside keys.
+///     its sibling `HashSet` is hashed and unordered,
+///     and `BTreeMap` holds values beside keys.
 /// Why:
 ///     `state_from_computation` collects the answers' rule names into a `BTreeSet<String>`
 ///     to drop duplicates and keep the managed rule names in a stable sorted order.
@@ -24,7 +25,8 @@
 /// ```
 use std::collections::BTreeSet;
 /// What:
-///     `PathBuf` is the standard library's owned file-system path; its sibling `Path` is a borrowed view,
+///     `PathBuf` is the standard library's owned file-system path;
+///     its sibling `Path` is a borrowed view,
 ///     as `String` and `&str` are for text.
 /// Why:
 ///     `write_prepared_files` builds the state file path and the report path as owned `PathBuf` values
@@ -42,7 +44,9 @@ use std::path::PathBuf;
 ///     and `StoppedState` is today's stopped-list record.
 /// Why:
 ///     `state_from_computation` builds the new `ServiceData` with the current version,
-///     the planned answers, present rows and wanted rules, and an empty `StoppedState::default()`.
+///     the planned answers,
+///     present rows and wanted rules,
+///     and an empty `StoppedState::default()`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,7 +89,8 @@ use crate::takeover_files::{
 ///     and `write_text_atomically` writes text to a file in one atomic rename.
 /// Why:
 ///     `old_removed_rules` and `write_prepared_files` read the journal's stored old rules,
-///     data folder and plan, and `write_prepared_files` writes the report with `write_text_atomically`.
+///     data folder and plan,
+///     and `write_prepared_files` writes the report with `write_text_atomically`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,10 +101,14 @@ use crate::takeover_journal::{
     write_text_atomically,
 };
 /// What:
-///     `TakeoverComputation` is the planner's result: report plan, answers, present rows,
+///     `TakeoverComputation` is the planner's result:
+///     report plan,
+///     answers,
+///     present rows,
 ///     desired rules and the old-rule lists.
 /// Why:
-///     `state_from_computation` turns its answers, present rows and desired rules
+///     `state_from_computation` turns its answers,
+///     present rows and desired rules
 ///     into the new `ServiceData` the prepared state file holds.
 ///
 /// In TS you'd write (pseudocode):

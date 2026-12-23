@@ -13,7 +13,9 @@
 /// ```
 use super::*;
 /// What:
-///     `Action` is allow or block, `Expiry` when an answer ends, `Signature` a signer state,
+///     `Action` is allow or block,
+///     `Expiry` when an answer ends,
+///     `Signature` a signer state,
 ///     `Target` what an answer covers and `WindowsPath` a normalized Windows path.
 /// Why:
 ///     The controls add and remove program answers with these values

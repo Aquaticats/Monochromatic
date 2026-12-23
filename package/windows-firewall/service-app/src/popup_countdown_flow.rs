@@ -31,7 +31,9 @@ use crate::change_reply::changed_reply;
 /// ```
 use crate::changes_types::ChangeOutcome;
 /// What:
-///     `ServiceCore` is the service decision state, with `data`, the open question and the queues.
+///     `ServiceCore` is the service decision state,
+///     with `data`,
+///     the open question and the queues.
 /// Why:
 ///     The countdown answer method is an inherent method that records the block's rule id
 ///     in `self.data.countdown_rule_ids` and stores its rule in `self.data.rules`.

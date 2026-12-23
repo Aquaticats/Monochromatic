@@ -2,9 +2,11 @@
 
 /// What:
 ///     `describe_untrusted_record_put_aside` lists the names an untrusted record and folder
-///     would be put aside as, and `put_untrusted_record_aside` renames them that way.
+///     would be put aside as,
+///     and `put_untrusted_record_aside` renames them that way.
 /// Why:
-///     The control first asks what would be put aside, checks nothing moved,
+///     The control first asks what would be put aside,
+///     checks nothing moved,
 ///     then puts them aside and checks the `.untrusted` names exist.
 ///
 /// In TS you'd write (pseudocode):
@@ -16,10 +18,12 @@ use crate::win::takeover_record::{
     put_untrusted_record_aside,
 };
 /// What:
-///     `PathBuf` is the standard library's owned file-system path; its sibling `Path`
+///     `PathBuf` is the standard library's owned file-system path;
+///     its sibling `Path`
 ///     is a borrowed view.
 /// Why:
-///     The control builds the test root, folder and record paths as owned `PathBuf` values
+///     The control builds the test root,
+///     folder and record paths as owned `PathBuf` values
 ///     and lends them as `&Path` to the two helpers.
 ///
 /// In TS you'd write (pseudocode):

@@ -10,12 +10,16 @@
 //! ```
 
 /// What:
-///     `BTreeMap` is the standard library's sorted map (owned keys, a value each)
-///     and `BTreeSet` its sorted unique key set; their siblings are `HashMap` and `HashSet`,
+///     `BTreeMap` is the standard library's sorted map (owned keys,
+///     a value each)
+///     and `BTreeSet` its sorted unique key set;
+///     their siblings are `HashMap` and `HashSet`,
 ///     which are hashed and unordered.
 /// Why:
-///     Coverage counts kept rules by reason in a `BTreeMap<String, usize>`, looks up availability
-///     and program decisions by key, and indexes desired rules in two `BTreeSet<WindowsRule>` values,
+///     Coverage counts kept rules by reason in a `BTreeMap<String, usize>`,
+///     looks up availability
+///     and program decisions by key,
+///     and indexes desired rules in two `BTreeSet<WindowsRule>` values,
 ///     so sorted keys keep the printed reason counts in one stable order.
 ///
 /// In TS you'd write (pseudocode):
@@ -28,11 +32,13 @@ use std::collections::{
 };
 
 /// What:
-///     `RuleOrigin` says whether an older Windows rule came from a folder watch, a manual rule,
+///     `RuleOrigin` says whether an older Windows rule came from a folder watch,
+///     a manual rule,
 ///     an unreadable identity or another source.
 /// Why:
 ///     `apply_coverage` reads each old rule's origin to decide whether the rule is foreign,
-///     from a watch or from a manual decision, and what may remove or keep it.
+///     from a watch or from a manual decision,
+///     and what may remove or keep it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -44,7 +50,8 @@ use crate::takeover_origin::RuleOrigin;
 ///     or `Unsupported` with a reason.
 /// Why:
 ///     Coverage looks up a watch rule's availability to decide whether the watch became an answer
-///     or was kept, and with what reason.
+///     or was kept,
+///     and with what reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -52,7 +59,9 @@ use crate::takeover_origin::RuleOrigin;
 /// ```
 use crate::takeover_plan::WatchAvailability;
 /// What:
-///     `ProgramDecision` is one program's grouped older-rule outcome: an answer, kept with a reason,
+///     `ProgramDecision` is one program's grouped older-rule outcome:
+///     an answer,
+///     kept with a reason,
 ///     or nothing.
 /// Why:
 ///     Coverage looks up a manual rule's program decision to see whether the program became an answer
@@ -64,8 +73,9 @@ use crate::takeover_plan::WatchAvailability;
 /// ```
 use crate::takeover_programs::ProgramDecision;
 /// What:
-///     `KeptRuleReport` is one kept old rule in the plan report: its reason, description
-///     and stored properties.
+///     `KeptRuleReport` is one kept old rule in the plan report:
+///     its reason,
+///     description and stored properties.
 /// Why:
 ///     `apply_coverage` pushes one for each old rule it leaves untouched
 ///     so the dry-run and apply report print every kept rule with its reason.
@@ -92,8 +102,9 @@ use crate::takeover_stored_rule::StoredFirewallRule;
 ///     `WindowsPath` is a normalized Windows path string;
 ///     and `WindowsRule` is one desired Windows firewall rule.
 /// Why:
-///     Coverage compares `rule.direction` and `rule.action` for incoming allows, keys decisions
-///     by `WindowsPath`, and indexes desired `WindowsRule` values by their fields and by name.
+///     Coverage compares `rule.direction` and `rule.action` for incoming allows,
+///     keys decisions by `WindowsPath`,
+///     and indexes desired `WindowsRule` values by their fields and by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -111,7 +122,8 @@ use wfwc_rule_core::{
 ///     and `windows_rule_from_firewall_rule` translates it into a desired `WindowsRule`.
 /// Why:
 ///     Coverage translates each old rule with `windows_rule_from_firewall_rule` to match it
-///     against the desired rules by fields or by name, and keeps unmatched `FirewallRule` values.
+///     against the desired rules by fields or by name,
+///     and keeps unmatched `FirewallRule` values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

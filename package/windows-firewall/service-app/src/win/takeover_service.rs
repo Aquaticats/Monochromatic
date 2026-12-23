@@ -29,13 +29,20 @@ use std::path::{
 };
 
 /// What:
-///     `OpenServiceW`, `QueryServiceStatus`, `StartServiceW` and `CloseServiceHandle` are the Win32
-///     service-control calls; `SC_HANDLE` is a manager or service handle,
-///     `SERVICE_STATUS` is the status record, `SC_MANAGER_CONNECT`, `SERVICE_QUERY_STATUS` and
-///     `SERVICE_START` are the access rights they take, and `SERVICE_RUNNING` is the running state.
+///     `OpenServiceW`,
+///     `QueryServiceStatus`,
+///     `StartServiceW` and `CloseServiceHandle` are the Win32
+///     service-control calls;
+///     `SC_HANDLE` is a manager or service handle,
+///     `SERVICE_STATUS` is the status record,
+///     `SC_MANAGER_CONNECT`,
+///     `SERVICE_QUERY_STATUS` and
+///     `SERVICE_START` are the access rights they take,
+///     and `SERVICE_RUNNING` is the running state.
 /// Why:
 ///     `service_is_running` and the two start helpers open the manager and the wfwc service,
-///     query or start it, and close both handles.
+///     query or start it,
+///     and close both handles.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,7 +78,10 @@ use windows::core::{
 
 /// What:
 ///     `ServiceConfiguration` holds the installed wfwc service settings:
-///     service and start type, binary path, dependencies, display name and failure policy.
+///     service and start type,
+///     binary path,
+///     dependencies,
+///     display name and failure policy.
 /// Why:
 ///     `configured_service` returns the installed old settings as this record so `TakeoverReady`
 ///     keeps them and rollback restores every setting.
@@ -97,7 +107,8 @@ use crate::win::acl::is_elevated;
 ///     `open_manager` and `open_service` open the service manager and a service with access rights,
 ///     and `windows_error` formats a Win32 error with the call name.
 /// Why:
-///     `service_is_running`, `stop_old_service` and the start helpers reach the service
+///     `service_is_running`,
+///     `stop_old_service` and the start helpers reach the service
 ///     through these one helpers and report every failed SCM call through `windows_error`.
 ///
 /// In TS you'd write (pseudocode):

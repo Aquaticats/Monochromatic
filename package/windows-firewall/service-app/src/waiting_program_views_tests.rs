@@ -2,7 +2,9 @@
 
 /// What:
 ///     `super::*` brings the waiting-program mapper of `waiting_program_views.rs` into this
-///     test file: `listening_protocol_matches` and `waiting_program_views`, private names included.
+///     test file:
+///     `listening_protocol_matches` and `waiting_program_views`,
+///     private names included.
 /// Why:
 ///     The controls turn listening rows into read-channel waiting-program rows and check
 ///     which protocols and rows are kept.

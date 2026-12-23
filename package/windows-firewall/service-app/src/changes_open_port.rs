@@ -24,12 +24,17 @@ use crate::changes_other::rule_in_list;
 /// // Method on ServiceCore in changes.ts.
 /// ```
 /// What:
-///     `ChangeOutcome` is a change's reply, plan and undo record; `ObservedTarget` is the state
-///     the person saw; `not_as_seen` builds the stale-precondition outcome; and `refused` builds
+///     `ChangeOutcome` is a change's reply,
+///     plan and undo record;
+///     `ObservedTarget` is the state
+///     the person saw;
+///     `not_as_seen` builds the stale-precondition outcome;
+///     and `refused` builds
 ///     a refused change with its message and plan.
 /// Why:
 ///     Opening a port over a blocking rule checks the seen target,
-///     refuses when the blocking rule no longer matches, and returns one `ChangeOutcome`.
+///     refuses when the blocking rule no longer matches,
+///     and returns one `ChangeOutcome`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -42,7 +47,9 @@ use crate::changes_types::{
     refused,
 };
 /// What:
-///     `ServiceCore` is the service decision state, with `data`, the open question and the queues.
+///     `ServiceCore` is the service decision state,
+///     with `data`,
+///     the open question and the queues.
 /// Why:
 ///     The combined port opening method is an inherent method that reads and changes
 ///     `self.data.rules` and `self.data.undo` in one change.

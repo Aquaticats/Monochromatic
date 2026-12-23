@@ -2,7 +2,8 @@
 
 /// What:
 ///     `super::*` brings both translation functions of `other_rule.rs` into this test file:
-///     `firewall_rule_from_other` and `other_rule_from_firewall`, private names included.
+///     `firewall_rule_from_other` and `other_rule_from_firewall`,
+///     private names included.
 /// Why:
 ///     The one round-trip control calls both in turn to check that a complete other rule
 ///     survives the translation unchanged.

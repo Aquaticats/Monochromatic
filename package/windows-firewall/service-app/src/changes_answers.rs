@@ -27,7 +27,8 @@ use crate::changes_helpers::{
     rule_position,
 };
 /// What:
-///     `ChangeOutcome` is the reply, plan and undo record one change returns,
+///     `ChangeOutcome` is the reply,
+///     plan and undo record one change returns,
 ///     and `not_as_seen` builds the outcome saying the stored answer is no longer what the person saw.
 /// Why:
 ///     The answer-edit undo methods return `ChangeOutcome` values

@@ -26,7 +26,8 @@
 /// ```
 use std::io::BufRead;
 /// What:
-///     `PathBuf` is the standard library's owned file-system path; its sibling `Path` is a borrowed view,
+///     `PathBuf` is the standard library's owned file-system path;
+///     its sibling `Path` is a borrowed view,
 ///     as `String` and `&str` are for text.
 /// Why:
 ///     The parsed `--program-folder` override is stored as an owned `PathBuf`,
@@ -63,9 +64,11 @@ use crate::takeover_command_failure::TakeoverFailure;
 /// ```
 use crate::takeover_journal::TakeoverPhase;
 /// What:
-///     `TakeoverPlan` holds the report counts, trust state and kept reasons the plan prints.
+///     `TakeoverPlan` holds the report counts,
+///     trust state and kept reasons the plan prints.
 /// Why:
-///     `print_plan` reads those values, `plan_command` returns the plan to the command,
+///     `print_plan` reads those values,
+///     `plan_command` returns the plan to the command,
 ///     and both confirmation callbacks receive it.
 ///
 /// In TS you'd write (pseudocode):
@@ -85,7 +88,8 @@ use crate::takeover_report::TakeoverPlan;
 /// ```
 use crate::win::acl::is_elevated;
 /// What:
-///     `TakeoverOutcome` names how the take-over or rollback ended: `Done` with its plan,
+///     `TakeoverOutcome` names how the take-over or rollback ended:
+///     `Done` with its plan,
 ///     `Declined` or `RolledBack`.
 /// Why:
 ///     The command matches on the outcome to print its human line and its structured ending line.
@@ -96,10 +100,12 @@ use crate::win::acl::is_elevated;
 /// ```
 use crate::win::takeover_apply::TakeoverOutcome;
 /// What:
-///     `confirm_and_apply` asks once, checks the plan again and applies it;
+///     `confirm_and_apply` asks once,
+///     checks the plan again and applies it;
 ///     `plan_command` computes and prints the dry-run plan.
 /// Why:
-///     `takeover-plan` calls `plan_command`, and a confirmed `takeover` calls `confirm_and_apply`
+///     `takeover-plan` calls `plan_command`,
+///     and a confirmed `takeover` calls `confirm_and_apply`
 ///     with the progress reporter and confirmation callback.
 ///
 /// In TS you'd write (pseudocode):
@@ -124,7 +130,8 @@ use crate::win::takeover_roll_command::rollback_command;
 ///     `print_rule_progress` writes one readable rule progress line,
 ///     such as `added 100 of N rules`.
 /// Why:
-///     `ProgressReporter::emit` calls it in human mode, while JSON mode builds its own line.
+///     `ProgressReporter::emit` calls it in human mode,
+///     while JSON mode builds its own line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,8 +139,13 @@ use crate::win::takeover_roll_command::rollback_command;
 /// ```
 use crate::win::takeover_rules::print_rule_progress;
 /// What:
-///     `TakeoverEnding` names how a run ended (`Done`, `Declined`, `RolledBack`, `PlanChanged`,
-///     `Failed`, `RollbackFailed`), and `format_takeover_ending_line` builds the one JSON line
+///     `TakeoverEnding` names how a run ended (`Done`,
+///     `Declined`,
+///     `RolledBack`,
+///     `PlanChanged`,
+///     `Failed`,
+///     `RollbackFailed`),
+///     and `format_takeover_ending_line` builds the one JSON line
 ///     carrying `what: "ending"` and that name.
 /// Why:
 ///     `ProgressReporter::ending` writes that line for each outcome and the command prints each outcome

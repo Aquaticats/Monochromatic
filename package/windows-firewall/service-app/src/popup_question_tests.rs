@@ -2,7 +2,10 @@
 
 /// What:
 ///     `super::*` brings the question builder of `popup_question.rs` into this test file,
-///     private names included: `build_question`, `to_json_line`, `PopupQuestion`,
+///     private names included:
+///     `build_question`,
+///     `to_json_line`,
+///     `PopupQuestion`,
 ///     `PopupProtocol` and `PopupConnection`.
 /// Why:
 ///     The controls build a question from a refusal event and read its JSON line back

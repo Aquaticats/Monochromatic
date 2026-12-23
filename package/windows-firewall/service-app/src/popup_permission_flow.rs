@@ -26,7 +26,9 @@ use crate::changes_types::{
     ObservedTarget,
 };
 /// What:
-///     `ServiceCore` is the service decision state, with `data`, the open question and the queues.
+///     `ServiceCore` is the service decision state,
+///     with `data`,
+///     the open question and the queues.
 /// Why:
 ///     `confirm_pending_permission` is an inherent method that takes `self.pending_permission`
 ///     and stores the confirmed answer in `self.data.rules`.

@@ -29,11 +29,14 @@ use crate::changes_types::{
     ObservedTarget,
 };
 /// What:
-///     `ServiceCore` is the service decision state, with `data`, the open question and the queues.
+///     `ServiceCore` is the service decision state,
+///     with `data`,
+///     the open question and the queues.
 /// Why:
 ///     The pop-up answer methods are inherent methods that read the open question and
-///     change `self.data.rules`, `self.data.undo`, `self.data.countdown_rule_ids`
-///     and `self.data.quiet_questions`.
+///     change `self.data.rules`,
+///     `self.data.undo`,
+///     `self.data.countdown_rule_ids` and `self.data.quiet_questions`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -41,10 +44,13 @@ use crate::changes_types::{
 /// ```
 use crate::core::ServiceCore;
 /// What:
-///     `AnsweredBy` says who produced an answer (a person, the countdown or `NeedsPermission`);
-///     `PopupAnswer` is one parsed answer; `answer_matches_question` checks an answer against the
-///     asked question; `rule_for_answer` builds the stored rule from the answer; and
-///     `seen_target_for_question` builds the observed state that rule was checked against.
+///     `AnsweredBy` says who produced an answer (a person,
+///     the countdown or `NeedsPermission`);
+///     `PopupAnswer` is one parsed answer;
+///     `answer_matches_question` checks an answer against the
+///     asked question;
+///     `rule_for_answer` builds the stored rule from the answer;
+///     and `seen_target_for_question` builds the observed state that rule was checked against.
 /// Why:
 ///     Both the immediate and permission paths call those three helpers
 ///     and branch on the parsed `PopupAnswer` and its `AnsweredBy` value.
@@ -136,11 +142,13 @@ pub const POPUP_FAILURE_BACKOFF_SECONDS: i64 = 60;
 pub const PENDING_PERMISSION_LIFETIME_SECONDS: i64 = 300;
 /// What:
 ///     `CONFIRM_POPUP_QUESTION_FLAG` is the hidden command-line word that asks to confirm a
-///     pending question, and `PERMISSION_EXIT_ANSWERED`, `PERMISSION_EXIT_DECLINED` and
-///     `PERMISSION_EXIT_FAILED` are the exit codes the raised `wfwc.exe` returns.
+///     pending question,
+///     and `PERMISSION_EXIT_ANSWERED`,
+///     `PERMISSION_EXIT_DECLINED` and `PERMISSION_EXIT_FAILED` are the exit codes the raised `wfwc.exe` returns.
 /// Why:
 ///     This module re-exports all four and maps the three exit codes to `PermissionLauncherEnd`
-///     values, so the service and `wfwc.exe` share one set of names and codes.
+///     values,
+///     so the service and `wfwc.exe` share one set of names and codes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

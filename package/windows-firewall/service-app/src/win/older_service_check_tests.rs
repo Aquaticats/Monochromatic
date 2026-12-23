@@ -2,8 +2,9 @@
 
 /// What:
 ///     `super::*` brings the service-configuration readers of `older_service_check.rs`
-///     into this test file, private names included: `service_config_buffer_words`
-///     and `multi_strings`.
+///     into this test file,
+///     private names included:
+///     `service_config_buffer_words` and `multi_strings`.
 /// Why:
 ///     The controls check the aligned buffer helper and the double-null UTF-16
 ///     dependency list parser against `QUERY_SERVICE_CONFIGW` and `PWSTR` values.

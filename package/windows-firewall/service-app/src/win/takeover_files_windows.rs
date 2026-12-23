@@ -19,7 +19,9 @@
 ///     as `&str` and `String` are for text.
 /// Why:
 ///     Every file helper here takes borrowed `&Path` folder arguments and joins a file name onto an
-///     owned `PathBuf` for each staged, swapped, kept or restored file.
+///     owned `PathBuf` for each staged,
+///     swapped,
+///     kept or restored file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -31,13 +33,18 @@ use std::path::{
 };
 
 /// What:
-///     `SERVICE_PROGRAM_FILE`, `COMMAND_PROGRAM_FILE` and `POPUP_PROGRAM_FILE` are the three installed
-///     program names (`wfwc-svc.exe`, `wfwc.exe`, `wfwc-popup.exe`);
+///     `SERVICE_PROGRAM_FILE`,
+///     `COMMAND_PROGRAM_FILE` and `POPUP_PROGRAM_FILE` are the three installed
+///     program names (`wfwc-svc.exe`,
+///     `wfwc.exe`,
+///     `wfwc-popup.exe`);
 ///     `NEW_SERVICE_STATE_FILE` is the new state file;
-///     `OLD_WATCHES_FILE`, `OLD_POLICY_BACKUP_FILE` and `OLD_LOGS_FOLDER` are the older data entries;
+///     `OLD_WATCHES_FILE`,
+///     `OLD_POLICY_BACKUP_FILE` and `OLD_LOGS_FOLDER` are the older data entries;
 ///     and `kept_older_name` appends the kept suffix to one of those names.
 /// Why:
-///     Staging, swapping and keeping files here join these names to the program and data folders,
+///     Staging,
+///     swapping and keeping files here join these names to the program and data folders,
 ///     so every phase moves the same named file.
 ///
 /// In TS you'd write (pseudocode):

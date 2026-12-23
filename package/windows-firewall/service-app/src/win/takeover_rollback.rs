@@ -45,9 +45,11 @@ use crate::takeover_files::{
 };
 /// What:
 ///     `TakeoverJournal` is the resumable record of phases and prepared values,
-///     `TakeoverPhase` names each phase, and `write_journal` writes the journal atomically.
+///     `TakeoverPhase` names each phase,
+///     and `write_journal` writes the journal atomically.
 /// Why:
-///     `rollback_journal` takes the journal mutably, sets its phase to `RolledBack`
+///     `rollback_journal` takes the journal mutably,
+///     sets its phase to `RolledBack`
 ///     and writes it so a finished rollback is recorded and a killed one resumes.
 ///
 /// In TS you'd write (pseudocode):
@@ -62,7 +64,10 @@ use crate::takeover_journal::{
 /// What:
 ///     `restore_service_configuration` writes one stored service configuration back to the service.
 /// Why:
-///     `rollback_journal` restores display name, start type, failure policy, its flag,
+///     `rollback_journal` restores display name,
+///     start type,
+///     failure policy,
+///     its flag,
 ///     dependencies and binary path from the journal's old settings.
 ///
 /// In TS you'd write (pseudocode):
@@ -98,7 +103,8 @@ use crate::win::takeover_files_windows::{
 };
 /// What:
 ///     `rollback_takeover_rules` adds back the older rules the take-over removed and removes
-///     the new rules it added, reporting progress.
+///     the new rules it added,
+///     reporting progress.
 /// Why:
 ///     `rollback_journal` calls it first so the older version's rules exist before files return.
 ///
@@ -109,7 +115,8 @@ use crate::win::takeover_files_windows::{
 use crate::win::takeover_rules::rollback_takeover_rules;
 /// What:
 ///     `service_is_running` says whether the wfwc service is started,
-///     `stop_old_service` stops it and waits, and `start_service_quiet` starts it without printing.
+///     `stop_old_service` stops it and waits,
+///     and `start_service_quiet` starts it without printing.
 /// Why:
 ///     `stop_new_service_if_running` stops the new service before restoring files,
 ///     and the end of `rollback_journal` starts the old service again when it had been running.

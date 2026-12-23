@@ -1,7 +1,16 @@
 //! Controls for the hidden permission-confirmation entry.
 
-/// Everything in the file under test,
-/// its private names included.
+/// Import what `confirm_question.rs` defines.
+/// What:
+///     `super::*` brings `hidden_confirm_question_number` and the word it looks for.
+/// Why:
+///     The tests give it the words the service starts `wfwc.exe` with,
+///     and words it has to refuse.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as confirmQuestion from './confirm_question';
+/// ```
 use super::*;
 
 /// The hidden word takes one whole number and refuses anything else.

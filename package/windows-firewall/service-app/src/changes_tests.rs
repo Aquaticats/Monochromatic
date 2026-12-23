@@ -3,7 +3,8 @@
 
 /// What:
 ///     `super::*` brings `ServiceCore` and the changing methods of `changes.rs`
-///     into this test file, private names included.
+///     into this test file,
+///     private names included.
 /// Why:
 ///     The controls start a core and send changing requests through its methods.
 ///
@@ -13,8 +14,12 @@
 /// ```
 use super::*;
 /// What:
-///     `ServiceData` is the stored service state record: answers, undo, stopped list,
-///     present files, wanted rules and signature cache.
+///     `ServiceData` is the stored service state record:
+///     answers,
+///     undo,
+///     stopped list,
+///     present files,
+///     wanted rules and signature cache.
 /// Why:
 ///     The controls start a core from `ServiceData::new()` and look at the answers,
 ///     present rows and undo records the requests changed in it.
@@ -37,7 +42,8 @@ use crate::data::ServiceData;
 /// ```
 use crate::other_rule::firewall_rule_from_other;
 /// What:
-///     `FirewallPlan` holds the rule changes a reconcile computes: rules to add and remove,
+///     `FirewallPlan` holds the rule changes a reconcile computes:
+///     rules to add and remove,
 ///     conflicts and the undo window.
 /// Why:
 ///     The controls read `outcome.plan` as a `FirewallPlan` after each change
@@ -49,11 +55,16 @@ use crate::other_rule::firewall_rule_from_other;
 /// ```
 use crate::reconcile::FirewallPlan;
 /// What:
-///     `Action` is allow or block, `Expiry` when an answer ends, `PortProtocol` the port's protocol,
-///     `PresentFile` one known program file, `Rule` one stored answer, `Signature` a signer state,
+///     `Action` is allow or block,
+///     `Expiry` when an answer ends,
+///     `PortProtocol` the port's protocol,
+///     `PresentFile` one known program file,
+///     `Rule` one stored answer,
+///     `Signature` a signer state,
 ///     `Target` what an answer covers and `WindowsPath` a normalized Windows path.
 /// Why:
-///     The controls build program, folder and port answer values and present rows
+///     The controls build program,
+///     folder and port answer values and present rows
 ///     with `Signature::Unchecked` for the changing requests.
 ///
 /// In TS you'd write (pseudocode):
@@ -72,12 +83,18 @@ use wfwc_rule_core::{
     WindowsPath,
 };
 /// What:
-///     `Request` is a changing or read message, `Reply` its answer, `AnswersView` the answers list,
-///     `OtherRule` another program's rule description, `RefusalProtocol` a refusal's TCP or UDP
-///     protocol, and `SeenTarget` the observed state a change was made against.
+///     `Request` is a changing or read message,
+///     `Reply` its answer,
+///     `AnswersView` the answers list,
+///     `OtherRule` another program's rule description,
+///     `RefusalProtocol` a refusal's TCP or UDP
+///     protocol,
+///     and `SeenTarget` the observed state a change was made against.
 /// Why:
-///     The controls send `Request` values through the core, read `Reply` and `AnswersView` results,
-///     and build `OtherRule`, `RefusalProtocol` and `SeenTarget` fixtures.
+///     The controls send `Request` values through the core,
+///     read `Reply` and `AnswersView` results,
+///     and build `OtherRule`,
+///     `RefusalProtocol` and `SeenTarget` fixtures.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

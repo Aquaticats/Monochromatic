@@ -2,8 +2,12 @@
 
 /// What:
 ///     `super::*` brings the state-file readers and writers of `state_store.rs` into this
-///     test file, private names included: `read_service_state`, `write_service_state`,
-///     `parse_state`, `StateStoreError` and the temporary-file helpers.
+///     test file,
+///     private names included:
+///     `read_service_state`,
+///     `write_service_state`,
+///     `parse_state`,
+///     `StateStoreError` and the temporary-file helpers.
 /// Why:
 ///     The controls write and read real state files in a test folder
 ///     and check the error each unreadable or unknown-version file gives.

@@ -6,7 +6,8 @@
 
 /// What:
 ///     `super::*` brings the pop-up flow methods and types of `popup_flow.rs`
-///     into this test file, private names included.
+///     into this test file,
+///     private names included.
 /// Why:
 ///     The controls apply pop-up answers and confirm permission answers
 ///     through the core's pop-up flow methods.
@@ -17,8 +18,10 @@
 /// ```
 use super::*;
 /// What:
-///     `ChangeOutcome` is what one change produced: its reply, optional plan, undo record
-///     and last-change values.
+///     `ChangeOutcome` is what one change produced:
+///     its reply,
+///     optional plan,
+///     undo record and last-change values.
 /// Why:
 ///     The controls read the `ChangeOutcome` that `apply_change` and
 ///     `confirm_pending_permission` return to check the stored answer and reply.
@@ -29,8 +32,10 @@ use super::*;
 /// ```
 use crate::changes_types::ChangeOutcome;
 /// What:
-///     `ServiceData` is the stored service state record, `UndoAction` is what a change did
-///     (rules edit or other rule), and `UndoRecord` is one last change with its time and action.
+///     `ServiceData` is the stored service state record,
+///     `UndoAction` is what a change did
+///     (rules edit or other rule),
+///     and `UndoRecord` is one last change with its time and action.
 /// Why:
 ///     The controls store an earlier person's `UndoRecord` with an `UndoAction` in `ServiceData`
 ///     and check that a countdown answer leaves that record alone.
@@ -45,7 +50,9 @@ use crate::data::{
     UndoRecord,
 };
 /// What:
-///     `RefusalOutcome` says what recording a refusal did (explained, queued, known or ignored),
+///     `RefusalOutcome` says what recording a refusal did (explained,
+///     queued,
+///     known or ignored),
 ///     and `remove_ended_rules` drops answers whose expiry passed.
 /// Why:
 ///     The controls start from a real queued refusal through the core and check the outcome
@@ -60,10 +67,13 @@ use crate::refusals::{
     remove_ended_rules,
 };
 /// What:
-///     `Action` is allow or block, `Expiry` when an answer ends, `Rule` one stored answer,
+///     `Action` is allow or block,
+///     `Expiry` when an answer ends,
+///     `Rule` one stored answer,
 ///     `Target` what an answer covers and `WindowsPath` a normalized Windows path.
 /// Why:
-///     The controls build an earlier person's rules, compare the exact rule a pop-up answer stored
+///     The controls build an earlier person's rules,
+///     compare the exact rule a pop-up answer stored
 ///     and give a file stamp its program path.
 ///
 /// In TS you'd write (pseudocode):
@@ -78,11 +88,16 @@ use wfwc_rule_core::{
     WindowsPath,
 };
 /// What:
-///     `DecidedBy` says whether a person or the countdown decided an answer, `Reply` is a read or
-///     change reply, `Request` a read or change message, `SeenTarget` the observed state a change
-///     was made against, and `UndecidedEvent` one refused connection waiting for a question.
+///     `DecidedBy` says whether a person or the countdown decided an answer,
+///     `Reply` is a read or
+///     change reply,
+///     `Request` a read or change message,
+///     `SeenTarget` the observed state a change
+///     was made against,
+///     and `UndecidedEvent` one refused connection waiting for a question.
 /// Why:
-///     The controls read `Reply::Changed` and the answers list, send `Request` values to the core
+///     The controls read `Reply::Changed` and the answers list,
+///     send `Request` values to the core
 ///     and match the `DecidedBy` and `SeenTarget` values they expect.
 ///
 /// In TS you'd write (pseudocode):
@@ -97,7 +112,8 @@ use wfwc_service_messages::{
     UndecidedEvent,
 };
 /// What:
-///     `RefusedConnection` is one logged refused connection with its program, ports and protocol,
+///     `RefusedConnection` is one logged refused connection with its program,
+///     ports and protocol,
 ///     and `ConnectionProtocol` is TCP or UDP.
 /// Why:
 ///     `refused` builds one outgoing refusal fixture with `ConnectionProtocol::Tcp`

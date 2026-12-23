@@ -1,7 +1,16 @@
 //! Controls for walking a folder's program files without looping on links.
 
-/// Everything in the file under test,
-/// its private names included.
+/// Import what `folder_walk.rs` defines.
+/// What:
+///     `super::*` brings the walk through a folder and what it returns about files and unreadable places.
+/// Why:
+///     The tests build folders with links that lead back into themselves
+///     and call the walk on them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as folderWalk from './folder_walk';
+/// ```
 use super::*;
 
 /// What:

@@ -2,7 +2,8 @@
 
 /// What:
 ///     `super::*` brings the pipe server and first-instance helpers of `pipe.rs`
-///     into this test file, private names included.
+///     into this test file,
+///     private names included.
 /// Why:
 ///     The controls start the test pipe server through them and check the first-instance
 ///     rule and connection limits.
@@ -47,7 +48,8 @@ use crate::win::pipe_user_key::client_connection_key;
 /// ```
 use std::fs::OpenOptions;
 /// What:
-///     `Instant` is a monotonic clock used to measure elapsed time, imported as `PipeInstant`;
+///     `Instant` is a monotonic clock used to measure elapsed time,
+///     imported as `PipeInstant`;
 ///     its sibling `SystemTime` is a wall clock.
 /// Why:
 ///     The silent-client controls measure how long the honest client waits with `Instant::now()`
@@ -59,12 +61,15 @@ use std::fs::OpenOptions;
 /// ```
 use std::time::Instant as PipeInstant;
 /// What:
-///     `ClientMessage` is one framed message, `PROTOCOL_VERSION` its version number,
-///     `READ_PIPE_NAME` the read pipe's name, `Request` the request value,
-///     `encode_client_message` turns a message into its body bytes, and `write_frame`
-///     writes one length-prefixed frame to a stream.
+///     `ClientMessage` is one framed message,
+///     `PROTOCOL_VERSION` its version number,
+///     `READ_PIPE_NAME` the read pipe's name,
+///     `Request` the request value,
+///     `encode_client_message` turns a message into its body bytes,
+///     and `write_frame` writes one length-prefixed frame to a stream.
 /// Why:
-///     The controls open `READ_PIPE_NAME` as a client, send one `ClientMessage`
+///     The controls open `READ_PIPE_NAME` as a client,
+///     send one `ClientMessage`
 ///     with `Request::ReadState` encoded by `encode_client_message` through `write_frame`,
 ///     and call the honest read request.
 ///
@@ -297,7 +302,8 @@ fn hidden_identity_flood_leaves_room_for_honest_client() {
 fn honest_call_on_pipe(name: &str) -> Result<wfwc_service_messages::Reply, String> {
     /// What:
     ///     `FromRawHandle` is the Windows trait that turns a raw Win32 handle into an owned
-    ///     `std::fs::File`, which closes the handle when dropped.
+    ///     `std::fs::File`,
+    ///     which closes the handle when dropped.
     /// Why:
     ///     `honest_call_on_pipe` wraps the handle `CreateFileW` returned so the file
     ///     can be written and closed by the standard library.

@@ -2,7 +2,8 @@
 
 /// What:
 ///     `super::*` brings `last_change_view` from `undo_view.rs`
-///     into this test file, private names included.
+///     into this test file,
+///     private names included.
 /// Why:
 ///     The controls build undo records and call `last_change_view` to check what the view
 ///     says undo brings back.
@@ -13,9 +14,11 @@
 /// ```
 use super::*;
 /// What:
-///     `UndoRecord` is one last change with its time and action, `UndoAction` is what the change
-///     did (here a `RulesEdit` with added, removed and earlier decisions), and `UndoEarlier`
-///     is what had applied before the edit.
+///     `UndoRecord` is one last change with its time and action,
+///     `UndoAction` is what the change
+///     did (here a `RulesEdit` with added,
+///     removed and earlier decisions),
+///     and `UndoEarlier` is what had applied before the edit.
 /// Why:
 ///     `record_with_after` builds an `UndoRecord` with an `UndoAction::RulesEdit`
 ///     that carries each `UndoEarlier` value the controls pass through `last_change_view`.
@@ -30,8 +33,10 @@ use crate::data::{
     UndoRecord,
 };
 /// What:
-///     `UndoAfter` is the read-channel answer to what undo brings back: an earlier decision,
-///     a Windows default with a flag, or `NotRecorded`.
+///     `UndoAfter` is the read-channel answer to what undo brings back:
+///     an earlier decision,
+///     a Windows default with a flag,
+///     or `NotRecorded`.
 /// Why:
 ///     The controls compare the `after` field of the view against these values.
 ///
@@ -41,7 +46,9 @@ use crate::data::{
 /// ```
 use wfwc_rule_core::screen::UndoAfter;
 /// What:
-///     `Action` is allow or block, `Expiry` when an answer ends, `Rule` one stored answer,
+///     `Action` is allow or block,
+///     `Expiry` when an answer ends,
+///     `Rule` one stored answer,
 ///     `Target` what an answer covers and `WindowsPath` a normalized Windows path.
 /// Why:
 ///     `program_rule` builds the added rule of the undo record and the earlier decisions

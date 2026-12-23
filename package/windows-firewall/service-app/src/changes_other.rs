@@ -24,7 +24,9 @@ use crate::changes_types::{
     refused,
 };
 /// What:
-///     `ServiceCore` is the service decision state, with `data`, the open question and the queues.
+///     `ServiceCore` is the service decision state,
+///     with `data`,
+///     the open question and the queues.
 /// Why:
 ///     These other-rule change and undo methods read and replace `self.data.undo`,
 ///     edit `self.data.rules` and read `self.data.older_rule_count`.
@@ -35,9 +37,11 @@ use crate::changes_types::{
 /// ```
 use crate::core::ServiceCore;
 /// What:
-///     `UNDO_WINDOW_SECONDS` is the one-minute undo window, `UNDO_ASKED_MAX_AGE_SECONDS` the
+///     `UNDO_WINDOW_SECONDS` is the one-minute undo window,
+///     `UNDO_ASKED_MAX_AGE_SECONDS` the
 ///     five-minute oldest accepted typed undo request and `UNDO_RECORD_LIFETIME_SECONDS` the
-///     six-minute record lifetime; `UndoAction` is what a change did and `UndoRecord` one undo.
+///     six-minute record lifetime;
+///     `UndoAction` is what a change did and `UndoRecord` one undo.
 /// Why:
 ///     The other-rule changes write `UndoRecord` values with an `UndoAction` and check an undo
 ///     request against the three time limits.

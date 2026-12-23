@@ -24,7 +24,8 @@ use crate::environment::{
 };
 /// What:
 ///     `wfwc_service_messages::Request` is one versioned service request value.
-///     Its sibling is `Reply`, which carries the service's answer back.
+///     Its sibling is `Reply`,
+///     which carries the service's answer back.
 /// Why:
 ///     The sender turns one confirmed change into the ordered requests the service expects.
 ///

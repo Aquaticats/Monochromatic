@@ -3,7 +3,8 @@
 
 /// What:
 ///     `BTreeMap` is the standard library's sorted map of owned keys to values;
-///     its siblings `HashMap` (hashed, unordered) and `BTreeSet` (keys only) differ.
+///     its siblings `HashMap` (hashed,
+///     unordered) and `BTreeSet` (keys only) differ.
 /// Why:
 ///     `empty_scans` and `empty_observations` return empty `BTreeMap` values
 ///     for the planner's folder-scan and observation arguments.
@@ -16,7 +17,11 @@ use std::collections::BTreeMap;
 
 /// What:
 ///     The `RULE_*_REASON` constants are the notice texts coverage reports for an older rule
-///     it leaves untouched: disabled, incoming only, networks scoped, not a program rule,
+///     it leaves untouched:
+///     disabled,
+///     incoming only,
+///     networks scoped,
+///     not a program rule,
 ///     service tied or unexpressible.
 /// Why:
 ///     The controls compare the kept-rule report reasons the planner gives against these constants.
@@ -36,12 +41,16 @@ use crate::takeover_coverage::{
     RULE_UNEXPRESSIBLE_REASON,
 };
 /// What:
-///     `ALL_PROFILES_MASK` marks every network profile; `OldAction` and `OldDirection` are the
-///     older action and direction values; `OldWatch` is one older folder watch;
+///     `ALL_PROFILES_MASK` marks every network profile;
+///     `OldAction` and `OldDirection` are the
+///     older action and direction values;
+///     `OldWatch` is one older folder watch;
 ///     and `OldWatchConfig` is the whole older watch list.
 /// Why:
-///     `watch` builds one `OldWatch` with `OldAction`, `OldDirection` values and
-///     `ALL_PROFILES_MASK`, and `watches` wraps them in one `OldWatchConfig`.
+///     `watch` builds one `OldWatch` with `OldAction`,
+///     `OldDirection` values and
+///     `ALL_PROFILES_MASK`,
+///     and `watches` wraps them in one `OldWatchConfig`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -57,8 +66,17 @@ use crate::takeover_old::{
 };
 /// What:
 ///     The `FOLDER_*_REASON` constants are the notice texts for an older folder watch left
-///     unchanged (depth, duplicate, exceptions, extension, flat, incoming only, networks,
-///     no directions, no id, switched off), and `plan_takeover` computes the takeover plan.
+///     unchanged (depth,
+///     duplicate,
+///     exceptions,
+///     extension,
+///     flat,
+///     incoming only,
+///     networks,
+///     no directions,
+///     no id,
+///     switched off),
+///     and `plan_takeover` computes the takeover plan.
 /// Why:
 ///     The controls call `plan_takeover` and compare each kept-folder reason against its constant.
 ///
@@ -96,10 +114,18 @@ use crate::takeover_programs::{
     ProgramObservation,
 };
 /// What:
-///     `Action` is allow or block, `Direction` incoming or outgoing, `Limit` the port or program
-///     limit, `Networks` the covered network profiles, `PortLimit` and `PortProtocol` the port
-///     restrictions, `PresentFile` one known program, `Protocol` the traffic protocol,
-///     `Signature` a signer state, `Target` what an answer covers, `WindowsPath` a normalized
+///     `Action` is allow or block,
+///     `Direction` incoming or outgoing,
+///     `Limit` the port or program
+///     limit,
+///     `Networks` the covered network profiles,
+///     `PortLimit` and `PortProtocol` the port
+///     restrictions,
+///     `PresentFile` one known program,
+///     `Protocol` the traffic protocol,
+///     `Signature` a signer state,
+///     `Target` what an answer covers,
+///     `WindowsPath` a normalized
 ///     path and `WindowsRule` one desired Windows rule.
 /// Why:
 ///     The fixtures build exact `WindowsRule` values and older rules with these types
@@ -125,8 +151,10 @@ use wfwc_rule_core::{
     WindowsRule,
 };
 /// What:
-///     `FirewallRule` is the plain record of one Windows rule, `firewall_rule_from_windows_rule`
-///     builds one from a desired rule, and `windows_rule_from_firewall_rule` translates one back.
+///     `FirewallRule` is the plain record of one Windows rule,
+///     `firewall_rule_from_windows_rule`
+///     builds one from a desired rule,
+///     and `windows_rule_from_firewall_rule` translates one back.
 /// Why:
 ///     The controls convert sample rules between the plain Windows form and desired form
 ///     and hand the plain `FirewallRule` list to `plan_takeover`.

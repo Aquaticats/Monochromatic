@@ -1,8 +1,10 @@
 //! Controls for the service state value.
 
 /// What:
-///     `super::*` brings `ServiceData`, its `new` constructor and `STATE_FILE_VERSION`
-///     from `data.rs` into this test file, private names included.
+///     `super::*` brings `ServiceData`,
+///     its `new` constructor and `STATE_FILE_VERSION`
+///     from `data.rs` into this test file,
+///     private names included.
 /// Why:
 ///     The control builds a fresh `ServiceData` and checks its version and empty lists.
 ///

@@ -1,7 +1,11 @@
 //! Controls for the service command's failure values and their ending names.
 
 /// What:
-///     `TakeoverEnding` names how a run ended: `Done`, `Declined`, `RolledBack`, `PlanChanged`,
+///     `TakeoverEnding` names how a run ended:
+///     `Done`,
+///     `Declined`,
+///     `RolledBack`,
+///     `PlanChanged`,
 ///     `Failed` or `RollbackFailed`.
 /// Why:
 ///     The controls compare the ending stored in each built `TakeoverFailure`

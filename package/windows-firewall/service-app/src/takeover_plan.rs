@@ -11,12 +11,17 @@
 //! ```
 
 /// What:
-///     `BTreeMap` is the standard library's sorted map (owned keys, a value each)
-///     and `BTreeSet` its sorted unique key set; their siblings are `HashMap` and `HashSet`, which are
-///     hashed and unordered.
+///     `BTreeMap` is the standard library's sorted map (owned keys,
+///     a value each)
+///     and `BTreeSet` its sorted unique key set;
+///     their siblings are `HashMap` and `HashSet`,
+///     which are hashed and unordered.
 /// Why:
-///     The plan keys folder scans, program observations, folder counts and availability by path or id,
-///     and keeps present files in a set, so sorted keys make report and rule output deterministic.
+///     The plan keys folder scans,
+///     program observations,
+///     folder counts and availability by path or id,
+///     and keeps present files in a set,
+///     so sorted keys make report and rule output deterministic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,8 +58,10 @@ use crate::takeover_files::{
 /// ```
 use crate::takeover_old::OldWatchConfig;
 /// What:
-///     `RuleOrigin` says whether an older Windows rule came from a folder watch, a manual rule
-///     or another source, and `classify_old_origin` reads that origin from one rule.
+///     `RuleOrigin` says whether an older Windows rule came from a folder watch,
+///     a manual rule
+///     or another source,
+///     and `classify_old_origin` reads that origin from one rule.
 /// Why:
 ///     `plan_takeover` classifies every old rule once and then adds present files only for
 ///     `RuleOrigin::Watch` rules of a supported watch.
@@ -68,11 +75,14 @@ use crate::takeover_origin::{
     classify_old_origin,
 };
 /// What:
-///     `ProgramDecision` is one program's grouped answer kind: `Answer`, `Kept` or unchanged;
+///     `ProgramDecision` is one program's grouped answer kind:
+///     `Answer`,
+///     `Kept` or unchanged;
 ///     `ProgramObservation` is the looked-up signer and real path of one existing program;
 ///     and `add_program_answers` turns older manual rules into program answers and present rows.
 /// Why:
-///     `plan_takeover` passes the observations to `add_program_answers`, gets one decision per program
+///     `plan_takeover` passes the observations to `add_program_answers`,
+///     gets one decision per program
 ///     and reports an `AnswerReport` only for programs whose decision is an `Answer`.
 ///
 /// In TS you'd write (pseudocode):
@@ -85,9 +95,12 @@ use crate::takeover_programs::{
     add_program_answers,
 };
 /// What:
-///     `AnswerReport` is one answer's kind, path and action in the report;
-///     `KeptFolderReport` is one untouched folder's id, root and reason;
-///     and `TakeoverPlan` is the report record of counts, trust state and kept reasons.
+///     `AnswerReport` is one answer's kind,
+///     path and action in the report;
+///     `KeptFolderReport` is one untouched folder's id,
+///     root and reason;
+///     and `TakeoverPlan` is the report record of counts,
+///     trust state and kept reasons.
 /// Why:
 ///     `plan_takeover` fills the kept-folder and answer report lists
 ///     and returns the plan inside its `TakeoverComputation`.
@@ -103,17 +116,21 @@ use crate::takeover_report::{
 };
 /// What:
 ///     `Action` is allow or block;
-///     `Expiry` is when an answer ends (forever, at a time or at a boot count);
+///     `Expiry` is when an answer ends (forever,
+///     at a time or at a boot count);
 ///     `PresentFile` is one known program file with its paths and signer;
 ///     `Rule` is one stored answer;
-///     `Signature` is signed, unsigned or unchecked;
-///     `Target` is what an answer covers (program, folder or port);
+///     `Signature` is signed,
+///     unsigned or unchecked;
+///     `Target` is what an answer covers (program,
+///     folder or port);
 ///     `WindowsPath` is a normalized Windows path string;
 ///     `WindowsRule` is one desired Windows firewall rule;
 ///     and `compute_windows_rules` turns answers and present files into the desired rules.
 /// Why:
 ///     The planner turns each supported watch into a folder `Rule` ending `Forever`,
-///     collects `PresentFile` rows, computes the desired `WindowsRule` values and compares their paths.
+///     collects `PresentFile` rows,
+///     computes the desired `WindowsRule` values and compares their paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -135,7 +152,8 @@ use wfwc_rule_core::{
 ///     `FirewallRule` is the plain record of one Windows firewall rule.
 /// Why:
 ///     `plan_takeover` classifies each current `FirewallRule` into old rules to remove
-///     and old rules kept untouched, and the computation carries both lists as `FirewallRule` values.
+///     and old rules kept untouched,
+///     and the computation carries both lists as `FirewallRule` values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

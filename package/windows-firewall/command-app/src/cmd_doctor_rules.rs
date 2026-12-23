@@ -38,7 +38,8 @@ use crate::cmd_doctor::{
 use crate::environment::ReadAnswer;
 /// What:
 ///     `crate::environment::{ Environment, FolderPresence }` are the machine boundary and the
-///     three answers about one decided folder: present,
+///     three answers about one decided folder:
+///     present,
 ///     missing,
 ///     or on an unplugged drive.
 /// Why:

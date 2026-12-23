@@ -25,7 +25,8 @@ use serde::{
     Serialize,
 };
 /// What:
-///     `Action` is allow or block, `Direction` is incoming or outgoing,
+///     `Action` is allow or block,
+///     `Direction` is incoming or outgoing,
 ///     and `Networks` is the set of network profiles a rule covers.
 /// Why:
 ///     `StoredFirewallRule` stores those three fields of an older rule in these shared rule-core types,

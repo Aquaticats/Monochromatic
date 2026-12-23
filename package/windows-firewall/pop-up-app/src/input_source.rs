@@ -244,7 +244,8 @@ use windows_sys::Win32::UI::Input::GetCurrentInputMessageSource;
 ///     a hardware device generated.
 /// Why:
 ///     `current_click_source` compares the message's origin with this constant
-///     to set `ClickSource::hardware`, which decides whether a click counts as a person's.
+///     to set `ClickSource::hardware`,
+/// which decides whether a click counts as a person's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -12,7 +12,8 @@
 
 /// What:
 ///     `Read` is the standard library's trait for reading bytes from a source;
-///     it provides `read_to_string`, which fills a `String` to the end of the file.
+///     it provides `read_to_string`,
+///     which fills a `String` to the end of the file.
 /// Why:
 ///     `read_trusted_file` opens the watch file or record and reads its whole text
 ///     with `read_to_string`.
@@ -39,7 +40,8 @@ use std::os::windows::fs::MetadataExt;
 ///     `Path` is the standard library's borrowed file-system path;
 ///     its sibling `PathBuf` is the owned form.
 /// Why:
-///     Every trust and read helper here takes the data folder, watch file or record path
+///     Every trust and read helper here takes the data folder,
+///     watch file or record path
 ///     as a borrowed `&Path` to inspect or open it.
 ///
 /// In TS you'd write (pseudocode):
@@ -50,7 +52,9 @@ use std::path::Path;
 
 /// What:
 ///     `WatchFileTrust` is the collected trust facts of a data folder and watch file:
-///     owner and rights of each, foreign writers, replacers and allowed accounts,
+///     owner and rights of each,
+///     foreign writers,
+///     replacers and allowed accounts,
 ///     and whether either is a link.
 /// Why:
 ///     `inspect_watches_trust` and `inspect_takeover_record_trust` fill it
@@ -65,7 +69,8 @@ use crate::takeover_trust::WatchFileTrust;
 ///     `is_reparse_point` says whether one Windows file-system entry is a reparse point,
 ///     which is how Windows marks links and junctions.
 /// Why:
-///     A link or junction at the watch file, record or folder path is refused here,
+///     A link or junction at the watch file,
+///     record or folder path is refused here,
 ///     never followed.
 ///
 /// In TS you'd write (pseudocode):
@@ -74,7 +79,8 @@ use crate::takeover_trust::WatchFileTrust;
 /// ```
 use crate::win::acl_data_folder::is_reparse_point;
 /// What:
-///     `DaclReport` is the inspected owner, protection flag and foreign-account facts of one entry,
+///     `DaclReport` is the inspected owner,
+///     protection flag and foreign-account facts of one entry,
 ///     and `inspect_dacl` reads them from a path.
 /// Why:
 ///     The trust inspections call `inspect_dacl` on the watch file or record and on the data folder

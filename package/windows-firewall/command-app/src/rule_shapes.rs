@@ -93,7 +93,8 @@ use wfwc_service_messages::OtherRule;
 const PORT_TCP: i32 = 6;
 /// What:
 ///     `PORT_UDP` is the IP protocol number of UDP.
-///     `i32` is a signed 32-bit integer (its siblings are `u32`, `i64` and `usize`),
+///     `i32` is a signed 32-bit integer (its siblings are `u32`,
+///     `i64` and `usize`),
 ///     the width the rule's protocol field uses.
 /// Why:
 ///     An other rule's protocol number is compared with this value to recognise UDP.

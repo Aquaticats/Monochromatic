@@ -18,7 +18,8 @@
 /// Why:
 ///     The apply entry points take borrowed `&Path` arguments,
 ///     and `resume_forward` turns the journal's `program_folder` and `data_folder` texts into owned
-///     `PathBuf` values that it lends to the staging, swap and ACL helpers.
+///     `PathBuf` values that it lends to the staging,
+///     swap and ACL helpers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -32,7 +33,8 @@ use std::path::{
 /// What:
 ///     `SERVICE_PROGRAM_FILE` is the service program's file name `wfwc-svc.exe` from `src/takeover_files.rs`.
 /// Why:
-///     `resume_forward` joins that name for the staged `.new` program, for the configured binary path
+///     `resume_forward` joins that name for the staged `.new` program,
+///     for the configured binary path
 ///     and for the installed active program the fingerprint check reads.
 ///
 /// In TS you'd write (pseudocode):
@@ -85,7 +87,8 @@ use crate::takeover_prepared::{
     write_prepared_files,
 };
 /// What:
-///     `TakeoverPlan` is the report record of counts, trust state and kept reasons.
+///     `TakeoverPlan` is the report record of counts,
+///     trust state and kept reasons.
 /// Why:
 ///     The `Done` outcome boxes and carries the plan the command prints as what was applied.
 ///
@@ -159,7 +162,8 @@ use crate::win::takeover_acl::{
 ///     and `write_layout_marker` and `write_final_layout_marker` write the `wfwc.layout` marker.
 /// Why:
 ///     The Prepared phase stages the programs and keeps the installed names,
-///     the RulesApplied phase swaps them, both keep the old data files,
+///     the RulesApplied phase swaps them,
+///     both keep the old data files,
 ///     and the FilesKept phase marks the layout final.
 ///
 /// In TS you'd write (pseudocode):
@@ -177,9 +181,13 @@ use crate::win::takeover_files_windows::{
 };
 /// What:
 ///     `rollback_journal` restores the older version from the journal:
-///     old rules, data files, programs, settings and the old service.
+///     old rules,
+///     data files,
+///     programs,
+///     settings and the old service.
 /// Why:
-///     `run_with_rollback` calls it when a forward phase fails, so the PC is not left half switched.
+///     `run_with_rollback` calls it when a forward phase fails,
+///     so the PC is not left half switched.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -191,7 +199,8 @@ use crate::win::takeover_rollback::rollback_journal;
 ///     reporting progress as it goes.
 /// Why:
 ///     `resume_forward` calls it in the Stopped phase and again at the start of a resumed run
-///     inside the later phases, so the desired rules exist before files swap and old rules vanish.
+///     inside the later phases,
+///     so the desired rules exist before files swap and old rules vanish.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -204,7 +213,8 @@ use crate::win::takeover_rules::apply_takeover_rules;
 ///     and `start_service_strict` starts it and fails if it does not come up.
 /// Why:
 ///     `resume_forward` stops the old service at every managed phase before touching files,
-///     stops it again before the new start, and checks the result of the new start.
+///     stops it again before the new start,
+///     and checks the result of the new start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

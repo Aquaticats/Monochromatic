@@ -17,7 +17,8 @@
 ///     as `&str` and `String` are for text.
 /// Why:
 ///     `plan_command` and `confirm_and_apply` take borrowed `&Path` arguments for the current program
-///     and overridden program folder, and build the journal and program folder as owned `PathBuf` values.
+///     and overridden program folder,
+///     and build the journal and program folder as owned `PathBuf` values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -43,7 +44,8 @@ use crate::data::ServiceData;
 ///     `TakeoverFailure` is the failure value with its ending name and a readable message.
 /// Why:
 ///     `confirm_and_apply` returns `Result<TakeoverOutcome, TakeoverFailure>` and builds it
-///     through `failed`, `plan_changed` and `rollback_failed` for each failure ending.
+///     through `failed`,
+///     `plan_changed` and `rollback_failed` for each failure ending.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -68,7 +70,8 @@ use crate::takeover_files::TAKEOVER_JOURNAL_FILE;
 ///     `plan_unfinished_for_phase` says whether a plan is unfinished given a phase and the layout marker;
 ///     and `write_journal` writes the journal atomically.
 /// Why:
-///     The entry points load the journal, branch on its phase to resume or refuse,
+///     The entry points load the journal,
+///     branch on its phase to resume or refuse,
 ///     build a fresh journal at `JOURNAL_VERSION` and write it;
 ///     `plan_command` marks a plan unfinished until the record reaches done.
 ///
@@ -96,12 +99,14 @@ use crate::takeover_journal::{
 /// ```
 use crate::takeover_prepared::state_from_computation;
 /// What:
-///     `TakeoverPlan` is the report record with counts, trust state and kept reasons;
+///     `TakeoverPlan` is the report record with counts,
+///     trust state and kept reasons;
 ///     `no_older_plan` builds the plan for a PC with no older version;
 ///     `refused_record_plan` builds a refused plan carrying record trust problems;
 ///     and `unreadable_plan` builds a plan naming unreadable inputs.
 /// Why:
-///     `plan_command` returns one of these plans, and `confirm_and_apply` compares the confirmed plan
+///     `plan_command` returns one of these plans,
+///     and `confirm_and_apply` compares the confirmed plan
 ///     with the fresh one and keeps the final plan in the `Done` outcome.
 ///
 /// In TS you'd write (pseudocode):
@@ -118,7 +123,8 @@ use crate::takeover_report::{
 ///     `StoredFirewallRule` is one Windows firewall rule stored as plain serializable fields in the journal.
 /// Why:
 ///     `confirm_and_apply` converts the fresh computation's old rules to remove into `StoredFirewallRule`
-///     values for the journal, so rollback restores each exact removed rule.
+///     values for the journal,
+///     so rollback restores each exact removed rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -137,7 +143,8 @@ use crate::takeover_stored_rule::StoredFirewallRule;
 /// ```
 use crate::win::acl::data_folder;
 /// What:
-///     `TakeoverOutcome` names how an apply ended (`Done` with its plan, `Declined` or `RolledBack`),
+///     `TakeoverOutcome` names how an apply ended (`Done` with its plan,
+///     `Declined` or `RolledBack`),
 ///     and `run_with_rollback` runs the forward phases and rolls back on a failed step.
 /// Why:
 ///     `confirm_and_apply` returns the outcome values and runs both a fresh and a resumed apply
@@ -153,7 +160,8 @@ use crate::win::takeover_apply::{
 };
 /// What:
 ///     `TakeoverPreparation` is the result of observing the installation
-///     (`NoOlder`, `Refused` with a plan or `Ready` with the observed values),
+///     (`NoOlder`,
+///     `Refused` with a plan or `Ready` with the observed values),
 ///     and `prepare_takeover` checks for an older install and computes the plan.
 /// Why:
 ///     Both `plan_command` and `confirm_and_apply` call `prepare_takeover`
@@ -168,7 +176,8 @@ use crate::win::takeover_observe::{
     prepare_takeover,
 };
 /// What:
-///     `JournalLoad` is the result of reading the record (`Trusted`, `Refused` or `Absent`);
+///     `JournalLoad` is the result of reading the record (`Trusted`,
+///     `Refused` or `Absent`);
 ///     `load_takeover_record` checks trust and reads the record;
 ///     `UntrustedRecordAction` is `Refused` or `PutAside`;
 ///     `plan_untrusted_record` names the untrusted items a plan would put aside;
@@ -192,7 +201,10 @@ use crate::win::takeover_record::{
 };
 /// What:
 ///     `rollback_journal` restores the older version from the journal:
-///     old rules, data files, programs, settings and the old service.
+///     old rules,
+///     data files,
+///     programs,
+///     settings and the old service.
 /// Why:
 ///     A resumed command whose journal phase is `RollingBack` calls it to finish the rollback.
 ///

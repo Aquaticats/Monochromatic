@@ -2,10 +2,16 @@
 
 /// What:
 ///     `super::*` brings every answer checker of `popup_answer.rs` into this test file,
-///     private names included: `parse_answer_line`, `answer_matches_question`, `rule_for_answer`,
-///     `seen_target_for_question`, `expiry_for`, `rule_limit` and the answer types.
+///     private names included:
+///     `parse_answer_line`,
+///     `answer_matches_question`,
+///     `rule_for_answer`,
+///     `seen_target_for_question`,
+///     `expiry_for`,
+///     `rule_limit` and the answer types.
 /// Why:
-///     The controls parse answer lines, match them against the asked question
+///     The controls parse answer lines,
+///     match them against the asked question
 ///     and build the stored rule from the parsed answer.
 ///
 /// In TS you'd write (pseudocode):

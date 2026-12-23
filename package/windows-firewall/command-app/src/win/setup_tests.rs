@@ -1,7 +1,8 @@
 //! Controls for setup file comparisons when the source and target folders are the same.
 
 /// What:
-///     `use super::*` imports every name of `setup.rs`, including the private ones.
+///     `use super::*` imports every name of `setup.rs`,
+///     including the private ones.
 /// Why:
 ///     The test calls the private `same_file` helper on paths that do not exist.
 ///

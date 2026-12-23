@@ -27,10 +27,16 @@
 /// ```
 use crate::change_reply::changed_reply;
 /// What:
-///     `ChangeOutcome` is a change's reply, plan and undo record; `ObservedTarget` is the state
-///     the person saw; `normalize_put_answer` normalizes a put answer; `refused` and `not_as_seen`
-///     build refused and stale-precondition outcomes; `seen_matches` and `target_matches_seen`
-///     compare the current target with what the person saw; and `seen_matches` also compares
+///     `ChangeOutcome` is a change's reply,
+///     plan and undo record;
+///     `ObservedTarget` is the state
+///     the person saw;
+///     `normalize_put_answer` normalizes a put answer;
+///     `refused` and `not_as_seen`
+///     build refused and stale-precondition outcomes;
+///     `seen_matches` and `target_matches_seen`
+///     compare the current target with what the person saw;
+///     and `seen_matches` also compares
 ///     the seen rule.
 /// Why:
 ///     Every answer change in this module checks the seen target with these helpers
@@ -71,12 +77,18 @@ use crate::core::ServiceCore;
 /// ```
 use crate::undo_earlier::earlier_decision;
 /// What:
-///     `Action` is allow or block, `PresentFile` one known program file, `Rule` one stored answer,
-///     `Signature` a signer state (signed, unsigned or unchecked), `Target` what an answer covers,
+///     `Action` is allow or block,
+///     `PresentFile` one known program file,
+///     `Rule` one stored answer,
+///     `Signature` a signer state (signed,
+///     unsigned or unchecked),
+///     `Target` what an answer covers,
 ///     and `put_answer` replaces or adds one answer in a rule list.
 /// Why:
-///     The answer changes build `Rule` values at their `Target`, compare the file's `Signature`
-///     with the person's seen signer, and store answers through `put_answer`.
+///     The answer changes build `Rule` values at their `Target`,
+///     compare the file's `Signature`
+///     with the person's seen signer,
+///     and store answers through `put_answer`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

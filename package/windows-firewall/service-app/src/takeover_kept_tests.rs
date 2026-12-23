@@ -21,7 +21,9 @@ use wfwc_rule_core::Action;
 /// ```
 use wfwc_rule_core::Direction;
 /// What:
-///     `Networks` is the set of network profiles (domain, private, public) a rule covers.
+///     `Networks` is the set of network profiles (domain,
+///     private,
+///     public) a rule covers.
 /// Why:
 ///     The built `FirewallRule` sample fills its `networks` field with one `Networks` value.
 ///
@@ -42,10 +44,20 @@ use wfwc_rule_core::Networks;
 /// ```
 use wfwc_rule_core::WindowsPath;
 /// What:
-///     `LeftAloneReason` names why a kept rule or folder stayed untouched: `ServiceTied`,
-///     `SwitchedOff`, `SomeNetworks`, `IncomingOnly`, `Unexpressible`, `NotSingleProgram`,
-///     `NotCovered`, `ChangedInWindows`, `OrphanFolder`, `ConflictingDecisions`,
-///     `UnreadableName`, `UnreadableDescription`, the `Folder*` kinds and `Unknown`.
+///     `LeftAloneReason` names why a kept rule or folder stayed untouched:
+///     `ServiceTied`,
+///     `SwitchedOff`,
+///     `SomeNetworks`,
+///     `IncomingOnly`,
+///     `Unexpressible`,
+///     `NotSingleProgram`,
+///     `NotCovered`,
+///     `ChangedInWindows`,
+///     `OrphanFolder`,
+///     `ConflictingDecisions`,
+///     `UnreadableName`,
+///     `UnreadableDescription`,
+///     the `Folder*` kinds and `Unknown`.
 /// Why:
 ///     The controls compare the reason kind the read-channel view gives with these values
 ///     and check that unmapped text gives `Unknown`.
@@ -80,8 +92,15 @@ use wfwc_windows_access::FirewallRule;
 use crate::other_rule::other_rule_from_firewall;
 /// What:
 ///     The `RULE_*_REASON` constants are the notice texts coverage reports for an older rule
-///     left untouched (differs, disabled, incoming only, networks scoped, not covered,
-///     not a program rule, orphan watch, service tied, unexpressible).
+///     left untouched (differs,
+///     disabled,
+///     incoming only,
+///     networks scoped,
+///     not covered,
+///     not a program rule,
+///     orphan watch,
+///     service tied,
+///     unexpressible).
 /// Why:
 ///     The controls pass every one of these reason texts to `left_alone_reason_from_report`
 ///     and check that none maps to `LeftAloneReason::Unknown`.
@@ -109,7 +128,8 @@ use crate::takeover_coverage::{
 ///     `parse_takeover_kept` parses report text without a trust check;
 ///     and `left_alone_reason_from_report` maps one report reason text to a `LeftAloneReason`.
 /// Why:
-///     The controls check the view from trusted and untrusted records, parse a legacy report
+///     The controls check the view from trusted and untrusted records,
+///     parse a legacy report
 ///     and map each wording to its reason kind.
 ///
 /// In TS you'd write (pseudocode):
@@ -140,8 +160,16 @@ use crate::takeover_origin::{
 };
 /// What:
 ///     The `FOLDER_*_REASON` constants are the notice texts for an older folder watch left
-///     unchanged: depth, duplicate, exceptions, extension, flat, incoming only, networks,
-///     no directions, no id and switched off.
+///     unchanged:
+///     depth,
+///     duplicate,
+///     exceptions,
+///     extension,
+///     flat,
+///     incoming only,
+///     networks,
+///     no directions,
+///     no id and switched off.
 /// Why:
 ///     The controls map a report carrying each of those folder reason texts
 ///     to its `LeftAloneReason` kind.
@@ -191,7 +219,8 @@ use crate::takeover_stored_rule::StoredFirewallRule;
 /// What:
 ///     `WatchFileTrust` is the collected trust facts of a data folder and report file.
 /// Why:
-///     `trusted` builds a passing `WatchFileTrust`, and the controls pass faulty and linked ones
+///     `trusted` builds a passing `WatchFileTrust`,
+///     and the controls pass faulty and linked ones
 ///     to `trusted_takeover_kept` to check it gives no reasons.
 ///
 /// In TS you'd write (pseudocode):

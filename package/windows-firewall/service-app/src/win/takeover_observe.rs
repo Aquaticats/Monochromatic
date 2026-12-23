@@ -11,12 +11,15 @@
 //! ```
 
 /// What:
-///     `BTreeMap` is the standard library's ordered map: owned keys with a value each,
-///     kept sorted by key. Its siblings are `HashMap` (hashed, unsorted)
-///     and `BTreeSet` (sorted unique keys with no values).
+///     `BTreeMap` is the standard library's ordered map:
+///     owned keys with a value each,
+///     kept sorted by key.
+///     Its siblings are `HashMap` (hashed,
+///     unsorted) and `BTreeSet` (sorted unique keys with no values).
 /// Why:
 ///     The folder scans and program observations in this module are keyed by `WindowsPath`
-///     and read back by the planner, so sorted keys keep the report and rule order stable.
+///     and read back by the planner,
+///     so sorted keys keep the report and rule order stable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -29,7 +32,8 @@ use std::collections::BTreeMap;
 ///     as `&str` and `String` are for text.
 /// Why:
 ///     `prepare_takeover` takes borrowed `&Path` arguments and stores the data and program folders
-///     as owned `PathBuf`, while the folder walk and signature reader take a borrowed `Path`.
+///     as owned `PathBuf`,
+///     while the folder walk and signature reader take a borrowed `Path`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,7 +74,8 @@ use crate::takeover_old::{
 };
 /// What:
 ///     `RuleOrigin` says whether an older Windows rule came from a folder watch,
-///     a manual rule or another source, and `classify_old_origin` reads that origin from one rule.
+///     a manual rule or another source,
+///     and `classify_old_origin` reads that origin from one rule.
 /// Why:
 ///     `collect_observations` reads signers only for `RuleOrigin::Manual` rules,
 ///     because only single-program rules need a looked-up signer.
@@ -84,9 +89,13 @@ use crate::takeover_origin::{
     classify_old_origin,
 };
 /// What:
-///     `TakeoverComputation` holds the planner's report counts, new answers, present rows,
+///     `TakeoverComputation` holds the planner's report counts,
+///     new answers,
+///     present rows,
 ///     desired rules and old-rule groups;
-///     `plan_takeover` computes it from the watches, old rules, folder scans and observations;
+///     `plan_takeover` computes it from the watches,
+///     old rules,
+///     folder scans and observations;
 ///     `watch_can_be_scanned` says whether one watch has what a folder scan needs.
 /// Why:
 ///     `prepare_takeover` runs the one pure plan after scanning folders and reading signers,
@@ -113,7 +122,8 @@ use crate::takeover_plan::{
 /// ```
 use crate::takeover_programs::ProgramObservation;
 /// What:
-///     `TakeoverPlan` is the report record with the trust state, problem lists and rule and folder counts,
+///     `TakeoverPlan` is the report record with the trust state,
+///     problem lists and rule and folder counts,
 ///     and `refused_plan` builds one marked untrusted that carries the problems and leaves counts at zero.
 /// Why:
 ///     The refused variant of `TakeoverPreparation` carries one boxed plan for an untrusted watch file,
@@ -129,7 +139,10 @@ use crate::takeover_report::{
 };
 /// What:
 ///     `ServiceConfiguration` holds the installed wfwc service settings:
-///     service and start type, binary path, dependencies, display name and failure policy.
+///     service and start type,
+///     binary path,
+///     dependencies,
+///     display name and failure policy.
 /// Why:
 ///     `prepare_takeover` reads the old settings once into `TakeoverReady`
 ///     so rollback restores each of them from the journal.
@@ -141,7 +154,9 @@ use crate::takeover_report::{
 use crate::takeover_service_settings::ServiceConfiguration;
 /// What:
 ///     `check_watch_file_trust` lists every reason the older watch file and data folder
-///     must not be trusted, read from the owner, rights and link facts of a `WatchFileTrust`.
+///     must not be trusted,
+///     read from the owner,
+///     rights and link facts of a `WatchFileTrust`.
 /// Why:
 ///     A non-empty list refuses the plan before the watch JSON is parsed or anything changes.
 ///
@@ -151,7 +166,8 @@ use crate::takeover_service_settings::ServiceConfiguration;
 /// ```
 use crate::takeover_trust::check_watch_file_trust;
 /// What:
-///     `data_folder` returns the service data folder path, `%ProgramData%\wfwc` as Windows names it.
+///     `data_folder` returns the service data folder path,
+///     `%ProgramData%\wfwc` as Windows names it.
 /// Why:
 ///     This module looks for the older watch list inside that folder
 ///     and stores the folder in `TakeoverReady` for the prepared files later.
@@ -165,7 +181,8 @@ use crate::win::acl::data_folder;
 ///     `is_elevated` tells whether this process runs with administrator rights.
 /// Why:
 ///     An ordinary user running `takeover-plan` falls back to the readable service registry key
-///     and reads the running state as false, while an elevated plan propagates both errors.
+///     and reads the running state as false,
+///     while an elevated plan propagates both errors.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -173,7 +190,8 @@ use crate::win::acl::data_folder;
 /// ```
 use crate::win::acl::is_elevated;
 /// What:
-///     `inspect_watches_trust` gathers the owner, rights and link facts of the data folder and watch file,
+///     `inspect_watches_trust` gathers the owner,
+///     rights and link facts of the data folder and watch file,
 ///     and `read_trusted_watches` reads the watch file text without following links.
 /// Why:
 ///     This module checks the trust facts before trusting the JSON,
@@ -192,7 +210,8 @@ use crate::win::takeover_check::{
 ///     `program_folder_for` resolves the folder holding the service program from an override or the installed path,
 ///     and `service_is_running` says whether the service is started.
 /// Why:
-///     The preparation needs the old settings for rollback, the program folder apply swaps
+///     The preparation needs the old settings for rollback,
+///     the program folder apply swaps
 ///     and whether the old service was running before it is stopped.
 ///
 /// In TS you'd write (pseudocode):
@@ -205,8 +224,11 @@ use crate::win::takeover_service::{
     service_is_running,
 };
 /// What:
-///     `PresentFile` is one known program file with its path, real path and signer;
-///     `Signature` is that signer: signed by a company, unsigned or not checked yet;
+///     `PresentFile` is one known program file with its path,
+///     real path and signer;
+///     `Signature` is that signer:
+///     signed by a company,
+///     unsigned or not checked yet;
 ///     and `WindowsPath` is a normalized Windows path string.
 /// Why:
 ///     Folder scans build `PresentFile` rows with `Unchecked` signers and key their scans by `WindowsPath`,
@@ -239,7 +261,8 @@ use wfwc_windows_access::path_text::plain_path_text;
 ///     reporting progress and asking a callback whether the search was cancelled;
 ///     and `signature_company` reads the named signer of one program file.
 /// Why:
-///     The plan classifies the exact current rules, scans watched folders for programs
+///     The plan classifies the exact current rules,
+///     scans watched folders for programs
 ///     and looks up each existing single program's signer through these calls.
 ///
 /// In TS you'd write (pseudocode):

@@ -1,11 +1,14 @@
 //! Tests for reading the older watch list and rule description formats.
 
 /// What:
-///     `OLD_DEFAULT_EXTENSION` is the default `exe` extension, `OldAction` and `OldDirection` are
-///     the older action and direction values, and `parse_old_watches`, `parse_old_meta` and
-///     `parse_old_rule_id` read the older watch list and rule description formats.
+///     `OLD_DEFAULT_EXTENSION` is the default `exe` extension,
+///     `OldAction` and `OldDirection` are
+///     the older action and direction values,
+///     and `parse_old_watches`,
+///     `parse_old_meta` and `parse_old_rule_id` read the older watch list and rule description formats.
 /// Why:
-///     The controls parse version 1 watch, meta and rule-id text into these values
+///     The controls parse version 1 watch,
+///     meta and rule-id text into these values
 ///     and check the defaults and masks they give.
 ///
 /// In TS you'd write (pseudocode):

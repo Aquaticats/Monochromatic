@@ -2,7 +2,8 @@
 
 /// What:
 ///     `super::*` brings `TakeoverPlan` and `no_older_plan` from `takeover_report.rs`
-///     into this test file, private names included.
+///     into this test file,
+///     private names included.
 /// Why:
 ///     The control encodes and decodes `TakeoverPlan` values through JSON
 ///     to check the `unfinished` field default and round trip.

@@ -2,7 +2,8 @@
 
 /// What:
 ///     `super::*` brings `describe_stopped_start` from `start_failure.rs`
-///     into this test file, private names included.
+///     into this test file,
+///     private names included.
 /// Why:
 ///     Both controls call `describe_stopped_start` with and without a recorded failure reason
 ///     and check the sentence it builds.

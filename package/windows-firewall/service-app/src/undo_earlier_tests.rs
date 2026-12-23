@@ -2,7 +2,8 @@
 
 /// What:
 ///     `super::*` brings `decision_of` and the earlier-decision helpers of `undo_earlier.rs`
-///     into this test file, private names included.
+///     into this test file,
+///     private names included.
 /// Why:
 ///     The controls pass stored answers to those helpers and compare the returned earlier decision.
 ///
@@ -12,8 +13,9 @@
 /// ```
 use super::*;
 /// What:
-///     `UndoEarlier` is what applied to a target before an answer edit: an
-///     `EarlierDecision` with its action and expiry, or `NobodyDecided`.
+///     `UndoEarlier` is what applied to a target before an answer edit:
+///     an `EarlierDecision` with its action and expiry,
+///     or `NobodyDecided`.
 /// Why:
 ///     The controls compare the earlier decision the helpers return with these expected values.
 ///
@@ -23,7 +25,9 @@ use super::*;
 /// ```
 use crate::data::UndoEarlier;
 /// What:
-///     `Action` is allow or block, `Expiry` when an answer ends, `Rule` one stored answer,
+///     `Action` is allow or block,
+///     `Expiry` when an answer ends,
+///     `Rule` one stored answer,
 ///     `Target` what an answer covers and `WindowsPath` a normalized Windows path.
 /// Why:
 ///     `program_rule` and `folder_rule` build stored rules ending `Forever` at these targets

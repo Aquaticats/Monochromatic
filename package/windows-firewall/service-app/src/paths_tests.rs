@@ -3,8 +3,14 @@
 
 /// What:
 ///     `super::*` brings the path helpers of `paths.rs` into this test file,
-///     private names included: `parent_folder`, `is_plain_version`, `is_version_folder`,
-///     `version_roots`, `all_watch_roots`, `watch_roots_for_rule`, `root_covering_path`,
+///     private names included:
+///     `parent_folder`,
+///     `is_plain_version`,
+///     `is_version_folder`,
+///     `version_roots`,
+///     `all_watch_roots`,
+///     `watch_roots_for_rule`,
+///     `root_covering_path`,
 ///     `path_segments` and `join_segments`.
 /// Why:
 ///     The controls pass Windows path strings to those helpers and check the roots

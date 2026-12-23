@@ -1,7 +1,8 @@
 //! Tests for the takeover journal and stored firewall rule roundtrip.
 
 /// What:
-///     `ServiceData` is the stored service state record, and `SignatureCacheEntry` is one
+///     `ServiceData` is the stored service state record,
+///     and `SignatureCacheEntry` is one
 ///     remembered program signature in its cache.
 /// Why:
 ///     `sample_journal` stores a `ServiceData` in the journal and then empties its
@@ -27,8 +28,11 @@ use crate::data::{
 /// ```
 use crate::takeover_fingerprint::FileFingerprint;
 /// What:
-///     `JOURNAL_VERSION` is the journal format version, `TakeoverJournal` the record of phases
-///     and prepared values, `TakeoverPhase` the phase names, and `parse_journal` reads JSON text
+///     `JOURNAL_VERSION` is the journal format version,
+///     `TakeoverJournal` the record of phases
+///     and prepared values,
+///     `TakeoverPhase` the phase names,
+///     and `parse_journal` reads JSON text
 ///     into a journal.
 /// Why:
 ///     `sample_journal` builds a `TakeoverJournal` at `JOURNAL_VERSION` for a chosen `TakeoverPhase`,
@@ -45,7 +49,8 @@ use crate::takeover_journal::{
     parse_journal,
 };
 /// What:
-///     `TakeoverPlan` is the report record of counts, trust state and kept reasons.
+///     `TakeoverPlan` is the report record of counts,
+///     trust state and kept reasons.
 /// Why:
 ///     `sample_journal` fills the journal's `plan` with `TakeoverPlan::default`
 ///     so the journal round trip carries one.
@@ -56,13 +61,13 @@ use crate::takeover_journal::{
 /// ```
 use crate::takeover_report::TakeoverPlan;
 /// What:
-///     `ServiceConfiguration` holds one service setup, `ServiceFailureActionsSetting` its
-///     failure policy and `ServiceActionSetting` one failure action;
+///     `ServiceConfiguration` holds one service setup,
+///     `ServiceFailureActionsSetting` its failure policy and `ServiceActionSetting` one failure action;
 ///     `SERVICE_FAILURE_RESET_SECONDS` and `SERVICE_START_AUTO` are the reset period and
 ///     automatic start constants.
 /// Why:
-///     `sample_journal` stores a full `ServiceConfiguration` with automatic start, one
-///     `ServiceActionSetting` and its `ServiceFailureActionsSetting` for the round trip.
+///     `sample_journal` stores a full `ServiceConfiguration` with automatic start,
+///     one `ServiceActionSetting` and its `ServiceFailureActionsSetting` for the round trip.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,7 +84,8 @@ use crate::takeover_service_settings::{
 /// What:
 ///     `StoredFirewallRule` is one Windows firewall rule as plain JSON fields.
 /// Why:
-///     The controls convert `sample_rule` into a `StoredFirewallRule`, encode it,
+///     The controls convert `sample_rule` into a `StoredFirewallRule`,
+///     encode it,
 ///     and parse it back to check every field survives.
 ///
 /// In TS you'd write (pseudocode):
@@ -88,7 +94,8 @@ use crate::takeover_service_settings::{
 /// ```
 use crate::takeover_stored_rule::StoredFirewallRule;
 /// What:
-///     `Action` is allow or block, `Direction` incoming or outgoing,
+///     `Action` is allow or block,
+///     `Direction` incoming or outgoing,
 ///     and `Networks` the set of network profiles a rule covers.
 /// Why:
 ///     `sample_rule` fills those three fields of the sample `FirewallRule`.
@@ -264,7 +271,11 @@ fn unfinished_phases_are_recognised() {
 fn plan_unfinished_follows_the_record_and_marker_cuts() {
     /// What:
     ///     `plan_unfinished_for_phase` says whether a plan is unfinished given a phase and the
-    ///     layout marker; `InstallMarker` names that marker: missing, `TakingOver`, final or other.
+    ///     layout marker;
+    ///     `InstallMarker` names that marker:
+    ///     missing,
+    ///     `TakingOver`,
+    ///     final or other.
     /// Why:
     ///     The control walks every phase and marker pair and checks the unfinished answer.
     ///

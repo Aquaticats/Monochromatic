@@ -2,10 +2,13 @@
 
 /// What:
 ///     `use super::*;` pulls every name of `firewall_windows.rs` into this test module,
-///     including `firewall_rules`, `add_firewall_rule`, `apply_firewall_changes` and `delete_firewall_rule`,
+///     including `firewall_rules`,
+///     `add_firewall_rule`,
+///     `apply_firewall_changes` and `delete_firewall_rule`,
 ///     and any private helper.
 /// Why:
-///     The controls below add, read and delete real Windows firewall rules through those functions.
+///     The controls below add,
+///     read and delete real Windows firewall rules through those functions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -34,7 +37,9 @@ use crate::firewall_rule::{
 };
 /// What:
 ///     `wfwc_rule_core` holds the exact rule value the controls build:
-///     `Action`, `Direction`, `Networks` and `Protocol` are its enums,
+///     `Action`,
+///     `Direction`,
+///     `Networks` and `Protocol` are its enums,
 ///     `WindowsPath` is the exact program path
 ///     and `WindowsRule` is the rule itself.
 /// Why:
@@ -58,7 +63,8 @@ use wfwc_rule_core::{
 ///     `ERROR_BUFFER_OVERFLOW` says the adapter buffer was too small and the needed size came back,
 ///     and `NO_ERROR` says the call worked.
 /// Why:
-///     `GetAdaptersAddresses` uses two calls, first for the size and then for the data.
+///     `GetAdaptersAddresses` uses two calls,
+///     first for the size and then for the data.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -93,7 +99,8 @@ use windows::Win32::NetworkManagement::IpHelper::{
 ///     `windows::Win32::Networking::WinSock::AF_UNSPEC` is the address family value that asks
 ///     for every family.
 /// Why:
-///     The adapter lookup only needs the friendly name, so one call for all families is enough.
+///     The adapter lookup only needs the friendly name,
+///     so one call for all families is enough.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

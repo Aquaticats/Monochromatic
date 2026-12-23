@@ -24,7 +24,8 @@ use crate::data::ServiceData;
 /// ```
 use crate::takeover_fingerprint::FileFingerprint;
 /// What:
-///     `JOURNAL_VERSION` is the journal format version, `TakeoverJournal` the resumable record,
+///     `JOURNAL_VERSION` is the journal format version,
+///     `TakeoverJournal` the resumable record,
 ///     and `TakeoverPhase` the phase names.
 /// Why:
 ///     The control builds a `TakeoverJournal` at `JOURNAL_VERSION` in `TakeoverPhase::Done`
@@ -40,7 +41,8 @@ use crate::takeover_journal::{
     TakeoverPhase,
 };
 /// What:
-///     `TakeoverPlan` is the report record of counts, trust state and kept reasons.
+///     `TakeoverPlan` is the report record of counts,
+///     trust state and kept reasons.
 /// Why:
 ///     The journal fixture fills `plan` with `TakeoverPlan::default()` because the rollback
 ///     name helper never reads it.
@@ -52,7 +54,8 @@ use crate::takeover_journal::{
 use crate::takeover_report::TakeoverPlan;
 /// What:
 ///     `ServiceConfiguration` holds one service setup and `ServiceFailureActionsSetting`
-///     its failure policy; `SERVICE_FAILURE_RESET_SECONDS` is the reset period and
+///     its failure policy;
+///     `SERVICE_FAILURE_RESET_SECONDS` is the reset period and
 ///     `SERVICE_START_AUTO` the automatic start value.
 /// Why:
 ///     The journal fixture fills `old_service_configuration` with automatic start,
