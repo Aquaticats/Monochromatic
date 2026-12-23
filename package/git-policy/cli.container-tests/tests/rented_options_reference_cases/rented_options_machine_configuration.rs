@@ -247,7 +247,7 @@ fn google_cloud_asks_for_eight_processors_and_beam_four() {
             String::from("--vcpus"),
             String::from("8"),
             String::from("--memory"),
-            String::from("16"),
+            String::from("32"),
         ]
     );
     assert_eq!(
