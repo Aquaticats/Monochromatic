@@ -55,6 +55,7 @@ fn run_fixture_cases_match() {
         let deadline: u64 = input["deadlineMilliseconds"].as_u64().unwrap_or(60_000);
         match case["operation"].as_str().expect("operation is text") {
             "run-gate-command" => {
+                let started = std::time::Instant::now();
                 let outcome = run_gate_command(GateCommandInput {
                     program: program.as_str(),
                     args: arguments.as_slice(),
@@ -62,6 +63,12 @@ fn run_fixture_cases_match() {
                     environment: Some(&environment),
                     working_directory: None,
                 });
+                if name == "accepted-run-command-timeout" {
+                    assert!(
+                        started.elapsed() < std::time::Duration::from_secs(30),
+                        "{name}: the command past its deadline is stopped promptly"
+                    );
+                }
                 let mut value = serde_json::to_value(&outcome).expect("outcome serializes");
                 let mut context = NormalizeContext::root(scratch.path());
                 context.stamp = false;
@@ -70,6 +77,12 @@ fn run_fixture_cases_match() {
                     && input["normalizeStartError"].as_bool() == Some(true)
                 {
                     assert!(!problem.is_empty(), "{name}");
+                    if name == "rejected-run-command-missing-program" {
+                        assert!(
+                            problem.contains("No such file or directory"),
+                            "{name}: the start error names the missing program: {problem}"
+                        );
+                    }
                     value["problem"] = text("<start-error>");
                 }
                 let actual = object(vec![("outcome", value)]);

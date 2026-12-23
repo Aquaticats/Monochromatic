@@ -113,6 +113,47 @@ fn launch_cli_fixture_cases_match() {
                 text_list(entries_if_exists(log_directory.as_path()).as_slice()),
             ),
         ]);
+        if expected["status"].as_i64() == Some(0) {
+            let stdout_text: &str = actual["stdout"].as_str().expect("stdout is text");
+            let answer: &str = stdout_text
+                .trim()
+                .lines()
+                .last()
+                .expect("a successful launch prints its answer line");
+            let (unit, log) = answer
+                .split_once(".service=")
+                .expect("the answer line is unit.service=log");
+            assert_eq!(
+                log,
+                log_directory.join(format!("{unit}.log")).to_string_lossy(),
+                "{name}: printed log is the unit's log in the log directory"
+            );
+            let recorded_starts: &Vec<Value> =
+                actual["starts"].as_array().expect("starts is a list");
+            assert_eq!(recorded_starts.len(), 1, "{name}: one unit was started");
+            let words: Vec<&str> = recorded_starts[0]
+                .as_array()
+                .expect("a start records its argument list")
+                .iter()
+                .map(|word| return word.as_str().expect("argument is text"))
+                .collect();
+            assert!(
+                words.iter().any(|word| *word == format!("--unit={unit}")),
+                "{name}: --unit names the printed unit"
+            );
+            assert!(
+                words
+                    .iter()
+                    .any(|word| *word == format!("--setenv=GIT_POLICY_NATIVE_IMAGE_TAG={unit}")),
+                "{name}: the image tag names the printed unit"
+            );
+            assert!(
+                words
+                    .iter()
+                    .any(|word| *word == format!("--property=StandardOutput=truncate:{log}")),
+                "{name}: standard output truncates the printed log"
+            );
+        }
         let context = NormalizeContext::root(scratch.path());
         assert_eq!(expected, &normalize_value(&actual, &context), "{name}");
     }
