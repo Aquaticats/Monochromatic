@@ -139,8 +139,6 @@ use symphonia::core::formats::probe::Hint;
 use symphonia::core::formats::{
     FormatOptions,
     FormatReader,
-    SeekMode,
-    SeekTo,
     Track,
     TrackType,
 };
@@ -171,36 +169,6 @@ use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
 
 /// What:
-///      `use symphonia::core::units::{Duration, Timestamp};` imports symphonia's 0.6 timeline new-types.
-///  `Timestamp` wraps an `i64` count of timebase ticks (for
-///           these audio formats one tick = one frame at the sample rate);
-///  `Duration` wraps a `u64` span of the same ticks.
-///  In 0.5 `TimeStamp` was a bare `u64` alias;
-///  0.6 made both real types that force checked/saturating arithmetic.
-///  Sibling you might expect for seeking:
-///  `Time` (seconds),
-///  which we deliberately do NOT use,
-///           because `SeekTo::Time` maps second 0 to frame 0,
-///  and Ogg/Opus streams start at a non-zero frame (the encoder pre-skip),
-///  so "seek to 0 seconds" gets rejected
-///           as out-of-range;
-///  we seek by absolute frame instead (see `seek_format`).
-/// Why:
-///       `SeekTo::Timestamp` needs a `Timestamp`;
-///  `Timestamp::saturating_add` adds a `Duration`,
-///  which lets us offset the stream's start frame so "the beginning"
-///           lands on the real first frame rather than the invalid frame 0.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Duration, Timestamp } from "symphonia/units";
-/// ```
-use symphonia::core::units::{
-    Duration,
-    Timestamp,
-};
-
-/// What:
 ///      `use crate::error::PlayerError;` imports our one app-wide error type.
 ///  `crate::` means "from the root of this crate" (sibling form:
 ///  `super::` = parent module,
@@ -215,50 +183,61 @@ use symphonia::core::units::{
 use crate::error::PlayerError;
 
 /// What:
-///     Import the two steps that make a seek land exactly,
+///     Import the sound remembered for a near seek and the step that cuts decoded sound at the place,
 ///     from the crate both apps share.
-///     `drop_before_the_place` cuts decoded sound at the place;
-///     `seek_to_before_the_place` asks the reader for a frame before it.
 /// Why:
-///     Both apps must treat a seek alike,
-///     and the measured level of long tracks depends on it.
+///     Both apps must treat a seek alike.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { dropBeforeThePlace, seekToBeforeThePlace } from "truepeak-core/seek-to-the-place";
+/// import { LastSound, dropBeforeThePlace } from "truepeak-core/seek-to-the-place";
 /// ```
 use truepeak_core::seek_to_the_place::{
     LastSound,
     drop_before_the_place,
-    seek_to_before_the_place,
 };
 
 /// What:
-///     `Seek` is the standard library's interface for moving to a byte position,
-///     and `SeekFrom` says from where.
-///     The `seek` method of a stream can only be called when `Seek` is imported.
+///     `#[path = "decode_seek.rs"] mod seeking;` declares a child module in the neighbouring file.
 /// Why:
-///     A reader that has to be opened again starts from the first byte of the same stream.
+///     The steps that move a demuxer are kept apart from the decode loop,
+///     which keeps this file within its length limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: stream.seek(0)
+/// import * as seeking from "./decode_seek";
 /// ```
-use std::io::{
-    Seek,
-    SeekFrom,
+#[path = "decode_seek.rs"]
+mod seeking;
+
+/// What:
+///     `pub(crate) use` hands these two on to the rest of this crate under the name of this module.
+/// Why:
+///     `opus.rs` seeks the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { placeOf, seekFormat } from "./decode_seek";
+/// ```
+pub(crate) use seeking::{
+    place_of,
+    seek_format,
 };
 
 /// What:
-///     `FORMAT_ID_ISOMP4` is the constant symphonia gives the MP4 (`.m4a`) container.
+///     Import the two functions only this module uses.
 /// Why:
-///     Only its reader has to be opened again after it reached the end.
+///     The `seek` method of `SymphoniaSource` needs them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const FORMAT_ID_ISOMP4: FormatId;
+/// import { formatOf, reopenAfterTheEnd } from "./decode_seek";
 /// ```
-use symphonia::core::formats::well_known::FORMAT_ID_ISOMP4;
+use seeking::{
+    format_of,
+    reopen_after_the_end,
+};
+
 
 /// What:
 ///      `use crate::opus::OpusSource;` imports the Opus-specific decoder source defined
@@ -646,195 +625,6 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
 }
 
 /// What:
-///     `format_of` lends the demuxer out of the `Option`,
-///     or fails when there is none.
-///     `&Option<Box<dyn FormatReader>>` is a read-only loan of the holder,
-///     and `as_deref` looks through the `Box`.
-/// Why:
-///     There is none only after reopening failed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function formatOf(format?: FormatReader): FormatReader
-/// ```
-fn format_of(format: &Option<Box<dyn FormatReader>>) -> Result<&dyn FormatReader, PlayerError> {
-    return match format.as_deref() {
-        Some(reader) => Ok(reader),
-        None => Err(PlayerError::Unsupported("seek: the file is not open".to_string())),
-    };
-}
-
-/// What:
-///     `place_of` turns seconds from the first sound into the frame number of that place,
-///     with the sample rate.
-///     The pair `(i64, u32)` is like a two-element array in TS.
-/// Why:
-///     A seek needs the number before it decides whether the reader has to move.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function placeOf(format: FormatReader, trackId: number, secs: number, origin?: number): [number, number]
-/// ```
-pub(crate) fn place_of(
-    format: &dyn FormatReader,
-    track_id: u32,
-    secs: f64,
-    origin: Option<i64>,
-) -> Result<(i64, u32), PlayerError> {
-    // The sample rate of the track turns seconds into frames.
-    let rate = format
-        .tracks()
-        .iter()
-        .find(|track| return track.id == track_id)
-        .and_then(|track| return track.codec_params.as_ref())
-        .and_then(|params| return params.audio())
-        .and_then(|params| return params.sample_rate);
-    let Some(known) = rate else {
-        return Err(PlayerError::Unsupported("seek: unknown sample rate".to_string()));
-    };
-    // A negative number, or one that is not a number, means the start.
-    let secs_clamped = if secs > 0.0 { secs } else { 0.0 };
-    let frames = (secs_clamped * f64::from(known)).round() as i64;
-    return Ok((origin.unwrap_or(0).saturating_add(frames), known));
-}
-
-/// What:
-///     `seek_format` moves a demuxer to a little before a place and answers that place as a frame number.
-///     `secs` counts from the first sound of the track,
-///     and `origin` is the frame number the reader gives that sound.
-///     `&mut dyn FormatReader` is a changeable loan of any demuxer (sibling `Box<dyn FormatReader>` would take it over).
-/// Why:
-///     A demuxer lands where a packet begins,
-///     before the place,
-///     and ignores how the caller counts seconds.
-///     The caller drops the frames before the place,
-///     so the first sound is the one at the place.
-///     Both decode paths (`SymphoniaSource` here and `OpusSource` in `opus.rs`) use it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function seekFormat(format: FormatReader, trackId: number, place: number): void
-/// ```
-pub(crate) fn seek_format(
-    format: &mut dyn FormatReader,
-    track_id: u32,
-    place: i64,
-) -> Result<(), PlayerError> {
-    // What:     The loop below walks `format.tracks()` and keeps the first track whose `id` equals `track_id`. `let
-    //           Some(track) = found else { return Err(...) };` turns a missing id into our error.
-    // Why:      We need this track's timeline parameters; a missing id means the caller
-    //           passed a stale track, which is a real failure.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const track = format.tracks().find((t) => t.id === trackId);
-    // if (!track) throw new Error("seek: track not found");
-    // ```
-    let mut found: Option<&Track> = None;
-    for candidate in format.tracks() {
-        if candidate.id == track_id {
-            found = Some(candidate);
-            break;
-        }
-    }
-    let Some(track) = found else {
-        return Err(PlayerError::Unsupported(
-            "seek: track not found".to_string(),
-        ));
-    };
-
-    // What:     `let start_ts: Timestamp = track.start_ts;`. Copy the track's first-frame
-    //           timestamp out of the borrowed track. In 0.6 timing lives directly on `Track`
-    //           (was `codec_params.start_ts` in 0.5). `Timestamp` is a `Copy` new-type around
-    //           `i64` (sibling `Time` would be seconds, which we are avoiding).
-    // Why:      For Ogg/Opus this is the pre-skip frame; adding it shifts our "seconds from
-    //           audible start" onto the container's absolute timeline.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const startTs = track.startTs;
-    // ```
-    let start_ts: Timestamp = track.start_ts;
-
-    // What:     `audio_params_of(track)` gives the track's audio parameters, if any, and their `sample_rate` is an
-    //           `Option<u32>`. `let Some(rate) = known_rate else { return Err(...) };` turns a missing parameter set
-    //           or a missing rate into our error.
-    // Why:      We convert seconds to frames with the rate; without it the seek target is
-    //           undefined, so failing loudly beats guessing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const rate = track.codecParams?.audio()?.sampleRate;
-    // if (rate == null) throw new Error("seek: unknown sample rate");
-    // ```
-    let known_rate: Option<u32> = match audio_params_of(track) {
-        Some(params) => params.sample_rate,
-        None => None,
-    };
-    let Some(rate) = known_rate else {
-        return Err(PlayerError::Unsupported(
-            "seek: unknown sample rate".to_string(),
-        ));
-    };
-
-    // What:     `let n_frames = track.num_frames;`. Copy the optional total audible frame
-    //           count (`Option<u64>`; `Some(n)` if the container knew the length, `None`
-    //           otherwise). In 0.6 this is `Track::num_frames` (was `codec_params.n_frames`
-    //           in 0.5).
-    // Why:      Used below to clamp the seek so we never ask for a frame past the end. This
-    //           is the last read of `track`, so the borrow of `format` ends here and the
-    //           mutable `format.seek(...)` below is allowed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const nFrames = track.numFrames;
-    // ```
-    let n_frames = track.num_frames;
-
-    // What:     `n_frames.map(|total| ...)` computes the last frame only when the file says its length;
-    //           `|total| ...` is an inline function, and `Duration::new` wraps the count as a span of time.
-    //           `.get()` takes the plain number out of a `Timestamp`.
-    // Why:      A reader refuses a frame after the end it declares.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const highest = nFrames === undefined ? undefined : startTs + nFrames;
-    // ```
-    let highest = n_frames.map(|total| return start_ts.saturating_add(Duration::new(total)).get());
-    // What:     `seek_to_before_the_place` calls the closure with a frame number, as often as it needs.
-    //           The closure asks the demuxer to go there (`SeekTo::Timestamp` means "by frame number";
-    //           `SeekTo::Time` would count from frame 0, which some streams do not have).
-    //           `.map(...)` turns the answer into the frame it really landed on, `actual_ts`.
-    //           The trailing `?` passes a refusal on to our caller.
-    // Why:      The demuxer ends up at or before the place, from where the frames in between are dropped.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // seekToBeforeThePlace(place, rate, startTs, highest, (ts) => format.seek("accurate", { ts, trackId }).actualTs);
-    // ```
-    seek_to_before_the_place(place, rate, start_ts.get(), highest, |frame| {
-        return format
-            .seek(
-                SeekMode::Accurate,
-                SeekTo::Timestamp {
-                    ts: Timestamp::new(frame),
-                    track_id,
-                },
-            )
-            .map(|landed| return landed.actual_ts.get());
-    })?;
-
-    // What:     `Ok(())` is success with no value.
-    // Why:      The reader is at or before the place.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return;
-    // ```
-    return Ok(());
-}
-
-/// What:
 ///      `struct SymphoniaSource { ... }`.
 ///  A record holding the live decode state for a non-Opus track.
 /// Why:
@@ -1208,78 +998,6 @@ impl SymphoniaSource {
         // return source;
         // ```
         return Ok(source);
-    }
-
-    /// What:
-    ///     `fn reopen(&mut self) -> Result<(), PlayerError>` replaces an MP4 reader that reached the end by a new one on the same bytes.
-    /// Why:
-    ///     symphonia 0.6.1 cannot read an MP4 packet again once it has answered that there are none left:
-    ///     every later read fails with "isomp4:
-    ///     no atom pending read".
-    ///     See `doc/troubleshooting/symphonia-mp4-cannot-read-again-after-its-end.md`.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// reopen(): void
-    /// ```
-    fn reopen(&mut self) -> Result<(), PlayerError> {
-        // What:     `let Some(format) = self.format.as_ref() else { ... }` looks at the reader without taking it;
-        //           `!=` compares which container it reads.
-        // Why:      Other containers can seek after their end.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.format?.id !== FORMAT_ID_ISOMP4) return;
-        // ```
-        let Some(format) = self.format.as_ref() else {
-            return Ok(());
-        };
-        if format.format_info().format != FORMAT_ID_ISOMP4 {
-            self.ended = false;
-            return Ok(());
-        }
-        // What:     `self.format.take()` moves the reader out and leaves nothing behind.
-        // Why:      Giving back the stream uses the reader up.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const old = this.format; this.format = undefined;
-        // ```
-        let Some(old) = self.format.take() else {
-            return Ok(());
-        };
-        // What:     `into_inner()` ends the reader and returns the byte stream it read; `seek(SeekFrom::Start(0))?` rewinds it.
-        // Why:      The new reader reads the file from its first byte.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const stream = old.intoInner(); stream.seek(0);
-        // ```
-        let mut stream = old.into_inner();
-        stream.seek(SeekFrom::Start(0))?;
-        // What:     The same call that first opened the file, with an empty hint: the contents tell the format.
-        //           `Some(...)` puts the new reader in place.
-        // Why:      A fresh reader can seek and read.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.format = probe(stream);
-        // ```
-        self.format = Some(symphonia::default::get_probe().probe(
-            &Hint::new(),
-            stream,
-            FormatOptions::default(),
-            MetadataOptions::default(),
-        )?);
-        self.ended = false;
-        // What:     `Ok(())` is success with no value.
-        // Why:      The source is ready to seek.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return;
-        // ```
-        return Ok(());
     }
 
     /// What:
@@ -1693,7 +1411,8 @@ impl Source for SymphoniaSource {
         // if (this.ended) this.reopen();
         // ```
         if self.ended {
-            self.reopen()?;
+            reopen_after_the_end(&mut self.format)?;
+            self.ended = false;
         }
         // What:     `let Some(format) = ... else { ... }` as in the decode loop; `Err` is the failure answer.
         // Why:      Without a reader there is nothing to seek in.

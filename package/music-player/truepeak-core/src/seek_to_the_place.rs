@@ -28,12 +28,39 @@
 const PRE_ROLL_MILLISECONDS: u64 = 80;
 
 /// What:
+///     `pub trait SeeksByFrame` is an interface (`trait`) for a reader that can be sent to a frame.
+///     `type Failure;` leaves the error type to whoever implements it.
+///     `seek_to_frame` answers the frame the reader landed on.
+/// Why:
+///     This crate knows no demuxer,
+///     and each app hands in its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface SeeksByFrame { seekToFrame(frame: number): number }
+/// ```
+pub trait SeeksByFrame {
+    /// The error the reader answers with when it refuses a frame.
+    type Failure;
+
+    /// Moves to a frame and answers with the frame landed on.
+    ///
+    /// # Errors
+    ///
+    /// The reader's own error when it cannot go there.
+    fn seek_to_frame(
+        &mut self,
+        frame: i64,
+    ) -> Result<i64, Self::Failure>;
+}
+
+/// What:
 ///     `seek_to_before_the_place` asks `seek_reader` for a position before `place`.
-///     The argument `seek_reader` is a function that moves the reader to a frame
-///     and answers with the frame it landed on.
+///     `reader` is anything that implements `SeeksByFrame`,
+///     lent changeably.
 ///     `lowest` is the first frame the reader accepts and `highest` the last one,
 ///     when the file says it.
-///     `Failure` is whatever error type the reader has.
+///     `Reader: SeeksByFrame` says the type parameter must implement that interface.
 /// Why:
 ///     A reader may land after the place it was asked for,
 ///     or refuse a place near the end of a file whose length was only estimated.
@@ -48,16 +75,16 @@ const PRE_ROLL_MILLISECONDS: u64 = 80;
 /// ```ts
 /// function seekToBeforeThePlace(
 ///   place: number, rate: number, lowest: number, highest: number | undefined,
-///   seekReader: (frame: number) => number,
+///   reader: SeeksByFrame,
 /// ): void
 /// ```
-pub fn seek_to_before_the_place<Failure>(
+pub fn seek_to_before_the_place<Reader: SeeksByFrame>(
     place: i64,
     rate: u32,
     lowest: i64,
     highest: Option<i64>,
-    mut seek_reader: impl FnMut(i64) -> Result<i64, Failure>,
-) -> Result<(), Failure> {
+    reader: &mut Reader,
+) -> Result<(), Reader::Failure> {
     // What:     `i64::try_from(...)` converts the unsigned product to the signed type of timestamps,
     //           and `.unwrap_or(i64::MAX)` takes the largest number if it did not fit.
     //           `.max(1)` keeps the step above zero, so that doubling it gets somewhere.
@@ -96,10 +123,10 @@ pub fn seek_to_before_the_place<Failure>(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // try { if (seekReader(asked) <= place || asked === lowest) return; }
+        // try { if (reader.seekToFrame(asked) <= place || asked === lowest) return; }
         // catch (failure) { if (asked === lowest) throw failure; }
         // ```
-        match seek_reader(asked) {
+        match reader.seek_to_frame(asked) {
             Ok(landed) => {
                 if landed <= place || asked <= lowest {
                     // What:     `Ok(())` is success with no value.
