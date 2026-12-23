@@ -14,7 +14,7 @@ clap = { workspace = true, features = ["derive"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 toml = { workspace = true }
-monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.135" }
+monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.136" }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 git-policy-cli-container-tests = { path = "../cli.container-tests", version = "=0.0.0" }
 
