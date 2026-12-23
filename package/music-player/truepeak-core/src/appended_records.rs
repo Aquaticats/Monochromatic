@@ -65,6 +65,20 @@ pub use self::encoding::{
     cache_identity_for_facts,
     encode_frame,
 };
+/// Re-exports the positioned-file trait the format reads and writes through.
+/// What:
+///     `RecordFile` is the small trait with `len`,
+/// `read_exact_at`,
+/// `write_all_at`,
+/// `set_len` and `sync_all` that an app implements over one open file.
+/// Why:
+///     Apps hand the reader and writer an open file through this trait,
+/// so the format never needs a path of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { RecordFile } from "./appended_records/record_file";
+/// ```
 pub use self::record_file::RecordFile;
 /// Re-exports the exact file-name functions and the parsed-name type.
 /// What:

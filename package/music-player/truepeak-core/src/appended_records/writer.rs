@@ -51,7 +51,21 @@ use super::reader::{
     read_records,
     start_status,
 };
-/// Import the record and outcome types.
+/// Import the positioned-file trait the writer writes through.
+/// What:
+///     `RecordFile` is the small trait whose `write_all_at`,
+/// `set_len`,
+/// `sync_all` and `len` write and verify one open file.
+/// Why:
+///     appending and writing anew take any open file behind this trait,
+/// so the writer needs no path of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RecordFile } from "./record_file";
+/// ```
+use super::record_file::RecordFile;
+/// Import the result shapes the writer returns and compares.
 /// What:
 ///     `ReadOutcome` classifies the read-back start and `Record` is written or compared.
 /// Why:
@@ -61,7 +75,6 @@ use super::reader::{
 /// ```ts
 /// import type { ReadOutcome, Record } from "./types";
 /// ```
-use super::record_file::RecordFile;
 use super::types::{
     ReadOutcome,
     Record,
