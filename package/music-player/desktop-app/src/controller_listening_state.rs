@@ -127,6 +127,25 @@ impl Controller {
         return true;
     }
 
+    /// When the place that plays now was written.
+    /// Why:
+    /// the session file is saved a moment after the music folder's file.
+    /// With a time of its own it would always look newer,
+    /// and each start would ask the keystore for the track it holds sealed.
+    pub(crate) fn time_of_the_present_place(&self) -> u64 {
+        let present: Option<(Vec<u8>, u64)> = match self.listening_state_at(self.audible_secs()) {
+            Some(state) => Some((state.path, state.position_secs.to_bits())),
+            None => None,
+        };
+        if present.is_some()
+            && present == self.listening_last_sent
+            && let Some(sent_at) = self.listening_last_sent_at_nanos
+        {
+            return sent_at;
+        }
+        return self.listening_now_nanos();
+    }
+
     /// Send one state to the open library worker or keep it in the session file.
     /// Why:
     /// a missing library or a failed folder write keeps the place in the app's own folder.
@@ -139,6 +158,7 @@ impl Controller {
             return;
         }
         self.listening_last_sent = Some(key);
+        self.listening_last_sent_at_nanos = u64::try_from(state.written_at_nanos).ok();
         if let Some(library) = self.music_folder_start.library.as_ref()
             && library.write_listening_state(state.clone()).is_ok()
         {
@@ -233,6 +253,7 @@ impl Controller {
         self.listening_pending = None;
         self.listening_due_nanos = None;
         self.listening_last_sent = None;
+        self.listening_last_sent_at_nanos = None;
         self.listening_loaded_path = None;
     }
 }

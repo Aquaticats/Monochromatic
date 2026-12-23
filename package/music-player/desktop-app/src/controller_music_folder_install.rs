@@ -8,8 +8,12 @@ use super::*;
 impl Controller {
     /// Choose the track and position a restore takes from the music folder or the session.
     /// Why:
-    /// the music folder holds the track of this device,
-    /// while the session position counts only when it is newer and belongs to the same track.
+    /// the place that was written last counts,
+    /// wherever it lies.
+    /// After a normal end both places carry one time and the music folder's is taken,
+    /// which needs no keystore.
+    /// The session's is newer when the folder could not be written any more.
+    /// `None` as the track means that it is sealed in the session and the keystore has to be asked.
     pub(crate) fn choose_restored_place(
         &self,
         root: &Path,
@@ -19,20 +23,20 @@ impl Controller {
         place: &SessionPlace,
     ) -> (Option<PathBuf>, f64) {
         if let Some(state) = answer.last_listening_state.as_ref() {
-            let track: PathBuf = path_from_below_root(root, &state.path);
-            let saved_matches: bool = place.same_library(root)
-                && place.saved_track(root).as_ref() == Some(&track);
-            let session_is_newer: bool = saved_matches
-                && place.written_at_nanos
-                    .map(i128::from)
-                    .unwrap_or(0)
-                    > state.written_at_nanos;
-            let chosen_position: f64 = if session_is_newer {
-                place.position_secs
-            } else {
-                state.position_secs
-            };
-            return (Some(track), chosen_position);
+            let in_folder: (Option<PathBuf>, f64) =
+                (Some(path_from_below_root(root, &state.path)), state.position_secs);
+            let session_is_newer: bool = place.same_library(root)
+                && i128::from(place.written_at_nanos.unwrap_or(0)) > state.written_at_nanos;
+            if !session_is_newer {
+                return in_folder;
+            }
+            if let Some(saved) = place.saved_track(root) {
+                return (Some(saved), place.position_secs);
+            }
+            if place.holds_sealed_track {
+                return (None, place.position_secs);
+            }
+            return in_folder;
         }
         if place.written_at_nanos.is_some() {
             let saved_matches: bool = place.same_library(root)
@@ -157,14 +161,23 @@ impl Controller {
             None => {
                 if let Some(state) = answer.last_listening_state.as_ref() {
                     let track: PathBuf = path_from_below_root(root, &state.path);
-                    let (chosen, position) = self.choose_restored_place(
+                    // What:     Take the track that was chosen, or the folder's own when the newer one is sealed.
+                    // Why:      Opening a folder by hand shows its list at once and asks no keystore for a track.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const [track, position] = chosen.track ? [chosen.track, chosen.position] : [inFolder, state.positionSecs];
+                    // ```
+                    let (track, position): (PathBuf, f64) = match self.choose_restored_place(
                         root,
                         answer,
                         Some(track.clone()),
                         state.position_secs,
                         place,
-                    );
-                    let _ = chosen;
+                    ) {
+                        (Some(chosen), chosen_position) => (chosen, chosen_position),
+                        (None, _) => (track, state.position_secs),
+                    };
                     let found: Option<usize> = match crate::walk_order::locate(self.queue.tracks(), root, &track) {
                         Ok(index) => Some(index),
                         Err(_) => self.queue.position_of_path(&track),

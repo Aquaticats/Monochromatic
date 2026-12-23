@@ -316,7 +316,7 @@ fn two_libraries_opened_in_turn_each_come_back_to_its_own_track() {
 }
 
 #[test]
-fn the_newer_position_of_the_same_track_wins_and_another_tracks_position_does_not_count() {
+fn the_place_written_last_wins_wherever_it_lies() {
     crate::session::disposable_session_path();
     let tree = TempTree::new("listen-newer-position");
     let root = tree.path("library");
@@ -362,8 +362,91 @@ fn the_newer_position_of_the_same_track_wins_and_another_tracks_position_does_no
         volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
-    wait_until(&mut second, |c| return c.queue.current_path() == Some(&root.join("a.wav")) && c.source.is_some(), "a loaded again");
-    assert!((second.audible_secs() - 2.0).abs() < 0.05, "another track's session position was ignored, got {}", second.audible_secs());
+    wait_until(&mut second, |c| return c.queue.current_path() == Some(&root.join("b.wav")) && c.source.is_some(), "b loaded");
+    assert!((second.audible_secs() - 3.0).abs() < 0.05, "the newer place of the session was used, got {}", second.audible_secs());
+    drop(second);
+    let session_older = crate::session::Session {
+        source_root: Some(root.clone()),
+        selected: Some(PathBuf::from("b.wav")),
+        position_secs: 3.0,
+        position_written_at_nanos: Some(START_NS - 1),
+        ..crate::session::Session::default()
+    };
+    session_older.save().expect("session saved");
+    let mut third = test_controller(&app, &home, CacheHandle::open_degraded(), None);
+    third.handle_command(Command::Restore {
+        root: root.clone(),
+        selected: None,
+        position: 0.0,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_until(&mut third, |c| return c.queue.current_path() == Some(&root.join("a.wav")) && c.source.is_some(), "a loaded again");
+    assert!((third.audible_secs() - 2.0).abs() < 0.05, "the newer place of the folder was used, got {}", third.audible_secs());
+}
+
+/// The music folder became read-only,
+/// so the session holds the newer track,
+/// sealed.
+/// The older one of the folder is not taken for it.
+#[test]
+fn a_newer_sealed_track_in_the_session_is_asked_from_the_keystore() {
+    crate::session::disposable_session_path();
+    let tree = TempTree::new("listen-newer-sealed");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("root");
+    std::fs::create_dir_all(&home).expect("home");
+    write_long_wav(&root.join("a.wav"), 4);
+    write_long_wav(&root.join("b.wav"), 4);
+    seed_library(&root, &app, &home, &["a.wav", "b.wav"], Some(("a.wav", 2.0, i128::from(START_NS))));
+    let session = crate::session::Session {
+        source_root: Some(root.clone()),
+        selected_sealed: Some(String::from("00")),
+        position_secs: 3.0,
+        position_written_at_nanos: Some(START_NS + 10),
+        ..crate::session::Session::default()
+    };
+    session.save().expect("session saved");
+    let mut controller = test_controller(&app, &home, CacheHandle::open_degraded(), None);
+    controller.handle_command(Command::Restore {
+        root: root.clone(),
+        selected: None,
+        position: 3.0,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_until(&mut controller, |c| return c.queue.tracks().len() == 2, "the list shown");
+    assert!(controller.queue.current_path().is_none(), "the older track of the folder was not taken");
+    assert!(controller.restore_run.is_some(), "the keystore is asked for the sealed one");
+}
+
+/// The session file is saved a moment after the music folder's file and must not look newer for that.
+#[test]
+fn after_a_normal_end_both_places_carry_one_time() {
+    crate::session::disposable_session_path();
+    let tree = TempTree::new("listen-one-time");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("root");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    seed_library(&root, &app, &home, &["a.flac"], None);
+    let mut controller = test_controller(&app, &home, CacheHandle::open_degraded(), None);
+    controller.listening_test_now_ns = Some(START_NS);
+    controller.handle_command(Command::OpenRoot {
+        root: root.clone(),
+        select: Some(root.join("a.flac")),
+        play: false,
+    });
+    wait_until(&mut controller, |c| return c.source.is_some(), "track loaded");
+    controller.handle_command(Command::Play);
+    controller.handle_command(Command::Pause);
+    controller.listening_test_now_ns = Some(START_NS + 1_000);
+    controller.save_session();
+    assert_eq!(crate::session::Session::load().position_written_at_nanos, Some(START_NS));
 }
 
 #[test]

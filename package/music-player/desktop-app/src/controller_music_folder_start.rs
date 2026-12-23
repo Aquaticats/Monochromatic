@@ -278,6 +278,7 @@ impl Controller {
         let music_state = answer.last_listening_state.clone();
         if let Some(state) = music_state.as_ref() {
             self.listening_last_sent = Some((state.path.clone(), state.position_secs.floor().to_bits()));
+            self.listening_last_sent_at_nanos = u64::try_from(state.written_at_nanos).ok();
         }
         match pending.kind {
             PendingOpenKind::Restore {
@@ -290,9 +291,8 @@ impl Controller {
                 self.restore_run = None;
                 let (chosen_selected, chosen_position): (Option<PathBuf>, f64) =
                     self.choose_restored_place(&pending.root, &answer, selected, position, &place);
-                let music_has_state: bool = music_state.is_some();
                 self.install_cached_restore(&pending.root, &answer, chosen_selected.clone(), chosen_position, volume, playback_mode);
-                if chosen_selected.is_none() && !music_has_state {
+                if chosen_selected.is_none() {
                     self.start_cached_restore_wait(&pending.root, None, chosen_position);
                 }
             }

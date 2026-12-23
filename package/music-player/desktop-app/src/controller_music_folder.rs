@@ -100,6 +100,9 @@ pub(crate) struct SessionPlace {
     pub source_root: Option<PathBuf>,
     /// Plain saved track path when one was stored.
     pub selected: Option<PathBuf>,
+    /// Whether the session holds its track sealed,
+    /// so that only the keystore can tell which one it is.
+    pub holds_sealed_track: bool,
     /// Saved position in seconds.
     pub position_secs: f64,
     /// Writing time of the saved position.
@@ -114,6 +117,7 @@ impl SessionPlace {
         return SessionPlace {
             source_root: session.source_root,
             selected: session.selected,
+            holds_sealed_track: session.selected_sealed.is_some(),
             position_secs: session.position_secs,
             written_at_nanos: session.position_written_at_nanos,
         };

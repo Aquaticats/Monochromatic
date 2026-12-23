@@ -366,7 +366,7 @@ impl Controller {
     ) -> Session {
         let position_secs = self.audible_secs();
         let position_written_at_nanos: Option<u64> = Some(
-            crate::controller_listening_state::now_ns_u64()
+            self.time_of_the_present_place()
                 .max(stored.position_written_at_nanos.unwrap_or(0)),
         );
         // What:     `Session { ... }`. Build the record from the Source Root + state.

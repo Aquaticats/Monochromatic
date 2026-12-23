@@ -562,6 +562,9 @@ pub(crate) struct Controller {
     /// Last listening state sent,
     /// as its relative path bytes and position bits.
     pub(crate) listening_last_sent: Option<(Vec<u8>, u64)>,
+    /// When that state was written,
+    /// so that the session file saved after it carries the same time.
+    pub(crate) listening_last_sent_at_nanos: Option<u64>,
     /// Path of the track last loaded,
     /// so a different one counts as a track change.
     pub(crate) listening_loaded_path: Option<PathBuf>,
@@ -658,6 +661,7 @@ impl Controller {
             listening_pending: None,
             listening_due_nanos: None,
             listening_last_sent: None,
+            listening_last_sent_at_nanos: None,
             listening_loaded_path: None,
             #[cfg(test)]
             listening_test_now_ns: None,
