@@ -378,7 +378,16 @@ private fun readOnlyFolderSupportsCreateOf(
             val flags: Long = if (open.isNull(flagsColumn)) 0L else open.getLong(flagsColumn)
             return (flags and DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE.toLong()) != 0L
         }
-    } catch (caught: RuntimeException) {
+    } catch (caught: SecurityException) {
+        logMusicFolderFailure("readOnlyFolderSupportsCreate", MUSIC_FOLDER_ERROR_NONE, caught)
+        null
+    } catch (caught: IllegalArgumentException) {
+        logMusicFolderFailure("readOnlyFolderSupportsCreate", MUSIC_FOLDER_ERROR_NONE, caught)
+        null
+    } catch (caught: IllegalStateException) {
+        logMusicFolderFailure("readOnlyFolderSupportsCreate", MUSIC_FOLDER_ERROR_NONE, caught)
+        null
+    } catch (caught: UnsupportedOperationException) {
         logMusicFolderFailure("readOnlyFolderSupportsCreate", MUSIC_FOLDER_ERROR_NONE, caught)
         null
     }
@@ -404,7 +413,16 @@ private fun readOnlyFolderProviderAppNameOf(context: Context, authority: String)
         /** Label Android shows for the provider's application, trimmed. */
         val label: String = context.packageManager.getApplicationLabel(applicationInfo).toString().trim()
         if (label.isEmpty()) null else label
-    } catch (caught: RuntimeException) {
+    } catch (caught: SecurityException) {
+        logMusicFolderFailure("readOnlyFolderProviderAppName", MUSIC_FOLDER_ERROR_NONE, caught)
+        null
+    } catch (caught: IllegalArgumentException) {
+        logMusicFolderFailure("readOnlyFolderProviderAppName", MUSIC_FOLDER_ERROR_NONE, caught)
+        null
+    } catch (caught: IllegalStateException) {
+        logMusicFolderFailure("readOnlyFolderProviderAppName", MUSIC_FOLDER_ERROR_NONE, caught)
+        null
+    } catch (caught: UnsupportedOperationException) {
         logMusicFolderFailure("readOnlyFolderProviderAppName", MUSIC_FOLDER_ERROR_NONE, caught)
         null
     }
@@ -438,7 +456,16 @@ private fun readOnlyFolderBytesAvailableOf(context: Context, treeUri: Uri): Long
         /** Directory of that volume, or null when Android gives none. */
         val directory = volume.directory ?: return null
         StatFs(directory.path).availableBytes
-    } catch (caught: RuntimeException) {
+    } catch (caught: SecurityException) {
+        logMusicFolderFailure("readOnlyFolderBytesAvailable", MUSIC_FOLDER_ERROR_NONE, caught)
+        null
+    } catch (caught: IllegalArgumentException) {
+        logMusicFolderFailure("readOnlyFolderBytesAvailable", MUSIC_FOLDER_ERROR_NONE, caught)
+        null
+    } catch (caught: IllegalStateException) {
+        logMusicFolderFailure("readOnlyFolderBytesAvailable", MUSIC_FOLDER_ERROR_NONE, caught)
+        null
+    } catch (caught: UnsupportedOperationException) {
         logMusicFolderFailure("readOnlyFolderBytesAvailable", MUSIC_FOLDER_ERROR_NONE, caught)
         null
     }

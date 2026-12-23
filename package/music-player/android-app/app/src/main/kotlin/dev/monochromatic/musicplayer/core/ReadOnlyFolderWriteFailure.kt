@@ -11,7 +11,8 @@
 package dev.monochromatic.musicplayer.core
 
 // What:     `enum class ReadOnlyFolderWriteErrorKind` groups the failed-write causes the decision can read.
-// Why:      The provider layer maps Android exceptions into these few classes so the decision stays free of Android types.
+// Why:      The provider layer maps Android exceptions into these classes so the decision stays free of Android
+//           types.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -141,7 +142,8 @@ fun decideReadOnlyFolderWriteFailure(
         return ReadOnlyFolderWriteFailure.ChosenFolderGone
     }
     // What:     A non-system provider whose folder does not offer creating files is called another app.
-    // Why:      The audit saw the missing DIR_SUPPORTS_CREATE flag and the provider's application label tell this apart.
+    // Why:      The audit saw the missing DIR_SUPPORTS_CREATE flag and the provider's application label tell this
+    //           apart.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -152,13 +154,15 @@ fun decideReadOnlyFolderWriteFailure(
     if (!facts.providerIsSystemStorage
         && (facts.folderSupportsCreate == false || facts.errorKind == ReadOnlyFolderWriteErrorKind.CREATE_UNSUPPORTED)
     ) {
-        // What:     `appName` is the provider's application label, trimmed, or null when it is missing or blank.
-        // Why:      The text names that app, and a missing name falls back to the last text instead of a blank sentence.
+        // What:     `appName` is the provider's application label, trimmed, or blank when it is missing or blank.
+        // Why:      The text names that app, and a missing name falls back to the last text instead of a blank
+        //           sentence.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const appName = facts.providerAppName?.trim() ?? "";
         // ```
+        /** Provider application label, trimmed, or empty when the facts carry none. */
         val appName: String = facts.providerAppName?.trim().orEmpty()
         if (appName.isNotEmpty()) {
             return ReadOnlyFolderWriteFailure.Situation(
@@ -207,8 +211,8 @@ fun decideReadOnlyFolderWriteFailure(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (facts.earlierWriteWorked && (facts.errorKind === "READ_ONLY_FILE_SYSTEM" || facts.errorKind === "INPUT_OUTPUT"))
-    //   return { situation: "DRIVE_BECAME_READ_ONLY" };
+    // if (facts.earlierWriteWorked && (facts.errorKind === "READ_ONLY_FILE_SYSTEM"
+    //     || facts.errorKind === "INPUT_OUTPUT")) return { situation: "DRIVE_BECAME_READ_ONLY" };
     // ```
     if (facts.earlierWriteWorked
         && (facts.errorKind == ReadOnlyFolderWriteErrorKind.READ_ONLY_FILE_SYSTEM
