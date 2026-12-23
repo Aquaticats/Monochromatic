@@ -124,15 +124,15 @@ Still open:
   `README.md` and `SPEC.md`),
   then release `0.6.1-alpha.139`,
   the install and root's handler.
-- **The wrapper's gate runs the Btrfs controls**,
-  on `main` since 2026-12-23,
-  and one whole gate on that state is still owed.
-  The branch `feat/git-policy-cli-container-tests-the-rented-gate-uses-every-processor-of-its-machine`
-  gives it eight processors at Google Cloud,
-  and 32 GiB since a gate with 16 ran out of memory.
-  The last whole gate took 83 minutes with four processors:
-  the owner keeps eight only when that is clearly faster,
-  and the branch joins `main` only then.
+- **The wrapper's gate runs the Btrfs controls** with eight processors and 32 GiB at Google Cloud
+  (branch `feat/git-policy-cli-container-tests-the-rented-gate-uses-every-processor-of-its-machine`).
+  On the machine it took 33 minutes on 2026-12-23,
+  against 83 for the whole run before with four processors,
+  so the owner's condition for keeping eight is met.
+  One of 14,812 tests failed because the container had no `btrfs` program;
+  that is repaired and a second gate runs on it.
+  The branch `feat/git-policy-cli-container-tests-the-rented-gate-gives-its-machine-an-end` builds on it:
+  the gate tells Google when to delete its machine (issue 7258).
   Beam allows 30 processors at once beside Google Cloud's 32.
 - **A second commit service for one checkout** (issue 7253).
   Its first point is on `main`.
@@ -146,16 +146,21 @@ Still open:
 - **A settling clone holds its snapshot for days** (issue 7259):
   branch `fix/git-policy-cli-a-settling-clone-comes-to-its-end`.
   `doctor` listing them is a later task.
-- **A control compares two readings of the real computer** (`entry_command_word_tests.rs`):
-  branch `fix/git-policy-cli-the-doctor-comparison-reads-one-state`.
 - **GitHub's check runs the closure rule** `rust/avoidable-closure` in a job of its own,
-  on `main` since 2026-12-23
-  ([the owner's answer](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md),
-  `package/monorepo-task/core-exec/README.md` describes the job).
-  Its first run on `main` (51405422527) was red in one part:
-  an Ubuntu download that was stopped went on and held apt's lock.
-  Repaired in `d2097dd7dc6`.
+  and its five parts passed on `main` on 2026-12-23 (run 51431163694).
+  The run as a whole is red:
+  a step that failed leaves its own job green,
+  and only the job "one status for this commit" says so.
+  What it named:
+  a heading in a music player document (repaired in `84b823d8f20`),
+  and the ledger of container starts,
+  which branch `fix/container-limit-core-the-ledger-of-container-starts-is-complete-again` repairs.
+  A test of `cargo-shadow`,
+  `a_command_holds_every_descriptor_the_caller_handed_it_and_not_the_marks`,
+  failed there as well:
+  it asks for a descriptor number that a program before it had left open.
   Left:
+  that test,
   a green run on `main`,
   then issue 6267 can be judged.
 - **The home drive filled up** at 2026-12-23T12:47-05:00.
@@ -174,24 +179,28 @@ Still open:
     and the branch `feat/cargo-shadow-cli-a-build-folder-goes-whole-after-a-day-and-sooner-when-room-is-short`
     removes a build folder after a day and sooner when room is short;
     then a release and an install.
-  - `chromapm store prune` (issue 7255):
-    branch `fix/chromapm-cli-the-store-cleanup-works-beside-programs-that-hide-what-they-run`.
+  - `chromapm store prune` (issue 7255) is on `main`;
+    release `0.3.0-alpha.14` waited for a macOS machine at GitHub,
+    and its install follows.
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
     ([why it did not](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md)).
 - **CachyOS guests in `mvm`** (issue 7257),
   asked for by the owner on 2026-12-23,
-  plain and with the dev tools baked in:
-  `cachyos-plain` works on Podman (branch `feat/mvm-cli-a-plain-cachyos-container-on-podman`,
-  on its way to `main`).
+  plain and with the dev tools baked in.
+  On `main`:
+  `cachyos-plain` on Podman and libvirt,
+  the recipe for a system with pacman,
+  and `cachyos` on Podman with the tools baked in.
   Open branches:
-  `feat/mvm-cli-a-plain-cachyos-guest-on-libvirt`
-  and `feat/mvm-cli-the-dev-tools-recipe-for-a-system-with-pacman`.
-  After them the baked images,
-  the daily update,
+  `feat/mvm-cli-the-baked-cachyos-guest` (libvirt)
+  and `feat/mvm-cli-the-daily-update-renews-the-cachyos-container`.
+  After them the daily update of the guest,
   then the rented backends.
-- **A rented machine deletes itself** (issue 7258):
-  branch `feat/mvm-cli-a-rented-machine-deletes-itself` for Google Cloud,
-  then the gate asks for it.
+- **A release waits for a machine GitHub does not have** (issue 7263):
+  branch `fix/crate-release-cli-a-job-without-a-machine-is-started-again`.
+- **Who writes and who reviews** changed on 2026-12-23:
+  [Sonnet writes and DeepSeek reviews](../decision/sonnet-writes-and-deepseek-reviews.md),
+  and what Sonnet's runs show is collected in [its record](../agent/how-sonnet-5-6-does-as-a-writer.md).
 The next guest run of the checkout boot check should be one whole run,
 which also shows the repaired shutdown scene.
 Keep the separate mutation campaign hold and native platform holds.
