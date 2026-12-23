@@ -499,6 +499,250 @@ fn unity_gain_and_volume_leave_samples_bit_identical() {
     }
 }
 
+/// Going back inside a movement lands on the level the earlier frame had,
+/// rising and falling.
+/// What:
+///     `back_within_a_rising_and_a_falling_change` processes past a point,
+///     rewinds part of the way,
+///     and compares the level with a control state processed only that far in both directions.
+/// Why:
+///     A seek rewinds the frames decoded ahead of the speakers along the change already made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(rewound.currentGain).toBeCloseTo(control.currentGain);
+/// ```
+#[test]
+fn back_within_a_rising_and_a_falling_change() {
+    let rate: u32 = 8000;
+    let frames_total: usize = 1600;
+    let frames_rewound: u64 = 600;
+    let remaining = (frames_total as u64) - frames_rewound;
+    let tolerance = relative_tolerance();
+    for rising in [true, false] {
+        let start_gain: f32 = if rising { 0.5 } else { 1.0 };
+        let target_gain: f32 = if rising { 1.0 } else { 0.5 };
+        let mut change = LateGainChange::new(rate, 1, start_gain);
+        let mut control = LateGainChange::new(rate, 1, start_gain);
+        change.set_target(target_gain);
+        control.set_target(target_gain);
+        let mut samples = vec![1.0_f32; frames_total];
+        change.process(&mut samples, 1.0);
+        let mut control_samples = vec![1.0_f32; remaining as usize];
+        control.process(&mut control_samples, 1.0);
+        change.rewind_frames(frames_rewound);
+        let actual = f64::from(change.current_gain());
+        let expected = f64::from(control.current_gain());
+        assert!(
+            (actual / expected - 1.0).abs() <= tolerance,
+            "rising {rising}: rewind gave {actual}, expected {expected}"
+        );
+        let mut next_frame = [1.0_f32];
+        change.process(&mut next_frame, 1.0);
+        let expected_factor = if rising {
+            per_frame_ratio(rate)
+        } else {
+            1.0 / per_frame_ratio(rate)
+        };
+        let next_ratio = f64::from(change.current_gain()) / actual;
+        assert!(
+            (next_ratio / expected_factor - 1.0).abs() <= tolerance,
+            "rising {rising}: next frame moved ratio {next_ratio}, expected {expected_factor}"
+        );
+    }
+}
+
+/// Going back from a settled target first stays on the plateau,
+/// then enters the ramp when the rewind is deeper than the settled frames.
+/// What:
+///     `back_from_a_settled_level_into_the_change` lets a rising change arrive,
+///     plays settled frames,
+///     rewinds a little and then enough to reach into the ramp,
+///     comparing the level with the change's formula.
+/// Why:
+///     The state no longer moves once settled but still has to remember the change it made,
+///     so a long seek can land between the start and the target.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(shortRewind.currentGain).toBe(target);
+/// expect(deepRewind.currentGain).toBeCloseTo(expectedRampLevel);
+/// ```
+#[test]
+fn back_from_a_settled_level_into_the_change() {
+    let rate: u32 = 8000;
+    let rate_frames = usize::try_from(rate).expect("rate fits usize");
+    let start_gain: f32 = 0.5;
+    let target_gain: f32 = 1.0;
+    let span_db = DB_PER_LINEAR_FACTOR
+        * (f64::from(target_gain) / f64::from(start_gain)).log10();
+    let frames_to_target = (span_db / MAX_LEVEL_CHANGE_DB_PER_SECOND * f64::from(rate))
+        .ceil() as usize;
+    let plateau_frames = rate_frames * 2;
+    let total_frames = frames_to_target + plateau_frames;
+    let mut change = LateGainChange::new(rate, 1, start_gain);
+    change.set_target(target_gain);
+    let mut samples = vec![1.0_f32; total_frames];
+    change.process(&mut samples, 1.0);
+    assert_eq!(change.current_gain().to_bits(), target_gain.to_bits());
+    let short_rewind = (rate_frames / 2) as u64;
+    change.rewind_frames(short_rewind);
+    assert_eq!(
+        change.current_gain().to_bits(),
+        target_gain.to_bits(),
+        "a rewind inside the settled frames stays at the target"
+    );
+    let deeper_rewind = (rate_frames * 2) as u64;
+    change.rewind_frames(deeper_rewind);
+    let remaining = total_frames - (short_rewind + deeper_rewind) as usize;
+    let expected = f64::from(start_gain)
+        * per_frame_ratio(rate).powf(remaining as f64);
+    let actual = f64::from(change.current_gain());
+    assert!(
+        actual > f64::from(start_gain) && actual < f64::from(target_gain),
+        "a deep rewind should land inside the ramp, got {actual}"
+    );
+    assert!(
+        (actual / expected - 1.0).abs() <= relative_tolerance(),
+        "deep rewind gave {actual}, expected {expected}"
+    );
+}
+
+/// Going back beyond the change stops at its start level and keeps moving toward the target.
+/// What:
+///     `back_past_the_start_of_the_change_stops_at_its_start` rewinds far beyond a movement,
+///     checks the exact start gain and target,
+///     then processes one frame.
+/// Why:
+///     A seek must never walk into an earlier track's level or an earlier target.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(change.currentGain).toBe(startGain);
+/// expect(change.targetGain).toBe(targetGain);
+/// ```
+#[test]
+fn back_past_the_start_of_the_change_stops_at_its_start() {
+    let rate: u32 = 8000;
+    let start_gain: f32 = 0.5;
+    let target_gain: f32 = 1.0;
+    let mut change = LateGainChange::new(rate, 1, start_gain);
+    change.set_target(target_gain);
+    let mut samples = vec![1.0_f32; 100];
+    change.process(&mut samples, 1.0);
+    change.rewind_frames(1_000_000);
+    assert_eq!(change.current_gain().to_bits(), start_gain.to_bits());
+    assert_eq!(change.target_gain().to_bits(), target_gain.to_bits());
+    let mut next_frame = [1.0_f32];
+    change.process(&mut next_frame, 1.0);
+    assert_eq!(next_frame[0].to_bits(), start_gain.to_bits());
+    let ratio = f64::from(change.current_gain()) / f64::from(start_gain);
+    assert!(
+        (ratio / per_frame_ratio(rate) - 1.0).abs() <= relative_tolerance(),
+        "the movement resumes from the start at one frame's step, ratio {ratio}"
+    );
+}
+
+/// Rewinding zero frames leaves every gain bit unchanged.
+/// What:
+///     `back_by_nothing_leaves_the_level_unchanged` captures the state mid-change,
+///     rewinds zero frames and compares the current and target bits.
+/// Why:
+///     A seek with nothing decoded ahead must change nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(change.currentGain).toBe(before);
+/// ```
+#[test]
+fn back_by_nothing_leaves_the_level_unchanged() {
+    let rate: u32 = 8000;
+    let mut change = LateGainChange::new(rate, 1, 0.5);
+    change.set_target(1.0);
+    let mut samples = vec![1.0_f32; 1234];
+    change.process(&mut samples, 1.0);
+    let before_current = change.current_gain();
+    let before_target = change.target_gain();
+    change.rewind_frames(0);
+    assert_eq!(change.current_gain().to_bits(), before_current.to_bits());
+    assert_eq!(change.target_gain().to_bits(), before_target.to_bits());
+}
+
+/// A new track starts a new change,
+/// so going back never reaches the previous track's change.
+/// What:
+///     `back_after_a_new_track_cannot_reach_the_old_change` interrupts a movement,
+///     starts another track,
+///     rewinds far and then starts and rewinds a new movement on that track.
+/// Why:
+///     The last frame heard of a new track belongs to that track alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(change.currentGain).toBe(newTrackGain);
+/// ```
+#[test]
+fn back_after_a_new_track_cannot_reach_the_old_change() {
+    let mut change = LateGainChange::new(48000, 2, 1.0);
+    change.set_target(0.5);
+    let mut old_samples = vec![1.0_f32; 48000 * 2];
+    change.process(&mut old_samples, 1.0);
+    assert!(change.current_gain() < 1.0 && change.current_gain() > 0.5);
+    change.start_track(44100, 1, 0.25);
+    change.rewind_frames(1_000_000);
+    assert_eq!(change.current_gain().to_bits(), 0.25_f32.to_bits());
+    assert_eq!(change.target_gain().to_bits(), 0.25_f32.to_bits());
+    change.set_target(0.5);
+    let mut new_samples = vec![1.0_f32; 200];
+    change.process(&mut new_samples, 1.0);
+    change.rewind_frames(1_000_000);
+    assert_eq!(change.current_gain().to_bits(), 0.25_f32.to_bits());
+    assert_eq!(change.target_gain().to_bits(), 0.5_f32.to_bits());
+}
+
+/// Rewinding counts frames the same for mono and stereo and keeps one level per frame.
+/// What:
+///     `back_counts_frames_for_mono_and_stereo_alike` processes the same frame count in one
+///     and two channels,
+///     rewinds the same frame count,
+///     and compares the level and the next stereo frame's channels.
+/// Why:
+///     A rewind takes frames,
+///     so a stereo buffer's double sample count must not double the rewind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(stereo.currentGain).toBe(mono.currentGain);
+/// ```
+#[test]
+fn back_counts_frames_for_mono_and_stereo_alike() {
+    let rate: u32 = 8000;
+    let frames: usize = 1200;
+    let rewound: u64 = 400;
+    let mut mono = LateGainChange::new(rate, 1, 1.0);
+    let mut stereo = LateGainChange::new(rate, 2, 1.0);
+    mono.set_target(0.5);
+    stereo.set_target(0.5);
+    let mut mono_samples = vec![1.0_f32; frames];
+    mono.process(&mut mono_samples, 1.0);
+    let mut stereo_samples = vec![0.0_f32; frames * 2];
+    for frame_index in 0..frames {
+        stereo_samples[frame_index * 2] = 1.0;
+        stereo_samples[frame_index * 2 + 1] = -2.0;
+    }
+    stereo.process(&mut stereo_samples, 1.0);
+    mono.rewind_frames(rewound);
+    stereo.rewind_frames(rewound);
+    assert_eq!(mono.current_gain().to_bits(), stereo.current_gain().to_bits());
+    assert!(mono.current_gain() < 1.0 && mono.current_gain() > 0.5);
+    let mut mono_one = [1.0_f32];
+    let mut stereo_one = [1.0_f32, -2.0_f32];
+    mono.process(&mut mono_one, 1.0);
+    stereo.process(&mut stereo_one, 1.0);
+    assert_eq!(mono_one[0].to_bits(), stereo_one[0].to_bits());
+    assert_eq!(stereo_one[1].to_bits(), (stereo_one[0] * -2.0).to_bits());
+}
+
 /// Degenerate gains,
 /// sample rates,
 /// channels and partial frames neither panic nor poison the state.
