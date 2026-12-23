@@ -105,7 +105,7 @@ export function gcloudCreateFailedMessage({
 
  @param model - provisioning model the attempt asked for
 
- @param nextOption - next priced option in the plan, or absent when none is left
+ @param nextOption - next priced option the pass asks, or absent when none is left in this pass
 
  @param quota - quota metric and region the refusal named
 
@@ -133,10 +133,10 @@ export function gcloudFamilyQuotaRefusalLine({
    */
   const region = (quota.region === '') ? attempt.region : quota.region;
   /**
-   Where the create goes on, or that no priced option is left.
+   Where the create goes on, or that no priced option is left in this pass.
    */
   const nextClause = (nextOption === undefined)
-    ? 'no priced option is left'
+    ? 'no priced option is left in this pass'
     : (function nextOptionClause(): string {
       /**
        Attempt and model of the next priced option.

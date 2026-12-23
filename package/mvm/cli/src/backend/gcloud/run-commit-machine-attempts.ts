@@ -18,11 +18,11 @@ import {
   type GcloudFamilyQuotaPass,
 } from './family-quota-pass.ts';
 import type { GcloudLog, } from './machine-presence.ts';
-import {
-  tryGcloudRunCommitOption,
-  type GcloudRunCommitAttemptState,
-  type GcloudRunCommitCandidate,
-} from './run-commit-machine-option.ts';
+import { tryGcloudRunCommitOption, } from './run-commit-machine-option.ts';
+import type {
+  GcloudRunCommitAttemptState,
+  GcloudRunCommitCandidate,
+} from './run-commit-machine-option-types.ts';
 import { waitForGcloudRunCommitQuota, } from './run-commit-machine-quota.ts';
 import type {
   GcloudQuotaWaitState,
@@ -145,6 +145,7 @@ export async function runGcloudRunCommitAttempts({
         candidate,
         detachSignals,
         dropCandidate,
+        familyQuota: pass.familyQuota,
         option,
         quotaWait,
         request,

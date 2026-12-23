@@ -283,6 +283,7 @@ export {
   emptyGcloudFamilyQuotaPass,
   gcloudFamilyQuotaLeavesOptionOut,
   gcloudMachineFamilyOf,
+  nextGcloudOptionAfterFamilyQuotaRefusal,
   optionIsLeftOutByGcloudFamilyQuota,
   recordGcloudFamilyQuotaRefused,
   type GcloudFamilyQuotaPass,

@@ -229,6 +229,7 @@ export async function runGcloudCreateAttempts({
         abortSignal,
         bootImage,
         detachSignals: signals.detach,
+        familyQuota: pass.familyQuota,
         fullName,
         labels,
         model,

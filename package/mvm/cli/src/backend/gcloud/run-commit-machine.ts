@@ -17,7 +17,7 @@ import { runGcloudRunCommitAttempts, } from './run-commit-machine-attempts.ts';
 import type {
   GcloudRunCommitAttemptState,
   GcloudRunCommitCandidate,
-} from './run-commit-machine-option.ts';
+} from './run-commit-machine-option-types.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import { orderGcloudOptionsByStandingNatPairs, } from './create-size.ts';
 import {
