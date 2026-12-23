@@ -379,6 +379,7 @@ pub use super::takeover_run_screens::{
     takeover_starting_screen,
     takeover_still_working_screen,
     takeover_unfinished_phrase,
+    takeover_unknown_ending_screen,
 };
 /// What:
 ///     The spoken-text helpers re-exported for tests and screens.

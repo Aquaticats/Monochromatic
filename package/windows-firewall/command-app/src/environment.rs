@@ -401,6 +401,13 @@ pub enum SetupOutcome {
     TakeoverServiceChanged,
     /// The raised part or the service stopped before saying whether the take-over finished.
     TakeoverInterrupted,
+    /// The service declined confirmation and changed nothing.
+    TakeoverDeclined,
+    /// The service ended without saying how the take-over ended.
+    TakeoverUnknownEnding {
+        /// What looking up the older version found.
+        older: wfwc_rule_core::screen::OlderVersionState,
+    },
     /// The take-over failed and reported what failed and how the older version stands.
     TakeoverFailed {
         /// What failed and what the older-version lookup found.

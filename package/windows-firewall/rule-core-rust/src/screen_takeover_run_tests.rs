@@ -224,6 +224,10 @@ fn refusal_and_interruption_screens_match_the_file() {
         &takeover_interrupted_screen(),
         "Taking the older version's place, interrupted",
     );
+    assert_screen_matches_section(
+        &takeover_unknown_ending_screen(OlderVersionState::CouldNotCheck),
+        "Taking the older version's place, unknown ending",
+    );
 }
 
 #[test]

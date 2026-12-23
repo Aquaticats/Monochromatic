@@ -37,6 +37,17 @@ use std::path::{
 /// ```
 use crate::data::ServiceData;
 /// What:
+///     `JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, write_journal` carry the takeover journal version,
+///     phases and file helpers.
+/// Why:
+///     Every phase is recorded before the next step so a killed takeover can resume.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, write_journal } from 'crate::takeover_journal';
+/// ```
+use crate::takeover_command_failure::TakeoverFailure;
+/// What:
 ///     `TAKEOVER_JOURNAL_FILE` names the takeover journal inside the data folder.
 /// Why:
 ///     All three commands load the same trusted record path.
@@ -47,19 +58,20 @@ use crate::data::ServiceData;
 /// ```
 use crate::takeover_files::TAKEOVER_JOURNAL_FILE;
 /// What:
-///     `JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, write_journal` carry the takeover journal version,
-///     phases and file helpers.
+///     `JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, plan_unfinished_for_phase, write_journal` handle the record.
 /// Why:
-///     Every phase is recorded before the next step so a killed takeover can resume.
+///     The entry points read,
+///     resume and write the trusted take-over journal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, write_journal } from 'crate::takeover_journal';
+/// import { JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, plan_unfinished_for_phase, write_journal } from 'crate::takeover_journal';
 /// ```
 use crate::takeover_journal::{
     JOURNAL_VERSION,
     TakeoverJournal,
     TakeoverPhase,
+    plan_unfinished_for_phase,
     write_journal,
 };
 /// What:
@@ -206,6 +218,14 @@ pub(crate) fn plan_command(
                         .to_string(),
                 );
             }
+            TakeoverPhase::Done => {
+                let folder: PathBuf = PathBuf::from(journal.program_folder.as_str());
+                let marker =
+                    crate::win::takeover_files_windows::read_layout_marker(folder.as_path());
+                let mut plan: TakeoverPlan = journal.plan.clone();
+                plan.unfinished = plan_unfinished_for_phase(journal.phase, marker);
+                return Ok(plan);
+            }
             TakeoverPhase::RolledBack => {}
             _ => {
                 // What:
@@ -274,12 +294,16 @@ pub(crate) fn confirm_and_apply(
     pause_at_phase: Option<TakeoverPhase>,
     progress: &mut dyn FnMut(&'static str, usize, usize),
     confirm: &mut dyn FnMut(&TakeoverPlan) -> Result<bool, String>,
-) -> Result<TakeoverOutcome, String> {
+) -> Result<TakeoverOutcome, TakeoverFailure> {
     let data: PathBuf = data_folder();
     let journal_path: PathBuf = data.join(TAKEOVER_JOURNAL_FILE);
     let source_folder: PathBuf = match current_exe.parent() {
         Some(parent) => parent.to_path_buf(),
-        None => return Err("cannot find the folder holding the new programs".to_string()),
+        None => {
+            return Err(TakeoverFailure::failed(
+                "cannot find the folder holding the new programs".to_string(),
+            ));
+        }
     };
     match load_takeover_record(data.as_path(), journal_path.as_path())? {
         JournalLoad::Refused {
@@ -293,10 +317,10 @@ pub(crate) fn confirm_and_apply(
             UntrustedRecordAction::Refused {
                 problems: refused_problems,
             } => {
-                return Err(format!(
+                return Err(TakeoverFailure::failed(format!(
                     "the takeover record was not trusted: {}",
                     refused_problems.join("; ")
-                ));
+                )));
             }
             UntrustedRecordAction::PutAside {
                 ..
@@ -308,10 +332,15 @@ pub(crate) fn confirm_and_apply(
             let mut journal: TakeoverJournal = *loaded;
             match journal.phase {
                 TakeoverPhase::RollingBack => {
-                    rollback_journal(&mut journal, journal_path.as_path(), progress)?;
+                    rollback_journal(&mut journal, journal_path.as_path(), progress)
+                        .map_err(TakeoverFailure::rollback_failed)?;
                     return Ok(TakeoverOutcome::RolledBack);
                 }
                 TakeoverPhase::Done => {
+                    let folder: PathBuf = PathBuf::from(journal.program_folder.as_str());
+                    crate::win::takeover_files_windows::write_final_layout_marker(
+                        folder.as_path(),
+                    )?;
                     return Ok(TakeoverOutcome::Done {
                         plan: Box::new(journal.plan),
                     });
@@ -336,15 +365,17 @@ pub(crate) fn confirm_and_apply(
     let preparation = prepare_takeover(current_exe, program_folder_override)?;
     let first_ready = match preparation {
         TakeoverPreparation::NoOlder => {
-            return Err("no older wfwc installation was found".to_string());
+            return Err(TakeoverFailure::failed(
+                "no older wfwc installation was found".to_string(),
+            ));
         }
         TakeoverPreparation::Refused {
             plan,
         } => {
-            return Err(format!(
+            return Err(TakeoverFailure::failed(format!(
                 "the older watch list was not trusted: {}",
                 plan.problems.join("; ")
-            ));
+            )));
         }
         TakeoverPreparation::Ready {
             ready,
@@ -362,10 +393,10 @@ pub(crate) fn confirm_and_apply(
         | TakeoverPreparation::Refused {
             ..
         } => {
-            return Err(
+            return Err(TakeoverFailure::plan_changed(
                 "the older installation changed after confirmation; nothing was changed"
                     .to_string(),
-            );
+            ));
         }
     };
     let fresh_plan: TakeoverPlan = fresh_ready.computation.plan.clone();
@@ -373,7 +404,7 @@ pub(crate) fn confirm_and_apply(
         || fresh_plan.programs != confirmed_plan.programs
         || fresh_plan.rules_kept != confirmed_plan.rules_kept
     {
-        return Err(format!(
+        return Err(TakeoverFailure::plan_changed(format!(
             "the takeover plan changed after confirmation (folders {} to {}, programs {} to {}, kept rules {} to {}); nothing was changed",
             confirmed_plan.folders,
             fresh_plan.folders,
@@ -381,7 +412,7 @@ pub(crate) fn confirm_and_apply(
             fresh_plan.programs,
             confirmed_plan.rules_kept,
             fresh_plan.rules_kept
-        ));
+        )));
     }
     let final_plan: TakeoverPlan = fresh_plan;
     let new_state: ServiceData = state_from_computation(&fresh_ready.computation);
@@ -417,69 +448,4 @@ pub(crate) fn confirm_and_apply(
     return Ok(TakeoverOutcome::Done {
         plan: Box::new(final_plan),
     });
-}
-
-/// What:
-///     `rollback_command` rolls back a completed or interrupted takeover after confirmation.
-/// Why:
-///     The older version and its decisions return through the documented command.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function rollbackCommand(confirm: (plan: TakeoverPlan) => boolean): TakeoverOutcome
-/// ```
-pub(crate) fn rollback_command(
-    confirm: &mut dyn FnMut(&TakeoverPlan) -> Result<bool, String>,
-    progress: &mut dyn FnMut(&'static str, usize, usize),
-) -> Result<TakeoverOutcome, String> {
-    let data: PathBuf = data_folder();
-    let journal_path: PathBuf = data.join(TAKEOVER_JOURNAL_FILE);
-    let current_exe: PathBuf = std::env::current_exe()
-        .map_err(|error| return format!("cannot find the program path: {error}"))?;
-    let mut journal: TakeoverJournal =
-        match load_takeover_record(data.as_path(), journal_path.as_path())? {
-            JournalLoad::Absent => {
-                return Err("no takeover record was found to roll back".to_string());
-            }
-            JournalLoad::Refused {
-                problems,
-            } => {
-                match resolve_untrusted_record(
-                    current_exe.as_path(),
-                    data.as_path(),
-                    journal_path.as_path(),
-                    problems,
-                )? {
-                    UntrustedRecordAction::Refused {
-                        problems: refused_problems,
-                    } => {
-                        return Err(format!(
-                            "the takeover record was not trusted: {}",
-                            refused_problems.join("; ")
-                        ));
-                    }
-                    UntrustedRecordAction::PutAside {
-                        ..
-                    } => {
-                        return Err("no takeover record was found to roll back".to_string());
-                    }
-                }
-            }
-            JournalLoad::Trusted {
-                journal,
-            } => *journal,
-        };
-    if journal.phase == TakeoverPhase::RolledBack {
-        return Err("the takeover was already rolled back".to_string());
-    }
-    if journal.phase != TakeoverPhase::RollingBack {
-        let plan: TakeoverPlan = journal.plan.clone();
-        if !confirm(&plan)? {
-            return Ok(TakeoverOutcome::Declined);
-        }
-        journal.phase = TakeoverPhase::RollingBack;
-        write_journal(journal_path.as_path(), &journal)?;
-    }
-    rollback_journal(&mut journal, journal_path.as_path(), progress)?;
-    return Ok(TakeoverOutcome::RolledBack);
 }

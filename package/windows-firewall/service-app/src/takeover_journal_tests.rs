@@ -92,7 +92,7 @@ fn sample_journal(phase: TakeoverPhase) -> TakeoverJournal {
         installed_popup_binary: true,
         new_service_fingerprint: FileFingerprint {
             length: 10,
-            hash: 7,
+            hash: [7u8; 32],
         },
         new_state: ServiceData::new(),
         old_rules_removed: vec![StoredFirewallRule::from(&rule)],
@@ -170,4 +170,52 @@ fn unfinished_phases_are_recognised() {
     ] {
         assert!(!phase.is_unfinished(), "{phase:?} should not be unfinished");
     }
+}
+
+/// A cut around the record and marker changes leaves the take-over either finishable or finished.
+#[test]
+fn plan_unfinished_follows_the_record_and_marker_cuts() {
+    use crate::takeover_journal::plan_unfinished_for_phase;
+    use wfwc_rule_core::InstallMarker;
+    for phase in [
+        TakeoverPhase::Prepared,
+        TakeoverPhase::Staged,
+        TakeoverPhase::Stopped,
+        TakeoverPhase::RulesApplied,
+        TakeoverPhase::BinariesSwapped,
+        TakeoverPhase::ServiceConfigured,
+        TakeoverPhase::FilesKept,
+    ] {
+        for marker in [
+            InstallMarker::Missing,
+            InstallMarker::TakingOver,
+            InstallMarker::Final,
+            InstallMarker::Other,
+        ] {
+            assert!(
+                plan_unfinished_for_phase(phase, marker),
+                "{phase:?} with {marker:?} must stay unfinished"
+            );
+        }
+    }
+    assert!(!plan_unfinished_for_phase(
+        TakeoverPhase::Done,
+        InstallMarker::Final
+    ));
+    assert!(plan_unfinished_for_phase(
+        TakeoverPhase::Done,
+        InstallMarker::TakingOver
+    ));
+    assert!(plan_unfinished_for_phase(
+        TakeoverPhase::Done,
+        InstallMarker::Missing
+    ));
+    assert!(plan_unfinished_for_phase(
+        TakeoverPhase::Done,
+        InstallMarker::Other
+    ));
+    assert!(!plan_unfinished_for_phase(
+        TakeoverPhase::RolledBack,
+        InstallMarker::Missing
+    ));
 }

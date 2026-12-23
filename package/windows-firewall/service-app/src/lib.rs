@@ -360,6 +360,16 @@ pub mod start_failure;
 /// ```
 pub mod state_store;
 /// What:
+///     `pub mod takeover_command_failure` declares the service command failure and its ending name.
+/// Why:
+///     The command writes a structured ending line and keeps readable error text for people.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_command_failure from './takeover_command_failure.ts';
+/// ```
+pub mod takeover_command_failure;
+/// What:
 ///     `mod takeover_coverage` declares the old-rule coverage decisions.
 /// Why:
 ///     Each older wfwc rule is covered and removed or kept with its reason.

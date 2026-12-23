@@ -99,10 +99,16 @@ After yes the confirmed setup plan holds `SetupStep::TakeOverOlder` with the num
 the checked bytes of `wfwc-svc.exe` and the setup steps that follow it.
 The whole boosted run uses one Windows permission window.
 The raised part refuses when `takeover-plan` no longer matches the numbers the person saw,
-when the service program's bytes differ from the checked fingerprint,
+when the service program's SHA-256 bytes differ from the checked fingerprint,
 or when it cannot hold the service program read-only or start the child in a kill-on-close job.
+A healthy install carries `wfwc.layout` with `design-g` and starts no second program for setup;
+only the take-over marker text `design-g-taking-over` makes setup read the plan closer,
+and a cut between a done record and the final marker is finished by the next run.
 The raised part runs `wfwc-svc.exe takeover --yes --progress json` from the locked program path,
 with no input and its output parsed line by line.
+It goes by the service's structured ending line,
+never by words in error text,
+and a run that prints no ending line ends on the unknown-ending screen.
 With a terminal one line counts in place in the person's words,
 such as `Moving your rules: 1200 of 1906`,
 and a quiet step shows a still-working line after two seconds;
@@ -113,7 +119,8 @@ then what was typed goes on.
 A failure names what failed and says whether the older version is running again,
 looked up from the running service,
 its program bytes and the kept `.older-wfwc` file rather than assumed;
-when going back failed too the screen says what to do.
+when going back failed too the screen says what to do,
+and when no ending line arrived the unknown-ending screen says how little is known.
 Closing the terminal,
 pressing Ctrl+C or losing the raised part leaves the service journal resumable:
 the next offer recognises the half-done take-over and asks to go on.

@@ -80,11 +80,13 @@ use wfwc_rule_core::screen::{
     setup_nonterminal_screen,
     setup_offer_screen,
     switch_firewall_confirmation_screen,
+    takeover_declined_screen,
     takeover_done_screen,
     takeover_interrupted_screen,
     takeover_plan_changed_screen,
     takeover_run_failed_screen,
     takeover_service_changed_screen,
+    takeover_unknown_ending_screen,
 };
 
 /// What:
@@ -316,6 +318,22 @@ pub(crate) fn perform_and_report(
             let screen: Screen = takeover_interrupted_screen();
             show_screen(env, &screen);
             env.finish_setup();
+            return SetupOffer::Exit {
+                code: 1,
+            };
+        }
+        SetupOutcome::TakeoverDeclined => {
+            let screen: Screen = takeover_declined_screen();
+            show_screen(env, &screen);
+            return SetupOffer::Exit {
+                code: 1,
+            };
+        }
+        SetupOutcome::TakeoverUnknownEnding {
+            older,
+        } => {
+            let screen: Screen = takeover_unknown_ending_screen(older);
+            show_screen(env, &screen);
             return SetupOffer::Exit {
                 code: 1,
             };

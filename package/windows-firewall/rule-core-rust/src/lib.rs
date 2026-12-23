@@ -162,7 +162,7 @@ pub mod answer_replacement;
 /// ```
 pub mod file_fingerprint;
 /// What:
-///     `mod install_layout` declares the install marker file name and text this build owns.
+///     `mod install_layout` declares the install marker file name and texts this build owns.
 /// Why:
 ///     Setup and take-over write the same marker into the install folder.
 ///
@@ -259,6 +259,16 @@ pub mod signature;
 /// export * as store from './store.ts';
 /// ```
 pub mod store;
+/// What:
+///     `pub mod takeover_ending` declares the take-over ending names and their JSON line.
+/// Why:
+///     The service writes and the command reads one ending line with names defined in this crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_ending from './takeover_ending.ts';
+/// ```
+pub mod takeover_ending;
 /// What:
 ///     `mod takeover_progress` declares the JSON progress line reader and progress state.
 /// Why:
@@ -409,7 +419,11 @@ pub use file_fingerprint::{
 pub use install_layout::{
     INSTALL_LAYOUT_MARKER_FILE,
     INSTALL_LAYOUT_MARKER_TEXT,
+    INSTALL_LAYOUT_TAKEOVER_TEXT,
+    InstallMarker,
     KEPT_OLDER_SUFFIX,
+    classify_install_marker,
+    install_marker_leads_to_plan,
 };
 /// What:
 ///     The precedence question exported for callers that only need which answers apply.
@@ -476,6 +490,22 @@ pub use store::{
     StoredRules,
     read_rules_file,
     write_rules_file,
+};
+/// What:
+///     The take-over ending value,
+///     its line formatter and its line reader exported at the crate root.
+/// Why:
+///     The service and the command share one definition of every ending name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { TakeoverEnding, TAKEOVER_ENDING_WHAT, formatTakeoverEndingLine, parseTakeoverEndingLine } from './takeover_ending.ts';
+/// ```
+pub use takeover_ending::{
+    TAKEOVER_ENDING_WHAT,
+    TakeoverEnding,
+    format_takeover_ending_line,
+    parse_takeover_ending_line,
 };
 /// What:
 ///     The progress line,

@@ -24,16 +24,6 @@ use serde::{
     Serialize,
 };
 /// What:
-///     `wfwc_rule_core::{ SetupPlan, SetupStep }` are the setup steps the screen lists.
-/// Why:
-///     The planner returns the shared setup plan value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SetupPlan, SetupStep } from 'wfwc_rule_core';
-/// ```
-use wfwc_rule_core::FileFingerprint;
-/// What:
 ///     `wfwc_rule_core::screen::{ OlderTakeover, SetupPlan, SetupStep }` are the setup steps the screen lists.
 /// Why:
 ///     The planner carries the seen take-over plan and the service fingerprint in its step.
@@ -46,6 +36,19 @@ use wfwc_rule_core::screen::{
     OlderTakeover,
     SetupPlan,
     SetupStep,
+};
+/// What:
+///     `wfwc_rule_core::{ SetupPlan, SetupStep }` are the setup steps the screen lists.
+/// Why:
+///     The planner returns the shared setup plan value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupPlan, SetupStep } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::{
+    FileFingerprint,
+    InstallMarker,
 };
 
 /// What:
@@ -122,6 +125,36 @@ impl Default for SetupState {
             install_entry_present: true,
         };
     }
+}
+
+/// What:
+///     `older_version_from_marker` decides whether setup met an older version from the marker and files.
+/// Why:
+///     Only the take-over marker text may start the service program for a closer look;
+///     a healthy install never starts a second program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function olderVersionFromMarker(marker: InstallMarker, anyFile: boolean, serviceInstalled: boolean, planUnfinished: () => boolean): boolean {
+///   if (marker === 'final') return false;
+///   if (marker === 'taking_over') return planUnfinished();
+///   if (marker === 'missing') return anyFile || serviceInstalled;
+///   return false;
+/// }
+/// ```
+pub fn older_version_from_marker(
+    marker: InstallMarker,
+    any_file: bool,
+    service_installed: bool,
+    plan_unfinished: impl FnOnce() -> bool,
+) -> bool {
+    // `match` reads the marker state without calling the plan look for a healthy or other marker.
+    return match marker {
+        InstallMarker::Final => false,
+        InstallMarker::TakingOver => plan_unfinished(),
+        InstallMarker::Missing => any_file || service_installed,
+        InstallMarker::Other => false,
+    };
 }
 
 /// What:
@@ -303,3 +336,16 @@ pub fn plan_setup(
         steps,
     };
 }
+
+/// What:
+///     `mod tests` declares the sidecar setup marker decision controls.
+/// Why:
+///     Marker cuts and the no-look healthy case are pure and tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `setup_plan_tests.rs` beside `setup_plan.rs`.
+/// ```
+#[cfg(test)]
+#[path = "setup_plan_tests.rs"]
+mod tests;

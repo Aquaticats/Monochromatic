@@ -216,6 +216,31 @@ pub struct TakeoverJournal {
 }
 
 /// What:
+///     `plan_unfinished_for_phase` says whether `takeover-plan` must report a take-over as unfinished.
+/// Why:
+///     A record that says done while the marker still names the take-over in progress must be finished,
+///     and a finished marker means no take-over is left to resume.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planUnfinishedForPhase(phase: TakeoverPhase, marker: InstallMarker): boolean {
+///   if (phase === 'done') return marker !== 'final';
+///   return phase !== 'rolled_back';
+/// }
+/// ```
+pub fn plan_unfinished_for_phase(
+    phase: TakeoverPhase,
+    marker: wfwc_rule_core::InstallMarker,
+) -> bool {
+    if phase == TakeoverPhase::Done {
+        // `Final` says the layout marker is finished too;
+        // any other marker still needs the take-over finished.
+        return marker != wfwc_rule_core::InstallMarker::Final;
+    }
+    return phase.is_unfinished();
+}
+
+/// What:
 ///     `TakeoverPhase::name` returns the journal word of one phase for messages and options.
 /// Why:
 ///     The command prints the phase it paused at in the same word the journal uses.

@@ -87,6 +87,8 @@ pub struct TakeoverFailureReport {
 ///   | { kind: 'plan_changed' }
 ///   | { kind: 'service_changed' }
 ///   | { kind: 'interrupted' }
+///   | { kind: 'declined' }
+///   | { kind: 'unknown_ending'; older: OlderVersionState }
 ///   | { kind: 'failed'; detail: string; going_back_failed: boolean; older: OlderVersionState };
 /// ```
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -98,6 +100,14 @@ pub enum TakeoverResult {
     ServiceChanged,
     /// The raised part or the service stopped before reporting done or failed.
     Interrupted,
+    /// The service answered no confirmation and changed nothing.
+    Declined,
+    /// The service ended without an ending line,
+    /// so how it ended is unknown.
+    UnknownEnding {
+        /// What looking up the older version found.
+        older: OlderVersionState,
+    },
     /// The take-over failed,
     /// with what failed and what the older-version lookup found.
     Failed {

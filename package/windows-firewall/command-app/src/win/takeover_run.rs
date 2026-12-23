@@ -14,9 +14,10 @@
 //! ```
 
 /// What:
-///     `std::io::{ BufRead, BufReader, Read }` read progress lines and the child's error text.
+///     `std::io::{ BufRead, BufReader }` read progress and ending lines.
 /// Why:
-///     The service prints one JSON progress object per line and plain error text on standard error.
+///     The service prints one JSON object per line;
+///     standard error is drained so the child cannot block and its words decide nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -25,7 +26,6 @@
 use std::io::{
     BufRead,
     BufReader,
-    Read,
 };
 /// What:
 ///     `std::path::{ Path, PathBuf }` name the service program and its kept older copy.
@@ -133,11 +133,10 @@ use crate::win::takeover_lookup::{
 /// ```
 use wfwc_rule_core::screen::{
     OlderTakeover,
+    OlderVersionState,
     TakeoverFailureReport,
-    takeover_failure_phrase,
     takeover_reading_plan_phrase,
     takeover_reading_service_program_phrase,
-    takeover_rolled_back_detail,
     takeover_safely_phrase,
     takeover_unfinished_phrase,
 };
@@ -154,7 +153,9 @@ use wfwc_rule_core::screen::{
 /// ```
 use wfwc_rule_core::{
     FileFingerprint,
+    TakeoverEnding,
     TakeoverProgressLine,
+    parse_takeover_ending_line,
     parse_takeover_progress_line,
 };
 
@@ -323,14 +324,13 @@ fn run_takeover_process(
         let _ = child.kill();
         return Err(before_start(takeover_safely_phrase().as_str(), fingerprint));
     }
-    // `child.stderr.take()` gives the error pipe to a reader thread so neither pipe fills.
+    // `child.stderr.take()` drains error text so the child never blocks on a full pipe.
     let stderr_thread = match child.stderr.take() {
         Some(mut stderr) => std::thread::Builder::new()
             .name("wfwc-takeover-stderr".to_string())
-            .spawn(move || -> String {
-                let mut text: String = String::new();
-                let _ = stderr.read_to_string(&mut text);
-                return text;
+            .spawn(move || {
+                let mut sink = std::io::sink();
+                let _ = std::io::copy(&mut stderr, &mut sink);
             })
             .ok(),
         None => None,
@@ -339,8 +339,9 @@ fn run_takeover_process(
     let mut last_line: Option<TakeoverProgressLine> = None;
     // `failure_line` keeps the step that failed before any rollback lines replaced it.
     let mut failure_line: Option<TakeoverProgressLine> = None;
-    // `outcome_word` remembers the service's final outcome line when it printed one.
-    let mut outcome_word: Option<String> = None;
+    // `ending` is the structured ending line the service printed,
+    // or `None` when it printed none.
+    let mut ending: Option<TakeoverEnding> = None;
     if let Some(stdout) = child.stdout.take() {
         // `BufReader::new` reads the child's standard output one line at a time.
         let reader: BufReader<_> = BufReader::new(stdout);
@@ -349,14 +350,15 @@ fn run_takeover_process(
                 Ok(value) => value,
                 Err(_) => break,
             };
-            // `parse_takeover_progress_line` turns one JSON line into the progress value.
+            // `parse_takeover_ending_line` recognizes the one structured ending line.
+            if let Some(parsed_ending) = parse_takeover_ending_line(line_text.as_str()) {
+                ending = Some(parsed_ending);
+                continue;
+            }
+            // `parse_takeover_progress_line` turns one progress JSON line into the progress value.
             let Some(parsed) = parse_takeover_progress_line(line_text.as_str()) else {
                 continue;
             };
-            if parsed.what == "done" || parsed.what == "rolled_back" || parsed.what == "declined" {
-                // `.clone()` keeps the outcome word after the line moves into the callback.
-                outcome_word = Some(parsed.what.clone());
-            }
             if parsed.what != "rolling_back" && parsed.what != "rolled_back" {
                 // `.clone()` keeps the step that failed before rollback lines began.
                 failure_line = Some(parsed.clone());
@@ -366,114 +368,24 @@ fn run_takeover_process(
             progress(SetupProgressEvent::TakeoverLine(parsed));
         }
     }
-    // `child.wait()` waits for the service program to end.
-    let status = child.wait();
-    // `join()` collects the stderr reader thread's text when it started.
-    let stderr_text: String = match stderr_thread {
-        Some(handle) => {
-            // What:
-            //     `handle.join().unwrap_or_default()` waits for the reader thread and takes its text,
-            //     or the empty `String` when the thread panicked.
-            // Why:
-            //     A failed reader thread must not lose the failure report.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const text = threadResult ?? '';
-            // ```
-            handle.join().unwrap_or_default()
-        }
-        None => String::new(),
-    };
-    // `exited_ok` is true only when the service program exited successfully.
-    let exited_ok: bool = match status {
-        Ok(value) => value.success(),
-        Err(_) => false,
-    };
-    if exited_ok {
-        // `match` reads the service's final outcome word on a successful exit.
-        match outcome_word.as_deref() {
-            Some("done") => {
-                // `Ok(())` says the take-over finished and the new service runs.
-                return Ok(());
-            }
-            Some("rolled_back") => {
-                // `rolled_back` with success means a cut-off take-over was put back instead.
-                let report: TakeoverFailureReport = TakeoverFailureReport {
-                    detail: takeover_rolled_back_detail(),
-                    going_back_failed: false,
-                    older: look_up_older_version(fingerprint),
-                };
-                // `TakeoverStepFailure::Failed { report }` reports the older version back.
-                return Err(TakeoverStepFailure::Failed {
-                    report,
-                });
-            }
-            _ => {
-                // `TakeoverStepFailure::Failed` reports that no done outcome was printed.
-                return Err(TakeoverStepFailure::Failed {
-                    report: TakeoverFailureReport {
-                        detail: takeover_unfinished_phrase(),
-                        going_back_failed: false,
-                        older: look_up_older_version(fingerprint),
-                    },
-                });
-            }
-        }
+    // `child.wait()` waits for the service program to end;
+    // its exit code decides nothing because the ending line does.
+    let _ = child.wait();
+    // `join()` waits for the stderr drain thread when it started.
+    if let Some(handle) = stderr_thread {
+        let _ = handle.join();
     }
-    // `clean_service_error` strips the Rust main error wrapper from the child's stderr.
-    let message: String = clean_service_error(stderr_text.as_str());
-    if message.contains("changed after confirmation") {
-        // `PlanChanged` maps both of the service's changed-after-confirmation refusals.
-        return Err(TakeoverStepFailure::PlanChanged);
-    }
-    // `going_back_failed` reads whether the service said rollback also failed.
-    let going_back_failed: bool = message.contains("rollback also failed");
-    // `takeover_failure_phrase` names the failing step in the person's words.
-    let detail: String = takeover_failure_phrase(failure_line.as_ref().or(last_line.as_ref()));
-    // `TakeoverFailureReport { ... }` carries the looked-up state and failure facts.
-    let report: TakeoverFailureReport = TakeoverFailureReport {
-        detail,
-        going_back_failed,
-        older: look_up_older_version(fingerprint),
+    // `older` is looked up only when the ending may need its looked-up state.
+    let older: OlderVersionState = match ending {
+        Some(TakeoverEnding::Done)
+        | Some(TakeoverEnding::Declined)
+        | Some(TakeoverEnding::PlanChanged) => OlderVersionState::CouldNotCheck,
+        _ => look_up_older_version(fingerprint),
     };
-    // `TakeoverStepFailure::Failed { report }` is the ending the console shows.
-    return Err(TakeoverStepFailure::Failed {
-        report,
-    });
-}
-
-/// What:
-///     `clean_service_error` strips the error prefix Rust prints for a failed `main`.
-/// Why:
-///     The words a person reads come from rule-core,
-///     and the raw wrapper is not one of them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function cleanServiceError(text: string): string {
-///   const trimmed = text.trim();
-///   const body = trimmed.startsWith('Error: ') ? trimmed.slice(7) : trimmed;
-///   if (body.startsWith('"')) { try { return JSON.parse(body); } catch {} }
-///   return body;
-/// }
-/// ```
-fn clean_service_error(text: &str) -> String {
-    // `.trim()` drops the newline the child's error print adds.
-    let trimmed: &str = text.trim();
-    // `strip_prefix` removes the `Error: ` prefix when the child printed one.
-    let body: &str = match trimmed.strip_prefix("Error: ") {
-        Some(rest) => rest,
-        None => trimmed,
-    };
-    if body.starts_with('"') {
-        // `serde_json::from_str` reads the Debug-quoted message as a JSON string.
-        let parsed: Result<String, _> = serde_json::from_str(body);
-        if let Ok(message) = parsed {
-            // `message` is the child's own error text without the Debug quotes.
-            return message;
-        }
-    }
-    // `to_string` gives the trimmed plain error text as an owned value.
-    return body.to_string();
+    // `takeover_step_result` turns the ending line into the console result or an unknown ending.
+    return crate::setup_run::takeover_step_result(
+        ending,
+        failure_line.as_ref().or(last_line.as_ref()),
+        older,
+    );
 }

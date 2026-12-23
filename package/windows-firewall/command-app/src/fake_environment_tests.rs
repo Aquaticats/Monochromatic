@@ -183,7 +183,7 @@ impl FakeEnvironment {
             takeover_plan: Ok(TakeoverPlan::default()),
             takeover_service_fingerprint: Ok(FileFingerprint {
                 length: 3,
-                hash: 9,
+                hash: [9u8; 32],
             }),
             service_takeover_kept_answer: ReadAnswer::Value(TakeoverKeptView::default()),
             setup_state: Ok(SetupState {

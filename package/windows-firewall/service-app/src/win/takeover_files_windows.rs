@@ -275,25 +275,93 @@ pub(crate) fn swap_binaries(
 }
 
 /// What:
-///     `write_layout_marker` writes this build's install marker into the program folder.
+///     `write_layout_marker` writes the take-over-in-progress marker into the program folder.
 /// Why:
-///     The next setup must recognize the taken-over folder as this build rather than an older version.
+///     While the older version's place is being taken only this text makes the next command look closer;
+///     the finished text is written only after the record says done.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function writeLayoutMarker(programFolder: string): void
 /// ```
 pub(crate) fn write_layout_marker(program_folder: &Path) -> Result<(), String> {
+    return write_layout_marker_text(program_folder, wfwc_rule_core::INSTALL_LAYOUT_TAKEOVER_TEXT);
+}
+
+/// What:
+///     `write_final_layout_marker` writes this build's finished install marker into the program folder.
+/// Why:
+///     A healthy folder carries the finished text so later commands never read the plan again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeFinalLayoutMarker(programFolder: string): void
+/// ```
+pub(crate) fn write_final_layout_marker(program_folder: &Path) -> Result<(), String> {
+    return write_layout_marker_text(program_folder, wfwc_rule_core::INSTALL_LAYOUT_MARKER_TEXT);
+}
+
+/// What:
+///     `write_layout_marker_text` replaces the marker through a temporary file.
+/// Why:
+///     A cut during the write leaves the old marker or no marker instead of a half-written text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeLayoutMarkerText(programFolder: string, text: string): void
+/// ```
+fn write_layout_marker_text(
+    program_folder: &Path,
+    text: &str,
+) -> Result<(), String> {
     let marker: PathBuf = program_folder.join(wfwc_rule_core::INSTALL_LAYOUT_MARKER_FILE);
-    std::fs::write(marker.as_path(), wfwc_rule_core::INSTALL_LAYOUT_MARKER_TEXT).map_err(
-        |error| {
+    let temporary: PathBuf = program_folder.join(format!(
+        "{}.new",
+        wfwc_rule_core::INSTALL_LAYOUT_MARKER_FILE
+    ));
+    std::fs::write(temporary.as_path(), text).map_err(|error| {
+        return format!(
+            "cannot write the setup marker {}: {error}",
+            temporary.display()
+        );
+    })?;
+    if path_exists(marker.as_path()) {
+        std::fs::remove_file(marker.as_path()).map_err(|error| {
             return format!(
-                "cannot write the setup marker {}: {error}",
+                "cannot replace the setup marker {}: {error}",
                 marker.display()
             );
-        },
-    )?;
-    return Ok(());
+        })?;
+    }
+    return std::fs::rename(temporary.as_path(), marker.as_path()).map_err(|error| {
+        return format!(
+            "cannot put the setup marker {} in place: {error}",
+            marker.display()
+        );
+    });
+}
+
+/// What:
+///     `read_layout_marker` classifies the marker in one program folder.
+/// Why:
+///     The plan reports done as unfinished when the marker still names the take-over in progress.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readLayoutMarker(programFolder: string): InstallMarker
+/// ```
+pub(crate) fn read_layout_marker(program_folder: &Path) -> wfwc_rule_core::InstallMarker {
+    let marker: PathBuf = program_folder.join(wfwc_rule_core::INSTALL_LAYOUT_MARKER_FILE);
+    return match std::fs::read_to_string(marker.as_path()) {
+        Ok(text) => wfwc_rule_core::classify_install_marker(Some(text.as_str())),
+        Err(_) => {
+            if marker.exists() {
+                wfwc_rule_core::InstallMarker::Other
+            } else {
+                wfwc_rule_core::InstallMarker::Missing
+            }
+        }
+    };
 }
 
 /// What:
@@ -307,6 +375,13 @@ pub(crate) fn write_layout_marker(program_folder: &Path) -> Result<(), String> {
 /// ```
 fn move_layout_marker_aside(program_folder: &Path) -> Result<(), String> {
     let marker: PathBuf = program_folder.join(wfwc_rule_core::INSTALL_LAYOUT_MARKER_FILE);
+    let temporary: PathBuf = program_folder.join(format!(
+        "{}.new",
+        wfwc_rule_core::INSTALL_LAYOUT_MARKER_FILE
+    ));
+    if path_exists(temporary.as_path()) {
+        let _ = std::fs::remove_file(temporary.as_path());
+    }
     return move_aside(marker.as_path());
 }
 

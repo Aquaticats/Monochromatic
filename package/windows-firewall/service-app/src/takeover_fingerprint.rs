@@ -10,7 +10,7 @@
 //! ```
 
 /// What:
-///     `FileFingerprint` is the byte length and 64-bit hash of one program file.
+///     `FileFingerprint` is the byte length and SHA-256 digest of one program file.
 /// Why:
 ///     Takeover stores it in the journal and compares it at the end.
 ///

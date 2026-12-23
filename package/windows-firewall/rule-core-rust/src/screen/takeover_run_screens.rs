@@ -415,8 +415,38 @@ pub fn takeover_run_failed_screen(report: &TakeoverFailureReport) -> Screen {
     if report.going_back_failed {
         lines.push(Line::plain("  Putting the older version back failed too."));
     }
+    // `push_older_version_state` writes the honest state the lookup found for the older version.
+    push_older_version_state(&mut lines, report.older);
+    if report.going_back_failed {
+        lines.push(Line::plain(
+            "  Ask an administrator to run wfwc-svc.exe takeover-rollback --yes in an administrator terminal, then type wfwc again.",
+        ));
+    } else if report.older == OlderVersionState::RunningAgain {
+        lines.push(Line::plain("  Type wfwc to try again."));
+    } else {
+        lines.push(Line::plain(
+            "  Type wfwc again to finish putting it back, or ask an administrator to run wfwc-svc.exe takeover-rollback --yes.",
+        ));
+    }
+    // `Screen::new` wraps the lines without a question.
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `push_older_version_state` adds the line naming what the older-version lookup found.
+/// Why:
+///     Failed and unknown-ending screens both must say that looked-up state without guessing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pushOlderVersionState(lines: Line[], older: OlderVersionState): void
+/// ```
+fn push_older_version_state(
+    lines: &mut Vec<Line>,
+    older: OlderVersionState,
+) {
     // `match` writes the honest state the lookup found for the older version.
-    match report.older {
+    match older {
         OlderVersionState::RunningAgain => {
             lines.push(Line::plain("  The older version is running again."));
         }
@@ -434,17 +464,28 @@ pub fn takeover_run_failed_screen(report: &TakeoverFailureReport) -> Screen {
             ));
         }
     }
-    if report.going_back_failed {
-        lines.push(Line::plain(
-            "  Ask an administrator to run wfwc-svc.exe takeover-rollback --yes in an administrator terminal, then type wfwc again.",
-        ));
-    } else if report.older == OlderVersionState::RunningAgain {
-        lines.push(Line::plain("  Type wfwc to try again."));
-    } else {
-        lines.push(Line::plain(
-            "  Type wfwc again to finish putting it back, or ask an administrator to run wfwc-svc.exe takeover-rollback --yes.",
-        ));
-    }
+}
+
+/// What:
+///     `takeover_unknown_ending_screen` says the service ended without saying how.
+/// Why:
+///     A program that prints no ending line is not guessed to have finished or restored the older version.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverUnknownEndingScreen(older: OlderVersionState): Screen
+/// ```
+pub fn takeover_unknown_ending_screen(older: OlderVersionState) -> Screen {
+    // `Vec::from` starts with the unknown-ending heading and says what is unknown.
+    let mut lines: Vec<Line> = Vec::from([
+        Line::plain("  Taking over the older wfwc failed."),
+        Line::plain("  wfwc could not tell how taking over ended."),
+    ]);
+    // `push_older_version_state` adds the line the older-version lookup found.
+    push_older_version_state(&mut lines, older);
+    lines.push(Line::plain(
+        "  Type wfwc to check what is left, or ask an administrator to run wfwc-svc.exe takeover-rollback --yes.",
+    ));
     // `Screen::new` wraps the lines without a question.
     return Screen::new(lines, None);
 }

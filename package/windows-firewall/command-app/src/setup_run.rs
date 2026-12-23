@@ -22,6 +22,25 @@
 /// ```
 use crate::environment::SetupOutcome;
 /// What:
+///     `wfwc_rule_core::screen::{ SetupStep, TakeoverFailureReport, TakeoverResult, ... }`
+///     are the step,
+///     ending and message values.
+/// Why:
+///     Progress events name one setup step and service endings map into the raised take-over result.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupStep, TakeoverFailureReport, TakeoverResult, takeoverFailurePhrase, takeoverRolledBackDetail } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::screen::{
+    OlderVersionState,
+    SetupStep,
+    TakeoverFailureReport,
+    TakeoverResult,
+    takeover_failure_phrase,
+    takeover_rolled_back_detail,
+};
+/// What:
 ///     `wfwc_rule_core::TakeoverProgressLine` is one parsed service progress line.
 /// Why:
 ///     A setup run forwards each line unchanged to the console.
@@ -30,20 +49,9 @@ use crate::environment::SetupOutcome;
 /// ```ts
 /// import { TakeoverProgressLine } from 'wfwc_rule_core';
 /// ```
-use wfwc_rule_core::TakeoverProgressLine;
-/// What:
-///     `wfwc_rule_core::screen::{ SetupStep, TakeoverFailureReport, TakeoverResult }` are the step and ending values.
-/// Why:
-///     Progress events name one setup step and failures map into the raised take-over result.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SetupStep, TakeoverFailureReport, TakeoverResult } from 'wfwc_rule_core';
-/// ```
-use wfwc_rule_core::screen::{
-    SetupStep,
-    TakeoverFailureReport,
-    TakeoverResult,
+use wfwc_rule_core::{
+    TakeoverEnding,
+    TakeoverProgressLine,
 };
 
 /// What:
@@ -97,6 +105,13 @@ pub enum TakeoverStepFailure {
     PlanChanged,
     /// The service program changed before it started.
     ServiceChanged,
+    /// The service declined confirmation and changed nothing.
+    Declined,
+    /// The service ended without an ending line.
+    UnknownEnding {
+        /// What looking up the older version found.
+        older: OlderVersionState,
+    },
     /// The take-over failed and reported what failed and how the older version stands.
     Failed {
         /// The failure facts the screen reads.
@@ -128,6 +143,53 @@ pub enum SetupRunFailure {
 }
 
 /// What:
+///     `takeover_step_result` turns the service's ending line into the take-over step result.
+/// Why:
+///     The command goes by the ending line only,
+///     and no ending line means the service ended in an unknown way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverStepResult(ending: TakeoverEnding | undefined, last: TakeoverProgressLine | undefined, older: OlderVersionState): TakeoverStepFailure | undefined
+/// ```
+pub fn takeover_step_result(
+    ending: Option<TakeoverEnding>,
+    last: Option<&TakeoverProgressLine>,
+    older: OlderVersionState,
+) -> Result<(), TakeoverStepFailure> {
+    // `match` maps each ending name to the one screen ending it means.
+    return match ending {
+        Some(TakeoverEnding::Done) => Ok(()),
+        Some(TakeoverEnding::Declined) => Err(TakeoverStepFailure::Declined),
+        Some(TakeoverEnding::RolledBack) => Err(TakeoverStepFailure::Failed {
+            report: TakeoverFailureReport {
+                detail: takeover_rolled_back_detail(),
+                going_back_failed: false,
+                older,
+            },
+        }),
+        Some(TakeoverEnding::PlanChanged) => Err(TakeoverStepFailure::PlanChanged),
+        Some(TakeoverEnding::Failed) => Err(TakeoverStepFailure::Failed {
+            report: TakeoverFailureReport {
+                detail: takeover_failure_phrase(last),
+                going_back_failed: false,
+                older,
+            },
+        }),
+        Some(TakeoverEnding::RollbackFailed) => Err(TakeoverStepFailure::Failed {
+            report: TakeoverFailureReport {
+                detail: takeover_failure_phrase(last),
+                going_back_failed: true,
+                older,
+            },
+        }),
+        None => Err(TakeoverStepFailure::UnknownEnding {
+            older,
+        }),
+    };
+}
+
+/// What:
 ///     `setup_outcome_from_failure` maps a direct setup failure into the console's outcome.
 /// Why:
 ///     The already elevated host and the raised part report the same take-over endings.
@@ -151,6 +213,12 @@ pub fn setup_outcome_from_failure(failure: SetupRunFailure) -> SetupOutcome {
         SetupRunFailure::Takeover(TakeoverStepFailure::ServiceChanged) => {
             SetupOutcome::TakeoverServiceChanged
         }
+        SetupRunFailure::Takeover(TakeoverStepFailure::Declined) => SetupOutcome::TakeoverDeclined,
+        SetupRunFailure::Takeover(TakeoverStepFailure::UnknownEnding {
+            older,
+        }) => SetupOutcome::TakeoverUnknownEnding {
+            older,
+        },
         SetupRunFailure::Takeover(TakeoverStepFailure::Failed {
             report,
         }) => SetupOutcome::TakeoverFailed {
@@ -177,6 +245,12 @@ pub fn takeover_result_from_failure(failure: TakeoverStepFailure) -> TakeoverRes
     return match failure {
         TakeoverStepFailure::PlanChanged => TakeoverResult::PlanChanged,
         TakeoverStepFailure::ServiceChanged => TakeoverResult::ServiceChanged,
+        TakeoverStepFailure::Declined => TakeoverResult::Declined,
+        TakeoverStepFailure::UnknownEnding {
+            older,
+        } => TakeoverResult::UnknownEnding {
+            older,
+        },
         TakeoverStepFailure::Failed {
             report,
         } => TakeoverResult::Failed {
@@ -205,6 +279,12 @@ pub fn setup_outcome_from_takeover_result(result: TakeoverResult) -> SetupOutcom
         TakeoverResult::PlanChanged => SetupOutcome::TakeoverPlanChanged,
         TakeoverResult::ServiceChanged => SetupOutcome::TakeoverServiceChanged,
         TakeoverResult::Interrupted => SetupOutcome::TakeoverInterrupted,
+        TakeoverResult::Declined => SetupOutcome::TakeoverDeclined,
+        TakeoverResult::UnknownEnding {
+            older,
+        } => SetupOutcome::TakeoverUnknownEnding {
+            older,
+        },
         TakeoverResult::Failed {
             report,
         } => SetupOutcome::TakeoverFailed {

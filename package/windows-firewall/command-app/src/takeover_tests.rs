@@ -174,7 +174,7 @@ fn yes_records_the_seen_plan_and_continues_with_what_was_typed() {
             },
             service_fingerprint: wfwc_rule_core::FileFingerprint {
                 length: 3,
-                hash: 9,
+                hash: [9u8; 32],
             },
         }
     );
@@ -229,7 +229,7 @@ fn setup_plan_for_older_holds_the_step_the_person_saw() {
         offer.clone(),
         wfwc_rule_core::FileFingerprint {
             length: 3,
-            hash: 9,
+            hash: [9u8; 32],
         },
     );
     assert_eq!(
@@ -238,7 +238,7 @@ fn setup_plan_for_older_holds_the_step_the_person_saw() {
             plan: offer,
             service_fingerprint: wfwc_rule_core::FileFingerprint {
                 length: 3,
-                hash: 9,
+                hash: [9u8; 32],
             },
         }
     );
@@ -446,7 +446,7 @@ fn raised_setup_accepts_and_checks_the_takeover_plan() {
                     plan: offer.clone(),
                     service_fingerprint: wfwc_rule_core::FileFingerprint {
                         length: 3,
-                        hash: 9,
+                        hash: [9u8; 32],
                     },
                 },
                 SetupStep::PutOnPath {
@@ -458,7 +458,7 @@ fn raised_setup_accepts_and_checks_the_takeover_plan() {
                 crate::confirmed_check::SetupResource::TakeoverService {
                     fingerprint: wfwc_rule_core::FileFingerprint {
                         length: 3,
-                        hash: 9,
+                        hash: [9u8; 32],
                     },
                 },
             ]),
@@ -481,7 +481,7 @@ fn raised_setup_accepts_and_checks_the_takeover_plan() {
                 },
                 service_fingerprint: wfwc_rule_core::FileFingerprint {
                     length: 3,
-                    hash: 9,
+                    hash: [9u8; 32],
                 },
             }]),
             resources: Vec::from([
@@ -489,7 +489,7 @@ fn raised_setup_accepts_and_checks_the_takeover_plan() {
                 crate::confirmed_check::SetupResource::TakeoverService {
                     fingerprint: wfwc_rule_core::FileFingerprint {
                         length: 3,
-                        hash: 9,
+                        hash: [9u8; 32],
                     },
                 },
             ]),
@@ -637,6 +637,16 @@ fn refused_or_interrupted_takeover_ends_on_its_own_screen() {
         (
             SetupOutcome::TakeoverInterrupted,
             "Taking the older version's place stopped before wfwc heard how it ended.",
+        ),
+        (
+            SetupOutcome::TakeoverDeclined,
+            "The older wfwc goes on working.",
+        ),
+        (
+            SetupOutcome::TakeoverUnknownEnding {
+                older: OlderVersionState::CouldNotCheck,
+            },
+            "wfwc could not tell how taking over ended.",
         ),
     ]);
     for (outcome, expected) in cases {

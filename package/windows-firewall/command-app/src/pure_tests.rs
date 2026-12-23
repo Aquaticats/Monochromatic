@@ -382,7 +382,7 @@ fn elevated_takeover_needs_its_plan_and_checked_service_resources() {
     };
     let fingerprint = FileFingerprint {
         length: 10,
-        hash: 7,
+        hash: [7u8; 32],
     };
     let good = ElevatedAction::Setup {
         steps: vec![SetupStep::TakeOverOlder {
@@ -434,7 +434,7 @@ fn elevated_takeover_needs_its_plan_and_checked_service_resources() {
             SetupResource::TakeoverService {
                 fingerprint: FileFingerprint {
                     length: 10,
-                    hash: 7,
+                    hash: [7u8; 32],
                 },
             },
         ],
@@ -478,7 +478,7 @@ fn elevated_takeover_needs_its_plan_and_checked_service_resources() {
             plan: offer_for_mismatch(),
             service_fingerprint: FileFingerprint {
                 length: 10,
-                hash: 7,
+                hash: [7u8; 32],
             },
         }],
         resources: vec![
@@ -486,7 +486,7 @@ fn elevated_takeover_needs_its_plan_and_checked_service_resources() {
             SetupResource::TakeoverService {
                 fingerprint: FileFingerprint {
                     length: 10,
-                    hash: 8,
+                    hash: [8u8; 32],
                 },
             },
         ],

@@ -453,6 +453,16 @@ mod takeover_record;
 ///     The service hands the signed-in person the reasons only after the report passes trust.
 mod takeover_report_reader;
 /// What:
+///     `mod takeover_roll_command` declares the rollback entry point.
+/// Why:
+///     Its function runs the rollback after the person confirms.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// module takeoverRollCommand {}
+/// ```
+mod takeover_roll_command;
+/// What:
 ///     `mod takeover_rollback` declares the rollback steps.
 /// Why:
 ///     A failure or command restores the older version from the journal.

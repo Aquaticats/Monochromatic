@@ -150,6 +150,7 @@ use crate::win::takeover_files_windows::{
     keep_old_data_files,
     stage_new_binaries,
     swap_binaries,
+    write_final_layout_marker,
     write_layout_marker,
 };
 /// What:
@@ -462,6 +463,7 @@ fn resume_forward(
                 }
                 journal.phase = TakeoverPhase::Done;
                 write_journal(journal_path, journal)?;
+                write_final_layout_marker(programs.as_path())?;
                 return Ok(());
             }
             TakeoverPhase::Done => return Ok(()),
@@ -493,7 +495,7 @@ pub(crate) fn run_with_rollback(
     source_folder: &Path,
     pause_at_phase: Option<TakeoverPhase>,
     progress: &mut dyn FnMut(&'static str, usize, usize),
-) -> Result<(), String> {
+) -> Result<(), crate::takeover_command_failure::TakeoverFailure> {
     match resume_forward(
         journal,
         journal_path,
@@ -510,12 +512,14 @@ pub(crate) fn run_with_rollback(
                 Err(write_error) => Err(write_error),
             };
             return match rollback_result {
-                Ok(()) => Err(format!(
-                    "takeover failed: {error}; the older version was restored"
+                Ok(()) => Err(crate::takeover_command_failure::TakeoverFailure::failed(
+                    format!("takeover failed: {error}; the older version was restored"),
                 )),
-                Err(rollback_error) => Err(format!(
-                    "takeover failed: {error}; rollback also failed: {rollback_error}"
-                )),
+                Err(rollback_error) => Err(
+                    crate::takeover_command_failure::TakeoverFailure::rollback_failed(format!(
+                        "takeover failed: {error}; rollback also failed: {rollback_error}"
+                    )),
+                ),
             };
         }
     }

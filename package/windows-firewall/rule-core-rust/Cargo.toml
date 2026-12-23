@@ -28,6 +28,8 @@ path = "src/lib.rs"
 serde = { workspace = true, features = ["derive"] }
 # Reads and writes the versioned JSON rules file and parses its version before the rules.
 serde_json = { workspace = true }
+# Fingerprints service program files with SHA-256.
+sha2 = { workspace = true }
 
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
@@ -37,3 +39,4 @@ serde_json = { workspace = true }
 [workspace.dependencies]
 serde = ">=1.0.230"
 serde_json = ">=1.0.157"
+sha2 = ">=0.11.3"

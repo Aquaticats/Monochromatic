@@ -282,6 +282,15 @@ or takes `--yes` for a non-interactive run.
 including phases such as `{"what":"prepared","count":1,"of":8}` and rule progress such as
 `{"what":"added","count":100,"of":1906}`;
 without it the human lines stay as before.
+Every run ends with a line of its own carrying `what: "ending"` and `ending` one of
+`done`,
+`declined`,
+`rolled_back`,
+`plan_changed`,
+`failed` or
+`rollback_failed`,
+including failed runs that still exit with an error;
+the names come from `TakeoverEnding` in rule-core-rust.
 After confirmation the plan is measured once more and counts of folders,
 programs or kept rules that changed stop before anything is written or changed.
 The phases are `prepared`,
@@ -296,7 +305,7 @@ new service settings keep it manual until the end,
 and only then is automatic start written and the new service started.
 A kill or restart at any phase resumes from the recorded phase on the next `takeover`;
 a manually started service is stopped and rules are applied again before continuing.
-The end checks the running service program path and file fingerprint against the staged new program before writing `done`.
+The end checks the running service program path and its SHA-256 file fingerprint against the staged new program before writing `done`.
 A caught failure records `rolling_back` and restores the older version.
 New rules exist before covered old rules are removed,
 and an old rule is removed only when its fields match a new answer.
@@ -351,8 +360,13 @@ the plan is copied to `takeover-report.json`,
 and the journal is `takeover-state.json`.
 The same phase stages and swaps `wfwc-popup.exe` beside `wfwc.exe`,
 tracked by the journal's `installed_popup_binary` flag so a rollback restores both.
-After the files are kept the program folder receives `wfwc.layout` containing `design-g`,
-and a rollback moves that marker aside with the other new files.
+While the older version's place is being taken the program folder carries `wfwc.layout` containing `design-g-taking-over`.
+After the record says `done` the marker changes to `design-g` through a temporary file;
+a cut in between leaves an unfinished record and the take-over text,
+and `takeover-plan` reports a done record as unfinished while the marker is not final.
+A rollback moves the marker and its temporary file aside with the other new files.
+Setup looks at `takeover-plan` only for the take-over marker text,
+so a healthy install never starts a second program.
 
 `takeover-rollback` stops the new service only after the old program was kept,
 puts back the old rules before removing the new ones,
@@ -376,7 +390,7 @@ A killed rollback resumes on the next `takeover-rollback` or `takeover`.
   The confirmed setup plan holds `SetupStep::TakeOverOlder` with the numbers the person saw,
   and `wfwc` runs `takeover --yes --progress json` in the same raised setup run.
 - Roll back with `wfwc-svc.exe takeover-rollback --yes --progress json`,
-  ending with `{"what":"rolled_back","count":1,"of":1}`.
+  ending its JSON progress lines with an `ending` line whose `ending` is `rolled_back`.
 - A plan command example is
   `{"trusted":true,"problems":[],"unreadable":[],"put_aside":[],"older":true,"unfinished":false,"folders":49,"folder_answers":46,"folders_kept":3,"single_programs":6,"programs":1856,"answers":52,"old_rules":2009,"new_rules":1906,"rules_to_remove":1856,"rules_kept":153,...}`.
 

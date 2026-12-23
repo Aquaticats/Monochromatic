@@ -681,6 +681,13 @@
   The older version is running again.
   Type wfwc to try again.
 
+=== Taking the older version's place, unknown ending
+  Taking over the older wfwc failed.
+  wfwc could not tell how taking over ended.
+  wfwc could not check whether the older version is running again.
+  Type wfwc to check what is left, or ask an administrator to run wfwc-svc.exe
+  takeover-rollback --yes.
+
 === Taking the older version's place, plan changed
   wfwc will not take over the older version.
   The older wfwc has changed since you saw it. Run wfwc again.

@@ -36,6 +36,17 @@ use std::io::BufRead;
 use std::path::PathBuf;
 
 /// What:
+///     `TakeoverOutcome` holds the result and `confirm_and_apply, plan_command, rollback_command` run the commands.
+/// Why:
+///     The command line enters takeover through these one-way functions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverOutcome } from 'crate::win::takeover_apply';
+/// import { confirm_and_apply, plan_command, rollback_command } from 'crate::win::takeover_entry';
+/// ```
+use crate::takeover_command_failure::TakeoverFailure;
+/// What:
 ///     `TakeoverPhase` carry the takeover journal version,
 ///     phases and file helpers.
 /// Why:
@@ -68,14 +79,13 @@ use crate::takeover_report::TakeoverPlan;
 /// ```
 use crate::win::acl::is_elevated;
 /// What:
-///     `TakeoverOutcome` holds the result and `confirm_and_apply, plan_command, rollback_command` run the commands.
+///     `TakeoverOutcome` names how the take-over or rollback ended.
 /// Why:
-///     The command line enters takeover through these one-way functions.
+///     The command prints the ending line for each outcome.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { TakeoverOutcome } from 'crate::win::takeover_apply';
-/// import { confirm_and_apply, plan_command, rollback_command } from 'crate::win::takeover_entry';
 /// ```
 use crate::win::takeover_apply::TakeoverOutcome;
 /// What:
@@ -90,8 +100,17 @@ use crate::win::takeover_apply::TakeoverOutcome;
 use crate::win::takeover_entry::{
     confirm_and_apply,
     plan_command,
-    rollback_command,
 };
+/// What:
+///     `rollback_command` runs the rollback after confirmation.
+/// Why:
+///     The command line keeps one import per entry point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { rollback_command } from 'crate::win::takeover_roll_command';
+/// ```
+use crate::win::takeover_roll_command::rollback_command;
 /// What:
 ///     `print_rule_progress` writes the human-readable rule counts.
 /// Why:
@@ -102,6 +121,20 @@ use crate::win::takeover_entry::{
 /// import { print_rule_progress } from 'crate::win::takeover_rules';
 /// ```
 use crate::win::takeover_rules::print_rule_progress;
+/// What:
+///     `TakeoverEnding, format_takeover_ending_line` name and write the structured ending.
+/// Why:
+///     The console reads how the run ended from this line,
+///     not from error text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverEnding, format_takeover_ending_line } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::{
+    TakeoverEnding,
+    format_takeover_ending_line,
+};
 
 /// What:
 ///     `ProgressReporter` writes either human progress or one JSON object per line.
@@ -151,25 +184,38 @@ impl ProgressReporter {
     }
 
     /// What:
-    ///     `outcome` writes one final result in the chosen mode.
+    ///     `outcome` writes one human result when human progress is chosen.
     /// Why:
-    ///     JSON progress output stays one JSON value per line to the end.
+    ///     JSON mode writes only the structured ending line so no second outcome line confuses the end.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// outcome(what: string, human: string, count: number, of: number): void
+    /// outcome(human: string): void { if (!this.json) console.log(human); }
     /// ```
     fn outcome(
         &self,
-        what: &str,
         human: &str,
-        count: usize,
-        of: usize,
+    ) {
+        if !self.json {
+            println!("{human}");
+        }
+    }
+
+    /// What:
+    ///     `ending` writes one structured ending line in JSON mode.
+    /// Why:
+    ///     The command reads how the service ended from this line and never from error text.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// ending(ending: TakeoverEnding): void { if (this.json) console.log(formatTakeoverEndingLine(ending)); }
+    /// ```
+    fn ending(
+        &self,
+        ending: TakeoverEnding,
     ) {
         if self.json {
-            println!("{{\"what\":\"{what}\",\"count\":{count},\"of\":{of}}}");
-        } else {
-            println!("{human}");
+            println!("{}", format_takeover_ending_line(ending));
         }
     }
 }
@@ -401,37 +447,37 @@ pub(crate) fn takeover_apply_command(arguments: &[String]) -> Result<(), String>
         }
         return Ok(true);
     };
-    let outcome: TakeoverOutcome = confirm_and_apply(
+    let outcome: Result<TakeoverOutcome, TakeoverFailure> = confirm_and_apply(
         exe.as_path(),
         options.program_folder.as_deref(),
         options.pause_at_phase,
         &mut progress,
         &mut confirm,
-    )?;
-    match outcome {
+    );
+    let decided: TakeoverOutcome = match outcome {
+        Ok(value) => value,
+        Err(failure) => {
+            reporter.ending(failure.ending);
+            return Err(failure.message);
+        }
+    };
+    match decided {
         TakeoverOutcome::Done {
             plan,
         } => {
-            reporter.outcome(
-                "done",
-                "took over the older wfwc installation; the new service is running",
-                1,
-                1,
-            );
+            reporter.outcome("took over the older wfwc installation; the new service is running");
+            reporter.ending(TakeoverEnding::Done);
             if !reporter.json {
                 println!("old files kept as: {}", plan.old_files_kept.join(", "));
             }
         }
         TakeoverOutcome::Declined => {
-            reporter.outcome("declined", "nothing changed", 0, 1);
+            reporter.outcome("nothing changed");
+            reporter.ending(TakeoverEnding::Declined);
         }
         TakeoverOutcome::RolledBack => {
-            reporter.outcome(
-                "rolled_back",
-                "rollback finished; the older wfwc service is running again",
-                1,
-                1,
-            );
+            reporter.outcome("rollback finished; the older wfwc service is running again");
+            reporter.ending(TakeoverEnding::RolledBack);
         }
     }
     return Ok(());
@@ -466,18 +512,23 @@ pub(crate) fn takeover_rollback_command(arguments: &[String]) -> Result<(), Stri
         }
         return confirm_with_y("Type y to roll back the takeover: ");
     };
-    let outcome: TakeoverOutcome = rollback_command(&mut confirm, &mut progress)?;
-    match outcome {
+    let outcome: Result<TakeoverOutcome, TakeoverFailure> =
+        rollback_command(&mut confirm, &mut progress);
+    let decided: TakeoverOutcome = match outcome {
+        Ok(value) => value,
+        Err(failure) => {
+            reporter.ending(failure.ending);
+            return Err(failure.message);
+        }
+    };
+    match decided {
         TakeoverOutcome::RolledBack => {
-            reporter.outcome(
-                "rolled_back",
-                "rollback finished; the older wfwc service is running again",
-                1,
-                1,
-            );
+            reporter.outcome("rollback finished; the older wfwc service is running again");
+            reporter.ending(TakeoverEnding::RolledBack);
         }
         TakeoverOutcome::Declined => {
-            reporter.outcome("declined", "nothing changed", 0, 1);
+            reporter.outcome("nothing changed");
+            reporter.ending(TakeoverEnding::Declined);
         }
         TakeoverOutcome::Done {
             ..

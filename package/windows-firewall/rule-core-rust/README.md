@@ -397,12 +397,14 @@ The answer and emphasis helpers are `Question::interpret`,
   `takeover_done_screen(plan)`,
   `takeover_run_failed_screen(report, plan)`,
   `takeover_plan_changed_screen()`,
-  `takeover_service_changed_screen()` and
-  `takeover_interrupted_screen()`:
+  `takeover_service_changed_screen()`,
+  `takeover_interrupted_screen()` and
+  `takeover_unknown_ending_screen(older)`:
   the running take-over's progress and heartbeat lines,
   the done screen,
   the failure screens with the looked-up older-version state,
-  and the refusals and interruption.
+  the refusals,
+  the interruption and the screen saying the service gave no ending.
 - `TakeoverProgressLine` and `TakeoverProgressState`:
   one parsed service progress line and the screen state that counts in place,
   rolls back wording and produces heartbeats.
@@ -410,12 +412,22 @@ The answer and emphasis helpers are `Question::interpret`,
   `TakeoverFailureReport` and `TakeoverResult`:
   the looked-up older-version state,
   what failed and the ending the raised part reports back to the console.
+- `TakeoverEnding`,
+  `TAKEOVER_ENDING_WHAT`,
+  `format_takeover_ending_line` and
+  `parse_takeover_ending_line`:
+  every structured take-over ending name,
+  its JSON line and its reader.
 - `FileFingerprint`,
   `fingerprint_bytes` and `fingerprint_file`:
-  the checked length and hash of a program file,
+  the checked length and SHA-256 digest of a program file,
   with `INSTALL_LAYOUT_MARKER_FILE`,
-  `INSTALL_LAYOUT_MARKER_TEXT` and `KEPT_OLDER_SUFFIX`
-  naming the install marker and kept older files.
+  `INSTALL_LAYOUT_MARKER_TEXT`,
+  `INSTALL_LAYOUT_TAKEOVER_TEXT`,
+  `InstallMarker`,
+  `classify_install_marker`,
+  `install_marker_leads_to_plan` and `KEPT_OLDER_SUFFIX`
+  naming the install marker states and kept older files.
 - `takeover_duration_phrase(rules)` and `classify_takeover_alerts(messages)`:
   the measured duration scaled to the rules at hand and the plain alert kinds.
 - `OlderTakeover` and `Alert`:

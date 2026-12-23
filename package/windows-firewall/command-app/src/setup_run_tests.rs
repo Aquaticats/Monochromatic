@@ -5,6 +5,10 @@ use wfwc_rule_core::screen::{
     TakeoverFailureReport,
     TakeoverResult,
 };
+use wfwc_rule_core::{
+    TakeoverEnding,
+    TakeoverProgressLine,
+};
 
 use crate::environment::SetupOutcome;
 use crate::setup_run::{
@@ -13,6 +17,7 @@ use crate::setup_run::{
     setup_outcome_from_failure,
     setup_outcome_from_takeover_result,
     takeover_result_from_failure,
+    takeover_step_result,
 };
 
 fn report() -> TakeoverFailureReport {
@@ -97,5 +102,100 @@ fn failed_takeover_keeps_its_report() {
         SetupOutcome::TakeoverFailed {
             report: facts,
         }
+    );
+}
+
+/// Every service ending line maps to its own console result.
+#[test]
+fn every_ending_name_maps_to_its_console_result() {
+    let last: TakeoverProgressLine = TakeoverProgressLine {
+        what: "added".to_string(),
+        count: 1200,
+        of: 1906,
+    };
+    let older: OlderVersionState = OlderVersionState::RunningAgain;
+    assert_eq!(
+        takeover_step_result(Some(TakeoverEnding::Done), Some(&last), older),
+        Ok(())
+    );
+    assert_eq!(
+        takeover_step_result(Some(TakeoverEnding::Declined), Some(&last), older),
+        Err(TakeoverStepFailure::Declined)
+    );
+    assert_eq!(
+        takeover_step_result(Some(TakeoverEnding::PlanChanged), Some(&last), older),
+        Err(TakeoverStepFailure::PlanChanged)
+    );
+    assert_eq!(
+        takeover_step_result(Some(TakeoverEnding::RolledBack), Some(&last), older),
+        Err(TakeoverStepFailure::Failed {
+            report: TakeoverFailureReport {
+                detail: wfwc_rule_core::screen::takeover_rolled_back_detail(),
+                going_back_failed: false,
+                older,
+            },
+        })
+    );
+    assert_eq!(
+        takeover_step_result(Some(TakeoverEnding::Failed), Some(&last), older),
+        Err(TakeoverStepFailure::Failed {
+            report: TakeoverFailureReport {
+                detail: "moving your rules".to_string(),
+                going_back_failed: false,
+                older,
+            },
+        })
+    );
+    assert_eq!(
+        takeover_step_result(Some(TakeoverEnding::RollbackFailed), Some(&last), older),
+        Err(TakeoverStepFailure::Failed {
+            report: TakeoverFailureReport {
+                detail: "moving your rules".to_string(),
+                going_back_failed: true,
+                older,
+            },
+        })
+    );
+}
+
+/// No ending line means the ending is unknown and keeps the looked-up older state.
+#[test]
+fn no_ending_line_is_an_unknown_ending() {
+    let older: OlderVersionState = OlderVersionState::CouldNotCheck;
+    assert_eq!(
+        takeover_step_result(None, None, older),
+        Err(TakeoverStepFailure::UnknownEnding {
+            older,
+        })
+    );
+    assert_eq!(
+        takeover_result_from_failure(TakeoverStepFailure::UnknownEnding {
+            older,
+        }),
+        TakeoverResult::UnknownEnding {
+            older,
+        }
+    );
+    assert_eq!(
+        setup_outcome_from_takeover_result(TakeoverResult::UnknownEnding {
+            older,
+        }),
+        SetupOutcome::TakeoverUnknownEnding {
+            older,
+        }
+    );
+    assert_eq!(
+        setup_outcome_from_failure(SetupRunFailure::Takeover(
+            TakeoverStepFailure::UnknownEnding {
+                older,
+            }
+        )),
+        SetupOutcome::TakeoverUnknownEnding {
+            older,
+        }
+    );
+    assert_eq!(
+        setup_outcome_from_failure(SetupRunFailure::Takeover(TakeoverStepFailure::Declined)),
+        SetupOutcome::TakeoverDeclined
     );
 }
