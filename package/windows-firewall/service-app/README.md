@@ -1,8 +1,11 @@
 # windows-firewall service app
 
-The background service `wfwc-svc.exe` of piece 5
-([the build plan](../../../doc/planning/windows-firewall-wfwc-build-of-design-g.md)),
-with its decisions separated from everything that touches Windows.
+`wfwc-svc.exe`,
+the background service of [`wfwc`](../command-app/README.md).
+It alone changes Windows Firewall,
+keeps folders and updates covered,
+and starts [the window that asks](../pop-up-app/README.md).
+Its decisions are separated from everything that touches Windows.
 
 [What was measured on Windows and how to measure it again](doc/what-was-measured-on-windows.md)
 has the numbers this service relies on.

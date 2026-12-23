@@ -7,8 +7,7 @@ their version,
 size limit and framing,
 and the Windows client side that connects safely.
 
-This crate belongs to piece 5 of the design G build:
-[the build plan](../../../doc/planning/windows-firewall-wfwc-build-of-design-g.md).
+[The commands](../command-app/README.md) and [the service](../service-app/README.md) use it.
 
 ## Channels
 

@@ -1,9 +1,10 @@
 # windows-firewall windows access
 
-Piece four of the wfwc design G build:
-[the build plan](../../../doc/planning/windows-firewall-wfwc-build-of-design-g.md).
+Everything of [`wfwc`](../command-app/README.md) that talks to Windows:
+its firewall rules,
+its log of refused connections,
+signatures and running programs.
 
-This crate holds the plain Windows access functions the firewall service calls.
 Every function returns plain values or an [`AccessError`](src/error.rs) that keeps Windows' own message,
 and none of them print.
 The pure parts are tested on Linux;
