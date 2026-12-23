@@ -10,12 +10,14 @@ import {
   checkRunSettings,
 } from './checking-the-values-of-a-run.ts';
 import {
+  LAUNCHER_OPTION_NAMES,
   RUN_UNIT_CPU_PERCENT,
   RUN_UNIT_MEMORY,
   RUN_UNIT_TASK_COUNT,
   RUN_WALL_SECONDS,
   SEND_BACK_MODEL,
   SEND_BACK_PROVIDER,
+  optionWordsOf,
 } from './run-settings-of-one-run.ts';
 
 /**
@@ -193,20 +195,25 @@ export function sendBackLaunchCommandOf({
       `--setenv=HOME=${home}`,
       node,
       launcherEntry,
-      `--name=${name}`,
-      `--branch=${branch}`,
-      `--prompt=${promptFile}`,
-      `--session=${sessionFile}`,
-      `--run=${String(newRunNumber,)}`,
-      `--cpu-percent=${String(RUN_UNIT_CPU_PERCENT,)}`,
-      `--memory=${RUN_UNIT_MEMORY}`,
-      `--tasks=${String(RUN_UNIT_TASK_COUNT,)}`,
-      `--wall=${String(RUN_WALL_SECONDS,)}`,
-      `--provider=${SEND_BACK_PROVIDER}`,
-      `--model=${SEND_BACK_MODEL}`,
-      `--turn-cap=${String(turnCap,)}`,
-      `--runs-folder=${runsFolder}`,
-      `--checkout-folder=${checkoutFolder}`,
+      ...optionWordsOf({
+        names: LAUNCHER_OPTION_NAMES,
+        values: {
+          name,
+          branch,
+          promptFile,
+          session: sessionFile,
+          runNumber: newRunNumber,
+          cpuPercent: RUN_UNIT_CPU_PERCENT,
+          memory: RUN_UNIT_MEMORY,
+          taskCount: RUN_UNIT_TASK_COUNT,
+          wallSeconds: RUN_WALL_SECONDS,
+          provider: SEND_BACK_PROVIDER,
+          model: SEND_BACK_MODEL,
+          turnCap,
+          runsFolder,
+          checkoutFolder,
+        },
+      },),
     ],
   };
 }
