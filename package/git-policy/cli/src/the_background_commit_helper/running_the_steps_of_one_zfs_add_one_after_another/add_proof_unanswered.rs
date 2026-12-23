@@ -57,7 +57,7 @@ pub(crate) fn receipts_for_this_thread() -> ReceiptsFolder {
     return ReceiptsFolder::live();
 }
 
-/// A control's own receipt folder for this thread.
+// A control's own receipt folder for this thread.
 #[cfg(test)]
 thread_local! {
     /// The receipt folder this thread's proof reads;
