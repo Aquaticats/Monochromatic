@@ -214,6 +214,141 @@ pub fn drop_before_the_place(
 }
 
 /// What:
+///     `LastSound` remembers the sound a source handed out last,
+///     and the frame its first sample belongs to.
+///     `#[derive(Default)]` makes the empty value:
+///     nothing heard yet.
+/// Why:
+///     A place inside that sound,
+///     or a moment after it,
+///     is reached without moving the reader.
+///     The level probe measures neighbouring windows of 0.1 s,
+///     so the next window starts inside the last packet of the one before;
+///     asking the reader to go back there would read an MP3 from its first byte again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LastSound = { startsAt: number; samples: number[]; channels: number };
+/// ```
+#[derive(Default)]
+pub struct LastSound {
+    /// The frame of the first sample that is remembered.
+    starts_at: i64,
+    /// The samples,
+    /// channels interleaved.
+    samples: Vec<f32>,
+    /// How many samples make one frame.
+    /// Zero while nothing is remembered.
+    channels: usize,
+}
+
+/// What:
+///     `impl LastSound { ... }` holds the functions of the record.
+/// Why:
+///     Both decode paths of both apps use them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class LastSound { remember(); forget(); from() }
+/// ```
+impl LastSound {
+    /// What:
+    ///     `remember` copies the sound a source is about to hand out.
+    ///     `&[f32]` is a read-only loan of the samples (the owned `Vec<f32>` stays with the caller).
+    /// Why:
+    ///     `clear` and `extend_from_slice` reuse the list's memory,
+    ///     so nothing new is allocated for each packet.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// remember(startsAt: number, samples: number[], channels: number): void
+    /// ```
+    pub fn remember(
+        &mut self,
+        starts_at: i64,
+        samples: &[f32],
+        channels: usize,
+    ) {
+        self.starts_at = starts_at;
+        self.channels = channels;
+        self.samples.clear();
+        self.samples.extend_from_slice(samples);
+    }
+
+    /// What:
+    ///     `forget` empties the record.
+    /// Why:
+    ///     After the reader has moved,
+    ///     the remembered sound is no longer what stands before it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// forget(): void
+    /// ```
+    pub fn forget(&mut self) {
+        self.channels = 0;
+        self.samples.clear();
+    }
+
+    /// What:
+    ///     `from` answers the remembered sound from `place` on,
+    ///     or `None` when the reader has to be moved.
+    ///     An empty list means "the place is just ahead:
+    ///     decode on and drop until there".
+    ///     `rate` gives the reach ahead:
+    ///     one pre-roll.
+    /// Why:
+    ///     Within that reach the decoder goes on as it was,
+    ///     so the sound is the same as if nothing had moved.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// from(place: number, rate: number): number[] | undefined
+    /// ```
+    pub fn from(
+        &self,
+        place: i64,
+        rate: u32,
+    ) -> Option<Vec<f32>> {
+        // What:     `checked_div` gives nothing when `channels` is zero, and `?` then answers `None` at once.
+        // Why:      Nothing remembered means the reader has to move.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.channels === 0) return undefined;
+        // ```
+        let frames = self.samples.len().checked_div(self.channels)?;
+        // What:     `saturating_add` adds without overflowing; `i64::try_from` converts the unsigned counts to the type of frame numbers.
+        // Why:      `end` is the frame after the last remembered one, and `reach` how far past it decoding on is cheaper than moving.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const end = this.startsAt + frames;
+        // const reach = Math.floor((rate * PRE_ROLL_MILLISECONDS) / 1000);
+        // ```
+        let end = self
+            .starts_at
+            .saturating_add(i64::try_from(frames).unwrap_or(i64::MAX));
+        let reach = i64::try_from(u64::from(rate) * PRE_ROLL_MILLISECONDS / 1000).unwrap_or(i64::MAX);
+        if place < self.starts_at || place > end.saturating_add(reach) {
+            return None;
+        }
+        // What:     `.min(frames)` caps the count at what is there, and `[skipped * channels..]` is the rest of the list from that index;
+        //           `.to_vec()` copies it and `Some(...)` answers it.
+        // Why:      These are the samples from the place on, empty when the place is at or past the end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.samples.slice(Math.min(place - this.startsAt, frames) * this.channels);
+        // ```
+        let skipped = usize::try_from(place - self.starts_at)
+            .unwrap_or(frames)
+            .min(frames);
+        return Some(self.samples[skipped * self.channels..].to_vec());
+    }
+}
+
+/// What:
 ///     `#[cfg(test)] #[path = ...] mod tests;` compiles the neighbouring test file only for test runs.
 /// Why:
 ///     The tests stay out of the shipped code and out of the identity of measured levels.

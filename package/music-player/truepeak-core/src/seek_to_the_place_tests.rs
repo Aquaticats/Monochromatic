@@ -1,6 +1,7 @@
 //! Tests for the arithmetic that makes a seek land exactly.
 
 use super::{
+    LastSound,
     drop_before_the_place,
     seek_to_before_the_place,
 };
@@ -67,4 +68,19 @@ fn the_tries_end_at_the_first_frame() {
     let (refused, error) = asked_frames(500, None, |_frame| return Err(()));
     assert_eq!(refused, vec![420, 260, 0]);
     assert_eq!(error, Err(()));
+}
+
+// A place inside the last sound, or at most one pre-roll after it, needs no seek; any other does.
+#[test]
+fn a_place_near_the_last_sound_is_answered_from_it() {
+    let mut last = LastSound::default();
+    assert_eq!(last.from(0, 1000), None);
+    last.remember(10, &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0], 2);
+    assert_eq!(last.from(9, 1000), None);
+    assert_eq!(last.from(11, 1000), Some(vec![3.0, 4.0, 5.0, 6.0]));
+    assert_eq!(last.from(13, 1000), Some(Vec::new()));
+    assert_eq!(last.from(93, 1000), Some(Vec::new()));
+    assert_eq!(last.from(94, 1000), None);
+    last.forget();
+    assert_eq!(last.from(11, 1000), None);
 }

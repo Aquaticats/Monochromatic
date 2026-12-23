@@ -69,6 +69,7 @@ use symphonia::core::formats::{
 use crate::decode::{
     AudioSpec,
     Source,
+    place_of,
     seek_format,
 };
 
@@ -93,7 +94,10 @@ use crate::error::PlayerError;
 /// ```ts
 /// import { dropBeforeThePlace } from "truepeak-core/seek-to-the-place";
 /// ```
-use truepeak_core::seek_to_the_place::drop_before_the_place;
+use truepeak_core::seek_to_the_place::{
+    LastSound,
+    drop_before_the_place,
+};
 
 /// What:
 ///      `const OPUS_RATE: u32 = 48_000;`.
@@ -284,6 +288,16 @@ pub struct OpusSource {
     /// pending?: number[];
     /// ```
     pending: Option<Vec<f32>>,
+    /// What:
+    ///     `last: LastSound` is the sound handed out last.
+    /// Why:
+    ///     A seek into it or just past it needs no move of the reader.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// last: LastSound;
+    /// ```
+    last: LastSound,
 }
 
 /// What:
@@ -463,6 +477,8 @@ impl OpusSource {
             // ```ts
             // const kept = dropBeforeThePlace(this, startsAt, Array.from(samples), channels);
             // ```
+            // Where the kept samples will begin: the place still to be reached, or the packet's first kept frame.
+            let asked = self.place.unwrap_or(starts_at);
             let kept = drop_before_the_place(
                 &mut self.place,
                 starts_at,
@@ -472,6 +488,9 @@ impl OpusSource {
             if kept.is_empty() {
                 continue;
             }
+            // The next seek may land in this sound.
+            self.last
+                .remember(starts_at.max(asked), &kept, self.channels);
 
             // What:     `return Ok(kept);` hands the owned samples back as success.
             // Why:      The caller keeps them.
@@ -690,6 +709,7 @@ impl OpusSource {
             origin: None,
             place: None,
             pending: None,
+            last: LastSound::default(),
         };
         // What:     `source.decode_next_raw()?` decodes until a packet gives sound; `?` hands an error on.
         //           An empty answer is the end of the track, and `Err(...)` is the failure answer.
@@ -804,21 +824,33 @@ impl Source for OpusSource {
         &mut self,
         secs: f64,
     ) -> Result<(), PlayerError> {
-        // What:     `seek_format(self.format.as_mut(), ...)` lends the demuxer to the shared helper in `decode.rs`;
-        //           `.unwrap_or(0)` reads the stored frame number, `Some(...)` stores the answer, and `?` hands an error on.
+        // What:     `place_of(...)?` is the frame number of the place. `self.format.as_ref()` lends the demuxer read-only.
+        //           `if let Some(tail) = ...` runs only when the last sound reaches the place;
+        //           `.then_some(x)` is `Some(x)` when the condition holds and `None` otherwise.
+        // Why:      Then the reader and the decoder stay as they are, and the sound goes on exactly.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const tail = this.last.from(place, rate);
+        // if (tail) { this.place = tail.length ? undefined : place; this.pending = tail.length ? tail : undefined; return; }
+        // ```
+        let (place, rate) = place_of(self.format.as_ref(), self.track_id, secs, self.origin)?;
+        if let Some(tail) = self.last.from(place, rate) {
+            self.place = tail.is_empty().then_some(place);
+            self.pending = (!tail.is_empty()).then_some(tail);
+            return Ok(());
+        }
+        self.last.forget();
+        // What:     `seek_format(self.format.as_mut(), ...)` lends the demuxer to the shared helper, and `?` hands an error on.
         // Why:      The demuxer lands a little before the place, and the frames in between are dropped while decoding.
         // That is also the 80 ms of sound Opus needs before its output is right.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.place = seekFormat(this.format, this.trackId, secs, this.origin ?? 0);
+        // seekFormat(this.format, this.trackId, place);
         // ```
-        self.place = Some(seek_format(
-            self.format.as_mut(),
-            self.track_id,
-            secs,
-            self.origin.unwrap_or(0),
-        )?);
+        seek_format(self.format.as_mut(), self.track_id, place)?;
+        self.place = Some(place);
         // The chunk decoded by `new` belongs to the start of the track.
         self.pending = None;
 
