@@ -52,11 +52,14 @@ private class ScriptedSavedSessionSource(
     private val stored: StoredSessionRead,
     /** Opening answers the immediate call gives, one per call. */
     private val immediate: List<SelectionOpen>,
-    /** Optional suspension the waiting call awaits; null answers from [awaited]. */
-    private val awaiting: (suspend () -> SelectionOpen)? = null,
+    /** Optional suspension the waiting call awaits, given its zero-based call number; null answers locked. */
+    private val awaiting: (suspend (Int) -> SelectionOpen)? = null,
 ) : SavedSessionSource {
     /** Number of immediate open calls made so far. */
     private val immediateCalls: AtomicInteger = AtomicInteger(0)
+
+    /** Number of waiting open calls made so far. */
+    private val awaitingCalls: AtomicInteger = AtomicInteger(0)
 
     /** Returns the stored session values and sealed bytes on every read. */
     override fun read(): StoredSessionRead = stored
@@ -68,9 +71,12 @@ private class ScriptedSavedSessionSource(
         return immediate.getOrElse(index) { immediate.last() }
     }
 
-    /** Waits through the scripted suspension when one exists, otherwise answers with the immediate answer's kind. */
-    override suspend fun openAwaitingUnlock(sealed: ByteArray): SelectionOpen =
-        awaiting?.invoke() ?: SelectionOpen.Locked
+    /** Waits through the scripted suspension when one exists, otherwise answers locked. */
+    override suspend fun openAwaitingUnlock(sealed: ByteArray): SelectionOpen {
+        /** Zero-based index of this waiting open call. */
+        val call: Int = awaitingCalls.getAndIncrement()
+        return awaiting?.invoke(call) ?: SelectionOpen.Locked
+    }
 }
 
 /** Verifies the locked-selection wait, its ended reasons, and that a newer request wins over it. */
@@ -133,7 +139,7 @@ class SavedSessionResumeLockedTest {
         val source = ScriptedSavedSessionSource(
             stored = StoredSessionRead(session = plainSession, sealedSelection = byteArrayOf(1)),
             immediate = listOf(SelectionOpen.Locked),
-            awaiting = {
+            awaiting = { _ ->
                 waiting.countDown()
                 gate.await()
             },
@@ -171,7 +177,7 @@ class SavedSessionResumeLockedTest {
         val source = ScriptedSavedSessionSource(
             stored = StoredSessionRead(session = plainSession, sealedSelection = byteArrayOf(1)),
             immediate = listOf(SelectionOpen.Locked),
-            awaiting = { SelectionOpen.Locked },
+            awaiting = { _ -> SelectionOpen.Locked },
         )
         /** Whether the waiting foreground notice was removed. */
         var noticeRemoved: Boolean = false
@@ -250,13 +256,19 @@ class SavedSessionResumeLockedTest {
         val source = ScriptedSavedSessionSource(
             stored = StoredSessionRead(session = plainSession, sealedSelection = byteArrayOf(1)),
             immediate = listOf(SelectionOpen.Locked, SelectionOpen.Opened(plaintext = openedBytes)),
-            awaiting = {
+            awaiting = { _ ->
                 waiting.countDown()
                 gate.await()
             },
         )
+        /** Whether the waiting foreground notice was removed. */
+        var noticeRemoved: Boolean = false
         /** Answer under test. */
-        val resume = SavedSessionResume(controller = controller, source = source)
+        val resume = SavedSessionResume(
+            controller = controller,
+            source = source,
+            onNothingResumed = { noticeRemoved = true },
+        )
         /** Earlier request that waits for the cache. */
         val first: ListenableFuture<Resumption> = resume.answerAsync(startPlayback = true)
         assertTrue("the first request waits", waiting.await(LATCH_LIMIT_SECONDS, TimeUnit.SECONDS))
@@ -267,6 +279,7 @@ class SavedSessionResumeLockedTest {
         gate.complete(SelectionOpen.Opened(plaintext = openedBytes))
         awaitDone(first)
         assertEquals(Resumption.NothingSaved, first.get())
+        assertFalse("a newer Play keeps the waiting notice with it", noticeRemoved)
         assertEquals("only the newer request loaded the saved track", 1, engine.loads.size)
         assertTrue(logged(), logged().contains("play request superseded while waiting for the cached selection"))
     }
@@ -283,13 +296,19 @@ class SavedSessionResumeLockedTest {
         val source = ScriptedSavedSessionSource(
             stored = StoredSessionRead(session = plainSession, sealedSelection = byteArrayOf(1)),
             immediate = listOf(SelectionOpen.Locked),
-            awaiting = {
+            awaiting = { _ ->
                 waiting.countDown()
                 gate.await()
             },
         )
+        /** Whether the waiting foreground notice was removed. */
+        var noticeRemoved: Boolean = false
         /** Answer under test. */
-        val resume = SavedSessionResume(controller = controller, source = source)
+        val resume = SavedSessionResume(
+            controller = controller,
+            source = source,
+            onNothingResumed = { noticeRemoved = true },
+        )
         /** Play request that waits for the cache. */
         val future: ListenableFuture<Resumption> = resume.answerAsync(startPlayback = true)
         assertTrue("the resume waits", waiting.await(LATCH_LIMIT_SECONDS, TimeUnit.SECONDS))
@@ -298,11 +317,12 @@ class SavedSessionResumeLockedTest {
         gate.complete(SelectionOpen.Opened(plaintext = openedBytes))
         awaitDone(future)
         assertEquals(Resumption.NothingSaved, future.get())
+        assertFalse("a tap about to play keeps the waiting notice in the foreground", noticeRemoved)
         assertEquals("the tap's load is not replaced by the saved track", listOf(otherTrack.uri to true), engine.loads)
         assertTrue(logged(), logged().contains("play request superseded while waiting for the cached selection"))
     }
 
-    /** A pause while a resume waits wins: the saved track is not loaded when the cache opens. */
+    /** A pause while a resume waits wins: the saved track is not loaded and the waiting notice goes. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aPauseWhileWaitingWinsOverTheSavedTrack() {
         controller.openLibrary(listOf(savedTrack))
@@ -314,13 +334,19 @@ class SavedSessionResumeLockedTest {
         val source = ScriptedSavedSessionSource(
             stored = StoredSessionRead(session = plainSession, sealedSelection = byteArrayOf(1)),
             immediate = listOf(SelectionOpen.Locked),
-            awaiting = {
+            awaiting = { _ ->
                 waiting.countDown()
                 gate.await()
             },
         )
+        /** Whether the waiting foreground notice was removed. */
+        var noticeRemoved: Boolean = false
         /** Answer under test. */
-        val resume = SavedSessionResume(controller = controller, source = source)
+        val resume = SavedSessionResume(
+            controller = controller,
+            source = source,
+            onNothingResumed = { noticeRemoved = true },
+        )
         /** Play request that waits for the cache. */
         val future: ListenableFuture<Resumption> = resume.answerAsync(startPlayback = true)
         assertTrue("the resume waits", waiting.await(LATCH_LIMIT_SECONDS, TimeUnit.SECONDS))
@@ -328,7 +354,91 @@ class SavedSessionResumeLockedTest {
         gate.complete(SelectionOpen.Opened(plaintext = openedBytes))
         awaitDone(future)
         assertEquals(Resumption.NothingSaved, future.get())
+        assertTrue("the pause removes the waiting foreground notice", noticeRemoved)
         assertTrue("the pause stops the saved track from loading", engine.loads.isEmpty())
         assertTrue(logged(), logged().contains("play request superseded while waiting for the cached selection"))
+    }
+
+    /** A paused selection while a resume waits wins and removes the waiting foreground notice. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aPausedSelectionWhileWaitingRemovesTheWaitingNotice() {
+        controller.openLibrary(listOf(savedTrack, otherTrack))
+        /** Suspension the waiting open completes on. */
+        val gate = CompletableDeferred<SelectionOpen>()
+        /** Latched when the resume enters its wait. */
+        val waiting = CountDownLatch(1)
+        /** Source whose immediate open is locked and whose wait resumes on [gate]. */
+        val source = ScriptedSavedSessionSource(
+            stored = StoredSessionRead(session = plainSession, sealedSelection = byteArrayOf(1)),
+            immediate = listOf(SelectionOpen.Locked),
+            awaiting = { _ ->
+                waiting.countDown()
+                gate.await()
+            },
+        )
+        /** Whether the waiting foreground notice was removed. */
+        var noticeRemoved: Boolean = false
+        /** Answer under test. */
+        val resume = SavedSessionResume(
+            controller = controller,
+            source = source,
+            onNothingResumed = { noticeRemoved = true },
+        )
+        /** Play request that waits for the cache. */
+        val future: ListenableFuture<Resumption> = resume.answerAsync(startPlayback = true)
+        assertTrue("the resume waits", waiting.await(LATCH_LIMIT_SECONDS, TimeUnit.SECONDS))
+        controller.selectIndex(index = 1)
+        gate.complete(SelectionOpen.Opened(plaintext = openedBytes))
+        awaitDone(future)
+        assertEquals(Resumption.NothingSaved, future.get())
+        assertTrue("a paused selection removes the waiting foreground notice", noticeRemoved)
+        assertEquals("the paused selection is not replaced by the saved track", listOf(otherTrack.uri to false), engine.loads)
+    }
+
+    /** A newer Play still waiting keeps the waiting notice instead of removing it. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun anotherPlayStillWaitingKeepsTheWaitingNotice() {
+        controller.openLibrary(listOf(savedTrack))
+        /** One gate per waiting Play request. */
+        val gates: List<CompletableDeferred<SelectionOpen>> = listOf(
+            CompletableDeferred(),
+            CompletableDeferred(),
+        )
+        /** Latched when the first request enters its wait. */
+        val firstWaiting = CountDownLatch(1)
+        /** Latched when the second request enters its wait. */
+        val secondWaiting = CountDownLatch(1)
+        /** Source whose immediate opens are locked and whose waits block on their own gate. */
+        val source = ScriptedSavedSessionSource(
+            stored = StoredSessionRead(session = plainSession, sealedSelection = byteArrayOf(1)),
+            immediate = listOf(SelectionOpen.Locked, SelectionOpen.Locked),
+            awaiting = { call ->
+                if (call == 0) firstWaiting.countDown() else secondWaiting.countDown()
+                gates[call].await()
+            },
+        )
+        /** Whether the waiting foreground notice was removed. */
+        var noticeRemoved: Boolean = false
+        /** Answer under test. */
+        val resume = SavedSessionResume(
+            controller = controller,
+            source = source,
+            onNothingResumed = { noticeRemoved = true },
+        )
+        /** Earlier Play request that waits for the cache. */
+        val first: ListenableFuture<Resumption> = resume.answerAsync(startPlayback = true)
+        assertTrue("the first request waits", firstWaiting.await(LATCH_LIMIT_SECONDS, TimeUnit.SECONDS))
+        /** Newer Play request that is still waiting for the cache. */
+        val second: ListenableFuture<Resumption> = resume.answerAsync(startPlayback = true)
+        assertTrue("the second request waits", secondWaiting.await(LATCH_LIMIT_SECONDS, TimeUnit.SECONDS))
+        gates[0].complete(SelectionOpen.Opened(plaintext = openedBytes))
+        awaitDone(first)
+        assertEquals(Resumption.NothingSaved, first.get())
+        assertFalse("a newer waiting Play keeps the waiting notice", noticeRemoved)
+        assertFalse("the newer Play still waits", second.isDone)
+        gates[1].complete(SelectionOpen.Opened(plaintext = openedBytes))
+        awaitDone(second)
+        assertEquals(Resumption.Resume(uri = savedUri, positionSecs = 7.25), second.get())
+        assertFalse("the newer Play that resumes keeps the waiting notice", noticeRemoved)
     }
 }

@@ -531,17 +531,39 @@ class SavedSessionResume(
         number: Int,
         epoch: Int,
     ): Resumption {
-        // What:     `if (number != requestNumbers.get() || epoch != controller.requestNumber)` tests supersession.
-        // Why:      another Play request or a user tap or pause during the wait makes this answer stale.
+        // What:     `if (number != requestNumbers.get() || epoch != controller.requestNumber)` tests supersession,
+        //           then removes the waiting notice when the newer request starts no playback.
+        // Why:      another Play request stays foreground while it waits or plays; a pause or paused selection
+        //           supersedes the waiting media-button Play and removes the `Resuming playback` notice.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (number !== requestNumbers.get() || epoch !== controller.requestNumber) {
-        //   log("superseded"); return NothingSaved;
+        // if (number !== requestNumbers.get()) { log("superseded"); return NothingSaved; }
+        // if (epoch !== controller.requestNumber) {
+        //   log("superseded");
+        //   if (!controller.latestRequestStartsPlayback) finishEmpty();
+        //   return NothingSaved;
         // }
         // ```
-        if (number != requestNumbers.get() || epoch != controller.requestNumber) {
+        if (number != requestNumbers.get()) {
             Log.i(TAG, "play request superseded while waiting for the cached selection")
+            return Resumption.NothingSaved
+        }
+        if (epoch != controller.requestNumber) {
+            Log.i(TAG, "play request superseded while waiting for the cached selection")
+            // What:     `if (!controller.latestRequestStartsPlayback) finishEmpty()` removes the waiting notice
+            //           when the newer request starts no playback.
+            // Why:      a pause or paused selection leaves no playback to replace the notice, while a request
+            //           about to play keeps the service in the foreground until media3 posts its notification.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!controller.latestRequestStartsPlayback) finishEmpty();
+            // ```
+            if (!controller.latestRequestStartsPlayback) {
+                Log.i(TAG, "newer request starts no playback; removing the waiting notice")
+                finishEmpty()
+            }
             return Resumption.NothingSaved
         }
         return when (open) {
