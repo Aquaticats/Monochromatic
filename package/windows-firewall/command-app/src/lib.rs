@@ -21,6 +21,8 @@
 //!   searching and blocking detection over other programs' rules.
 //! - `deletion_facts.rs`:
 //!   facts from other rules and stored answers for change confirmations.
+//! - `other_rule_decisions.rs`:
+//!   finding rules of Windows or another program that still decide about a program or folder programs.
 //! - `confirmed_check.rs`:
 //!   the data the raised part receives and checks again.
 //! - `stopped_build.rs`:
@@ -223,6 +225,16 @@ pub mod iso_time;
 /// Why:
 ///     The rules list and search show reasons only for unchanged kept rules and kept folders.
 pub mod kept_reasons;
+/// What:
+///     `mod other_rule_decisions` declares finders for rules still deciding after a deletion or undo.
+/// Why:
+///     Deletion and undo screens name the deciding rule from these sibling functions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as other_rule_decisions from './other_rule_decisions.ts';
+/// ```
+pub mod other_rule_decisions;
 /// What:
 ///     `mod other_rules` declares searching and blocking checks over other rules.
 /// Why:

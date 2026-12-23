@@ -537,7 +537,8 @@ pub use super::uninstall_screens::{
 /// ```ts
 /// export { AnswerAlreadyHolds, AudienceChoice, BlockConflict, BlockedFolder, BlockingRule,
 ///   ExpiryChoice, FolderAllowRequest, FolderBlockRequest, FolderSummary, LeftAloneFolder,
-///   LeftAloneList, LeftAloneRuleRow, OpenPortRequest, OtherRuleChange, OwnAnswerDeletion,
+///   LeftAloneList, LeftAloneRuleRow, OpenPortRequest, OtherRuleChange, OtherRuleDecision,
+///   OtherRuleProgramDecision, OwnAnswerDeletion,
 ///   OwnRuleChange, ProgramChange, RuleChangeConfirmation, RuleChoice, RuleChoiceList,
 ///   RuleDeletion, RuleEntry, RulesList, StatusNotices, StoppedEntry, StoppedList, UndoAfter,
 ///   UndoConfirmation, UndoneChange, UpdateFollowed, WaitingProgram } from './values.ts';
@@ -557,6 +558,8 @@ pub use super::values::{
     LeftAloneRuleRow,
     OpenPortRequest,
     OtherRuleChange,
+    OtherRuleDecision,
+    OtherRuleProgramDecision,
     OwnAnswerDeletion,
     OwnRuleChange,
     ProgramChange,

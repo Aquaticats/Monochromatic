@@ -12,13 +12,16 @@
 //! ```
 
 /// What:
-///     `crate::deletion_facts::other_incoming_allow_on_port` finds another rule letting visitors in.
+///     `crate::deletion_facts::other_incoming_allow_on_port` and
+///     `crate::other_rule_decisions::{ other_folder_decisions, other_program_decision }`
+///     find rules of Windows or another program still deciding.
 /// Why:
-///     Undoing an opened port says when another rule still lets visitors in on that port.
+///     Undoing an opened port says when another rule still lets visitors in on that port,
+///     and undoing a program or folder allow or block names a rule that decides afterwards.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { otherIncomingAllowOnPort } from './deletion_facts.ts';
+/// import { otherFolderDecisions, otherIncomingAllowOnPort, otherProgramDecision } from './deletion_facts.ts';
 /// ```
 use crate::deletion_facts::other_incoming_allow_on_port;
 /// What:
@@ -35,6 +38,19 @@ use crate::environment::{
     ConfirmedChange,
     Environment,
     ReadAnswer,
+};
+/// What:
+///     `crate::other_rule_decisions::{ other_folder_decisions, other_program_decision }` find deciding rules.
+/// Why:
+///     Undoing a program or folder allow or block names a rule of Windows or another program that still decides.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { otherFolderDecisions, otherProgramDecision } from './other_rule_decisions.ts';
+/// ```
+use crate::other_rule_decisions::{
+    other_folder_decisions,
+    other_program_decision,
 };
 /// What:
 ///     `crate::output::{ confirm_screen, show_screen }` print and ask through the environment.
@@ -63,6 +79,7 @@ use crate::output::{
 /// import { Screen, UndoAfter, UndoConfirmation, UndoneChange, changeFailedScreen, doneAfterUndoScreen, notAsSeenScreen, nothingToUndoScreen, permissionDeniedScreen, permissionWindowScreen, serviceNotAnsweringScreen, serviceNotRunningScreen, undoConfirmationScreen, undoTooLateScreen } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
+    OtherRuleProgramDecision,
     Screen,
     UndoAfter,
     UndoConfirmation,
@@ -90,6 +107,7 @@ use wfwc_rule_core::screen::{
 /// ```
 use wfwc_service_messages::{
     LastChangeView,
+    OtherRule,
     ServiceStateView,
 };
 
@@ -187,6 +205,71 @@ fn read_last_change(env: &mut dyn Environment) -> Result<ServiceStateView, i32> 
 }
 
 /// What:
+///     `other_rule_decisions_after_undo` lists the rules of Windows or another program deciding after an undone allow or block.
+/// Why:
+///     Undo names the rule that still keeps a program off the internet or lets it out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function otherRuleDecisionsAfterUndo(change: UndoneChange, after: UndoAfter,
+///   rules: OtherRule[]): OtherRuleProgramDecision[]
+/// ```
+fn other_rule_decisions_after_undo(
+    change: &UndoneChange,
+    after: &UndoAfter,
+    rules: &[OtherRule],
+) -> Vec<OtherRuleProgramDecision> {
+    // `match` picks the changed program or folder and gets the rules deciding about it.
+    let deciding: Vec<OtherRuleProgramDecision> = match change {
+        UndoneChange::ProgramAllowed {
+            path,
+        }
+        | UndoneChange::ProgramBlocked {
+            path,
+        } => match other_program_decision(rules, path) {
+            // `Some(...)` wraps the deciding program rule as one folder-shaped decision.
+            Some(decision) => Vec::from([OtherRuleProgramDecision {
+                path: path.clone(),
+                rule_name: decision.rule_name,
+                action: decision.action,
+            }]),
+            // No deciding rule means an empty list.
+            None => Vec::new(),
+        },
+        UndoneChange::FolderAllowed {
+            path,
+        }
+        | UndoneChange::FolderBlocked {
+            path,
+        } => other_folder_decisions(&[], rules, path),
+        _ => Vec::new(),
+    };
+    // An earlier block still decides over another allow or block;
+    // an earlier allow is overridden only by a blocking rule of Windows.
+    if let UndoAfter::EarlierDecision {
+        action,
+        ..
+    } = after
+    {
+        // An earlier block decides by itself, so no other rule needs naming.
+        if *action == wfwc_rule_core::Action::Block {
+            return Vec::new();
+        }
+        // `Vec::new()` starts the blocking decisions list empty.
+        let mut blocks: Vec<OtherRuleProgramDecision> = Vec::new();
+        // Each decided program keeps only a blocking rule over the earlier allow.
+        for decision in deciding {
+            // A blocking rule overrides the earlier allowing answer.
+            if decision.action == wfwc_rule_core::Action::Block {
+                blocks.push(decision);
+            }
+        }
+        return blocks;
+    }
+    return deciding;
+}
+
+/// What:
 ///     `run_undo` reads the last change from the service,
 ///     confirms it within its minute and takes it back.
 /// Why:
@@ -239,6 +322,25 @@ pub fn run_undo(
                 rules_read_failed: true,
             },
         };
+    }
+    // A changed program or folder allow or block may leave a rule of Windows deciding afterwards.
+    if matches!(
+        &record.change,
+        UndoneChange::ProgramAllowed { .. }
+            | UndoneChange::ProgramBlocked { .. }
+            | UndoneChange::FolderAllowed { .. }
+            | UndoneChange::FolderBlocked { .. }
+    ) && let Ok(rules) = env.all_other_rules()
+    {
+        // `other_rule_decisions_after_undo` keeps rules still deciding after the earlier answer.
+        let decisions: Vec<OtherRuleProgramDecision> =
+            other_rule_decisions_after_undo(&record.change, &after, rules.as_slice());
+        // Only a non-empty list replaces the earlier-answer wording.
+        if !decisions.is_empty() {
+            after = UndoAfter::OtherRuleDecides {
+                decisions,
+            };
+        }
     }
     let confirmation: UndoConfirmation = UndoConfirmation {
         changed_at_unix_seconds: record.made_at_unix_seconds,

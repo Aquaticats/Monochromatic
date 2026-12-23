@@ -916,7 +916,39 @@
   Type y to do it, or press Enter to leave it: 
 
 === Undo a changed answer with its restored duration
-  9 seconds ago you changed a rule that lets ace.exe use the internet on port 443. It goes back to what it did before for 12 more minutes.
+  9 seconds ago you changed a rule that lets ace.exe use the internet on port 443. ace.exe can use the internet again for 12 more minutes.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Undo a changed rule of Windows that lets the program use the internet again
+  9 seconds ago you changed the rule "trial-win-allow", which lets winprog.exe use the internet. winprog.exe can use the internet again.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Undo a deleted rule of Windows that keeps the program off the internet
+  9 seconds ago you deleted the rule "trial-win-block", which keeps win2.exe off the internet. win2.exe is stopped again.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Undo a blocked folder where nobody decided and Windows allows
+  9 seconds ago you blocked the folder C:\trial-allow\fold. Its programs can use the internet again.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Undo a blocked program when a rule of Windows still blocks it
+  9 seconds ago you blocked win2.exe. The rule "trial-win-block" keeps win2.exe off the internet.
+  C:\trial-allow\win2.exe
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Undo a blocked folder when a rule of Windows decides about a program in it
+  9 seconds ago you blocked the folder C:\trial-allow. The rule "trial-win-block" keeps win2.exe off the internet.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Undo a blocked program when a rule of Windows lets it out
+  9 seconds ago you blocked win2.exe. The rule "trial-win-allow" lets win2.exe use the internet.
+  C:\trial-allow\win2.exe
 
   Type y to do it, or press Enter to leave it: 
 
@@ -942,5 +974,41 @@
 
   People on public networks will still reach port 445: the rule "File sharing home" lets them in. Home still can.
   This rule came with Windows. An update of Windows may bring it back.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete your own answer for a program when a rule of Windows still blocks it
+  This forgets what you decided about win2.exe. The rule "trial-win-block" still keeps it off the internet.
+  C:\trial-allow\win2.exe
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete your own answer for a program when a rule of Windows still lets it out
+  This forgets what you decided about cargo.exe. The rule "trial-win-allow" still lets it use the internet.
+  C:\Games\cargo.exe
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete your own answer for a folder when a rule of Windows decides about a program in it
+  This forgets what you decided about C:\Program Files\Adobe and the 2 programs in it.
+  The rule "trial-win-block" keeps Acrobat.exe off the internet. The remaining program can use the internet, like any program you did not decide on.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete your own answer for a program when other rules could not be read
+  This forgets what you decided about cargo.exe. What other rules do with it then could not be read.
+  C:\Games\cargo.exe
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete your own answer for a folder when other rules could not be read
+  This forgets what you decided about C:\Apps and the 2 programs in it.
+  What other rules do with them then could not be read.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete a rule of Windows that lets a program out while another rule still blocks it
+
+  The rule "Other block" still keeps ace.exe off the internet.
 
   Type y to do it, or press Enter to leave it: 

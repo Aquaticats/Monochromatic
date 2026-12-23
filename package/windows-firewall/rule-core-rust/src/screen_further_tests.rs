@@ -379,7 +379,7 @@ fn further_other_rule_deletions_say_windows_decides() {
         home_still_reaches: false,
         other_visitors_rule: None,
         other_allows_program: None,
-        other_blocks_program: false,
+        other_blocks_program: None,
         windows_allows_programs_out: Some(false),
     };
     assert_wrapped_screen_matches_section(
@@ -400,7 +400,7 @@ fn further_other_rule_deletions_say_windows_decides() {
         home_still_reaches: false,
         other_visitors_rule: None,
         other_allows_program: None,
-        other_blocks_program: false,
+        other_blocks_program: None,
         windows_allows_programs_out: Some(false),
     };
     assert_wrapped_screen_matches_section(
@@ -415,7 +415,7 @@ fn further_other_rule_deletions_say_windows_decides() {
         home_still_reaches: false,
         other_visitors_rule: None,
         other_allows_program: None,
-        other_blocks_program: false,
+        other_blocks_program: None,
         windows_allows_programs_out: Some(false),
     };
     assert_wrapped_screen_matches_section(
@@ -463,7 +463,7 @@ fn further_other_rule_and_folder_facts_match_the_file() {
         home_still_reaches: true,
         other_visitors_rule: Some("File sharing home".to_string()),
         other_allows_program: None,
-        other_blocks_program: false,
+        other_blocks_program: None,
         windows_allows_programs_out: Some(false),
     };
     assert_wrapped_screen_matches_section(
@@ -484,6 +484,36 @@ fn further_other_rule_and_folder_facts_match_the_file() {
     assert_wrapped_screen_matches_section(
         &undo_confirmation_screen(&undo, NOW),
         "Undo a port when another rule still lets visitors in",
+    );
+}
+
+/// Deleting a rule of Windows names another rule that still blocks the program.
+#[test]
+fn further_delete_rule_names_blocking_rule() {
+    let deletion: RuleDeletion = RuleDeletion {
+        rule: RuleChoice {
+            action: Action::Allow,
+            direction: Direction::Outgoing,
+            networks: Networks {
+                domain: false,
+                private: false,
+                public: true,
+            },
+            address: None,
+            local_port: None,
+            remote_port: None,
+            program_path: Some(path(r"C:\Apps\ace.exe")),
+            came_with_windows: false,
+        },
+        home_still_reaches: false,
+        other_visitors_rule: None,
+        other_allows_program: None,
+        other_blocks_program: Some("Other block".to_string()),
+        windows_allows_programs_out: Some(false),
+    };
+    assert_wrapped_screen_matches_section(
+        &delete_rule_confirmation_screen(&deletion),
+        "Delete a rule of Windows that lets a program out while another rule still blocks it",
     );
 }
 
@@ -522,7 +552,7 @@ fn deletion_consequence_covers_other_rules_and_windows_defaults() {
                 home_still_reaches: false,
                 other_visitors_rule: None,
                 other_allows_program: None,
-                other_blocks_program: false,
+                other_blocks_program: None,
                 windows_allows_programs_out: None,
             },
             "People on public networks will no longer reach port 445. Then Windows decides.",
@@ -533,10 +563,10 @@ fn deletion_consequence_covers_other_rules_and_windows_defaults() {
                 home_still_reaches: false,
                 other_visitors_rule: None,
                 other_allows_program: None,
-                other_blocks_program: true,
+                other_blocks_program: Some("Other block".to_string()),
                 windows_allows_programs_out: Some(false),
             },
-            "Another rule still keeps ace.exe off the internet.",
+            "The rule \"Other block\" still keeps ace.exe off the internet.",
         ),
         (
             RuleDeletion {
@@ -544,7 +574,7 @@ fn deletion_consequence_covers_other_rules_and_windows_defaults() {
                 home_still_reaches: false,
                 other_visitors_rule: None,
                 other_allows_program: Some("Other allow".to_string()),
-                other_blocks_program: false,
+                other_blocks_program: None,
                 windows_allows_programs_out: Some(false),
             },
             "ace.exe can still use the internet: the rule \"Other allow\" still lets it out.",
@@ -555,7 +585,7 @@ fn deletion_consequence_covers_other_rules_and_windows_defaults() {
                 home_still_reaches: false,
                 other_visitors_rule: None,
                 other_allows_program: None,
-                other_blocks_program: false,
+                other_blocks_program: None,
                 windows_allows_programs_out: Some(true),
             },
             "This removes the rule that let ace.exe use the internet. Nobody has decided about it then, and it can still use the internet.",
@@ -566,7 +596,7 @@ fn deletion_consequence_covers_other_rules_and_windows_defaults() {
                 home_still_reaches: false,
                 other_visitors_rule: None,
                 other_allows_program: None,
-                other_blocks_program: false,
+                other_blocks_program: None,
                 windows_allows_programs_out: None,
             },
             "This removes the rule that let ace.exe use the internet. What Windows does with it then could not be read.",
@@ -580,10 +610,10 @@ fn deletion_consequence_covers_other_rules_and_windows_defaults() {
                 home_still_reaches: false,
                 other_visitors_rule: None,
                 other_allows_program: None,
-                other_blocks_program: true,
+                other_blocks_program: Some("Other block".to_string()),
                 windows_allows_programs_out: Some(false),
             },
-            "Another rule still keeps ace.exe off the internet.",
+            "The rule \"Other block\" still keeps ace.exe off the internet.",
         ),
         (
             RuleDeletion {
@@ -594,7 +624,7 @@ fn deletion_consequence_covers_other_rules_and_windows_defaults() {
                 home_still_reaches: false,
                 other_visitors_rule: None,
                 other_allows_program: Some("Other allow".to_string()),
-                other_blocks_program: false,
+                other_blocks_program: None,
                 windows_allows_programs_out: Some(false),
             },
             "This removes the rule that kept ace.exe off the internet. The rule \"Other allow\" still lets it out.",
@@ -608,7 +638,7 @@ fn deletion_consequence_covers_other_rules_and_windows_defaults() {
                 home_still_reaches: false,
                 other_visitors_rule: None,
                 other_allows_program: None,
-                other_blocks_program: false,
+                other_blocks_program: None,
                 windows_allows_programs_out: Some(true),
             },
             "This removes the rule that kept ace.exe off the internet. It can use the internet again, like any program you did not decide on.",
@@ -622,7 +652,7 @@ fn deletion_consequence_covers_other_rules_and_windows_defaults() {
                 home_still_reaches: false,
                 other_visitors_rule: None,
                 other_allows_program: None,
-                other_blocks_program: false,
+                other_blocks_program: None,
                 windows_allows_programs_out: None,
             },
             "This removes the rule that kept ace.exe off the internet. What Windows does with it then could not be read.",

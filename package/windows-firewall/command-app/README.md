@@ -31,6 +31,8 @@ with their decisions kept apart from everything that touches Windows.
   A visitors rule names its waiting program through the service,
   including a Windows service for `svchost.exe` when Windows tells it,
   and says when Windows does not name the waiting program.
+  Deleting one of your own program or folder decisions names a rule of Windows or another program
+  that still keeps a program off the internet or lets it out.
   A rule or folder this wfwc left as it was shows one short line with the reason,
   and the end of `wfwc rules` says how many folders and how many rules there are apart and names `wfwc rules left alone`.
   `wfwc rules left alone` groups the kept rules by reason with counts,
@@ -43,6 +45,9 @@ with their decisions kept apart from everything that touches Windows.
   Its confirmation says what truly follows:
   the earlier decision with its action and how long it lasts again,
   what Windows does when nobody has decided after removing an allow or a block,
+  what a rule of Windows or another program still decides afterwards,
+  what a changed or deleted decision or rule of Windows lets its program or visitors do again and for how long,
+  what its programs do when a folder is undone,
   what another rule still lets visitors in on an undone port,
   while an older record says a sentence true in every case.
 - `wfwc doctor` checks that everything works and says what to do if not;

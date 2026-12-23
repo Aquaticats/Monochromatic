@@ -116,8 +116,12 @@ pub fn deletion_consequence_text(deletion: &RuleDeletion) -> String {
                 None => "That program".to_string(),
             };
             if rule.action == Action::Allow {
-                if deletion.other_blocks_program {
-                    return format!("Another rule still keeps {name} off the internet.");
+                if let Some(other_name) = &deletion.other_blocks_program {
+                    // `sanitize_external` strips control characters from the blocking rule's name.
+                    let safe_name: String = crate::screen::text::sanitize_external(other_name);
+                    return format!(
+                        "The rule \"{safe_name}\" still keeps {name} off the internet."
+                    );
                 }
                 if let Some(other_name) = &deletion.other_allows_program {
                     let safe_name: String = crate::screen::text::sanitize_external(other_name);
@@ -141,8 +145,10 @@ pub fn deletion_consequence_text(deletion: &RuleDeletion) -> String {
                     }
                 }
             }
-            if deletion.other_blocks_program {
-                return format!("Another rule still keeps {name} off the internet.");
+            if let Some(other_name) = &deletion.other_blocks_program {
+                // `sanitize_external` strips control characters from the blocking rule's name.
+                let safe_name: String = crate::screen::text::sanitize_external(other_name);
+                return format!("The rule \"{safe_name}\" still keeps {name} off the internet.");
             }
             if let Some(other_name) = &deletion.other_allows_program {
                 let safe_name: String = crate::screen::text::sanitize_external(other_name);

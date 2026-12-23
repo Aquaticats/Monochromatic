@@ -64,6 +64,38 @@ use wfwc_rule_core::{
 use wfwc_service_messages::OtherRule;
 
 /// What:
+///     `compare_matched_other_rules` orders matched rules with name matches first,
+///     then other programs' rules before Windows' own and by lower-case name and description.
+/// Why:
+///     A rule whose own name fits the words is listed before one found only by its program path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function compareMatchedOtherRules(left: [OtherRule, boolean],
+///   right: [OtherRule, boolean]): number
+/// ```
+fn compare_matched_other_rules(
+    left: &(OtherRule, bool),
+    right: &(OtherRule, bool),
+) -> std::cmp::Ordering {
+    // `left_key` puts name matches first, then other programs before Windows and lower-case names.
+    let left_key: (bool, bool, String, String) = (
+        !left.1,
+        is_windows_builtin_other(&left.0),
+        left.0.name.to_lowercase(),
+        left.0.description.to_lowercase(),
+    );
+    // `right_key` uses the same keys for the other matched rule.
+    let right_key: (bool, bool, String, String) = (
+        !right.1,
+        is_windows_builtin_other(&right.0),
+        right.0.name.to_lowercase(),
+        right.0.description.to_lowercase(),
+    );
+    return left_key.cmp(&right_key);
+}
+
+/// What:
 ///     `matching_other_rules` returns every other rule whose name or program path contains every typed word.
 /// Why:
 ///     `wfwc rules file sharing` finds rules by their Windows display name
@@ -113,23 +145,8 @@ pub fn matching_other_rules(
             matches.push((rule.clone(), name_fits));
         }
     }
-    // `sort_by` orders the borrowed pairs in place:
-    // the first key is the negated name-fit flag so name matches come first.
-    matches.sort_by(|left, right| {
-        let left_key: (bool, bool, String, String) = (
-            !left.1,
-            is_windows_builtin_other(&left.0),
-            left.0.name.to_lowercase(),
-            left.0.description.to_lowercase(),
-        );
-        let right_key: (bool, bool, String, String) = (
-            !right.1,
-            is_windows_builtin_other(&right.0),
-            right.0.name.to_lowercase(),
-            right.0.description.to_lowercase(),
-        );
-        return left_key.cmp(&right_key);
-    });
+    // `sort_by` orders the borrowed pairs in place with the key function below.
+    matches.sort_by(compare_matched_other_rules);
     // `Vec::new()` starts the returned rules list empty.
     let mut found: Vec<OtherRule> = Vec::new();
     for (rule, _) in matches {

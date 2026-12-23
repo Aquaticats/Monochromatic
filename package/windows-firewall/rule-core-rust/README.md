@@ -371,7 +371,9 @@ The answer and emphasis helpers are `Question::interpret`,
   folder or port decisions,
   using whether programs without a decision may use the internet or that this could not be read,
   saying how many folder programs keep their own decision,
-  and naming another rule that still lets visitors in or that other rules could not be read.
+  and naming a rule of Windows or another program that still decides about the program or a folder program,
+  another rule that still lets visitors in,
+  or that other rules could not be read.
 - `open_port_confirmation_screen(request)`:
   opening a port,
   with or without a waiting program and blocking rule,
@@ -381,9 +383,12 @@ The answer and emphasis helpers are `Question::interpret`,
 - `undo_confirmation_screen(undo, now)`:
   the last change that `wfwc undo` would take back,
   with a program's full path on its own line,
-  and `UndoAfter` saying whether the earlier decision returns with its action and duration,
+  `UndoAfter` saying whether the earlier decision returns with its action and duration,
   whether nobody has decided and what Windows does with such a program on this PC after removing an allow or a block,
+  or that a rule of Windows or another program still decides about the program or its folder's programs,
   whether another rule still lets visitors in on an undone port,
+  a changed or deleted decision or rule of Windows saying what its program or visitors can do again and for how long,
+  a folder saying what its programs do,
   or that an older record did not keep that part and only says what you decided is taken back.
 - `own_rule_change_screen(change, now)` and `other_rule_change_screen(change)`:
   what follows `c` for the person's own rule or for a rule that came with Windows or another program.

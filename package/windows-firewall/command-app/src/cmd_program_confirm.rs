@@ -251,8 +251,8 @@ fn blocked_folder_for(
     // Programs under a closer allow decision do not stay blocked,
     // and closer block decisions still do.
     let allowed: usize = programs_with_own_allow_decision(answers, &path);
-    let already_allowed: bool =
-        program_in_own_allow_decision(answers, &path, &program.path);
+    // `program_in_own_allow_decision` says whether the allowed program was already out of the blocked count.
+    let already_allowed: bool = program_in_own_allow_decision(answers, &path, &program.path);
     // `.saturating_sub` subtracts without going below zero, so the count
     // of other blocked programs never wraps around.
     let mut other: usize = best_count.saturating_sub(allowed);

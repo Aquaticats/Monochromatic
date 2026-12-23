@@ -187,26 +187,38 @@ pub(crate) fn other_visitors_rule(
 /// What:
 ///     `other_program_rules` finds another rule that lets the program out and one that blocks it.
 /// Why:
-///     Deleting an outgoing rule says when another rule still lets the program use the internet
+///     Deleting an outgoing rule names the rule that still lets the program use the internet
 ///     or still keeps it off.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function otherProgramRules(group: OtherRule[], deleting: OtherRule,
-///   choice: RuleChoice): [string | null, boolean]
+///   choice: RuleChoice): [string | null, string | null]
 /// ```
 pub(crate) fn other_program_rules(
     group: &[OtherRule],
     deleting: &OtherRule,
     choice: &RuleChoice,
-) -> (Option<String>, bool) {
+) -> (Option<String>, Option<String>) {
     let Some(path) = &choice.program_path else {
-        return (None, false);
+        return (None, None);
     };
     let mut allows: Option<String> = None;
-    let mut blocks: bool = false;
+    let mut blocks: Option<String> = None;
+    // `bool` remembers that the deleted rule was skipped, so its clone is not counted.
+    let mut skipped_deleting: bool = false;
     for rule in group {
-        if std::ptr::eq(rule, deleting) || !rule.enabled || rule.direction != Direction::Outgoing {
+        // Pointer equality skips the exact deleted entry in the read list.
+        if std::ptr::eq(rule, deleting) {
+            skipped_deleting = true;
+            continue;
+        }
+        // A copied list holds a clone with equal fields, skipped once before it is gone.
+        if rule == deleting && !skipped_deleting {
+            skipped_deleting = true;
+            continue;
+        }
+        if !rule.enabled || rule.direction != Direction::Outgoing {
             continue;
         }
         if !rule.application_name.eq_ignore_ascii_case(path.as_str()) {
@@ -216,8 +228,9 @@ pub(crate) fn other_program_rules(
             if allows.is_none() {
                 allows = Some(rule.name.clone());
             }
-        } else {
-            blocks = true;
+        // `is_none` keeps the first blocking rule's name.
+        } else if blocks.is_none() {
+            blocks = Some(rule.name.clone());
         }
     }
     return (allows, blocks);
@@ -274,7 +287,9 @@ fn inner_folder_answers<'a>(
 ) -> Vec<(&'a WindowsPath, Action, usize)> {
     // `Vec::new()` starts the borrowed folder entries empty.
     let mut found: Vec<(&WindowsPath, Action, usize)> = Vec::new();
+    // Each stored answer is checked for a folder answer inside the outer folder.
     for view in answers {
+        // A folder target below the outer folder becomes one entry with its action and count.
         if let Target::Folder {
             path,
         } = &view.rule.target
@@ -301,9 +316,14 @@ fn is_in_any_inner_folder(
     path: &WindowsPath,
     inner: &[(&WindowsPath, Action, usize)],
 ) -> bool {
-    return inner
-        .iter()
-        .any(|(folder, _, _)| return path.is_in_folder(folder));
+    // Each inner folder is checked for holding the path.
+    for (folder, _, _) in inner {
+        // `is_in_folder` is true for a path inside the inner folder.
+        if path.is_in_folder(folder) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -321,10 +341,17 @@ fn programs_with_own_decision_of_action(
     folder: &WindowsPath,
     wanted: Option<Action>,
 ) -> usize {
+    // `inner_folder_answers` finds closer folder answers that cover programs in this folder.
     let inner = inner_folder_answers(answers, folder);
     // `Vec::new()` starts the borrowed program paths empty.
     let mut programs: Vec<&WindowsPath> = Vec::new();
+    // Each stored answer is checked for a program answer under the folder.
     for view in answers {
+        // `match` keeps answers whose action equals the wanted one.
+        let action_matches: bool = match wanted {
+            Some(action) => view.rule.action == action,
+            None => true,
+        };
         if let Target::Program {
             path,
             ..
@@ -332,7 +359,7 @@ fn programs_with_own_decision_of_action(
             && path.is_in_folder(folder)
             && !is_in_any_inner_folder(path, inner.as_slice())
             && !programs.contains(&path)
-            && wanted.is_none_or(|action| return view.rule.action == action)
+            && action_matches
         {
             programs.push(path);
         }
@@ -340,10 +367,13 @@ fn programs_with_own_decision_of_action(
     // `usize` is the count type that indexing and `len()` use, not `u32`.
     let mut total: usize = programs.len();
     for (path, action, count) in &inner {
+        // `match` keeps inner folders whose action equals the wanted one.
+        let action_matches: bool = match wanted {
+            Some(wanted_action) => *action == wanted_action,
+            None => true,
+        };
         // A decided folder inside another decided one is part of that one's number already.
-        if !is_in_any_inner_folder(path, inner.as_slice())
-            && wanted.is_none_or(|wanted_action| return *action == wanted_action)
-        {
+        if !is_in_any_inner_folder(path, inner.as_slice()) && action_matches {
             total = total.saturating_add(*count);
         }
     }
@@ -405,9 +435,13 @@ pub(crate) fn program_in_own_allow_decision(
     folder: &WindowsPath,
     program: &WindowsPath,
 ) -> bool {
+    // `inner_folder_answers` finds closer folder answers that cover programs in this folder.
     let inner = inner_folder_answers(answers, folder);
+    // A program inside a closer folder follows the topmost allow or block folder answer.
     if is_in_any_inner_folder(program, inner.as_slice()) {
+        // Each closer folder answer is checked for being the topmost one around the program.
         for (path, action, _) in &inner {
+            // The topmost allowing folder answer covers the program.
             if *action == Action::Allow
                 && program.is_in_folder(path)
                 && !is_in_any_inner_folder(path, inner.as_slice())
@@ -417,7 +451,9 @@ pub(crate) fn program_in_own_allow_decision(
         }
         return false;
     }
+    // A program outside closer folders follows its own program answer when that allows it.
     for view in answers {
+        // An allowing program answer for this exact path covers it.
         if view.rule.action == Action::Allow
             && let Target::Program {
                 path,
@@ -441,8 +477,11 @@ pub(crate) fn program_in_own_allow_decision(
 /// function readableOutboundDefault(env: Environment): boolean | null
 /// ```
 pub(crate) fn readable_outbound_default(env: &mut dyn Environment) -> Option<bool> {
+    // `match` turns an unreadable firewall report into no known default.
     return match env.firewall_report() {
+        // A read report says whether Windows allows programs without a rule.
         Ok(report) => Some(report.outbound_allows_without_rule),
+        // A read failure leaves the default unknown.
         Err(_) => None,
     };
 }
