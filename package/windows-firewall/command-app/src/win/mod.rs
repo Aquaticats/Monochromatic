@@ -81,6 +81,13 @@ pub mod installed_apps;
 ///     Removal keeps lasting answers there and a later setup adopts them again.
 pub mod kept_answers;
 /// What:
+///     `mod admin_files_tests` declares the Windows controls for files ordinary users planted in ProgramData.
+/// Why:
+///     Those controls prove that an ordinary user's files are neither believed nor in the way.
+#[cfg(all(test, windows))]
+#[path = "admin_files_tests.rs"]
+mod admin_files_tests;
+/// What:
 ///     `pub mod pipe_client` declares the two local named-pipe calls.
 /// Why:
 ///     Looking reads the read channel and changes go to the change channel.

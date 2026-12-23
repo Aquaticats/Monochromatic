@@ -480,3 +480,16 @@ pub fn choice_from_flag(keep: bool) -> DecisionsChoice {
     }
     return DecisionsChoice::Delete;
 }
+
+/// What:
+///     `mod tests` declares the Windows controls for paths removal derives without the environment.
+/// Why:
+///     A person can set ProgramData for their own processes, so removal must ask Windows for the folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `uninstall_data_path_tests.rs` beside `uninstall.rs`.
+/// ```
+#[cfg(all(test, windows))]
+#[path = "uninstall_data_path_tests.rs"]
+mod tests;
