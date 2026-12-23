@@ -72,15 +72,6 @@ import android.system.ErrnoException
 // ```
 import java.io.FileNotFoundException
 
-// What:     `import java.io.IOException` is a generic provider I/O failure.
-// Why:      A generic I/O error after an earlier write worked means the drive turned read-only.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { IOException } from "java/io";
-// ```
-import java.io.IOException
-
 // What:     `import java.io.SyncFailedException` is the full card's fsync failure.
 // Why:      The audit saw this exception with the message "sync failed" and no ENOSPC wording.
 //
@@ -286,15 +277,11 @@ private fun readOnlyFolderWriteErrorKindOf(
     ) {
         return ReadOnlyFolderWriteErrorKind.REFUSED_WRITE
     }
-    if (failure is IOException) {
-        return ReadOnlyFolderWriteErrorKind.INPUT_OUTPUT
-    }
     return when (errorCode) {
         MUSIC_FOLDER_ERROR_MISSING_FOLDER -> ReadOnlyFolderWriteErrorKind.MISSING_FOLDER
         MUSIC_FOLDER_ERROR_CREATE_UNSUPPORTED -> ReadOnlyFolderWriteErrorKind.CREATE_UNSUPPORTED
         MUSIC_FOLDER_ERROR_REFUSED_WRITE -> ReadOnlyFolderWriteErrorKind.REFUSED_WRITE
         MUSIC_FOLDER_ERROR_FULL_CARD -> ReadOnlyFolderWriteErrorKind.STORAGE_FULL
-        MUSIC_FOLDER_ERROR_IO -> ReadOnlyFolderWriteErrorKind.INPUT_OUTPUT
         else -> ReadOnlyFolderWriteErrorKind.OTHER
     }
 }
@@ -330,8 +317,8 @@ private fun readOnlyFolderWriteSystemReasonOf(
         ReadOnlyFolderWriteErrorKind.PERMISSION_DENIED -> "Permission denied"
         ReadOnlyFolderWriteErrorKind.CREATE_UNSUPPORTED -> "The provider does not offer adding files"
         ReadOnlyFolderWriteErrorKind.MISSING_FOLDER -> "No such file or directory"
-        ReadOnlyFolderWriteErrorKind.REFUSED_WRITE, ReadOnlyFolderWriteErrorKind.OTHER ->
-            "The provider refused the file"
+        ReadOnlyFolderWriteErrorKind.REFUSED_WRITE -> "The provider refused the file"
+        ReadOnlyFolderWriteErrorKind.OTHER -> "The file could not be written"
     }
 }
 

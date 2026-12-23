@@ -117,6 +117,36 @@ import java.io.File
 // ```
 import java.io.FileNotFoundException
 
+// What:     `import java.io.IOException` is the failure of a stream, whatever caused it
+// Why:      An error that does not come from the drive has to be told apart from one that does
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { IOException } from "java/io";
+// ```
+import java.io.IOException
+
+
+// What:     `import android.system.ErrnoException` carries the error number of the operating system
+// Why:      Only two numbers say that the drive itself takes no more writes
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ErrnoException } from "android/system";
+// ```
+import android.system.ErrnoException
+
+// What:     `import android.system.OsConstants` names the error numbers of the operating system
+// Why:      The test gives the numbers by their names
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { OsConstants } from "android/system";
+// ```
+import android.system.OsConstants
+
+
+
 // What:     `import org.junit.After` removes disposable folders after each case.
 // Why:      Backing files must not leak between tests.
 //
@@ -376,5 +406,41 @@ class ReadOnlyFolderWriteFailureGatherTest {
         assertFalse(decided.systemReason.contains("secret-track.mp3"))
         assertEquals("The provider refused the file", decided.systemReason)
         assertFalse(decided.systemReason.isBlank())
+    }
+
+    /**
+     * Only the drive's own error says that a drive became read-only.
+     *
+     * What:
+     * after a write that worked, an error with the system's number for a read-only file system or for a failed drive
+     * is told as such, and any other error as a folder that takes no more files.
+     * Why:
+     * the message asks people to check their drive and their backup,
+     * which must not happen because another app stumbled.
+     */
+    @Test(timeout = 30_000L)
+    fun onlyTheDrivesOwnErrorSaysThatTheDriveBecameReadOnly() {
+        rememberAndGrant(treeUri("primary:Music"))
+        /** Failures without a number of the operating system, and the situation they are told as. */
+        val expected: Map<IOException?, ReadOnlyFolderSituation> = mapOf(
+            null to ReadOnlyFolderSituation.FOLDER_COULD_BE_WRITTEN_BEFORE,
+            IOException("the other app stumbled") to ReadOnlyFolderSituation.FOLDER_COULD_BE_WRITTEN_BEFORE,
+            IOException("write", ErrnoException("write", OsConstants.EROFS)) to
+                ReadOnlyFolderSituation.DRIVE_BECAME_READ_ONLY,
+            IOException("write", ErrnoException("write", OsConstants.EIO)) to
+                ReadOnlyFolderSituation.DRIVE_BECAME_READ_ONLY,
+        )
+        for ((failure, situation) in expected) {
+            assertEquals(
+                "for $failure",
+                ReadOnlyFolderWriteFailure.Situation(situation),
+                readOnlyFolderWriteFailure(
+                    application,
+                    errorCode = MUSIC_FOLDER_ERROR_IO,
+                    failure = failure,
+                    earlierWriteWorked = true,
+                ),
+            )
+        }
     }
 }
