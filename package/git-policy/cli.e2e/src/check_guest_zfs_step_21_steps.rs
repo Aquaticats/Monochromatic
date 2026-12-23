@@ -28,26 +28,201 @@ use crate::check_guest_zfs_step_21_arm_steps::{
     install_tools,
     run_the_pool_and_arms,
 };
+/// What:
+///  `DRIVER_LABEL` is the fixed subject label the whole-run reporter prints,
+///  and `is_known_step` says whether one word names a step this driver runs.
+///  Its sibling `STEP_WORDS` in the same module lists those seven words in the refusal's order.
+/// Why:
+///  `run_selected_step` below refuses an unknown word through `is_known_step`,
+///  and its `all` branch hands the label to the shared lifecycle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DRIVER_LABEL, is_known_step } from './check-guest-zfs-step-21-constants.ts';
+/// ```
 use crate::check_guest_zfs_step_21_constants::{
     DRIVER_LABEL,
     is_known_step,
 };
+/// What:
+///  `recipe` runs one step of the ZFS binding's guest recipe,
+///  such as `create`,
+///  `prepare` or `destroy`,
+///  with the guest facts and the backend.
+///  Its sibling `host` in the same module runs an arbitrary logged host command.
+/// Why:
+///  `run_recipe_step` below wraps it for one step with no extra argument words,
+///  and the run steps call that wrapper for their three recipe steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { recipe } from '@monochromatic-dev/git-policy-cli-container-tests/guest-execution-host-command';
+/// ```
 use git_policy_cli_container_tests::guest_execution_host_command::recipe;
+/// What:
+///  `ProgramRunner` is the injectable runner that starts one program with an argument array and answers how it ended.
+///  Its sibling in the same module is the production implementation over the shared program supervisor.
+/// Why:
+///  every step function below and the `Step21RunSteps` set are generic over it,
+///  so a test can run the whole driver without starting `mvm`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from '@monochromatic-dev/git-policy-cli-container-tests/guest-execution-program-runner';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// What:
+///  `GuestRunStepSet` is the trait naming the four steps of a whole run:
+///  `create`,
+///  `prepare`,
+///  `work` and `destroy`.
+///  `run_whole_guest_run` owns the lifecycle that calls those four in that order,
+///  and `GuestRunReporter` is where it reports that it kept its guest for inspection,
+///  that creation refused or that destruction refused.
+/// Why:
+///  the `Step21RunSteps` struct below implements the trait,
+///  and the `all` branch of `run_selected_step` hands that struct to the lifecycle function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestRunReporter, GuestRunStepSet } from '@monochromatic-dev/git-policy-cli-container-tests/guest-execution-whole-run';
+/// import { runWholeGuestRun } from '@monochromatic-dev/git-policy-cli-container-tests/guest-execution-whole-run';
+/// ```
 use git_policy_cli_container_tests::guest_execution_whole_run::{
     GuestRunReporter,
     GuestRunStepSet,
     run_whole_guest_run,
 };
+/// What:
+///  `GuestBackend` is one backend record:
+///  the backend kind,
+///  its `mvm` argument words,
+///  its hostname form,
+///  root words and shared folder.
+///  Its sibling `GuestScriptBackendWords` in another module is the narrower words record.
+/// Why:
+///  every recipe step and every arm this module dispatches to takes the resolved backend,
+///  which the selected command carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestBackend } from '@monochromatic-dev/git-policy-cli-container-tests/guest-options-backend';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// What:
+///  `FOLDER_MODE` is the owner-only permission mode `0o700` that a driver's folders get,
+///  so no other account may list the guest logs inside.
+///  Its sibling `LOG_FILE_MODE` in the same module is the `0o600` mode of one file.
+/// Why:
+///  `ensure_log_folder` below creates the run's log folder at this mode.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FOLDER_MODE } from '@monochromatic-dev/git-policy-cli-container-tests/guest-options-bounds';
+/// ```
 use git_policy_cli_container_tests::guest_options_bounds::FOLDER_MODE;
+/// What:
+///  `GuestFacts` is the guest's `mvm` name and its host log folder as one small record.
+///  Its sibling `GuestChosen` carries the same two values inside the chosen-run record.
+/// Why:
+///  `run_recipe_step` below builds this narrower record for the shared `recipe` helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestFacts } from '@monochromatic-dev/git-policy-cli-container-tests/guest-options-guest-facts';
+/// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
+/// What:
+///  `GuestDriverOptions` is the parsed step and shared flags every guest driver reads:
+///  the step word,
+///  the guest name,
+///  the log folder and the keep-guest flag.
+///  Its sibling `Step21CommandSelection` in another module wraps it with the chosen guest and the backend.
+/// Why:
+///  `run_selected_step` below reads the step word and log folder from these options
+///  and passes them to the `all` lifecycle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestDriverOptions } from '@monochromatic-dev/git-policy-cli-container-tests/guest-options-options';
+/// ```
 use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
+/// What:
+///  `GuestChosen` is the host-side identity of one guest run:
+///  the guest name it drives and the folder its host logs land in.
+///  Its sibling `GuestFacts` is the same pair under a narrower name.
+/// Why:
+///  every step function below takes that record,
+///  and the dispatch builds it once from the options.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-chosen-run';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// What:
+///  `GuestScriptRefusal` is the one failure type of a guest script step:
+///  the sentence it carries and which error class it stands for,
+///  `GuestDriverError` or a plain `Error`.
+///  Its sibling `GuestScriptRefusalKind` names those two classes alone.
+/// Why:
+///  every function in this module answers this failure type,
+///  and the unknown-step refusal uses its plain kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestScriptRefusal } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-refusal';
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// What:
+///  `PreparedGuests` records the guests a process has already prepared its shared folder for,
+///  so the folder-making command runs once per guest name.
+/// Why:
+///  the `all` run keeps one record in its run steps,
+///  while a single `tools` or `build` step below starts from a new one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PreparedGuests } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-shared-folder';
+/// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
+/// What:
+///  `DirBuilder` builds a directory one call at a time,
+///  and its sibling `std::fs::create_dir_all` makes the path but takes no mode.
+/// Why:
+///  `ensure_log_folder` below builds the run's log folder through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await mkdir(dir, { recursive: true, mode: 0o700 });
+/// ```
 use std::fs::DirBuilder;
+/// What:
+///  `DirBuilderExt` is the Unix-only trait that adds `mode` to `DirBuilder`,
+///  so a folder is created with its final permission bits.
+///  Its sibling on the builder is `recursive`,
+///  which only says whether missing parents are made.
+/// Why:
+///  `ensure_log_folder` below sets `FOLDER_MODE` at creation time in the same call
+///  that makes the folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await mkdir(dir, { recursive: true, mode: 0o700 });
+/// ```
 use std::os::unix::fs::DirBuilderExt;
+/// What:
+///  `Path` is a borrowed filesystem path slice.
+///  Its sibling `PathBuf` owns and grows a path,
+///  and `&str` is plain text with no path rules.
+/// Why:
+///  the package folder and provider records folder are borrowed from the caller for
+///  the snapshot push and the backend word lookup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string; // TS has no separate path type
+/// ```
 use std::path::Path;
 
 /// The refusal for a step word the driver does not know.
@@ -139,6 +314,26 @@ struct Step21RunSteps<'runner, Runner: ProgramRunner> {
     provider_records_directory: &'runner Path,
 }
 
+/// What:
+///  This `impl` block makes `Step21RunSteps` a `GuestRunStepSet`:
+///  `create`,
+///  `prepare` and `destroy` call the recipe steps,
+///  and `work` runs the tool install,
+///  the guest build and the pool and arms in order,
+///  sharing one prepared-folder state.
+/// Why:
+///  the shared lifecycle owns the order and the destroy-on-failure rule,
+///  so this module only says what the four steps do for the step 21 guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const steps: GuestRunStepSet = {
+///   create: (chosen) => runRecipeStep(chosen, 'create'),
+///   prepare: (chosen) => runRecipeStep(chosen, 'prepare'),
+///   work: async (chosen) => { await installTools(chosen); await buildInGuest(chosen); await runThePoolAndArms(chosen); },
+///   destroy: (chosen) => runRecipeStep(chosen, 'destroy'),
+/// };
+/// ```
 impl<'runner, Runner: ProgramRunner> GuestRunStepSet for Step21RunSteps<'runner, Runner> {
     /// Run the create recipe step.
     /// What:

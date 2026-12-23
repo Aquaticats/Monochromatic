@@ -27,8 +27,10 @@ use std::path::Path;
 /// Import the time span type.
 /// What:
 /// `Duration` is a length of time held as seconds and nanoseconds.
-/// Its siblings are `Instant`, a monotonic clock point,
-/// and `SystemTime`, a wall-clock point.
+/// Its siblings are `Instant`,
+/// a monotonic clock point,
+/// and `SystemTime`,
+/// a wall-clock point.
 /// Why:
 /// Each version command attempt receives the caller's time limit.
 ///

@@ -73,7 +73,8 @@ async fn scenario_shutdown_stops_a_real_held_worker() {
     check_held_editor(true).await;
 }
 
-/// Nextest isolates the helper in the current test process, so it owns this group's only launcher.
+/// Nextest isolates the helper in the current test process,
+/// so it owns this group's only launcher.
 async fn check_held_editor(through_scenario: bool) {
     let base: PathBuf = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
     fs::create_dir_all(&base).expect("the test scratch base is made");

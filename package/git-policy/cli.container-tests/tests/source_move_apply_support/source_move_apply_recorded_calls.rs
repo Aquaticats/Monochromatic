@@ -14,7 +14,8 @@ use serde_json::Value;
 /// Import owned paths for working folders.
 use std::path::PathBuf;
 
-/// One recorded program call as the fixture stores it, before root normalization.
+/// One recorded program call as the fixture stores it,
+/// before root normalization.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RecordedCall {
     /// The command's words.

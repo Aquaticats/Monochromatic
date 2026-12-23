@@ -265,6 +265,72 @@ because samples already in the ring are not changed.
   the time from launch until the table is filled,
   and the time until the first row can be tapped.
 
+## What the emulator showed on 2026-12-23
+
+A private copy of the Pixel 9 Pro Fold AVD,
+40 invented tracks of known true peak,
+the app built from `4386d6ec1b0` of the branch `feat/music-player-track-starts-at-its-saved-level`.
+
+- Starts of measured tracks by tap,
+  next,
+  previous,
+  end of track,
+  Search,
+  shuffle,
+  notification and media keys all took their gain from the table,
+  and each gain was the one the file's true peak asks for.
+- From the tap command's end to the start line:
+  52 to 81 ms with the gain in the table (5 runs),
+  63 to 148 ms without one (7 runs).
+- A late gain,
+  measured from the recorded output in windows of 100 ms:
+  +0.999914 dB per second for a quiet file and -1.000022 for a loud one.
+- Ten quick skips through measured tracks:
+  ten starts from the table.
+  Through unmeasured ones:
+  nine at the ceiling gain and one from the cache while the file opened.
+- A replaced file started at its new gain after a rescan,
+  and at the old one again once it was put back.
+- After a force stop,
+  five launches:
+  the table was filled 1203 to 3224 ms after the launch,
+  and the earliest tap a script could make found no gain in four of them.
+- The first Play by media key after the process was gone resumed nothing,
+  in every try:
+  the sealed saved track was read 4 to 12 ms before the cache unlocked.
+  It dates from `c31335dacfc` (2026-12-19).
+
+### What the desktop app played on the same day
+
+The release build of the branch in a headless compositor,
+recorded from a private PipeWire null sink,
+five runs of each.
+
+- Measured tracks started at their own level and stayed there:
+  0.7130007 for a loud file in every window of 100 ms,
+  1.000 within 0.03 dB for a quiet one.
+- Unmeasured ones started at 0.89125 and moved at +1.004 (median) and -1.000 dB per second,
+  from 1.3 to 1.6 s after the click,
+  which is how long the probe of a long file takes.
+- Skips by click,
+  next,
+  previous and at the end of a track,
+  with the same and with another sample rate,
+  changed no track's level up to its last sample.
+- From the click to the first sample:
+  18 to 27 ms in the median.
+- After a restart,
+  the earliest click a script could make started at its own level in ten of ten launches,
+  508 to 796 ms after the launch.
+- A seek during a level change jumped by 0.80 to 1.87 dB,
+  because the level went on from the audio decoded ahead and not from what was heard.
+  This is being mended.
+
+The two gaps after a launch are being mended by opening the cache with the process.
+An emulator's times are not a phone's,
+and it has no hardware keystore,
+headset or speaker.
+
 ## Records to correct with the change
 
 - `doc/decision/music-player-android-port.md:210` says a first play is measured before it starts.

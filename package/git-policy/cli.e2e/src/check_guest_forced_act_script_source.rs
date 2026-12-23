@@ -6,11 +6,9 @@
 //!  drops the SKIPPED refusal
 //!  or misses a marker grep.
 //! Why:
-//!  The two arm scripts must start the pushed binary with libtest's own
-//!  filter,
+//!  The two arm scripts must start the pushed binary with libtest's own filter,
 //!  unpack the helper's archive into the helper's folder,
-//!  and keep the
-//!  refusals that make a returning arm fail.
+//!  and keep the refusals that make a returning arm fail.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,6 +16,19 @@
 //! declaredPathOf({ helper, name });
 //! ```
 
+/// Import this driver's error type.
+/// What:
+///     `CheckGuestForcedActError` is the driver's failure value,
+///     carrying the original error class name and the refusal sentence;
+///     `plain` builds a plain `Error`.
+/// Why:
+///     The script source guards refuse a script that compiles in the guest,
+///     drops its `SKIPPED` refusal or misses a marker grep with a plain-error sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new Error('the forced act\'s scripts no longer unpack the helper\'s archive into the helper\'s folder');
+/// ```
 use crate::check_guest_forced_act_error::CheckGuestForcedActError;
 
 /// The compile word neither arm may run.
@@ -44,8 +55,7 @@ const THE_UNPACK_WORD: &str = "tar --extract --gzip --file";
 /// What:
 ///  One declared path pair read from the helper source.
 /// Why:
-///  The script assertions compare the two paths and the archive's prefix in
-///  one record.
+///  The script assertions compare the two paths and the archive's prefix in one record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

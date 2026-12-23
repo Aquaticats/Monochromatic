@@ -12,7 +12,8 @@ A digest of a download says nothing about changes made to a template or a runnin
 ### Fixed images and installers
 
 - [The registry](../src/registry.ts) records Alpine's published SHA-512 and Fedora's SHA-256.
-  Keep the versioned filename, URL and digest together when updating an entry.
+  Keep the versioned filename,
+  URL and digest together when updating an entry.
 - Windows Server and VirtIO use SHA-256 pins for specific ISOs.
   The [source investigation][sources] found no publisher checksum for either exact ISO.
   Review the new source and bytes before changing a pin.
@@ -64,12 +65,18 @@ The Alpine and Fedora values matched the publisher checksums.
 This check did not verify detached signatures or publisher keys.
 
 A built consumer in a disposable home exercised the fresh ISOs and copies of the cached files.
-It requested only GitHub's WinFsp metadata, Ubuntu's manifest and Ubuntu's replacement image.
+It requested only GitHub's WinFsp metadata,
+Ubuntu's manifest and Ubuntu's replacement image.
 Ubuntu changed from 621,284,352 bytes to 607,831,552 bytes.
-A second pass refused all network requests and returned checked bytes for Alpine, Fedora, Windows, Ubuntu,
-VirtIO, WinFsp and the ReactOS guest agent.
+A second pass refused all network requests and returned checked bytes for Alpine,
+Fedora,
+Windows,
+Ubuntu,
+VirtIO,
+WinFsp and the ReactOS guest agent.
 The [moving download tests](../src/verified-image-cache.unit.test.ts) used simulated nightly responses.
-They checked changed bytes, a damaged record and conflicting concurrent first downloads.
+They checked changed bytes,
+a damaged record and conflicting concurrent first downloads.
 
 The [fixed template fixture](../src/fixed-image-templates.unit.test.ts) originally used the production Ubuntu URL
 with a synthetic file.
@@ -84,7 +91,8 @@ Its cases passed with that guard.
 
 ## Windows bake and transfers at 2026-12-21T15:56:43-05:00
 
-Codex checked [issue 194][issue], [the boot failure][boot] and [drive-letter transfers][paths].
+Codex checked [issue 194][issue],
+[the boot failure][boot] and [drive-letter transfers][paths].
 The [private registry publication][release] succeeded.
 The checkout ran the merged implementation at `db0f89486d6`.
 Codex installed `@monochromatic-dev/mvm-cli@0.0.171` in a separate consumer
@@ -97,7 +105,8 @@ This record cites no separate acceptance of the fixes.
 The disposable `HOME` and `XDG_CACHE_HOME` held the checked images and no Windows template.
 The normal user libvirt session had no matching domain.
 Codex ran `mvm --backend libvirt create --image windows v194bdec21` from the checkout.
-The output confirmed matching digests for Windows Server, VirtIO and WinFsp.
+The output confirmed matching digests for Windows Server,
+VirtIO and WinFsp.
 The installer reached the agent on SATA.
 The binding boot reached it again on SATA with an extra VirtIO disk.
 After the switch the verification boot waited from 15:50:04 to 15:51:04 Toronto time for the agent.
@@ -127,7 +136,8 @@ The shared daemon remained under its own idle policy.
 
 ### Other checks of the same release
 
-- `mvm scan-a-branch` returned 0 for clean input, 1 for a finding and 2 for invalid input.
+- `mvm scan-a-branch` returned 0 for clean input,
+  1 for a finding and 2 for invalid input.
   The standalone command was absent.
 - An isolated Beam stand-in gave the installed command the provider's observed 24-character refusal.
   It explained the `mvm-` prefix and 20 available characters.
@@ -153,4 +163,5 @@ After appending bytes to that copy the download check refused it offline.
 The recorded digest stayed intact.
 This tests the archive through the published library.
 It did not boot a ReactOS guest.
-Codex closed [issue 194][issue], [issue 1109][boot] and [issue 7137][paths] after the live checks.
+Codex closed [issue 194][issue],
+[issue 1109][boot] and [issue 7137][paths] after the live checks.

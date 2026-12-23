@@ -30,6 +30,7 @@ import {
   machineTracesRemovalScript,
   type DevToolsRecipe,
 } from './dev-tools-recipe.ts';
+import { writeDevToolsTemplateReleases, } from './dev-tools-template-releases.ts';
 import {
   newDatedTemplatePath,
   newestFixedImageTemplate,
@@ -81,7 +82,7 @@ const DEV_TOOLS_TEMPLATE_AGENT_TIMEOUT_MS = 1_800_000;
 /**
  Sentinel for a plain bake with no dev-tools recipe.
  */
-const NO_DEV_TOOLS_RECIPE: unique symbol = Symbol('NO_DEV_TOOLS_RECIPE',);
+const NO_DEV_TOOLS_RECIPE: unique symbol = Symbol('a plain bake with no dev-tools recipe',);
 
 /**
  Creates a Linux template from a cloud image by booting a temporary VM
@@ -116,6 +117,11 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
    Recipe the bake runs, or {@link NO_DEV_TOOLS_RECIPE} for a plain image.
    */
   let recipe: DevToolsRecipe | typeof NO_DEV_TOOLS_RECIPE = NO_DEV_TOOLS_RECIPE;
+  /**
+   Folder holding the lock the dev-tools recipe was read from, or empty text
+   when the bake runs without a lock.
+   */
+  let lockRoot = '';
   if (isDevToolsImage(spec,)) {
     /**
      Which image the fallback or lock selects for this bake.
@@ -134,8 +140,11 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
       }
     }
     else {
-      recipe = choice.recipe;
-      effectiveSpec = choice.spec;
+      ({
+        recipe,
+        root: lockRoot,
+        spec: effectiveSpec,
+      } = choice);
     }
   }
   /**
@@ -256,6 +265,12 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
   },);
 
   rl.info(`template image saved to ${templatePath}`,);
+  if (lockRoot !== '') {
+    await writeDevToolsTemplateReleases({
+      root: lockRoot,
+      templatePath,
+    },);
+  }
 
   return templatePath;
 }

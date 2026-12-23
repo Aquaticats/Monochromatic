@@ -25,8 +25,7 @@ use super::normalization::{
 /// What:
 ///  Run the built command binary for one captured CLI case.
 /// Why:
-///  Each refusal and fixture path is compared byte for byte with the captured
-///  TypeScript outcome.
+///  Each refusal and fixture path is compared byte for byte with the captured TypeScript outcome.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

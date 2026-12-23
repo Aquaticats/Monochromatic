@@ -1,10 +1,8 @@
 //! What:
 //!  Runs the release smoke step as one command the release workflow calls.
 //! Why:
-//!  The workflow checks a built executable or a release archive before
-//!  packaging it,
-//!  and a person reads the same three route answers and refusals from one
-//!  program.
+//!  The workflow checks a built executable or a release archive before packaging it,
+//!  and a person reads the same three route answers and refusals from one program.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -13,8 +11,7 @@
 //! ```
 
 /// What:
-///  Imports the process argument iterator so this entry reads the words after
-///  its own name.
+///  Imports the process argument iterator so this entry reads the words after its own name.
 ///  The sibling `std::env::args` panics on non-Unicode arguments;
 ///  `args_os` keeps them,
 ///  and the library receives lossy text like Node's argv.
@@ -41,8 +38,7 @@ use std::env;
 use std::process::ExitCode;
 /// What:
 ///  Imports the library entry that parses the arguments and runs the checks.
-///  The sibling putting the logic in `main` would make it hard to test from
-///  the integration fixture suite.
+///  The sibling putting the logic in `main` would make it hard to test from the integration fixture suite.
 /// Why:
 ///  The entry stays a thin wrapper around one typed program function.
 ///
@@ -53,8 +49,7 @@ use std::process::ExitCode;
 use git_policy_cli_container_tests::smoke_execution_release_smoke_program::run_program;
 
 /// What:
-///  `main` reads the words after the program name and returns the smoke
-///  step's exit status.
+///  `main` reads the words after the program name and returns the smoke step's exit status.
 /// Why:
 ///  This is the actual executable the release workflow and fixture tests call.
 ///

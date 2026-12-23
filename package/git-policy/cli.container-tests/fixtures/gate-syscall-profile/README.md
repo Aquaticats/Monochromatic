@@ -16,8 +16,7 @@ The captured source revision is `392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
 The two source modules were last changed at `3cb0fba3992470f190d66028512655b23e55fcb8`.
 The capture ran Node `v26.15.1` on the checked-in source.
 
-`native-gate-check-lines.ts` is already frozen in
-`fixtures/gate-verdicts/verdict/check-answers.json` and ported as
+`native-gate-check-lines.ts` is already frozen in `fixtures/gate-verdicts/verdict/check-answers.json` and ported as
 `gate_verdict_check_lines.rs`.
 This corpus adds no duplicate cases for it.
 
@@ -43,8 +42,7 @@ The capture probe used a disposable fake `podman` program under its scratch root
 - `profiles/`:
   captured profile inputs.
   `host-seccomp.json`,
-  `already-allows.json` and `narrowed-mount.json` use the
-  shapes from the TypeScript unit test;
+  `already-allows.json` and `narrowed-mount.json` use the shapes from the TypeScript unit test;
   the others cover unnamed and unknown fields,
   unsorted names,
   escaping,
@@ -122,8 +120,7 @@ Each `it(` of `native-gate-syscall-profile.unit.test.ts` is covered by:
   `derived-seccomp-profile-rejected-narrowed-mount`.
 - refuses text that is not a profile,
   naming the file it came from:
-  `derived-seccomp-profile-rejected-not-profile-text` and
-  `derived-seccomp-profile-rejected-null-profile`.
+  `derived-seccomp-profile-rejected-not-profile-text` and `derived-seccomp-profile-rejected-null-profile`.
 - names the calls the sweep asks and the variable the controls read:
   `constants-match`.
 
@@ -132,8 +129,7 @@ Each `it(` of `native-gate-syscall-profile.unit.test.ts` is covered by:
 - The podman query's 60-second deadline branch and its 64 MiB capture-limit branch are not
   captured live because the probe does not wait a minute or write that much output.
   Rust controls cover both branches with shortened injected ceilings and limits.
-- Sorting is captured for ASCII call names and compared against the existing
-  `sidecar_locks_collation` comparator;
+- Sorting is captured for ASCII call names and compared against the existing `sidecar_locks_collation` comparator;
   non-ASCII collation is outside this corpus.
 - JSON texts outside a seccomp profile's domain,
   such as lone surrogate escapes or out-of-range exponent numbers,

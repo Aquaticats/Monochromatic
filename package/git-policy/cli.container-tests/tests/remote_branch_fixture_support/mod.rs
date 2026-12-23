@@ -3,8 +3,7 @@
 //!  value normalization and scratch helpers
 //!  for the branch verification integration tests.
 //! Why:
-//!  every replay module compares recorded JSON shapes with the same
-//!  path and runtime-error normalization rules.
+//!  every replay module compares recorded JSON shapes with the same path and runtime-error normalization rules.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -51,7 +51,8 @@ use crate::source_move_sweep_file_runner::RunnerOutcome;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceFolderWords {
-    /// The source folder the command moves, when named.
+    /// The source folder the command moves,
+    /// when named.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -93,14 +94,16 @@ pub struct SourceFolderWords {
     /// options.values['target-tree-files']
     /// ```
     pub target_tree_files: String,
-    /// The lifts file, when named.
+    /// The lifts file,
+    /// when named.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// options.values.lifts
     /// ```
     pub lifts: Option<String>,
-    /// The group file, when named.
+    /// The group file,
+    /// when named.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -121,21 +124,24 @@ pub struct SourceFolderWords {
     /// options.values['dry-run']
     /// ```
     pub dry_run: bool,
-    /// The check command, when named.
+    /// The check command,
+    /// when named.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// options.values['check-command']
     /// ```
     pub check_command: Option<String>,
-    /// The commit message text, when given.
+    /// The commit message text,
+    /// when given.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// options.values.message
     /// ```
     pub message: Option<String>,
-    /// The file holding the commit message, when named.
+    /// The file holding the commit message,
+    /// when named.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

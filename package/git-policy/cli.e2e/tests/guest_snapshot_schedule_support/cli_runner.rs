@@ -2,8 +2,7 @@
 //!  The built executable caller helper,
 //!  inert stand-in answer builders and disposable CLI case setup.
 //! Why:
-//!  CLI caller tests must drive the real binary through its entry point with
-//!  only a disposable fixed PATH environment.
+//!  CLI caller tests must drive the real binary through its entry point with only a disposable fixed PATH environment.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -12,8 +11,7 @@
 
 /// Import the bounded child runner from the shared program library.
 /// What:
-///     `output_of_within_bound` runs one command and captures both streams
-///     within a duration bound;
+///     `output_of_within_bound` runs one command and captures both streams within a duration bound;
 ///     the sibling `Command::output` has no bound.
 /// Why:
 ///     A hung executable must fail the test rather than wait forever.
@@ -79,8 +77,7 @@ pub struct CliOutcome {
 }
 
 /// What:
-///  Run the built executable in one disposable case with the fixed PATH
-///  environment.
+///  Run the built executable in one disposable case with the fixed PATH environment.
 /// Why:
 ///  CLI caller tests must drive the real binary through its entry point.
 ///

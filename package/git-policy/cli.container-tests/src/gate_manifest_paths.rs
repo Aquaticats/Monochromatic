@@ -2,8 +2,7 @@
 //!  Where a release gate runs and where it writes its log,
 //!  the path checks and the environment and option selection around them.
 //! Why:
-//!  A bare worktree name is looked up under this repository's `.claude/worktrees`
-//!  folder,
+//!  A bare worktree name is looked up under this repository's `.claude/worktrees` folder,
 //!  an absolute path is taken as given,
 //!  and the log folder belongs under the home directory's scratch tree.
 //!
@@ -48,8 +47,7 @@ use std::path::Path;
 /// What:
 ///  `GateManifestIoError` wraps a path-resolution operating-system failure.
 /// Why:
-///  Resolving a relative path against a missing working directory is reported
-///  through the same error wrapper.
+///  Resolving a relative path against a missing working directory is reported through the same error wrapper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -57,8 +55,7 @@ use std::path::Path;
 /// ```
 use crate::gate_manifest_io_error::GateManifestIoError;
 /// What:
-///  `NativeGateError` is the gate command refusal whose name and sentence the
-///  fixtures record.
+///  `NativeGateError` is the gate command refusal whose name and sentence the fixtures record.
 /// Why:
 ///  A path that exists but cannot be statted refuses with this type.
 ///
@@ -70,8 +67,7 @@ use crate::gate_verdict_error::NativeGateError;
 /// What:
 ///  `join_posix(parts)` joins path parts with Node's POSIX rules.
 /// Why:
-///  Rust's `Path::join` treats an absolute second part differently and keeps
-///  `..`,
+///  Rust's `Path::join` treats an absolute second part differently and keeps `..`,
 ///  so the captured Node path text needs the shared POSIX join.
 ///
 /// In TS you'd write (pseudocode):
@@ -80,11 +76,9 @@ use crate::gate_verdict_error::NativeGateError;
 /// ```
 use crate::guest_script_host_paths::join_posix;
 /// What:
-///  `resolve_path(path)` makes a path absolute lexically without touching the
-///  file system.
+///  `resolve_path(path)` makes a path absolute lexically without touching the file system.
 /// Why:
-///  Node's `path.resolve` normalizes `.` and `..` without requiring the path to
-///  exist,
+///  Node's `path.resolve` normalizes `.` and `..` without requiring the path to exist,
 ///  and the shared helper already matches it.
 ///
 /// In TS you'd write (pseudocode):
@@ -93,8 +87,7 @@ use crate::guest_script_host_paths::join_posix;
 /// ```
 use crate::release_smoke_paths::resolve_path;
 /// What:
-///  `is_missing` and `is_not_a_directory` name the operating-system answers for
-///  absent and wrong-shaped paths.
+///  `is_missing` and `is_not_a_directory` name the operating-system answers for absent and wrong-shaped paths.
 /// Why:
 ///  Reusing the shared error-code module keeps one spelling of those codes.
 ///
@@ -527,8 +520,7 @@ pub fn repository_holding_checkout(from: &str) -> Result<CheckoutSearch, NativeG
 }
 
 /// What:
-///  `gate_repository_of(environment, named, from)` resolves the checkout a gate
-///  worktree belongs to.
+///  `gate_repository_of(environment, named, from)` resolves the checkout a gate worktree belongs to.
 /// Why:
 ///  The command-line name wins over the environment,
 ///  and when neither names one the nearest checkout above the caller is used.
@@ -608,8 +600,7 @@ pub fn gate_repository_of(
 }
 
 /// What:
-///  `gate_log_directory_of(environment, home, named)` selects the log folder a
-///  gate writes to.
+///  `gate_log_directory_of(environment, home, named)` selects the log folder a gate writes to.
 /// Why:
 ///  The command-line name wins over the environment,
 ///  and otherwise the folder is the home directory's scratch tree.
@@ -652,8 +643,7 @@ pub fn gate_log_directory_of(
 /// What:
 ///  `default_gate_log_directory(home)` is the home directory's scratch log folder.
 /// Why:
-///  Every recorded gate log lives under the home directory and not the system
-///  temporary directory.
+///  Every recorded gate log lives under the home directory and not the system temporary directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -673,8 +663,7 @@ pub fn default_gate_log_directory(home: &str) -> String {
 /// What:
 ///  `gate_worktree_path(repository, worktree)` resolves the worktree a gate runs in.
 /// Why:
-///  A bare name lives below the checkout's worktrees folder and an absolute path
-///  is taken as given.
+///  A bare name lives below the checkout's worktrees folder and an absolute path is taken as given.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -710,8 +699,7 @@ pub fn gate_worktree_path(
 /// What:
 ///  `gate_log_path(log_directory, unit_name)` names one gate's log file.
 /// Why:
-///  The file is named after the gate unit so its verdict stays findable after
-///  the unit is collected.
+///  The file is named after the gate unit so its verdict stays findable after the unit is collected.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -750,8 +738,7 @@ pub fn gate_log_path(
 /// What:
 ///  `gate_worktree_name_of(environment)` selects the worktree name a gate uses.
 /// Why:
-///  The environment may name a worktree and an unset or empty value uses the
-///  default name.
+///  The environment may name a worktree and an unset or empty value uses the default name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

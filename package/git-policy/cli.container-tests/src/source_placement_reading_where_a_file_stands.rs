@@ -20,18 +20,51 @@ use crate::source_placement::{
     SourceFile,
     TheFolderAFileStandsIn,
 };
+/// Import the three readings of the level the data keys carry.
+///
+/// `level_of_data_paths` reads the level segment each data key begins with,
+/// `key_of_standing_path` spells a path under `src/` the way the data keys do,
+/// and `standing_twice_under` answers a second level-bearing key when the tree holds both.
 use crate::source_placement_data_path_level::{
     key_of_standing_path,
     level_of_data_paths,
     standing_twice_under,
 };
+/// Import the group record naming each target folder's shelf.
+///
+/// What:
+///     `TheGroupOfEachTargetFolder` is the parsed group file;
+///     its sibling the raw manifest would make the reader parse shelves again at each use.
+/// Why:
+///     a row's target folder path and shelf are read from the group record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TheGroupOfEachTargetFolder } from './source-placement-group-record.ts';
+/// ```
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
+/// Import the two path readers a placed file's row needs.
+///
+/// `target_folder_path` gives the path and shelf one target folder has after the move,
+/// and `whole_path_of_row` the whole path of one row's file with its shelf or a refusal.
 use crate::source_placement_the_path_a_placed_file_takes::{
     target_folder_path,
     whole_path_of_row,
 };
 /// Import sorted maps and sets for decided keys.
 use std::collections::BTreeMap;
+/// Import the sorted set of different path keys.
+///
+/// What:
+///     `BTreeSet<String>` is a sorted set of owned strings in one balanced tree;
+///     its siblings `HashSet` keep no order and `Vec` keeps duplicates.
+/// Why:
+///     a folder standing under two keys is looked up by path text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const paths = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 
 /// The directory part of a forward-slash path,

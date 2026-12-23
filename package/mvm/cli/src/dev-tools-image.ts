@@ -115,13 +115,14 @@ export async function devToolsImageChoiceOf({
     readonly note: string;
     readonly spec: LinuxImageSpec;
   }
-  | {
-    readonly digest: string;
-    readonly kind: 'dev-tools';
-    readonly recipe: DevToolsRecipe;
-    readonly spec: LinuxImageSpec;
-  }
-> {
+    | {
+      readonly digest: string;
+      readonly kind: 'dev-tools';
+      readonly recipe: DevToolsRecipe;
+      readonly root: string;
+      readonly spec: LinuxImageSpec;
+    }
+  > {
   /**
    Folder holding the repository's lock file, or the absent sentinel.
    */
@@ -144,6 +145,7 @@ export async function devToolsImageChoiceOf({
     digest: recipe.digest,
     kind: 'dev-tools',
     recipe,
+    root,
     spec,
   };
 }
@@ -161,7 +163,10 @@ export async function devToolsImageChoiceOf({
  isDevToolsImage(IMAGES['ubuntu-plain']); // false
  ```
  */
-export function isDevToolsImage(spec: { readonly osFamily: string; readonly devTools?: boolean; },): boolean {
+export function isDevToolsImage(spec: {
+  readonly osFamily: string;
+  readonly devTools?: boolean
+},): boolean {
   return (spec.osFamily === 'linux') && (spec.devTools === true);
 }
 

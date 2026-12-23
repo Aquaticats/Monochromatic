@@ -156,11 +156,9 @@ fn cli_create_refuses_unreadable_and_listed_guests_without_creating_a_guest() {
 }
 
 /// What:
-///  Check that a readable listing naming another guest asks the recipe through
-///  the real executable.
+///  Check that a readable listing naming another guest asks the recipe through the real executable.
 /// Why:
-///  The TypeScript test expects the recipe `create` call after a readable
-///  listing.
+///  The TypeScript test expects the recipe `create` call after a readable listing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

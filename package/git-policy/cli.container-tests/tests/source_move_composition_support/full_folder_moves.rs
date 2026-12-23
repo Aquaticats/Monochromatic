@@ -1,5 +1,6 @@
 //! Run the production folder mover on the captured inputs and verify the intended changes.
-//! Only Git is a stand-in. Its complete argument lists form part of each expected result.
+//! Only Git is a stand-in.
+//! Its complete argument lists form part of each expected result.
 
 use super::folder_move_trees::{
     apply_changes,
@@ -55,7 +56,8 @@ fn recording_git(folder: &Path, log: &Path) -> BTreeMap<String, String> {
     ]);
 }
 
-/// The captured Node stand-in needed its interpreter. The replacement must run on its own.
+/// The captured Node stand-in needed its interpreter.
+/// The replacement must run on its own.
 #[test]
 fn the_isolated_path_runs_the_native_git_recorder() {
     let temp: TempDir = tempfile::tempdir_in(scratch_parent()).expect("recording directory");
@@ -94,7 +96,8 @@ fn run_move(run: &Value) {
     run_move_in(&temp, run);
 }
 
-/// Run one captured move inside a disposable folder the caller keeps, so the caller can read the tree again after it.
+/// Run one captured move inside a disposable folder the caller keeps,
+/// so the caller can read the tree again after it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

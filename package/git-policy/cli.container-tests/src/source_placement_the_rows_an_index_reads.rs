@@ -20,15 +20,53 @@ use crate::source_placement::{
 };
 /// Import the old-index parser for declared names.
 use crate::source_placement_old_index_parse::parse_old_index;
+/// Import the shape of one item of an old index's body.
+///
+/// What:
+///     `OldItem` is one body item of an old index,
+///     either a `mod` line or a `use` item;
+///     its sibling a bare line text would also match a `use` item's module path as a mode name.
+/// Why:
+///     only the `mod` lines of the index name folders it declares.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { OldItem } from './native-one-index-per-target-folder-parts.ts';
+/// ```
 use crate::source_placement_old_index_parts::OldItem;
 /// Import the directory helper and level key spelling.
 use crate::source_placement_data_path_level::{
     key_of_standing_path,
     level_of_data_paths,
 };
+/// Import the directory part of a forward-slash path.
+///
+/// What:
+///     `dirname_of` returns the folder part of a path,
+///     `.` when the path has no separator;
+///     its sibling in the standard library returns a `Path` instead of the forward-slash text.
+/// Why:
+///     whether an index holds a file depends on the folder that file's path names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { dirname } from 'node:path';
+/// ```
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
 /// Import sorted maps and sets.
 use std::collections::BTreeMap;
+/// Import the sorted set of declared folder names.
+///
+/// What:
+///     `BTreeSet<String>` is a sorted set of owned strings in one balanced tree;
+///     its siblings `HashSet` keep no order and `Vec` keeps duplicates.
+/// Why:
+///     a file is held when the folder it stands in was declared by one of the index's `mod` lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const declaredFolders = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 
 /// Whether an index of a folder holds one file.

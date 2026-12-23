@@ -7,7 +7,8 @@
 //! picking the first whitespace-separated word that parses as a semantic version,
 //! and naming the compiler from hints in that output.
 //! Why:
-//! The design asks for "three compilers tried in turn, and which one answered",
+//! The design asks for "three compilers tried in turn,
+//! and which one answered",
 //! and the evidence record records the same order and output rules from Starship.
 //!
 //! In TS you'd write (pseudocode):
@@ -33,8 +34,10 @@ use std::path::Path;
 /// Import the time span type.
 /// What:
 /// `Duration` is a length of time held as seconds and nanoseconds.
-/// Its siblings are `Instant`, a monotonic clock point,
-/// and `SystemTime`, a wall-clock point.
+/// Its siblings are `Instant`,
+/// a monotonic clock point,
+/// and `SystemTime`,
+/// a wall-clock point.
 /// Why:
 /// The caller decides how long each compiler attempt may take.
 ///
@@ -174,7 +177,8 @@ pub enum CCompilerName {
 /// ```
 impl CCompilerName {
     /// What:
-    /// Returns the text Starship prints after the version: `clang` or `gcc`.
+    /// Returns the text Starship prints after the version:
+    /// `clang` or `gcc`.
     /// Why:
     /// The display layer needs Starship's exact lowercase word without duplicating the match.
     ///
@@ -225,7 +229,8 @@ impl CCompilerName {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CCompilerVersion {
     /// What:
-    /// The first output word that parsed as a semantic version, without a leading `v`.
+    /// The first output word that parsed as a semantic version,
+    /// without a leading `v`.
     /// Why:
     /// `starship_text` applies Starship's default `v${raw}` format to this word.
     pub version: String,
@@ -240,7 +245,8 @@ pub struct CCompilerVersion {
 /// What:
 /// The methods that build the text Starship's default C format shows.
 /// Why:
-/// Starship's default format prints `$version`, then `-$name` when the compiler name is known.
+/// Starship's default format prints `$version`,
+/// then `-$name` when the compiler name is known.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

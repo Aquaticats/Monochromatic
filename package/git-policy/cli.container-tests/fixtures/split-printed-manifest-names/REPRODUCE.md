@@ -1,7 +1,6 @@
 # Reproducing the split printed manifest names fixtures
 
-The capture ran from the repository root at source commit
-`73ee5ac9fa27a4058bafe76b5b2167246d7e7e07`
+The capture ran from the repository root at source commit `73ee5ac9fa27a4058bafe76b5b2167246d7e7e07`
 with Node `v26.15.1`.
 A Node process imported the live TypeScript modules beside `package/git-policy/cli/bin/`
 and wrote every case into a fresh disposable folder under the run's scratch folder.

@@ -283,8 +283,11 @@ pub(crate) fn run_action_with(
     }
 }
 
-/// What: Fill in the measure of the inspected track, including later analysis results.
-/// Why: Measurements arrive by path even when playback or the queue moves elsewhere.
+/// What:
+/// Fill in the measure of the inspected track,
+/// including later analysis results.
+/// Why:
+/// Measurements arrive by path even when playback or the queue moves elsewhere.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -320,8 +323,10 @@ pub(crate) fn refresh_details(window: &AppWindow) {
     window.set_file_details(details);
 }
 
-/// What: Open on the requested row immediately and read its header away from the window thread.
-/// Why: A slow file must leave Close responsive and a late reply must never replace another file's facts.
+/// What:
+/// Open on the requested row immediately and read its header away from the window thread.
+/// Why:
+/// A slow file must leave Close responsive and a late reply must never replace another file's facts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

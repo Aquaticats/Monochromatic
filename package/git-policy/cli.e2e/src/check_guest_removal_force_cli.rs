@@ -19,8 +19,7 @@
 
 /// Import the parsed command and its parser.
 /// What:
-///     `RemovalForceCommand` holds clap's fields and
-///     `parse_removal_force_command` returns clap's grammar result.
+///     `RemovalForceCommand` holds clap's fields and `parse_removal_force_command` returns clap's grammar result.
 /// Why:
 ///     The CLI caller entry parses argument words into the typed command.
 ///
@@ -68,8 +67,7 @@ use crate::check_guest_removal_force_steps::RemovalForceRun;
 /// What:
 ///     `GuestBackendKind` selects the virtual provider check,
 ///     `provider_records_folder` builds the record folder and
-///     `recorded_provider_of` reads one record (siblings are the backend
-///     tables and resolution helpers).
+///     `recorded_provider_of` reads one record (siblings are the backend tables and resolution helpers).
 /// Why:
 ///     The arm script's guest name uses the recorded virtual provider.
 ///
@@ -138,8 +136,7 @@ use git_policy_cli_container_tests::guest_execution_whole_run::GuestRunReporter;
 
 /// Import the backend words record type.
 /// What:
-///     `GuestScriptBackendWords` carries the words and hostname rule the
-///     script helpers read.
+///     `GuestScriptBackendWords` carries the words and hostname rule the script helpers read.
 /// Why:
 ///     The run context stores one converted record.
 ///
@@ -151,8 +148,7 @@ use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBacke
 
 /// Import the shared refusal record.
 /// What:
-///     `GuestScriptRefusal` carries the TypeScript error class name and
-///     sentence.
+///     `GuestScriptRefusal` carries the TypeScript error class name and sentence.
 /// Why:
 ///     Every CLI validation and step failure returns that refusal.
 ///
@@ -166,8 +162,7 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// What:
 ///     `fs::DirBuilder`,
 /// `DirBuilderExt::mode` and `PermissionsExt` create
-///     and document owner-only directories (siblings `fs::create_dir_all`
-///     would not state the mode explicitly).
+///     and document owner-only directories (siblings `fs::create_dir_all` would not state the mode explicitly).
 /// Why:
 ///     The driver creates the log folder with the captured `0700` mode while
 ///     leaving an existing folder's mode unchanged.
@@ -178,13 +173,34 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// await mkdir(logDir, { recursive: true, mode: 0o700 });
 /// ```
 use std::fs;
+/// Import the Unix extension trait that states a directory builder's permission bits.
+/// What:
+///     `DirBuilderExt` is the trait whose `mode` sets the permission bits on a `DirBuilder` before it creates a folder.
+/// Why:
+///     The driver's log folder builder calls `builder.mode(FOLDER_MODE)`,
+///     which does not compile unless this trait is in scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await mkdir(logDir, { recursive: true, mode: 0o700 });
+/// ```
 use std::os::unix::fs::DirBuilderExt;
+/// Import the Unix extension trait that turns an integer into permission bits.
+/// What:
+///     `PermissionsExt` is the trait whose `from_mode` makes a `Permissions` value from an octal mode number.
+/// Why:
+///     The log-folder code calls `Permissions::from_mode(FOLDER_MODE)` on a folder it just created,
+///     which does not compile unless this trait is in scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await chmod(logDir, 0o700);
+/// ```
 use std::os::unix::fs::PermissionsExt;
 
 /// Import `Path` and `PathBuf` for environment and snapshot paths.
 /// What:
-///     `Path` borrows a filesystem path and `PathBuf` owns one (siblings
-///     `String` would lose path handling).
+///     `Path` borrows a filesystem path and `PathBuf` owns one (siblings `String` would lose path handling).
 /// Why:
 ///     The provider record folder and snapshot package root are paths.
 ///
@@ -200,13 +216,11 @@ use std::path::{
 /// What:
 ///  The environment values a removal-force run reads:
 ///  the `MVM_BACKEND` word,
-///  the home folder for provider records and the provider record folder
-///  override.
+///  the home folder for provider records and the provider record folder override.
 ///  All fields own optional or defaulted text because the process environment
 ///  is read once (siblings `&str` would borrow temporary environment strings).
 /// Why:
-///  The CLI takes the environment as a value so tests replay captured cases
-///  without changing process-wide variables.
+///  The CLI takes the environment as a value so tests replay captured cases without changing process-wide variables.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -219,8 +233,7 @@ pub struct RemovalForceCliEnvironment {
     ///  absent when the variable is absent;
     ///  `Option<String>` keeps absence distinct from an empty value.
     /// Why:
-    ///  Backend resolution falls through to this value when `--backend` is
-    ///  absent or empty.
+    ///  Backend resolution falls through to this value when `--backend` is absent or empty.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -250,6 +263,18 @@ pub struct RemovalForceCliEnvironment {
     pub provider_records_override: Option<String>,
 }
 
+/// What:
+///     `impl RemovalForceCliEnvironment` gives the environment record its process reader:
+///     `from_process` reads `MVM_BACKEND`,
+///     the account home and `MVM_PROVIDER_RECORDS_DIR` once so no later call touches process-wide state.
+/// Why:
+///     The binary reads those three values once and hands the record to option resolution,
+///     so a test supplies its own values without changing the process environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RemovalForceCliEnvironment { static fromProcess() {} }
+/// ```
 impl RemovalForceCliEnvironment {
     /// Read the three process environment values once.
     pub fn from_process() -> Self {
@@ -295,8 +320,7 @@ impl RemovalForceCliEnvironment {
 ///  kept as a closed enum so an unknown word is refused before the log folder
 ///  is made while every known step has one dispatch arm.
 /// Why:
-///  A typed step removes the duplicated string list from validation and
-///  dispatch.
+///  A typed step removes the duplicated string list from validation and dispatch.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -366,12 +390,21 @@ pub enum RemovalForceStep {
     All,
 }
 
+/// What:
+///     `impl RemovalForceStep` gives the step enum its lookup `of(word)`,
+///     which maps one command word to its variant or answers `None` for any other word.
+/// Why:
+///     The CLI dispatch refuses a word outside the driver's steps before it makes the log folder or resolves `--arms`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const step = steps[word];
+/// ```
 impl RemovalForceStep {
     /// What:
     ///  Read one step word into its closed enum,
     ///  or `None` when the word names no driver step.
-    ///  The word is borrowed for the comparison (sibling owned `String` would
-    ///  allocate for one lookup).
+    ///  The word is borrowed for the comparison (sibling owned `String` would allocate for one lookup).
     /// Why:
     ///  An unknown word earns the captured refusal naming all six words.
     ///
@@ -398,8 +431,7 @@ impl RemovalForceStep {
 ///  leaving an existing folder's mode unchanged.
 ///  `log_dir` is borrowed and the result reports any filesystem refusal.
 /// Why:
-///  The TypeScript driver creates `--log-dir` before any step and leaves an
-///  existing folder as it found it.
+///  The TypeScript driver creates `--log-dir` before any step and leaves an existing folder as it found it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -463,8 +495,7 @@ fn create_log_directory(log_dir: &str) -> Result<(), GuestScriptRefusal> {
 }
 
 /// What:
-///  Read the virtual provider record for the guest name when the backend is
-///  the virtual provider.
+///  Read the virtual provider record for the guest name when the backend is the virtual provider.
 ///  `backend` is the full record and `environment` supplies home and override;
 ///  the result owns the provider word or empty text.
 /// Why:
@@ -504,8 +535,7 @@ fn virtual_provider_word(
 }
 
 /// What:
-///  Run one parsed removal-force command through one injected runner and
-///  reporter.
+///  Run one parsed removal-force command through one injected runner and reporter.
 ///  `command` and `environment` are borrowed inputs,
 ///  defaults are borrowed text,
 ///  and the runner and reporter are mutable because each collects calls and
@@ -636,10 +666,8 @@ pub fn run_removal_force_command<Runner: ProgramRunner, Reporter: GuestRunReport
 }
 
 /// What:
-///  Parse argument words and run the removal-force command through the
-///  injected runner and reporter.
-///  `argv` is borrowed and a clap grammar failure returns a plain refusal
-///  carrying clap's text.
+///  Parse argument words and run the removal-force command through the injected runner and reporter.
+///  `argv` is borrowed and a clap grammar failure returns a plain refusal carrying clap's text.
 /// Why:
 ///  Tests and callers can exercise the whole CLI as one function without
 ///  starting a process or changing process-wide state.

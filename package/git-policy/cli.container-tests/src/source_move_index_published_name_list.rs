@@ -28,8 +28,39 @@ use crate::source_move_index_types::{
     SOURCE_GUARD_FOLDER,
     SourceMoveIndexError,
 };
+/// What:
+///  `FilePlacement` is one placed file's source,
+///  target folder and module.
+///  Its sibling `PlacementAnswer` holds every placement of one read.
+/// Why:
+///  the published-name list is rewritten for every placement the move makes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placement: FilePlacement = answer.placements[0];
+/// ```
 use crate::source_placement::FilePlacement;
+/// What:
+///  `BTreeMap` is a sorted map from one name to its text or count.
+///  Its sibling `HashMap` would give those entries no stable order.
+/// Why:
+///  the item list is rewritten by name and its rows are answered in sorted order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rows = new Map<string, string>();
+/// ```
 use std::collections::BTreeMap;
+/// What:
+///  `Path` is a borrowed filesystem path.
+///  Its sibling `PathBuf` is owned and would outlive the call that built it.
+/// Why:
+///  the input holds the crate root as a borrowed path for the one read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const crateRoot: string = '...';
+/// ```
 use std::path::Path;
 
 /// The inputs of the published-name list's rewrite.

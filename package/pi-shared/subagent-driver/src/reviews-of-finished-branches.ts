@@ -9,6 +9,7 @@
  @module
  */
 
+import { TASK_TIME_LIMIT_SECONDS, } from './the-time-limit-of-one-task.ts';
 import {
   BATCH_DEFAULT_CPU_PERCENT,
   BATCH_DEFAULT_MEMORY,
@@ -36,10 +37,10 @@ import { TURN_CAP_MARGIN, } from './turn-cap-of-finished-runs.ts';
 export const REVIEW_START_DEADLINE_SECONDS = 21_600;
 
 /**
- Seconds a review may last, which is what the scratch starter gave one: a review reads a whole change in full, builds it and
- runs its reproductions, so it lasts longer than the fix it reviews.
+ Seconds a review may last: the time one agent's task has to fit in. A change too large to be read, built and reproduced in it is
+ reviewed in parts.
  */
-export const REVIEW_WALL_SECONDS = 14_400;
+export const REVIEW_WALL_SECONDS: number = TASK_TIME_LIMIT_SECONDS;
 
 /**
  The longest a review of a finished branch has used, in turns, read on 2026-11-11 from the `turns` of every review run's

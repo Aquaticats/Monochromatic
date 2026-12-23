@@ -12,16 +12,25 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
+import { availableParallelism, } from 'node:os';
 import { join, } from 'node:path';
 
+import { imageBuildLimitArguments, } from '@monochromatic-dev/container-limit-core/ts';
+
 import { CACHE_DIR, } from '../../config.ts';
-import { DEV_TOOLS_GUEST_SCRIPT_PATH, } from '../../dev-tools-recipe-paths.ts';
+import {
+  DEV_TOOLS_GUEST_SCRIPT_PATH,
+  DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
+} from '../../dev-tools-recipe-paths.ts';
 import {
   devToolsRecipeOf,
+  machineTracesRemovalScript,
   type DevToolsRecipe,
 } from '../../dev-tools-recipe.ts';
+import { writeDevToolsReleasesFile, } from '../../dev-tools-template-releases.ts';
 import { ContainerRouteFailureError, } from '../route-failure.ts';
 import { PODMAN_BASE_IMAGE, } from './config.ts';
+import { LOWEST_CPU_SHARES, } from '../../priority-of-an-image-bake.ts';
 import { runPodman, } from './runner.ts';
 
 //region Constants
@@ -37,9 +46,44 @@ export const PODMAN_DEV_TOOLS_IMAGE_NAME = 'localhost/mvm-dev-tools';
 export const PODMAN_DEV_TOOLS_LABEL = 'mvm.dev-tools.digest';
 
 /**
+ Memory one step of the image build may use.
+
+ The steps of a whole build reached 1,573 MiB at most, on a workstation with 30 processors on 2026-12-23
+ (`doc/ubuntu-dev-tools-bake-measurements.md`). Git and OpenSSH are compiled with one job for each processor, so a larger
+ machine needs more, and the limit leaves room for more than twice the measured peak. The build keeps every processor,
+ because its weight already puts it behind all other work.
+ */
+export const DEV_TOOLS_BUILD_MEMORY = '4g';
+
+/**
  Milliseconds one `podman build` may run before mvm stops it.
  */
 const BUILD_TIMEOUT_MS = 3_600_000;
+
+/**
+ Folder holding the release list recorded for each built dev-tools image digest.
+ */
+const PODMAN_RELEASES_FOLDER = 'podman-dev-tools-releases';
+
+/**
+ Path holding the release list one built image digest was made from.
+
+ @param digest - recipe digest the image carries
+
+ @returns file path inside the cache folder
+
+ @example
+ ```ts
+ podmanDevToolsReleasesPathOf('a'.repeat(32));
+ ```
+ */
+export function podmanDevToolsReleasesPathOf(digest: string,): string {
+  return join(
+    CACHE_DIR,
+    PODMAN_RELEASES_FOLDER,
+    digest,
+  );
+}
 
 /**
  Milliseconds one `podman image inspect` may run.
@@ -88,7 +132,8 @@ export function containerfileOf(recipe: DevToolsRecipe,): string {
     `LABEL ${PODMAN_DEV_TOOLS_LABEL}="${recipe.digest}"`,
     'ENV DEBIAN_FRONTEND=noninteractive',
     `COPY mvm-dev-tools-recipe.sh ${DEV_TOOLS_GUEST_SCRIPT_PATH}`,
-    `RUN chmod 0755 ${DEV_TOOLS_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_GUEST_SCRIPT_PATH} && rm --force ${DEV_TOOLS_GUEST_SCRIPT_PATH} && (dd if=/dev/zero of=/zero.fill bs=1M status=none || true) && rm --force /zero.fill && apt-get clean && rm --recursive --force /var/lib/apt/lists/*`,
+    `COPY mvm-machine-traces-removal.sh ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH}`,
+    `RUN chmod 0755 ${DEV_TOOLS_GUEST_SCRIPT_PATH} ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && rm --force ${DEV_TOOLS_GUEST_SCRIPT_PATH} ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && apt-get clean && rm --recursive --force /var/lib/apt/lists/*`,
     '',
   ].join('\n',);
 }
@@ -139,11 +184,16 @@ export async function ensurePodmanDevToolsImage({
     ],
     deadlineMs: INSPECT_TIMEOUT_MS,
   },);
-  if (existing.status === 0)
+  if (existing.status === 0) {
+    await writeDevToolsReleasesFile({
+      path: podmanDevToolsReleasesPathOf(recipe.digest,),
+      root,
+    },);
     return {
       recipe,
       reference,
     };
+  }
   await mkdir(
     CACHE_DIR,
     { recursive: true, },
@@ -184,12 +234,25 @@ export async function ensurePodmanDevToolsImage({
     ),
     recipe.script,
   );
+  await writeFile(
+    join(
+      buildDir,
+      'mvm-machine-traces-removal.sh',
+    ),
+    machineTracesRemovalScript(),
+  );
   /**
    What `podman build` answered.
    */
   const built = await runPodman({
     args: [
       'build',
+      ...imageBuildLimitArguments({
+        memory: DEV_TOOLS_BUILD_MEMORY,
+        cpus: availableParallelism(),
+      },),
+      '--cpu-shares',
+      LOWEST_CPU_SHARES,
       '--tag',
       reference,
       '--label',
@@ -211,6 +274,10 @@ export async function ensurePodmanDevToolsImage({
       }: ${`${built.stderr}${built.stdout}`.trim()}`,
     },);
   }
+  await writeDevToolsReleasesFile({
+    path: podmanDevToolsReleasesPathOf(recipe.digest,),
+    root,
+  },);
   return {
     recipe,
     reference,

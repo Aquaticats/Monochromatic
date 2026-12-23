@@ -14,7 +14,8 @@
 /// What:
 ///  `MeasureGitError` is the shared failure returned by root creation.
 /// Why:
-///  copy, link and directory failures propagate through one typed error.
+///  copy,
+///  link and directory failures propagate through one typed error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -32,7 +33,8 @@ use crate::measure_git_error::MeasureGitError;
 /// ```
 use crate::measure_git_paths::resolve_path;
 /// What:
-///  `Path` and `PathBuf` name the scratch parent, the new root and its files.
+///  `Path` and `PathBuf` name the scratch parent,
+///  the new root and its files.
 /// Why:
 ///  the root is returned as an owned path for later fixtures.
 ///
@@ -67,7 +69,8 @@ use std::os::unix::fs::PermissionsExt;
 const EXECUTABLE_MODE: u32 = 0o755;
 
 /// What:
-///  Make the scratch root with `bin`, `home` and `tools` and the wrapper copy and links.
+///  Make the scratch root with `bin`,
+///  `home` and `tools` and the wrapper copy and links.
 /// Why:
 ///  the measurement never races a rebuild of the original binary.
 ///

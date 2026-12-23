@@ -3,6 +3,20 @@
 //! Why:
 //!  The rollback must restore every replaced file and the live dependency.
 
+/// Import the checkout paths and the backup root the boot-plan save and restore name.
+/// What:
+///     `CHECKOUT_PATH` and the checkout record `CHECKOUT_RECORD`,
+///     the handler configuration `CONFIGURATION_PATH` and the migration checkout `MIGRATION_CHECKOUT`
+///     are the files and folders the two plans replace and restore;
+///     `FIXTURE_ROOT` is the guest fixture folder the backup folder sits under.
+/// Why:
+///     `replaced_files` copies those configuration and record files,
+///     and the restored plan checks the migrated checkout's own `.git/HEAD`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkoutPath, checkoutRecord, configurationPath, fixtureRoot, migrationCheckout } from './fixture.ts';
+/// ```
 use crate::check_guest_checkout_boot_constants::{
     CHECKOUT_PATH,
     CHECKOUT_RECORD,
@@ -10,6 +24,19 @@ use crate::check_guest_checkout_boot_constants::{
     FIXTURE_ROOT,
     MIGRATION_CHECKOUT,
 };
+/// Import the POSIX path basename helper.
+/// What:
+///     `basename_posix` answers the last segment of a path the way `node:path`'s `posix.basename` does,
+///     dropping trailing slashes first and answering an empty string for a path that is all slashes.
+/// Why:
+///     `restore_boot_plan` looks each replaced file up in the backup folder by its own basename,
+///     so the saved name must match the path the way the guest's POSIX tools spell it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { posix } from 'node:path';
+/// posix.basename(path);
+/// ```
 use git_policy_cli_container_tests::guest_script_host_paths::basename_posix;
 
 /// The boot gate unit the migration replaces.

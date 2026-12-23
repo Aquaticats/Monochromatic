@@ -79,6 +79,18 @@ use git_policy_cli_e2e::check_guest_zfs_step_21_steps::run_selected_step;
 /// console.error(`${label}: no guest was destroyed, ...`);
 /// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
+/// Import the reporter that prints kept guests and errors.
+///
+/// What:
+///     `TerminalGuestRunReporter` prints kept guests on stdout and errors on stderr;
+///     its sibling a silent reporter would hide a kept guest a person must remove.
+/// Why:
+///     the binary prints the whole-run lines a person reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TerminalGuestRunReporter } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunReporter;
 /// Import the shared provider record folder resolver.
 /// What:
@@ -91,20 +103,34 @@ use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunR
 /// providerRecordsFolder();
 /// ```
 use git_policy_cli_container_tests::guest_options_backend::provider_records_folder;
-/// Import streams and path types for error printing and folder paths.
+/// Import the owned filesystem path type for the home and record folders.
+///
 /// What:
-///  `PathBuf` owns the home and record folder paths (sibling `String` loses path handling);
-///  `ExitCode` returns the process status without skipping cleanup.
+///     `PathBuf` is an owned,
+///     growable filesystem path and `Path` its borrowed sibling;
+///     its sibling a `String` would lose the platform's own path handling.
 /// Why:
-///  The binary gathers environment folders and reports failures through its exit code.
+///     the binary holds the home and provider record folders it resolves as owned paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
+use std::path::{
+    PathBuf,
+};
+/// Import the exit status type the main function answers with.
+///
+/// What:
+///     `ExitCode` is the status a Rust `main` returns and flushes its streams before it;
+///     its sibling `process::exit` would end the process without flushing.
+/// Why:
+///     the binary returns the driver status without skipping cleanup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// process.exitCode = 1;
 /// ```
-use std::path::{
-    PathBuf,
-};
 use std::process::ExitCode;
 
 /// Run one driver command from the process arguments and environment.

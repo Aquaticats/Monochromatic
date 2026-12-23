@@ -1,6 +1,5 @@
 //! What:
-//!  Disposable fixture materialization and outcome normalization for the split package contents
-//!  corpus.
+//!  Disposable fixture materialization and outcome normalization for the split package contents corpus.
 //! Why:
 //!  Every captured TypeScript case runs against a fresh tree of its own,
 //!  strips `.fixture` from stored samples and compares one typed outcome.

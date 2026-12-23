@@ -34,6 +34,15 @@ pub struct ClaimRuntime {
     pub boot_id_path: String,
 }
 
+/// What:
+///  `impl ClaimRuntime` builds the host runtime used by production owner checks.
+/// Why:
+///  Production entry points judge owners with this process and the host proc files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { selfPid: process.pid, procRoot: '/proc', bootIdPath: '/proc/sys/kernel/random/boot_id' };
+/// ```
 impl ClaimRuntime {
     /// What:
     ///  `system()` builds the runtime for this process and the host proc files.

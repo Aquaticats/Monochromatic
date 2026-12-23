@@ -1,11 +1,8 @@
 //! What:
-//!  Parses the release host control command's words into the test filters the
-//!  shared host control gate forwards.
+//!  Parses the release host control command's words into the test filters the shared host control gate forwards.
 //! Why:
-//!  The TypeScript command passes every argument except a literal `--` to the
-//!  gate as a test filter,
-//!  so a filter that starts with a hyphen is still a
-//!  filter and every `--` is dropped.
+//!  The TypeScript command passes every argument except a literal `--` to the gate as a test filter,
+//!  so a filter that starts with a hyphen is still a filter and every `--` is dropped.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -39,8 +36,7 @@ use clap::Parser;
 const PROGRAM_NAME: &str = "run-release-host-controls";
 
 /// What:
-///  `TEST_SEPARATOR` is the one word the TypeScript command drops from its
-///  arguments.
+///  `TEST_SEPARATOR` is the one word the TypeScript command drops from its arguments.
 ///  `&'static str` lets comparisons borrow the word without allocating;
 ///  the sibling `char` would not match a two-hyphen word.
 /// Why:
@@ -60,8 +56,7 @@ const TEST_SEPARATOR: &str = "--";
 ///  `Vec<String>` keeps every word in order;
 ///  the sibling single `String` would keep only one filter.
 /// Why:
-///  The wired runner takes a list of test filters and every argument is one
-///  except the dropped separator.
+///  The wired runner takes a list of test filters and every argument is one except the dropped separator.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,12 +80,9 @@ struct ReleaseHostCommandArguments {
 }
 
 /// What:
-///  `parse_test_filters` turns the command's raw words into the filter list the
-///  shared gate runs with.
-///  `&[String]` borrows the caller's lossy-decoded arguments because parsing
-///  only clones them into clap's vector;
-///  `Result` reports a clap refusal instead of panicking if its grammar rejects
-///  an input.
+///  `parse_test_filters` turns the command's raw words into the filter list the shared gate runs with.
+///  `&[String]` borrows the caller's lossy-decoded arguments because parsing only clones them into clap's vector;
+///  `Result` reports a clap refusal instead of panicking if its grammar rejects an input.
 /// Why:
 ///  Every captured command case calls this one conversion before the gate.
 ///
@@ -128,8 +120,7 @@ pub fn parse_test_filters(
 /// What:
 ///  Declares the sibling unit cases for accepted and rejected command words.
 /// Why:
-///  The parser's clap grammar and separator rule are held directly without
-///  starting a child program.
+///  The parser's clap grammar and separator rule are held directly without starting a child program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

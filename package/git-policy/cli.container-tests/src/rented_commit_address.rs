@@ -27,6 +27,21 @@
 /// const parsed = new URL(trimmed);
 /// ```
 use crate::rented_commit_url::ParsedWebUrl;
+/// What:
+///  `parse_url` reads one URL word and answers its protocol,
+///  host,
+///  hostname and pathname,
+///  or none when the word is not a URL.
+///  Its sibling splitting the text by hand would miss userinfo and default ports.
+/// Why:
+///  the anonymous URL is composed from its parsed parts,
+///  which never include credentials,
+///  query or fragment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const parsed = new URL(trimmed);
+/// ```
 use crate::rented_commit_url::parse_url;
 
 /// What:

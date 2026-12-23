@@ -43,7 +43,8 @@ The boundary covers these sources:
   `isATestFile` and `productionTextOf`.
 - `native-source-folder-move-the-new-text-of-every-file.ts`,
   `theNewTextOfEveryFile`,
-  with the crate-root, widening and parent-dropping collaborators supplied by the caller.
+  with the crate-root,
+  widening and parent-dropping collaborators supplied by the caller.
 
 The boundary excludes the move command,
 the widening,

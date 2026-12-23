@@ -12,14 +12,80 @@
 //! const measured = await runArmAgain(...); printReport({ report: measured }); ... throw new NativeVerificationError(`THE PROOF FAILED: ...`);
 //! ```
 
+/// What:
+///  `ProofContext` is the effectful handle one arm runs through,
+///  and `is_transport_failure` says whether a refusal was a container-runtime transport failure.
+///  Their sibling retrying every failure would repeat a real proof failure three times.
+/// Why:
+///  the run starts an arm on the context and retries only the failures that function accepts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (!isTransportFailure(error)) throw error;
+/// ```
 use crate::service_manager_proof_context::{
     ProofContext,
     is_transport_failure,
 };
+/// What:
+///  `reload_duration` reduces a manager reload line to its duration tail.
+///  Its sibling printing the whole manager sentence would break the report's column shape.
+/// Why:
+///  the printed report lists each reload's duration beside the arm it came from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const duration = reloadDuration(line);
+/// ```
 use crate::service_manager_proof_desktop::reload_duration;
+/// What:
+///  `ServiceManagerProofError` is the refusal an arm returns and the type of the run's own failure.
+///  Its sibling a plain `String` would lose the class name the captured outcomes compare.
+/// Why:
+///  both starting an arm and judging its report fail through this one error type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeVerificationError(message);
+/// ```
 use crate::service_manager_proof_error::ServiceManagerProofError;
+/// What:
+///  `start_machine` starts and provisions a disposable proof container.
+///  Its sibling starting the container inside the retry loop would leak the machine a refused start left.
+/// Why:
+///  every attempt of one arm starts its own machine with this function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const machine = await startMachine({ image, units });
+/// ```
 use crate::service_manager_proof_machine::start_machine;
+/// What:
+///  `ReloadProofOptions` carries what the reload proof command line asked for:
+///  image,
+///  installed wrapper,
+///  unit count and probe deadline.
+///  Its sibling positional arguments would let two settings swap places unnoticed.
+/// Why:
+///  the run reads each setting by name from the one record the option reader returned.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ReloadProofOptions = { readonly image: string; readonly installedWrapper: string; readonly units: number; readonly probeDeadline: string };
+/// ```
 use crate::service_manager_proof_options::ReloadProofOptions;
+/// What:
+///  `Arm` is one scenario arm with its machine,
+///  `ArmReport` is what it did and `new_arm` starts one on a prepared machine.
+///  Their sibling a loose tuple would not tie the report to the arm that produced it.
+/// Why:
+///  the run creates an arm,
+///  prepares it and judges the `ArmReport` it returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const arm = newArm({ machine, name }); const report = await arm.run({ probeDeadline });
+/// ```
 use crate::service_manager_proof_scenario::{
     Arm,
     ArmReport,
@@ -119,8 +185,7 @@ fn run_arm_again(
 ///  failure and desktop death of one arm.
 /// Why:
 ///  A failed run still says what the arm saw,
-///  which separates an empty fixture
-///  from one that proves the defect gone.
+///  which separates an empty fixture from one that proves the defect gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

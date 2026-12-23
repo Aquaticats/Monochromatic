@@ -2,8 +2,7 @@
 
 Status:
 unapproved and non-final.
-Captured from the live TypeScript sidecar entry points at commit
-`392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
+Captured from the live TypeScript sidecar entry points at commit `392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
 Open:
 the Rust bindings in Pants and the removal of the old TypeScript.
 
@@ -14,8 +13,7 @@ These fixtures freeze the command behavior of:
 - `package/git-policy/cli/bin/native-sidecar-locks.ts`
 - `package/git-policy/cli/bin/native-sidecar-compiles.ts`
 - `package/git-policy/cli/bin/native-sidecar-compile-check.ts`
-- the shared lock reading and Pants command naming in
-  `package/git-policy/cli/bin/native-sidecar-lock-check.ts`,
+- the shared lock reading and Pants command naming in `package/git-policy/cli/bin/native-sidecar-lock-check.ts`,
   `package/git-policy/cli/bin/native-sidecar-lock-check-the-lock-reading.ts` and
   `package/git-policy/cli/bin/native-verification-process.ts`
 
@@ -36,8 +34,7 @@ and records each invocation.
 ## Capture and stability
 
 The capture used Node `v26.15.1`.
-The same capture ran twice in separate disposable roots and the two outputs were
-byte-identical.
+The same capture ran twice in separate disposable roots and the two outputs were byte-identical.
 
 The capture driver was a temporary file outside the repository and is not committed.
 The committed corpus holds only inputs,
@@ -47,11 +44,9 @@ expected outputs and materialized fixture crate sources.
 
 Materialize one tree from `crates/<tree>/` under `<root>/package/git-policy/`,
 copy each `*.fixture` file to the same name without `.fixture`,
-and copy the TypeScript files named beside `sources` into
-`<root>/package/git-policy/cli/bin/`.
+and copy the TypeScript files named beside `sources` into `<root>/package/git-policy/cli/bin/`.
 Copy `package/git-policy/cli/package.json` into `<root>/package/git-policy/cli/`,
-and link `<root>/package/git-policy/cli/node_modules` to the workspace package's
-`node_modules`.
+and link `<root>/package/git-policy/cli/node_modules` to the workspace package's `node_modules`.
 
 For a case with `"cargo": "standin"`,
 place an executable `cargo` first on `PATH` that reads the case's `plan.json`,
@@ -71,8 +66,7 @@ node <root>/package/git-policy/cli/bin/native-sidecar-compiles.ts
 Compare the entry's standard output,
 standard error,
 exit status and recorded invocations with the case's `expected` object.
-Replay `compile-cases.json` by importing
-`package/git-policy/cli/bin/native-sidecar-compile-check.ts`
+Replay `compile-cases.json` by importing `package/git-policy/cli/bin/native-sidecar-compile-check.ts`
 from the repository root and calling the operation named in each case.
 
 ## Normalization limits

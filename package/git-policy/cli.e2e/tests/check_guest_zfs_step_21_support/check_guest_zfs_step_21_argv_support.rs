@@ -1,7 +1,7 @@
 //! Command line array helpers for the step 21 fixtures.
 use serde_json::Value;
 /// value.map((item) => item);
-/// ```
+/// ```rust
 pub fn string_array(value: &Value) -> Vec<String> {
     // Convert each array item into owned text.
     // Why: Command request records own their words.

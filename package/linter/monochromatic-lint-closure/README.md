@@ -271,7 +271,7 @@ The driver the tests and the linter build can fail before either reaches this pa
 `doc/troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md` (repository root) records that failure and its workaround.
 
 Pants runs every Cargo target of this package through `bin/cargo-with-lock-toolchain.ts`,
-which the root `BUILD` names as its `cargo-with-lock-toolchain` system binary.
+which each target starts through the repository's `node`.
 The wrapper reads the channel from the nearest `rust-toolchain.toml` or,
 when a package has none,
 from `chromapm.lock.json`,

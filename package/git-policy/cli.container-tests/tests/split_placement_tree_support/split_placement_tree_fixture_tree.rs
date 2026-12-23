@@ -37,8 +37,7 @@ pub(super) fn fixture_root() -> PathBuf {
 /// What:
 ///  The package build directory where disposable trees are made.
 /// Why:
-///  Scratch trees live beside the package's build output and never under
-///  `/tmp` or a shared folder.
+///  Scratch trees live beside the package's build output and never under `/tmp` or a shared folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -134,8 +133,7 @@ fn apply_request(
 /// What:
 ///  Create one disposable tree and its recorded fixture case.
 /// Why:
-///  Tests run the Rust readers against the same tree shape the TypeScript
-///  capture used,
+///  Tests run the Rust readers against the same tree shape the TypeScript capture used,
 ///  never the host checkout.
 ///
 /// In TS you'd write (pseudocode):

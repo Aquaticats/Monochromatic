@@ -3,8 +3,7 @@
 Status:
 unapproved and non-final.
 The capture generator is not committed because it is a TypeScript generator.
-It ran from the repository root at
-`41063927c02320efe81bf309daab4bad328c72aa` with Node v26.15.1.
+It ran from the repository root at `41063927c02320efe81bf309daab4bad328c72aa` with Node v26.15.1.
 
 The steps that produced this corpus were:
 
@@ -15,8 +14,7 @@ The steps that produced this corpus were:
 4. Run the same generator a second time into a separate fresh output directory.
 5. Compare the two directories with `diff --recursive`.
    Both captures matched byte for byte.
-6. Copy one capture directory to
-   `package/git-policy/cli.container-tests/fixtures/split-manifest-syntax`
+6. Copy one capture directory to `package/git-policy/cli.container-tests/fixtures/split-manifest-syntax`
    and add this page and `README.md`.
 
 The generator ran with isolated `HOME` and `XDG_RUNTIME_DIR` under its scratch area.

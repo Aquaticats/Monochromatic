@@ -1,7 +1,9 @@
 //! What:
 //!  The per-line context every allow-list branch reads.
 //! Why:
-//!  The line's words, old path, target folders and target uses are computed once,
+//!  The line's words,
+//!  old path,
+//!  target folders and target uses are computed once,
 //!  and each branch reads the same shared inputs without recomputing them.
 //!
 //! In TS you'd write (pseudocode):

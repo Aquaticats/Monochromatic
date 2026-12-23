@@ -27,7 +27,31 @@ use crate::source_move_model_paths_a_move_writes::{
     the_paths_of_a_move,
 };
 /// Import the new-text pass and its records.
+/// What:
+///  `the_new_text_of_every_file` runs the new-text pass over every rewritten file,
+///  and `NewTextOptions`,
+///  `TheMovePathsInput` and `TheMoveTexts` are its options,
+///  its record input and its answer.
+///  Their sibling the folder planner's inputs hold placements rather than path records.
+/// Why:
+///  `plan_paths` asks the new-text pass for every file's text once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const texts: TheMoveTexts = await theNewTextOfEveryFile({ ... });
+/// ```
 use crate::source_move_path_new_text::the_new_text_of_every_file;
+/// What:
+///  `NewTextOptions` carries the crate root,
+///  source folder and folders beside the crate one new-text pass runs with.
+///  Its sibling `TheMovePathsInput` is the wider record the pass reads the move from.
+/// Why:
+///  the planner builds these options for the pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const options: NewTextOptions = { crateRoot, sourceFolder, besideTheCrate };
+/// ```
 use crate::source_move_path_new_text_types::{
     NewTextOptions,
     TheMovePathsInput,
@@ -35,12 +59,35 @@ use crate::source_move_path_new_text_types::{
 };
 /// Import the visibility link planner and its input records.
 use crate::source_move_visibility_link_moves::link_moves;
+/// What:
+///  `LeavingFilesInput` is what the leaving-files planner is given,
+///  `LinkMovesInput` is what the link-move planner is given,
+///  and `MadeLink` and `MovedPath` are the two record shapes those planners answer with.
+///  Their sibling the model's records hold the same facts after conversion.
+/// Why:
+///  the planner converts the visibility planners' answers into the model's records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const moved = modelMovedFromVisibility(movedPath);
+/// ```
 use crate::source_move_visibility_types::{
     LeavingFilesInput,
     LinkMovesInput,
     MadeLink as VisibilityMadeLink,
     MovedPath as VisibilityMovedPath,
 };
+/// What:
+///  `links_already_aimed` lists the link paths that already point at their target,
+///  and `refuse_taken_link_names` refuses a new link name another file already holds.
+///  Their sibling `link_moves` plans the links both guards read.
+/// Why:
+///  the planner skips links already aimed and refuses a taken target before planning a move.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await refuseTakenLinkNames({ crateRoot, moved }); const aimed = await linksAlreadyAimed({ ... });
+/// ```
 use crate::source_move_visibility_link_targets::{
     links_already_aimed,
     refuse_taken_link_names,
@@ -49,6 +96,17 @@ use crate::source_move_visibility_link_targets::{
 use crate::source_move_path_files_to_rewrite::level_moves;
 /// Import the concrete boundary implementations.
 use crate::source_move_composition_boundaries::ConcreteMovePathBoundaries;
+/// What:
+///  `ConcreteTextCollaborators` connects the new-text pass to widening,
+///  parent dropping and crate-root text.
+///  Its sibling `ConcreteMovePathBoundaries` answers the path questions instead.
+/// Why:
+///  the planner passes the concrete text boundary into the model path planner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const boundaries = { paths: concreteMovePathBoundaries, texts: concreteTextCollaborators };
+/// ```
 use crate::source_move_composition_text::ConcreteTextCollaborators;
 /// Import the shared conversions.
 use crate::source_move_composition_conversions::{

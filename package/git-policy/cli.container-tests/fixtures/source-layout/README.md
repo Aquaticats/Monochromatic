@@ -80,7 +80,8 @@ The boundary covers these sources:
 
 ## Limitations and gaps
 
-- The capture helper is not committed (`SCR`, `NMJ`).
+- The capture helper is not committed (`SCR`,
+  `NMJ`).
   The corpus and `index.json` are the durable oracle.
 - The configuration fixture copies the repository configuration at the captured revision.
   A later configuration edit is not captured until the corpus is recaptured.

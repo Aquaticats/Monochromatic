@@ -59,6 +59,18 @@ use crate::concurrent_git_read_test_repository::{
     REAL_GIT,
     TestRepository,
 };
+/// What:
+///  `materialize_test_repository` builds the captured Git read fixture repository from its recipe,
+///  and `REAL_GIT` and `TestRepository` above are the real Git path and the handle it returns.
+///  Its sibling `materialize_test_repository` is the one entry point the fixture cases call.
+/// Why:
+///  this fixture materializes the one deterministic repository the live observation cases read,
+///  then hands its handle on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repository = await materialize(recipe);
+/// ```
 use crate::concurrent_git_read_test_repository_recipe::materialize_test_repository;
 
 /// Import the live repository model records.
@@ -78,6 +90,18 @@ use crate::concurrent_repository_model::{
     ScenarioRepository,
     ScenarioService,
 };
+/// What:
+///  `normalize_git_not_a_repository_sentence` replaces both recorded mount-point
+///  spellings with the root-folder sentence Git prints on another layout.
+///  Its sibling in the same module is the constant pair those two sentences live in.
+/// Why:
+///  the fixture comparisons below normalize the real Git refusal before comparing it with a captured expectation,
+///  so either machine's sentence compares equal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { normalizeGitNotARepositorySentence } from './git-not-a-repository-sentence.ts';
+/// ```
 use crate::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 
 /// Import the ledger records normalized by assertion helpers.

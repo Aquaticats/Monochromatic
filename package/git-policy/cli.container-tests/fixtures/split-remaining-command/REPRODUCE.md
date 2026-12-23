@@ -1,15 +1,12 @@
 # Reproducing the split remaining command fixtures
 
-The capture ran from the repository root at
-`73aaa824c7045586738cd5319d9ea6e426156007`
-with Node `v26.15.1`.
+The capture ran from the repository root at `73aaa824c7045586738cd5319d9ea6e426156007` with Node `v26.15.1`.
 
 ## Capture steps
 
 1. Create two separate output directories and isolated `HOME`,
    `XDG_RUNTIME_DIR` and `TMPDIR` under the run's scratch folder.
-2. Unset `DBUS_SESSION_BUS_ADDRESS` for each Node process and put
-   `monochromatic-lint` and Node on `PATH`.
+2. Unset `DBUS_SESSION_BUS_ADDRESS` for each Node process and put `monochromatic-lint` and Node on `PATH`.
 3. Run a scratch TypeScript capture script that:
    - writes the end-state fixture tree from the test's own constants;
    - plants each fault or control overlay into a fresh copy;
@@ -25,8 +22,7 @@ with Node `v26.15.1`.
 4. Repeat step 3 into the second output directory.
 5. Compare both trees with `diff --recursive`.
    Both captures matched byte for byte.
-6. Copy one capture directory into
-   `package/git-policy/cli.container-tests/fixtures/split-remaining-command`
+6. Copy one capture directory into `package/git-policy/cli.container-tests/fixtures/split-remaining-command`
    and add this page,
    `README.md` and `.gitattributes`.
 

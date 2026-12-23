@@ -2,8 +2,7 @@
 //!  The typed records the program dependency lines reading returns.
 //! Why:
 //!  Round thirteen and its follow-up bindings read dependency lines,
-//!  named files and taken crates through public records instead of JSON
-//!  objects or anonymous tuples.
+//!  named files and taken crates through public records instead of JSON objects or anonymous tuples.
 //!  Field names serialize the way the captured TypeScript records read.
 //!
 //! In TS you'd write (pseudocode):
@@ -24,8 +23,7 @@ use std::path::PathBuf;
 /// What:
 ///  One dependency line the program's manifest owes a lifted library.
 /// Why:
-///  A library whose crate a file of the program names must have a line in the
-///  manifest,
+///  A library whose crate a file of the program names must have a line in the manifest,
 ///  and the reason names each file that writes the crate path.
 ///
 /// In TS you'd write (pseudocode):
@@ -52,8 +50,7 @@ pub struct DependencyLineOwed {
 /// What:
 ///  One dependency line the program's manifest holds and must lose.
 /// Why:
-///  A line is lost when no file of the program names a lifted library's own
-///  crate,
+///  A line is lost when no file of the program names a lifted library's own crate,
 ///  or when a lifted library took a crate no held program file writes.
 ///
 /// In TS you'd write (pseudocode):
@@ -87,8 +84,7 @@ pub struct DependencyLineToLose {
 ///  What the program's manifest owes,
 ///  what it must lose and the counts of both sides.
 /// Why:
-///  Round thirteen's sentence and its done decision read these fields
-///  together.
+///  Round thirteen's sentence and its done decision read these fields together.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,8 +109,7 @@ pub struct DependencyLinesReading {
 }
 
 /// What:
-///  One program file with its path under the crate's `src` folder and its
-///  blanked code.
+///  One program file with its path under the crate's `src` folder and its blanked code.
 /// Why:
 ///  A manifest line is kept when one of these files writes the crate path,
 ///  and an owed line names each matching file by its path under `src`.
@@ -158,8 +153,7 @@ pub struct LibraryFile {
 /// What:
 ///  The program files and the lifted libraries' files one placing gives.
 /// Why:
-///  Both sides of the split come from one placement reading and one source
-///  walk.
+///  Both sides of the split come from one placement reading and one source walk.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

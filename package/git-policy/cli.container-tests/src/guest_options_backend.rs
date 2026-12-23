@@ -9,8 +9,7 @@
 //! Why:
 //!  The TypeScript module `mvm-guest-backend.ts` gives every guest step the
 //!  same answer for the backend it drives and refuses a run that names none.
-//!  Keeping the records typed and the reads parameterized lets the eventual
-//!  Rust runner pass its own command line,
+//!  Keeping the records typed and the reads parameterized lets the eventual Rust runner pass its own command line,
 //!  environment and home folder.
 //!
 //! In TS you'd write (pseudocode):
@@ -22,8 +21,7 @@
 /// Import `Path` and `PathBuf` for virtual provider record paths.
 /// What:
 ///     `Path` is a borrowed filesystem path view and `PathBuf` owns one
-///     (siblings `String` would lose platform path handling and `&str`
-///     would not own a constructed path).
+///     (siblings `String` would lose platform path handling and `&str` would not own a constructed path).
 /// Why:
 ///     The provider record folder and record file are filesystem paths.
 ///
@@ -53,8 +51,7 @@ use std::fs::read_to_string;
 ///  The environment variable `mvm` reads when no `--backend` word is given
 ///  (`package/mvm/cli/src/backend/registry.ts`,
 ///  `BACKEND_ENV_VAR`).
-///  `&'static str` is baked into the executable (sibling `String` would own
-///  an allocation for one constant).
+///  `&'static str` is baked into the executable (sibling `String` would own an allocation for one constant).
 /// Why:
 ///  A run's own word and this variable decide the backend.
 ///
@@ -66,8 +63,7 @@ pub const GUEST_BACKEND_ENV_VAR: &str = "MVM_BACKEND";
 
 /// What:
 ///  The word a driver's own command line gives the backend on.
-///  `&'static str` is baked into the executable (sibling `String` would
-///  allocate for one constant).
+///  `&'static str` is baked into the executable (sibling `String` would allocate for one constant).
 /// Why:
 ///  Both the flag scan and the backend lookup use this spelling.
 ///
@@ -81,11 +77,9 @@ pub const BACKEND_FLAG_WORD: &str = "--backend";
 ///  The environment variable `mvm` reads to move the virtual provider's
 ///  record folder (`package/mvm/cli/src/backend/provider-record-types.ts`,
 ///  `PROVIDER_RECORDS_DIR_ENV`).
-///  `&'static str` is baked into the executable (sibling `String` would own
-///  an allocation).
+///  `&'static str` is baked into the executable (sibling `String` would own an allocation).
 /// Why:
-///  The caller passes this value and the home folder explicitly to the pure
-///  folder builder.
+///  The caller passes this value and the home folder explicitly to the pure folder builder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -97,8 +91,7 @@ pub const PROVIDER_RECORDS_DIR_ENV: &str = "MVM_PROVIDER_RECORDS_DIR";
 ///  The folders of the virtual provider's record folder below the home when
 ///  the environment names no other (`package/mvm/cli/src/config.ts`,
 ///  `DATA_DIR`).
-///  A borrowed slice of static `&str` parts (sibling `Vec<String>` would
-///  allocate on every read).
+///  A borrowed slice of static `&str` parts (sibling `Vec<String>` would allocate on every read).
 /// Why:
 ///  The default record folder is one fixed path under the account's home.
 ///
@@ -111,12 +104,9 @@ const PROVIDER_RECORDS_FOLDER_PARTS: [&str; 4] =
 
 /// What:
 ///  The home of the account a cloud Ubuntu image logs in as;
-///  `/root` is not
-///  writable by that account,
-///  so a pushed file and a copied-out log live
-///  here.
-///  `&'static str` is baked into the executable (sibling `String`
-///  would own an allocation).
+///  `/root` is not writable by that account,
+///  so a pushed file and a copied-out log live here.
+///  `&'static str` is baked into the executable (sibling `String` would own an allocation).
 /// Why:
 ///  The shared-folder instruction and cloud account name use this word.
 ///
@@ -128,10 +118,8 @@ const UBUNTU_ACCOUNT: &str = "ubuntu";
 
 /// What:
 ///  The folder inside the guest every pushed file lands in,
-///  and the one a
-///  libvirt guest mounts its virtiofs share at.
-///  `&'static str` is baked into the executable (sibling `String` would own
-///  an allocation).
+///  and the one a libvirt guest mounts its virtiofs share at.
+///  `&'static str` is baked into the executable (sibling `String` would own an allocation).
 /// Why:
 ///  Every backend's shared folder and non-libvirt push destination use it.
 ///
@@ -144,8 +132,7 @@ const SHARED_FOLDER: &str = "/mnt/shared";
 /// What:
 ///  The argument words every backend's `create` step passes so the guest
 ///  gets a kernel of its own and its kernel modules.
-///  A borrowed slice of static `&str` words (sibling `Vec<String>` would
-///  allocate on each backend construction).
+///  A borrowed slice of static `&str` words (sibling `Vec<String>` would allocate on each backend construction).
 /// Why:
 ///  Every guest of this package needs a virtual machine,
 ///  never a container.
@@ -157,10 +144,8 @@ const SHARED_FOLDER: &str = "/mnt/shared";
 const GUEST_VM_NEED_WORDS: [&str; 2] = ["--needs-vm", "kernel-modules"];
 
 /// What:
-///  The words that ask for root on a backend reached over SSH as the
-///  image's own account.
-///  A borrowed slice of static `&str` words (sibling `Vec<String>` would
-///  allocate on each backend construction).
+///  The words that ask for root on a backend reached over SSH as the image's own account.
+///  A borrowed slice of static `&str` words (sibling `Vec<String>` would allocate on each backend construction).
 /// Why:
 ///  A rented guest's service manager accepts a reboot only through `sudo`.
 ///
@@ -171,13 +156,10 @@ const GUEST_VM_NEED_WORDS: [&str; 2] = ["--needs-vm", "kernel-modules"];
 const ROOT_WORDS_OVER_SSH: [&str; 3] = ["sudo", "--non-interactive", "--"];
 
 /// What:
-///  The command a guest runs to make its shared folder when the backend
-///  mounts none there.
-///  A borrowed slice of static `&str` words (sibling `Vec<String>` would
-///  allocate on each backend construction).
+///  The command a guest runs to make its shared folder when the backend mounts none there.
+///  A borrowed slice of static `&str` words (sibling `Vec<String>` would allocate on each backend construction).
 /// Why:
-///  Every SSH-backed provider's guest and pushes need the folder owned by
-///  the account every push and pull runs as.
+///  Every SSH-backed provider's guest and pushes need the folder owned by the account every push and pull runs as.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -198,8 +180,7 @@ const MAKES_SHARED_FOLDER: [&str; 9] = [
 /// What:
 ///  The backends a guest driver can drive a machine on.
 ///  This enum lists only the kinds this package's steps run on (sibling
-///  string constants could hold a typo and a new kind would need every call
-///  site updated).
+///  string constants could hold a typo and a new kind would need every call site updated).
 /// Why:
 ///  Matching on a closed enum keeps backend differences visible and typed.
 ///
@@ -211,12 +192,10 @@ const MAKES_SHARED_FOLDER: [&str; 9] = [
 pub enum GuestBackendKind {
     /// What:
     ///  The rented Beam backend;
-    ///  its `mvm` commands start as root and the
-    ///  account is reached with `runuser`.
+    ///  its `mvm` commands start as root and the account is reached with `runuser`.
     /// Why:
     ///  Beam runs the guest command as root,
-    ///  so a root step asks for no
-    ///  root words.
+    ///  so a root step asks for no root words.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -239,8 +218,7 @@ pub enum GuestBackendKind {
     ///  whose guest agent already runs as root
     ///  and whose virtiofs share is mounted at `/mnt/shared`.
     /// Why:
-    ///  Its hostname is the run's name and its push destination is
-    ///  `/shared/<file>`.
+    ///  Its hostname is the run's name and its push destination is `/shared/<file>`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -249,8 +227,7 @@ pub enum GuestBackendKind {
     Libvirt,
     /// What:
     ///  The virtual provider that lands on libvirt,
-    ///  Beam or Google Cloud and
-    ///  records which concrete provider made each machine.
+    ///  Beam or Google Cloud and records which concrete provider made each machine.
     /// Why:
     ///  Its hostname depends on the provider record,
     ///  and its launcher runs
@@ -276,8 +253,7 @@ pub enum GuestBackendKind {
 
 /// What:
 ///  Every backend kind in the order the TypeScript module lists them.
-///  A borrowed slice of the enum values (sibling `Vec` would allocate on
-///  every read).
+///  A borrowed slice of the enum values (sibling `Vec` would allocate on every read).
 /// Why:
 ///  Error messages and the backend table use one stable order.
 ///
@@ -295,8 +271,7 @@ pub const ALL_GUEST_BACKEND_KINDS: [GuestBackendKind; 5] = [
 
 /// What:
 ///  The spelling of one backend kind;
-///  `&'static str` is baked into the
-///  executable (sibling `String` would allocate on each comparison).
+///  `&'static str` is baked into the executable (sibling `String` would allocate on each comparison).
 /// Why:
 ///  `--backend` words,
 ///  hostnames and error messages need the kind's word.
@@ -360,11 +335,9 @@ pub fn kind_word(kind: GuestBackendKind) -> &'static str {
 
 /// What:
 ///  Whether `value` names a backend a guest driver can drive.
-///  `&str` borrows the candidate word for this test only (sibling `String`
-///  would force allocation).
+///  `&str` borrows the candidate word for this test only (sibling `String` would force allocation).
 /// Why:
-///  A run's chosen word must be one of the five kinds before a backend is
-///  returned.
+///  A run's chosen word must be one of the five kinds before a backend is returned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -415,14 +388,12 @@ pub fn kind_of(value: &str) -> Option<GuestBackendKind> {
 /// What:
 ///  One backend as every guest step needs it:
 ///  its kind,
-///  the words that
-///  select it on `mvm`,
+///  the words that select it on `mvm`,
 ///  the words for a machine-only create,
 ///  its hostname rule,
 ///  its root words,
 ///  its shared folder,
-///  its optional shared-folder
-///  instruction,
+///  its optional shared-folder instruction,
 ///  whether commands start as root and optional action words.
 ///  All text lists own `String` values because a record is built per call
 ///  and later compared or joined (sibling `&str` would borrow static words
@@ -449,8 +420,7 @@ pub fn kind_of(value: &str) -> Option<GuestBackendKind> {
 pub struct GuestBackend {
     /// What:
     ///  The kind this record answers for;
-    ///  `GuestBackendKind` is the closed
-    ///  enum (sibling `String` could hold a typo).
+    ///  `GuestBackendKind` is the closed enum (sibling `String` could hold a typo).
     /// Why:
     ///  Callers branch on the concrete backend.
     ///
@@ -461,8 +431,7 @@ pub struct GuestBackend {
     pub kind: GuestBackendKind,
     /// What:
     ///  The words that select this backend on every `mvm` a driver starts;
-    ///  `Vec<String>` owns two words (sibling `&'static [&'static str]`
-    ///  could not hold a dynamic future spelling).
+    ///  `Vec<String>` owns two words (sibling `&'static [&'static str]` could not hold a dynamic future spelling).
     /// Why:
     ///  Every `mvm` call names the backend so no inherited variable decides.
     ///
@@ -473,8 +442,7 @@ pub struct GuestBackend {
     pub mvm_argument_words: Vec<String>,
     /// What:
     ///  The words that declare the guest needs only a virtual machine meets;
-    ///  `Vec<String>` owns the flag pair (sibling `&'static [&'static str]`
-    ///  would tie the struct to static storage).
+    ///  `Vec<String>` owns the flag pair (sibling `&'static [&'static str]` would tie the struct to static storage).
     /// Why:
     ///  A create runs on a virtual machine and never in a container.
     ///
@@ -486,8 +454,7 @@ pub struct GuestBackend {
     /// What:
     ///  What a guest command that must run as root is started with,
     ///  empty on a backend whose command already runs as root;
-    ///  `Vec<String>` owns an empty or three-word list (sibling `Option<Vec<String>>` would
-    ///  duplicate the empty case).
+    ///  `Vec<String>` owns an empty or three-word list (sibling `Option<Vec<String>>` would duplicate the empty case).
     /// Why:
     ///  A rented guest's reboot and root steps need `sudo` words.
     ///
@@ -497,10 +464,8 @@ pub struct GuestBackend {
     /// ```
     pub root_words: Vec<String>,
     /// What:
-    ///  The folder inside the guest every pushed file lands in and every
-    ///  pulled log is read from;
-    ///  `String` owns the folder text (sibling
-    ///  `&'static str` would fix it to one static word).
+    ///  The folder inside the guest every pushed file lands in and every pulled log is read from;
+    ///  `String` owns the folder text (sibling `&'static str` would fix it to one static word).
     /// Why:
     ///  Detached script paths and pushes name this folder.
     ///
@@ -511,10 +476,8 @@ pub struct GuestBackend {
     pub guest_shared_folder: String,
     /// What:
     ///  The command a guest runs to make that folder,
-    ///  absent when the
-    ///  backend already mounts it there;
-    ///  `Option<Vec<String>>` models the
-    ///  absent optional instruction (sibling `Vec<String>` cannot express
+    ///  absent when the backend already mounts it there;
+    ///  `Option<Vec<String>>` models the absent optional instruction (sibling `Vec<String>` cannot express
     ///  absent versus empty).
     /// Why:
     ///  An SSH-backed guest has no share and must make the folder once.
@@ -529,8 +492,7 @@ pub struct GuestBackend {
     ///  `Option<bool>` keeps absent distinct from explicit false (sibling `bool` would
     ///  collapse the TypeScript's absent property).
     /// Why:
-    ///  Beam and the virtual provider need only the action script to drop
-    ///  to the account.
+    ///  Beam and the virtual provider need only the action script to drop to the account.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -538,12 +500,10 @@ pub struct GuestBackend {
     /// ```
     pub commands_run_as_root: Option<bool>,
     /// What:
-    ///  Words that run one command as the machine's account when they
-    ///  differ from the launcher's root words;
+    ///  Words that run one command as the machine's account when they differ from the launcher's root words;
     ///  `Option<Vec<String>>` models an optional override (sibling `Vec<String>` cannot say absent).
     /// Why:
-    ///  A backend whose commands already run as root can give the action
-    ///  script its own account words.
+    ///  A backend whose commands already run as root can give the action script its own account words.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -570,8 +530,7 @@ pub struct GuestBackend {
 impl GuestBackend {
     /// What:
     ///  The path `mvm push` is given for one file;
-    ///  `file` is borrowed and
-    ///  the result is an owned `String`.
+    ///  `file` is borrowed and the result is an owned `String`.
     /// Why:
     ///  Each backend's push mechanism expects its own destination shape.
     ///
@@ -630,12 +589,10 @@ impl GuestBackend {
 
     /// What:
     ///  The hostname a guest made under `name` answers on,
-    ///  for a concrete
-    ///  backend or the virtual provider with no recorded concrete provider;
+    ///  for a concrete backend or the virtual provider with no recorded concrete provider;
     ///  `name` is borrowed and the result is an owned `String`.
     /// Why:
-    ///  Guest command lines check the guest's own hostname before running a
-    ///  script.
+    ///  Guest command lines check the guest's own hostname before running a script.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -650,8 +607,7 @@ impl GuestBackend {
 
     /// What:
     ///  The hostname for one guest,
-    ///  using the concrete provider word read
-    ///  from a virtual provider record;
+    ///  using the concrete provider word read from a virtual provider record;
     ///  `name` and `provider` are borrowed
     ///  and the result is an owned `String`.
     /// Why:
@@ -743,12 +699,10 @@ impl GuestBackend {
 
 /// What:
 ///  Convert a slice of static words into an owned `Vec<String>`.
-///  `words: &[&str]` borrows the static words (sibling `Vec<String>`
-///  parameter would force callers to allocate first);
+///  `words: &[&str]` borrows the static words (sibling `Vec<String>` parameter would force callers to allocate first);
 ///  the returned `Vec<String>` owns one String per word.
 /// Why:
-///  The backend records own their word lists and callers compare them as
-///  Strings.
+///  The backend records own their word lists and callers compare them as Strings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -771,13 +725,10 @@ fn words_of(words: &[&str]) -> Vec<String> {
 
 /// What:
 ///  Build the backend record for one kind.
-///  `kind: GuestBackendKind` is a small enum copy (sibling `&GuestBackendKind`
-///  would borrow for one call only);
-///  the returned `GuestBackend` owns all
-///  its words and folder text.
+///  `kind: GuestBackendKind` is a small enum copy (sibling `&GuestBackendKind` would borrow for one call only);
+///  the returned `GuestBackend` owns all its words and folder text.
 /// Why:
-///  Every caller that needs a backend's facts asks this one table-like
-///  builder,
+///  Every caller that needs a backend's facts asks this one table-like builder,
 ///  which matches `GUEST_BACKENDS` in the TypeScript.
 ///
 /// In TS you'd write (pseudocode):
@@ -1011,8 +962,7 @@ pub fn all_guest_backends() -> Vec<GuestBackend> {
 /// What:
 ///  The hostname a guest made by the virtual provider answers on,
 ///  from the concrete provider its record names;
-///  both texts are borrowed and the
-///  result is an owned `String`.
+///  both texts are borrowed and the result is an owned `String`.
 /// Why:
 ///  A libvirt guest's cloud-init names it the way the run named it,
 ///  while a Beam or Google Cloud guest answers `mvm-<name>`.
@@ -1055,11 +1005,9 @@ pub fn virtual_guest_hostname_of(name: &str, provider: &str) -> String {
 
 /// What:
 ///  The folder holding the virtual provider's records,
-///  from the override
-///  value (when nonblank after trimming) or the account's home.
+///  from the override value (when nonblank after trimming) or the account's home.
 ///  `home: &Path` and `override_value: Option<&str>` are borrowed inputs
-///  (sibling owned values would force callers to copy them) and the result
-///  is an owned `PathBuf`.
+///  (sibling owned values would force callers to copy them) and the result is an owned `PathBuf`.
 /// Why:
 ///  `mvm` moves its provider record folder through the environment,
 ///  and the eventual Rust runner passes that value and home explicitly instead of
@@ -1153,6 +1101,7 @@ pub(crate) fn hostname_from_machine_record(name: &str) -> String {
 
 /// Show which machine record could not be used without copying its contents into the log.
 fn provider_diagnostic(path: &Path, reason: &dyn std::fmt::Display) {
+    /// Import the `Write` trait anonymously so `writeln!` can print the provider diagnostic to locked standard error.
     use std::io::Write as _;
     let _reported = writeln!(
         std::io::stderr().lock(),
@@ -1168,11 +1117,9 @@ fn provider_diagnostic(path: &Path, reason: &dyn std::fmt::Display) {
 ///  `name` is borrowed and `records_directory: &Path` is borrowed;
 ///  the returned `String` is the concrete provider word or `""`.
 /// Why:
-///  A guest step needs the concrete provider only to know the hostname the
-///  guest answers on;
+///  A guest step needs the concrete provider only to know the hostname the guest answers on;
 ///  a missing,
-///  malformed or unreadable record reads as
-///  naming none.
+///  malformed or unreadable record reads as naming none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1325,8 +1272,7 @@ pub fn recorded_provider_of(name: &str, records_directory: &Path) -> String {
 /// What:
 ///  The provider a machine's backend names for a line a person reads:
 ///  the concrete backend's own kind,
-///  or the concrete provider the virtual
-///  provider's record names when the backend is `local-beam-gcloud` and its
+///  or the concrete provider the virtual provider's record names when the backend is `local-beam-gcloud` and its
 ///  record is readable.
 ///  `backend: &GuestBackend` and `records_directory: &Path` are borrowed
 ///  and the result is an owned `String`.

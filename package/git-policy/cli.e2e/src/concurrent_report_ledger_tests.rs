@@ -176,8 +176,7 @@ fn normalized_snapshot(snapshot: &LedgerSnapshot) -> ExpectedSnapshot {
 /// What:
 ///  Compare every captured contentOf case.
 /// Why:
-///  Absent bytes and present bytes of several lengths and bytes must digest
-///  exactly as the captured SHA-256 hex text.
+///  Absent bytes and present bytes of several lengths and bytes must digest exactly as the captured SHA-256 hex text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -215,8 +214,7 @@ fn content_of_matches_captured_cases() {
 /// Why:
 ///  Latest worktree intent,
 ///  staging clear,
-///  snapshot independence and
-///  completion order must match the captured snapshot values.
+///  snapshot independence and completion order must match the captured snapshot values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -276,8 +274,7 @@ fn ledger_snapshots_match_captured_cases() {
 /// What:
 ///  Compare every captured workloadDigest case.
 /// Why:
-///  The digest ignores completion order and timing facts but changes with
-///  captured bytes,
+///  The digest ignores completion order and timing facts but changes with captured bytes,
 ///  path order,
 ///  labels and selection.
 ///

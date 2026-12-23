@@ -2,7 +2,8 @@
 //!  The allow list's new text and the report a person reads after a move.
 //! Why:
 //!  The planner reads `layout-allow-list/folder-rule.txt` under the crate root,
-//!  rewrites and reconciles every line, refuses stale lines and returns the new text with its report.
+//!  rewrites and reconciles every line,
+//!  refuses stale lines and returns the new text with its report.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,14 +19,38 @@ use crate::source_move_allow_collections::{
     OrderedStringMap,
     OrderedStringSet,
 };
-/// Import the graph, reconciliation and line readers.
+/// Import the graph,
+/// reconciliation and line readers.
 use crate::source_move_allow_graph::{
     count_by_first_word,
     link_paths_now,
     post_move_folder_graph,
     report_added_lines,
 };
+/// What:
+///  `allow_line` dispatches one allow-list line to the branch its first word names.
+///  Its sibling a branch per line kind here would repeat that dispatch.
+/// Why:
+///  the planner rewrites every line of the allow list through that one entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = allowLine({ ... });
+/// ```
 use crate::source_move_allow_lines::allow_line;
+/// What:
+///  The allow-list report and plan records,
+///  the line answer and result,
+///  and the three input records the planner hands to the graph,
+///  reconciliation and refuse steps.
+///  Their sibling the wider source-move model would tie this planner to records it never reads.
+/// Why:
+///  `plan_allow_list` takes and returns these exact shapes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plan: PlannedAllowList = { text, report };
+/// ```
 use crate::source_move_allow_model::{
     AddedAllowLine,
     AllowLineAnswer,
@@ -38,10 +63,36 @@ use crate::source_move_allow_model::{
     RenamedAllowLine,
     AllowListReport,
 };
+/// What:
+///  `reconcile_use_lines` adds the lines a split makes necessary,
+///  and `refuse_lines_naming_a_folder_the_move_took_away` refuses a line about a folder the move left empty.
+///  Their sibling `allow_line` only rewrites one line as it stands.
+/// Why:
+///  after a split some lines must be added and some removed,
+///  which the per-line pass cannot decide.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const newText = reconcileUseLines({ ... }).text;
+/// ```
 use crate::source_move_allow_reconcile::{
     reconcile_use_lines,
     refuse_lines_naming_a_folder_the_move_took_away,
 };
+/// What:
+///  `SourceFolderMoveRefusalError` is the authored move refusal the planner raises,
+///  `folder_after_the_move` answers where one folder stands after the move,
+///  `keep_first_of_each` keeps the first of each duplicate,
+///  `sort_code_units` sorts by code units and `without_level` strips a source-root level.
+///  Their sibling doing that text work here would disagree with the other allow-list readers.
+/// Why:
+///  the planner orders its lines,
+///  names a folder's new place and refuses a stale line with those exact helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const next = sortCodeUnits(keepFirstOfEach(withoutLevel({ path, sourceRoot })));
+/// ```
 use crate::source_move_allow_text::{
     SourceFolderMoveRefusalError,
     folder_after_the_move,
@@ -50,7 +101,8 @@ use crate::source_move_allow_text::{
     without_level,
 };
 
-/// What the folder rule's allow list becomes, and what the move did to each line.
+/// What the folder rule's allow list becomes,
+/// and what the move did to each line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

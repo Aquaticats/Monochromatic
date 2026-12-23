@@ -110,9 +110,9 @@ pub fn is_content_addressed_id(text: &str) -> bool {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum ImageAnswer {
     /// Full content-addressed image ID.
-    Image(String),
+    Image(/** The full content-addressed image ID text. */ String),
     /// Why the reference does not resolve to a full ID.
-    Failure(String),
+    Failure(/** The text explaining why no full image ID resolved. */ String),
 }
 
 /// What:

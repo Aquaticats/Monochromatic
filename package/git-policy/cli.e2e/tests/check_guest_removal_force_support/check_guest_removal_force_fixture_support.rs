@@ -1,8 +1,7 @@
 //! What:
 //!  Fixture readers,
 //!  path materialization and normalization,
-//!  disposable case folders and the placeholder wrapper tree for the
-//!  removal-force reference tests.
+//!  disposable case folders and the placeholder wrapper tree for the removal-force reference tests.
 //! Why:
 //!  The captured TypeScript cases use logical `<case>` and `<repo>` paths and a
 //!  command case writes logs and a snapshot;
@@ -46,8 +45,7 @@ use serde_json::{
 /// Import filesystem and permission helpers.
 /// What:
 ///     `fs::create_dir_all`,
-/// `fs::write` and `PermissionsExt::from_mode`
-///     create disposable case files with explicit modes
+/// `fs::write` and `PermissionsExt::from_mode` create disposable case files with explicit modes
 ///     (siblings `fs::create_dir` would fail on existing parents).
 /// Why:
 ///  The stale-snapshot case needs a preexisting folder whose mode matches the
@@ -68,8 +66,7 @@ use std::path::{
 ///  Read one JSON document from the fixture text.
 ///  `text` is borrowed for the parse and the returned `Value` owns the tree.
 /// Why:
-///  Every reference test embeds its fixture with `include_str!` and parses it
-///  through this one helper.
+///  Every reference test embeds its fixture with `include_str!` and parses it through this one helper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,8 +100,7 @@ pub fn field<'value>(
 ///  Copy one JSON array of strings into owned words.
 ///  `value` is borrowed and the returned `Vec<String>` owns every word.
 /// Why:
-///  Argument arrays and marker lists become Rust inputs without borrowing the
-///  fixture tree.
+///  Argument arrays and marker lists become Rust inputs without borrowing the fixture tree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,8 +118,7 @@ pub fn string_list(value: &Value) -> Vec<String> {
 ///  Replace `<case>` and `<repo>` placeholders in one text with real paths.
 ///  `value` is borrowed and the returned `String` owns the substituted text.
 /// Why:
-///  Fixture inputs use logical paths that each replay maps to its disposable
-///  case and repository mirror.
+///  Fixture inputs use logical paths that each replay maps to its disposable case and repository mirror.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -179,8 +174,7 @@ pub fn replace_text(
 /// What:
 ///  Normalize one replayed result back to the fixture placeholders.
 ///  The recipe path becomes `<recipe-driver>`,
-///  the repository mirror becomes `<repo>` and the case folder becomes
-///  `<case>`,
+///  the repository mirror becomes `<repo>` and the case folder becomes `<case>`,
 ///  in that order so an open path is replaced once.
 /// Why:
 ///  The fixture stores no temporary path and one fixed recipe-driver word.
@@ -239,12 +233,10 @@ pub fn set_mode(
 }
 
 /// What:
-///  Seed a disposable package tree with one placeholder folder for every
-///  wrapper snapshot entry.
+///  Seed a disposable package tree with one placeholder folder for every wrapper snapshot entry.
 ///  `package_root` is the borrowed package folder the snapshot copy reads.
 /// Why:
-///  The shared snapshot copy reads every table entry and fails on a missing
-///  one;
+///  The shared snapshot copy reads every table entry and fails on a missing one;
 ///  placeholders let it succeed without copying the real repository.
 ///
 /// In TS you'd write (pseudocode):

@@ -2,12 +2,10 @@
 //!
 //! What:
 //!  Reads the marker list from the driver source,
-//!  reads every `phase_line`
-//!  literal from the arm's sources and reports missing or stray markers.
+//!  reads every `phase_line` literal from the arm's sources and reports missing or stray markers.
 //! Why:
 //!  The arm and the driver share no constant,
-//!  so a phase the arm adds or a
-//!  marker nobody prints must fail without a guest round.
+//!  so a phase the arm adds or a marker nobody prints must fail without a guest round.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,6 +13,19 @@
 //! phasesNoMarkerNames({ phases, markers });
 //! ```
 
+/// Import this driver's error type.
+/// What:
+///     `CheckGuestForcedActError` is the driver's failure value,
+///     carrying the original error class name and the refusal sentence;
+///     `plain` builds a plain `Error`.
+/// Why:
+///     The source readers refuse a missing list,
+///     an unclosed literal or a stray marker with a plain-error sentence naming what the guard could not read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new Error('the forced-act driver no longer declares EXPECTED_MARKERS as pub const EXPECTED_MARKERS = [...]');
+/// ```
 use crate::check_guest_forced_act_error::CheckGuestForcedActError;
 
 /// The declaration prefix the driver's marker list opens with.

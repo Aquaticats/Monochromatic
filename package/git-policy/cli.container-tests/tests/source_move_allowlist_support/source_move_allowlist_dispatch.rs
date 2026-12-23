@@ -1,5 +1,7 @@
 //! What:
-//!  Dispatch the allow-list line, proof, folder and summary fixture requests to the Rust port.
+//!  Dispatch the allow-list line,
+//!  proof,
+//!  folder and summary fixture requests to the Rust port.
 //! Why:
 //!  The replay compares one JSON outcome against the captured TypeScript value or refusal,
 //!  using only the port's typed boundary functions and disposable fixtures.
@@ -70,7 +72,8 @@ use super::parse::{
     text,
 };
 
-/// Run one captured request that the simple dispatch handles, or delegate the graph half.
+/// Run one captured request that the simple dispatch handles,
+/// or delegate the graph half.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

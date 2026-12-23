@@ -1,8 +1,10 @@
 //! What:
-//!  The `names-group`, `summary-missing` and `group-file` allow-list branches.
+//!  The `names-group`,
+//!  `summary-missing` and `group-file` allow-list branches.
 //! Why:
 //!  These lines name a group or a group file of the moved folder,
-//!  and each branch rewrites them to the target folders, shelves or kept line.
+//!  and each branch rewrites them to the target folders,
+//!  shelves or kept line.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,7 +33,27 @@ use crate::source_move_allow_text::{
     word_of,
     without_level,
 };
+/// What:
+///  `without_the_src_prefix` drops a leading `src/` from one allow-list path word.
+///  Its sibling `without_level` strips a configured source-root level instead.
+/// Why:
+///  a `names-group` line's group word is compared with the folder paths the move plans.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// path.startsWith('src/') ? path.slice(4) : path;
+/// ```
 use crate::source_move_allow_text::without_the_src_prefix;
+/// What:
+///  `names_group_proof` collects the files that name a group folder before and after a move.
+///  Its sibling `use_proof` follows `crate::` module paths instead of a group folder name.
+/// Why:
+///  a `names-group` line is kept only when the files prove the group still names them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const proof = namesGroupProof({ placements, oldSourceText, target, groupPath, sourceRoot });
+/// ```
 use crate::source_move_allow_use_proof::names_group_proof;
 
 /// The kept words of a `names-group` line start at its third word.

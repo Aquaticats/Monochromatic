@@ -4,8 +4,7 @@
 //!  Both commands must refuse missing options with the captured usage sentence
 //!  before any machine,
 //!  container or external program starts;
-//!  these tests run
-//!  the built binaries through the shared supervisor under a short bound.
+//!  these tests run the built binaries through the shared supervisor under a short bound.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

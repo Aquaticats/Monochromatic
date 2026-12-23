@@ -42,14 +42,11 @@ Operations are the exported functions of those modules:
 `writesField`,
 `writesParameter`,
 `reExportedPathOf`,
-`reExportsAName` and
-`textOutsideItsCommentsAndLiterals`.
+`reExportsAName` and `textOutsideItsCommentsAndLiterals`.
 
-For `commentHeldAt` the capture builds the `pieces` argument with
-`nonCodePiecesIn({ text })`,
+For `commentHeldAt` the capture builds the `pieces` argument with `nonCodePiecesIn({ text })`,
 because the cases name only the text and the place asked about.
-The cases include the direct TypeScript controls of
-`textOutsideItsCommentsAndLiterals`,
+The cases include the direct TypeScript controls of `textOutsideItsCommentsAndLiterals`,
 the comment-marker and block-comment controls that reach these scanners,
 and branch controls for every exported function,
 including UTF-16 code-unit positions and JavaScript trimming.
@@ -64,8 +61,7 @@ No timings,
 temporary paths,
 host names,
 addresses or machine identifiers appear.
-The two capture runs wrote separate files and compared byte-identical with
-`diff -r` and `cmp`.
+The two capture runs wrote separate files and compared byte-identical with `diff -r` and `cmp`.
 The pure functions threw on no captured input;
 absent declarations and re-exports keep the TypeScript empty object shape.
 
@@ -76,8 +72,7 @@ The committed `cases.json` is the durable oracle.
 To recapture at the source revision,
 import the four TypeScript modules and call each operation on its recorded input,
 wrapping `commentHeldAt` with `nonCodePiecesIn` as above.
-The Rust tests read `cases.json` and compare every case under the package's
-`split_syntax_in_code` test files:
+The Rust tests read `cases.json` and compare every case under the package's `split_syntax_in_code` test files:
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/split-syntax-in-code/README.md

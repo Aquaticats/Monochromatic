@@ -6,7 +6,8 @@
 //! Why:
 //! A test of the missing-program fallback needs a `PATH` with no `async-prompt` at all,
 //! whatever copy the machine has installed,
-//! while shells, `git` and `sh` still come from the machine's own folders.
+//! while shells,
+//! `git` and `sh` still come from the machine's own folders.
 
 /// Import the borrowed operating system text type.
 /// What:
@@ -103,8 +104,12 @@ use std::path::PathBuf;
 
 /// What:
 /// The program name the helper keeps off the fixture's search path.
-/// `&str` is borrowed fixed text (sibling: `String`, owned);
-/// `str` is UTF-8 text (sibling: `OsStr`, operating system text).
+/// `&str` is borrowed fixed text (sibling:
+/// `String`,
+/// owned);
+/// `str` is UTF-8 text (sibling:
+/// `OsStr`,
+/// operating system text).
 /// Why:
 /// The hooks look for this name and the missing-program test must find none on `PATH`.
 ///
@@ -116,8 +121,11 @@ const PROGRAM_NAME: &str = "async-prompt";
 
 /// What:
 /// The mask of the execute bits in a Unix file mode.
-/// `u32` is the whole number type Unix modes use (siblings: `u64`, `i32`);
-/// `0o111` is the owner, group and other execute bits.
+/// `u32` is the whole number type Unix modes use (siblings:
+/// `u64`,
+/// `i32`);
+/// `0o111` is the owner,
+/// group and other execute bits.
 /// Why:
 /// A candidate program without an execute bit is not one that `PATH` lookup would run.
 ///
@@ -133,7 +141,8 @@ const EXECUTE_BITS: u32 = 0o111;
 /// `OsStr` borrows the machine's `PATH` value;
 /// `OsString` owns the joined result.
 /// Why:
-/// Fixtures need the machine's shells, `git` and `sh`,
+/// Fixtures need the machine's shells,
+/// `git` and `sh`,
 /// but a missing-program test must not find an `async-prompt` installed elsewhere on the machine.
 ///
 /// In TS you'd write (pseudocode):
@@ -256,7 +265,8 @@ pub fn with_only_the_fixtures_async_prompt(
 /// `&Path` and `&str` borrow their text;
 /// `bool` is the answer.
 /// Why:
-/// `PATH` lookup finds only an executable file, so the helper must skip folders with no such program.
+/// `PATH` lookup finds only an executable file,
+/// so the helper must skip folders with no such program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

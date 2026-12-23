@@ -34,8 +34,7 @@ task bindings or production rollout.
 
 ## Captured revision
 
-Captured from commit
-`f87292823fbc2cbcbb2b0bcd235f6ab8b445d324`.
+Captured from commit `f87292823fbc2cbcbb2b0bcd235f6ab8b445d324`.
 The source files read by the capture and their SHA-256 digests are recorded in `source.json`:
 
 - `package/git-policy/cli.fuzz/bin/fuzz-options.ts`

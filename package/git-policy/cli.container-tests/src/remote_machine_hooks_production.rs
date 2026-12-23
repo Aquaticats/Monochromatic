@@ -1,9 +1,7 @@
 //! What:
-//!  The production preparation and worktree snapshot hooks of one rented
-//!  machine call.
+//!  The production preparation and worktree snapshot hooks of one rented machine call.
 //! Why:
-//!  `remote_machine_main` owns the call order and delegates preparation and
-//!  snapshot push to this trait.
+//!  `remote_machine_main` owns the call order and delegates preparation and snapshot push to this trait.
 //!  This module binds those two steps to the actual preparation script and
 //!  worktree snapshot helpers over the injected program runner.
 //!
@@ -13,46 +11,69 @@
 //! await pushTheWorktreeSnapshot({ chosen, root });
 //! ```
 
+/// Import the backend-words builder that turns a guest backend into the words the snapshot push takes.
 use crate::guest_execution_guest_cli_hooks::execution_backend_words_of;
+/// Import the guest backend record whose kind and words the hooks read.
 use crate::guest_options_backend::GuestBackend;
+/// Import the guest driver refusal type that a guest script refusal maps onto.
 use crate::guest_options_error::GuestDriverError;
+/// Import the guest facts record naming the guest and log folder the call works for.
 use crate::guest_options_guest_facts::GuestFacts;
+/// Import the guest script backend words record the snapshot push takes.
 use crate::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the chosen guest record the snapshot push takes as guest and log folder.
 use crate::guest_script_chosen_run::GuestChosen;
+/// Import the refusal kind that decides whether a guest script refusal is a guest driver error or a plain error.
 use crate::guest_script_refusal::GuestScriptRefusalKind;
+/// Import the shared-folder preparation state the hooks keep across pushes.
 use crate::guest_script_shared_folder::PreparedGuests;
+/// Import the failure type this hooks trait answers with and the rented machine refusal it wraps.
 use crate::remote_machine_error::{
     RemoteMachineFailure,
     RentedMachineError,
 };
+/// Import the host-command seam that runs the snapshot push's commands through the injected runner.
 use crate::remote_machine_hooks_snapshot_hosts::RunnerSnapshotHosts;
+/// Import the hooks trait these production hooks implement,
+/// which the machine call invokes.
 use crate::remote_machine_main::RemoteMachineHooks;
+/// Import the injectable program runner trait the machine preparation and snapshot push run through.
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
+/// Import the shared machine preparation that runs the prepare script and records its steps.
 use crate::remote_machine_steps::prepare_the_machine;
+/// Import the prepare script builder that turns the pins into the shell script the guest runs.
 use crate::remote_prepare_prepare_script::prepare_script_of;
+/// Import the downloaded release and rented machine pins records the prepare script takes.
 use crate::remote_prepare_release_types::{
     DownloadedRelease,
     RentedMachinePins,
 };
+/// Import the snapshot push error type this module maps onto the rented machine failure.
 use crate::remote_prepare_snapshot_host::SnapshotPushError;
+/// Import the snapshot push step that runs over the host-command seam.
 use crate::remote_prepare_worktree_snapshot::push_the_worktree_snapshot_with;
+/// Import the borrowed path type the snapshot root is handed to the push as.
 use std::path::Path;
 
 /// The production hooks bound into the rented machine binary.
 #[derive(Default)]
 pub struct ProductionRemoteMachineHooks {
+    /// The guest names this process already prepared a shared folder for,
+    /// so each folder is made once.
     prepared_guests: PreparedGuests,
+    /// The fixture lockfile path the hooks read when a call names no lock path;
+    /// absent means the repository's own lockfile.
     lock_path: Option<String>,
 }
 
+/// Builds the production hooks with the repository's lockfile or with one fixture lockfile path.
 impl ProductionRemoteMachineHooks {
     /// Build the production hooks with the repository lockfile.
     pub fn new() -> Self {
         return Self::default();
     }
 
-    /// Build hooks whose preparation reads one fixture lockfile when the call
-    /// names no lock path.
+    /// Build hooks whose preparation reads one fixture lockfile when the call names no lock path.
     pub fn with_lock_path(lock_path: Option<String>) -> Self {
         return Self {
             prepared_guests: PreparedGuests::new(),
@@ -61,6 +82,16 @@ impl ProductionRemoteMachineHooks {
     }
 }
 
+/// What:
+///  `fn downloaded_release_of` copies one pinned artifact's release name,
+///  tarball URL and SHA-256 into the downloaded-release record the prepare script takes.
+/// Why:
+///  the rented-machine pins split one artifact record into the smaller release record without changing its fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function downloadedReleaseOf(artifact: RentedMachinePinArtifact): DownloadedRelease { ... }
+/// ```
 fn downloaded_release_of(
     artifact: &crate::remote_machine_pins::RentedMachinePinArtifact
 ) -> DownloadedRelease {
@@ -71,6 +102,16 @@ fn downloaded_release_of(
     };
 }
 
+/// What:
+///  `fn prepare_pins_of` converts the rented machine pins into the prepare script's pin record,
+///  copying the tool versions and turning the four downloadable tools into downloaded-release records.
+/// Why:
+///  the prepare script takes the pins in that shape and the two pin types carry the same field names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function preparePinsOf(pins: RentedMachinePins): RentedMachinePins { ... }
+/// ```
 fn prepare_pins_of(pins: &crate::remote_machine_pins::RentedMachinePins) -> RentedMachinePins {
     return RentedMachinePins {
         rust: pins.rust.clone(),
@@ -82,6 +123,16 @@ fn prepare_pins_of(pins: &crate::remote_machine_pins::RentedMachinePins) -> Rent
     };
 }
 
+/// What:
+///  `fn validate_worktree_entries` collects the wrapper snapshot entries,
+///  the repository root entries and the sidecar entries for one worktree root and checks that their snapshot names are valid.
+/// Why:
+///  the snapshot push refuses a tree whose entries would collide or name an invalid path before any machine command starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function validateWorktreeEntries(root: string): void { snapshotEntryNames(root, entries); }
+/// ```
 fn validate_worktree_entries(root: &str) -> Result<(), RemoteMachineFailure> {
     let repo_package: std::path::PathBuf =
         crate::container_image_base_image_constants::repository_root().join("package");
@@ -106,6 +157,17 @@ fn validate_worktree_entries(root: &str) -> Result<(), RemoteMachineFailure> {
     };
 }
 
+/// What:
+///  `fn snapshot_push_failure` maps a snapshot push error's variant onto the rented machine failure carrying the same class name and sentence.
+/// Why:
+///  the hooks answer one failure type whether the push failed in the wrapper,
+///  the machine driver,
+///  a guest script or the host filesystem.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function snapshotPushFailure(failure: SnapshotPushError): RemoteMachineFailure { ... }
+/// ```
 fn snapshot_push_failure(failure: SnapshotPushError) -> RemoteMachineFailure {
     return match failure {
         SnapshotPushError::NativeGate {
@@ -130,7 +192,19 @@ fn snapshot_push_failure(failure: SnapshotPushError) -> RemoteMachineFailure {
     };
 }
 
+/// Runs the machine preparation and the worktree snapshot push through the production pins,
+/// snapshot lists and lockfile.
 impl RemoteMachineHooks for ProductionRemoteMachineHooks {
+    /// What:
+    ///  `fn prepare` prepares the rented machine by running the prepare script built from the production pins,
+    ///  preferring the call's lock path over the hooks' own.
+    /// Why:
+    ///  the shared preparation runs the same steps for production while tests only swap the lockfile.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// await hooks.prepare(runner, chosen, backend, callToken, lockPath ?? this.lockPath, write);
+    /// ```
     fn prepare<R: RemoteMachineProgramRunner>(
         &mut self,
         runner: &mut R,
@@ -158,6 +232,16 @@ impl RemoteMachineHooks for ProductionRemoteMachineHooks {
         );
     }
 
+    /// What:
+    ///  `fn push_worktree_snapshot` validates the worktree entries and pushes the snapshot into the guest through the production backend words and the runner snapshot hosts.
+    /// Why:
+    ///  the hooks' snapshot push is the real one,
+    ///  and the validation refuses a bad tree before the machine is touched.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// await hooks.pushWorktreeSnapshot(runner, chosen, backend, root);
+    /// ```
     fn push_worktree_snapshot<R: RemoteMachineProgramRunner>(
         &mut self,
         runner: &mut R,

@@ -119,7 +119,9 @@ pub fn resolve_path(value: &Path) -> Result<PathBuf, crate::measure_git_error::M
 /// What:
 ///  Parse a text value the way the reference `Number(text)` conversion does for integer flags.
 /// Why:
-///  Both `--samples`, `--files`, `--new-files` and `--pause` read their value through Number.
+///  Both `--samples`,
+///  `--files`,
+///  `--new-files` and `--pause` read their value through Number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

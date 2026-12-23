@@ -2,8 +2,7 @@
 //!  The reference namespaces,
 //!  pruning words and timing values the kept-evidence readers and judgement share.
 //! Why:
-//!  The phase-kill scenarios and their controls must spell the wrapper's exact
-//!  reference names and log name,
+//!  The phase-kill scenarios and their controls must spell the wrapper's exact reference names and log name,
 //!  and the wait between settle reads follows the TypeScript constants.
 //!
 //! In TS you'd write (pseudocode):

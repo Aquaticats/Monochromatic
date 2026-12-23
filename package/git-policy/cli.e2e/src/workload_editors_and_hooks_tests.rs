@@ -52,8 +52,7 @@ use crate::seeded_random::{
 };
 /// Import the kill expectation helpers.
 /// What:
-///     `victim_reached_expectation` and `killed_commit_landed_once_expectation`
-///     are the production helpers under test.
+///     `victim_reached_expectation` and `killed_commit_landed_once_expectation` are the production helpers under test.
 /// Why:
 ///     The timeout and multiline branches are tested without waiting or running a commit.
 ///

@@ -7,24 +7,163 @@
 //!  then destroys one guest,
 //!  keeping the shared destroy and multiple-failure rules.
 
+/// Import the resolved backend target record.
+/// What:
+///     `AdoptionGuestTarget` pairs a `GuestBackend` with the guest-name words and hostname rule.
+/// Why:
+///     The step set stores one target and hands it to the recipe,
+///     build and arm steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AdoptionGuestTarget } from './adoption-guest-backend.ts';
+/// ```
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
+/// Import the label the whole run prints under.
+/// What:
+///     `RUN_LABEL` is `git-policy propagation guest`,
+///     the prefix of the keep and failure lines the lifecycle prints.
+/// Why:
+///     `all` passes it to `run_whole_guest_run` so those lines name this driver.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RUN_LABEL } from './check-guest-propagation-fixture.ts';
+/// ```
 use crate::check_guest_propagation_fixture::RUN_LABEL;
+/// Import the two guest work operations the `work` step runs.
+/// What:
+///     `build_in_guest` pushes the snapshot and builds the crate's library tests detached;
+///     `run_arm` runs the arm detached,
+///     pulls its log and requires its markers.
+/// Why:
+///     The step set's `work` method runs the first and then the second inside the prepared guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildInGuest, runArm } from './check-guest-propagation-guest-work.ts';
+/// ```
 use crate::check_guest_propagation_guest_work::{
     build_in_guest,
     run_arm,
 };
+/// Import the shared recipe step runner.
+/// What:
+///     `recipe(runner, facts, step, extraWords, backend)` runs one ZFS guest recipe step.
+/// Why:
+///     The step set's create,
+///     prepare and destroy methods each run the recipe through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { recipe } from './mvm-guest-host-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_host_command::recipe;
+/// Import the injectable program boundary every command runs through.
+/// What:
+///     `ProgramRunner` is the trait a runner implements to run steps and host queries.
+/// Why:
+///     The step set and `all` are generic in `Runner: ProgramRunner` so tests pass a recording stand-in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from './mvm-guest-step-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the shared whole-run lifecycle and its two traits.
+/// What:
+///     `GuestRunReporter` receives whole-run events such as a kept guest;
+///     `GuestRunStepSet` supplies create,
+///     prepare,
+///     `work` and destroy;
+///     `run_whole_guest_run` runs those four in order under a label.
+/// Why:
+///     `all` hands the run to that lifecycle with the driver's step set,
+///     so destruction after a failed preparation or arm is the shared behaviour.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runWholeGuestRun, type GuestRunReporter, type GuestRunStepSet } from './mvm-guest-whole-run.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_whole_run::{
     GuestRunReporter,
     GuestRunStepSet,
     run_whole_guest_run,
 };
+/// Import the guest facts record the recipe step takes.
+/// What:
+///     `GuestFacts` holds the guest's name and log folder.
+/// Why:
+///     Each recipe call in the step set copies one from the guest the lifecycle passed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const facts = { name: chosen.name, logDir: chosen.logDir };
+/// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
+/// Import the shared parsed driver options record.
+/// What:
+///     `GuestDriverOptions` holds the parsed step,
+///     guest name,
+///     log folder and `--keep-guest` flag.
+/// Why:
+///     `all` reads the guest name,
+///     log folder and keep flag from the options record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GuestDriverOptions = { step: string; name: string; logDir: string; keepGuest: boolean };
+/// ```
 use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder.
+/// Why:
+///     `all` builds one from the options and the lifecycle passes it to each step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = { name: options.name, logDir: options.logDir };
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the typed refusal the lifecycle and recipe carry.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     Each step method of the set answers it,
+///     and the `all` function returns the lifecycle's refusal unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError('mvm exec exited 1; see guest-crate-build.log');
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// Import the record of which guests already had their shared folder prepared.
+/// What:
+///     `PreparedGuests` remembers each guest name whose shared folder was already made.
+/// Why:
+///     The step set holds a borrowed preparation state and passes it to the build and arm steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prepared = new Set<string>();
+/// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
+/// Import the borrowed filesystem path type.
+/// What:
+///     `Path` is a borrowed filesystem path,
+///     whose owned sibling is `PathBuf`;
+///     the step set borrows the package root from the caller of `all`.
+/// Why:
+///     The package root is only read to push the snapshot in the `work` step,
+///     so it is borrowed for the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const packageRoot = resolve(import.meta.dirname, '../../..');
+/// ```
 use std::path::Path;
 
 /// The four steps of the propagation driver's whole run.
@@ -39,6 +178,21 @@ struct PropagationRunSteps<'run, Runner: ProgramRunner> {
     package_root: &'run Path,
 }
 
+/// What:
+///     `impl<Runner: ProgramRunner> GuestRunStepSet for PropagationRunSteps<'_, Runner>` supplies the four steps the
+///     whole-run lifecycle calls:
+///     create and prepare through the shared recipe,
+///     `work` running the guest build and then the arm,
+///     and destroy through the recipe so the guest goes even after a failed work step.
+/// Why:
+///     The shared lifecycle runs those four in order over the step set's runner,
+///     target,
+///     preparation state and package root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const steps = { create, prepare, work: buildAndRun, destroy };
+/// ```
 impl<Runner: ProgramRunner> GuestRunStepSet for PropagationRunSteps<'_, Runner> {
     /// Create the guest with the recipe's create step.
     fn create(

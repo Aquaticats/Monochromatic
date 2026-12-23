@@ -2,8 +2,7 @@
 //!  The backend words and guest hostname one settling-command run uses.
 //! Why:
 //!  The TypeScript driver takes the shared backend record,
-//!  reads a virtual provider's record for its hostname and converts the record
-//!  into the script helper's backend words.
+//!  reads a virtual provider's record for its hostname and converts the record into the script helper's backend words.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -43,6 +42,19 @@ use git_policy_cli_container_tests::guest_options_backend::{
 /// import { executionBackendWordsWithProvider } from './mvm-guest-backend-words.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::execution_backend_words_with_provider;
+/// Import the backend words record the script helpers take.
+/// What:
+///     `GuestScriptBackendWords` holds the guest name words,
+///     hostname rule and shared folder that guest script helpers read,
+///     the smaller sibling of the full `GuestBackend`.
+/// Why:
+///     `backend_words_for` answers one of these after applying a virtual provider's recorded hostname,
+///     which is what the script helpers accept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestScriptBackendWords } from './mvm-guest-backend-words.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBackendWords;
 
 /// Import the typed environment record for the provider record folder.

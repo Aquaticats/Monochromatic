@@ -21,7 +21,23 @@ use crate::source_placement_old_index_parts::{
     UnsplitReason,
 };
 /// Import path block reading and the entry renaming helper.
+///
+/// `path_of_block` reads the `#[path]` value from the block above a declaration,
+/// and `entry_renamed` swaps the file an index list entry names for its new one.
 use crate::source_placement_old_index_carrying_body::path_of_block;
+/// Import the helper that renames the file inside one list entry's line.
+///
+/// What:
+///     `entry_renamed` replaces the backticked file name in a list entry
+///     with the backticked name the entry takes in its new folder;
+///     its sibling a whole-line replace would also hit a mention in a description.
+/// Why:
+///     a carried entry must name the file its module is now declared by.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { entryRenamed } from './native-one-index-per-target-folder-renaming.ts';
+/// ```
 use crate::source_placement_old_index_renaming::entry_renamed;
 /// Import sorted maps for placements and module-file names.
 use std::collections::BTreeMap;

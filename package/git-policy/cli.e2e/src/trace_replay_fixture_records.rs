@@ -44,8 +44,7 @@ use crate::trace_replay_committed_shapes::{
 /// What:
 ///     `TraceOperation`,
 /// `TraceOperationChange`,
-/// `TraceReplayPlan` and `TraceReplaySeed`
-///     are the planned operation records in the fixture.
+/// `TraceReplayPlan` and `TraceReplaySeed` are the planned operation records in the fixture.
 /// Why:
 ///     Execution tests read carried operation rows from the corpus.
 ///

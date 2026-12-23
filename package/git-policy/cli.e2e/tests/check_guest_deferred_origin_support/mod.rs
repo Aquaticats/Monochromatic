@@ -1,8 +1,7 @@
 //! What:
 //!  Shared helpers for the deferred-origin guest driver's fixture controls.
 //! Why:
-//!  Both integration test files read the committed reference corpus and need
-//!  the same disposable case setup,
+//!  Both integration test files read the committed reference corpus and need the same disposable case setup,
 //!  native stand-ins and record builders.
 //!
 //! In TS you'd write (pseudocode):

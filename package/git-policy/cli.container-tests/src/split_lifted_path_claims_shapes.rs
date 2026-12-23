@@ -5,8 +5,7 @@
 //! Why:
 //!  These pure shapes answer where one row puts a file inside a library's
 //!  package and how its line speaks about missing files.
-//!  Captured from
-//!  `the-crate-split-rounds-left-the-path-a-lifted-file-stands-at-shapes-and-paths.ts`.
+//!  Captured from `the-crate-split-rounds-left-the-path-a-lifted-file-stands-at-shapes-and-paths.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -110,7 +109,7 @@ pub fn library_target_path_of(
     };
 }
 
-// The file name a row naming no file keeps from its key's last module.
+/// The file name a row naming no file keeps from its key's last module.
 fn file_name_of_key(
     key: &str,
     level: &str,

@@ -1,34 +1,169 @@
 //! The forced-act driver's `stops-report` step.
 //!
 //! What:
-//!  Runs the stop's own arm phase on a caller-named machine and copies its log
-//!  back as evidence.
+//!  Runs the stop's own arm phase on a caller-named machine and copies its log back as evidence.
 //! Why:
 //!  The stop asks a real manager on a machine the run owns,
-//!  and the journal
-//!  entry behind the line is read with the same machine's journal.
+//!  and the journal entry behind the line is read with the same machine's journal.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! await runTheStopsReportPhase(chosen);
 //! ```
 
+/// Import the marker lines a completed stops-report phase prints.
+/// What:
+///     `STOPS_REPORT_MARKERS` lists the lines that name the ZFS node,
+///     the running manager,
+///     the journal's begin and end and the finished phase.
+/// Why:
+///     `run_the_stops_report_phase` requires every one in the machine's printed log,
+///     so a phase that watched no such stop fails instead of passing silently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STOPS_REPORT_MARKERS } from './check-guest-forced-act-constants.ts';
+/// ```
 use crate::check_guest_forced_act_constants::STOPS_REPORT_MARKERS;
+/// Import the bound the stops-report script is given.
+/// What:
+///     `STOPS_REPORT_TIMEOUT_MS` is the milliseconds the phase gets,
+///     because it builds one crate test and does one phase of kernel work on a rented machine.
+/// Why:
+///     `run_the_stops_report_phase` runs its script under it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STOPS_REPORT_TIMEOUT_MS } from './check-guest-forced-act-constants.ts';
+/// ```
 use crate::check_guest_forced_act_constants::STOPS_REPORT_TIMEOUT_MS;
+/// Import this driver's error type.
+/// What:
+///     `CheckGuestForcedActError` is the driver's failure value,
+///     carrying the original error class name and the refusal sentence.
+/// Why:
+///     `run_the_stops_report_phase` answers `Result<(), CheckGuestForcedActError>`,
+///     so a refused script,
+///     missing marker or failed copy keeps the class and words the ported tests assert.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new Error("the machine's log lacks REPORT phase=finished; no such stop was watched");
+/// ```
 use crate::check_guest_forced_act_error::CheckGuestForcedActError;
+/// Import the four execution helpers the stops-report step uses.
+/// What:
+///     `backend_words_of` builds the guest's backend words,
+///     `chosen_of` builds the chosen guest record,
+///     `require_log_markers` refuses a log missing a marker and `run_guest_script_with_words` runs one script and returns
+///     its log text.
+/// Why:
+///     The stops-report step runs its script,
+///     checks its markers and names its guest through those helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { backendWordsOf, chosenOf, requireLogMarkers, runGuestScriptWithWords } from './check-guest-forced-act-execution.ts';
+/// ```
 use crate::check_guest_forced_act_execution::{
     backend_words_of,
     chosen_of,
     require_log_markers,
     run_guest_script_with_words,
 };
+/// Import the shared host command runner.
+/// What:
+///     `host(runner, logFolder, program, args, log, timeout)` runs one logged host command and keeps its log.
+/// Why:
+///     The stops-report step copies the machine's log to its evidence name with the host's `cp` through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await host({ chosen, command: 'cp', args: [source, destination], log: 'host-keep-stops-report.log' });
+/// ```
 use git_policy_cli_container_tests::guest_execution_host_command::host;
+/// Import the injectable program boundary every command runs through.
+/// What:
+///     `ProgramRunner` is the trait a runner implements to run one step and one host query.
+/// Why:
+///     `run_the_stops_report_phase` is generic in `Runner: ProgramRunner` so tests pass a scripted runner and run no guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from './mvm-guest-step-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the resolved guest backend record.
+/// What:
+///     `GuestBackend` names the backend,
+///     its `mvm` argument words and its hostname rule.
+/// Why:
+///     `run_the_stops_report_phase` takes the resolved backend to build its guest's script words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestBackend } from './mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
+/// Import the bound one host command may take.
+/// What:
+///     `HOST_COMMAND_TIMEOUT_MS` is the milliseconds one host command may take.
+/// Why:
+///     The stops-report step's `cp` host command runs under it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HOST_COMMAND_TIMEOUT_MS } from './mvm-guest-bounds.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
+/// Import the log folder record the host command takes.
+/// What:
+///     `GuestLogFolder` holds only the guest's log folder,
+///     which the `host` helper needs to place its log.
+/// Why:
+///     The stops-report step builds one from the chosen guest for its `cp` command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestLogFolder } from './mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestLogFolder;
+/// Import the shared parsed driver options record.
+/// What:
+///     `GuestDriverOptions` holds the parsed step,
+///     guest name,
+///     log folder and `--keep-guest` flag.
+/// Why:
+///     `run_the_stops_report_phase` reads the guest name and log folder from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GuestDriverOptions = { step: string; name: string; logDir: string; keepGuest: boolean };
+/// ```
 use git_policy_cli_container_tests::guest_options_options::GuestDriverOptions;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder.
+/// Why:
+///     The stops-report step builds one from the options to name its guest and find its logs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the POSIX path joiner.
+/// What:
+///     `join_posix` joins path parts with `/` and collapses repeated slashes,
+///     the way Node's `path.join` does.
+/// Why:
+///     The stops-report step builds the machine log and evidence paths with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// join(chosen.logDir, log_name);
+/// ```
 use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
 
 /// The machine's own stops-report script.

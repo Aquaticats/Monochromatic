@@ -1,14 +1,16 @@
 //! What:
 //!  Replays signing key generation and service answer check fixtures.
 //! Why:
-//!  exact messages, key outputs and wrapper status refusals pin the reference behavior.
+//!  exact messages,
+//!  key outputs and wrapper status refusals pin the reference behavior.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // for (const testCase of serviceFixture.cases) assert.deepEqual(await run(testCase), testCase.expected);
 //! ```
 
-/// Shared fixture reading, fixed clocks and stand-in helpers.
+/// Shared fixture reading,
+/// fixed clocks and stand-in helpers.
 use crate::measure_git_support::{
     JsonValue,
     SequenceClock,

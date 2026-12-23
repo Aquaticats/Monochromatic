@@ -1,12 +1,9 @@
 //! What:
-//!  An inert native stand-in program for the settling-command fixture and CLI
-//!  tests.
+//!  An inert native stand-in program for the settling-command fixture and CLI tests.
 //! Why:
-//!  The captured TypeScript fixtures replayed inert Node programs named
-//!  `node`,
+//!  The captured TypeScript fixtures replayed inert Node programs named `node`,
 //!  `mvm` and `tar`;
-//!  this binary records each call and replays scripted answers without
-//!  starting Node,
+//!  this binary records each call and replays scripted answers without starting Node,
 //!  a shell,
 //!  a guest or a network action.
 //!
@@ -45,21 +42,86 @@ use serde::{
 /// fs.appendFileSync(...); process.stdout.write(...);
 /// ```
 use std::collections::BTreeMap;
+/// Import the filesystem calls the stand-in makes for its state and answers.
+///
+/// What:
+///     `OpenOptions` opens a file with create and append flags,
+///     `create_dir_all` makes a folder and its parents,
+///     `read_to_string` reads a whole text file,
+///     and `write` writes a whole new file;
+///     their sibling `fs::write` would overwrite the call log on every call.
+/// Why:
+///     the stand-in appends its call log,
+///     reads its answers and writes its state files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+/// ```
 use std::fs::{
     OpenOptions,
     create_dir_all,
     read_to_string,
     write,
 };
+/// Import the standard streams and the `Write` trait that gives them their writing methods.
+///
+/// What:
+///     `std::io` holds the standard output and error handles,
+///     and `Write` is the trait with a byte sink's writing methods;
+///     their sibling `print!` would panic on a closed standard output.
+/// Why:
+///     the stand-in writes the scripted standard output and error text of an answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout.write(text);
+/// ```
 use std::io::{
     self,
     Write,
 };
+/// Import the trait that sets a file's mode when opening it.
+///
+/// What:
+///     `OpenOptionsExt` adds `mode` to the open options on Unix;
+///     its sibling `set_permissions` would set the mode only after the file exists.
+/// Why:
+///     the stand-in's log and state files are created owner-only the way the captures show.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(path, text, { mode: 0o600 });
+/// ```
 use std::os::unix::fs::OpenOptionsExt;
+/// Import the borrowed and owned path types.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     `PathBuf` holds the joined state and log paths the stand-in returns.
+/// Why:
+///     the stand-in joins its folder with its file names and reads them back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// Import the function that ends the process with a status code.
+///
+/// What:
+///     `exit` ends the whole process at once with the code it is given;
+///     its sibling returning an `ExitCode` would only end the main function.
+/// Why:
+///     the stand-in answers a finished call as a program that exits with its status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exit(code);
+/// ```
 use std::process::exit;
 
 /// The verbs the stand-in reads an `mvm` call's own verb from.

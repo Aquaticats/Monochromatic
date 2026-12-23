@@ -2,7 +2,8 @@
 //!  The second read of the allow list's lines against the folders the move leaves.
 //! Why:
 //!  A split makes uses between target folders visible,
-//!  so every line about a pair with a target folder at either end must be kept, added or dropped.
+//!  so every line about a pair with a target folder at either end must be kept,
+//!  added or dropped.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -26,6 +27,19 @@ use crate::source_move_allow_model::{
 };
 /// Import the refusal sentence and shared helpers.
 use crate::source_move_allow_proof::an_allow_list_line_the_move_cannot_write;
+/// What:
+///  `SOURCE_PREFIX` is the `src/` prefix the entries start with,
+///  `SourceFolderMoveRefusalError` is the authored refusal this module raises,
+///  `last_segment` reads a path's final segment,
+///  and `without_level` strips a configured source-root level.
+///  Their sibling writing those path strings here would drift from the other allow-list readers.
+/// Why:
+///  reconciliation names a line's folders with those exact forms and refuses a lost folder with that error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entry = path.startsWith('src/') ? path.slice(4) : path; const last = entry.split('/').at(-1) ?? '';
+/// ```
 use crate::source_move_allow_text::{
     SOURCE_PREFIX,
     SourceFolderMoveRefusalError,
@@ -118,7 +132,8 @@ pub fn refuse_lines_naming_a_folder_the_move_took_away(
     return Ok(());
 }
 
-/// One list's `uses` and `missing-link` lines, read against the folder graph the move leaves.
+/// One list's `uses` and `missing-link` lines,
+/// read against the folder graph the move leaves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

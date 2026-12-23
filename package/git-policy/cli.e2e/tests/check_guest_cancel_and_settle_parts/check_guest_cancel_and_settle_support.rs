@@ -1,8 +1,7 @@
 //! What:
 //!  Shared fixture readers and path helpers for the guest cancel-and-settle tests.
 //! Why:
-//!  The committed corpus stores logical `<case>` and `<repo>` paths and expects
-//!  exact records.
+//!  The committed corpus stores logical `<case>` and `<repo>` paths and expects exact records.
 //!  This module owns fixture loading,
 //!  placeholder materialization and normalization.
 use serde_json::{

@@ -23,30 +23,27 @@ use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it
 use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::spawn_retrying_without_blocking;
 /// Import the bounded stream read and its completion event.
 use crate::gate_child_captured_stream::CapturedStreamBytes;
+/// Import the completion event of one captured stream's read task.
 use crate::gate_child_captured_stream::ReadDone;
+/// Import which captured stream a read task finished.
 use crate::gate_child_captured_stream::StreamKind;
+/// Import the bounded read of one captured pipe.
 use crate::gate_child_captured_stream::read_bounded;
 /// Import the process-group stop shared with the container cleanup.
 use crate::gate_child_process_group::stop_process_group;
 /// Import the outcome record the bounded runner answers.
 use crate::gate_child_types::GateChildProcessOutcome;
-/// Import the ordered environment map.
-use std::collections::BTreeMap;
 /// Import the child exit status and its signal accessor.
 use std::os::unix::process::ExitStatusExt;
 /// Import the command extension that makes the child lead a process group.
 use std::os::unix::process::CommandExt;
 /// Import the owned descriptor conversion for pipe read ends.
 use std::os::fd::OwnedFd;
-/// Import input/output error and byte reading for the captured streams.
-use std::io;
 /// Import filesystem command construction and standard streams.
 use std::process::{
     Command,
     Stdio,
 };
-/// Import the path type of the working directory.
-use std::path::PathBuf;
 /// Import the duration and monotonic instants of the deadline.
 use std::time::{
     Duration,
@@ -57,109 +54,20 @@ use tokio::net::unix::pipe::Receiver;
 /// Import the unbounded channel that reports each captured stream's end.
 use tokio::sync::mpsc;
 
-/// Everything one bounded program run needs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface Request { program: string; args: string[]; environment?: Record<string,string>; workingDirectory?: string; capture: boolean; captureLimitBytes: number; deadlineMilliseconds: number }
-/// ```
-pub struct GateChildBoundedRequest {
-    /// The program found through the search path or given by path.
-    pub program: String,
-    /// Its complete argument array.
-    pub args: Vec<String>,
-    /// Its explicit environment,
-    /// or the inherited environment when absent.
-    pub environment: Option<BTreeMap<String, String>>,
-    /// Where it runs,
-    /// or the current directory when absent.
-    pub working_directory: Option<PathBuf>,
-    /// Whether to capture both output streams instead of inheriting them.
-    pub capture: bool,
-    /// Largest bytes one captured stream may hold.
-    pub capture_limit_bytes: usize,
-    /// How long the program may run before its process group is stopped.
-    pub deadline_milliseconds: u64,
-}
-
-/// Everything one bounded run needs,
-/// with an optional deadline for the shared base-image and profile runners.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface Options { program; args; environment?; workingDirectory?; capture; captureLimitBytes; deadlineMilliseconds? }
-/// ```
-pub(crate) struct BoundedProgramOptions {
-    /// The program found through the search path or given by path.
-    pub program: String,
-    /// Its complete argument array.
-    pub args: Vec<String>,
-    /// Its explicit environment,
-    /// or the inherited environment when absent.
-    pub environment: Option<BTreeMap<String, String>>,
-    /// Where it runs,
-    /// or the current directory when absent.
-    pub working_directory: Option<PathBuf>,
-    /// Whether to capture both output streams instead of inheriting them.
-    pub capture: bool,
-    /// Largest bytes one captured stream may hold.
-    pub capture_limit_bytes: usize,
-    /// How long the program may run before its process group is stopped.
-    pub deadline_milliseconds: Option<u64>,
-}
-
-/// Why a bounded program did not give a normal outcome.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Failure = { kind: 'stopped-at-deadline' } | { kind: 'overflow'; streamName: string; stdout: string; stderr: string } | { kind: 'refused'; message: string };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum GateChildBoundedError {
-    /// The deadline stopped the program and its process group.
-    TimedOut {
-        /// The bound the caller gave.
-        deadline_milliseconds: u64,
-    },
-    /// One captured stream passed its byte limit.
-    Overflow {
-        /// The byte limit of one stream.
-        limit_bytes: usize,
-        /// The name of the stream that passed the limit.
-        stream_name: &'static str,
-        /// The captured standard output before the overflow.
-        stdout: String,
-        /// The captured standard error before the overflow.
-        stderr: String,
-    },
-    /// The program could not start or its output could not be read.
-    Refused {
-        /// The sentence naming the refused start or read.
-        message: String,
-    },
-}
-
-/// The sentence a refused start reports in the command runner's shape.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// `spawn ${program} ${error.code ?? error.message}`;
-/// ```
-pub fn spawn_problem_text(
-    program: &str,
-    error: &io::Error,
-) -> String {
-    let code: &str = match error.raw_os_error() {
-        Some(2) => "ENOENT",
-        Some(13) => "EACCES",
-        Some(11) => "EAGAIN",
-        _ => "",
-    };
-    if !code.is_empty() {
-        return format!("spawn {program} {code}");
-    }
-    return format!("spawn {program}: {error}");
-}
+/// Declares the request record,
+/// options record,
+/// failure type and refused-start sentence of one bounded run.
+#[path = "gate_child_bounded_process_request_and_failure.rs"]
+mod request_and_failure;
+/// Re-export the bounded run's request record,
+/// failure branches and refused-start sentence.
+pub use request_and_failure::{
+    GateChildBoundedError,
+    GateChildBoundedRequest,
+    spawn_problem_text,
+};
+/// Re-export the bounded run's options record so crate callers reach it through this module.
+pub(crate) use request_and_failure::BoundedProgramOptions;
 
 /// Run one program under its deadline and report its exit and captured output.
 ///

@@ -1,7 +1,6 @@
 //! What:
 //!  The evidence directory,
-//!  container bounds and line printing shared by the
-//!  assembled gate entry point.
+//!  container bounds and line printing shared by the assembled gate entry point.
 //! Why:
 //!  The TypeScript creates `target/verification/native-<random>` under its working
 //!  directory and mounts the seccomp profile from there;
@@ -13,13 +12,20 @@
 //! const evidence = await mkdtemp(join(evidenceRoot, 'native-'));
 //! ```
 
+/// Import both path types:
+/// `Path` lends a path for reading,
+/// while `PathBuf` owns the new evidence directory handed back to the caller.
 use std::path::{
     Path,
     PathBuf,
 };
 
+/// Import the parsed syscall profile record whose prebuilt `arguments` the shared limits append to every podman command.
 use crate::gate_profile_records::GateSyscallProfile;
+/// Import the gate run's configuration record that names the working directory the evidence directory is created under.
 use crate::gate_live_wrapper_configuration::LiveWrapperConfiguration;
+/// Import the gate's refusal type,
+/// answered when the evidence directories cannot be created.
 use crate::gate_live_wrapper_error::GateLiveWrapperError;
 
 /// Prefix of one gate run's evidence directory name.

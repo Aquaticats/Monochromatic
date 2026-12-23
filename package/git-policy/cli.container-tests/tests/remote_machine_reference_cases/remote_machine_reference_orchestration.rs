@@ -310,7 +310,8 @@ fn replay_main(input: &Value, expected: &Value, id: &str) {
 ///  Runs `destroy_one_machine` over scripted listings and destroy recipe answers.
 /// Why:
 ///  the gate call's cleanup must count an already gone machine as destroyed,
-///  destroy a listed one, and report a step or listing failure that leaves it standing.
+///  destroy a listed one,
+///  and report a step or listing failure that leaves it standing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

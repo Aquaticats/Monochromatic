@@ -80,11 +80,37 @@ mod bounded_check_command_stand_in_programs;
 mod bounded_check_command_stand_in_git;
 /// Import the scope start and stop entry points.
 use bounded_check_command_stand_in_scope::systemd_run;
+/// Import the scope stop stand-in role.
+///
+/// What:
+///     `systemctl` answers one manager stop call and records it,
+///     so a scope runner test can see what it asked to stop.
+/// Why:
+///     `main` calls it when the executable is named `systemctl`,
+///     which keeps the stop off this machine's real manager.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // stand-in systemctl program
+/// ```
 use bounded_check_command_stand_in_stop::systemctl;
 /// Import the shared output helper.
 use bounded_check_command_stand_in_scope_files::write_quietly;
 /// Import the program and Git stand-in entry points.
 use bounded_check_command_stand_in_git::git;
+/// Import the scripted command and task runner roles.
+///
+/// What:
+///     `command` answers a scripted child command and `pants` answers a task runner call,
+///     each from its own stand-in program.
+/// Why:
+///     `main` dispatches on the executable name,
+///     so the CLI and scope tests run real child programs through these roles.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // stand-in node and pants programs
+/// ```
 use bounded_check_command_stand_in_programs::{
     command,
     pants,
@@ -101,6 +127,18 @@ use bounded_check_command_stand_in_programs::{
 /// // process.exit; path.basename
 /// ```
 use std::path::Path;
+/// Import the process status type.
+///
+/// What:
+///     `ExitCode` is the status a program returns from `main`;
+///     its sibling `std::process::exit` ends the process at once and skips destructors.
+/// Why:
+///     `main` hands back the chosen role's status as an `ExitCode`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // process.exitCode = status;
+/// ```
 use std::process::ExitCode;
 
 /// Dispatch one stand-in invocation on the executable's file name.

@@ -59,8 +59,7 @@ use crate::gate_live_base_standin::{
 /// What:
 ///     `LiveBase`,
 ///     `TestBaseCommandRequest`,
-///     `TestBaseCommandOutcome` and `run_command_checked`
-///     are the public seam and refusal helper under test;
+///     `TestBaseCommandOutcome` and `run_command_checked` are the public seam and refusal helper under test;
 ///     their sibling the real runner directly would bypass the layer implementation.
 /// Why:
 ///     the captured cases exercise the layer the wrapper will bind.

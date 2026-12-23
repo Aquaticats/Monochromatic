@@ -2,16 +2,14 @@
 
 These files are the TypeScript oracle for the pure concurrency invariant checker,
 its content helpers,
-and the pure scenario verdict in
-`package/git-policy/cli/e2e/invariant-fixture.ts`,
+and the pure scenario verdict in `package/git-policy/cli/e2e/invariant-fixture.ts`,
 `package/git-policy/cli/e2e/invariant-model-fixture.ts`,
 `package/git-policy/cli/e2e/scenario-model-fixture-the-scenario-types.ts`,
 and `package/git-policy/cli/e2e/invariant.unit.test.ts`.
 
 ## Boundary and revision
 
-The corpus was captured from TypeScript at revision
-`c8a5c30d661342654e448deb87025d4fad25e0e2`,
+The corpus was captured from TypeScript at revision `c8a5c30d661342654e448deb87025d4fad25e0e2`,
 the last change to the captured TypeScript files.
 The captured files are:
 
@@ -23,8 +21,7 @@ The captured files are:
   and `judge`.
 - `scenario-names.json`:
   the scenario names of `SCENARIO_CATALOG` in current catalog order,
-  taken independently from
-  `package/git-policy/cli/e2e/scenario-catalog-fixture.ts`.
+  taken independently from `package/git-policy/cli/e2e/scenario-catalog-fixture.ts`.
 
 No live concurrency suite,
 container workload,
@@ -45,8 +42,7 @@ Build the fixed observations,
 event-control stderr texts,
 and judge inputs recorded in these files.
 Serialize both output documents with two-space JSON indentation and a final newline.
-Run the script twice into separate output directories and compare both files with
-`cmp`.
+Run the script twice into separate output directories and compare both files with `cmp`.
 The two captures matched byte for byte for every case,
 including observations rejected by violated invariants and verdicts rejected by a missing expected name.
 The capture script was not committed because the fixtures are the durable oracle.
@@ -56,8 +52,7 @@ The capture script was not committed because the fixtures are the durable oracle
 No output field was normalized.
 Inputs are fixed observations whose content states use SHA-256 digests of fixed text
 and whose commit IDs use SHA-1 of fixed text.
-Event issue strings come from the TypeScript event extractor and exit-consistency checker
-on fixed stderr inputs.
+Event issue strings come from the TypeScript event extractor and exit-consistency checker on fixed stderr inputs.
 No timing,
 duration,
 temporary path,
@@ -124,8 +119,7 @@ It is an oracle for the later scenario catalog port and captures no scenario bod
 
 ## Limitations
 
-- The checker corpus uses realistic injected observation records and does not run
-  Git,
+- The checker corpus uses realistic injected observation records and does not run Git,
   a wrapper service,
   processes,
   or containers.

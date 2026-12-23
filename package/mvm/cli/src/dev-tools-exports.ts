@@ -28,3 +28,38 @@ export {
   machineTracesRemovalScript,
   type DevToolsRecipe,
 } from './dev-tools-recipe.ts';
+export {
+  privateMaterialFindingsIn,
+  type PrivateMaterialFinding,
+} from './image-private-material-scan.ts';
+export {
+  DEV_TOOLS_TEMPLATE_BAKE_UNIT,
+  devToolsPlainFallbackLine,
+} from './dev-tools-template-bake-start.ts';
+export {
+  DEV_TOOLS_RELEASES_SIDECAR_SUFFIX,
+  NO_DEV_TOOLS_RELEASES,
+  devToolsReleaseDiffLineOf,
+  devToolsReleaseRowsFromLock,
+  devToolsReleasesSidecarPath,
+  readDevToolsReleasesFile,
+  readDevToolsTemplateReleases,
+  type DevToolsReleaseRows,
+  writeDevToolsReleasesFile,
+  writeDevToolsTemplateReleases,
+} from './dev-tools-template-releases.ts';
+export {
+  PODMAN_DEV_TOOLS_BAKE_UNIT,
+  podmanImagePlainFallbackLine,
+} from './backend/podman/dev-tools-image-bake-start.ts';
+export {
+  DEV_TOOLS_BUILD_MEMORY,
+  podmanDevToolsReleasesPathOf,
+} from './backend/podman/dev-tools-image.ts';
+export { podmanImageNamed, } from './backend/podman/image-of-a-name.ts';
+export {
+  LOWEST_CPU_SHARES,
+  LOWEST_PRIORITY_OF_A_BAKE_UNIT,
+} from './priority-of-an-image-bake.ts';
+export * from './backend/stored-cloud-images/index.ts';
+export * from './backend/gcloud/exports-for-stored-image-verification.ts';

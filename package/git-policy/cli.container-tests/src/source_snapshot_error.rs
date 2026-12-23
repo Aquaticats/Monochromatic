@@ -109,6 +109,7 @@ pub enum SourceSnapshotError {
     },
 }
 
+/// The inherent method that reports the JavaScript error class name of each variant.
 impl SourceSnapshotError {
     /// What:
     ///  Return the JavaScript error class name the captured refusal recorded.
@@ -130,6 +131,7 @@ impl SourceSnapshotError {
     }
 }
 
+/// Renders the captured TypeScript sentence of each variant for `Display`.
 impl std::fmt::Display for SourceSnapshotError {
     /// What:
     ///  Render the exact TypeScript error sentence with its operands.
@@ -267,4 +269,6 @@ impl std::fmt::Display for SourceSnapshotError {
     }
 }
 
+/// Marks the refusal as a standard error,
+/// so `?` and `Box<dyn Error>` accept it.
 impl std::error::Error for SourceSnapshotError {}

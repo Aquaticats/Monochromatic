@@ -1,6 +1,5 @@
 //! What:
-//!  One committed program dependency case replayed against both round
-//!  thirteen and round eleven.
+//!  One committed program dependency case replayed against both round thirteen and round eleven.
 //! Why:
 //!  The TypeScript test reads both rounds from one tree,
 //!  while the earlier corpus runner compared only round thirteen.
@@ -34,11 +33,9 @@ use serde_json::Value;
 use std::path::Path;
 
 /// What:
-///  Replay one committed fixture case through both rounds and compare every
-///  captured field.
+///  Replay one committed fixture case through both rounds and compare every captured field.
 /// Why:
-///  The TypeScript test asserts the round thirteen reading and the round
-///  eleven reading on one tree,
+///  The TypeScript test asserts the round thirteen reading and the round eleven reading on one tree,
 ///  so a mismatch in either round fails this case.
 ///
 /// In TS you'd write (pseudocode):

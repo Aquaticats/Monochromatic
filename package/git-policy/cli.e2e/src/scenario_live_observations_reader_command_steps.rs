@@ -28,6 +28,20 @@ use crate::scenario_live_observations_fixture::{
     assert_outcome_matches,
     resolve_input_tokens,
 };
+/// What:
+///  `FixtureBytesExpectation`,
+///  `FixtureCommonDirectory` and `FixtureProgram` are the captured expectations of a read's bytes,
+///  common folder and program,
+///  and `LiveReaderFixture` is the whole captured reader case.
+///  Its sibling `assert_error_matches` above compares two errors' texts.
+/// Why:
+///  the command-step check below reads its inputs from these captured case fields and
+///  compares each result with the expectation beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FixtureBytesExpectation, FixtureCommonDirectory, FixtureProgram, LiveReaderFixture } from './scenario-live-observations-fixture-cases.ts';
+/// ```
 use crate::scenario_live_observations_fixture_cases::{
     FixtureBytesExpectation,
     FixtureCommonDirectory,

@@ -3,8 +3,7 @@
 //! Why:
 //!  Names,
 //!  order,
-//!  skip reasons and planted violations must match the saved TypeScript reports
-//!  without dispatching any workload.
+//!  skip reasons and planted violations must match the saved TypeScript reports without dispatching any workload.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

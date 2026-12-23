@@ -1,13 +1,12 @@
 //! What:
-//!  The typed failure one sweep, file runner or folder runner propagates,
+//!  The typed failure one sweep,
+//!  file runner or folder runner propagates,
 //!  and the refusal classification the walk records.
 //! Why:
-//!  The TypeScript command catches only the move refusal and the placement data
-//!  error,
+//!  The TypeScript command catches only the move refusal and the placement data error,
 //!  prints their sentence and stops,
 //!  and rethrows every other value whole.
-//!  A typed failure keeps that boundary explicit for callers connecting concrete
-//!  movers.
+//!  A typed failure keeps that boundary explicit for callers connecting concrete movers.
 //!  Captured from `native-move-every-source-folder-a-refusal-this-walk-records.ts`.
 
 /// Import display formatting for the failure sentence.
@@ -31,28 +30,45 @@ pub enum SweepFailure {
     /// ```ts
     /// new SourceFolderMoveRefusalError(message)
     /// ```
-    Refusal(String),
+    Refusal(
+        /// The refusal sentence the mover composed,
+        /// printed after the program name.
+        String,
+    ),
     /// A placement data refusal extending the caught refusal class.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// new PlacementDataError(message)
     /// ```
-    PlacementData(String),
+    PlacementData(
+        /// The placement-data refusal sentence,
+        /// printed after the program name like a move refusal.
+        String,
+    ),
     /// A group record refusal the TypeScript command rethrows.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// new TheGroupOfEachTargetFolderError(findings)
     /// ```
-    GroupRecord(String),
-    /// Any other failure, which the command rethrows.
+    GroupRecord(
+        /// The group-record refusal sentence naming what the parsing check says,
+        /// rethrown whole rather than printed as a move refusal.
+        String,
+    ),
+    /// Any other failure,
+    /// which the command rethrows.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// new Error(message)
     /// ```
-    Other(String),
+    Other(
+        /// The failure sentence of the other error,
+        /// rethrown whole rather than printed as a move refusal.
+        String,
+    ),
 }
 
 /// Helpers on the boundary failure.
@@ -72,7 +88,8 @@ impl SweepFailure {
         };
     }
 
-    /// The refusal sentence the commands catch, when this is one of their refusals.
+    /// The refusal sentence the commands catch,
+    /// when this is one of their refusals.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -1,49 +1,79 @@
-//! One whole rented gate call: options, backend and flavor refusal, machine
-//! creation and preparation, commit fetch or archive push, the script, the
-//! files it leaves, and the call's verdict.
+//! One whole rented gate call:
+//! options,
+//! backend and flavor refusal,
+//! machine creation and preparation,
+//! commit fetch or archive push,
+//! the script,
+//! the files it leaves,
+//! and the call's verdict.
 
+/// Import the owned path type:
+/// the call stores its worktree root,
+/// log folder and provider records directory as paths.
 use std::path::PathBuf;
 
+/// Import the guest backend record and kind and their helpers,
+/// which give the provider name and the sizing kind of a resolved backend.
 use crate::guest_options_backend::{
     GuestBackend,
     GuestBackendKind,
     kind_word,
     machine_provider_name_of,
 };
+/// Import the rented sizing backend kind under a local name,
+/// since the gate's backend kind carries the same variants.
 use crate::rented_options_guest_backend_kind::GuestBackendKind as SizingKind;
+/// Import the backend word reader and resolver that turn the call's words and `MVM_BACKEND` into the backend record.
 use crate::guest_options_backend_resolution::{
     guest_backend_word_of,
     resolve_guest_backend,
 };
+/// Import the private folder mode the host log folder is created with.
 use crate::guest_options_bounds::FOLDER_MODE;
+/// Import the guest facts record naming the guest and log folder the call works for.
 use crate::guest_options_guest_facts::GuestFacts;
+/// Import the console trait the call prints its lines and reads its clock through.
 use crate::remote_verdict_console::RemoteGateConsole;
+/// Import the gate's refusal type this call answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
+/// Import the report stage:
+/// it reads the call's files,
+/// prints them and ends the machine.
 use crate::remote_verdict_gate_report::{
     finish_rented_gate_call,
     finish_the_machine,
 };
+/// Import the machine operations trait the call runs its machine steps through.
 use crate::remote_verdict_machine_operations::RemoteGateMachineOperations;
+/// Import the three in-machine steps the call runs:
+/// gate preparation,
+/// the gate script and the checks script.
 use crate::remote_verdict_run::{
     prepare_the_gate,
     run_the_checks,
     run_the_gate,
 };
+/// Import the plain Git query that reads the branch and commit the snapshot is made from.
 use crate::rented_commit_git_query::PlainGit;
+/// Import the commit source record and its reader that decide which commit the machine fetches.
 use crate::rented_commit_source::{
     RentedCommitSource,
     commit_source_of,
 };
+/// Import the gate option record,
+/// its step words and its parser.
 use crate::rented_options_command_line::{
     RentedGateOptions,
     RentedGateStep,
     rented_gate_options_of,
 };
+/// Import the machine image words builder and its two printed image and kernel lines.
 use crate::rented_options_machine_image::{
     gate_machine_create_words,
     gate_machine_image_line_of,
     gate_machine_kernel_line_of,
 };
+/// Import the machine size and flavor judgment and its printed lines.
 use crate::rented_options_machine_size::{
     GateFlavorVerdict,
     gate_flavor_verdict,
@@ -51,7 +81,8 @@ use crate::rented_options_machine_size::{
     ovh_flavor_in_effect,
 };
 
-/// The environment the gate call reads, injected rather than process-wide.
+/// The environment the gate call reads,
+/// injected rather than process-wide.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RemoteGateEnvironment {
     /// The value of `MVM_BACKEND`.
@@ -71,7 +102,8 @@ pub struct RemoteGateCall {
     pub root: PathBuf,
     /// The folder host logs go in.
     pub log_dir: PathBuf,
-    /// The commit source when the caller names one, absent to ask Git.
+    /// The commit source when the caller names one,
+    /// absent to ask Git.
     pub commit_source: Option<RentedCommitSource>,
     /// The environment values the call reads.
     pub environment: RemoteGateEnvironment,
@@ -83,7 +115,8 @@ fn sizing_kind_of(backend: &GuestBackend) -> SizingKind {
         .expect("every resolved backend kind has a sizing kind");
 }
 
-/// The backend words one option line named, plus the step word first.
+/// The backend words one option line named,
+/// plus the step word first.
 fn backend_argv_of(argv: &[String], step: &str) -> Vec<String> {
     let after_step: &[String] = match argv.first() {
         Some(first) if first == step => &argv[1..],
@@ -96,6 +129,7 @@ fn backend_argv_of(argv: &[String], step: &str) -> Vec<String> {
 
 /// Make the host log folder with the private folder mode.
 fn make_log_folder(path: &PathBuf) -> Result<(), RemoteVerdictError> {
+    /// Import the Unix extension that sets the host log folder's private mode when it is created.
     use std::os::unix::fs::DirBuilderExt;
     let mut builder = std::fs::DirBuilder::new();
     builder.recursive(true).mode(FOLDER_MODE);
@@ -119,7 +153,8 @@ fn flavor_for_line(
     return environment.ovh_flavor_env.clone().unwrap_or_default();
 }
 
-/// Run the steps after the machine was made or found, ending its machine on an error.
+/// Run the steps after the machine was made or found,
+/// ending its machine on an error.
 fn run_the_gate_call_after_the_machine<Machine: RemoteGateMachineOperations + ?Sized>(
     machine: &Machine,
     call: &RemoteGateCall,

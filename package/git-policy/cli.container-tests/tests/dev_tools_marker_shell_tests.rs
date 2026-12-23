@@ -2,9 +2,10 @@
 //!  Runs the generated rented-machine shell scripts in a scratch root with a
 //!  stand-in dev-tools marker and stand-in programs.
 //! Why:
-//!  The recorded fixtures lock the script text, while these controls show that
-//!  the generated shell uses the image only when the marker names the wanted
-//!  release and installs when it is absent, damaged or names another release.
+//!  The recorded fixtures lock the script text,
+//!  while these controls show that the generated shell uses the image only when the marker names the wanted
+//!  release and installs when it is absent,
+//!  damaged or names another release.
 
 use git_policy_cli_container_tests::remote_prepare_dev_tools::{
     dev_tools_log_line_of,
@@ -35,7 +36,8 @@ use std::process::Command;
 use tempfile::TempDir;
 
 /// What:
-///  `World` holds one disposable scratch root, its stand-in programs and call log.
+///  `World` holds one disposable scratch root,
+///  its stand-in programs and call log.
 /// Why:
 ///  Every shell scenario runs against its own folder and records the programs it starts.
 struct World {
@@ -49,7 +51,8 @@ struct World {
 /// What:
 ///  `wanted_releases` returns every tool marker line the scripts read and its wanted release.
 /// Why:
-///  A matching marker names every release; a guard scenario changes one of these lines.
+///  A matching marker names every release;
+///  a guard scenario changes one of these lines.
 fn wanted_releases(pins: &RentedMachinePins) -> Vec<(String, String)> {
     return vec![
         (String::from("git"), String::from(RENTED_GIT_RELEASE)),
@@ -107,7 +110,8 @@ fn log_program(name: &str, calls: &Path) -> String {
 /// What:
 ///  `write_image_tree` writes executable stand-ins for every tool the image holds.
 /// Why:
-///  A marker match links these files, and their calls prove which tool and Rust homes were used.
+///  A marker match links these files,
+///  and their calls prove which tool and Rust homes were used.
 fn write_image_tree(world: &World) {
     let image = world.root.join("opt/mvm-dev-tools");
     let tools: [&str; 16] = [
@@ -149,7 +153,9 @@ fn write_image_tree(world: &World) {
 /// What:
 ///  `write_stand_ins` writes every external program and source tree the scripts can reach.
 /// Why:
-///  No scenario touches a real tool, archive, package manager or machine path.
+///  No scenario touches a real tool,
+///  archive,
+///  package manager or machine path.
 fn write_stand_ins(world: &World) {
     let programs = world.programs.as_path();
     for name in [
@@ -246,7 +252,8 @@ fn write_stand_ins(world: &World) {
 }
 
 /// What:
-///  `new_world` makes the scratch root, stand-in programs and image files for one scenario.
+///  `new_world` makes the scratch root,
+///  stand-in programs and image files for one scenario.
 /// Why:
 ///  Each scenario starts from an empty machine root with its own marker.
 fn new_world(prefix: &str) -> World {
@@ -303,7 +310,8 @@ fn new_world(prefix: &str) -> World {
 /// What:
 ///  `replace_path_token` replaces a path only at a shell token boundary.
 /// Why:
-///  A source path inside the image tree, such as its `usr/local` or `etc` child,
+///  A source path inside the image tree,
+///  such as its `usr/local` or `etc` child,
 ///  must not be mistaken for a machine path.
 fn replace_path_token(text: &mut String, from: &str, placeholder: &str) {
     let mut result: String = String::with_capacity(text.len());
@@ -331,7 +339,8 @@ fn replace_path_token(text: &mut String, from: &str, placeholder: &str) {
 /// What:
 ///  `rewrite_paths` moves every absolute machine path in a generated script under the scratch root.
 /// Why:
-///  The generated shell runs unchanged except for the paths, so no real machine folder is written.
+///  The generated shell runs unchanged except for the paths,
+///  so no real machine folder is written.
 fn rewrite_paths(script: &str, root: &Path) -> String {
     let root_text: String = root.to_string_lossy().into_owned();
     let replacements: [(&str, String); 19] = [

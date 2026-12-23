@@ -1,8 +1,7 @@
 //! What:
 //!  Captured-case controls for scenario repository creation and setup.
 //! Why:
-//!  The TypeScript capture records every accepted repository layout and one
-//!  rejected seed input,
+//!  The TypeScript capture records every accepted repository layout and one rejected seed input,
 //!  and the Rust port must produce the same normalized facts.
 //!
 //! In TS you'd write (pseudocode):
@@ -12,8 +11,7 @@
 
 /// Import the disposable command harness.
 /// What:
-///     `DisposableCommandHarness` implements the production command runner trait
-///     with real bounded child execution.
+///     `DisposableCommandHarness` implements the production command runner trait with real bounded child execution.
 /// Why:
 ///     Setup and inspection run real Git and `ssh-keygen` commands.
 ///
@@ -74,8 +72,9 @@ use git_policy_cli_e2e::commit_helper_hook_program::HelperProgramSources;
 
 /// Import the production repository creation API and records.
 /// What:
-///     `create_scenario_repository`, `RepositoryOptions`, `ScenarioService`
-///     and `ScenarioServiceBinding` are the ported repository boundary.
+///     `create_scenario_repository`,
+/// `RepositoryOptions`,
+/// `ScenarioService` and `ScenarioServiceBinding` are the ported repository boundary.
 /// Why:
 ///     Tests call the real production setup rather than reimplementing it.
 ///
@@ -183,8 +182,10 @@ use serde_json::{
 /// const service = { runtime, async bind(worktree) { bindCalls.push({ gitDir: worktree.gitDir }); } };
 /// ```
 struct RecordingBinder {
-    /// What: every Git directory passed to `bind` in call order.
-    /// Why:  tests compare the recorded bind calls with the fixture.
+    /// What:
+    /// every Git directory passed to `bind` in call order.
+    /// Why:
+    ///  tests compare the recorded bind calls with the fixture.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

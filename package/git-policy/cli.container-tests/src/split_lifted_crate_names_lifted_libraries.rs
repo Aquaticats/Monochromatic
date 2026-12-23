@@ -34,9 +34,9 @@ pub use crate::source_groups_group_record::THE_LIFTED_LIBRARIES as LIFTED_LIBRAR
 /// Re-export the shared two-list record from the layout port.
 pub use crate::source_layout_lifted_crates::LiftedCrates as LiftedLibraries;
 
-// The member naming the libraries lifted in order.
+/// The member naming the libraries lifted in order.
 const LIFTED_MEMBER: &str = "lifted, in the order of the lifts";
-// The member naming the crate names folded into the program.
+/// The member naming the crate names folded into the program.
 const FOLDED_MEMBER: &str = "folded into the program";
 
 /// What:
@@ -51,11 +51,13 @@ const FOLDED_MEMBER: &str = "folded into the program";
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LiftedLibrariesReading {
-    // The libraries that become packages of their own, in lift order.
+    /// The libraries that become packages of their own,
+    /// in lift order.
     pub lifted: Vec<String>,
-    // The crate names whose files fold into the program.
+    /// The crate names whose files fold into the program.
     pub folded: Vec<String>,
-    // Why no list of lifted libraries could be read, absent when one was read.
+    /// Why no list of lifted libraries could be read,
+    /// absent when one was read.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub problem: Option<String>,
 }
@@ -72,16 +74,18 @@ pub struct LiftedLibrariesReading {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LiftedLibrariesIn {
-    // The libraries that become packages of their own, in lift order.
+    /// The libraries that become packages of their own,
+    /// in lift order.
     pub lifted: Vec<String>,
-    // The crate names whose files fold into the program.
+    /// The crate names whose files fold into the program.
     pub folded: Vec<String>,
-    // Why no list of lifted libraries could be read, absent when one was read.
+    /// Why no list of lifted libraries could be read,
+    /// absent when one was read.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lifted_libraries_problem: Option<String>,
 }
 
-// One answer carrying a refusal and empty lists.
+/// One answer carrying a refusal and empty lists.
 fn refused(problem: String) -> LiftedLibrariesReading {
     return LiftedLibrariesReading {
         lifted: Vec::new(),

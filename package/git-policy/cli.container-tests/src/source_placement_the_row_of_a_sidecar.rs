@@ -31,15 +31,78 @@ use crate::source_placement_reading_the_subject_of_a_sidecar::{
     is_a_sidecar_that_follows_a_subject,
     subject_of,
 };
+/// Import the reader of the folder a file stands in.
+///
+/// What:
+///     `the_folder_the_file_stands_in` reads the folder a file immediately belongs to
+///     together with the target folders the data gives it;
+///     its sibling `dirname_of` would not add the targets the data gives the folder.
+/// Why:
+///     a sidecar's subject is looked up among the files of the folder the sidecar stands in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { theFolderTheFileStandsIn } from './native-source-folder-placement-reading-where-a-file-stands.ts';
+/// ```
 use crate::source_placement_reading_where_a_file_stands::the_folder_the_file_stands_in;
+/// Import the test of whether a file is its folder's index.
+///
+/// What:
+///     `is_index` answers whether a module name is exactly `mod`,
+///     the Rust name for a folder's index file;
+///     its sibling a path ending check would also match a child folder's `mod`.
+/// Why:
+///     a sidecar whose subject is the folder's index takes the index's placement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isIndex } from './native-source-placement-the-names-of-a-file.ts';
+/// ```
 use crate::source_placement_the_names_of_a_file::is_index;
+/// Import the two readers of a subject sidecar's row.
+///
+/// What:
+///     `the_row_of_a_subject_sidecar` follows a subject that is itself a sidecar,
+///     and `the_subject_by_the_callers_order` takes the row a caller's own order names;
+///     their sibling recursing without a chain would follow a loop of sidecars forever.
+/// Why:
+///     a sidecar names another sidecar as its subject only while the chain is unbroken.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { theRowOfASubjectSidecar, theSubjectByTheCallersOrder } from './native-source-folder-placement-the-row-of-a-subject-sidecar.ts';
+/// ```
 use crate::source_placement_the_row_of_a_subject_sidecar::{
     the_row_of_a_subject_sidecar,
     the_subject_by_the_callers_order,
 };
+/// Import the reader that chooses an index file's target folder.
+///
+/// What:
+///     `index_target_of` answers whether a folder's index goes to one target or splits;
+///     its sibling reading one placement row would miss the several targets an index splits into.
+/// Why:
+///     a subject that is the folder's own index must be placed before the sidecar reads its row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { indexTargetOf } from './native-source-placement-the-target-folders-of-an-index.ts';
+/// ```
 use crate::source_placement_the_target_folders_of_an_index::index_target_of;
 /// Import sorted maps and sets for declarations and the chain.
 use std::collections::BTreeMap;
+/// Import the sorted set of subject names already followed.
+///
+/// What:
+///     `BTreeSet<String>` is a sorted set of owned strings in one balanced tree;
+///     its siblings `HashSet` keep no order and `Vec` keeps duplicates.
+/// Why:
+///     the chain of subjects a sidecar followed is looked up by module name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chain = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 
 /// The placement a sidecar takes,

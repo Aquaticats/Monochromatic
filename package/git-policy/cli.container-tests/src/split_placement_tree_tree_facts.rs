@@ -44,8 +44,7 @@ use std::path::{
 /// Why:
 ///  No file is read twice:
 ///  standing modules,
-///  declared sidecar subjects and `#[path]` declarers all use the walk's own
-///  source paths and texts.
+///  declared sidecar subjects and `#[path]` declarers all use the walk's own source paths and texts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

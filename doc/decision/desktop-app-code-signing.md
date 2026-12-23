@@ -128,6 +128,20 @@ and payment is deferred.
    individuals are limited to the US and Canada).
 - Individual certificates of any kind:
    they expose the maintainer's legal name.
+- [SignPath Foundation](https://signpath.org/terms.html),
+   which signs open source programs for free under its own name:
+   not open to us yet.
+   Its form for applying asks for proof of wide use,
+   as the owner quoted it on 2026-12-23:
+   "Provide links or information showing that your project is widely used or trusted.
+   Examples include media coverage,
+   blog posts,
+   download statistics,
+   GitHub insights,
+   or community discussions."
+   No program here can show that.
+   It would keep the maintainer's name private at no cost,
+   so it is worth another look once one can.
 - Cross-compiling the macOS or Windows binary from Linux:
    fragile SDK and framework linking,
    out of scope.

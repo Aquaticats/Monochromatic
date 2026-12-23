@@ -31,7 +31,8 @@ use crate::identity::{
 use crate::registry::RuleRegistry;
 /// Imports `WatchCache` from `crate::watch_cache`.
 /// What:
-///     `WatchCache` holds the file copies, directory listings and rule plans a watch reuses between rounds.
+///     `WatchCache` holds the file copies,
+/// directory listings and rule plans a watch reuses between rounds.
 /// Why:
 ///     A client request shares it while a watch is attached so a no-op write probes stamps instead of replanning.
 ///
@@ -130,9 +131,11 @@ pub struct Shared {
     /// This build's identity.
     pub build: String,
     /// What:
-    ///  The cache a watch connection keeps between rounds, when one is attached.
+    ///  The cache a watch connection keeps between rounds,
+    ///  when one is attached.
     /// Why:
-    ///  Every run under the run lock shares it, so a client's no-op write validates the watch's cached facts
+    ///  Every run under the run lock shares it,
+    ///  so a client's no-op write validates the watch's cached facts
     ///  instead of reading and planning the whole tree again.
     ///
     /// In TS you'd write (pseudocode):

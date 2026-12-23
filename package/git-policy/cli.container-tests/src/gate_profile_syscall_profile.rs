@@ -1,8 +1,7 @@
 //! What:
 //!  Choosing the container seccomp profile and the `podman run` arguments and lines for one gate run.
 //! Why:
-//!  The gate containers get the host's own seccomp profile with the sweep's
-//!  two mount-number calls added,
+//!  The gate containers get the host's own seccomp profile with the sweep's two mount-number calls added,
 //!  or the host profile as it is when it already allows them,
 //!  and the run's evidence folder keeps the profile it ran under.
 //!

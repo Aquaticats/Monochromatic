@@ -1,8 +1,7 @@
 //! Reading the libtest executable out of a container build log.
 //!
 //! What:
-//!  Parses `cargo`'s JSON artifact lines and answers the last library test
-//!  target's executable path.
+//!  Parses `cargo`'s JSON artifact lines and answers the last library test target's executable path.
 //! Why:
 //!  `cargo zigbuild` cannot take `--no-run`,
 //!  so the container build log says
@@ -13,14 +12,44 @@
 //! executableOf({ buildLog, logName });
 //! ```
 
+/// Import this driver's error type.
+/// What:
+///     `CheckGuestForcedActError` is the driver's failure value,
+///     carrying the original error class name and the refusal sentence;
+///     `guest_driver` builds a `GuestDriverError` and `plain` a plain `Error`.
+/// Why:
+///     `executable_of` refuses a malformed artifact line and a log with no library executable with it,
+///     keeping the class and words the captured TypeScript threw.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError('cargo wrote an artifact line this reading cannot parse: ...');
+/// ```
 use crate::check_guest_forced_act_error::CheckGuestForcedActError;
+/// Import the general JSON value model.
+/// What:
+///     `Value` represents any parsed JSON value:
+/// an object,
+///     array,
+///     string,
+///     number,
+///     boolean or null;
+///     `serde_json`'s sibling typed derivation maps a struct onto named fields instead.
+/// Why:
+///     Each `cargo` artifact line carries many fields the reading does not use,
+///     so it parses into the open `Value` and picks the `reason`,
+///     `executable` and `target.kind` fields by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const parsed: unknown = JSON.parse(line);
+/// ```
 use serde_json::Value;
 
 /// What:
 ///  The prefix that starts every artifact line this reading parses.
 /// Why:
-///  A progress line that merely opens with a brace is passed over instead of
-///  failing as a parse error.
+///  A progress line that merely opens with a brace is passed over instead of failing as a parse error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

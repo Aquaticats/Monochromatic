@@ -2,8 +2,7 @@
 //!  Normalization,
 //!  command trace reading and artifact collection for propagation cases.
 //! Why:
-//!  The captured logs and calls use disposable path placeholders and explicit
-//!  modes,
+//!  The captured logs and calls use disposable path placeholders and explicit modes,
 //!  and the Rust replay compares the same records.
 
 use crate::check_guest_propagation_reference_records::{

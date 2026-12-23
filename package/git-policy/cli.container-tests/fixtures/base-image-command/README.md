@@ -31,8 +31,7 @@ and `chromapm.lock.json`.
 ## TypeScript tests and captured terms
 
 - `package/git-policy/cli/bin/native-test-base.unit.test.ts`:
-  image tags and naming rules covered here are reused from
-  `fixtures/container-image` (`testBaseTag`,
+  image tags and naming rules covered here are reused from `fixtures/container-image` (`testBaseTag`,
   lock parsing,
   base image name rules).
   This corpus adds the operations those tests leave to integration:
@@ -60,8 +59,7 @@ and `chromapm.lock.json`.
   `holdsABareImageId`,
   `baseImageNameProblem`,
   `containerfileBaseProblem`,
-  `refusePinnedContainerfile`) are already frozen in
-  `fixtures/container-image/base/base-name-validation.json`
+  `refusePinnedContainerfile`) are already frozen in `fixtures/container-image/base/base-name-validation.json`
   and are reused rather than duplicated.
 
 ## Fixture files
@@ -69,8 +67,7 @@ and `chromapm.lock.json`.
 - `cases/build-test-image.json`:
   the `build-git-test-image.ts` CLI run with an inert `podman` stand-in.
   Cases cover extra argument refusal,
-  building an absent derived image with
-  `--memory`,
+  building an absent derived image with `--memory`,
   `--cpus` and `--pids-limit`,
   reusing a cached derived image,
   continuing after a failed pull when a local copy exists,
@@ -121,32 +118,24 @@ Only these normalizations were applied:
 - The host-resolved CachyOS image is written as `<cachyos-image>`
   and the resolver's CPU-level reason as `<resolver-reason>`,
   because the host CPU level varies.
-  The stand-in matches the `<cachyos-image>` inspect key against any of the
-  three allowed CachyOS latest references.
-- Node's uncaught error stack and source snippet are removed from a failed CLI's
-  standard error,
-  keeping inherited command output before the stack and the error class and
-  message in `error`.
-  The download control's own nonzero exit keeps its standard error text as its
-  own contract.
+  The stand-in matches the `<cachyos-image>` inspect key against any of the three allowed CachyOS latest references.
+- Node's uncaught error stack and source snippet are removed from a failed CLI's standard error,
+  keeping inherited command output before the stack and the error class and message in `error`.
+  The download control's own nonzero exit keeps its standard error text as its own contract.
 - The capture sets `CONTAINER_LIMIT_DISK_WEIGHT=off`,
-  as the existing
-  `container-image` fixture does,
+  as the existing `container-image` fixture does,
   so the shared disk-weight arguments depend on no host cgroup.
 - Timestamped TypeScript logger lines (`[info] ...`,
-  `[warn] ...` and
-  `logger notice: ...`) are omitted because their timestamps vary.
+  `[warn] ...` and `logger notice: ...`) are omitted because their timestamps vary.
 - Fuzz deadline cases compress Node timers to one hundredth of their bound.
-  The refusal sentences still name the production `120000 ms` and `60000 ms`
-  bounds,
+  The refusal sentences still name the production `120000 ms` and `60000 ms` bounds,
   and no elapsed time is recorded.
 
 No clock,
 random source,
 host name,
 address,
-process identifier or machine
-identifier appears in the fixtures.
+process identifier or machine identifier appears in the fixtures.
 
 ## Limitations and gaps
 
@@ -154,13 +143,10 @@ identifier appears in the fixtures.
   build,
   container run or real image comparison was run.
   Those comparisons belong to the coordinating session.
-- The stand-in is inert and its answers are synthetic except for the image ID
-  shape;
+- The stand-in is inert and its answers are synthetic except for the image ID shape;
   no claim about real Podman behavior rests on it.
-- `build-git-test-image.ts` writes its temporary build context under the
-  repository package;
-  only its normalized `<build-context>` argument is
-  recorded.
+- `build-git-test-image.ts` writes its temporary build context under the repository package;
+  only its normalized `<build-context>` argument is recorded.
 - The 64 MiB command capture overflow path is not captured.
 - The TypeScript tests that inspect the text of the Containerfiles and of
   `native-test-base.ts` are not part of this runtime corpus.

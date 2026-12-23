@@ -4,8 +4,7 @@
 //!  records the invocation and environment it received,
 //!  and prints the recorded streams and exit state.
 //! Why:
-//!  The tests exercise the real shared supervisor and argument construction
-//!  without starting cargo,
+//!  The tests exercise the real shared supervisor and argument construction without starting cargo,
 //!  nextest,
 //!  or any campaign.
 //!
@@ -17,12 +16,16 @@
 /// What:
 ///  `Deserialize` reads one recorded child outcome from `outcomes.json`.
 /// Why:
-///  The test writes captured stdout, stderr, status or signal as JSON data.
+///  The test writes captured stdout,
+///  stderr,
+///  status or signal as JSON data.
 use serde::Deserialize;
 /// What:
 ///  `Serialize` writes the invocation record line as compact JSON.
 /// Why:
-///  The replay test compares the recorded cwd, arguments, environment and inputs.
+///  The replay test compares the recorded cwd,
+///  arguments,
+///  environment and inputs.
 use serde::Serialize;
 /// What:
 ///  `BTreeMap` gives a deterministic ordered map of the five cli.fuzz input names.
@@ -45,7 +48,8 @@ use std::io::Write;
 /// What:
 ///  PathBuf owns the program directory derived from the program link path.
 /// Why:
-///  The outcome, counter and invocation files live beside that link.
+///  The outcome,
+///  counter and invocation files live beside that link.
 use std::path::PathBuf;
 /// What:
 ///  ExitCode returns the recorded normal exit status from main.
@@ -58,7 +62,8 @@ use std::process::ExitCode;
 ///  A deadline branch needs a child that stays alive longer than its bound.
 use std::time::Duration;
 /// What:
-///  `getpid`, `kill_process` and `Signal` reproduce a signal-ended child.
+///  `getpid`,
+///  `kill_process` and `Signal` reproduce a signal-ended child.
 /// Why:
 ///  nextest's status field is absent when a signal ended the command.
 use rustix::process::{
@@ -70,28 +75,52 @@ use rustix::process::{
 /// What:
 ///  `Outcome` is one recorded stream pair and exit state.
 /// Why:
-///  The capture files hold stdout, stderr, an exit status or a signal name.
+///  The capture files hold stdout,
+///  stderr,
+///  an exit status or a signal name.
 #[derive(Deserialize)]
 struct Outcome {
+    /// The bytes written to standard output before the call ends,
+    /// or nothing when the captured call wrote none.
     stdout: Option<String>,
+    /// The bytes written to standard error before the call ends,
+    /// or nothing when the captured call wrote none.
     stderr: Option<String>,
+    /// The normal exit status,
+    /// absent when a signal ended the call instead.
     status: Option<i32>,
+    /// The signal name (`SIGTERM` or `SIGKILL`) the call ends itself with,
+    /// or nothing for a normal exit.
     signal: Option<String>,
+    /// How long the call sleeps before answering,
+    /// so a supervisor deadline test has a child that outlives its bound.
     #[serde(rename = "sleepMilliseconds")]
     sleep_milliseconds: Option<u64>,
 }
 
 /// What:
-///  `Invocation` is the recorded call index, working folder, arguments and cargo environment.
+///  `Invocation` is the recorded call index,
+///  working folder,
+///  arguments and cargo environment.
 /// Why:
 ///  The fixture compares these fields with the captured TypeScript invocation record.
 #[derive(Serialize)]
 struct Invocation {
+    /// Which recorded outcome this call took,
+    /// counting from zero within one case folder.
     call: usize,
+    /// The working folder the caller started the stand-in in.
     cwd: PathBuf,
+    /// The arguments after the program name,
+    /// in the order given.
     args: Vec<String>,
+    /// The value of `CARGO_TARGET_DIR` the caller handed in,
+    /// or nothing when it set none.
     #[serde(rename = "cargoTargetDir")]
     cargo_target_dir: Option<String>,
+    /// For each of the five `cli.fuzz` input names,
+    /// whether it exists beside `cwd`,
+    /// which shows the copy brought every one.
     #[serde(rename = "inputsPresent")]
     inputs_present: BTreeMap<String, bool>,
 }
@@ -99,7 +128,8 @@ struct Invocation {
 /// What:
 ///  `main` reads the call's recorded outcome and prints it while recording the invocation.
 /// Why:
-///  The Rust runner sees the same streams, status and signal as the fake cargo in the capture.
+///  The Rust runner sees the same streams,
+///  status and signal as the fake cargo in the capture.
 fn main() -> ExitCode {
     // What: The first argument is the program path passed to exec.
     // Why:  The case directory keeps the outcome files beside that link.

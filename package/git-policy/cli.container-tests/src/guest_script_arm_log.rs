@@ -13,6 +13,8 @@
 //! // import { holdsLineStartingWith, missingMarkers, requireMarkers, requireAPulledLogHoldsText } from './mvm-guest-arm-log.ts';
 //! ```
 
+/// Import the guest driver refusal type:
+/// an empty or incomplete pulled log refuses with the quoted last lines.
 use crate::guest_script_refusal::GuestScriptRefusal;
 
 /// The markers a log lacks,

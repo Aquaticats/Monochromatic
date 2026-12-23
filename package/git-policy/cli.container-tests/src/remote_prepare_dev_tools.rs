@@ -1,10 +1,8 @@
 //! What:
-//!  The shell words that read the mvm dev-tools image marker and the paths of
-//!  the tools that image already holds.
+//!  The shell words that read the mvm dev-tools image marker and the paths of the tools that image already holds.
 //! Why:
-//!  Every rented machine script looks in the same image folder before it
-//!  installs a tool, so each tool's release check and its log summary live in
-//!  one place.
+//!  Every rented machine script looks in the same image folder before it installs a tool,
+//!  so each tool's release check and its log summary live in one place.
 
 /// What:
 ///  `DEV_TOOLS_ROOT` is the folder the mvm dev-tools image keeps its tools in.
@@ -176,7 +174,8 @@ pub const DEV_TOOLS_NEXTEST_BINARY: &str =
 /// What:
 ///  `TOOLCHAIN_TOOLS` are the Rust programs a job links from the shared toolchain.
 /// Why:
-///  Cargo, rustc and the Clippy and rustfmt helpers then resolve their own files from the image.
+///  Cargo,
+///  rustc and the Clippy and rustfmt helpers then resolve their own files from the image.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -314,11 +313,10 @@ pub fn guest_rust_toolchain_lines_of(toolchain: &str) -> Vec<String> {
 }
 
 /// What:
-///  `dev_tools_log_line_of` returns the one shell line that records a script's
-///  marker finding, tools used from the image and tools installed.
+///  `dev_tools_log_line_of` returns the one shell line that records a script's marker finding,
+///  tools used from the image and tools installed.
 /// Why:
-///  A slow start is explained by one line naming what came from the image and
-///  what the job installed itself.
+///  A slow start is explained by one line naming what came from the image and what the job installed itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

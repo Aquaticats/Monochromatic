@@ -24,6 +24,8 @@ import {
 } from './destroy-and-list.ts';
 import { gcloudRemoveNetwork, } from './remove-network.ts';
 import { gcloudRemoveCommitTemplate, } from './remove-template.ts';
+import { gcloudRemoveStoredImage, } from './remove-image.ts';
+import { bakeGcloudDevToolsImage, } from './stored-image-bake.ts';
 import { gcloudRun, } from './run.ts';
 import { gcloudRunCommit, } from './run-commit.ts';
 import {
@@ -49,6 +51,44 @@ import { gcloudUpdate, } from './update.ts';
 export const gcloudBackend: Backend = {
   clone: gcloudClone,
   create: gcloudCreate,
+  async bakeStoredImage(): Promise<void> {
+    /**
+     Abort signal the bake watches so a signal removes what it made before exit.
+     */
+    const abort = new AbortController();
+    /**
+     Handles one termination signal by aborting the bake.
+
+     @param _signal - signal that arrived
+     */
+    function onSignal(_signal: NodeJS.Signals,): void {
+      abort.abort();
+    }
+    process.on(
+      'SIGINT',
+      onSignal,
+    );
+    process.on(
+      'SIGTERM',
+      onSignal,
+    );
+    /**
+     Guard that removes both signal listeners when this scope ends.
+     */
+    using _listeners = {
+      [Symbol.dispose](): void {
+        process.removeListener(
+          'SIGINT',
+          onSignal,
+        );
+        process.removeListener(
+          'SIGTERM',
+          onSignal,
+        );
+      },
+    };
+    await bakeGcloudDevToolsImage({ signal: abort.signal, },);
+  },
   destroy: gcloudDestroy,
   destroyAll: gcloudDestroyAll,
   exec: gcloudExec,
@@ -56,6 +96,7 @@ export const gcloudBackend: Backend = {
   list: gcloudList,
   pullFile: gcloudPull,
   pushFile: gcloudPush,
+  removeImage: gcloudRemoveStoredImage,
   removeNetwork: gcloudRemoveNetwork,
   removeTemplate: gcloudRemoveCommitTemplate,
   run: gcloudRun,

@@ -44,8 +44,7 @@ use crate::installation_steps::{
 };
 
 /// What:
-///  `dry_run_lines` builds the complete printed plan of a dry run for one
-///  checkout and release.
+///  `dry_run_lines` builds the complete printed plan of a dry run for one checkout and release.
 /// Why:
 ///  The dry run prints these lines and returns zero without running a command.
 ///

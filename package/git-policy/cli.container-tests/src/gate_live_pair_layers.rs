@@ -1,6 +1,5 @@
 //! What:
-//!  The `GateCheckRunLayers` implementation that starts the actual gate container
-//!  clients for the suite and Clippy.
+//!  The `GateCheckRunLayers` implementation that starts the actual gate container clients for the suite and Clippy.
 //! Why:
 //!  The gate check pair must supervise both containers under its deadline and grace,
 //!  record each Started ID in the run manifest and judge the captured Clippy outcome.

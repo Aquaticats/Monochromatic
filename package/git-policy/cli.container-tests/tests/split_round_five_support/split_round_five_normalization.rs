@@ -41,8 +41,7 @@ pub fn replace_root(
 /// What:
 ///  Replace the root and parser detail in one captured success string.
 /// Why:
-///  The broken lifted libraries list reason carries Node's or serde's parser
-///  detail after a stable marker,
+///  The broken lifted libraries list reason carries Node's or serde's parser detail after a stable marker,
 ///  and only that detail differs between implementations.
 ///
 /// In TS you'd write (pseudocode):

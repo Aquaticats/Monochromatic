@@ -20,7 +20,8 @@
 /// `Path` is a path lent to a function;
 /// its sibling `PathBuf` owns its text.
 /// Why:
-/// The Java command is `$JAVA_HOME/bin/java` built as an owned path, or the bare name `java`.
+/// The Java command is `$JAVA_HOME/bin/java` built as an owned path,
+/// or the bare name `java`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -86,11 +87,14 @@ const OPENJDK_VERSION_LINE_PREFIX: &str = "openjdk version \"";
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct JavaToolVersion {
     /// What:
-    /// The shown version, formatted with Starship's default `v${raw}`, such as `v21.0.13.1`.
+    /// The shown version,
+    /// formatted with Starship's default `v${raw}`,
+    /// such as `v21.0.13.1`.
     /// `Option<String>` holds an owned text or nothing;
     /// its sibling `String` alone cannot tell "no version" from an empty one.
     /// Why:
-    /// A missing, failing or ended Java command leaves this absent.
+    /// A missing,
+    /// failing or ended Java command leaves this absent.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

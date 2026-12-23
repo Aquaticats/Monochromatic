@@ -7,20 +7,17 @@ the owner has not accepted the Rust port or these fixtures.
 
 ## Boundary and revision
 
-The corpus freezes the pure generator and outcome behavior of
-`package/git-policy/cli.fuzz/bin/planted-controls.ts`,
+The corpus freezes the pure generator and outcome behavior of `package/git-policy/cli.fuzz/bin/planted-controls.ts`,
 `planted-dependent-version.ts`,
 `planted-markdown.ts`,
-`planted-table.ts` and
-`running-the-generator-controls-in-a-copy.ts`.
-Captured from commit
-`392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
+`planted-table.ts` and `running-the-generator-controls-in-a-copy.ts`.
+Captured from commit `392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
 `source.json` records each source file's path,
 byte size and SHA-256 digest at that revision.
 
 The capture imports the actual TypeScript modules in disposable fixture trees.
-It replaces only the external `cargo` program with a Node stand-in that returns
-recorded streams, exit status or termination signal,
+It replaces only the external `cargo` program with a Node stand-in that returns recorded streams,
+exit status or termination signal,
 and records its arguments,
 working directory,
 `CARGO_TARGET_DIR` and the presence of the five copied `cli.fuzz` inputs.
@@ -42,7 +39,9 @@ in [`../fuzz-plan-inputs/README.md`](../fuzz-plan-inputs/README.md).
 - `source.json`:
   captured source revision and the ten TypeScript files read by the capture.
 - `plants.json`:
-  the three plant arrays (`dependentVersionPlants`, `markdownPlants`, `plants`),
+  the three plant arrays (`dependentVersionPlants`,
+  `markdownPlants`,
+  `plants`),
   including every defect name,
   crate,
   module and edit pair.
@@ -52,7 +51,10 @@ in [`../fuzz-plan-inputs/README.md`](../fuzz-plan-inputs/README.md).
   missing and repeated matches,
   overlapping patterns,
   empty `from`,
-  JavaScript replacement patterns (`$$`, `$&`, ``$` ``, `$'` and `$1`),
+  JavaScript replacement patterns (`$$`,
+  `$&`,
+  ``$` ``,
+  `$'` and `$1`),
   sequential edits and line endings.
   Each case records the text,
   plant name and the literal result or the exact `NativeVerificationError` name and sentence.
@@ -103,7 +105,8 @@ in [`../fuzz-plan-inputs/README.md`](../fuzz-plan-inputs/README.md).
 
 ## Limitations and gaps
 
-- The capture probe is not committed (`SCR`, `NMJ`).
+- The capture probe is not committed (`SCR`,
+  `NMJ`).
 - The cargo stand-in tests the TypeScript process and outcome logic,
   not a real nextest run.
 - Node stack frames in `planted-cases.json` stderr are retained after path normalization;

@@ -1,37 +1,82 @@
 //! Reading backend listings and the sentences a failed listing earns.
 
+/// Import the guest backend record that spells a list command and its words.
 use crate::guest_options_backend::GuestBackend;
+/// Import the host command bound the listing runs under,
+/// also quoted when a listing timed out.
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
+/// Import the guest facts record naming the machine a listing asks about.
 use crate::guest_options_guest_facts::GuestFacts;
+/// Import the listing readers that tell whether a guest name or a round prefix appears in the listing text.
 use crate::guest_options_listing::{holds_guest_name, names_of_the_prefix_in_a_listing};
+/// Import the last-lines reader that turns failed command output into the sentences a refusal quotes.
 use crate::guest_script_step_ending::last_lines;
+/// Import the command outcome record whose status,
+/// streams and timeout the listing readers inspect.
 use crate::release_smoke_running_a_command::CommandOutcome;
+/// Import the injectable program runner trait the listing command runs through.
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
+/// Import the JavaScript-compatible trimmer that tells an empty standard error from a written one.
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
 
 /// A listing whose command failed,
 /// so which machines stand is unknown.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UnreadableListing {
+    /// The command line that listed the machines when it failed.
     pub command: String,
+    /// The last lines the command printed,
+    /// or the reason it wrote nothing.
     pub said: String,
 }
 
 /// What one backend's listing says about the machine a call names.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum MachineListing {
+    /// The listing named the machine this call asked about.
     Listed,
+    /// The listing answered and did not name the machine,
+    /// so the call may create it.
     NotListed,
-    Unreadable(UnreadableListing),
+    /// The listing could not be read,
+    /// so whether the machine stands is unknown.
+    Unreadable(
+        /// The failed command and what it said,
+        /// worded for the refusal sentence.
+        UnreadableListing,
+    ),
 }
 
 /// What one backend's listing says about the machines of one round prefix.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum MachinesOfThePrefixListing {
-    Read { names: Vec<String> },
-    Unreadable(UnreadableListing),
+    /// The listing was read and gave the names of every machine carrying the round's prefix.
+    Read {
+        /// The machine names the listing gave for the round's prefix.
+        names: Vec<String>,
+    },
+    /// The listing could not be read,
+    /// so nothing is known about which machines of the prefix stand.
+    Unreadable(
+        /// The failed command and what it said,
+        /// worded for the refusal sentence.
+        UnreadableListing,
+    ),
 }
 
+/// What:
+///  `fn what_the_command_said` answers the last lines a failed listing printed,
+///  preferring standard error when it wrote any text over standard output.
+/// Why:
+///  a refusal sentence quotes what the backend said,
+///  and an empty output must still say why nothing was printed:
+///  a timeout,
+///  a start problem or an exit status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatTheCommandSaid(answer: CommandOutcome): string { ... }
+/// ```
 fn what_the_command_said(answer: &CommandOutcome) -> String {
     let complained: &str = answer.stderr.as_str();
     let spoken: &str = if trim_javascript_whitespace(complained).is_empty() {

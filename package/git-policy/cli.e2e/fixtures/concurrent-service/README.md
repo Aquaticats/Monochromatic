@@ -10,12 +10,9 @@ checked and what stays open is stated in this file.
 
 ## Boundary
 
-These files are the durable oracle for
-`service-model-fixture.ts`,
+These files are the durable oracle for `service-model-fixture.ts`,
 `service-connection-fixture.ts`,
-`service-launch-fixture.ts` and
-`service-fixture.ts`
-of `package/git-policy/cli/e2e`.
+`service-launch-fixture.ts` and `service-fixture.ts` of `package/git-policy/cli/e2e`.
 They cover:
 
 - `scenarioRuntimeDirectory` for absolute,
@@ -29,7 +26,8 @@ They cover:
   regular-file,
   directory,
   stale-socket and too-long paths;
-- the `ScenarioService` lifecycle: initial state,
+- the `ScenarioService` lifecycle:
+  initial state,
   `bind`,
   `ensureRunning`,
   `stall`,
@@ -44,8 +42,7 @@ crate layout or task bindings.
 No live wrapper service,
 Git repository,
 network or host state is used.
-The lifecycle capture binds a private mount namespace over `/opt` and runs a
-stand-in service program there,
+The lifecycle capture binds a private mount namespace over `/opt` and runs a stand-in service program there,
 so the real TypeScript fixture code spawns it unchanged.
 The stand-in only records its start,
 listens on the socket,
@@ -78,8 +75,7 @@ The `/usr/bin/git` path was passed to the stand-in service and was never execute
   the `ScenarioService` observation sequence,
   one startup-failure bind rejection and one first-process fault.
 
-Every JSON document has a trailing newline and was written with
-`JSON.stringify(value, null, 2)`.
+Every JSON document has a trailing newline and was written with `JSON.stringify(value, null, 2)`.
 
 ## Determinism and normalization
 
@@ -90,27 +86,23 @@ Only these values were normalized:
 - The lifecycle roots were `/opt/cs/lifecycle`,
   `/opt/cs/startup-failure` and `/opt/cs/initial-fault`.
   Each root is written as `<root>`,
-  its runtime directory as `<runtime>` and each launched process ID as
-  `<pidN>` in first-seen order.
-- Helper environment records keep only
-  `CONCURRENT_SERVICE_HELPER_FAIL_START`,
+  its runtime directory as `<runtime>` and each launched process ID as `<pidN>` in first-seen order.
+- Helper environment records keep only `CONCURRENT_SERVICE_HELPER_FAIL_START`,
   `CONCURRENT_SERVICE_HELPER_RECORD_DIR`,
   `HOME` and `PATH`,
   sorted by name.
   The host environment is not recorded.
-- The lifecycle capture waits, with a five-second bound,
-  until the expected helper stderr and helper JSONL events exist before
-  snapshotting a log or event list.
+- The lifecycle capture waits,
+  with a five-second bound,
+  until the expected helper stderr and helper JSONL events exist before snapshotting a log or event list.
   This removes Node child-stream delivery timing from the snapshot.
 - The startup-failure stand-in waits 20 ms after writing its refusal so the
   TypeScript launch detects the exited process after its stderr arrived.
 - In the symlink-loop row,
   `instanceOf` runs on the relative path `loop` from the loop's parent so the
   captured instance depends only on that path text;
-  the operating system's error text after `Cannot resolve loop: ` is normalized
-  to `<OS error>`.
-- The too-long-path listening error drops Node's trailing
-  ` - Local (undefined:undefined)` suffix.
+  the operating system's error text after `Cannot resolve loop: ` is normalized to `<OS error>`.
+- The too-long-path listening error drops Node's trailing ` - Local (undefined:undefined)` suffix.
   The error code and the `connect <CODE> <path>` prefix stay exact.
 
 No timestamp,
@@ -121,24 +113,18 @@ host or machine identifier appears in a fixture.
 
 ## Reproduction steps
 
-The capture drivers were Node scripts kept outside the repository and are not
-committed.
+The capture drivers were Node scripts kept outside the repository and are not committed.
 To reproduce a family from the repository root:
 
-1. Import the named TypeScript module from `package/git-policy/cli/e2e` with
-   Node's type stripping,
-   or run the lifecycle only inside
-   `unshare --user --map-root-user --mount --propagation private` after binding
+1. Import the named TypeScript module from `package/git-policy/cli/e2e` with Node's type stripping,
+   or run the lifecycle only inside `unshare --user --map-root-user --mount --propagation private` after binding
    a temporary directory over `/opt` that holds
    `/opt/native/monochromatic-git-policy-cli` as an executable stand-in with
    the `monochromatic-git-policy-cli service run` interface.
 2. For the lifecycle,
-   start each case under a short root such as `/opt/cs/<case>` with a minimal
-   environment holding `PATH`, `HOME` and
-   `CONCURRENT_SERVICE_HELPER_RECORD_DIR`,
-   and remove any inherited
-   `CLI_GIT_TEST_ONLY_SERVICE_FAULT` and
-   `CONCURRENT_SERVICE_HELPER_FAIL_START`.
+   start each case under a short root such as `/opt/cs/<case>` with a minimal environment holding `PATH`,
+   `HOME` and `CONCURRENT_SERVICE_HELPER_RECORD_DIR`,
+   and remove any inherited `CLI_GIT_TEST_ONLY_SERVICE_FAULT` and `CONCURRENT_SERVICE_HELPER_FAIL_START`.
 3. Drive `startScenarioService`,
    `bind` to `/usr/bin`,
    and the documented methods in order.
@@ -157,8 +143,7 @@ To reproduce a family from the repository root:
   not the real service protocol,
   journal recovery,
   claim lease or after-commit work.
-- `waitForServiceWork` and the scenario-level workloads are outside this
-  reference.
+- `waitForServiceWork` and the scenario-level workloads are outside this reference.
 - The symlink-loop row pins FNV-1a of the relative path text,
   not the Node error message detail.
 - The listening fixture does not capture an `EACCES` refusal because the

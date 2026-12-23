@@ -4,8 +4,7 @@
 //!  the old folder and the source root,
 //!  and the carried folders folded from those pairs.
 //! Why:
-//!  Every later rewrite step reads one longest-first pair list and one
-//!  carried-folder list,
+//!  Every later rewrite step reads one longest-first pair list and one carried-folder list,
 //!  so both are computed once here from typed inputs.
 //!  Captured from `native-source-folder-move-the-path-rewrites-of-a-move.ts`.
 //!
@@ -38,7 +37,8 @@ use crate::source_placement::FilePlacement;
 /// type RewritePathsInput = { placements: FilePlacement[]; oldFolder: string; sourceFolder: string; sourceRoot: string; levelTake: boolean; theFolderGoes: boolean };
 /// ```
 pub struct RewritePathsInput<'a> {
-    /// Every placed file, with the rule that placed it.
+    /// Every placed file,
+    /// with the rule that placed it.
     pub placements: &'a [FilePlacement],
     /// The old folder's own name.
     pub old_folder: &'a str,
@@ -52,7 +52,16 @@ pub struct RewritePathsInput<'a> {
     pub the_folder_goes: bool,
 }
 
-// Build one path pair with both optional whole-path flags absent.
+/// What:
+///  `pair` builds one path rewrite from its old and new path,
+///  with both optional whole-path flags absent.
+/// Why:
+///  every rewrite the planner answers starts without the flags a later step sets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { from, to };
+/// ```
 fn pair(
     from: String,
     to: String,
@@ -65,7 +74,15 @@ fn pair(
     };
 }
 
-// Append one target folder to a folder's list when it is not there yet.
+/// What:
+///  `push_unique` appends one target folder to a list when the list does not hold it yet.
+/// Why:
+///  a folder named twice by a rewrite is listed once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (!folders.includes(folder)) folders.push(folder);
+/// ```
 fn push_unique(
     targets: &mut Vec<String>,
     target: &str,
@@ -170,7 +187,16 @@ pub fn rewrite_paths(input: &RewritePathsInput<'_>) -> Vec<PathRewrite> {
     return paths;
 }
 
-// Trim one trailing slash from a path, as the folder folding reads ends.
+/// What:
+///  `without_one_trailing_slash` drops one trailing slash from a path.
+///  Its sibling `trim_one_slash` in the folder-twice check does the same for spelling counts.
+/// Why:
+///  folder folding reads a folder and its slashed spelling as one end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// path.endsWith('/') ? path.slice(0, -1) : path;
+/// ```
 fn without_one_trailing_slash(path: &str) -> &str {
     return path.strip_suffix('/').unwrap_or(path);
 }

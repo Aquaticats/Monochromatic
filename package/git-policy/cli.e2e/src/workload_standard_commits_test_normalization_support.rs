@@ -8,6 +8,16 @@
 //! ```ts
 //! // normalized ledgers, snapshots and invocations
 //! ```
+/// What:
+/// `FixtureAttempt`,
+/// `FixtureAuxiliary`,
+/// `FixtureFile`,
+/// `FixtureInvocation`,
+/// `FixtureLedger` and `FixturePathState`
+/// are the captured fixture record shapes this module normalizes a live ledger into;
+/// their sibling the live ledger types keep timing and absolute roots.
+/// Why:
+/// every normalization helper here answers one of these fixture shapes.
 use super::fixture_support::{
     FixtureAttempt,
     FixtureAuxiliary,
@@ -16,24 +26,64 @@ use super::fixture_support::{
     FixtureLedger,
     FixturePathState,
 };
+/// What:
+/// `NativeWorkerProcess` is the stand-in process these normalization helpers receive;
+/// its sibling the production process would spawn real programs.
+/// Why:
+/// the invocation normalizer reads the recorded invocations from this process.
 use super::process_support::NativeWorkerProcess;
+/// What:
+/// `content_of` turns optional captured bytes into the recorded content state of one file.
+/// Why:
+/// the snapshot normalizer describes each captured file through this helper.
 use crate::concurrent_report_ledger::content_of;
+/// What:
+/// `CapturedBytes` reads the Node Buffer wire shape,
+/// `ContentState` is the recorded state of one file,
+/// `LedgerSnapshot` is the live ledger snapshot and `ProcessOutcome` is the exit code,
+/// streams and duration of one command;
+/// their sibling bare strings or byte vectors would lose these typed shapes.
+/// Why:
+/// the normalizers convert these live ledger types into the captured fixture shapes.
 use crate::concurrent_report_ledger_model::{
     CapturedBytes,
     ContentState,
     LedgerSnapshot,
     ProcessOutcome,
 };
+/// What:
+/// `normalize_path` and `normalize_root` replace the disposable root with `<root>`.
+/// Why:
+/// the captured records hold normalized paths instead of a run-specific root.
 use crate::concurrent_worker_test_support::{
     normalize_path,
     normalize_root,
 };
+/// What:
+/// `BTreeMap` is the sorted map type used here for normalized environment maps;
+/// its sibling `HashMap` would not keep a fixed order.
+/// Why:
+/// normalized environments compare with sorted keys.
 use std::collections::BTreeMap;
+/// What:
+/// `std::fs` gives plain functions to read files back while normalizing;
+/// its sibling `std::fs::File` would need manual buffering and closing.
+/// Why:
+/// the normalizer reads worktree files back to compare their bytes.
 use std::fs;
+/// What:
+/// `Path` is a borrowed filesystem path and `PathBuf` an owned growable one;
+/// their sibling `String` would lose platform separator handling.
+/// Why:
+/// the normalizers join and strip the disposable root on these path types.
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+/// `normalize_outcome(outcome, root)` copies one process outcome with the root normalized and the duration zeroed.
+/// Why:
+/// timings and temporary roots vary per run while captured outcomes have both fixed.
 fn normalize_outcome(
     outcome: ProcessOutcome,
     root: &Path,

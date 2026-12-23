@@ -2,10 +2,29 @@
 //!  The exact shell scripts the holder-scan and snapdir arms run inside the guest.
 //! Why:
 //!  The unit controls hold their unmount ordering,
-//!  skip refusal and grep patterns
-//!  without starting a guest,
+//!  skip refusal and grep patterns without starting a guest,
 //!  and other guest drivers reuse these builders.
 
+/// Import the guest paths,
+/// variables and expected lines the arms read.
+///
+/// What:
+///     `CRATE_DIRECTORY` is where the crate is unpacked in the guest,
+///     `SCAN_CHECKOUT` the checkout the holder-scan arms build in,
+///     `SCAN_GUEST_VARIABLE` the variable that arm reads,
+///     `STORE_POOL` the ZFS pool the guest makes,
+///     `DELEGATION_POOL` and `DELEGATION_ACCOUNT` the delegation arm's pool and account,
+///     `OPEN_ZFS_PATH`,
+///     `OPEN_ZFS_SBIN` and `OPEN_ZFS_LIBRARY` its userspace paths,
+///     and `expected_scan_markers` and `expected_scan_measurements` its expected lines;
+///     their sibling literals in the scripts would drift from the fixture.
+/// Why:
+///     the scripts print and check the same paths and lines the fixture expects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CRATE_DIRECTORY, STORE_POOL, expectedScanMarkers } from './check-guest-adoption-fixture.ts';
+/// ```
 use crate::check_guest_adoption_fixture::{
     CRATE_DIRECTORY,
     DELEGATION_ACCOUNT,
@@ -19,8 +38,44 @@ use crate::check_guest_adoption_fixture::{
     expected_scan_markers,
     expected_scan_measurements,
 };
+/// Import the resolved backend script words the scripts start `mvm` with.
+///
+/// What:
+///     `GuestScriptBackendWords` holds the `mvm` argument words and root words of the chosen backend;
+///     its sibling a fixed backend word would ignore the backend the run chose.
+/// Why:
+///     each script writes the backend's own words into its `mvm` calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestScriptBackendWords } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the record of one host-side run.
+///
+/// What:
+///     `GuestChosen` holds the guest a run drives and where its logs go;
+///     its sibling loose strings would let the guest name and log folder drift apart.
+/// Why:
+///     each script builder takes the chosen run's guest name and log folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestChosen } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the quoting helper for one single-quoted shell word.
+///
+/// What:
+///     `shell_quote` quotes one text as one single-quoted shell word;
+///     its sibling raw interpolation would let a space split the word.
+/// Why:
+///     each script embeds guest names and paths that a shell must read as one word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellQuote } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_script_text::shell_quote;
 
 /// The script the holder-scan arm runs inside the guest.

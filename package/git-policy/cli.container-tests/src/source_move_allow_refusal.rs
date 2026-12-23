@@ -66,7 +66,8 @@ impl fmt::Display for SourceFolderMoveRefusalError {
 /// Mark the refusal as a standard error.
 impl std::error::Error for SourceFolderMoveRefusalError {}
 
-/// One word of a line, or the refusal the TypeScript reader throws.
+/// One word of a line,
+/// or the refusal the TypeScript reader throws.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

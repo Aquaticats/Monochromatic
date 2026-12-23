@@ -5,32 +5,105 @@
 //! file walker,
 //! ledger snapshot normalization and rejection comparator.
 
+/// Import the stand-in process the captured cases run through.
+///
+/// What:
+///     `WorkloadFakeProcess` is the injectable process boundary that records each invocation instead of spawning a program;
+///     its sibling the production process would run real Git commands.
+/// Why:
+///     each captured case asserts the exact invocations this stand-in recorded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { WorkloadFakeProcess } from './fake-process.ts';
+/// ```
 use super::fake_process::WorkloadFakeProcess;
+/// What:
+///     `CommitShapeTrace` is the commit shape trace a non-replay scenario carries;
+///     its sibling a replay scenario fills its commits and paths.
+/// Why:
+///     the fixture loader hands non-replay workloads an empty trace of this type.
 use crate::commit_shape_trace::CommitShapeTrace;
+/// What:
+///     `WorkloadLedger` records each write,
+///     attempt and auxiliary call a case makes,
+/// and `workload_digest` folds its attempt rows into one digest string.
+/// Why:
+///     the shared assertions compare a finished ledger against the captured digest.
 use crate::concurrent_report_ledger::{
     WorkloadLedger,
     workload_digest,
 };
+/// What:
+///     `CapturedBytes` is the newtype that deserializes the Node Buffer wire shape (a list of byte numbers);
+///     its sibling `Vec<u8>` would not read the captured JSON shape.
+/// Why:
+///     the fixture stores captured file bytes in that shape and this turns each back into plain bytes.
 use crate::concurrent_report_ledger_model::CapturedBytes;
+/// What:
+///     `ExpectedInvocation` is one normalized process invocation,
+/// `ExpectedSnapshot` is the normalized ledger snapshot,
+/// `normalize_root` rewrites the disposable case root in messages,
+/// and `normalized_snapshot` drops absolute roots from a ledger snapshot.
+/// Why:
+///     every captured case compares against these normalized expected records.
 use crate::concurrent_worker_test_support::{
     ExpectedInvocation,
     ExpectedSnapshot,
     normalize_root,
     normalized_snapshot,
 };
+/// What:
+///     `SeededRandom` forks one child generator per label and draws deterministic values,
+/// and `derive_seed` mixes a scenario name and Git version into one root seed.
+/// Why:
+///     one printed seed replays the same scenario,
+///     repository and workload sources per case.
 use crate::seeded_random::{
     SeededRandom,
     derive_seed,
 };
+/// What:
+///     `Value` is an owned JSON tree (null,
+///     bool,
+///     number,
+///     string,
+///     array or object);
+///     its sibling typed records would need one structure per fixture shape,
+///     while the captured cases differ field by field.
+/// Why:
+///     the captured fixtures are read field by field from their raw JSON.
 use serde_json::Value;
+/// What:
+///     `std::fs` gives plain functions to create folders,
+///     write and read files;
+///     its sibling `std::fs::File` would need manual buffering and closing.
+/// Why:
+///     the fixture helpers write seed files and read a case's worktree back.
 use std::fs;
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` an owned growable one;
+///     their sibling `String` would lose platform separator handling.
+/// Why:
+///     the helpers join,
+///     sort and strip the disposable case root.
 use std::path::{
     Path,
     PathBuf,
 };
 
+/// What:
+///     `OPTIONS_FIXTURE` embeds the captured repository options JSON from the fixture folder at compile time.
+/// Why:
+///     the workload suite builds its repository options from this captured case list rather than a hand copy.
 pub(super) const OPTIONS_FIXTURE: &str =
     include_str!("../fixtures/workload-foreign-and-hooked/repository_options.json");
+/// What:
+///     `WORKLOAD_FIXTURE` embeds the captured workload cases JSON from the fixture folder at compile time.
+/// Why:
+///     each case's seed,
+///     expected ledger,
+///     files and invocations come from this file.
 pub(super) const WORKLOAD_FIXTURE: &str =
     include_str!("../fixtures/workload-foreign-and-hooked/workload_cases.json");
 

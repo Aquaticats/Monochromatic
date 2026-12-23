@@ -14,23 +14,119 @@
 //! // localImageNames -> imagesToRemove -> podman image rm
 //! ```
 
+/// Import the ordered environment map.
+///
+/// What:
+///     `BTreeMap` is a map whose keys stay sorted;
+///     its sibling `HashMap` makes no order promise.
+/// Why:
+///     the Podman commands of the cleanup take their whole environment as one `BTreeMap`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const environment: Record<string, string>;
+/// ```
 use std::collections::BTreeMap;
+/// Import the duration type of the command deadlines.
+///
+/// What:
+///     `Duration` is a length of time in seconds and nanoseconds,
+///     not a moment on the clock;
+///     its sibling `Instant` marks a moment.
+/// Why:
+///     the listing deadline is stated in milliseconds and handed to the command request as a `Duration`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const deadline = setTimeout(...);
+/// ```
 use std::time::Duration;
 
+/// Import the bounded command runner and its request record.
+///
+/// What:
+///     `CommandRequest` is one command's program,
+///     arguments,
+///     capture choice,
+///     environment and deadline,
+///     and `run_command` runs it under that bound and answers its outcome;
+///     their siblings are the other Podman helpers that call them.
+/// Why:
+///     the image listing and the removal both run through this one bounded runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runBoundedCommand({ program: 'podman', args, capture: true, deadline });
+/// ```
 use crate::base_image_command_process::{
     CommandRequest,
     run_command,
 };
+/// Import the live build's refusal type.
+///
+/// What:
+///     `GateLiveBuildError` is one refusal of the gate live image build path,
+///     keeping a Podman command failure apart from the other branches;
+///     its sibling `BaseImageCommandError` is the Podman refusal it wraps.
+/// Why:
+///     the listing and the removal answer this error so a failed cleanup reports the same type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GateLiveBuildError } from './gate-live-build-error.ts';
+/// ```
 use crate::gate_live_build_error::GateLiveBuildError;
+/// Import the gate image retention parser.
+///
+/// What:
+///     `ImageName` is one image's ID,
+///     repository and tag as the listing prints them,
+///     `image_names` parses one listing's output into them,
+///     and `images_to_remove` picks the unnamed images the build replaced;
+///     their siblings are the retention decisions for the gate's other images.
+/// Why:
+///     the cleanup reads the store with one parser and chooses the replaced image with one chooser.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { imageNames, imagesToRemove } from './gate-scope-image-retention.ts';
+/// ```
 use crate::gate_scope_image_retention::{
     ImageName,
     image_names,
     images_to_remove,
 };
+/// Import the Podman image listing arguments and their deadline.
+///
+/// What:
+///     `PODMAN_IMAGES_ARGUMENTS` is the argument array that lists every local image with its ID,
+///     repository and tag,
+///     and `PODMAN_LISTING_DEADLINE_MILLISECONDS` is the bound the listing runs under;
+///     their siblings are the removal arguments.
+/// Why:
+///     the listing command and its bound come from those two constants rather than a local list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const args = ['images', '--format', '{{.ID}} {{.Repository}}:{{.Tag}}'];
+/// ```
 use crate::image_retention_image_names::{
     PODMAN_IMAGES_ARGUMENTS,
     PODMAN_LISTING_DEADLINE_MILLISECONDS,
 };
+/// Import the JavaScript-compatible trimming for listing fields.
+///
+/// What:
+///     `trim_javascript_whitespace` removes exactly the code points JavaScript's `String.prototype.trim` removes,
+///     so a parsed tag compares as Node's did;
+///     its sibling Rust's `str::trim` uses a slightly different set.
+/// Why:
+///     the parsed image names and the removal check trim their text with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.trim();
+/// ```
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
 
 /// Read the local image store through the bounded Podman command runner.

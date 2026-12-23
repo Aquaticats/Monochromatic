@@ -1,7 +1,6 @@
 # Reproducing the concurrent image reference cases
 
-The capture ran from the repository root at source commit
-`9d78fe0a37abd263bfef4b5f7e7d4f8239f4a0fb`.
+The capture ran from the repository root at source commit `9d78fe0a37abd263bfef4b5f7e7d4f8239f4a0fb`.
 A scratch Node program copied the captured TypeScript modules byte for byte into a disposable
 mirror with a small synthetic repository-shaped package tree.
 It then ran the live `package/git-policy/cli/bin/e2e-native-container.ts` through `/usr/bin/node`
@@ -11,8 +10,7 @@ Every case ran twice in separate disposable folders.
 The two output folders were compared byte for byte and were identical.
 The capture helper stayed in scratch and is not committed.
 
-The child environment fixed `CONTAINER_LIMIT_DISK_WEIGHT=off` and put native stand-in
-`node`,
+The child environment fixed `CONTAINER_LIMIT_DISK_WEIGHT=off` and put native stand-in `node`,
 `podman` and `cargo` executables first on `PATH`.
 The stand-ins recorded their arguments,
 working directory,

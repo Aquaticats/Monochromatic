@@ -7,9 +7,30 @@
 //! ```ts
 //! // NativeWorkerProcess and effective command parsing
 //! ```
+/// What:
+/// `ClaimSignal` is the gate a path claim waits on before it is released.
+/// Why:
+/// the native process stand-in stores an optional gate of this type to hold settlement.
 use super::super::trace_claims::ClaimSignal;
+/// What:
+/// `ProcessSpec` is the exact command record of one started program;
+/// its sibling a bare argument list would lose the command and environment.
+/// Why:
+/// the stand-in records each invocation as this command record.
 use crate::concurrent_worker_process::ProcessSpec;
+/// What:
+/// `BTreeMap` is the sorted map type used here for the stand-in's recorded environment maps;
+/// its sibling `HashMap` would not keep a fixed order.
+/// Why:
+/// the stand-in records ordered environments for each invocation.
 use std::collections::BTreeMap;
+/// What:
+/// `Arc` is the shared-ownership pointer that lets tests and handles share one stand-in state,
+/// and `Mutex` is the mutual-exclusion lock guarding it;
+/// their sibling `Rc` and `RefCell` are single-threaded.
+/// Why:
+/// the stand-in's state is shared across tests,
+/// handles and concurrent commits.
 use std::sync::{
     Arc,
     Mutex,

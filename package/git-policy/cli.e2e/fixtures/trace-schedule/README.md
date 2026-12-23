@@ -17,8 +17,7 @@ This corpus is the durable oracle for the pure functions of:
 - `package/git-policy/cli/e2e/content-fixture.ts`
 - `package/git-policy/cli/e2e/trace-replay-fixture.ts`
 - `package/git-policy/cli/e2e/trace-execution-fixture.ts`
-- the `SeededRandom` draws they consume from
-  `package/git-policy/cli/e2e/seeded-random-fixture.ts`
+- the `SeededRandom` draws they consume from `package/git-policy/cli/e2e/seeded-random-fixture.ts`
 
 It does not define Rust names,
 crate layout,
@@ -29,10 +28,8 @@ its document parser and its serializer are a separate path.
 The small traces embedded in this corpus are inputs of this path only,
 and the tracked trace is not copied here.
 
-The capture ran at checked-out revision
-`ce365d5d720bc7de3d96568c809fa2a108bbd734`.
-The three TypeScript sources named above were last changed in
-`b8d1fdaa3e4d387fa4e8c89dfafc94073a57bd2b`
+The capture ran at checked-out revision `ce365d5d720bc7de3d96568c809fa2a108bbd734`.
+The three TypeScript sources named above were last changed in `b8d1fdaa3e4d387fa4e8c89dfafc94073a57bd2b`
 and were unchanged after `4f99689a7756fec443314b6917628f6f9f565143`.
 The capture ran with Node v26.15.1.
 No live worker,
@@ -182,8 +179,7 @@ the same safe-integer validation rejects them in the TypeScript source.
 ## Reproduction steps
 
 Every input and expected output is stored in `trace-schedule.json`.
-Run a Node process from the repository root that imports the four TypeScript
-modules by relative path,
+Run a Node process from the repository root that imports the four TypeScript modules by relative path,
 reads the corpus,
 and replays every row:
 

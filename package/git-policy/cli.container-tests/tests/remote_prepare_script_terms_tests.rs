@@ -110,7 +110,8 @@ fn zfs_guest_recipe_pins_the_same_rustup_release_digest_and_archive_url() {
 /// What:
 ///  Runs the launcher path Node program and checks its printed search path entries.
 /// Why:
-///  both gate scripts read this path before Pants runs, so the declaration order and bin folder must hold.
+///  both gate scripts read this path before Pants runs,
+///  so the declaration order and bin folder must hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

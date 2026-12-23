@@ -6,8 +6,7 @@
 //!  examine patterns,
 //!  scopes and baseline skip,
 //!  in that order.
-//!  The shared Rust `campaign_files_build::campaign_command` builder
-//!  supplies the fixed prefix and exclusions.
+//!  The shared Rust `campaign_files_build::campaign_command` builder supplies the fixed prefix and exclusions.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

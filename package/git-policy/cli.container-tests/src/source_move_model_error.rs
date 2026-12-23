@@ -2,8 +2,9 @@
 //!  The refusal class and typed failures the source-folder mover's readers return.
 //! Why:
 //!  The captured rejections compare a stable name and sentence,
-//!  while callers also need one typed error that can carry a placement-data
-//!  refusal, a group-record refusal, a layout failure or an operating-system error.
+//!  while callers also need one typed error that can carry a placement-data refusal,
+//!  a group-record refusal,
+//!  a layout failure or an operating-system error.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -20,10 +21,10 @@ use crate::source_placement::PlacementDataError;
 use crate::source_placement_reading_the_group_record::GroupRecordError;
 
 /// What:
-///  What the mover refuses on, which no later step of the same run mends.
+///  What the mover refuses on,
+///  which no later step of the same run mends.
 /// Why:
-///  A refusal names the file or line and keeps the exact sentence a captured
-///  rejection compares.
+///  A refusal names the file or line and keeps the exact sentence a captured rejection compares.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,8 +104,8 @@ impl std::error::Error for SourceFolderMoveRefusalError {}
 /// What:
 ///  A named failure an integration seam returned.
 /// Why:
-///  Sibling readers own their own error classes, so the shared error keeps a
-///  typed name and sentence for them without depending on their crate module.
+///  Sibling readers own their own error classes,
+///  so the shared error keeps a typed name and sentence for them without depending on their crate module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,8 +148,10 @@ impl SourceMoveFailure {
 /// What:
 ///  The one error shape this group's readers return.
 /// Why:
-///  The placement reader, the leaving reader and the path planner each meet
-///  data, group, refusal and seam failures through one typed channel.
+///  The placement reader,
+///  the leaving reader and the path planner each meet data,
+///  group,
+///  refusal and seam failures through one typed channel.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -157,15 +160,35 @@ impl SourceMoveFailure {
 #[derive(Debug)]
 pub enum SourceMoveError {
     /// The planning data or a source folder could not be read.
-    PlacementData(PlacementDataError),
+    PlacementData(
+        /// The placement-data refusal with its own class name and sentence,
+        /// passed on unchanged rather than rebuilt as a move refusal.
+        PlacementDataError,
+    ),
     /// The group record could not be read.
-    GroupRecord(GroupRecordError),
+    GroupRecord(
+        /// The group-record refusal naming the shelf or row that broke the shape,
+        /// kept typed so its class name survives to the caller.
+        GroupRecordError,
+    ),
     /// The mover refused the input with its own stable sentence.
-    Refusal(SourceFolderMoveRefusalError),
+    Refusal(
+        /// The mover's own refusal with its class name and sentence,
+        /// kept typed so callers can tell it from an integration failure.
+        SourceFolderMoveRefusalError,
+    ),
     /// An integration seam reported a named failure.
-    Failure(SourceMoveFailure),
+    Failure(
+        /// The named failure the seam returned,
+        /// carried so its name and sentence reach the caller.
+        SourceMoveFailure,
+    ),
     /// A filesystem read failed with the operating system's error.
-    Io(std::io::Error),
+    Io(
+        /// The operating system's own error from the failed read,
+        /// passed on so its kind and message reach the caller.
+        std::io::Error,
+    ),
 }
 
 /// Helpers shared by every variant of the mover error.

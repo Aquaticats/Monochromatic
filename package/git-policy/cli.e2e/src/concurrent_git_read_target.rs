@@ -266,6 +266,19 @@ impl RunningRealGit for WatchedRealGitRunner {
 /// child.signalCode ?? undefined
 /// ```
 fn signal_name_of(status: &std::process::ExitStatus) -> Option<String> {
+    /// What:
+    ///  `ExitStatusExt` is the Unix-only trait that gives an exit status its `signal` method,
+    ///  which answers the number of the signal that ended the child.
+    ///  Its sibling on the standard type is `code`,
+    ///  which gives the exit code when the child exited on its own.
+    /// Why:
+    ///  this function only answers a signal name,
+    ///  so it reads the signal number from the status with this trait.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// child.signalCode
+    /// ```
     use std::os::unix::process::ExitStatusExt;
     let signal: i32 = status.signal()?;
     let named: rustix::process::Signal = rustix::process::Signal::from_named_raw(signal)?;

@@ -36,6 +36,18 @@ export type WorldInstance = {
   readonly machineType?: string;
   readonly labels?: Readonly<Record<string, string>>;
   readonly disks?: readonly string[];
+  readonly image?: string;
+};
+
+/**
+ One image the stand-in's world holds.
+ */
+export type WorldImage = {
+  readonly name: string;
+  readonly labels?: Readonly<Record<string, string>>;
+  readonly diskSizeGb?: number | string;
+  readonly architecture?: string;
+  readonly status?: string;
 };
 
 /**
@@ -101,6 +113,16 @@ export type GcloudWorld = {
   readonly instances?: readonly WorldInstance[];
   readonly rawInstances?: readonly unknown[];
   readonly disks?: readonly WorldDisk[];
+  readonly images?: readonly WorldImage[];
+  readonly imagesFails?: string;
+  readonly imageCreateFails?: string;
+  readonly imageDeleteFails?: string;
+  readonly refuseImages?: readonly string[];
+  readonly stopFails?: string;
+  readonly deleteFailsTimes?: number;
+  readonly sshCommandFails?: string;
+  readonly sshCommandDelayContains?: string;
+  readonly sshCommandDelayMs?: number;
   readonly machineTypes?: readonly WorldMachineType[];
   readonly zones?: readonly WorldZone[];
   readonly routers?: readonly WorldRouter[];

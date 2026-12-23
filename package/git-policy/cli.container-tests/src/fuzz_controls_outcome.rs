@@ -34,12 +34,22 @@ use crate::installation_javascript_text::javascript_trimmed;
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum NextestResultKind {
-    /// A failed test line, including `FAIL + LEAK`.
+    /// A failed test line,
+    /// including `FAIL + LEAK`.
     Fail,
     /// A passing test line.
     Pass,
 }
 
+/// What:
+///  `impl NextestResultKind` answers the nextest keyword word (`FAIL` or `PASS`) for one result kind.
+/// Why:
+///  `result_lines_of` takes the word to match from the kind rather than from a guessed string.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// kind === 'failed' ? 'FAIL' : 'PASS';
+/// ```
 impl NextestResultKind {
     /// What:
     ///  Return the word nextest prints for this result kind.
@@ -88,13 +98,15 @@ impl NextestResultKind {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ControlsOutcome {
-    /// Exit status, absent when a signal ended the run.
+    /// Exit status,
+    /// absent when a signal ended the run.
     pub status: Option<i32>,
     /// Distinct failing test names in output order.
     pub failed: Vec<String>,
     /// Count of passing result lines.
     pub passed: usize,
-    /// Standard output, one line feed and standard error concatenated.
+    /// Standard output,
+    /// one line feed and standard error concatenated.
     pub output: String,
 }
 
@@ -104,7 +116,8 @@ pub struct ControlsOutcome {
 ///  The returned `Vec<String>` owns copies of the trimmed slices
 ///  because the caller keeps them after the output text moves into the outcome.
 /// Why:
-///  nextest prints `FAIL [ ...` and `PASS [ ...`, and a near-miss line without a bracket is ignored.
+///  nextest prints `FAIL [ ...` and `PASS [ ...`,
+///  and a near-miss line without a bracket is ignored.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

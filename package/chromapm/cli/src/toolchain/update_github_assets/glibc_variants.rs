@@ -1,18 +1,37 @@
 //! Select between GNU builds of the same release file for the repository's oldest supported glibc.
-//! The lock is shared across machines, so the resolver host's installed version cannot decide.
+//! The lock is shared across machines,
+//! so the resolver host's installed version cannot decide.
 //! A different program with an otherwise equally good score must still produce the normal tie error.
 
+/// Imports the borrowed-or-owned string type.
+/// `Cow` keeps a borrowed asset name unless the glibc suffix must be trimmed into an owned one;
+/// its siblings `&str` and `String` can only borrow or only own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a string is always a value.
+/// ```
 use std::borrow::Cow;
 
+/// Imports the platform checks.
+/// `is_macos` and `is_musl` say whether the target platform is macOS or musl,
+/// where a glibc requirement says nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isMacos, isMusl } from '../update_resolve.ts';
+/// ```
 use super::{
     is_macos,
     is_musl,
 };
 
-/// Major and minor components compare numerically, so 2.9 comes before 2.36.
+/// Major and minor components compare numerically,
+/// so 2.9 comes before 2.36.
 type Version = (u32, u32);
 
-/// The owner's Linux baseline in `doc/decision/container-base-distro.md`, December 21, 2026.
+/// The owner's Linux baseline in `doc/decision/container-base-distro.md`,
+/// December 21, 2026.
 const SUPPORTED_GLIBC: Version = (2, 39);
 
 /// The original asset name with just its optional glibc requirement separated out.
@@ -25,7 +44,9 @@ pub(super) struct Variant<'a> {
 
 /// Read the `-glibc2.36` suffix used by cargo-binstall v1.31.0.
 /// A numeric requirement outside the baseline or one we cannot parse is ineligible.
-/// Other names, including a plain `-glibc` label, retain their existing scores.
+/// Other names,
+/// including a plain `-glibc` label,
+/// retain their existing scores.
 pub(super) fn compatible<'a>(
     name: &'a str,
     platform: &str,
@@ -57,7 +78,8 @@ pub(super) fn compatible<'a>(
     });
 }
 
-/// Narrow only a set of otherwise identical names. Equal requirements remain a tie.
+/// Narrow only a set of otherwise identical names.
+/// Equal requirements remain a tie.
 pub(super) fn prefer_compatible<T>(choices: &mut Vec<(Variant<'_>, T)>) {
     let Some((first, _)) = choices.first() else {
         return;
