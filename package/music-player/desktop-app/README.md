@@ -121,7 +121,8 @@ a single watched Source Root and broad codec coverage.
    the rule is to measure and cache on disk and cache in memory aggressively,
    and only evict what doesn't fit.
    True-peak decisions are kept in an encrypted cache under `config_dir/peak-cache/`,
-   sealed by the operating system keystore and by time and Opus locks built from the music files.
+   sealed by the operating system keystore and by time and Opus locks built from the scan's listings and the content IDs the cache already holds;
+   building or renewing a lock opens no music file.
    The cache stores no readable track names,
    paths or tags.
    When the cache actor starts it deletes legacy unencrypted `decisions.db` and `peaks.db` files and their sidecars.
@@ -188,6 +189,10 @@ a single watched Source Root and broad codec coverage.
    skips exact cached results,
    reports each page's cached decisions and header lengths first,
    and rebuilds the folder locks for the swept tracks after measuring.
+   The lock renewal reads the actor's held listings and the cache's records in bounded slices,
+   opens no music file,
+   leaves a file the cache does not know yet out of the Opus locks until it is measured,
+   and does nothing when the unit is unchanged since its last relock.
    When the keystore cannot open the cache the app keeps running,
    rows show their peaks after unlocking,
    and the shared keystore notices explain the state.
@@ -522,7 +527,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    `spawn_queue_measurement` runs the detached background sweep over a queue's non-current tracks:
    it first peeks cached decisions and header lengths page by page in display order,
    then fans out one worker per logical core that skips exact cached results,
-   rebuilds the folder locks for the swept tracks after measuring,
+   rebuilds the folder locks for the swept tracks after measuring through the actor's sliced renewal
+   (`src/peakcache_service/actor_relock.rs`),
    and is never cancelled (a newer queue load makes the controller drop the older sweep's reports).
    Every sweep thread first drops itself to the platform's
   lowest scheduling tier so its CPU-bound decoding never competes with the audio thread or the UI:

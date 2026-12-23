@@ -633,6 +633,39 @@ impl CacheHandle {
         });
     }
 
+    /// What:
+    ///     `pub(crate) fn wait_for_writes(&self)` blocks until the actor handled every earlier queued write.
+    /// Why:
+    ///     tests need a stable moment after a sweep's queued relock before reading the written locks or opened files.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitForWrites(): void { sendWrite({ kind: "barrier", reply }); reply.receive(); }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn wait_for_writes(&self) {
+        // What:     Create the one-shot reply channel the test barrier answers on.
+        // Why:      The actor runs on another thread, so its answer crosses this bounded channel.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [replyTx, replyRx] = oneShot();
+        // ```
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        // What:     Queue the barrier behind every earlier write and wait for its answer.
+        // Why:      The write queue is first-in first-out, so this reply proves the relock before it finished.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.writeTx.send({ kind: "barrier", reply: replyTx })) replyRx.receive();
+        // ```
+        if self.write_tx.send(Write::Barrier {
+            reply: reply_tx,
+        }) {
+            let _ = reply_rx.recv();
+        }
+    }
+
     /// Try to unlock the cache from the OS keystore alone.
     /// False leaves time and Opus locks for later;
     /// an unreachable answer keeps this reply waiting through the quiet retry window.
