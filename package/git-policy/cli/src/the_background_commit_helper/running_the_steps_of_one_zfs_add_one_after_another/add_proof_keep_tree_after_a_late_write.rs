@@ -102,10 +102,10 @@ pub(crate) fn keep_the_tree_if_written_after_the_comparison(
     home: &Path,
     remount: &dyn RemountsTheClone,
 ) -> Result<(), String> {
-    let Some(watch) = watch else {
+    let Some(armed) = watch else {
         return Ok(());
     };
-    let change: LateChange = match watch.what_changed_since_it_was_armed() {
+    let change: LateChange = match armed.what_changed_since_it_was_armed() {
         Ok(None) => return Ok(()),
         Ok(Some(found)) => found,
         Err(reason) => LateChange {

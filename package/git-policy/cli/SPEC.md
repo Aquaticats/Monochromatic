@@ -6273,6 +6273,10 @@ belongs to another add or has an older format explains nothing,
 so the tree is kept.
 An older add whose whole-tree digest record names its own nonce is still checked against that digest as before.
 The fresh clone is removed after the comparison and after any failure;
+before its mount the recovery refuses a private slot folder holding any entry beside its own pointer,
+writes the pointer whole or not at all,
+completes an empty or partial pointer an earlier killed write left,
+and removes its own abandoned staging file;
 before its unmount is requested the recovery makes its staging claim and folder and writes its destruction plan under the clone's GUID with the request's nonce,
 and keeps the plan until the handler answers and the clone is destroyed;
 after the answer the recovery cleans its staging claim and after the destroy it removes the plan,
@@ -6283,11 +6287,14 @@ a recovery killed at any point between the compare-clone record and the handler'
 the plan or the claim for the next recovery of the same slot to remove the clone first,
 and that recovery clears the plan,
 the claim,
-the slot folder and the record itself.
+the slot folder and the record itself;
+the next command also clears those leftovers before the kept-path shortcut or zero-written-space answer,
+and a cleanup that fails while the trees differ or the tree is kept is named in the same sentence.
 A comparison that refuses records the one path and its facts in `<slot>.kept-tree`.
 That record never removes anything:
 when the recorded path still holds the recorded facts the next recovery keeps the tree without a sync,
 a clone or a walk,
+clears any leftover comparison clone first,
 and when the path changed or is gone the full proof decides again.
 Every command that meets a kept add leaves it in its phase and so meets it again.
 A failed sync or a failed space read goes on to the comparison with the fresh copy,

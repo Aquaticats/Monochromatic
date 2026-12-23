@@ -2,12 +2,23 @@
 
 use super::super::add_proof_compare_clone_cleanup_operations::TheCompareCloneCleanup;
 use super::{
+    CleansUpTheCompareClone,
     CompareCloneSeam,
     NoCompareCloneStop,
     TheCompareCloneCleanupRun,
     TheCompareCloneRun,
     clean_up_the_compare_clone,
 };
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_fresh_clone::{
+    clear_the_compare_clone_before_the_kept_tree_shortcut,
+    the_clone_holds_only_the_adds_changes_with_cleanup,
+};
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_kept_path::{
+    KeptPathFact,
+    publish_kept_path,
+};
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_origin_tree_walk::entry_of_path;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentity;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
     MountIntent,
@@ -429,6 +440,159 @@ fn a_compare_record_before_its_clone_clears_on_the_next_cleanup() {
     let cleared: Result<(), String> = run_the_cleanup(&fixture, &cleanup, &NoCompareCloneStop);
     assert!(cleared.is_ok(), "{cleared:?}");
     assert_no_compare_clone_left(&fixture);
+    remove(fixture.root.as_path());
+}
+
+/// What:
+///  A cleanup seam a host control answers with the fake pool of one fixture.
+/// Why:
+///  The shortcut test drives the real cleanup with the fixture's fake clone and records.
+struct CleanTheFixtureWithTheFake<'a> {
+    cleanup: &'a ATestCleanup,
+}
+
+impl CleansUpTheCompareClone for CleanTheFixtureWithTheFake<'_> {
+    fn clear_the_compare_clone(
+        &self,
+        common_dir: &std::path::Path,
+        home: &std::path::Path,
+        slot: &str,
+        record: &BindingRecord,
+        worktrees_parent: &std::path::Path,
+        _device: &OpenedDevice,
+    ) -> Result<(), String> {
+        let run: TheCompareCloneCleanupRun<'_> = TheCompareCloneCleanupRun {
+            common_dir,
+            home,
+            slot,
+            record,
+            worktrees_parent,
+            cleanup: self.cleanup,
+        };
+        return clean_up_the_compare_clone(&run, &NoCompareCloneStop);
+    }
+}
+
+/// What:
+///  A cleanup seam that always refuses with one sentence.
+/// Why:
+///  A kept tree must name the cleanup failure beside its own reason.
+struct RefusingCleanup;
+
+impl CleansUpTheCompareClone for RefusingCleanup {
+    fn clear_the_compare_clone(
+        &self,
+        _common_dir: &std::path::Path,
+        _home: &std::path::Path,
+        _slot: &str,
+        _record: &BindingRecord,
+        _worktrees_parent: &std::path::Path,
+        _device: &OpenedDevice,
+    ) -> Result<(), String> {
+        return Err(String::from("the clone is held by another namespace"));
+    }
+}
+
+/// A device handle over a plain file that no step here asks.
+fn unused_device(fixture: &ACompareCloneFixture) -> OpenedDevice {
+    let device_file: PathBuf = fixture.root.join("a-file-opened-as-the-device");
+    std::fs::write(device_file.as_path(), b"no pool call is made")
+        .expect("the device file");
+    return OpenedDevice {
+        device: monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice::open_at(
+            device_file.as_path(),
+        )
+        .expect("the device file opens"),
+    };
+}
+
+/// Write one kept-path record for a path that differs from the fresh copy.
+fn publish_a_kept_path_for_a_draft(fixture: &ACompareCloneFixture) -> PathBuf {
+    let clone_root: PathBuf = fixture.worktrees_parent.join(fixture.slot.as_str());
+    std::fs::create_dir_all(clone_root.as_path()).expect("the clone root");
+    std::fs::write(clone_root.join("note.txt"), b"a person's draft\n")
+        .expect("the draft");
+    let entry = entry_of_path(clone_root.as_path(), b"note.txt")
+        .expect("the entry reads")
+        .expect("the entry stands");
+    let kept: KeptPathFact = KeptPathFact {
+        path: b"note.txt".to_vec(),
+        facts: Some(entry.facts),
+    };
+    publish_kept_path(
+        fixture.home.as_path(),
+        fixture.slot.as_str(),
+        &fixture.record.nonce,
+        &kept,
+    )
+    .expect("the kept path record writes");
+    return clone_root;
+}
+
+/// A command that keeps the recorded tree clears what a killed cleanup left before it answers.
+#[test]
+fn a_kept_tree_clears_the_compare_clone_a_killed_cleanup_left() {
+    let fixture: ACompareCloneFixture =
+        an_empty_fixture("compare-clone-kept-path-clears-leftovers");
+    let cleanup: ATestCleanup = ATestCleanup::new(&fixture);
+    let stopped: Result<(), String> =
+        run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::RequestWritten));
+    assert!(stopped.is_err(), "the cleanup stops after the request is written");
+    assert!(cleanup.mounted.get(), "the killed request left the clone mounted");
+    let clone_root: PathBuf = publish_a_kept_path_for_a_draft(&fixture);
+    let device: OpenedDevice = unused_device(&fixture);
+    let cleaner: CleanTheFixtureWithTheFake = CleanTheFixtureWithTheFake {
+        cleanup: &cleanup,
+    };
+    let refused: String = match the_clone_holds_only_the_adds_changes_with_cleanup(
+        fixture.common.as_path(),
+        fixture.home.as_path(),
+        fixture.slot.as_str(),
+        &fixture.record,
+        clone_root.as_path(),
+        &device,
+        false,
+        &cleaner,
+    ) {
+        Ok(_proof) => panic!("the recorded kept path keeps the tree"),
+        Err(reason) => reason,
+    };
+    assert!(refused.contains("note.txt"), "{refused}");
+    assert!(cleanup.destroyed.get(), "the killed cleanup is resumed");
+    assert!(!cleanup.mounted.get(), "the compare clone was unmounted");
+    assert_no_compare_clone_left(&fixture);
+    assert!(
+        super::super::add_proof_kept_path::read_kept_path(
+            fixture.home.as_path(),
+            fixture.slot.as_str(),
+            &fixture.record.nonce,
+        )
+        .is_some(),
+        "the kept path record stays for later commands"
+    );
+    remove(fixture.root.as_path());
+}
+
+/// A cleanup that fails beside a kept path names both the kept path and the cleanup failure.
+#[test]
+fn a_kept_tree_names_a_cleanup_that_fails() {
+    let fixture: ACompareCloneFixture = an_empty_fixture("compare-clone-kept-path-clean-refused");
+    let clone_root: PathBuf = publish_a_kept_path_for_a_draft(&fixture);
+    let device: OpenedDevice = unused_device(&fixture);
+    let refused: String = clear_the_compare_clone_before_the_kept_tree_shortcut(
+        &RefusingCleanup,
+        fixture.common.as_path(),
+        fixture.home.as_path(),
+        fixture.slot.as_str(),
+        &fixture.record,
+        clone_root.as_path(),
+        fixture.worktrees_parent.as_path(),
+        &device,
+    )
+    .expect_err("a cleanup failure keeps the tree");
+    assert!(refused.contains("note.txt"), "{refused}");
+    assert!(refused.contains("another namespace"), "{refused}");
+    assert!(refused.contains("could not be removed after the comparison"), "{refused}");
     remove(fixture.root.as_path());
 }
 

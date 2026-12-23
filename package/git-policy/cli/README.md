@@ -1036,6 +1036,10 @@ run the real Git unchanged.
   snapshot and records.
   The fresh clone is mounted through the root handler at a private slot under the worktrees folder,
   and removed after the comparison or on failure;
+  before its mount the recovery refuses a private slot folder holding any entry beside its own pointer,
+  writes the pointer whole or not at all,
+  completes an empty or partial pointer an earlier killed write left,
+  and removes its own abandoned staging file;
   before its unmount is requested the recovery makes its staging claim and folder and writes its destruction plan under the clone's GUID with the request's nonce,
   and keeps the plan until the handler answers and the clone is destroyed;
   after the answer the recovery cleans its staging claim and after the destroy it removes the plan,
@@ -1046,10 +1050,13 @@ run the real Git unchanged.
   the plan or the claim for the next recovery of that slot to remove its clone first,
   and that recovery clears the plan,
   the claim,
-  the slot folder and the record itself.
+  the slot folder and the record itself;
+  the next command also clears those leftovers before the kept-path shortcut or zero-written-space answer,
+  and a cleanup that fails while the trees differ or the tree is kept is named in the same sentence.
   A comparison that refuses records the one path and its facts in `<slot>.kept-tree`:
   while that path still holds those facts the next command keeps the tree without a sync,
   a clone or a walk,
+  clears any leftover comparison clone first,
   and the record never removes anything.
   A second mount reply for the same attempt refuses another origin snapshot,
   so it cannot adopt a new draft as the initial state.
