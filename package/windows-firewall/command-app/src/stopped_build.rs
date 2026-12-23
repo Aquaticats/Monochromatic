@@ -100,6 +100,8 @@ struct StoppedRow {
     ports_truncated: bool,
     /// The name of one rule that blocks this program.
     blocked_by_rule: Option<String>,
+    /// Whether whoever manages this PC set that blocking rule.
+    blocked_by_managed_rule: bool,
     /// The newest refusal time in Unix seconds,
     /// when known.
     last_seconds: Option<i64>,
@@ -142,6 +144,7 @@ fn add_refused_row(
     ports: &[u16],
     ports_truncated: bool,
     blocked_by_rule: Option<String>,
+    blocked_by_managed_rule: bool,
     last_time: &str,
 ) {
     let parsed: Option<i64> = parse_iso8601_to_unix_seconds(last_time);
@@ -157,6 +160,9 @@ fn add_refused_row(
         row.ports_truncated = row.ports_truncated || ports_truncated;
         if row.blocked_by_rule.is_none() {
             row.blocked_by_rule = blocked_by_rule;
+            row.blocked_by_managed_rule = blocked_by_managed_rule;
+        } else {
+            row.blocked_by_managed_rule = row.blocked_by_managed_rule || blocked_by_managed_rule;
         }
         if let (Some(new_time), Some(old_time)) = (parsed, row.last_seconds)
             && new_time > old_time
@@ -174,6 +180,7 @@ fn add_refused_row(
         ports: ports.to_vec(),
         ports_truncated,
         blocked_by_rule,
+        blocked_by_managed_rule,
         last_seconds: parsed,
     });
 }
@@ -235,27 +242,6 @@ pub fn build_stopped_list(
 ) -> (StoppedList, Vec<RefusedProgram>) {
     // `Vec::new()` starts the grouped rows empty.
     let report: crate::environment::FirewallReport = env.firewall_report().unwrap_or_default();
-    let other_rules: Vec<wfwc_service_messages::OtherRule> =
-        env.all_other_rules().unwrap_or_default();
-    let mut rules_by_program: std::collections::HashMap<String, String> =
-        std::collections::HashMap::new();
-    let mut rules_by_port: std::collections::HashMap<String, String> =
-        std::collections::HashMap::new();
-    for rule in &other_rules {
-        if rule.action != wfwc_rule_core::Action::Block || !rule.enabled {
-            continue;
-        }
-        let program_key: String = rule.application_name.trim().to_lowercase();
-        if !program_key.is_empty() && !rules_by_program.contains_key(program_key.as_str()) {
-            rules_by_program.insert(program_key, rule.name.clone());
-        }
-        for port in rule.local_ports.split(',') {
-            let key: String = port.trim().to_string();
-            if !key.is_empty() && !rules_by_port.contains_key(key.as_str()) {
-                rules_by_port.insert(key, rule.name.clone());
-            }
-        }
-    }
     let mut rows: Vec<StoppedRow> = Vec::new();
     let mut index_by_path: std::collections::HashMap<String, usize> =
         std::collections::HashMap::new();
@@ -263,13 +249,10 @@ pub fn build_stopped_list(
         // `disk_case_path` spells the refused program path as Windows writes it on disk.
         let disk_text: String = crate::path_case::disk_case_path(entry.program.as_str());
         let disk_path: WindowsPath = WindowsPath::new(disk_text.as_str());
-        let program_key: String = disk_text.to_lowercase();
-        let port_key: String = entry.port.to_string();
-        // `or` finds the rule blocking this program or, failing that, its port.
-        let block_rule: Option<String> = rules_by_program
-            .get(program_key.as_str())
-            .or(rules_by_port.get(port_key.as_str()))
-            .cloned();
+        // What: `block_rule` copies only the rule the service matched against this refusal.
+        // Why: Another rule naming the program but limited to another port must not be shown as blocking it.
+        let block_rule: Option<String> = entry.blocked_by_rule.clone();
+        let blocked_by_managed_rule: bool = entry.blocked_by_managed_rule;
         let (ports, ports_truncated): (&[u16], bool) =
             if entry.direction == wfwc_rule_core::Direction::Incoming {
                 (entry.ports.as_slice(), entry.ports_truncated)
@@ -284,6 +267,7 @@ pub fn build_stopped_list(
             ports,
             ports_truncated,
             block_rule,
+            blocked_by_managed_rule,
             entry.last_time.as_str(),
         );
     }
@@ -309,6 +293,7 @@ pub fn build_stopped_list(
             ports: row.ports.clone(),
             ports_truncated: row.ports_truncated,
             blocked_by_rule,
+            blocked_by_managed_rule: row.blocked_by_managed_rule,
         });
         refused.push(RefusedProgram {
             path: row.path,

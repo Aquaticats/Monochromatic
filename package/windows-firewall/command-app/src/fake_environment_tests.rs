@@ -408,6 +408,8 @@ impl FakeEnvironment {
             refused_count: count,
             last_time: last_time.to_string(),
             remote_address: "203.0.113.7".to_string(),
+            blocked_by_rule: None,
+            blocked_by_managed_rule: false,
         };
     }
 

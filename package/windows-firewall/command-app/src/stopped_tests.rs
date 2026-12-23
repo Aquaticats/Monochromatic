@@ -168,6 +168,8 @@ fn stopped_list_keeps_direction_and_port_rows_in_one_program_line() {
         refused_count: 90,
         last_time: "2026-12-22T18:15:00Z".to_string(),
         remote_address: "203.0.113.7".to_string(),
+        blocked_by_rule: None,
+        blocked_by_managed_rule: false,
     };
     let second = StoppedEntry {
         program: WindowsPath::new(r"C:\Windows\System32\svchost.exe"),
@@ -179,6 +181,8 @@ fn stopped_list_keeps_direction_and_port_rows_in_one_program_line() {
         refused_count: 1,
         last_time: "2026-12-22T18:16:00Z".to_string(),
         remote_address: "203.0.113.8".to_string(),
+        blocked_by_rule: None,
+        blocked_by_managed_rule: false,
     };
     env.service_stopped_answer = ReadAnswer::Value(StoppedView {
         recording: true,
@@ -226,6 +230,8 @@ fn stopped_list_shows_port_count_and_how_many_were_left_out() {
         refused_count: 5,
         last_time: "2026-12-22T18:15:00Z".to_string(),
         remote_address: "203.0.113.7".to_string(),
+        blocked_by_rule: None,
+        blocked_by_managed_rule: false,
     };
     env.service_stopped_answer = ReadAnswer::Value(StoppedView {
         recording: true,
@@ -261,17 +267,16 @@ fn still_searching_progress_screen_names_the_found_count() {
 fn stopped_list_names_the_rule_that_blocked_it_when_windows_allows_by_default() {
     let mut env = FakeEnvironment::new();
     env.firewall.outbound_allows_without_rule = true;
-    let mut rule = FakeEnvironment::other_rule("Test block refused.exe", Action::Block, "");
-    rule.application_name = r"C:\wfwc-test\blocked\refused.exe".to_string();
-    env.all_other_rules = Ok(vec![rule]);
+    let mut entry = FakeEnvironment::stopped_row(
+        r"C:\wfwc-test\blocked\refused.exe",
+        4,
+        "2026-12-22T18:15:00Z",
+    );
+    entry.blocked_by_rule = Some("Test block refused.exe".to_string());
     env.service_stopped_answer = ReadAnswer::Value(StoppedView {
         recording: true,
         today: "2026-12-22".to_string(),
-        entries: vec![FakeEnvironment::stopped_row(
-            r"C:\wfwc-test\blocked\refused.exe",
-            4,
-            "2026-12-22T18:15:00Z",
-        )],
+        entries: vec![entry],
         left_out_count: 0,
     });
     let (code, output) = run_words(&mut env, &[]);
