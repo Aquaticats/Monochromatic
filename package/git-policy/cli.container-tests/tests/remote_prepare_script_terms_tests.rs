@@ -9,8 +9,8 @@ use script_support::load_fixture;
 use script_support::pins_from_fixture;
 use script_support::repository_root;
 
-use git_policy_cli_container_tests::container_image_containerfile::test_containerfile;
 use git_policy_cli_container_tests::container_image_containerfile::TestContainerfileInput;
+use git_policy_cli_container_tests::container_image_containerfile::test_containerfile;
 use git_policy_cli_container_tests::remote_prepare_downloaded_release_constants::*;
 use git_policy_cli_container_tests::remote_prepare_gate_prepare_script::*;
 use git_policy_cli_container_tests::remote_prepare_gate_script_words::{
@@ -74,7 +74,9 @@ fn gate_preparation_script_covers_linter_pants_launcher_and_path_order() {
     assert!(gate.contains(LAUNCHER_PATH_NODE_SCRIPT));
     assert!(checks.contains(LAUNCHER_PATH_NODE_SCRIPT));
     for script_text in [&gate, &checks] {
-        let install_at: usize = script_text.find("pnpm install --frozen-lockfile").expect("install");
+        let install_at: usize = script_text
+            .find("pnpm install --frozen-lockfile")
+            .expect("install");
         let path_at: usize = script_text.find(LAUNCHER_PATH_NODE_SCRIPT).expect("path");
         let pants_at: usize = script_text
             .find("pants --no-pantsd export-codegen //package/environment/launcher:build")
@@ -99,11 +101,15 @@ fn zfs_guest_recipe_pins_the_same_rustup_release_digest_and_archive_url() {
     // `root` is the repository root above this sidecar crate.
     let root: PathBuf = repository_root();
     // `recipe_path` is the ZFS guest recipe's Rust tools fixture file.
-    let recipe_path: PathBuf = root.join("package/zfs/request-to-openzfs-kernel-device/e2e/fixture.rust-tools-for-guest-builds.ts");
+    let recipe_path: PathBuf = root.join(
+        "package/zfs/request-to-openzfs-kernel-device/e2e/fixture.rust-tools-for-guest-builds.ts",
+    );
     // `recipe` is the recipe file's whole text.
     let recipe: String = fs::read_to_string(recipe_path.as_path()).expect("ZFS recipe reads");
     assert!(recipe.contains(&format!("const RUSTUP_VERSION = '{RUSTUP_INIT_RELEASE}';")));
-    assert!(recipe.contains(&format!("const RUSTUP_INIT_SHA256 = '{RUSTUP_INIT_SHA256}';")));
+    assert!(recipe.contains(&format!(
+        "const RUSTUP_INIT_SHA256 = '{RUSTUP_INIT_SHA256}';"
+    )));
     assert!(recipe.contains("`https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init`"));
 }
 
@@ -124,29 +130,52 @@ fn launcher_path_program_prints_the_declared_entries_in_order() {
     let root: PathBuf = repository_root();
     // `output` is the Node program's captured status and streams.
     let output = Command::new("node")
-        .args(["--input-type=module-typescript", "-e", LAUNCHER_PATH_NODE_SCRIPT])
+        .args([
+            "--input-type=module-typescript",
+            "-e",
+            LAUNCHER_PATH_NODE_SCRIPT,
+        ])
         .current_dir(root.as_path())
         .output()
         .expect("node starts");
-    assert_eq!(output.status.code(), Some(0), "node said {}", String::from_utf8_lossy(output.stderr.as_slice()));
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "node said {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
     // `stdout` is the program's printed search path.
     let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
     // `entries` splits that path on colons.
     let entries: Vec<String> = stdout.split(':').map(str::to_owned).collect();
     // `declaration_text` is the committed launcher declaration JSON.
-    let declaration_text: String = fs::read_to_string(root.join("package/environment/launcher/repository-declaration.json"))
-        .expect("launcher declaration reads");
+    let declaration_text: String =
+        fs::read_to_string(root.join("package/environment/launcher/repository-declaration.json"))
+            .expect("launcher declaration reads");
     // `declaration` is the parsed declaration JSON.
-    let declaration: Value = serde_json::from_str(declaration_text.as_str()).expect("declaration is JSON");
+    let declaration: Value =
+        serde_json::from_str(declaration_text.as_str()).expect("declaration is JSON");
     // `expected` maps each declared path entry under the repository root.
     let expected: Vec<String> = declaration["pathEntries"]
         .as_array()
         .expect("path entries list")
         .iter()
-        .map(|entry| return root.join(entry.as_str().expect("path entry text")).to_string_lossy().into_owned())
+        .map(|entry| {
+            return root
+                .join(entry.as_str().expect("path entry text"))
+                .to_string_lossy()
+                .into_owned();
+        })
         .collect();
     assert_eq!(entries.get(..expected.len()), Some(expected.as_slice()));
-    assert!(entries.contains(&root.join("node_modules/.bin").to_string_lossy().into_owned()));
+    assert!(
+        entries.contains(
+            &root
+                .join("node_modules/.bin")
+                .to_string_lossy()
+                .into_owned()
+        )
+    );
 }
 
 #[test]
@@ -162,11 +191,17 @@ fn locked_pins_match_the_lock_rows() {
     assert_eq!(pins.lint.tarball_url, field(artifact, "url"));
     assert_eq!(pins.lint.tarball_sha256, field(artifact, "sha256"));
     assert_eq!(pins.pnpm.release, field(&tools["pnpm"], "version"));
-    assert_eq!(pins.pnpm.tarball_url, field(&tools["pnpm"]["artifacts"]["linux-x64"], "url"));
+    assert_eq!(
+        pins.pnpm.tarball_url,
+        field(&tools["pnpm"]["artifacts"]["linux-x64"], "url")
+    );
     assert_eq!(pins.node.release, field(&tools["node"], "version"));
     assert_eq!(pins.pants.release, field(&tools["pants"], "version"));
     assert_eq!(pins.rust, field(&tools["rust"], "version"));
-    assert_eq!(pins.nextest, field(&tools["cargo:cargo-nextest"], "version"));
+    assert_eq!(
+        pins.nextest,
+        field(&tools["cargo:cargo-nextest"], "version")
+    );
 }
 
 #[test]
@@ -176,10 +211,14 @@ fn prepare_script_covers_the_machine_unit_terms() {
     let script: String = prepare_script_of(&pins);
     assert!(RENTED_MACHINE_PACKAGES.contains(&"openssh-client"));
     assert!(RENTED_MACHINE_PACKAGES.contains(&"openssh-server"));
+    assert!(!RENTED_MACHINE_PACKAGES.contains(&"git-lfs"));
     for name in ["bc", "bison", "flex", "kmod", "libelf-dev", "python3"] {
         assert!(RENTED_MACHINE_PACKAGES.contains(&name));
     }
-    assert!(script.contains(&format!("for package in {}; do", RENTED_MACHINE_PACKAGES.join(" "))));
+    assert!(script.contains(&format!(
+        "for package in {}; do",
+        RENTED_MACHINE_PACKAGES.join(" ")
+    )));
     assert!(script.contains("dpkg-query --list \"$package\""));
     assert!(script.contains("grep --quiet '^ii'"));
     assert!(script.contains(&format!(
@@ -199,8 +238,12 @@ fn prepare_script_covers_the_machine_unit_terms() {
     )));
     assert!(script.contains(&format!("prefix={RENTED_GIT_PREFIX}")));
     assert!(script.contains("NO_GETTEXT=1"));
-    assert!(script.contains(&format!("if test -L /usr/bin/git || ! test /usr/bin/git -ef {RENTED_GIT_PREFIX}/bin/git; then")));
-    assert!(script.contains(&format!("  ln --force {RENTED_GIT_PREFIX}/bin/git /usr/bin/git")));
+    assert!(script.contains(&format!(
+        "if test -L /usr/bin/git || ! test /usr/bin/git -ef {RENTED_GIT_PREFIX}/bin/git; then"
+    )));
+    assert!(script.contains(&format!(
+        "  ln --force {RENTED_GIT_PREFIX}/bin/git /usr/bin/git"
+    )));
     assert!(!script.contains(&format!(
         "ln --force --symbolic {RENTED_GIT_PREFIX}/bin/git /usr/bin/git"
     )));
@@ -208,13 +251,35 @@ fn prepare_script_covers_the_machine_unit_terms() {
     assert!(script.contains(&format!(
         "install --mode=0755 /root/git-lfs-{RENTED_GIT_LFS_RELEASE}/git-lfs {RENTED_GIT_LFS_PREFIX}/git-lfs"
     )));
+    assert!(script.contains(&format!("mkdir --parents {RENTED_GIT_PREFIX}/etc")));
+    let path_line: usize = script
+        .find(&format!("export PATH={RENTED_GIT_PREFIX}/bin:$PATH"))
+        .expect("pinned Git path");
+    let filters_line: usize = script
+        .find("git lfs install --skip-repo --system")
+        .expect("pinned Git system filters");
+    assert!(
+        path_line < filters_line,
+        "the filters use the pinned Git on PATH"
+    );
+    assert!(
+        script
+            .find(&format!("mkdir --parents {RENTED_GIT_PREFIX}/etc"))
+            .expect("system config folder")
+            < filters_line,
+        "the system config folder exists before git-lfs writes it"
+    );
     assert!(script.contains(RENTED_GIT_MANPAGES_TARBALL_URL));
     assert!(script.contains("dpkg-divert --quiet --remove --rename /usr/bin/man"));
     assert!(script.contains("mandb --quiet"));
     assert!(script.contains(pins.pnpm.tarball_url.as_str()));
-    assert!(script.contains(&format!("ln --force --symbolic {RENTED_PNPM_PREFIX}/pnpm /usr/local/bin/pnpm")));
+    assert!(script.contains(&format!(
+        "ln --force --symbolic {RENTED_PNPM_PREFIX}/pnpm /usr/local/bin/pnpm"
+    )));
     assert!(script.contains(RENTED_OPENSSH_TARBALL_URL));
-    assert!(script.contains(&format!("--with-privsep-path={RENTED_OPENSSH_PRIVSEP_PATH}")));
+    assert!(script.contains(&format!(
+        "--with-privsep-path={RENTED_OPENSSH_PRIVSEP_PATH}"
+    )));
     assert!(script.contains("make install-nokeys"));
     let naming_sshd: Vec<&str> = script
         .split('\n')
@@ -231,14 +296,22 @@ fn prepare_script_covers_the_machine_unit_terms() {
         }
     }
     assert!(script.contains("grep --quiet --word-regexp btrfs /proc/filesystems"));
-    assert!(script.contains(&format!("if ! mountpoint --quiet {RENTED_BTRFS_ROOT}; then")));
-    assert!(script.contains(&format!("truncate --size={RENTED_BTRFS_IMAGE_SIZE} {RENTED_BTRFS_IMAGE}")));
+    assert!(script.contains(&format!(
+        "if ! mountpoint --quiet {RENTED_BTRFS_ROOT}; then"
+    )));
+    assert!(script.contains(&format!(
+        "truncate --size={RENTED_BTRFS_IMAGE_SIZE} {RENTED_BTRFS_IMAGE}"
+    )));
     assert!(script.contains("mkfs.btrfs --quiet"));
     assert!(script.contains("user_subvol_rm_allowed"));
-    assert!(script.contains("sysctl --quiet --write kernel.apparmor_restrict_unprivileged_userns=0"));
+    assert!(
+        script.contains("sysctl --quiet --write kernel.apparmor_restrict_unprivileged_userns=0")
+    );
     assert!(script.contains("ln --force --symbolic /bin/bash /bin/sh"));
     assert!(script.contains("KERNEL_RELEASE=$(uname -r)"));
-    assert!(script.contains(&format!("{RENTED_KERNEL_SOURCE_SITE}/v$KERNEL_SERIES.x/linux-$KERNEL_RELEASE.tar.xz")));
+    assert!(script.contains(&format!(
+        "{RENTED_KERNEL_SOURCE_SITE}/v$KERNEL_SERIES.x/linux-$KERNEL_RELEASE.tar.xz"
+    )));
     assert!(script.contains("scripts/config --module BTRFS_FS"));
     assert!(script.contains("scripts/config --enable BTRFS_FS_POSIX_ACL"));
     assert!(script.contains("CONFIG_MODVERSIONS=y"));
@@ -248,19 +321,31 @@ fn prepare_script_covers_the_machine_unit_terms() {
     assert!(!script.contains("6.18.64"));
     assert!(!script.contains("linux-6."));
     assert!(!script.contains("plain directory"));
-    assert!(script.find("modprobe btrfs").expect("modprobe") < script.find("building btrfs modules for kernel").expect("build"));
+    assert!(
+        script.find("modprobe btrfs").expect("modprobe")
+            < script
+                .find("building btrfs modules for kernel")
+                .expect("build")
+    );
     assert!(script.contains("kernel.org has no source tarball"));
     assert!(script.contains("still answers no btrfs after loading the modules"));
     assert!(script.contains("the btrfs tests did not run"));
-    assert!(script.contains(&format!("if test ! -x {RENTED_ACCOUNT_HOME}/.cargo/bin/rustup; then")));
-    assert!(script.contains(&format!("if test ! -x {RENTED_ACCOUNT_HOME}/.cargo/bin/cargo-nextest; then")));
+    assert!(script.contains(&format!(
+        "if test ! -x {RENTED_ACCOUNT_HOME}/.cargo/bin/rustup; then"
+    )));
+    assert!(script.contains(&format!(
+        "if test ! -x {RENTED_ACCOUNT_HOME}/.cargo/bin/cargo-nextest; then"
+    )));
     let lines: Vec<&str> = script.split('\n').collect();
     let hands_over = lines.iter().position(|line| {
         return *line
             == format!("chown --recursive {RENTED_MACHINE_ACCOUNT}:{RENTED_MACHINE_ACCOUNT} {RENTED_ACCOUNT_HOME}");
     }).expect("hands over home");
     for started in ["pants --version", "rustup default"] {
-        let last = lines.iter().rposition(|line| return line.trim().starts_with(started)).expect("started");
+        let last = lines
+            .iter()
+            .rposition(|line| return line.trim().starts_with(started))
+            .expect("started");
         assert!(last < hands_over);
     }
 }
@@ -270,7 +355,8 @@ fn gate_script_unit_invariants_hold() {
     let fixture: Value = load_fixture("scripts.json");
     let gate: String = field(&fixture["gateScriptCases"][0], "expected").to_owned();
     let checks: String = field(&fixture["checksScriptCases"][0], "expected").to_owned();
-    let check_words: String = git_policy_cli_container_tests::rented_commit_shell_quote::shell_quote("launcher");
+    let check_words: String =
+        git_policy_cli_container_tests::rented_commit_shell_quote::shell_quote("launcher");
     let account_prefix: String = line_as_the_account("");
     let account_words: &str = account_prefix.trim_end();
     let _ = check_words;
@@ -298,7 +384,11 @@ fn gate_script_unit_invariants_hold() {
             assert!(account_at < line.find(work).expect("work"));
         }
     }
-    for work in ["tar --extract --gzip --file", "pnpm install --frozen-lockfile", "'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen'"] {
+    for work in [
+        "tar --extract --gzip --file",
+        "pnpm install --frozen-lockfile",
+        "'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen'",
+    ] {
         let written: Vec<&str> = checks
             .split('\n')
             .filter(|line| return line.contains(work))
@@ -356,7 +446,8 @@ fn containerfile_states_the_pid_namespace_controls_ran_elsewhere() {
 /// so a crate added there and not to the list fails here.
 #[test]
 fn both_scripts_download_the_crates_of_the_checks_before_they_start() {
-    let build: String = fs::read_to_string(repository_root().join("package/git-policy/cli/BUILD")).expect("BUILD reads");
+    let build: String = fs::read_to_string(repository_root().join("package/git-policy/cli/BUILD"))
+        .expect("BUILD reads");
     let target: &str = build
         .split("\n)\n")
         .find(|block| return block.contains("name=\"test.unit\""))
@@ -367,21 +458,46 @@ fn both_scripts_download_the_crates_of_the_checks_before_they_start() {
         .filter_map(|rest| return rest.split_once(":test\"").map(|(name, _)| return name))
         .map(|name| return format!("package/git-policy/{name}/Cargo.toml"))
         .collect();
-    assert!(!wanted.is_empty(), "test.unit names the crates it tests: {target}");
+    assert!(
+        !wanted.is_empty(),
+        "test.unit names the crates it tests: {target}"
+    );
     wanted.push(String::from("package/git-policy/cli/Cargo.toml"));
     wanted.sort();
-    let mut listed: Vec<String> = RENTED_CHECK_CRATE_MANIFESTS.iter().map(|path| return (*path).to_owned()).collect();
+    let mut listed: Vec<String> = RENTED_CHECK_CRATE_MANIFESTS
+        .iter()
+        .map(|path| return (*path).to_owned())
+        .collect();
     listed.sort();
     assert_eq!(listed, wanted);
-    for script in [gate_script_of("subject.tar.gz", 60, None), checks_script_of("subject.tar.gz", 60, None)] {
-        let first_check: usize = script.find("( set -o pipefail").expect("the script starts a check");
-        let settings: usize = script.find("/.cargo/config.toml").expect("the script writes the account's Cargo settings");
-        assert!(settings < first_check, "the settings stand before the first check builds anything");
-        assert!(script.contains("incremental = false") && script.contains("debug = 0"), "{script}");
+    for script in [
+        gate_script_of("subject.tar.gz", 60, None),
+        checks_script_of("subject.tar.gz", 60, None),
+    ] {
+        let first_check: usize = script
+            .find("( set -o pipefail")
+            .expect("the script starts a check");
+        let settings: usize = script
+            .find("/.cargo/config.toml")
+            .expect("the script writes the account's Cargo settings");
+        assert!(
+            settings < first_check,
+            "the settings stand before the first check builds anything"
+        );
+        assert!(
+            script.contains("incremental = false") && script.contains("debug = 0"),
+            "{script}"
+        );
         for manifest in RENTED_CHECK_CRATE_MANIFESTS {
-            let line: String = line_as_the_account(&format!("cargo fetch --locked --manifest-path {manifest}"));
-            let at: usize = script.find(line.as_str()).unwrap_or_else(|| panic!("no download of {manifest}: {script}"));
-            assert!(at < first_check, "{manifest} is downloaded before the first check starts");
+            let line: String =
+                line_as_the_account(&format!("cargo fetch --locked --manifest-path {manifest}"));
+            let at: usize = script
+                .find(line.as_str())
+                .unwrap_or_else(|| panic!("no download of {manifest}: {script}"));
+            assert!(
+                at < first_check,
+                "{manifest} is downloaded before the first check starts"
+            );
         }
     }
 }
