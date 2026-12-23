@@ -37,6 +37,7 @@ use crate::support_resource_limits::ServiceLaunch;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
+    without_the_zfs_route_section,
 };
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
     COMMAND_WORD,
@@ -140,9 +141,11 @@ fn the_earlier_word_does_the_same_with_one_notice_for_every_command() {
         let old_run: Observed = run(&fixture, repo.as_path(), earlier.as_slice());
         assert_eq!(old_run.code, new_run.code, "{command:?}");
         assert_eq!(old_run.stdout, new_run.stdout, "{command:?}");
+        let old_stderr: String = without_the_zfs_route_section(stderr_text(&old_run).as_str());
+        let new_stderr: String = without_the_zfs_route_section(stderr_text(&new_run).as_str());
         assert_eq!(
-            stderr_text(&old_run),
-            format!("{EARLIER_COMMAND_WORD_NOTICE}{}", stderr_text(&new_run)),
+            old_stderr,
+            format!("{EARLIER_COMMAND_WORD_NOTICE}{new_stderr}"),
             "{command:?}"
         );
         assert!(

@@ -146,6 +146,7 @@ impl ActorState {
             reseal_in_flight: None,
             next_reseal_attempt: 1,
             reseal_retry_at: None,
+            reseal_failures: 0,
             keystore_call_running: false,
             pending_walk: None,
             keystore_late_attempt: None,

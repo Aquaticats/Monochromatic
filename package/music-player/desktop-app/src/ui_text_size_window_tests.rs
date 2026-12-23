@@ -1406,7 +1406,8 @@ fn the_five_text_sites_read_the_global_and_hold_no_literal_size() {
 
 /// Reset text sizes pressed while a number is being typed holds after leaving the field or pressing Enter.
 /// Why:
-/// an open field used to keep the old draft and apply it later, undoing the reset.
+/// an open field used to keep the old draft and apply it later,
+/// undoing the reset.
 #[test]
 fn reset_text_sizes_while_typing_holds_after_the_field_is_left() {
     let app = page_at(WIDE_WIDTH);
@@ -1484,9 +1485,11 @@ fn the_settings_back_arrow_while_typing_applies_the_number() {
     assert!(!app.get_number_editing(), "closing Settings cleared number editing");
 }
 
-/// A width change while typing keeps the draft until Back applies it, and a reset holds across the change.
+/// A width change while typing keeps the draft until Back applies it,
+/// and a reset holds across the change.
 /// Why:
-/// the two forms mount and drop the Settings list around the page, and neither may leave number editing set.
+/// the two forms mount and drop the Settings list around the page,
+/// and neither may leave number editing set.
 #[test]
 fn a_width_change_while_typing_keeps_the_draft_and_escape_after_back() {
     let app = page_at(NARROW_WIDTH);

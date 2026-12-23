@@ -175,3 +175,51 @@ pub fn stderr_of(observed: &Observed) -> String {
 pub fn stderr_without_wait_notices(observed: &Observed) -> String {
     return String::from_utf8_lossy(without_wait_notices(&observed.stderr).as_slice()).into_owned();
 }
+
+/// What:
+///  The heading line the doctor's ZFS route section starts with,
+///  copied from the producer's own constant in
+///  `package/git-policy/cli/src/extra_working_folders_for_one_project/printing_the_zfs_route_section_from_one_gather_of_facts/the_route_section.rs:76`.
+/// Why:
+///  The route section carries live machine facts such as clone accounting and holder scans,
+///  which another command changes while two doctor runs are compared;
+///  the heading marks where that host-dependent section begins.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ZFS_ROUTE_SECTION_HEADING = 'git monochromatic-git-policy-cli doctor: zfs route:';
+/// ```
+const ZFS_ROUTE_SECTION_HEADING: &str = "git monochromatic-git-policy-cli doctor: zfs route:";
+
+/// What:
+///  `text` with the ZFS route section and everything after it removed,
+///  keeping every earlier line as written.
+/// Why:
+///   Two doctor runs compare the words the command decides,
+///  while the route section reports live ZFS accounting and holder scans that another command changes between runs.
+///  Leaving that section out keeps the comparison about the command's own answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withoutTheZfsRouteSection(text: string): string {
+///   const lines = text.split(/(?<=\n)/);
+///   return lines.slice(0, lines.findIndex((line) => line.startsWith(ZFS_ROUTE_SECTION_HEADING))).join('');
+/// }
+/// ```
+pub fn without_the_zfs_route_section(text: &str) -> String {
+    // What: the lines before the route section, joined exactly as they were.
+    // Why:  the caller compares this text with another run's, so every newline must stay where it was.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kept = '';
+    // ```
+    let mut kept: String = String::new();
+    for line in text.split_inclusive('\n') {
+        if line.starts_with(ZFS_ROUTE_SECTION_HEADING) {
+            break;
+        }
+        kept.push_str(line);
+    }
+    return kept;
+}

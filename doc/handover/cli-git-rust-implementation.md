@@ -80,36 +80,11 @@ Still open:
 - **The repository linter at zero** ([issue 6267](https://github.com/Aquaticats/Monochromatic/issues/6267),
   rule `LN0`,
   [answers](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md)).
-  The lint step of GitHub's check of `main` passes.
-  The linter `0.5.2-alpha.36` with both repairs named under the next point is installed since 2026-12-23.
-  Left:
-  what its run over the whole tree reports.
-- **A commit sets missing line breaks.**
-  An independent review (Claude Sonnet,
-  2026-12-23) found that the rule itself could change what a document says:
-  it split `::: warning` and `!!! note` markers,
-  joined short lines such as `$$` or `{% endif %}` with their neighbours,
-  and put spaces into Chinese text.
-  The rule stays off for commits until the wrapper's side is released too.
-  - The repaired and faster rule is in the released linter `0.5.2-alpha.36`.
-    Over 4,579 foreign files it changed 4,054 and none of them renders differently.
-  - `feat/git-policy-cli-the-commit-sets-missing-line-breaks` is the wrapper's side.
-    Open there:
-    the replacement of the file in the worktree must keep attributes and newer edits
-    (measured on that branch in
-    `package/git-policy/cli/doc/what-the-line-break-fix-adds-to-a-commit-2026-12-23.md`).
-  - After both:
-    the release,
-    the rule in `monochromatic-git-policy-cli.config.jsonc`,
-    and one sentence in `README.md` that a commit with `-p`,
-    `-i` or `--include` can be refused when a rule has the severity `error`.
-- **The root handler's own sweep still mounts over files in a slot.**
-  `fix/git-policy-cli-a-mount-never-covers-files-in-the-slot` repairs it (1,448 tests,
-  both Clippy variants and the linter pass on 2026-12-23);
-  its guest test gets a step in the recipe and a run on a real pool,
-  and then it needs a release and a new root handler.
-  Left over from [issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138),
-  which loses nothing:
+  A run over the whole tree on 2026-12-23 found three errors,
+  all of the closure rule in `package/music-player/desktop-app`,
+  and they are repaired.
+  The issue stays open until GitHub checks that rule too.
+- **Two small leftovers of [issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138)** lose nothing:
   an add whose restore made or removed a folder is always kept,
   and the wait for a slot record in `add_proof_recovery_slot_cleanup.rs` takes 30 seconds when the root store cannot be read.
 - **[Issue 7183](https://github.com/Aquaticats/Monochromatic/issues/7183)** is in release `0.6.1-alpha.137`,
@@ -138,21 +113,41 @@ Still open:
   Windows left alone).
   Left:
   no Beam template has reached 24 hours yet.
-- **The Btrfs controls have no regular home** (found on 2026-12-23).
-  In the container of the wrapper's gate 255 different controls end with `BTRFS CONTROL NOT RUN` and count as passed,
-  and this computer has no Btrfs folder any more.
-  On a rented machine with its Btrfs fixture all but two ran,
-  and two tests of the program were out of date since `93e66f79aa7`.
-  Until the gate runs them,
-  run `native.rented.test` and `native.rented.test.binary` before a release.
+- **The wrapper and Git 2.98.0.**
+  Arch has it since 2026-12-22 and the next system update brings it here;
+  this computer still had 2.56.1 on 2026-12-23.
+  Ordinary work through the installed wrapper was tried with it and works.
+  Nine tests answer differently with it:
+  the copied option table,
+  the list of hooks,
+  three readers of settings,
+  the moved ref store and the lock of `git status`
+  (branches `fix/git-policy-cli-the-wrapper-knows-git-2-98`
+  and `fix/git-policy-cli-controls-that-git-2-98-answers-differently`).
+- **The wrapper's gate runs the Btrfs controls** (branch `fix/git-policy-cli-container-tests-the-gate-runs-the-btrfs-controls`).
+  In the real gate of 2026-12-23 twelve did not run instead of 255:
+  one may be missing on Btrfs,
+  eleven want `CLI_GIT_REAL_BTRFS_ROOT` too.
+  That gate ended red because of Git 2.98.0 in its image,
+  of two outdated expectations that are repaired,
+  and of the kept group of a replaced file inside a user namespace.
+  It took 83 minutes with 4 processors at Google Cloud;
+  the owner chose to try 8 and to keep them if that is faster.
+  Beam allows 30 processors at once beside Google Cloud's 32.
 - **GitHub's check skips the closure rule** `rust/avoidable-closure`,
   because its runner has no `cargo-dylint`,
   and the step stays green.
-  Three errors stood on `main` for two days that way.
-  The cost on a machine of that size is being measured;
-  whether packages without their system libraries may be skipped there is the owner's decision
-  ([needs of a runner](../planning/closure-lint-everywhere.md)).
-- [Issue 7197](https://github.com/Aquaticats/Monochromatic/issues/7197) closes when the commit service has backed up a linked worktree with a new LFS file.
+  The owner chose on 2026-12-23 that a job of its own checks the changed Rust packages
+  and installs the libraries they need first
+  ([answer](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md),
+  [measured times](../planning/closure-lint-everywhere.md)).
+  The job is on `feat/monorepo-task-core-exec-github-checks-the-closure-rule`,
+  and a trial of it alone runs from `chore/push-checks-try-the-closure-job-alone`,
+  which is never merged and goes when the job is on `main`.
+  Left:
+  the preparation of the IDE,
+  the terminal and the Windows firewall packages,
+  which no Ubuntu package covers.
 
 The next guest run of the checkout boot check should be one whole run,
 which also shows the repaired shutdown scene.
@@ -217,30 +212,21 @@ which records `package/git-policy/cli` only after that.
   Keep the unregistered branch verification clone and both unmounted registrations for the owner decision.
   Do not infer the absence of edits from the space used.
   The installed writer and service checks are [recorded with the release][repairs].
-  Keep automatic rollback and continue looking for a cheaper proof for issue 7138.
   The conditional include,
   staged LFS input and changed working file controls failed before the repairs
   and passed in `7080bf83995`.
-- **Check automatic backups that carry LFS files.**
-  The fix for [issue 7197](https://github.com/Aquaticats/Monochromatic/issues/7197) reached main in `70c75fc27e1`.
-  Git must read the private settings before an upload depends on them.
-  The [profile rule on this machine][lfs-settings] also lets the installed `0.6.1-alpha.135` read them.
-  Close the issue after the service backs up a linked checkout with new LFS files
-  and a release carries the fix.
 - **Check Pi use after the router change.**
   The live `auto` refusal and reply for issue 6966 are [recorded with the Qwen decision][router].
   Keep using the [post-merge start][pi-start] after driver changes.
 - **Keep the separate sign-off hold on issue 6376.**
   Codex checked the [scheduled passes][cargo-pass] on the installed release.
 
-[lfs-settings]: ../troubleshooting/apparmor-git-profile-denies-the-wrappers-private-lfs-settings.md
 [late-mount]: https://github.com/Aquaticats/Monochromatic/issues/7170
 [shared-commands]: ../planning/sharing-guest-operations-and-pi-configuration-across-commands.md
 [pi-limits]: ../planning/pi-resource-limited-execution.md
 [retries]: ../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md
 [mvm-guest]: ../../package/mvm/cli/doc/how-mvm-checks-guest-downloads.md
 [daemon]: ../../package/pi-shared/subagent-driver/doc/how-ending-a-run-stopped-another-clients-libvirt-guest.md
-[first-night]: https://github.com/Aquaticats/Monochromatic/issues/7117#issuecomment-7920149555
 [gnu-archives]: ../../package/chromapm/cli/doc/choosing-linux-archives-for-the-supported-glibc-2026-12-21.md
 [global-node]: ../decision/chromapm-adoption.md#machine-wide-node-selection-verified-at-2026-12-21t120445-0500
 [repairs]: ../../package/git-policy/cli/doc/checks-of-the-installed-merge-and-worktree-repairs-2026-12-21.md
@@ -257,8 +243,6 @@ which records `package/git-policy/cli` only after that.
   ([what to check after the owner's next reboot](what-to-check-after-the-owners-next-reboot.md));
   the starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
 - **mvm's Google Cloud rounds are all on `main`**.
-  Left:
-  issue 7038 closes after the next real-ZFS guest run at Beam from `main` passes.
   `local-beam-gcloud` takes the cheapest machine,
   so work only Beam can do names `beam` itself (owner,
   2026-12-22).
@@ -269,11 +253,6 @@ which records `package/git-policy/cli` only after that.
   The ZFS guest checks need `kernel-modules`,
   and a whole gate needs `nested-podman`.
   `native.rented.check` and `native.rented.clippy` run in containers.
-- **Three network gateways are left from rented guest runs.**
-  mvm made a Cloud Router with NAT on Google Cloud in `us-west3`,
-  `us-south1` and `northamerica-northeast2`.
-  Remove each with `mvm --backend gcloud remove-network` once no session has a machine in that region.
-  Leave `asia-south2`.
 - **A rented machine outlived its round:**
   a Beam machine whose name began `fg-` (8 vCPUs,
   16 GiB) stood paused from 2026-12-18 at the latest,
@@ -300,23 +279,8 @@ which records `package/git-policy/cli` only after that.
   the firewall rule `mvm-iap-ssh`,
   the Cloud Router `mvm-probe-router` and its Cloud NAT `mvm-probe-nat`
   (`package/mvm/cli/doc/what-the-google-cloud-probe-measured.md`).
-- **The daily update checks only what it moved (issue 7117,
-  at 2026-12-20T12:18:36-05:00)**:
-  on `main` since 2026-12-20 12:14:01,
-  as the decision record of 2026-12-19 has it in its section "The daily update checks only what it moved,
-  and the design is to be built".
-  The December 21 service ran from 01:59:39 to 02:14:20.
-  The [first full pass][first-night] took 14 minutes 41.393 seconds.
-  Of 280 checks selected once,
-  274 passed.
-  Issues 7140 through 7145 track the six package failures.
-  The journal contained no `MDB_` lines and the read-only store walk found all 48 shards whole.
-  Check the next scheduled pass with an existing failure list before closing issue 7117.
-  A clean night sends no notification,
-  as before;
-  a report on every night is not built
-  (the owner's choice,
-  in the decision record's section "A clean night of the daily update stays silent").
+- **The daily update checks only what it moved** (issue 7117,
+  closed on 2026-12-23).
   Not decided:
   what a move of the TypeScript compiler or of a linter selects.
 - **The daily update's failed steps and Pants' goal guard (issues 7118 and 7119,
@@ -331,39 +295,10 @@ which records `package/git-policy/cli` only after that.
   the next failure keeps its error text.
 - **IDE inspections.**
   No tool row provides `rust-analyzer` when an agent runs the IDE's Rust inspections.
-- **Interrupted ZFS adds (issue 7133).**
-  Pi corrected the claim and clone identity checks.
-  Codex verified the [guest and landing results][recovery-checks] and merged the fix at 2026-12-20T21:07:10-05:00.
-  The installed `0.6.1-alpha.128` also protects copied administration and working drafts during retries.
-  Check issues 7148 and 7152 after an ordinary interrupted add.
-  Check the next ordinary interrupted add for issue 7133.
-  The merged code walks the mounted tree at mount,
-  after leave-outs and after restore.
-  Codex [timed ordinary adds][recovery-timing] on the same revision with the same root handler.
-  The optimized build took 2.03 to 6.02 times as long as the adjacent installed controls.
-  After compilation ended the ratios were 4.26 and 4.46.
-  These times cover the whole add.
-  [Issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138) tracks the cost.
-  The [owner chose automatic rollback][early-stop] and accepted the scans during the search for a cheaper proof.
-  [The lookup trial and OpenZFS investigation][cheaper-proof] found no verified replacement.
-  Keep the overwrite checks and remeasure any replacement against interleaved controls.
-  A guest overwrite kept `written` and `used` at 51712 bytes even after sync.
-  Equal byte totals are unsafe as proof of an unchanged tree.
+- **Interrupted ZFS adds** (issues 7133,
+  7138,
+  7148 and 7152 are closed).
   After an interruption check that the slot's `.git` is a file before working in it.
-- **Merges land while the daily update runs (issue 7116,
-  at 2026-12-20T17:42:34-05:00)**:
-  on `main` since 2026-12-20 about 16:58,
-  merged over the same day's failed-step and patch-hold change with both kept;
-  its checks are green on `main` run alone.
-  It reaches merges with wrapper `0.6.1-alpha.123`.
-  Close the issue after a merge is seen landing during a daily update.
-  Read `systemctl --user list-timers toolchain-daily-update.timer` for the next run.
-  The timer has a randomized delay.
-- **New worktrees whose package links were not made (issue 7122,
-  at 2026-12-20T17:42:34-05:00)**:
-  both parts are on `main`;
-  the wrapper's reaches worktrees with `0.6.1-alpha.123`.
-  Close the issue after a real new worktree whose offline relink lacked metadata got its links.
 - **Misuse is met in what we ship,
   by a program (at 2026-12-20T17:42:34-05:00)**:
   the decision record of 2026-12-19 has the owner's words in its section
@@ -378,10 +313,6 @@ which records `package/git-policy/cli` only after that.
   the send-back resumes the newest attempt that has a session,
   the agent watch survives a slow read of its own files and says why it ended,
   and a landing waits until no process works in its checks worktree.
-- **Commit warnings (issue 7124).**
-  The installed wrapper warned once on a closing word and accepted both commits in a disposable repository.
-  The [check on the published version](https://github.com/Aquaticats/Monochromatic/issues/7124#issuecomment-7897416171)
-  still needs an observation in ordinary use.
 - **Kept,
   and no work of its own (at 2026-12-20T11:15:13-05:00)**:
   three reminders the task list held are kept here instead.
@@ -475,9 +406,6 @@ Codex verified the launcher's `node` and `pi` selection,
 delivered notes through it and landed the ZFS recovery branch.
 The old `mise-free-path.txt` expired with scratch.
 
-[recovery-checks]: https://github.com/Aquaticats/Monochromatic/issues/7133#issuecomment-7899422794
-[recovery-timing]: https://github.com/Aquaticats/Monochromatic/issues/7133#issuecomment-7899639124
-[early-stop]: ../decision/cli-git-automatic-rollback-of-an-untouched-mounted-clone.md
 [cheaper-proof]: ../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md
 [build-context]: ../troubleshooting/buildah-context-overlay-keeps-a-zfs-worktree-busy.md
 [handler]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md

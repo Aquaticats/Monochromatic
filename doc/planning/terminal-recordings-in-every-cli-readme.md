@@ -336,7 +336,7 @@ by reading what a person types.
   `package/wg/cli-allowedips`,
   `package/wg/cli-quicker`,
   `package/wg/cli-quicker-exempt`,
-  `package/windows-firewall/cli`.
+  `package/windows-firewall/command-app`.
 - Tools with many commands,
   where the main tasks must be chosen first:
   `package/crate-release/cli`,

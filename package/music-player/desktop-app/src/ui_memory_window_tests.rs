@@ -840,7 +840,8 @@ fn typing_a_memory_limit_sends_no_engine_command() {
 
 /// Reset to Automatic pressed while a number is being typed holds after leaving the field or pressing Enter.
 /// Why:
-/// an open field used to keep the old draft and apply it later, undoing the reset.
+/// an open field used to keep the old draft and apply it later,
+/// undoing the reset.
 #[test]
 fn reset_to_automatic_while_typing_holds_after_the_field_is_left() {
     let app = page_at(WIDE_WIDTH);
@@ -868,7 +869,8 @@ fn reset_to_automatic_while_typing_holds_after_the_field_is_left() {
 
 /// The Memory Back arrow while typing applies the number and Escape leaves the page next time.
 /// Why:
-/// Back used to drop the typed number and leave number editing set, so the next Escape did nothing.
+/// Back used to drop the typed number and leave number editing set,
+/// so the next Escape did nothing.
 #[test]
 fn the_back_arrow_while_typing_applies_the_number_and_escape_works_next_time() {
     let app = page_at(NARROW_WIDTH);
@@ -891,7 +893,8 @@ fn the_back_arrow_while_typing_applies_the_number_and_escape_works_next_time() {
     assert_eq!(read_state(|state| return state.route), Route::Settings, "Escape left the Memory page on its first press");
 }
 
-/// In a wide window the three pages switch between each other by click, Enter and Space.
+/// In a wide window the three pages switch between each other by click,
+/// Enter and Space.
 /// Why:
 /// each open function used to return unless the route was Settings.
 #[test]
@@ -934,7 +937,8 @@ fn the_three_pages_switch_between_each_other_in_a_wide_window() {
     assert!(has_type(&app, "LicensesPage"));
 }
 
-/// A page opened narrow can switch rows after the window widens, and its Back works after it narrows again.
+/// A page opened narrow can switch rows after the window widens,
+/// and its Back works after it narrows again.
 /// Why:
 /// the widths change whether the Settings list is mounted beside a page.
 #[test]

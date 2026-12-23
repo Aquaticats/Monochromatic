@@ -7,9 +7,9 @@ and smooth out the level change so it's max 1dB/s"),
 built,
 and on `main` since `53264c81116` (2026-12-23).
 No release carries it yet.
-A Pixel 6 has run it since 2026-12-23,
-and [showed three older faults](#what-the-pixel-6-showed-with-a-library-of-4414-tracks),
-which are being mended.
+A Pixel 6 has run it since 2026-12-23.
+It [showed three older faults](#what-the-pixel-6-showed-with-a-library-of-4414-tracks),
+and [runs without them](#what-the-pixel-6-showed-after-the-older-faults-were-mended) since the same day.
 It covers problem 3 of the music player review of 2026-12-18
 (`Music player review.html`,
 rechecked on 2026-12-22):
@@ -495,6 +495,49 @@ The emulator showed none of the three faults:
 its library had 40 files,
 none of them Opus,
 and its keystore answered.
+
+### What the Pixel 6 showed after the older faults were mended
+
+Build `4c84d34d432` of `fix/music-player-faults-a-large-library-on-a-phone-showed`,
+signed with the release key and installed over the earlier one on 2026-12-23,
+with the same library of 4,414 tracks.
+The owner allowed it for the session:
+"I'm giving you standing authorization to mess with my phone and sign this session."
+Media was muted,
+and lines with addresses of tracks were dropped on the phone.
+
+- The first start after the update opened the old cache after two seconds,
+  by an Opus lock,
+  and started no new one.
+  The analysis found 4,413 tracks measured and measured none;
+  the last is an AAC file the app cannot decode.
+- That build could not reach the keystore,
+  and neither could any release before it:
+  R8 removes Kotlin methods that only Rust calls,
+  and no rule kept the three of `PeakKeystoreLoader`.
+  Tests run without R8 and could not show it.
+  The cache had therefore always waited for a time lock at the end of the folder walk.
+  `kotlin_methods_kept_in_release_tests.rs` now compares each such call with the rules.
+- With the rules in place the keystore answered after 12 to 14 ms.
+  Over sixteen cold starts (compiled with `compile -m speed`),
+  counted from the start of the process:
+  the cache was open after 93 to 144 ms,
+  the media index had answered after 326 to 383 ms,
+  every level was in memory after 430 to 532 ms,
+  and the library stood after 471 to 565 ms.
+  The first picture came after 536 to 634 ms,
+  against 500 to 565 ms before:
+  it is the player with the library now,
+  and was a line of text then.
+  The folder walk of about eight seconds follows unseen.
+- Thirty-five skips forth and back came about 70 ms apart,
+  each start in the log took its level from the table,
+  and nothing hung.
+- Play from a headset key with the app swiped away and its process gone started the track 185 to 198 ms
+  after the process,
+  at its saved level,
+  four times out of four.
+- No crash and no hang was in the phone's log for the whole test.
 
 ## Records to correct with the change
 

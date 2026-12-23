@@ -391,3 +391,48 @@ fn the_live_mount_refuses_a_slot_holding_entries_before_any_pool_request() {
     );
     remove(fixture.root.as_path());
 }
+
+/// A slot holding the relative pointer Git writes under `--relative-paths` is mounted as before.
+#[test]
+fn a_slot_holding_the_relative_pointer_git_writes_is_mounted_as_before() {
+    let fixture: SlotFixture = slot_fixture("mount-slot-relative-pointer");
+    std::fs::write(
+        fixture.slot.join(".git"),
+        b"gitdir: ../../.git/worktrees/topic\n",
+    )
+    .expect("the relative pointer");
+    let mut steps: ScriptedMountSteps =
+        ScriptedMountSteps::new(fixture.slot.as_path(), &fixture.record);
+    mount_the_clone_unless_the_slot_holds_other_entries(&mut steps)
+        .expect("the relative pointer names the add's registration");
+    assert_eq!(
+        steps.calls,
+        vec!["is-mounted", "check-slot", "slot-property", "mount-request", "wait"]
+    );
+    remove(fixture.root.as_path());
+}
+
+/// A person's entry named with a line end and an escape sequence is named in an escaped report,
+/// and no raw line end or escape reaches it.
+#[test]
+fn a_slot_holding_an_escaped_name_is_refused_with_the_name_encoded() {
+    let fixture: SlotFixture = slot_fixture("mount-slot-escaped-name");
+    std::fs::write(
+        fixture.slot.join("line\n\u{1b}[31mred"),
+        b"my notes\n",
+    )
+    .expect("the escaped name");
+    let mut steps: ScriptedMountSteps =
+        ScriptedMountSteps::new(fixture.slot.as_path(), &fixture.record);
+    let refused: String = mount_the_clone_unless_the_slot_holds_other_entries(&mut steps)
+        .expect_err("a slot holding the escaped name gets no mount request");
+    assert!(refused.contains("line\\n\\033[31mred"), "{refused}");
+    assert!(!refused.contains('\n'), "the refusal holds no raw line end: {refused:?}");
+    assert!(!refused.contains('\u{1b}'), "the refusal holds no raw escape: {refused:?}");
+    assert_eq!(
+        steps.calls,
+        vec!["is-mounted", "check-slot"],
+        "no slot property and no mount request were written"
+    );
+    remove(fixture.root.as_path());
+}

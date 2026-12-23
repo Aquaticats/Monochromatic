@@ -956,3 +956,118 @@ fn a_slot_on_another_device_is_refused() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A slot holding a file,
+///  a link or an empty folder refuses both walks,
+///  with its record and without it,
+///  naming the slot,
+///  the entries and the way forward and leaving every entry as it was.
+/// Why:
+///  A mount over entries would hide them while the clone stands,
+///  and both walks must judge the folder the same way whether the store recorded it yet.
+#[test]
+fn a_slot_holding_a_file_a_link_or_an_empty_folder_is_refused_with_and_without_a_record() {
+    for kind in ["file", "link", "empty-folder"] {
+        for with_record in [true, false] {
+            let built: Fixture = fixture_slot(format!("clone-walk-foreign-{kind}-{with_record}").as_str());
+            let outside: PathBuf = built.checkout.parent().expect("root").join("outside.txt");
+            std::fs::write(outside.as_path(), b"outside\n").expect("the link's target");
+            let entry: PathBuf = built.slot.join("person-entry");
+            match kind {
+                "file" => std::fs::write(entry.as_path(), b"my notes\n").expect("the file"),
+                "link" => std::os::unix::fs::symlink(outside.as_path(), entry.as_path())
+                    .expect("the link"),
+                "empty-folder" => std::fs::create_dir(entry.as_path()).expect("the empty folder"),
+                _ => panic!("unknown shape"),
+            }
+            if !with_record {
+                std::fs::remove_file(built.store.join("one")).expect("the slot's record goes");
+            }
+            let refused: CloneSlotRefusal = if with_record {
+                hold_clone_slot(&request(&built, "one")).expect_err("the recorded slot holds a person's entry")
+            } else {
+                observe_the_clone_slot(&request(&built, "one"))
+                    .expect_err("the unrecorded slot holds a person's entry")
+            };
+            assert!(
+                matches!(
+                    refused,
+                    CloneSlotRefusal::Walk(WalkRefusal {
+                        reason: WalkRefusalReason::SlotHoldsForeignEntries,
+                        ..
+                    })
+                ),
+                "{kind}/{with_record}: {refused:?}"
+            );
+            let said: String = refused.message();
+            assert!(said.contains(".claude/worktrees/one"), "{said}");
+            assert!(said.contains("person-entry"), "{said}");
+            assert!(said.contains("Ways forward"), "{said}");
+            assert!(said.contains("Nothing was mounted, overwritten or removed"), "{said}");
+            match kind {
+                "file" => assert_eq!(std::fs::read(entry.as_path()).expect("the file stays"), b"my notes\n"),
+                "link" => assert_eq!(std::fs::read_link(entry.as_path()).expect("the link stays"), outside),
+                "empty-folder" => assert!(entry.is_dir(), "the empty folder stays"),
+                _ => panic!("unknown shape"),
+            }
+            remove(built.checkout.parent().expect("root"));
+        }
+    }
+}
+
+/// What:
+///  The folder Git leaves for a real worktree,
+///  absolute as older Git writes and relative as
+///  `--relative-paths` writes today,
+///  is held by both walks.
+/// Why:
+///  A normal restart unmounts every worktree and leaves the pointer Git wrote in the slot;
+///  both shapes must mount as before.
+#[test]
+fn a_slot_git_registered_absolutely_or_relatively_is_held_with_and_without_a_record() {
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+    for (name, relative) in [("older-absolute", false), ("today-relative", true)] {
+        let root: PathBuf = fixture(format!("clone-walk-real-git-{name}").as_str());
+        let checkout: PathBuf = repository(root.as_path(), "checkout");
+        let parent: PathBuf = checkout.join(".claude").join("worktrees");
+        std::fs::create_dir_all(parent.as_path()).expect("the worktrees folder");
+        let mut words: Vec<&str> = vec![
+            "worktree",
+            "add",
+            "--quiet",
+            "--no-checkout",
+        ];
+        if relative {
+            words.push("--relative-paths");
+        }
+        words.push(".claude/worktrees/one");
+        words.push("HEAD");
+        git(checkout.as_path(), words.as_slice());
+        let slot: PathBuf = parent.join("one");
+        let pointer: String = std::fs::read_to_string(slot.join(".git")).expect("Git wrote the pointer");
+        let named: &str = pointer
+            .strip_prefix("gitdir: ")
+            .expect("the pointer prefix")
+            .trim_end_matches('\n');
+        assert_eq!(
+            Path::new(named).is_absolute(),
+            !relative,
+            "{name} pointer has the shape the test names: {pointer}"
+        );
+        let built: Fixture = Fixture {
+            checkout,
+            store: root.join("slot-identities"),
+            parent,
+            slot,
+        };
+        built.record_now("one");
+        hold_clone_slot(&request(&built, "one"))
+            .unwrap_or_else(|refusal| panic!("{name} with its record is held: {refusal:?}"));
+        std::fs::remove_file(built.store.join("one")).expect("the slot's record goes");
+        observe_the_clone_slot(&request(&built, "one"))
+            .unwrap_or_else(|refusal| panic!("{name} without its record is held: {refusal:?}"));
+        remove(root.as_path());
+    }
+}

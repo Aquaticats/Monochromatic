@@ -162,6 +162,9 @@ pub(crate) struct ActorState {
     /// Clock time when a failed seal is retried,
     /// if any.
     pub(crate) reseal_retry_at: Option<Duration>,
+    /// Seals that failed one after another,
+    /// which decides how long the next wait is.
+    pub(crate) reseal_failures: u32,
     /// Whether the platform keystore call behind the last Unreachable answer is still running.
     pub(crate) keystore_call_running: bool,
     /// The unseen walk whose exact times are awaited,
