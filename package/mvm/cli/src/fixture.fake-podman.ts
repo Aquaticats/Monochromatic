@@ -7,8 +7,12 @@
  */
 
 import {
+  randomUUID,
+} from 'node:crypto';
+import {
   appendFile,
   readFile,
+  rename,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -125,12 +129,24 @@ function isState(value: unknown,): value is FakeState {
 async function writeState(state: FakeState,): Promise<void> {
   if (stateDir === '')
     return;
+  /**
+   Path of the stand-in state file.
+   */
+  const path = join(
+    stateDir,
+    'state.json',
+  );
+  /**
+   Temporary path beside the state file, renamed over it once whole.
+   */
+  const temporaryPath = `${path}.${randomUUID()}.tmp`;
   await writeFile(
-    join(
-      stateDir,
-      'state.json',
-    ),
+    temporaryPath,
     JSON.stringify(state,),
+  );
+  await rename(
+    temporaryPath,
+    path,
   );
 }
 
