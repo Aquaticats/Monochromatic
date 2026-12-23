@@ -138,6 +138,33 @@ import androidx.media3.session.MediaSession
 // ```
 import androidx.media3.session.MediaSessionService
 
+// What:     `import android.view.ViewConfiguration` holds the device's own touch and key timings.
+// Why:      media3 waits this device's double-tap time before it handles a play/pause key.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ViewConfiguration } from "android/view";
+// ```
+import android.view.ViewConfiguration
+
+// What:     `import androidx.annotation.OptIn` declares that a function knowingly uses media3's unstable API.
+// Why:      `triggerNotificationUpdate` is marked unstable.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { OptIn } from "androidx/annotation";
+// ```
+import androidx.annotation.OptIn
+
+// What:     `import androidx.media3.common.util.UnstableApi` names the marker of unstable media3 API.
+// Why:      `OptIn` needs the marker it agrees to.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { UnstableApi } from "media3/common/util";
+// ```
+import androidx.media3.common.util.UnstableApi
+
 // What:     `import kotlinx.coroutines.CoroutineScope` pulls in `CoroutineScope`, the
 //           type that bounds the lifetime of a group of coroutines (cancel the scope,
 //           cancel all its coroutines).
@@ -206,6 +233,15 @@ import kotlinx.coroutines.cancel
 // import { launch } from "kotlinx/coroutines"; // scope.launch { } ~ fire-and-forget async
 // ```
 import kotlinx.coroutines.launch
+
+// What:     `import kotlinx.coroutines.delay` waits inside a coroutine without blocking its thread.
+// Why:      the notification is brought up to date only after media3 has handled a play key.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const delay = (ms: number) => new Promise((done) => setTimeout(done, ms));
+// ```
+import kotlinx.coroutines.delay
 
 // What:     `import kotlinx.coroutines.withContext` imports the coroutine function
 //           `withContext(dispatcher) { ... }`, which runs a block on a given dispatcher
@@ -849,47 +885,80 @@ class PlaybackService : MediaSessionService() {
     // What:     `override fun onStartCommand(intent, flags, startId)` promotes a media-button start to the foreground
     //           before media3 handles the key when the player holds no track.
     // Why:      its Play request may wait for the cache to unlock, and a service started through
-    //           `startForegroundService` must enter the foreground within the platform's window; a loaded track lets
-    //           media3's own play path start playback and its media notification replace no waiting notice.
+    //           `startForegroundService` must enter the foreground within the platform's window; a play key for a
+    //           loaded track enters it under the player's own notification, which media3 then brings up to date.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // override onStartCommand(intent, flags, startId): number {
-    //   promoteMediaButtonStart(this, intent, () => session?.player.currentMediaItem != null) {
+    //   let loadedPlay = false;
+    //   promoteMediaButtonStart(this, intent, session?.player, () => { loadedPlay = true; }, () => {
     //     mediaButtonForegroundPromoted = true;
-    //   };
-    //   return super.onStartCommand(intent, flags, startId);
+    //   });
+    //   const answer = super.onStartCommand(intent, flags, startId);
+    //   if (loadedPlay) updateNotificationAfterPlayKey();
+    //   return answer;
     // }
     // ```
-    /** Promotes an empty-player media-button start to the foreground, then lets media3 handle the start command. */
+    /** Brings a media-button start into the foreground, then lets media3 handle the start command. */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // What:     `promoteMediaButtonStart(service = this, intent = intent, hasLoadedTrack = { ... }) { ... }` asks
-        //           whether the session's player has a current item and promotes only when it has none.
-        //           The question goes through media3's stable `Player`; on `brainPlayer` itself it is an unstable API.
-        // Why:      only an empty player can wait for the cache in playback resumption; a loaded track is handled by
-        //           media3's play path with its own notification.
+        /** Whether this start is a play key for a loaded track that does not play. */
+        var loadedPlay: Boolean = false
+        // What:     `promoteMediaButtonStart(service = this, ..., onLoadedPlay = { ... }) { ... }` enters the
+        //           foreground when Android expects it; the last function in braces runs for a player without a track.
+        //           The player comes from the session as media3's stable `Player`.
+        // Why:      Android ends an app whose service was started for the foreground and did not enter it in time.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // promoteMediaButtonStart(this, intent, () => session?.player.currentMediaItem != null) {
+        // promoteMediaButtonStart(this, intent, session?.player, () => { loadedPlay = true; }, () => {
         //   mediaButtonForegroundPromoted = true;
-        // }
+        // });
         // ```
         promoteMediaButtonStart(
             service = this,
             intent = intent,
-            hasLoadedTrack = { session?.player?.currentMediaItem != null },
+            player = session?.player,
+            onLoadedPlay = { loadedPlay = true },
         ) {
             mediaButtonForegroundPromoted = true
         }
-        // What:     `return super.onStartCommand(intent, flags, startId)` lets media3 handle the key event.
+        // What:     `super.onStartCommand(intent, flags, startId)` lets media3 handle the key event.
         // Why:      media3 owns the session dispatch and the foreground notification machinery.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return super.onStartCommand(intent, flags, startId);
+        // const answer = super.onStartCommand(intent, flags, startId);
         // ```
-        return super.onStartCommand(intent, flags, startId)
+        /** Media3's answer to Android about restarting the service. */
+        val answer: Int = super.onStartCommand(intent, flags, startId)
+        if (loadedPlay) {
+            updateNotificationAfterPlayKey()
+        }
+        return answer
+    }
+
+    // What:     `private fun updateNotificationAfterPlayKey()` waits until media3 has handled the key and asks it to
+    //           post its notification again. `scope.launch { ... }` starts work that ends with the service;
+    //           `delay(...)` waits without blocking.
+    // Why:      when the player was refused the audio nothing changes in it, so media3 would post nothing and the
+    //           service would stay in the foreground. media3 waits one double-tap time before it handles a play/pause
+    //           key, in case a second press makes it a skip; two of them leave room for the handling itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private async updateNotificationAfterPlayKey() {
+    //   await wait(2 * ViewConfiguration.getDoubleTapTimeout());
+    //   this.triggerNotificationUpdate();
+    // }
+    // ```
+    /** Has media3 post its notification again, in or out of the foreground, once it has handled a play key. */
+    @OptIn(UnstableApi::class)
+    private fun updateNotificationAfterPlayKey() {
+        scope.launch {
+            delay(PLAY_KEY_HANDLED_DOUBLE_TAPS * ViewConfiguration.getDoubleTapTimeout().toLong())
+            triggerNotificationUpdate()
+        }
     }
 
     // What:     `fun ensureLibraryLoaded() { ... }` declares a public (Kotlin default)
@@ -1750,6 +1819,9 @@ class PlaybackService : MediaSessionService() {
 
         /** Time the player gathers files it passes into one notification before posting it. */
         private const val UNPLAYABLE_NOTICE_DELAY_MS: Long = 400L
+
+        /** Double-tap times after which media3 has handled a play key: one it waits for a second press, one to act. */
+        private const val PLAY_KEY_HANDLED_DOUBLE_TAPS: Long = 2L
 
         /**
          * Defines action local bind value for this music-player component; the TypeScript-oriented notes above

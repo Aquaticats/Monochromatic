@@ -384,9 +384,12 @@ and removes the media-button `Resuming playback` foreground notice;
 a newer Play that is waiting or about to play keeps that notice in place while media3 replaces it.
 Only a media-button start that finds nothing loaded in the player waits for the cache:
 `MediaButtonForeground` promotes that service to a media-playback foreground with the notice `Resuming playback`.
-A start with a track already loaded posts no waiting notice and leaves media3's own play handling and media
-notification in place,
-and other start commands post none.
+A play key for a loaded track that does not play enters the foreground under the player's own notification,
+so its controls stay;
+media3 then posts that notification again,
+and leaves the foreground when the player was refused the audio,
+during a phone call for example.
+Other keys and other start commands post nothing.
 
 `LibraryLoadSession` resolves the saved selection without waiting for the keystore,
 so the library load finishes and `sessionRestored` flips even when the cache stays locked for the retry window or
@@ -1258,8 +1261,12 @@ media3 handles the key,
 through `promoteMediaButtonStart` in `MediaButtonForeground.kt`,
 so waiting off the main thread for a locked saved selection still meets Android's foreground-service rule;
 `SavedSessionResume` removes that waiting notice when nothing resumes.
-A start with a loaded track posts no waiting notice and media3 handles its own play,
-and other start commands post none.
+A play key for a loaded track that does not play enters the foreground too,
+under the notification the player shows already:
+Android ends an app whose service was started for the foreground and stays out of it,
+and media3 enters it only once the player is set to play,
+which it is not while another app holds the audio.
+Other keys and other start commands post nothing.
 A saved selection that is locked waits off the main thread as described under
 [Early cache start and locked selections](#early-cache-start-and-locked-selections).
 `PlaybackResumptionTest`,

@@ -1,6 +1,7 @@
 // Promotes a media-button start of PlaybackService to the foreground at once when the player holds no track, so a Play
 // request waiting for the cache to unlock still meets Android's rule that a service started with startForegroundService
-// enters the foreground; a start with a loaded track leaves media3's own notification and handling untouched.
+// enters the foreground; a Play key for a loaded track enters it under the player's own notification, whose controls
+// stay.
 
 // What:     `package dev.monochromatic.musicplayer` places this helper beside `PlaybackService`, which calls it.
 // Why:      the notification channel, builder and `startForeground` call belong to the Android service layer.
@@ -20,6 +21,33 @@ package dev.monochromatic.musicplayer
 // import { Intent } from "android/content";
 // ```
 import android.content.Intent
+
+// What:     `import android.view.KeyEvent` is one press of a media key, with the number of that key.
+// Why:      only the keys that ask to play come through `startForegroundService`, so the key must be read.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { KeyEvent } from "android/view";
+// ```
+import android.view.KeyEvent
+
+// What:     `import androidx.core.content.IntentCompat` reads a typed object out of an `Intent` on every release.
+// Why:      the platform's own typed read exists only from API 33, and the minSdk is 26.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { IntentCompat } from "androidx/core/content";
+// ```
+import androidx.core.content.IntentCompat
+
+// What:     `import androidx.media3.common.Player` is media3's stable interface of a player.
+// Why:      whether a track is loaded and whether it is set to play are asked through it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Player } from "androidx/media3/common";
+// ```
+import androidx.media3.common.Player
 
 // What:     `import android.app.Notification` is the object `startForeground` posts.
 // Why:      the helper builds one notification saying playback is being resumed.
@@ -222,21 +250,21 @@ internal fun buildPlaybackResumeNotification(context: Context): Notification {
     return builder.build()
 }
 
-// What:     `internal fun promoteMediaButtonStartToForeground(service)` calls `startForeground` with the media-playback
-//           service type.
+// What:     `private fun promoteMediaButtonStartToForeground(service, notification)` calls `startForeground` with the
+//           media-playback service type.
 // Why:      Android requires a media-button start through `startForegroundService` to enter the foreground within its
 //           window, even while the resumption request waits for the cache to unlock.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function promoteMediaButtonStartToForeground(service) {
+// function promoteMediaButtonStartToForeground(service, notification) {
 //   ensurePlaybackResumeChannel(service);
 //   ServiceCompat.startForeground(service, PLAYBACK_RESUME_NOTIFICATION_ID,
-//     buildPlaybackResumeNotification(service), FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+//     notification, FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
 // }
 // ```
-/** Promotes [service] to a media-playback foreground service with the waiting notice. */
-internal fun promoteMediaButtonStartToForeground(service: Service) {
+/** Promotes [service] to a media-playback foreground service that shows [notification]. */
+private fun promoteMediaButtonStartToForeground(service: Service, notification: Notification) {
     ensurePlaybackResumeChannel(service)
     /** Foreground service type the manifest declares, which API 29 and later accept with `startForeground`. */
     val foregroundType: Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -247,7 +275,7 @@ internal fun promoteMediaButtonStartToForeground(service: Service) {
     ServiceCompat.startForeground(
         service,
         playbackResumeNotificationId(),
-        buildPlaybackResumeNotification(service),
+        notification,
         foregroundType,
     )
 }
@@ -274,27 +302,87 @@ internal fun removePlaybackResumeNotice(service: Service) {
     ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE)
 }
 
-// What:     `internal fun promoteMediaButtonStart(service, intent, hasLoadedTrack, onPromoted)` promotes the service
-//           only when [intent] is a media-button start and the player holds no loaded track, then calls [onPromoted].
-//           `hasLoadedTrack: () -> Boolean` is a function the caller evaluates to ask media3's player whether a current
-//           media item exists.
-// Why:      a start with a loaded track is handled by media3's own play path and keeps its notification and controls;
-//           only a start that finds nothing loaded may wait for the cache and needs the waiting notice.
+// What:     `private val PLAY_KEYS: Set<Int> = setOf(...)` holds the numbers of the three keys that can start playback.
+// Why:      media3 1.11.1 starts the service through `startForegroundService` for these keys only, in
+//           `MediaButtonReceiver` and `PlaybackPendingIntentBuilder`; the other keys, and a swiped-away notification,
+//           which arrives as a stop key, have no deadline.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function promoteMediaButtonStart(service, intent, hasLoadedTrack, onPromoted) {
-//   if (intent?.action !== Intent.ACTION_MEDIA_BUTTON) return;
-//   if (hasLoadedTrack()) return;
-//   promoteMediaButtonStartToForeground(service);
-//   onPromoted();
+// const PLAY_KEYS = new Set([KEYCODE_MEDIA_PLAY, KEYCODE_MEDIA_PLAY_PAUSE, KEYCODE_HEADSETHOOK]);
+// ```
+/** Key codes that can start playback, the only ones Android gives a foreground deadline. */
+private val PLAY_KEYS: Set<Int> = setOf(
+    KeyEvent.KEYCODE_MEDIA_PLAY,
+    KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+    KeyEvent.KEYCODE_HEADSETHOOK,
+)
+
+// What:     `private fun carriesPlayKey(intent: Intent): Boolean` reads the key press out of [intent] and answers
+//           whether it is one of the play keys; an intent without a key press answers false.
+// Why:      entering the foreground for a stop key would put back a notification the person has just swiped away.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function carriesPlayKey(intent: Intent): boolean {
+//   const key = intent.extras?.[Intent.EXTRA_KEY_EVENT] as KeyEvent | undefined;
+//   return key !== undefined && PLAY_KEYS.has(key.keyCode);
 // }
 // ```
-/** Promotes [service] when [intent] is a media-button start and [hasLoadedTrack] is false, then runs [onPromoted]. */
+/** Whether [intent] carries a key that can start playback. */
+private fun carriesPlayKey(intent: Intent): Boolean {
+    /** Key press the system or the notification sent, or null when there is none. */
+    val key: KeyEvent? = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+    return key != null && key.keyCode in PLAY_KEYS
+}
+
+// What:     `private fun shownPlayerNotification(context: Context): Notification?` looks among the notifications this
+//           app shows now for the one with media3's id, and answers null when it is not shown.
+// Why:      entering the foreground needs a notification, and handing over the one that is shown keeps its controls.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function shownPlayerNotification(context: Context): Notification | null {
+//   const shown = manager.activeNotifications.find((one) => one.id === playbackResumeNotificationId());
+//   return shown?.notification ?? null;
+// }
+// ```
+/** The player's notification as it is shown now, or null when none is shown. */
+private fun shownPlayerNotification(context: Context): Notification? =
+    context.getSystemService(NotificationManager::class.java).activeNotifications
+        .firstOrNull { shown -> shown.id == playbackResumeNotificationId() }
+        ?.notification
+
+// What:     `internal fun promoteMediaButtonStart(service, intent, player, onLoadedPlay, onPromoted)` brings a
+//           media-button start into the foreground. With nothing loaded it shows the waiting notice and calls
+//           [onPromoted]. With a loaded track that is not set to play, a play key enters the foreground under the
+//           notification that is shown already and calls [onLoadedPlay].
+// Why:      Android ends an app whose service was started with `startForegroundService` and did not enter the
+//           foreground in time. media3 enters it only once the player is set to play, and the player is not when
+//           another app holds the audio, during a phone call for example.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function promoteMediaButtonStart(service, intent, player, onLoadedPlay, onPromoted) {
+//   if (intent?.action !== Intent.ACTION_MEDIA_BUTTON) return;
+//   if (player?.currentMediaItem == null) {
+//     promoteMediaButtonStartToForeground(service, buildPlaybackResumeNotification(service));
+//     onPromoted();
+//     return;
+//   }
+//   if (carriesPlayKey(intent) && !player.playWhenReady) {
+//     const shown = shownPlayerNotification(service) ?? buildPlaybackResumeNotification(service);
+//     promoteMediaButtonStartToForeground(service, shown);
+//     onLoadedPlay();
+//   }
+// }
+// ```
+/** Brings a media-button start of [service] into the foreground, with a notice only when [player] is empty. */
 internal fun promoteMediaButtonStart(
     service: Service,
     intent: Intent?,
-    hasLoadedTrack: () -> Boolean,
+    player: Player?,
+    onLoadedPlay: () -> Unit,
     onPromoted: () -> Unit,
 ) {
     // What:     `if (intent?.action != Intent.ACTION_MEDIA_BUTTON) return` ignores every other start command.
@@ -307,18 +395,29 @@ internal fun promoteMediaButtonStart(
     if (intent?.action != Intent.ACTION_MEDIA_BUTTON) {
         return
     }
-    // What:     `if (hasLoadedTrack()) return` leaves a start whose player already holds a current item to media3.
-    // Why:      media3's own play path handles that loaded track and updates its media notification, while posting the
-    //           waiting notice here would replace the player's notification and controls until the player's next
-    //           change.
+    // What:     `player?.currentMediaItem == null` is true for no player and for a player without a track.
+    // Why:      only then can the Play request wait for the cache, so only then is the waiting notice true.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (hasLoadedTrack()) return;
+    // if (player?.currentMediaItem == null) { ...; return; }
     // ```
-    if (hasLoadedTrack()) {
+    if (player?.currentMediaItem == null) {
+        promoteMediaButtonStartToForeground(service, buildPlaybackResumeNotification(service))
+        onPromoted()
         return
     }
-    promoteMediaButtonStartToForeground(service)
-    onPromoted()
+    // What:     `carriesPlayKey(intent) && !player.playWhenReady` is a play key for a loaded track that does not play.
+    // Why:      a service whose player is set to play is in the foreground already, and other keys have no deadline.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (carriesPlayKey(intent) && !player.playWhenReady) { ... }
+    // ```
+    if (carriesPlayKey(intent) && !player.playWhenReady) {
+        /** The player's own notification, or the waiting notice when the player shows none. */
+        val shown: Notification = shownPlayerNotification(service) ?: buildPlaybackResumeNotification(service)
+        promoteMediaButtonStartToForeground(service, shown)
+        onLoadedPlay()
+    }
 }
