@@ -531,7 +531,8 @@
         ],
         "rustTargets": [
           "aarch64-linux-android",
-          "x86_64-linux-android"
+          "x86_64-linux-android",
+          "x86_64-pc-windows-gnu"
         ]
       },
       "artifacts": {}
@@ -1751,5 +1752,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:2f0cb6447286bc952c05fc9e952656b970100bedfe1b60fc739f6ff66c6c63fb"
+  "digest": "sha256:0908ef61fe55106f6037c9ca302bbbfb670d566da645a263985162b488bb537b"
 }
