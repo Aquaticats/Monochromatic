@@ -106,6 +106,7 @@ pub(super) fn prune_version_downloads(
             ));
         }
     };
+    let mut candidates: Vec<PathBuf> = Vec::new();
     for tool in tools.flatten() {
         // What: the tool directory's path, which holds one directory per version.
         // Why: the version directories are its direct children.
@@ -155,23 +156,27 @@ pub(super) fn prune_version_downloads(
             if holds_a_download_still_being_written(&version_path) {
                 continue;
             }
-            if !dry_run {
-                match fs::remove_dir_all(&version_path) {
-                    Ok(()) => {}
-                    Err(error) if error.kind() == ErrorKind::NotFound => continue,
-                    Err(error) => {
-                        return Err(after_removing(
-                            ToolchainError::failure(format!(
-                                "cannot remove the downloaded archives {} a finished install left: {error}",
-                                shown_in_a_sentence(&version_path)
-                            )),
-                            removed,
-                        ));
-                    }
+            candidates.push(version_path);
+        }
+    }
+    candidates.sort();
+    for version_path in candidates {
+        if !dry_run {
+            match fs::remove_dir_all(&version_path) {
+                Ok(()) => {}
+                Err(error) if error.kind() == ErrorKind::NotFound => continue,
+                Err(error) => {
+                    return Err(after_removing(
+                        ToolchainError::failure(format!(
+                            "cannot remove the downloaded archives {} a finished install left: {error}",
+                            shown_in_a_sentence(&version_path)
+                        )),
+                        removed,
+                    ));
                 }
             }
-            removed.push(version_path);
         }
+        removed.push(version_path);
     }
     return Ok(());
 }

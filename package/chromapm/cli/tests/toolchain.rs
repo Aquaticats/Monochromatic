@@ -2433,8 +2433,7 @@ fn a_readable_process_running_a_copy(
     fs::create_dir_all(process.join("fd")).expect("make the process's descriptor table");
     std::os::unix::fs::symlink(copy.join("bin").join("goserve"), process.join("exe"))
         .expect("name the program the process runs");
-    std::os::unix::fs::symlink(copy.join("bin"), process.join("cwd"))
-        .expect("name the folder the process stands in");
+    std::os::unix::fs::symlink(table, process.join("cwd")).expect("name a folder outside the copy");
     fs::write(process.join("maps"), "").expect("write the process's map table");
 }
 

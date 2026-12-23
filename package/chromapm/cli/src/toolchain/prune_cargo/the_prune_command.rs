@@ -137,8 +137,7 @@ pub fn run_prune_command(
                 // ```
                 let room_sentence: String = if report.room_the_versions_a_process_keeps_take > 0 {
                     format!(
-                        "; the versions no known lock names stay because a running process uses them and take {} \
-                         bytes",
+                        "; the versions no known lock names stay and take {} bytes",
                         report.room_the_versions_a_process_keeps_take
                     )
                 } else {
