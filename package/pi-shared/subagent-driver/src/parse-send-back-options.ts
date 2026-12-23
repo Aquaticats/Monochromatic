@@ -6,16 +6,14 @@
 
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
+import {
+  checkRunSettings,
+} from './checking-the-values-of-a-run.ts';
 import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   DEFAULT_RUNS_FOLDER_IN_HOME,
   DEFAULT_STATE_FOLDER_IN_HOME,
 } from './reviewer-of-a-change.ts';
-import {
-  type RequiredOption,
-  requiredPositiveNumber,
-  requiredText,
-} from './required-option-values.ts';
 
 /**
  The command's command line, for the error message.
@@ -47,71 +45,6 @@ export class SendBackOptionsError extends Error {
  */
 function sendBackOptionsErrorOf(message: string,): Error {
   return new SendBackOptionsError(message,);
-}
-
-/**
- Describes one option for the checks that refuse it.
-
- @param value - the option's value as the parser read it
-
- @param name - the option's name, without the dashes
-
- @returns what a reader of an option needs to refuse it
-
- @example
- ```ts
- const option = optionOf({ value: 'a', name: 'name', },);
- ```
- */
-function optionOf({
-  value,
-  name,
-}: {
-  readonly value: unknown;
-  readonly name: string;
-},): RequiredOption {
-  return {
-    value,
-    name,
-    usage: SEND_BACK_USAGE,
-    errorOf: sendBackOptionsErrorOf,
-  };
-}
-
-/**
- Reads an option that must be a positive whole number.
-
- @param value - the option's value as the parser read it
-
- @param name - the option's name, without the dashes
-
- @returns the number
-
- @throws SendBackOptionsError when the option is missing or not a positive whole number
-
- @example
- ```ts
- const number = wholeNumberOptionOf({ value: '3', name: 'run', },);
- ```
- */
-function wholeNumberOptionOf({
-  value,
-  name,
-}: {
-  readonly value: unknown;
-  readonly name: string;
-},): number {
-  /**
-   The number as requiredPositiveNumber read it.
-   */
-  const number = requiredPositiveNumber(optionOf({
-    value,
-    name,
-  },),);
-  if (!Number.isInteger(number,)) {
-    throw sendBackOptionsErrorOf(`--${name} must be a whole number; it was "${String(number,)}".\nUsage: ${SEND_BACK_USAGE}`);
-  }
-  return number;
 }
 
 /**
@@ -200,18 +133,42 @@ export function parseSendBackOptions(commandLine: readonly string[],): SendBackO
       errorOf: sendBackOptionsErrorOf,
     },);
     /**
-     The run's full name.
+     Every run value the command reads, checked in one place: the new attempt's number and turn cap are whole numbers here, as
+     they have been.
      */
-    const name = requiredText(optionOf({
-      value: values.name,
-      name: 'name',
-    },),);
-    /**
-     The new attempt's number.
-     */
-    const newRunNumber = wholeNumberOptionOf({
-      value: values.run,
-      name: 'run',
+    const checked = checkRunSettings({
+      values: {
+        name: values.name,
+        runNumber: values.run,
+        ...((values.brief === undefined) ? {} : { briefFile: values.brief, }),
+        stateFolder: (values['state-folder'] === undefined)
+          ? join(
+            homedir(),
+            ...DEFAULT_STATE_FOLDER_IN_HOME,
+          )
+          : values['state-folder'],
+        ...((values.branch === undefined) ? {} : { branch: values.branch, }),
+        runsFolder: (values['runs-folder'] === undefined)
+          ? join(
+            homedir(),
+            ...DEFAULT_RUNS_FOLDER_IN_HOME,
+          )
+          : values['runs-folder'],
+        ...((values['checkout-folder'] === undefined) ? {} : { checkoutFolder: values['checkout-folder'], }),
+        ...((values['turn-cap'] === undefined) ? {} : { turnCap: values['turn-cap'], }),
+      },
+      required: [
+        'name',
+        'runNumber',
+        'stateFolder',
+        'runsFolder',
+      ],
+      wholeNumbers: [
+        'runNumber',
+        'turnCap',
+      ],
+      errorOf: sendBackOptionsErrorOf,
+      usage: SEND_BACK_USAGE,
     },);
     /**
      Whether the caller asked for the turn-cap continuation brief.
@@ -224,43 +181,15 @@ export function parseSendBackOptions(commandLine: readonly string[],): SendBackO
       throw sendBackOptionsErrorOf(`--brief or --turn-cap-continue is required.\nUsage: ${SEND_BACK_USAGE}`);
     }
     return {
-      name,
-      newRunNumber,
-      ...((values.brief === undefined) ? {} : { briefFile: requiredText(optionOf({
-        value: values.brief,
-        name: 'brief',
-      },),), }),
+      name: checked.name,
+      newRunNumber: checked.runNumber,
+      ...((checked.briefFile === undefined) ? {} : { briefFile: checked.briefFile, }),
       turnCapContinue,
-      ...((values.branch === undefined) ? {} : { branch: requiredText(optionOf({
-        value: values.branch,
-        name: 'branch',
-      },),), }),
-      runsFolder: (values['runs-folder'] === undefined)
-        ? join(
-          homedir(),
-          ...DEFAULT_RUNS_FOLDER_IN_HOME,
-        )
-        : requiredText(optionOf({
-          value: values['runs-folder'],
-          name: 'runs-folder',
-        },),),
-      ...((values['checkout-folder'] === undefined) ? {} : { checkoutFolder: requiredText(optionOf({
-        value: values['checkout-folder'],
-        name: 'checkout-folder',
-      },),), }),
-      stateFolder: (values['state-folder'] === undefined)
-        ? join(
-          homedir(),
-          ...DEFAULT_STATE_FOLDER_IN_HOME,
-        )
-        : requiredText(optionOf({
-          value: values['state-folder'],
-          name: 'state-folder',
-        },),),
-      ...((values['turn-cap'] === undefined) ? {} : { turnCap: wholeNumberOptionOf({
-        value: values['turn-cap'],
-        name: 'turn-cap',
-      },), }),
+      ...((checked.branch === undefined) ? {} : { branch: checked.branch, }),
+      runsFolder: checked.runsFolder,
+      ...((checked.checkoutFolder === undefined) ? {} : { checkoutFolder: checked.checkoutFolder, }),
+      stateFolder: checked.stateFolder,
+      ...((checked.turnCap === undefined) ? {} : { turnCap: checked.turnCap, }),
     };
   }
   catch (error) {

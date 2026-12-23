@@ -7,9 +7,8 @@
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import {
-  TASK_TIME_LIMIT_NOT_ENFORCED_OPTION,
-  secondsWithinTheTaskTimeLimit,
-} from './the-time-limit-of-one-task.ts';
+  checkRunSettings,
+} from './checking-the-values-of-a-run.ts';
 import {
   type OptionSpecs,
   parseCommandLine,
@@ -21,20 +20,12 @@ import {
   MODEL_OF_A_RUN_NAMING_NONE,
   PROVIDER_OF_A_RUN_NAMING_NONE,
   SHARED_START_OPTION_SPECS,
+  TASK_TIME_LIMIT_NOT_ENFORCED_OPTION,
 } from './run-settings-of-one-run.ts';
 import {
-  cpuPercentIsTooSmall,
-  cpuPercentTooSmallOf,
   oldCpuOptionRefusalOf,
 } from './minimum-cpu-percent-of-a-run.ts';
 import { oldCpuOptionIn, } from './old-cpu-option-words.ts';
-import {
-  type RequiredOption,
-  requiredNonNegativeSeconds,
-  requiredPositiveNumber,
-  requiredSeconds,
-  requiredText,
-} from './required-option-values.ts';
 
 /**
  The launcher's command line, for the error message.
@@ -93,35 +84,6 @@ export class WorktreeLauncherOptionsError extends Error {
  */
 function worktreeLauncherOptionsErrorOf(message: string,): Error {
   return new WorktreeLauncherOptionsError(message,);
-}
-
-/**
- Describes one option for the readers that refuse it.
-
- @param value - the option's value as the command line parser read it
-
- @param name - the option's name, without the leading dashes
-
- @returns what a reader of an option needs to refuse it
-
- @example
- ```ts
- const option = optionOf({ value: values.name, name: 'name', },);
- ```
- */
-function optionOf({
-  value,
-  name,
-}: {
-  readonly value: unknown;
-  readonly name: string;
-},): RequiredOption {
-  return {
-    value,
-    name,
-    usage: WORKTREE_LAUNCHER_USAGE,
-    errorOf: worktreeLauncherOptionsErrorOf,
-  };
 }
 
 /**
@@ -225,26 +187,6 @@ export type WorktreeLauncherOptions = {
 };
 
 /**
- Reads the CPU share and refuses a value too small for a start to finish inside the driver's start-up waits.
-
- @param option - the `--cpu-percent` option as the command line wrote it
-
- @returns the accepted percentage of one processor
-
- @throws WorktreeLauncherOptionsError when the value is missing, not a positive number, or below the smallest accepted value
- */
-function startableCpuPercentOf(option: RequiredOption,): number {
-  /**
-   The CPU share as a number of percent.
-   */
-  const percent = requiredPositiveNumber(option,);
-  if (cpuPercentIsTooSmall({ value: percent, },)) {
-    throw option.errorOf(`${cpuPercentTooSmallOf({ value: percent, },)}\nUsage: ${option.usage}`);
-  }
-  return percent;
-}
-
-/**
  Reads the command line.
 
  @param commandLine - arguments after the program name
@@ -271,65 +213,72 @@ export function parseWorktreeLauncherOptions({
    The options as written.
    */
   const parsed = writtenValuesIn(commandLine,);
+  /**
+   Every value this run is started with, checked in one place.
+   */
+  const checked = checkRunSettings({
+    values: {
+      name: parsed.name,
+      branch: parsed.branch,
+      base: parsed.base ?? BASE_OF_A_RUN_NAMING_NONE,
+      promptFile: parsed.prompt,
+      cpuPercent: parsed['cpu-percent'],
+      memory: parsed.memory,
+      taskCount: parsed.tasks,
+      wallSeconds: parsed.wall,
+      noEnforceTaskTimeLimit: parsed[TASK_TIME_LIMIT_NOT_ENFORCED_OPTION],
+      ...((parsed.run === undefined) ? {} : { runNumber: parsed.run, }),
+      ...((parsed.session === undefined) ? {} : { session: parsed.session, }),
+      provider: parsed.provider ?? PROVIDER_OF_A_RUN_NAMING_NONE,
+      model: parsed.model ?? MODEL_OF_A_RUN_NAMING_NONE,
+      ...((parsed['turn-cap'] === undefined) ? {} : { turnCap: parsed['turn-cap'], }),
+      idleSeconds: parsed['idle-seconds'] ?? IDLE_SECONDS_OF_A_RUN,
+      runsFolder: parsed['runs-folder'] ?? join(
+        homedir(),
+        ...DEFAULT_RUNS_FOLDER_IN_HOME,
+      ),
+      ...((parsed['checkout-folder'] ?? checkoutFolder) === ''
+        ? {}
+        : { checkoutFolder: parsed['checkout-folder'] ?? checkoutFolder, }),
+    },
+    required: [
+      'name',
+      'branch',
+      'base',
+      'promptFile',
+      'cpuPercent',
+      'memory',
+      'taskCount',
+      'wallSeconds',
+      'provider',
+      'model',
+      'idleSeconds',
+      'runsFolder',
+    ],
+    errorOf: worktreeLauncherOptionsErrorOf,
+    usage: WORKTREE_LAUNCHER_USAGE,
+  },);
   return {
-    name: requiredText(optionOf({
-      value: parsed.name,
-      name: 'name',
-    },),),
-    branch: requiredText(optionOf({
-      value: parsed.branch,
-      name: 'branch',
-    },),),
-    base: parsed.base ?? BASE_OF_A_RUN_NAMING_NONE,
-    promptFile: requiredText(optionOf({
-      value: parsed.prompt,
-      name: 'prompt',
-    },),),
-    cpuPercent: startableCpuPercentOf(optionOf({
-      value: parsed['cpu-percent'],
-      name: 'cpu-percent',
-    },),),
-    memory: requiredText(optionOf({
-      value: parsed.memory,
-      name: 'memory',
-    },),),
-    taskCount: requiredPositiveNumber(optionOf({
-      value: parsed.tasks,
-      name: 'tasks',
-    },),),
-    wallSeconds: secondsWithinTheTaskTimeLimit({
-      option: optionOf({
-        value: parsed.wall,
-        name: 'wall',
-      },),
-      notEnforced: parsed[TASK_TIME_LIMIT_NOT_ENFORCED_OPTION] === true,
-    },),
-    ...(parsed.run === undefined ? {} : { runNumber: requiredPositiveNumber(optionOf({
-      value: parsed.run,
-      name: 'run',
-    },),), }),
-    ...(parsed.session === undefined ? {} : { session: parsed.session, }),
-    provider: parsed.provider ?? PROVIDER_OF_A_RUN_NAMING_NONE,
-    model: parsed.model ?? MODEL_OF_A_RUN_NAMING_NONE,
+    name: checked.name,
+    branch: checked.branch,
+    base: checked.base,
+    promptFile: checked.promptFile,
+    cpuPercent: checked.cpuPercent,
+    memory: checked.memory,
+    taskCount: checked.taskCount,
+    wallSeconds: checked.wallSeconds,
+    ...((checked.runNumber === undefined) ? {} : { runNumber: checked.runNumber, }),
+    ...((checked.session === undefined) ? {} : { session: checked.session, }),
+    provider: checked.provider,
+    model: checked.model,
     namedByTheCommandLine: {
       provider: parsed.provider !== undefined,
       model: parsed.model !== undefined,
     },
-    ...(parsed['turn-cap'] === undefined ? {} : { turnCap: requiredPositiveNumber(optionOf({
-      value: parsed['turn-cap'],
-      name: 'turn-cap',
-    },),), }),
-    idleSeconds: (parsed['idle-seconds'] === undefined)
-      ? IDLE_SECONDS_OF_A_RUN
-      : requiredNonNegativeSeconds(optionOf({
-        value: parsed['idle-seconds'],
-        name: 'idle-seconds',
-      },),),
-    runsFolder: parsed['runs-folder'] ?? join(
-      homedir(),
-      ...DEFAULT_RUNS_FOLDER_IN_HOME,
-    ),
-    checkoutFolder: parsed['checkout-folder'] ?? checkoutFolder,
+    ...((checked.turnCap === undefined) ? {} : { turnCap: checked.turnCap, }),
+    idleSeconds: checked.idleSeconds,
+    runsFolder: checked.runsFolder,
+    checkoutFolder: checked.checkoutFolder ?? checkoutFolder,
     waitForTheGitWrapper: parsed['wait-for-the-git-wrapper'] === true,
   };
 }

@@ -13,22 +13,20 @@ import {
   join,
 } from 'node:path';
 import {
-  TASK_TIME_LIMIT_NOT_ENFORCED_WORD,
-  taskTimeLimitRefusalsOfABatchEntry,
-} from './the-time-limit-of-one-task.ts';
+  checkABatchEntry,
+} from './checking-a-batch-entry.ts';
 import {
   BATCH_DEFAULT_CPU_PERCENT,
   BATCH_DEFAULT_MEMORY,
   BATCH_DEFAULT_TASK_COUNT,
   BATCH_DEFAULT_WALL_SECONDS,
+  TASK_TIME_LIMIT_NOT_ENFORCED_WORD,
 } from './run-settings-of-one-run.ts';
 import {
   ENTRY_REASON_CHARACTERS,
   reasonInFailedStart,
 } from './reason-in-a-failed-start.ts';
 import {
-  cpuPercentIsTooSmall,
-  cpuPercentTooSmallOf,
   oldCpuFieldRefusalOf,
 } from './minimum-cpu-percent-of-a-run.ts';
 
@@ -265,21 +263,14 @@ export function batchEntriesIn({
       );
     }
     /**
-     The CPU share this entry names, when it names one.
+     The entry's fields, checked in one place.
      */
-    const cpuPercentNamed = ('cpuPercent' in entry) ? entry.cpuPercent : undefined;
-    /**
-     Whether the `cpuPercent` field holds a number.
-     */
-    const cpuPercentIsNumber = ((typeof cpuPercentNamed) === 'number');
-    if (cpuPercentIsNumber && cpuPercentIsTooSmall({ value: cpuPercentNamed, },)) {
-      throw new BatchListError(
-        `${listFile}: ${entryWords}: ${cpuPercentTooSmallOf({ value: cpuPercentNamed, },)}`,
-      );
-    }
-    for (const refusal of taskTimeLimitRefusalsOfABatchEntry(entry,)) {
-      throw new BatchListError(`${listFile}: ${entryWords}: ${refusal}`,);
-    }
+    checkABatchEntry({
+      entry,
+      errorOf: function entryErrorOf(message,) {
+        return new BatchListError(`${listFile}: ${entryWords}: ${message}`,);
+      },
+    },);
   },);
   return listed as readonly BatchEntry[];
 }

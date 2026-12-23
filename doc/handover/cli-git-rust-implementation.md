@@ -82,23 +82,37 @@ Still open:
 - **The repository linter at zero** ([issue 6267](https://github.com/Aquaticats/Monochromatic/issues/6267),
   rule `LN0`,
   [answers](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md)).
-  Everything outside `package/git-policy` is on `main` without an error,
-  except the three packages in `package/windows-firewall`:
-  `rust/avoidable-closure` cannot compile them on Linux,
-  because the linter has no prerequisite that names a Windows target
-  (`feat/monochromatic-lint-the-closure-check-compiles-windows-only-packages`).
-  The wrapper's packages have no error on `docs/git-policy-describe-every-item-of-the-test-packages`.
-  Left there:
-  the tests and Clippy of the three test packages after `main` was merged in,
-  and `monochromatic-lint` in their lint tasks.
-- **A commit sets missing line breaks** on `feat/git-policy-cli-the-commit-sets-missing-line-breaks`.
-  It is built.
-  Left as tasks of their own:
-  a test that proves the working copy of a partly staged file is kept,
-  `SPEC.md` and `README.md`,
-  the time of a commit with a large Rust file and with many files,
-  the release,
-  and then the rule in `monochromatic-git-policy-cli.config.jsonc`.
+  The lint step of GitHub's check of `main` passes.
+  Left:
+  the release of the linter with the two repairs named under the next point,
+  its update here,
+  and then a run over the whole tree.
+- **A commit sets missing line breaks.**
+  An independent review (Claude Sonnet,
+  2026-12-23) found that the rule itself could change what a document says:
+  it split `::: warning` and `!!! note` markers,
+  joined short lines such as `$$` or `{% endif %}` with their neighbours,
+  and put spaces into Chinese text.
+  The rule stays off for commits until the repair is released.
+  - `fix/monochromatic-lint-the-line-break-rule-takes-linear-time`
+    (its name is older than its content) makes the rule only add breaks,
+    and has the speed repair of
+    `fix/monochromatic-lint-line-breaks-cost-by-size-not-by-findings` merged in.
+    Each branch passed the linter's whole suite by itself on 2026-12-23;
+    the merged state has not been tested yet.
+    Two runs over every Markdown and Rust file of the repository decide whether it goes to `main`:
+    no line may hold more than its original held,
+    and the fast version must report and fix the same as the released one.
+  - `feat/git-policy-cli-the-commit-sets-missing-line-breaks` is the wrapper's side.
+    Open there:
+    the replacement of the file in the worktree must keep attributes and newer edits
+    (measured on that branch in
+    `package/git-policy/cli/doc/what-the-line-break-fix-adds-to-a-commit-2026-12-23.md`).
+  - After both:
+    the release,
+    the rule in `monochromatic-git-policy-cli.config.jsonc`,
+    and one sentence in `README.md` that a commit with `-p`,
+    `-i` or `--include` can be refused when a rule has the severity `error`.
 - **[Issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138)**
   on `fix/git-policy-cli-compare-an-interrupted-add-with-a-fresh-copy`
   ([plan](../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md)).

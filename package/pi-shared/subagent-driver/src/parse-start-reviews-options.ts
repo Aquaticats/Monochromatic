@@ -7,9 +7,14 @@
 
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
-import { optionIn, } from './option-in.ts';
-import { parseCommandLine, } from './parse-command-line-options.ts';
-import { requiredText, } from './required-option-values.ts';
+import {
+  checkRunSettings,
+} from './checking-the-values-of-a-run.ts';
+import {
+  parseCommandLine,
+  textOfOption,
+  textsOfOption,
+} from './parse-command-line-options.ts';
 import {
   DEFAULT_REVIEWS_FOLDER_IN_HOME,
   DEFAULT_RUNS_FOLDER_IN_HOME,
@@ -131,7 +136,10 @@ export function parseStartReviewsOptions({
   readonly commandLine: readonly string[];
   readonly checkoutFolder: string;
 }): StartReviewsOptions {
-  parseCommandLine({
+  /**
+   What Node's own parser read.
+   */
+  const { values, } = parseCommandLine({
     commandLine,
     options: {
       branch: {
@@ -147,76 +155,90 @@ export function parseStartReviewsOptions({
     errorOf: startReviewsOptionsErrorOf,
   },);
   /**
-   The branches a review is wanted for.
+   The branches a review is wanted for, as the command line wrote them.
    */
-  const branches = commandLine.filter(function namesABranch(argument,) {
-    return argument.startsWith(BRANCH_OPTION,);
-  },)
-    .map(function branchOf(argument,) {
-      return requiredText({
-        value: argument.slice(BRANCH_OPTION.length,),
-        name: 'branch',
-        usage: START_REVIEWS_USAGE,
-        errorOf: startReviewsOptionsErrorOf,
-      },);
+  const branchValues = textsOfOption({
+    values,
+    name: 'branch',
+  },);
+  /**
+   The branches a review is wanted for, each checked as a name.
+   */
+  const branches = branchValues.map(function checkBranch(branch,) {
+    /**
+     The checked branch name.
+     */
+    const checkedBranch = checkRunSettings({
+      values: { branch, },
+      required: ['branch',],
+      errorOf: startReviewsOptionsErrorOf,
+      usage: START_REVIEWS_USAGE,
     },);
+    return checkedBranch.branch;
+  },);
   if (branches.length === 0) {
     throw startReviewsOptionsErrorOf(`--branch is required at least once.\nUsage: ${START_REVIEWS_USAGE}`,);
   }
   /**
-   The integration branch a branch's change is read against.
+   The folder that holds one folder per review, as the command line wrote it.
    */
-  const integration = requiredText({
-    value: optionIn({
-      commandLine,
-      option: INTEGRATION_OPTION,
-    },),
-    name: 'integration',
-    usage: START_REVIEWS_USAGE,
-    errorOf: startReviewsOptionsErrorOf,
-  },);
-  /**
-   The folder whose changes are reviewed.
-   */
-  const source = requiredText({
-    value: optionIn({
-      commandLine,
-      option: SOURCE_OPTION,
-    },),
-    name: 'source',
-    usage: START_REVIEWS_USAGE,
-    errorOf: startReviewsOptionsErrorOf,
+  const reviewsFolderGiven = textOfOption({
+    values,
+    name: 'reviews-folder',
   },);
   /**
    The folder that holds one folder per review.
    */
-  const reviewsFolder = optionIn({
-    commandLine,
-    option: REVIEWS_FOLDER_OPTION,
+  const reviewsFolder = (reviewsFolderGiven === '')
+    ? join(
+      homedir(),
+      ...DEFAULT_REVIEWS_FOLDER_IN_HOME,
+    )
+    : reviewsFolderGiven;
+  /**
+   The folder the runs live in, as the command line wrote it.
+   */
+  const runsFolderGiven = textOfOption({
+    values,
+    name: 'runs-folder',
   },);
   /**
    The folder the runs live in.
    */
-  const runsFolder = optionIn({
-    commandLine,
-    option: RUNS_FOLDER_OPTION,
+  const runsFolder = (runsFolderGiven === '')
+    ? join(
+      homedir(),
+      ...DEFAULT_RUNS_FOLDER_IN_HOME,
+    )
+    : runsFolderGiven;
+  /**
+   The names and folders this command reads, checked in one place.
+   */
+  const checked = checkRunSettings({
+    values: {
+      name: values.integration,
+      promptFile: values.source,
+      runsFolder,
+      ...((checkoutFolder === '') ? {} : { checkoutFolder, }),
+    },
+    required: [
+      'name',
+      'promptFile',
+      'runsFolder',
+    ],
+    optionNames: {
+      name: 'integration',
+      promptFile: 'source',
+    },
+    errorOf: startReviewsOptionsErrorOf,
+    usage: START_REVIEWS_USAGE,
   },);
   return {
     branches,
-    integration,
-    source,
-    reviewsFolder: (reviewsFolder === '')
-      ? join(
-        homedir(),
-        ...DEFAULT_REVIEWS_FOLDER_IN_HOME,
-      )
-      : reviewsFolder,
-    runsFolder: (runsFolder === '')
-      ? join(
-        homedir(),
-        ...DEFAULT_RUNS_FOLDER_IN_HOME,
-      )
-      : runsFolder,
+    integration: checked.name,
+    source: checked.promptFile,
+    reviewsFolder,
+    runsFolder: checked.runsFolder,
     checkoutFolder,
   };
 }
