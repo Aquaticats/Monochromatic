@@ -20,7 +20,9 @@ and the place where you stopped.
   a backup or an archive that nothing may change.
 
 Then there is nothing to do.
-The notice comes once for each place and does not come back after you close it.
+The notification comes once for each folder,
+and again only when the reason has changed.
+The player's Settings show one line about it for as long as it is so.
 
 ## What you get if the player can write there
 
