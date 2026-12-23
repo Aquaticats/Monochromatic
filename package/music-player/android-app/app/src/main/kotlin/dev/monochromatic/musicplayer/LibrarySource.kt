@@ -304,6 +304,34 @@ object LibrarySource {
         }
     }
 
+    // What:     `suspend fun loadFromIndex(context: Context, treeUri: Uri): List<Track>?` lists the chosen folder from
+    //           Android's media index, or answers null when the index cannot list it.
+    // Why:      The launch and the folder pick show the library as soon as the index answers, about a tenth of a second
+    //           where the walk takes about ten seconds; a null answer keeps the walk exactly as it is today.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // async function loadFromIndex(context: Context, treeUri: Uri): Promise<Track[] | null> {
+    //   return await FolderIndexSource.query(context, treeUri);
+    // }
+    // ```
+    /**
+     * Lists the tracks under the granted folder [treeUri] from Android's media index, or answers null when the media
+     * index cannot list it and the folder walk must.
+     *
+     * @param context context whose audio permission gates the media index query
+     * @param treeUri granted folder tree URI
+     */
+    suspend fun loadFromIndex(context: Context, treeUri: Uri): List<Track>? =
+        // What:     `FolderIndexSource.query(context, treeUri)` lists the folder from the index, or answers null.
+        // Why:      One seam keeps the walk's callers and the index listing on the same contract.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return await FolderIndexSource.query(context, treeUri);
+        // ```
+        FolderIndexSource.query(context, treeUri)
+
     // What:     `suspend fun scanRoot(context: Context, treeUri: Uri): List<Track>`
     //           declares a coroutine function named `scanRoot` with TWO parameters,
     //           `context: Context` and `treeUri: Uri` (the granted folder's tree

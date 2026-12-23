@@ -523,6 +523,39 @@ class PlaybackService : MediaSessionService() {
      */
     private var loadJob: Job? = null
 
+    /** Job of the unseen folder walk that follows a media index listing, or null when none runs. */
+    private var backgroundWalkJob: Job? = null
+
+    /**
+     * Walks the granted folder unseen and reconciles the library when the walk ends, so files the media index lacks
+     * (hidden folders, `.nomedia` folders, files not yet indexed) or still lists are added or removed without a jump
+     * of the list, the selection or the playing track.
+     *
+     * @param treeUri granted folder tree URI to walk
+     */
+    private fun startBackgroundWalk(treeUri: Uri) {
+        backgroundWalkJob?.cancel()
+        backgroundWalkJob = scope.launch {
+            /** Tracks the folder walk found, or null when the walk failed and the library must stay as listed. */
+            val walked: List<Track>? = try {
+                SafTreeSource.query(contentResolver, treeUri)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (expectedFailure: Exception) {
+                Log.w(
+                    LOG_TAG,
+                    "the unseen folder walk failed; the library stays as the media index listed it",
+                    expectedFailure,
+                )
+                null
+            }
+            if (walked != null) {
+                controller.reconcileFromScan(walked, followCurrent = false)
+                Log.i(LOG_TAG, "the unseen folder walk finished; the library was reconciled")
+            }
+        }
+    }
+
     // What:     `private val localBinder: LocalBinder = LocalBinder()` declares a private
     //           read-only field holding one `LocalBinder` instance, built by calling its
     //           constructor `LocalBinder()` (no `new` keyword).
@@ -1165,6 +1198,7 @@ class PlaybackService : MediaSessionService() {
         // ```
         deferredSelectionJob?.cancel()
         deferredSelectionJob = null
+        backgroundWalkJob?.cancel()
         loadJob?.cancel()
         // What:     `loadJob = scope.launch { ... }` starts a new coroutine on `scope` and
         //           stores its `Job` handle in `loadJob`. `scope.launch { ... }` is the
@@ -1227,13 +1261,32 @@ class PlaybackService : MediaSessionService() {
             //   publish: (built) => this.controller.reconcileBuilt(built, false),
             // });
             // ```
+            /** Tree URI of the held folder grant, or null when the library is the device-wide source. */
+            val heldTree: Uri? = withContext(Dispatchers.IO) { LibraryRoot.heldRoot(this@PlaybackService) }
+            /** Tracks the media index lists for the held folder, or null when the folder walk must list it. */
+            val indexed: List<Track>? = if (heldTree == null) {
+                null
+            } else {
+                LibrarySource.loadFromIndex(this@PlaybackService, heldTree)
+            }
             /**
              * Defines tracks value for this music-player component; the TypeScript-oriented notes above explain
              * its source and use.
              */
             val outcome: ScanOutcome = scanner.scan(
-                source = { onBatch -> LibrarySource.load(this@PlaybackService, onBatch) },
-                publish = { built -> controller.reconcileBuilt(built, feedSearch = false) },
+                source = { onBatch ->
+                    if (indexed != null) {
+                        onBatch(indexed)
+                        indexed
+                    } else {
+                        LibrarySource.load(this@PlaybackService, onBatch)
+                    }
+                },
+                publish = { built ->
+                    if (indexed == null) {
+                        controller.reconcileBuilt(built, feedSearch = false)
+                    }
+                },
             )
             /** The complete library built by the ingest, or null when the source and the ingest disagreed. */
             val final = outcome.final
@@ -1374,6 +1427,9 @@ class PlaybackService : MediaSessionService() {
             // console.info(`[${LOG_TAG}] PlaybackService streamed ${tracks.length} tracks (${result})`);
             // ```
             Log.i(LOG_TAG, "PlaybackService streamed ${tracks.size} tracks ($result)")
+            if (indexed != null && heldTree != null) {
+                startBackgroundWalk(heldTree)
+            }
         }
     }
 
@@ -1413,6 +1469,7 @@ class PlaybackService : MediaSessionService() {
         selectionStayedLocked = false
         deferredSelectionJob?.cancel()
         deferredSelectionJob = null
+        backgroundWalkJob?.cancel()
         watchGrantedTree()
         // What:     `PeakSweepScheduler.enqueue(this)` schedules the background peak sweep
         //           (idempotent).
@@ -1463,13 +1520,26 @@ class PlaybackService : MediaSessionService() {
             // ```ts
             // const tracks = await LibrarySource.scanRoot(this, treeUri);
             // ```
+            /** Tracks the media index lists for the picked folder, or null when the folder walk must list it. */
+            val indexed: List<Track>? = LibrarySource.loadFromIndex(this@PlaybackService, treeUri)
             /**
              * Defines tracks value for this music-player component; the TypeScript-oriented notes above explain
              * its source and use.
              */
             val outcome: ScanOutcome = scanner.scan(
-                source = { onBatch -> LibrarySource.scanRoot(this@PlaybackService, treeUri, onBatch) },
-                publish = { built -> controller.openBuilt(built, feedSearch = false) },
+                source = { onBatch ->
+                    if (indexed != null) {
+                        onBatch(indexed)
+                        indexed
+                    } else {
+                        LibrarySource.scanRoot(this@PlaybackService, treeUri, onBatch)
+                    }
+                },
+                publish = { built ->
+                    if (indexed == null) {
+                        controller.openBuilt(built, feedSearch = false)
+                    }
+                },
             )
             /** The source's own sorted list of the picked folder. */
             val tracks: List<Track> = outcome.returned
@@ -1518,6 +1588,9 @@ class PlaybackService : MediaSessionService() {
             // ```
             Log.i(LOG_TAG, "PlaybackService loaded ${tracks.size} tracks from picked folder")
             analyzeNewTracks()
+            if (indexed != null) {
+                startBackgroundWalk(treeUri)
+            }
         }
     }
 
@@ -1575,6 +1648,7 @@ class PlaybackService : MediaSessionService() {
         // ```ts
         // this.loadJob = launch(this.scope, async () => { ... });
         // ```
+        backgroundWalkJob?.cancel()
         loadJob = launchLoad {
             // What:     `val tracks = LibrarySource.load(this@PlaybackService)` re-resolves the
             //           CURRENT source (held SAF root, else MediaStore) and scans it.
@@ -1584,11 +1658,19 @@ class PlaybackService : MediaSessionService() {
             // ```ts
             // const tracks = await LibrarySource.load(this);
             // ```
+            /** Tree URI of the held folder grant, or null when the library is the device-wide source. */
+            val heldTree: Uri? = withContext(Dispatchers.IO) { LibraryRoot.heldRoot(this@PlaybackService) }
+            /** Tracks the media index lists for the held folder, or null when the folder walk must list it. */
+            val indexed: List<Track>? = if (heldTree == null) {
+                null
+            } else {
+                LibrarySource.loadFromIndex(this@PlaybackService, heldTree)
+            }
             /**
              * Defines tracks value for this music-player component; the TypeScript-oriented notes above explain
              * its source and use.
              */
-            val tracks = LibrarySource.load(this@PlaybackService)
+            val tracks = if (indexed != null) indexed else LibrarySource.load(this@PlaybackService)
             TruePeakGain.registerViews(this@PlaybackService, tracks)
             // What:     `controller.reconcileLibrary(tracks)` reconciles the queue with the
             //           scan, preserving the playing track by URI WITHOUT restarting playback.
@@ -1609,6 +1691,9 @@ class PlaybackService : MediaSessionService() {
             // ```
             Log.i(LOG_TAG, "PlaybackService reconciled ${tracks.size} tracks (live update)")
             analyzeNewTracks()
+            if (indexed != null && heldTree != null) {
+                startBackgroundWalk(heldTree)
+            }
         }
     }
 

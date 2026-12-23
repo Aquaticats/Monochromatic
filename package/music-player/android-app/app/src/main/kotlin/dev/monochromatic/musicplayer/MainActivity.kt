@@ -1919,7 +1919,7 @@ fun playerScreen(
                     if (state.queueSize == 0) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             if (state.loading) {
-                                loadingNotice()
+                                delayedLoadingNotice()
                             } else {
                                 Text("No music found in your audio library.")
                             }
@@ -1987,6 +1987,32 @@ private fun loadingNotice() {
         // ```ts
         // <Text>Loading your library…</Text>
         // ```
-        Text("Loading your library…")
+        Text(LOADING_NOTICE_TEXT)
+    }
+}
+
+/** Text of the loading notice shown while a library load runs longer than [LOADING_NOTICE_DELAY_MS]. */
+internal const val LOADING_NOTICE_TEXT: String = "Loading your library…"
+
+/**
+ * Wait before the loading notice appears, so a launch whose media index answer arrives first never shows it.
+ *
+ * On the owner's Pixel 6 the media index answered in about 0.1 s and the first frame came after 500 to 650 ms, while
+ * the folder walk took about 10 s for 4,414 tracks
+ * (`doc/planning/music-player-starts-a-track-at-its-saved-level-without-waiting.md`).
+ */
+internal const val LOADING_NOTICE_DELAY_MS: Long = 500L
+
+/** Draws the loading notice only once loading has lasted [LOADING_NOTICE_DELAY_MS], so a fast load shows nothing. */
+@Composable
+private fun delayedLoadingNotice() {
+    /** Whether loading has already lasted the delay while this notice stays mounted. */
+    var shown: Boolean by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(LOADING_NOTICE_DELAY_MS)
+        shown = true
+    }
+    if (shown) {
+        loadingNotice()
     }
 }
