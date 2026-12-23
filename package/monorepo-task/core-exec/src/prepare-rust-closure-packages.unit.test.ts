@@ -250,7 +250,7 @@ function grammarFilesOf(manifestText: string,): readonly string[] {
 /**
  Runs one folder's preparation through the program entry with collected output.
 
- @param request - Fixture, folder, command runner and clock
+ @param request - Fixture, folder, command runner, clock and optional `GITHUB_ACTIONS` value
 
  @returns Output lines, error lines and the folder's exit status
 
@@ -264,11 +264,13 @@ async function prepareOne({
   folder,
   run,
   now,
+  githubActions,
 }: {
   readonly fixture: Fixture;
   readonly folder: string;
   readonly run: PreparationCommandRunner;
   readonly now?: () => number;
+  readonly githubActions?: string;
 }): Promise<{
   readonly status: number;
   readonly lines: readonly string[];
@@ -288,7 +290,10 @@ async function prepareOne({
   const status = await runPreparationProgram({
     folders: [folder,],
     repoRoot: fixture.root,
-    environment: { PATH: fixture.pathValue, },
+    environment: {
+      PATH: fixture.pathValue,
+      ...(githubActions === undefined ? {} : { GITHUB_ACTIONS: githubActions, }),
+    },
     run,
     ...(now === undefined ? {} : { now, }),
     say: function recordLine(line: string,) {
@@ -308,8 +313,42 @@ async function prepareOne({
 await describe({
   name: 'prepareRustClosurePackages',
   children: [
+    ...([undefined, 'false',] as const).map(function nonRunnerCase(githubActions,) {
+      return it({
+        name: `writes no IDE placeholder artifacts and ends red with the runtime and notices tasks when GITHUB_ACTIONS is ${githubActions === undefined ? 'unset' : `'${githubActions}'`}`,
+        fn: async function refusesIdePlaceholdersOffRunner() {
+          await using directory = await usingTempDirectory({ prefix: 'rust-closure-ide-off-runner-', },);
+          /**
+           Fixture checkout.
+           */
+          const fixture = await buildFixture(directory.path,);
+          /**
+           Recorded commands.
+           */
+          const commands: PreparationCommand[] = [];
+          /**
+           Failure outcome of the program entry.
+           */
+          const prepared = await prepareOne({
+            fixture,
+            folder: 'package/ide/app',
+            run: recordingRunner({ commands, zigVersion: repositoryPins.zigVersion, },),
+            ...(githubActions === undefined ? {} : { githubActions, }),
+          },);
+          expect(prepared.status,).toBe(1,);
+          expect(commands,).toEqual([],);
+          expect(prepared.errors[0],).toContain('runtime');
+          expect(prepared.errors[0],).toContain('notices');
+          expect(prepared.errors[0],).toContain('//package/ide/app:runtime');
+          expect(prepared.errors[0],).toContain('//package/ide/app:notices');
+          expect(prepared.errors[0],).toContain('GITHUB_ACTIONS');
+          expect(prepared.lines,).toEqual([],);
+          expect(await stat(join(fixture.root, 'package/ide/app/target',), { throwIfNoEntry: false, },),).toBeUndefined();
+        },
+      },);
+    },),
     it({
-      name: 'writes the placeholder IDE runtime and crate-license artifacts after compiling the shared object with cc',
+      name: 'writes the placeholder IDE runtime and crate-license artifacts on a GitHub runner after compiling the shared object with cc',
       fn: async function preparesIdeRuntime() {
         await using directory = await usingTempDirectory({ prefix: 'rust-closure-ide-', },);
         /**
@@ -327,6 +366,7 @@ await describe({
           fixture,
           folder: 'package/ide/app',
           run: recordingRunner({ commands, zigVersion: repositoryPins.zigVersion, },),
+          githubActions: 'true',
           now: function fixedNow(): number {
             return 1_000;
           },

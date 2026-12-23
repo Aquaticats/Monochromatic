@@ -1,10 +1,13 @@
 /**
- The smallest artifact set that lets the IDE's `build.rs` finish `cargo check` on a fresh machine.
+ The smallest artifact set that lets the IDE's `build.rs` finish `cargo check` on a fresh runner.
 
  `build.rs` embeds `target/debug/runtime/manifest.json`, every file the manifest lists and
  `target/crate-licenses.json`. The package's `runtime` and `notices` tasks build the real Helix grammars and the real
  crate license list in containers; the closure rule only runs `cargo check`, so this preparation writes a clearly
- labelled placeholder set instead, without changing `build.rs` or replacing artifacts that are already present.
+ labelled placeholder set instead on a GitHub Actions runner, without changing `build.rs` or replacing artifacts that
+ are already present. `target/crate-licenses.json` is shared by debug and release builds, so a developer machine never
+ gets the empty placeholder list: without `GITHUB_ACTIONS=true` the preparation writes nothing and fails, naming the
+ two real tasks.
 
  @module
  */
@@ -51,7 +54,8 @@ const PLACEHOLDER_CRATE_LICENSES = '{\n  "licenses": []\n}\n';
 //region Writing the artifacts
 
 /**
- Writes the placeholder runtime and crate-license artifacts when the two files the linter requires are absent.
+ Writes the placeholder runtime and crate-license artifacts on a GitHub Actions runner when the two files the linter
+ requires are absent.
 
  @param folder - Package folder relative to the repository root
 
@@ -59,24 +63,32 @@ const PLACEHOLDER_CRATE_LICENSES = '{\n  "licenses": []\n}\n';
 
  @param run - Command runner
 
+ @param githubActions - Whether `GITHUB_ACTIONS` is `true`, the only case that writes placeholders
+
  @returns A sentence naming what was written or that the artifacts already existed
 
- @throws When `cc` fails, produces no shared object, or the pinned Helix revision cannot be read
+ @throws When not on a GitHub Actions runner, `cc` fails, produces no shared object, or the pinned Helix revision
+   cannot be read
 
  @example
  ```ts
- await prepareIdeRuntimeArtifacts({ folder: 'package/ide/app', packageFolder: '/repo/package/ide/app', run, });
+ await prepareIdeRuntimeArtifacts({ folder: 'package/ide/app', packageFolder: '/repo/package/ide/app', run, githubActions: true, });
  ```
  */
 export async function prepareIdeRuntimeArtifacts({
   folder,
   packageFolder,
   run,
+  githubActions,
 }: {
   readonly folder: string;
   readonly packageFolder: string;
   readonly run: PreparationCommandRunner;
+  readonly githubActions: boolean;
 },): Promise<string> {
+  if (!githubActions) {
+    throw new Error(`Preparing ${folder}: the placeholder IDE runtime and crate-license artifacts are written only on a GitHub Actions runner (GITHUB_ACTIONS=true), because target/crate-licenses.json is shared by debug and release builds and a release on a developer machine must not carry an empty license list; run the package's runtime and notices tasks (//${folder}:runtime and //${folder}:notices) instead, which write the real artifacts.`,);
+  }
   /**
    The target directory the package's tasks share.
    */

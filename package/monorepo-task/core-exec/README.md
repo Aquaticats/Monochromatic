@@ -105,8 +105,10 @@ node package/monorepo-task/core-exec/src/prepare-rust-closure-packages.ts packag
 
 It reads each folder's `monochromatic-lint.prerequisites.jsonc` and acts only on the kinds no Ubuntu package provides.
 `ide-runtime-artifacts` writes the placeholder runtime and crate-license artifacts that the IDE's `build.rs` embeds for
-`cargo check`;
-the placeholder files say so in their notices and never replace artifacts that are already present.
+`cargo check` on a GitHub Actions runner (`GITHUB_ACTIONS=true`) only;
+without that variable it writes nothing and ends red with a sentence naming the IDE's `runtime` and `notices` tasks,
+because `target/crate-licenses.json` is shared by debug and release builds.
+The placeholder files say so in their notices and never replace artifacts that are already present.
 `libghostty-offline-inputs` checks the Zig version `chromapm.lock.json` pins is on `PATH`
 (`repo-tools-setup` installs that archive on a GitHub runner and `chromapm` installs it on a developer machine),
 says how to install it when it is missing,

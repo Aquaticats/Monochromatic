@@ -2,7 +2,8 @@
  Prepares the five Rust package folders whose closure check needs more than the Ubuntu packages the repository's table
  names, and leaves every other folder alone with a sentence saying so.
 
- - `package/ide/app`: writes the placeholder runtime and crate-license artifacts its `build.rs` embeds for `cargo check`.
+ - `package/ide/app`: writes the placeholder runtime and crate-license artifacts its `build.rs` embeds for `cargo check`
+   on a GitHub Actions runner only.
  - `package/terminal/app`: checks the locked Zig is on `PATH`, fetches the package's Cargo dependencies, then runs the
    package's Ghostty offline-input fetch task. The fetch reads `cargo metadata --locked --offline`, which fails with
    status 101 on an empty Cargo cache, so the fetch runs after `cargo fetch --locked`.
@@ -56,6 +57,10 @@ export type PreparationEnvironment = {
    Search path passed to the commands that run Zig.
    */
   readonly PATH?: string;
+  /**
+   Whether this is a GitHub Actions runner, the only place the IDE placeholders may be written.
+   */
+  readonly GITHUB_ACTIONS?: string;
 };
 
 /**
@@ -186,6 +191,7 @@ function defaultEnvironment(): PreparationEnvironment {
   const current = process.env;
   return {
     ...(current.PATH === undefined ? {} : { PATH: current.PATH, }),
+    ...(current.GITHUB_ACTIONS === undefined ? {} : { GITHUB_ACTIONS: current.GITHUB_ACTIONS, }),
   };
 }
 
@@ -258,7 +264,7 @@ async function preparationNeedsOf({
 
  @param repoRoot - Repository root, defaulting to the current working directory
 
- @param environment - Environment read for `PATH`
+ @param environment - Environment read for `PATH` and `GITHUB_ACTIONS`
 
  @param run - Runs every external command
 
@@ -329,6 +335,7 @@ export async function prepareRustClosurePackages({
         folder,
         packageFolder,
         run,
+        githubActions: environment.GITHUB_ACTIONS === 'true',
       },),);
     }
     if (needs.ghosttyOfflineInputs) {
