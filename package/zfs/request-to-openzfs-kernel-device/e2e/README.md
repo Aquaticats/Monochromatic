@@ -1163,14 +1163,20 @@ The first `zfs-add-*` arm step on a guest pushes the four files, checks the arch
 archive on the host.
 The same `--add-tests-build-dir` can be named on any number of guests.
 
-A run that names no `--add-tests-build-dir` keeps the older route: `zfs-add-arm` calls
-`build-add` of `//package/git-policy/cli:e2e.mount-git-worktree-clone-datasets` to build inside the guest, so that guest
+A run that names no `--add-tests-build-dir` keeps the older route:
+`zfs-add-arm` calls
+`build-add` of `//package/git-policy/cli:e2e.mount-git-worktree-clone-datasets` to build inside the guest,
+so that guest
 must first run `prepare` instead of `prepare-zfs`.
-The split arms (`zfs-add-boot-*`, `zfs-add-power-*`, `zfs-add-log-draft-*`) and `zfs-add-arm-account` use the same
-choice; `zfs-add-record` prints the pushed nextest version rather than the guest's Cargo toolchain when the build is
+The split arms (`zfs-add-boot-*`,
+`zfs-add-power-*`,
+`zfs-add-log-draft-*`) and `zfs-add-arm-account` use the same
+choice;
+`zfs-add-record` prints the pushed nextest version rather than the guest's Cargo toolchain when the build is
 named.
 
-To run the ordinary arms on one machine and the reboot and power-cut arms on a second machine at the same time, build
+To run the ordinary arms on one machine and the reboot and power-cut arms on a second machine at the same time,
+build
 once and give both guests the same directory:
 
 ```sh
@@ -1187,7 +1193,8 @@ pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
   prepare-zfs --backend libvirt --name add-power-cuts
 ```
 
-On `add-ordinary`, run the ordinary arms:
+On `add-ordinary`,
+run the ordinary arms:
 
 ```sh
 # e2e/run-fixture.ts: ordinary arms on add-ordinary
@@ -1203,7 +1210,8 @@ pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
   zfs-add-record --backend libvirt --name add-ordinary --add-tests-build-dir /abs/zfs-add-tests-build
 ```
 
-On `add-power-cuts`, run the reboot and power-cut arms while the ordinary arms run on `add-ordinary`:
+On `add-power-cuts`,
+run the reboot and power-cut arms while the ordinary arms run on `add-ordinary`:
 
 ```sh
 # e2e/run-fixture.ts: reboot and power-cut arms on add-power-cuts
@@ -1231,10 +1239,14 @@ pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
   zfs-add-record --backend libvirt --name add-power-cuts --add-tests-build-dir /abs/zfs-add-tests-build
 ```
 
-Each machine must have its own pool and its own guest name, and only one run drives a given guest at a time.
-`zfs-add-build` needs `podman`, the host's `rustc` on `PATH` (mounted read-only into the container) and
-`cargo-nextest` on `PATH` (copied into the build folder; its version is the one the archive is read with).
-The recipe's `zfs-add-pool`, `zfs-add-teardown` and `zfs-add-record` steps need no compiler when
+Each machine must have its own pool and its own guest name,
+and only one run drives a given guest at a time.
+`zfs-add-build` needs `podman`,
+the host's `rustc` on `PATH` (mounted read-only into the container) and
+`cargo-nextest` on `PATH` (copied into the build folder;
+its version is the one the archive is read with).
+The recipe's `zfs-add-pool`,
+`zfs-add-teardown` and `zfs-add-record` steps need no compiler when
 the build directory is named.
 
 ### Which pools these commands can remove

@@ -2017,7 +2017,8 @@ function step10SplitArm(options: Options, phase: string, test: string, log: stri
     `export ${run.environment}`,
     `export ${step10Environment(options)}`,
     `export ${STEP10_PHASE_VARIABLE}=${phase}`,
-    `${run.runner} --filterset "test(zfs_add_guest::${test})" > /root/${log}.log 2>&1`,
+    // The end of the log is shown for a failing half too; `set -e` alone would end the script before it.
+    `${run.runner} --filterset "test(zfs_add_guest::${test})" > /root/${log}.log 2>&1 || { status=$?; tail --lines=60 /root/${log}.log; exit "$status"; }`,
     `tail --lines=40 /root/${log}.log`,
     `grep --quiet "^test zfs_add_guest::${test}" /root/${log}.log`,
     `grep --quiet "^MEASUREMENT " /root/${log}.log`,

@@ -75,6 +75,7 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_
     CloneFolderIdentity,
     SLOT_IDENTITY_STORE_PATH,
     StoreRefusal,
+    hold_the_worktrees_parent,
     publish_parent_identity_under_root_control,
     replace_parent_identity_under_root_control,
 };
@@ -559,12 +560,15 @@ impl Fixture {
             .expect("the root store adopts the fixture's new owner");
     }
 
-    /// Read the identity from the open directory after the guest has set its owner.
+    /// Read the identity the boot gate reads,
+    /// after the guest has set the folder's owner.
+    /// It carries the GUID of the checkout's dataset,
+    /// so the record holds when a power cut gives the dataset another device number.
     fn worktrees_parent_identity(&self) -> CloneFolderIdentity {
-        let parent: PathBuf = self.root.join(".claude").join("worktrees");
-        let folder: std::fs::File =
-            std::fs::File::open(parent.as_path()).expect("the worktrees parent opens");
-        return CloneFolderIdentity::capture(&folder).expect("the worktrees parent identity");
+        return match hold_the_worktrees_parent(self.root.as_path()) {
+            Ok(held) => held.identity,
+            Err(refusal) => panic!("the worktrees parent cannot be held: {refusal:?}"),
+        };
     }
 
     /// What:
