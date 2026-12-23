@@ -318,6 +318,12 @@ mod uninstall_wording;
 ///     clocks and Windows.
 mod values;
 /// What:
+///     `screen::what_a_folder_is` says before a decision that a folder is a link,
+///     or that Windows itself is in it.
+/// Why:
+///     The number of programs alone does not tell either.
+mod what_a_folder_is;
+/// What:
 ///     `pub use exports::*` re-exports every screen builder,
 ///     screen value and layout value that `screen/exports.rs` names.
 /// Why:

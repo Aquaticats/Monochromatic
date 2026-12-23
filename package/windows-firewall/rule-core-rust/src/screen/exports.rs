@@ -646,3 +646,18 @@ pub use super::values::{
     UpdateFollowed,
     WaitingProgram,
 };
+/// What:
+///     `super::what_a_folder_is` with the two facts about a folder and how they are added to a question.
+/// Why:
+///     `wfwc allow` and `wfwc block` add them to the question about a folder,
+///     through the `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { WhatAFolderIs, whatAFolderIs, withWhatTheFolderIs } from './what_a_folder_is.ts';
+/// ```
+pub use super::what_a_folder_is::{
+    WhatAFolderIs,
+    what_a_folder_is,
+    with_what_the_folder_is,
+};

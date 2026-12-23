@@ -179,6 +179,21 @@ pub(super) fn folder_program_count(
 }
 
 /// What:
+///     `what_a_folder_is` asks Windows where a folder really is and where Windows itself lies.
+/// Why:
+///     The question about a folder says when it leads somewhere else or has Windows in it.
+///     What Windows does not tell is left out of the question.
+pub(super) fn what_a_folder_is(path: &WindowsPath) -> wfwc_rule_core::screen::WhatAFolderIs {
+    // `.ok()` turns an error into `None`, and then nothing is said about a link.
+    let real: Option<WindowsPath> = wfwc_windows_access::real_path_text(path.as_str())
+        .ok()
+        .map(|text| return WindowsPath::new(text.as_str()));
+    let windows_folder: Option<WindowsPath> = wfwc_windows_access::windows_folder()
+        .map(|folder| return WindowsPath::new(&folder.to_string_lossy()));
+    return wfwc_rule_core::screen::what_a_folder_is(path, real, windows_folder.as_ref());
+}
+
+/// What:
 ///     `waiting_program_locally` builds waiting-program rows from this process's own listener read.
 /// Why:
 ///     A service that cannot answer still leaves a listener unnamed instead of nothing waiting.

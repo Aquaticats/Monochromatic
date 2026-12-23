@@ -547,6 +547,33 @@ fn choices_suggestions_and_lookup_problems_change_nothing() {
     assert!(output7.contains("is not a program"));
 }
 
+/// A link to the folder of Windows looks like any other folder.
+/// Before it is blocked the person reads where it leads and what that would do,
+/// and the question says "anyway".
+#[test]
+fn a_folder_with_windows_in_it_is_named_before_the_question() {
+    let folder: WindowsPath = WindowsPath::new(r"D:\tools\win");
+    for (word, warning) in [
+        ("block", "Without its services most programs"),
+        ("allow", "Every part of it will be able"),
+    ] {
+        let mut env = FakeEnvironment::new().with_input("");
+        env.folder_count = Ok(664);
+        env.folder_leads_to = Some(WindowsPath::new(r"C:\Windows\System32"));
+        env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
+            path: folder.clone(),
+        });
+        let (_, output) = run_words(&mut env, &[word, folder.as_str()]);
+        assert!(
+            output.contains(r"D:\tools\win leads to C:\Windows\System32."),
+            "{output}"
+        );
+        assert!(output.contains(warning), "{output}");
+        assert!(output.contains("Type y to do it anyway"), "{output}");
+        assert_eq!(env.change_calls, 0);
+    }
+}
+
 #[test]
 fn folder_block_and_allow_show_the_full_folder_path_and_count() {
     let folder = WindowsPath::new(r"C:\Program Files\Adobe");

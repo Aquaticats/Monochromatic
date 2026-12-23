@@ -159,6 +159,9 @@ pub struct FakeEnvironment {
     pub rules_list: Option<SavedRulesList>,
     pub descriptions: BTreeMap<String, ProgramDescription>,
     pub folder_count: Result<usize, String>,
+    /// Where a folder really is,
+    /// or nothing for a folder that is no link.
+    pub folder_leads_to: Option<WindowsPath>,
     pub listening: ReadAnswer<wfwc_rule_core::screen::WaitingProgram>,
     pub all_other_rules: Result<Vec<OtherRule>, String>,
     pub change_answers: VecDeque<ChangeAnswer>,
@@ -269,6 +272,7 @@ impl FakeEnvironment {
             rules_list: None,
             descriptions: BTreeMap::new(),
             folder_count: Ok(0),
+            folder_leads_to: None,
             listening: ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Nothing),
             all_other_rules: Ok(Vec::new()),
             change_answers: VecDeque::new(),
@@ -511,6 +515,16 @@ impl Environment for FakeEnvironment {
         _path: &WindowsPath,
     ) -> Result<usize, String> {
         return self.folder_count.clone();
+    }
+    fn what_a_folder_is(
+        &mut self,
+        path: &WindowsPath,
+    ) -> wfwc_rule_core::screen::WhatAFolderIs {
+        return wfwc_rule_core::screen::what_a_folder_is(
+            path,
+            self.folder_leads_to.clone(),
+            Some(&WindowsPath::new(r"C:\Windows")),
+        );
     }
     fn waiting_program(
         &mut self,

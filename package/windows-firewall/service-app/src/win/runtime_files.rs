@@ -219,13 +219,11 @@ pub fn signer_with_cache(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function realPathText(path: string): string { return plainPathText(fs.realpathSync.native(path)); }
+/// function realPathText(path: string): string // throws with the path in the message
 /// ```
 pub fn real_path_text(path: &str) -> Result<String, String> {
-    let canonical: std::path::PathBuf = std::fs::canonicalize(path)
-        .map_err(|error| return format!("cannot resolve {}: {error}", path))?;
-    let text: String = canonical.to_string_lossy().into_owned();
-    return Ok(plain_path_text(&text));
+    return wfwc_windows_access::real_path_text(path)
+        .map_err(|error| return format!("cannot resolve {path}: {error}"));
 }
 
 /// What:
