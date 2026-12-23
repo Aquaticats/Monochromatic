@@ -37,6 +37,10 @@ import type {
 } from './registry.ts';
 import { ensureLinuxTemplate, } from './template-linux.ts';
 import { ensureWindowsTemplate, } from './template-windows.ts';
+import {
+  ensureWindowsDevToolsTemplate,
+  refreshWindowsDevToolsTemplate,
+} from './windows-dev-tools-template.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -98,6 +102,8 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
     dataImagesFolder: DATA_IMAGES_DIR,
   },);
 
+  if ((spec.osFamily === 'windows') && (spec.devToolsLayer === true))
+    return await ensureWindowsDevToolsTemplate({ spec, },);
   if ((spec.osFamily === 'linux') && isDevToolsImage(spec,)) {
     /**
      Folder holding the caller's lock, or the sentinel when none is found.
@@ -233,6 +239,8 @@ export async function refreshTemplate(spec: FixedImageSpec,): Promise<string> {
     dataImagesFolder: DATA_IMAGES_DIR,
   },);
 
+  if ((spec.osFamily === 'windows') && (spec.devToolsLayer === true))
+    return await refreshWindowsDevToolsTemplate({ spec, },);
   if ((spec.osFamily === 'linux') && isDevToolsImage(spec,)) {
     /**
      Recipe or the plain fallback for this update.

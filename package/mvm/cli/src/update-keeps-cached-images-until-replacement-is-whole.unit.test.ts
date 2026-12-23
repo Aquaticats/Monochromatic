@@ -111,7 +111,10 @@ const {
  */
 const FIXED_IMAGE_ENTRIES: readonly (readonly [string, FixedImageSpec,])[] = Object.entries(IMAGES,)
   .flatMap(function fixedOnly([name, spec,],): readonly (readonly [string, FixedImageSpec,])[] {
-    return (spec.osFamily === 'reactos') ? [] : [[name, spec,],];
+    return ((spec.osFamily === 'reactos')
+      || ((spec.osFamily === 'windows') && (spec.devToolsLayer === true)))
+      ? []
+      : [[name, spec,],];
   },);
 
 /**
@@ -589,7 +592,7 @@ await describe({
               IMAGES_DIR,
               VIRTIO_WIN_FILENAME,
             ),);
-            expect(virtioText,).toBe(newBytesOf(VIRTIO_WIN_FILENAME,),);
+            expect(virtioText,).toBe(oldBytesOf(VIRTIO_WIN_FILENAME,),);
             expect((await namesIn(IMAGES_DIR,))
               .filter(function isHidden(name,): boolean {
                 return name.startsWith('.',);
@@ -647,13 +650,23 @@ await describe({
               IMAGES_DIR,
               VIRTIO_WIN_FILENAME,
             ),);
-            expect(virtioText,).toBe(newBytesOf(VIRTIO_WIN_FILENAME,),);
+            expect(virtioText,).toBe(oldBytesOf(VIRTIO_WIN_FILENAME,),);
           },
         },),
         it({
-          name: 'renews every fixed-image template under a new dated name and keeps an old one a guest holds',
+          name: 'renews every non-layered fixed-image template under a new dated name and keeps an old one a guest holds',
           fn: async ctx => {
             await seedOldCache(ctx,);
+            await using _hook = {
+              async [Symbol.asyncDispose](): Promise<void> {
+                Reflect.deleteProperty(process.env, 'MVM_TEST_UPDATE_ONLY_IMAGES',);
+              },
+            };
+            process.env.MVM_TEST_UPDATE_ONLY_IMAGES = FIXED_IMAGE_ENTRIES
+              .map(function nameOf([name,],): string {
+                return name;
+              },)
+              .join(',',);
             await writeScenario(join(
               home,
               'virsh-state-dated-templates',

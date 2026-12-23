@@ -99,6 +99,25 @@ export const removeNetworkCmd: SubcommandParser = command(
 
 /**
  TODO: deprecate Optique
+ Parser for `bake-windows-dev-tools` (hidden), which a create starts in a user
+ unit of its own
+ */
+export const bakeWindowsDevToolsCmd: SubcommandParser = command(
+  'bake-windows-dev-tools',
+  map(
+    object({},),
+    function toBakeWindowsDevToolsArgs(): MvmArgs {
+      return { cmd: 'bakeWindowsDevTools', };
+    },
+  ),
+  {
+    brief: message`Bake one Windows dev-tools layer template beside the create that started it`,
+    hidden: true,
+  },
+);
+
+/**
+ TODO: deprecate Optique
  Parser for `bake-dev-tools-template` (hidden), which a create starts in a
  user unit of its own
  */

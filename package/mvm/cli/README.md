@@ -3128,17 +3128,35 @@ the sentence on standard error is what does.
    user:
    `alpine`
 - **windows**:
-   Windows Server 2025 evaluation ISO,
+   Windows Server 2025 evaluation ISO with the repository's dev tools baked in
+   as a layer,
+   with a background bake started when no layer template stands,
+   user:
+   `Administrator`
+   (see [Windows dev tools layer](#windows-dev-tools-layer))
+- **windows-plain**:
+   the same Windows Server 2025 evaluation image without the dev tools layer,
+   the plain template `windows` stands on,
    user:
    `Administrator`
 - **windows-desktop**:
    Windows Server 2025 Standard Evaluation with Desktop Experience,
    WIM image 2 of the same evaluation ISO as `windows`,
+   with the repository's dev tools baked in
+   as a layer,
+   with a background bake started when no layer template stands,
    user:
    `Administrator`,
    ordinary local user:
    `user` (password `mvm`)
    (see [Windows desktop guests](#windows-desktop-guests))
+- **windows-desktop-plain**:
+   the same Desktop Experience image without the dev tools layer,
+   the plain template `windows-desktop` stands on,
+   user:
+   `Administrator`,
+   ordinary local user:
+   `user` (password `mvm`)
 - **reactos**:
    the newest 64-bit debug nightly build of ReactOS's `master`,
    user:
@@ -3167,6 +3185,74 @@ Any capture of a command's own output from before 2026-11-30 names the old folde
 because that is where mvm kept these files then.
 It stays as the producer printed it,
 and the file it names is in the cache folder now.
+
+### Windows dev tools layer
+
+`windows` and `windows-desktop` carry the repository's dev tools,
+installed as a layer over the newest plain Windows template
+(`windows-plain` or `windows-desktop-plain`).
+A create takes the newest dev-tools layer template that stands,
+whatever digest it has,
+and prints one line naming every release that differs from the working folder's
+`chromapm.lock.json`.
+Only when no layer template stands does it use the plain template at once,
+with one line saying so,
+and start a bake beside it in a background user unit of its own;
+one bake runs per image at a time,
+also when many creates start together.
+A missing plain template is still installed first,
+because nothing can start without one.
+A new digest is baked by `mvm update` alone,
+which the daily update runs;
+the Windows installation itself is never repeated for a tool release.
+The layer boots an overlay of the plain template,
+installs the tools,
+shuts the guest down cleanly,
+and publishes a standalone dated template whose name carries the digest,
+such as `template-windows-dev-tools-<digest>-<date>.qcow2`,
+with its release record beside it.
+Only `mvm update` removes an older layer template,
+after the new one is whole and when no guest's disk names it.
+An interrupted or failed bake leaves older templates whole and removes none.
+The plain templates stay reachable as `--image windows-plain` and
+`--image windows-desktop-plain`,
+and a create with `windows` on a host with no `chromapm.lock.json` at or above
+the working folder falls back to the plain template with one line saying so.
+
+The layer installs:
+
+- Rust in the release `chromapm.lock.json` pins (`nightly-2026-12-22` at the time
+  of writing) with its components,
+  the GNU host toolchain,
+  and the `x86_64-pc-windows-gnu` target,
+  plus `cargo-nextest`.
+- Node,
+  pnpm,
+  Git for Windows with its Bash,
+  PowerShell 7,
+  and WinLibs MinGW-w64 with `gcc` and GNU `ld`.
+- The Microsoft Visual C++ 2015-2022 Redistributable x64 that
+  `cargo-nextest.exe` needs for `VCRUNTIME140.dll`.
+- Microsoft Build Tools (MSVC `cl.exe` and `link.exe`) are left out;
+  [the decision record](../../../doc/decision/windows-dev-tools-leave-msvc-out.md) gives the
+  licence terms,
+  size and install time,
+  and what an MSVC job does instead.
+
+Every archive download is checked against its recorded sha256 before it is
+extracted,
+and the layer writes a marker at `C:\mvm-dev-tools\manifest` naming the digest
+and every release,
+so a second run for the same digest changes nothing.
+Each tool folder is on the machine `Path` for Administrator and the desktop
+`user`,
+and long paths are enabled for Windows (`LongPathsEnabled`) and for Git
+(`core.longpaths`).
+No credentials,
+tokens,
+account names or host paths are written into the image.
+The tools live under `C:\mvm-dev-tools`,
+and the install workspace is removed after a successful bake.
 
 ### Dev tools in the Ubuntu images
 
@@ -3461,8 +3547,11 @@ and a program reads no input.
 `--image windows-desktop` installs Windows Server 2025 Standard Evaluation with
 Desktop Experience from WIM image 2 of the same evaluation ISO `windows` uses,
 so a cached ISO serves both images and needs no second download.
-It bakes its own `template-windows-desktop-<date>.qcow2` and gives its guests a
-64G disk,
+It stands on its own plain template,
+`template-windows-desktop-<date>.qcow2`,
+and its dev-tools layer bakes over that plain template as
+`template-windows-desktop-dev-tools-<digest>-<date>.qcow2`.
+It gives its guests a 64G disk,
 the larger size the desktop edition's image needs,
 with the same
 default 8 GiB of memory as every Windows guest.
@@ -3491,7 +3580,9 @@ so a guest stays signed in across its overlay's reboots.
 to Windows' secure sign-in screen (send Ctrl+Alt+Delete) where the `user` tile
 signs in with password `mvm`.
 
-The `windows` image and its `template-windows.qcow2` stay unchanged.
+The plain `windows-desktop-plain` image keeps
+`template-windows-desktop.qcow2` without the dev tools layer,
+and `windows-plain` keeps `template-windows.qcow2` the same way.
 `mvm screenshot` saves the desktop,
 and `input-send-event` through QEMU's
 monitor reaches the desktop and the consent window;

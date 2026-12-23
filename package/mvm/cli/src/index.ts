@@ -547,6 +547,13 @@ export { installVirtioFs, } from './template-windows.ts';
  @internal
  */
 export { verifyVirtioBoot, } from './template-windows-virtio.ts';
+/**
+ The Windows dev-tools layer recipe, pins and template bake, exposed for
+ built-artifact verification.
+
+ @internal
+ */
+export * from './windows-dev-tools.ts';
 export * from './update.ts';
 /**
  Guest agent readiness and shutdown waits, exposed for built-artifact verification.

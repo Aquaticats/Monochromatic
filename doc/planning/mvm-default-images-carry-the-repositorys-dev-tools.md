@@ -93,6 +93,20 @@ Installing Windows takes 15 to 30 minutes and Rust's pin moves almost every day,
 so a new tool release must not install Windows again.
 The plain images stay reachable as `windows-plain` and `windows-desktop-plain`.
 
+A create takes the newest Windows dev-tools layer template that stands,
+whatever digest it has,
+and says in one line which releases differ from its `chromapm.lock.json`.
+Only when no layer template stands does it use the plain template at once,
+with one line,
+and start a bake beside it in a unit of its own;
+one bake runs per image at a time,
+also when many creates start together.
+A missing plain template is still installed first.
+A new digest is baked by `mvm update` alone,
+which the daily update runs,
+and only update removes an older layer,
+after the new one is whole and when no machine's disk names it.
+
 ## Which versions and when they change
 
 The image is named after its date and a digest of the recipe,
