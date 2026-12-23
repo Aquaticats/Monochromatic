@@ -414,7 +414,7 @@ which `pants --no-pantsd run //:chromapm.install` makes.
 
     Pass `--turn-cap` when you sized it from past runs,
     or leave it out and the launcher sizes it from the runs folder's finished runs;
-    a runs folder with no finished run refuses the start and asks for the cap.
+    a runs folder with no finished run refuses the start and requires `--turn-cap`.
     Size `--turn-cap` to the task from past runs at every launch:
     read what finished runs of the same kind used,
     narrowing by the run folders' names.

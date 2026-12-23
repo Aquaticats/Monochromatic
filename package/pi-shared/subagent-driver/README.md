@@ -2057,7 +2057,7 @@ plus these:
 The gate reads the words with the worktree launcher's own parser
 and starts the run through the same start sequence that launcher calls,
 in its own process.
-It writes the pool it chose into `--provider` and `--model`,
+It writes a pool it moved the run onto into `--provider` and `--model`,
 multiplies `--wall` for a pool that answers more slowly,
 turns `--session-of` into `--session`,
 and adds `--no-enforce-task-time-limit` when that stretched wall passes the time one task has to fit in.
