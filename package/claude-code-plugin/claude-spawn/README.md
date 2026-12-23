@@ -164,7 +164,8 @@ a CLI tool and a set of hooks.
 
 ### CLI tool (`spawn-claude`)
 
-Launches a child Claude session in a new terminal window via `terminal-exec`.
+Launches a child Claude session in a new terminal window via `terminal-exec`,
+as [terminal recordings](../source/README.md#what-it-does) show.
 Sets `CLAUDE_SPAWN_ID` on the child to link it to a pre-created spawn state file,
 and `CLAUDE_SPAWN_DEPTH` to record the spawn generation the recursion guard counts (see Nesting).
 Resolves the calling Claude session by walking the process tree upward,

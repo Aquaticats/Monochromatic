@@ -33,7 +33,9 @@ seek and copy the text.
 The command prints the spawn identifier;
 the child's hooks claim the spawn record,
 write its final message there when the child stops,
-and the parent session's hooks deliver the stopped record.
+and the parent session receives it at its next tool call or stop attempt.
+A parent that waits idle hears nothing until then
+([limitations of the plugin](../claude-spawn/README.md#limitations)).
 The recording shows `fetch-page.ts` before and after the task,
 and the stopped record with its final message.
 
