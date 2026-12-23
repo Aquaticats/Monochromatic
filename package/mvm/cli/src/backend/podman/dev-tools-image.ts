@@ -12,7 +12,10 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
+import { availableParallelism, } from 'node:os';
 import { join, } from 'node:path';
+
+import { imageBuildLimitArguments, } from '@monochromatic-dev/container-limit-core/ts';
 
 import { CACHE_DIR, } from '../../config.ts';
 import {
@@ -41,6 +44,16 @@ export const PODMAN_DEV_TOOLS_IMAGE_NAME = 'localhost/mvm-dev-tools';
  Label every locally built dev-tools image carries, naming its recipe digest.
  */
 export const PODMAN_DEV_TOOLS_LABEL = 'mvm.dev-tools.digest';
+
+/**
+ Memory one step of the image build may use.
+
+ The steps of a whole build reached 1,573 MiB at most, on a workstation with 30 processors on 2026-12-23
+ (`doc/ubuntu-dev-tools-bake-measurements.md`). Git and OpenSSH are compiled with one job for each processor, so a larger
+ machine needs more, and the limit leaves room for more than twice the measured peak. The build keeps every processor,
+ because its weight already puts it behind all other work.
+ */
+export const DEV_TOOLS_BUILD_MEMORY = '4g';
 
 /**
  Milliseconds one `podman build` may run before mvm stops it.
@@ -234,6 +247,10 @@ export async function ensurePodmanDevToolsImage({
   const built = await runPodman({
     args: [
       'build',
+      ...imageBuildLimitArguments({
+        memory: DEV_TOOLS_BUILD_MEMORY,
+        cpus: availableParallelism(),
+      },),
       '--cpu-shares',
       LOWEST_CPU_SHARES,
       '--tag',

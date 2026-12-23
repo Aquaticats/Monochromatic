@@ -2109,8 +2109,10 @@ and that process passes the same checks as one `ss` named:
 the active `mvm-libvirt-session.service` main PID,
 its unified cgroup in `/proc/<pid>/cgroup` matching the unit's `ControlGroup`,
 and the pinned socket's inode.
-Without `python3` on PATH, mvm refuses and says the peer query needed it;
-install `python3`, or run from the account's normal user session where `ss --processes` names the owner.
+Without `python3` on PATH,
+mvm refuses and says the peer query needed it;
+install `python3`,
+or run from the account's normal user session where `ss --processes` names the owner.
 An active unit with `MainPID=0` may still hold guests after its daemon exited.
 It cannot vouch for a new listener.
 
@@ -3115,7 +3117,8 @@ the sentence on standard error is what does.
 - **ubuntu-plain**:
    plain Ubuntu 24.04 LTS (Noble Numbat) without the repository's dev tools,
    user:
-   `ubuntu`; ask for it with `--image ubuntu-plain`
+   `ubuntu`;
+   ask for it with `--image ubuntu-plain`
 - **fedora**:
    Fedora 43 Cloud Base,
    user:
@@ -3168,10 +3171,18 @@ and the file it names is in the cache folder now.
 ### Dev tools in the Ubuntu images
 
 `ubuntu` carries the repository's dev tools in every image and template mvm bakes.
-The tools live in `/opt/mvm-dev-tools`, readable by every account,
+The tools live in `/opt/mvm-dev-tools`,
+readable by every account,
 with links in `/usr/local/bin` and `/usr/local/sbin`.
-The tools are Node with npm and npx, pnpm, Pants, Rust through rustup,
-`cargo-nextest`, `monochromatic-lint`, static Podman, git-lfs, Git and OpenSSH.
+The tools are Node with npm and npx,
+pnpm,
+Pants,
+Rust through rustup,
+`cargo-nextest`,
+`monochromatic-lint`,
+static Podman,
+git-lfs,
+Git and OpenSSH.
 Git and OpenSSH are built from source in the pinned releases,
 and the full set of Ubuntu packages is installed.
 Rust's toolchain is shared in `/opt/mvm-dev-tools/rustup`,
@@ -3179,32 +3190,51 @@ while each account keeps its own Cargo folder in `$HOME/.cargo`.
 
 Read the marker in a guest with `cat /opt/mvm-dev-tools/manifest`.
 Its first line is `digest=<32 lower-case hex characters>`,
-which names the recipe, pins and package list the image was built from.
-The following lines name each release, such as `node=`, `rust=`, `git=` and `openssh=`,
+which names the recipe,
+pins and package list the image was built from.
+The following lines name each release,
+such as `node=`,
+`rust=`,
+`git=` and `openssh=`,
 and the last line lists the Ubuntu packages.
 The same marker is inside the local Podman image,
-`localhost/mvm-dev-tools:<digest>`, which `mvm --backend podman` and `run-commit` there use by default.
+`localhost/mvm-dev-tools:<digest>`,
+which `mvm --backend podman` and `run-commit` there use by default.
 The Podman image is built on first use from `docker.io/library/ubuntu:24.04`.
 
 An Ubuntu template carrying the dev tools has a dated name with the digest,
 `template-ubuntu-<date>-<digest>.qcow2`;
 a plain template keeps `template-ubuntu-<date>.qcow2`.
-A create never waits for a bake: it uses the newest dev-tools template or
-Podman image that stands, whatever digest it carries, and logs one line naming
+A create never waits for a bake:
+it uses the newest dev-tools template or
+Podman image that stands,
+whatever digest it carries,
+and logs one line naming
 the releases that differ from the caller's `chromapm.lock.json`.
-When none stands, the create uses the plain template or plain Podman image at
-once, logs one line saying so, and starts a dev-tools bake in a user unit of its
+When none stands,
+the create uses the plain template or plain Podman image at
+once,
+logs one line saying so,
+and starts a dev-tools bake in a user unit of its
 own.
+What a bake takes and what a create saves:
+[What the Ubuntu dev tools images take to build and what they save](doc/ubuntu-dev-tools-bake-measurements.md).
+Both bakes run at the lowest priority,
+so other work goes first.
 `mvm update` bakes a new template and Podman image when the digest changes;
-only `mvm update` removes an older template or Podman image, after the new one
+only `mvm update` removes an older template or Podman image,
+after the new one
 is whole and when no guest's disk or container names it.
-When no `chromapm.lock.json` is found, mvm uses the plain template or image,
-logs one line saying so, and starts no bake.
+When no `chromapm.lock.json` is found,
+mvm uses the plain template or image,
+logs one line saying so,
+and starts no bake.
 
 Other image writers can call `devToolsRecipeOf({ root })` from [the recipe](src/dev-tools-recipe.ts)
 to get the same script and digest,
 and run `machineTracesRemovalScript()` right before a bake shuts down
-to remove machine identity, host keys and account traces.
+to remove machine identity,
+host keys and account traces.
 
 ### Checking a download
 

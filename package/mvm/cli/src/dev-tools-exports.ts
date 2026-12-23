@@ -52,7 +52,10 @@ export {
   PODMAN_DEV_TOOLS_BAKE_UNIT,
   podmanImagePlainFallbackLine,
 } from './backend/podman/dev-tools-image-bake-start.ts';
-export { podmanDevToolsReleasesPathOf, } from './backend/podman/dev-tools-image.ts';
+export {
+  DEV_TOOLS_BUILD_MEMORY,
+  podmanDevToolsReleasesPathOf,
+} from './backend/podman/dev-tools-image.ts';
 export { podmanImageNamed, } from './backend/podman/image-of-a-name.ts';
 export {
   LOWEST_CPU_SHARES,

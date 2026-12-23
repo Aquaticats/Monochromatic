@@ -66,6 +66,7 @@ process.env.MVM_DEV_TOOLS_LOCK_ROOT = LOCK_ROOT;
 
 const {
   DEFAULT_IMAGE,
+  DEV_TOOLS_BUILD_MEMORY,
   LOWEST_CPU_SHARES,
   LOWEST_PRIORITY_OF_A_BAKE_UNIT,
   PLAIN_UBUNTU_IMAGE_NAME,
@@ -363,6 +364,7 @@ await describe({
         },);
         expect(builds.length,).toBe(1,);
         expect((builds[0] ?? []).join(' ',),).toContain(`--cpu-shares ${LOWEST_CPU_SHARES}`,);
+        expect(builds[0],).toContain(`--memory=${DEV_TOOLS_BUILD_MEMORY}`,);
         expect(await podmanImageNamed('',),).toBe(current,);
         expect(await podmanImageNamed(DEFAULT_IMAGE,),).toBe(current,);
         expect(await podmanImageNamed(PLAIN_UBUNTU_IMAGE_NAME,),).toBe(PODMAN_BASE_IMAGE,);
