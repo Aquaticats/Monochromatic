@@ -99,21 +99,6 @@ open class MusicPlayerApplication : Application() {
         } catch (expectedFailure: Throwable) {
             Log.e(WARM_UP_TAG, "memory limit start failed", expectedFailure)
         }
-        // What:     `if (nativeLoaded) { startCacheService() }` creates the cache service after the library loads.
-        // Why:      the cache unlocks and fills its gain table as early as the process allows, all on this worker.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (nativeLoaded) { try { startCacheService(); } catch (e) { log.error("cache service start failed", e); } }
-        // ```
-        if (nativeLoaded) {
-            try {
-                startCacheService()
-                Log.i(WARM_UP_TAG, "cache service start requested")
-            } catch (expectedFailure: Throwable) {
-                Log.e(WARM_UP_TAG, "cache service start failed", expectedFailure)
-            }
-        }
         /** Start of the preference reads. */
         val prefsStart: Long = System.nanoTime()
         /** Whether either preference file could not be read. */
@@ -132,6 +117,24 @@ open class MusicPlayerApplication : Application() {
         }
         if (!preferencesFailed) {
             Log.i(WARM_UP_TAG, "preferences read ms=${(System.nanoTime() - prefsStart) / NANOS_PER_MILLI}")
+        }
+        // What:     `if (nativeLoaded) { ProcessStartCacheGate.awaitNeed(); ... }` starts the cache on this worker once
+        //           something in the process needs it.
+        // Why:      a background check of an unchanged library ends without the cache, while an app launch asks for it
+        //           at once in its activity or service, also when it comes later in the same process.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (nativeLoaded) { await needed; try { startCacheService(); } catch (e) { Log.e(...); } }
+        // ```
+        if (nativeLoaded) {
+            ProcessStartCacheGate.awaitNeed()
+            try {
+                startCacheService()
+                Log.i(WARM_UP_TAG, "cache service start requested")
+            } catch (expectedFailure: Throwable) {
+                Log.e(WARM_UP_TAG, "cache service start failed", expectedFailure)
+            }
         }
     }
 

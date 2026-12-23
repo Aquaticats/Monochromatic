@@ -25,11 +25,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     read_regular_file,
 };
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::applying_a_git_delta::BaseByName;
-use crate::reading_what_git_saved_on_disk::reading_git_settings_from_files::configuration_scopes_scan::read_following;
-use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::turning_the_text_of_a_git_settings_file_into_entries::repo_read_config_text::{
-    last_entry,
-    parse_config_text,
-};
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::{
     OBJECT_SIZE_LIMIT,
     RawObject,
@@ -39,7 +34,10 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::obje
 };
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::reading_a_pack_file::Pack;
-use std::ffi::OsStr;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::{
+    refs_or_objects_are_elsewhere,
+    the_repository_moved_its_refs_or_objects,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -153,134 +151,6 @@ pub fn alternates_of(
         alternates_of(target.as_path(), depth + 1, found)?;
     }
     return Some(());
-}
-
-/// The variables Git reads as the ref storage format of one command:
-/// they override `extensions.refStorage` for every start
-/// (`git(1)`,
-/// and `setup.c` reads them before applying the format).
-/// Git 2.98 reads `GIT_REF_STORAGE_FORMAT` first and keeps `GIT_REFERENCE_BACKEND` as its deprecated alias;
-/// an older Git knows only the second.
-const REFERENCE_BACKEND_ENVIRONMENTS: &[&str] =
-    &["GIT_REF_STORAGE_FORMAT", "GIT_REFERENCE_BACKEND"];
-
-/// The variables that send a read of one command to an object store or a replacement base this reader does not look
-/// at:
-/// the object store itself (`GIT_OBJECT_DIRECTORY`),
-/// the directories searched beside it (`GIT_ALTERNATE_OBJECT_DIRECTORIES`),
-/// and the namespace replacement refs are read from (`GIT_REPLACE_REF_BASE`).
-const MOVED_READ_ENVIRONMENTS: &[&str] = &[
-    "GIT_OBJECT_DIRECTORY",
-    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-    "GIT_REPLACE_REF_BASE",
-];
-
-/// What:
-///  Whether the environment sends an object read where this reader does not look.
-/// Why:
-///  The service's landing callers read objects in process and their Git children inherit the service's environment,
-///  so a variable that moves the read makes the reader answer from the repository's own store where Git reads
-///  another one:
-///  `GIT_OBJECT_DIRECTORY` and `GIT_ALTERNATE_OBJECT_DIRECTORIES` name the store,
-///  `GIT_REPLACE_REF_BASE` names where replacement refs are read,
-///  and `GIT_REF_STORAGE_FORMAT` and `GIT_REFERENCE_BACKEND` name the ref store.
-///  Those two override the repository's configuration for every Git start
-/// (`git(1)`,
-/// the entries of both names;
-/// Git 2.98 and later for the first and 2.54 and later for the second),
-///  and any value but exactly `files` puts the store where this reader does not look:
-///  a files payload is another directory,
-///  and the reftable backend keeps its replace refs in tables,
-///  while a value of `files` changes nothing and leaves the repository open.
-///  The other three change what a read means whatever their value,
-///  even a value that names the store this reader already scans,
-///  so their presence declines:
-/// Git answers there,
-/// at the price of its starts.
-fn environment_names_another_read() -> bool {
-    for name in REFERENCE_BACKEND_ENVIRONMENTS {
-        if let Some(value) = std::env::var_os(name)
-            && value.as_os_str() != OsStr::new("files")
-        {
-            return true;
-        }
-    }
-    for name in MOVED_READ_ENVIRONMENTS {
-        if std::env::var_os(name).is_some() {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
-///  Whether the repository keeps its references in the reftable backend's tables:
-/// a replace ref is then in `reftable/`,
-/// not in `refs/replace`
-///  or `packed-refs`,
-/// so a replacement there would go unseen and the reader would answer the object Git replaces.
-/// Why:
-///  The folder is not the only place the backend is named:
-/// Git 2.56 reads `extensions.refStorage` as `<format>://<payload>`,
-///  and the tables of such a store stand outside the common directory,
-/// so a store moved that way leaves no `reftable` folder behind.
-///  The configuration is where Git reads the backend from,
-/// so it is read here as well.
-/// Gotcha:
-///  That read is what an open of a files-backend repository pays for this:
-/// 7.5 microseconds added to a 16.5 microsecond open on the host measured on 2026-11-22,
-/// and the note `doc/object-database-and-a-reftable-ref-store.md` records the paired run.
-fn ref_store_is_reftable(common_dir: &Path) -> bool {
-    if environment_names_another_read() {
-        return true;
-    }
-    return ref_store_is_reftable_in_the_repository(common_dir);
-}
-
-/// What:
-///  Whether the repository's own files keep its references in the reftable backend's tables,
-///  asking nothing of the environment.
-/// Why:
-///  A proof of *this worktree's own* files reads the repository's own store,
-/// as `main`'s reader did,
-///  and a command's environment moves what Git reads and not what this repository keeps:
-///  `ObjectDatabase::open_of_the_repository_alone` asks this,
-///  and `ObjectDatabase::open` asks the environment first and then this,
-///  as does a removal's cleanliness proof,
-///  whose question is about the repository's own files and never about what a command's environment names.
-pub(crate) fn ref_store_is_reftable_in_the_repository(common_dir: &Path) -> bool {
-    if common_dir.join("reftable").exists() {
-        return true;
-    }
-    // Git reads an extension from the repository's own file alone and honors no include of it
-    //  (`read_repository_format` in `setup.c`), so this read follows none either.
-    return match read_following(common_dir.join("config").as_path()) {
-        Some(Some(text)) => config_names_another_ref_store(text.as_slice()),
-        Some(None) => false,
-        None => true,
-    };
-}
-
-/// What:
-///  Whether the repository's configuration names a reference store this reader cannot scan:
-/// `extensions.refStorage` with any value but exactly `files`.
-/// Why:
-///  Git honors the extension in a version 1 repository format and refuses a repository that carries one in any other
-///  (`fatal: repo version is 0, but v1-only extension found`),
-/// so a key that names another store is declined whatever version the configuration states.
-/// Reading the version the way Git reads it is then not needed,
-///  and its spellings (`1`,
-///  `01`,
-///  `+1`) cannot decide whether a store is declined.
-/// A file that cannot be parsed is left to Git rather than guessed at.
-fn config_names_another_ref_store(text: &[u8]) -> bool {
-    let Some(entries) = parse_config_text(text) else {
-        return true;
-    };
-    return match last_entry(entries.as_slice(), "extensions.refstorage") {
-        Some(entry) => entry.value.as_deref() != Some(b"files"),
-        None => false,
-    };
 }
 
 /// Whether the repository changes what an object name means:
@@ -407,7 +277,7 @@ impl ObjectDatabase {
         objects_dir: Option<&Path>,
         format: ObjectFormat,
     ) -> Option<ObjectDatabase> {
-        if ref_store_is_reftable(common_dir) {
+        if refs_or_objects_are_elsewhere(common_dir) {
             return None;
         }
         return open_the_objects(common_dir, objects_dir, format);
@@ -435,7 +305,7 @@ impl ObjectDatabase {
         objects_dir: Option<&Path>,
         format: ObjectFormat,
     ) -> Option<ObjectDatabase> {
-        if ref_store_is_reftable_in_the_repository(common_dir) {
+        if the_repository_moved_its_refs_or_objects(common_dir) {
             return None;
         }
         return open_the_objects(common_dir, objects_dir, format);
@@ -449,7 +319,7 @@ impl ObjectDatabase {
     ///  whose Git and common directories hold no `reftable` folder,
     ///  and whose environment sets no variable that can move an answer
     ///  (`repo_read_layout.rs`),
-    ///  which is the proof `ref_store_is_reftable` makes.
+    ///  which is the proof `refs_or_objects_are_elsewhere` makes.
     ///  Reading the configuration again on every open cost about 7.5 microseconds of a 16.5 microsecond open
     ///  on the host measured on 2026-11-22 (`doc/object-database-and-a-reftable-ref-store.md`),
     ///  and the callers that already hold the layout paid it for nothing.

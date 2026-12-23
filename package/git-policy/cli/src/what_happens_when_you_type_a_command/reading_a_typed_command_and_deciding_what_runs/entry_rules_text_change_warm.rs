@@ -47,7 +47,8 @@ use std::path::{
 
 /// The commands that move the worktree to other files,
 /// and so may change the rules text.
-pub const WORKTREE_MOVING_COMMANDS: [&[u8]; 6] = [
+pub const WORKTREE_MOVING_COMMANDS: [&[u8]; 7] = [
+    b"history",
     b"merge",
     b"pull",
     b"checkout",
