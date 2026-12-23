@@ -79,7 +79,8 @@ pub(crate) fn whole_program_blocks_for_allow(
     if action == Action::Allow {
         let real_path: wfwc_rule_core::WindowsPath = env.program_real_path(&program.path);
         if let Ok(rules) = env.all_other_rules() {
-            whole_blocking = whole_program_blocking_rules(rules.as_slice(), program, &real_path);
+            whole_blocking =
+                whole_program_blocking_rules(rules.as_slice(), &program.path, &real_path);
         }
     }
     // `Vec::new()` starts the owned lists of policy names and removable rules.

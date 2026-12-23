@@ -33,16 +33,6 @@ use crate::rule_shapes::is_windows_builtin_other;
 /// ```
 use crate::uninstall_plan::rule_is_wfwc_own;
 /// What:
-///     `wfwc_rule_core::ProgramMatch` is one program file found by lookup.
-/// Why:
-///     A blocking rule is matched against the program's path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ProgramMatch } from 'wfwc_rule_core';
-/// ```
-use wfwc_rule_core::ProgramMatch;
-/// What:
 ///     `wfwc_rule_core::{ Action, Direction, WindowsPath }` are a rule's action,
 ///     direction and Windows path text,
 ///     and `wfwc_rule_core::screen::BlockingRule` is one blocking rule with whether Windows shipped it.
@@ -172,42 +162,6 @@ pub fn matching_other_rules(
 }
 
 /// What:
-///     `blocking_rule_for` finds an enabled outgoing block rule that still refuses one program.
-/// Why:
-///     Windows lets a block win over an allow,
-///     so after an allow the command names a rule that still refuses the program.
-///     A rule for one port or address does not refuse the program,
-///     so it is not named.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function blockingRuleFor(rules: OtherRule[], program: ProgramMatch): OtherRule | null {
-///   return rules.find((r) => r.enabled && r.action === 'block' && r.direction === 'outgoing'
-///     && r.application_name.toLowerCase() === program.path.toLowerCase()) ?? null;
-/// }
-/// ```
-pub fn blocking_rule_for(
-    rules: &[OtherRule],
-    program: &ProgramMatch,
-) -> Option<OtherRule> {
-    for rule in rules {
-        if rule.action != Action::Block
-            || !crate::other_rule_decisions::decides_whether_its_program_gets_out(rule)
-        {
-            continue;
-        }
-        if rule
-            .application_name
-            .eq_ignore_ascii_case(program.path.as_str())
-        {
-            // `Some(rule.clone())` returns the exact blocking rule that wins over the allow.
-            return Some(rule.clone());
-        }
-    }
-    return None;
-}
-
-/// What:
 ///     `blocking_incoming_rule_on_port` finds an enabled incoming block rule that turns visitors on a port away.
 /// Why:
 ///     `wfwc open <port>` says which rule it deletes before opening the port.
@@ -263,12 +217,12 @@ fn rule_names_program(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function wholeProgramBlockingRules(rules: OtherRule[], program: ProgramMatch,
+/// function wholeProgramBlockingRules(rules: OtherRule[], foundPath: WindowsPath,
 ///   realPath: WindowsPath): OtherRule[]
 /// ```
 pub fn whole_program_blocking_rules(
     rules: &[OtherRule],
-    program: &ProgramMatch,
+    found_path: &WindowsPath,
     real_path: &WindowsPath,
 ) -> Vec<OtherRule> {
     // What: `Vec::new()` starts the empty owned list of matching whole-program block rules.
@@ -281,7 +235,7 @@ pub fn whole_program_blocking_rules(
         {
             continue;
         }
-        if rule_names_program(rule, &program.path, real_path) {
+        if rule_names_program(rule, found_path, real_path) {
             found.push(rule.clone());
         }
     }
@@ -300,12 +254,12 @@ pub fn whole_program_blocking_rules(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function remainingBlockingRuleFor(rules: OtherRule[], program: ProgramMatch,
+/// function remainingBlockingRuleFor(rules: OtherRule[], foundPath: WindowsPath,
 ///   realPath: WindowsPath): OtherRule | null
 /// ```
 pub fn remaining_blocking_rule_for(
     rules: &[OtherRule],
-    program: &ProgramMatch,
+    found_path: &WindowsPath,
     real_path: &WindowsPath,
 ) -> Option<OtherRule> {
     for rule in rules {
@@ -315,7 +269,7 @@ pub fn remaining_blocking_rule_for(
         if rule_is_wfwc_own(rule.grouping.as_str()) {
             continue;
         }
-        if rule_names_program(rule, &program.path, real_path) {
+        if rule_names_program(rule, found_path, real_path) {
             // `Some(rule.clone())` returns the first remaining rule that can still stop the program.
             return Some(rule.clone());
         }

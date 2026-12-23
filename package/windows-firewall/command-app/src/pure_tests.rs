@@ -109,19 +109,19 @@ use crate::environment::{
 /// ```
 use crate::iso_time::parse_iso8601_to_unix_seconds;
 /// What:
-///     `crate::other_rules::{ blocking_incoming_rule_on_port, blocking_rule_for, matching_other_rules }`
+///     `crate::other_rules::{ blocking_incoming_rule_on_port, whole_program_blocking_rules, matching_other_rules }`
 ///     find blocking rules and matching rules by words.
 /// Why:
 ///     The pure controls check search order and blocking rule detection.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { blockingIncomingRuleOnPort, blockingRuleFor, matchingOtherRules } from './other_rules.ts';
+/// import { blockingIncomingRuleOnPort, wholeProgramBlockingRules, matchingOtherRules } from './other_rules.ts';
 /// ```
 use crate::other_rules::{
     blocking_incoming_rule_on_port,
-    blocking_rule_for,
     matching_other_rules,
+    whole_program_blocking_rules,
 };
 /// What:
 ///     `crate::rule_shapes::{ action_flipped, audience_networks, is_windows_builtin_other, protocol_for_rule }`
@@ -672,14 +672,15 @@ fn other_rule_search_matches_words_in_any_order_and_sorts_other_programs_first()
     let mut windows_rule = simple_other("Rule");
     windows_rule.grouping = "@FirewallAPI.dll,-1".to_string();
     assert!(is_windows_builtin_other(&windows_rule));
-    let program =
-        crate::fake_environment_tests::FakeEnvironment::program(r"C:\Games\a.exe", None, None, 0);
+    let program: WindowsPath = WindowsPath::new(r"C:\Games\a.exe");
     let mut block = simple_other("Block A");
     block.direction = wfwc_rule_core::Direction::Outgoing;
     block.application_name = r"C:\Games\A.exe".to_string();
-    assert!(blocking_rule_for(std::slice::from_ref(&block), &program).is_some());
+    let while_on = whole_program_blocking_rules(std::slice::from_ref(&block), &program, &program);
+    assert_eq!(while_on.len(), 1);
     block.enabled = false;
-    assert!(blocking_rule_for(std::slice::from_ref(&block), &program).is_none());
+    let while_off = whole_program_blocking_rules(std::slice::from_ref(&block), &program, &program);
+    assert_eq!(while_off.len(), 0);
     let mut port_block = simple_other("Block port");
     port_block.local_ports = "25565".to_string();
     assert!(blocking_incoming_rule_on_port(std::slice::from_ref(&port_block), 25565).is_some());

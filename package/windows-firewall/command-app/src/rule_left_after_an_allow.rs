@@ -134,7 +134,7 @@ pub(crate) fn rule_left_after_an_allow(
     let rules: Vec<OtherRule> = env.all_other_rules().ok()?;
     let real_path: WindowsPath = env.program_real_path(&program.path);
     let whole: Vec<OtherRule> =
-        whole_program_blocking_rules(rules.as_slice(), &program, &real_path);
+        whole_program_blocking_rules(rules.as_slice(), &program.path, &real_path);
     if let Some(blocking) = whole.first() {
         return Some(RuleLeft {
             rule_name: blocking.name.clone(),
@@ -142,7 +142,7 @@ pub(crate) fn rule_left_after_an_allow(
             blocks_everything: true,
         });
     }
-    let some: OtherRule = remaining_blocking_rule_for(rules.as_slice(), &program, &real_path)?;
+    let some: OtherRule = remaining_blocking_rule_for(rules.as_slice(), &program.path, &real_path)?;
     return Some(RuleLeft {
         rule_name: some.name,
         program,

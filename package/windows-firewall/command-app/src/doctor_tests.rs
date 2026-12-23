@@ -478,9 +478,36 @@ fn doctor_allowed_but_blocked_fine_trouble_and_unknown() {
     ));
     assert!(output.contains("Test block"), "output: {output}");
     assert!(
-        output.contains("Type: wfwc rules Test block"),
+        output.contains(r"Type: wfwc allow C:\Games\refused.exe"),
         "output: {output}"
     );
+
+    // A rule for one port and one about visitors leave the program working.
+    let mut port_rule = block_rule("Only port 25", r"C:\Games\refused.exe");
+    port_rule.remote_ports = "25".to_string();
+    let mut visitor_rule = block_rule("No visitors", r"C:\Games\refused.exe");
+    visitor_rule.direction = wfwc_rule_core::Direction::Incoming;
+    blocked.all_other_rules = Ok(vec![port_rule, visitor_rule]);
+    blocked.output.clear();
+    let (_, output_of_limited) = run_words(&mut blocked, &["doctor"]);
+    assert!(has(
+        &output_of_limited,
+        "fine",
+        "Allowed programs still blocked",
+        ""
+    ));
+
+    // The program is started through a link and the rule names its real place.
+    let real = r"C:\Real place\refused.exe";
+    blocked.real_paths.insert(
+        r"C:\Games\refused.exe".to_string(),
+        wfwc_rule_core::WindowsPath::new(real),
+    );
+    blocked.all_other_rules = Ok(vec![block_rule("Test block", real)]);
+    blocked.output.clear();
+    let (code_of_link, output_of_link) = run_words(&mut blocked, &["doctor"]);
+    assert_eq!(code_of_link, 1, "output: {output_of_link}");
+    assert!(output_of_link.contains("Test block"));
 
     let mut unknown = healthy();
     unknown.service_answers_answer = ReadAnswer::Value(answers(vec![program_answer(
