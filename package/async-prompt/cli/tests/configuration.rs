@@ -644,14 +644,27 @@ fn shipped_default_has_lines_the_account_mask_and_tool_entries() {
     let lines = &loaded.configuration.lines;
     assert!(!lines.is_empty());
     let first_start = &lines[0].start;
-    assert!(first_start.contains(&String::from("folder")));
+    assert_eq!(
+        first_start[..3],
+        [
+            String::from("username"),
+            String::from("hostname"),
+            String::from("folder"),
+        ]
+    );
     assert!(first_start.contains(&String::from("git-branch")));
     assert!(first_start.contains(&String::from("gcloud")));
     assert!(first_start.contains(&String::from("duration")));
     assert_eq!(lines[0].end, vec![String::from("clock")]);
     assert_eq!(
         lines[1].start,
-        vec![String::from("shell"), String::from("character")]
+        vec![
+            String::from("jobs"),
+            String::from("container"),
+            String::from("netns"),
+            String::from("shell"),
+            String::from("character"),
+        ]
     );
     let gcloud = loaded
         .configuration
