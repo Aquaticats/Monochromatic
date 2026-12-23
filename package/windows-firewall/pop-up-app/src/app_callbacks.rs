@@ -560,14 +560,23 @@ fn handle_pointer(
     // const source = currentClickSource();
     // ```
     let source = current_click_source();
+    // What: Check whether the real cursor position actually changed.
+    // Why: Slint sends a synthetic move after a click release at the same position.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const moved = moving && shared.pointerActivityChangedPosition();
+    // ```
+    let position_changed = shared.pointer_activity_changed_position();
+    let moved = moving && position_changed;
     // What: Update the chosen button's pointer rest and arrival.
     // Why: Moving resets the rest and leaving clears it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // shared.recordPointer(button, inside, moving, source);
+    // shared.recordPointer(button, inside, moved, source);
     // ```
-    shared.record_pointer(button, inside, moving, source);
+    shared.record_pointer(button, inside, moved, source);
     // What: Repaint the quiet readiness appearance.
     // Why: The person sees when an action click may count.
     //

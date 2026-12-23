@@ -136,6 +136,55 @@ impl PointerEntry {
 }
 
 /// What:
+///     `fn pointer_position_changed(previous, current) -> bool` says whether the real pointer moved to a new position.
+/// Why:
+///     Slint sends a synthetic move after a click release at the same position;
+///     only a position change may count as the person's movement onto the button.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pointerPositionChanged(previous: { x: number; y: number } | undefined, current: { x: number; y: number }): boolean
+/// ```
+pub fn pointer_position_changed(
+    previous: Option<(i32, i32)>,
+    current: (i32, i32),
+) -> bool {
+    // What: Read the previous position or none.
+    // Why: A missing baseline proves no movement yet.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const old = previous;
+    // ```
+    let old = match previous {
+        // What: Use the previously measured position.
+        // Why: A different current position is a real movement.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Some(value) => value
+        // ```
+        Some(value) => value,
+        // What: Treat a missing baseline as unchanged.
+        // Why: Without a known earlier position no movement is proved.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // None => return false
+        // ```
+        None => return false,
+    };
+    // What: Compare the previous and current coordinates.
+    // Why: Only a different coordinate pair is a real pointer move.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return old.x !== current.x || old.y !== current.y;
+    // ```
+    return old != current;
+}
+
+/// What:
 ///     `fn record_pointer_activity(existing, inside, moving, source, now)` updates one button's pointer rest.
 /// Why:
 ///     The hover change,

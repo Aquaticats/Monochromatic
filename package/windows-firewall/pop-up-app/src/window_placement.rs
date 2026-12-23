@@ -905,15 +905,15 @@ pub fn hide_topmost(title: &str) {
 }
 
 /// What:
-///     `fn cursor_point() -> Option<(i32, i32)>` reads the real pointer's physical screen position.
+///     `fn pointer_position() -> Option<(i32, i32)>` reads the real pointer's physical screen position.
 /// Why:
-///     Pointer reconciliation needs where the pointer is even when no Slint callback fired.
+///     Pointer reconciliation and movement checks need where the pointer is even when no Slint callback fired.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function cursorPoint(): { x: number; y: number } | undefined
+/// function pointerPosition(): { x: number; y: number } | undefined
 /// ```
-fn cursor_point() -> Option<(i32, i32)> {
+pub fn pointer_position() -> Option<(i32, i32)> {
     // What: Prepare zeroed storage for Windows' cursor point.
     // Why: `GetCursorPos` writes the two coordinates through this pointer.
     //
@@ -1076,7 +1076,7 @@ pub fn pointer_over_action_buttons(
     // ```ts
     // const point = cursorPoint(); if (!point) return [false, false];
     // ```
-    let point = match cursor_point() {
+    let point = match pointer_position() {
         // What: Use the measured physical point.
         // Why: The hit test and topmost window check need its coordinates.
         //

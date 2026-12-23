@@ -101,10 +101,12 @@ the reason is on standard error and no answer is written.
   The painted look and the click verdict come from the same decision,
   so a hovered button never looks ready while its click is ignored.
   When the window opens under the pointer,
-  that button starts dim and ignores clicks until the pointer moves,
+  that button starts dim and ignores clicks until the cursor position changes,
   even a little on the button itself;
   moving starts the 400 ms rest again,
   and a click counts once that rest and the one-second settle are done.
+  A click whose release sends the same cursor position does not count as movement,
+  and a program moving the pointer changes the position but not the HARDWARE origin.
   Moving away clears the rest,
   moving back starts it again,
   and moving quickly over both buttons leaves neither ready.

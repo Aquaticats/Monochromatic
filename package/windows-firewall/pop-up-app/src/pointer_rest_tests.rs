@@ -27,6 +27,7 @@
 /// ```
 use crate::pointer_rest::{
     PointerEntry,
+    pointer_position_changed,
     pointer_rest_after_press,
     reconcile_pointer,
     record_pointer_activity,
@@ -928,6 +929,93 @@ fn pointer_moved_by_a_program_does_not_make_button_ready() {
     );
     let ready = hover_at(moved, base + Duration::from_millis(1400));
     assert!(button_ready(Duration::from_millis(1400), ready));
+}
+
+/// What:
+///     Checks that a click release with no pointer movement keeps the button dim and ignored,
+///     and that a small position change on the button starts the hardware rest.
+/// Why:
+///     Slint sends a synthetic move after a click release;
+///     the promise requires a real pointer movement before a click counts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('click without movement stays dim', () => { ... });
+/// ```
+#[test]
+fn click_without_pointer_movement_does_not_make_button_ready() {
+    // What: Read one base moment for the scenario.
+    // Why: Rest and window ages are measured from it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const base = Instant.now();
+    // ```
+    let base = Instant::now();
+    // What: Record the pointer present when the window opens at a known position.
+    // Why: The arrival is unproven and the position is the one the click keeps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const startPosition = { x: 648, y: 667 };
+    // const present = reconcilePointer(undefined, true, base);
+    // ```
+    let start_position = (648, 667);
+    let present = reconcile_pointer(None, true, base);
+    // What: Model the synthetic move after a click release at the same position.
+    // Why: It must not count as a hardware movement onto the button.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const changed = pointerPositionChanged(startPosition, startPosition);
+    // const afterClick = recordPointerActivity(present, true, changed, ClickSource.hardware('mouse'), base + 700ms);
+    // ```
+    let changed = pointer_position_changed(Some(start_position), start_position);
+    assert!(!changed);
+    let after_click = record_pointer_activity(
+        present,
+        true,
+        changed,
+        mouse_hardware(),
+        base + Duration::from_millis(700),
+    );
+    // What: Check the button a second later.
+    // Why: It must still look dim and ignore a click without any pointer movement.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const settled = hoverAt(afterClick, base + 2000ms);
+    // ```
+    let settled = hover_at(after_click, base + Duration::from_millis(2000));
+    assert!(!button_looks_ready(Duration::from_millis(2000), settled));
+    assert!(!button_ready(Duration::from_millis(2000), settled));
+    assert_eq!(
+        mouse_click_on_hover(Duration::from_millis(2000), settled),
+        ClickVerdict::Ignore
+    );
+    // What: Move the pointer a little on the same button and check the changed position.
+    // Why: A real change makes the hardware movement count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const movedPosition = { x: 660, y: 667 };
+    // const moved = pointerPositionChanged(startPosition, movedPosition);
+    // ```
+    let moved_position = (660, 667);
+    let moved = pointer_position_changed(Some(start_position), moved_position);
+    assert!(moved);
+    let moved_at = base + Duration::from_millis(2000);
+    let entry = record_pointer_activity(after_click, true, moved, mouse_hardware(), moved_at);
+    let almost = hover_at(entry, moved_at + Duration::from_millis(399));
+    assert!(!button_looks_ready(Duration::from_millis(2399), almost));
+    let ready = hover_at(entry, moved_at + Duration::from_millis(400));
+    assert!(button_looks_ready(Duration::from_millis(2400), ready));
+    assert_eq!(
+        mouse_click_on_hover(Duration::from_millis(2400), ready),
+        ClickVerdict::Answer {
+            hardware: true
+        }
+    );
 }
 
 /// What:

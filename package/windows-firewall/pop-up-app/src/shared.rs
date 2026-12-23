@@ -114,6 +114,7 @@ use crate::click_guard::{
 /// ```
 use crate::pointer_rest::{
     PointerEntry,
+    pointer_position_changed,
     pointer_rest_after_press,
     reconcile_pointer,
     record_pointer_activity,
@@ -130,7 +131,10 @@ use crate::pointer_rest::{
 /// ```ts
 /// import { pointerOverActionButtons } from './window_placement';
 /// ```
-use crate::window_placement::pointer_over_action_buttons;
+use crate::window_placement::{
+    pointer_over_action_buttons,
+    pointer_position,
+};
 
 /// Import the click source classification.
 /// What:
@@ -297,6 +301,16 @@ pub(crate) struct Shared {
     /// ```
     pub(crate) block_press: Cell<Option<PressEntry>>,
     /// What:
+    ///     `last_pointer_position: Cell<Option<(i32, i32)>>` is the last physical cursor position seen.
+    /// Why:
+    ///     A synthetic move after a click release must not count as the person moving onto a button.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // lastPointerPosition: { x: number; y: number } | null
+    /// ```
+    pub(crate) last_pointer_position: Cell<Option<(i32, i32)>>,
+    /// What:
     ///     `startup_failure: RefCell<Option<String>>` stores a failure to show the window.
     /// Why:
     ///     A window that was never seen must return an error instead of a countdown answer.
@@ -440,6 +454,14 @@ impl Shared {
         let block_hover = Cell::new(None);
         let allow_press = Cell::new(None);
         let block_press = Cell::new(None);
+        // What: Seed the cursor position before the window exists.
+        // Why: A synthetic move at the same position as the resting pointer must not count as movement.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lastPointerPosition = { value: pointerPosition() };
+        // ```
+        let last_pointer_position = Cell::new(pointer_position());
         let startup_failure = RefCell::new(None);
         // What: Return the completed shared record.
         // Why: Callers capture this one value in every callback.
@@ -462,6 +484,7 @@ impl Shared {
             block_hover,
             allow_press,
             block_press,
+            last_pointer_position,
             startup_failure,
         };
     }
@@ -484,6 +507,75 @@ impl Shared {
         // this.shownAt = Instant.now();
         // ```
         self.shown_at.set(Some(Instant::now()));
+        // What: Remember the cursor position when the window became visible.
+        // Why: Any pointer already here at open must not prove a movement onto a button.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.lastPointerPosition = pointerPosition();
+        // ```
+        self.last_pointer_position.set(pointer_position());
+    }
+
+    /// What:
+    ///     `fn pointer_activity_changed_position(&self) -> bool` reads the cursor and reports a real position change.
+    /// Why:
+    ///     Synthetic moves after a click release keep the cursor position and must not start a hardware rest.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function pointerActivityChangedPosition(): boolean
+    /// ```
+    pub(crate) fn pointer_activity_changed_position(&self) -> bool {
+        // What: Read the current physical cursor position or report unchanged.
+        // Why: A failed query cannot prove movement.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const current = pointerPosition(); if (!current) return false;
+        // ```
+        let current = match pointer_position() {
+            // What: Use the measured position.
+            // Why: It compares with the last recorded one.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            Some(value) => value,
+            // What: Treat an unreadable cursor as unchanged.
+            // Why: No movement is proven without a position.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // None => return false
+            // ```
+            None => return false,
+        };
+        // What: Compare with the last recorded cursor position.
+        // Why: Only a changed coordinate pair is a real move.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const changed = pointerPositionChanged(this.lastPointerPosition, current);
+        // ```
+        let changed = pointer_position_changed(self.last_pointer_position.get(), current);
+        // What: Store the current position for the next comparison.
+        // Why: Each move is measured from where the pointer was just now.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.lastPointerPosition = current;
+        // ```
+        self.last_pointer_position.set(Some(current));
+        // What: Report whether the pointer really moved.
+        // Why: The pointer rest rule ignores unchanged synthetic moves.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return changed;
+        // ```
+        return changed;
     }
 
     /// What:
@@ -624,6 +716,23 @@ impl Shared {
             // ```
             None => return,
         };
+        // What: Remember the current cursor position on every readiness tick.
+        // Why: A program moving the pointer is then compared as a position change from where it was.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.lastPointerPosition = pointerPosition() ?? this.lastPointerPosition;
+        // ```
+        if let Some(position) = pointer_position() {
+            // What: Store the sampled cursor position.
+            // Why: The next pointer event compares against it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.lastPointerPosition = position;
+            // ```
+            self.last_pointer_position.set(Some(position));
+        }
         // What: Ask Windows which action button the real pointer is over.
         // Why: The list window or another program may cover the main window.
         //
