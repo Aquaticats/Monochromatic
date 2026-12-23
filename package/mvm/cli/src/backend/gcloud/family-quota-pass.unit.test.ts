@@ -126,7 +126,7 @@ await describe({
         },);
         expect(gcloudFamilyQuotaLeavesOptionOut({
           option: sameSizeElsewhere,
-          pass,
+          refused: pass.refused,
         },),).toBe(true,);
         /**
          A smaller size of the same family in the same region.
@@ -141,7 +141,7 @@ await describe({
         },);
         expect(gcloudFamilyQuotaLeavesOptionOut({
           option: smaller,
-          pass,
+          refused: pass.refused,
         },),).toBe(false,);
         /**
          The same family in another region.
@@ -156,7 +156,7 @@ await describe({
         },);
         expect(gcloudFamilyQuotaLeavesOptionOut({
           option: otherRegion,
-          pass,
+          refused: pass.refused,
         },),).toBe(false,);
         /**
          Another family in the same region.
@@ -171,7 +171,7 @@ await describe({
         },);
         expect(gcloudFamilyQuotaLeavesOptionOut({
           option: otherFamily,
-          pass,
+          refused: pass.refused,
         },),).toBe(false,);
       },
     },),
@@ -236,7 +236,7 @@ await describe({
         },),).toBe(true,);
         expect(gcloudFamilyQuotaLeavesOptionOut({
           option: standard,
-          pass,
+          refused: pass.refused,
         },),).toBe(false,);
       },
     },),

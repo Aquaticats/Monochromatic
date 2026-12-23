@@ -192,9 +192,11 @@ export async function runGcloudCreateAttempts({
         break;
       if (gcloudFamilyQuotaLeavesOptionOut({
         option,
-        pass: pass.familyQuota,
+        refused: pass.familyQuota
+          .refused,
       },)) {
-        pass.familyQuota.leftOut += 1;
+        pass.familyQuota
+          .leftOut += 1;
         continue;
       }
       /**
@@ -273,8 +275,12 @@ export async function runGcloudCreateAttempts({
         option,
       };
     }
-    if (pass.familyQuota.leftOut > 0) {
-      rl.info(gcloudFamilyQuotaLeftOutLine({ count: pass.familyQuota.leftOut, },),);
+    /**
+     Options this pass left out for refused family-and-region quotas.
+     */
+    const { leftOut, } = pass.familyQuota;
+    if (leftOut > 0) {
+      rl.info(gcloudFamilyQuotaLeftOutLine({ count: leftOut, },),);
     }
     if ((state.interrupted !== undefined) || (state.made !== undefined))
       break;

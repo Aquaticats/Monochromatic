@@ -131,13 +131,15 @@ export function recordGcloudFamilyQuotaRefused({
   readonly pass: GcloudFamilyQuotaPass;
   readonly quota: GcloudRegionQuotaRefusal;
 },): void {
-  pass.refused.push({
-    family: gcloudMachineFamilyOf(attempt.machineType,),
-    region: (quota.region === '') ? attempt.region : quota.region,
-    spotOnly: quota.metric.toLowerCase()
-      .includes('preemptible',),
-    vcpus: attempt.vcpus,
-  },);
+  pass.refused
+    .push({
+      family: gcloudMachineFamilyOf(attempt.machineType,),
+      region: (quota.region === '') ? attempt.region : quota.region,
+      spotOnly: quota.metric
+        .toLowerCase()
+        .includes('preemptible',),
+      vcpus: attempt.vcpus,
+    },);
 }
 
 /**
@@ -183,28 +185,29 @@ export function optionIsLeftOutByGcloudFamilyQuota({
 
  @param option - later priced option in the pass
 
- @param pass - state of the current pass
+ @param refused - quotas refused so far in the current pass
 
  @returns whether the option is left out for the rest of the pass
 
  @example
  ```ts
- gcloudFamilyQuotaLeavesOptionOut({ option, pass });
+ gcloudFamilyQuotaLeavesOptionOut({ option, refused });
  ```
  */
 export function gcloudFamilyQuotaLeavesOptionOut({
   option,
-  pass,
+  refused,
 }: {
   readonly option: GcloudCreateOption;
-  readonly pass: GcloudFamilyQuotaPass;
+  readonly refused: readonly GcloudRefusedFamilyQuota[];
 },): boolean {
-  return pass.refused.some(function matches(refused,) {
-    return optionIsLeftOutByGcloudFamilyQuota({
-      option,
-      refused,
+  return refused
+    .some(function matches(refusedQuota,) {
+      return optionIsLeftOutByGcloudFamilyQuota({
+        option,
+        refused: refusedQuota,
+      },);
     },);
-  },);
 }
 
 //endregion Pass state
