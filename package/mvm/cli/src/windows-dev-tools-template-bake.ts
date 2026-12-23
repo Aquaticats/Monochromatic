@@ -8,6 +8,7 @@
 
 import {
   mkdir,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -230,6 +231,13 @@ export async function bakeWindowsDevToolsTemplate({
       }. The template was not saved, so any cached template stays whole. Last output: ${tail}`,
     );
   }
+  /**
+   Install output, including the per-step timings the script printed.
+   */
+  const installOutput = installResult.stdout
+    .trim();
+  if (installOutput.length > 0)
+    rl.info(installOutput,);
 
   rl.info('Windows dev tools installed, shutting down the template VM...',);
   await shutdownVm({ name: TEMPLATE_VM_NAME, },);
@@ -251,6 +259,15 @@ export async function bakeWindowsDevToolsTemplate({
       },);
     },
   },);
+  // The finished layer is standalone, so its overlay no longer exists as a
+  // guest disk and never holds an older template.
+  await rm(
+    diskPath,
+    {
+      force: true,
+      recursive: true,
+    },
+  );
   await removeOlderWindowsDevToolsTemplates({
     digest: recipe.digest,
     keepPath: templatePath,

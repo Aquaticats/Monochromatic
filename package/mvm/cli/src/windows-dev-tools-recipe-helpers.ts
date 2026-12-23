@@ -69,6 +69,38 @@ export function throwIfFailedLineOf(message: string,): string {
 }
 
 /**
+ A PowerShell line that starts timing one install step.
+
+ @param name - step name
+
+ @returns PowerShell line
+
+ @example
+ ```ts
+ startStepLineOf('node');
+ ```
+ */
+export function startStepLineOf(name: string,): string {
+  return `$script:StepStart = Get-Date; Write-Output ${psQuoted(`mvm dev tools: step start ${name}`,)}`;
+}
+
+/**
+ A PowerShell line that prints how long one install step took.
+
+ @param name - step name
+
+ @returns PowerShell line
+
+ @example
+ ```ts
+ doneStepLineOf('node');
+ ```
+ */
+export function doneStepLineOf(name: string,): string {
+  return `Write-Output (${psQuoted(`mvm dev tools: step done ${name} `,)} + [math]::Round(((Get-Date) - $script:StepStart).TotalSeconds, 1) + 's')`;
+}
+
+/**
  The folder a release unpacks into under the tools root.
 
  @param tool - folder name under the tools root
@@ -175,6 +207,7 @@ export function zipToolLinesOf({
     ? folderVariable
     : `(Join-Path ${folderVariable} ${psQuoted(pathRelative,)})`;
   return [
+    startStepLineOf(tool,),
     `Write-Output ${psQuoted(`mvm dev tools: installing ${tool} ${release.release}`,)}`,
     ...verifiedDownloadLinesOf({
       archiveName,
@@ -188,6 +221,7 @@ export function zipToolLinesOf({
     `& (Join-Path ${folderVariable} ${psQuoted(executablePath,)}) --version`,
     `if ($LASTEXITCODE -ne 0) { throw ${psQuoted(`mvm dev tools: ${executablePath} did not run after installing ${release.release}`,)} }`,
     `Use-ToolPath ${toolPathExpression}`,
+    doneStepLineOf(tool,),
   ];
 }
 

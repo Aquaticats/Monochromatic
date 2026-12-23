@@ -12,7 +12,9 @@
 
 import type { WindowsDevToolsPins, } from './windows-dev-tools-pins.ts';
 import {
+  doneStepLineOf,
   psQuoted,
+  startStepLineOf,
   throwIfFailedLineOf,
   TOOL_FOLDER,
   toolFolderOf,
@@ -36,6 +38,7 @@ export { WINDOWS_DEV_TOOLS_DIGEST_PLACEHOLDER, } from './windows-dev-tools-recip
  */
 function vcRuntimeLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
   return [
+    startStepLineOf('vc-redist',),
     `Write-Output ${psQuoted(`mvm dev tools: installing vc-redist ${pins.vcRedist
       .release}`,)}`,
     ...verifiedDownloadLinesOf({
@@ -44,6 +47,7 @@ function vcRuntimeLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
     },),
     String.raw`$vcInstall = Start-Process -FilePath $archive -ArgumentList '/install', '/quiet', '/norestart' -Wait -PassThru`,
     'if (($vcInstall.ExitCode -ne 0) -and ($vcInstall.ExitCode -ne 3010)) { throw "mvm dev tools: vc_redist exited with status $($vcInstall.ExitCode)" }',
+    doneStepLineOf('vc-redist',),
   ];
 }
 
@@ -142,6 +146,7 @@ function gitLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
     tool: TOOL_FOLDER.git,
   },);
   return [
+    startStepLineOf('git',),
     `Write-Output ${psQuoted(`mvm dev tools: installing git ${gitRelease}`,)}`,
     ...verifiedDownloadLinesOf({
       archiveName,
@@ -162,6 +167,7 @@ function gitLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
     throwIfFailedLineOf('mvm dev tools: could not set Git core.longpaths',),
     String.raw`& (Join-Path $gitDir 'bin\bash.exe') --version`,
     throwIfFailedLineOf('mvm dev tools: Git Bash did not run after install',),
+    doneStepLineOf('git',),
   ];
 }
 
@@ -184,6 +190,7 @@ function rustLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
    */
   const toolchain = `${rustRelease}-x86_64-pc-windows-gnu`;
   return [
+    startStepLineOf('rust',),
     `Write-Output ${psQuoted(`mvm dev tools: installing rust ${rustRelease}`,)}`,
     ...verifiedDownloadLinesOf({
       archiveName: 'rustup-init.exe',
@@ -211,6 +218,7 @@ function rustLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
     throwIfFailedLineOf('mvm dev tools: rustc did not run after install',),
     '& cargo --version',
     throwIfFailedLineOf('mvm dev tools: cargo did not run after install',),
+    doneStepLineOf('rust',),
   ];
 }
 
@@ -307,6 +315,7 @@ function markerLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
     'Set-Content -LiteralPath $Marker -Value $markerLines -Encoding ASCII',
     'Remove-Item -LiteralPath $Workspace -Recurse -Force',
     'Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue',
+    'Write-Output ("mvm dev tools: total {0:n1}s" -f ((Get-Date) - $script:BakeStart).TotalSeconds)',
     'Write-Output "mvm dev tools: installed digest $Digest"',
   ];
 }
