@@ -1139,7 +1139,17 @@ pub fn run_the_worker(
     // const gitStatusSettings = configuration.segments.get('git-status');
     // ```
     let git_status_settings = configuration.segments.get("git-status");
-    {
+    // What:
+    // `if configuration.is_named_by_any_line("git-status")` checks whether any configured line names this built-in segment.
+    // Why:
+    // A segment that no line names must start no process,
+    // so Git runs only when a line would show its value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (configuration.isNamedByAnyLine('git-status')) { ... }
+    // ```
+    if configuration.is_named_by_any_line("git-status") {
         // What:
         // `start_git_status(&working_folder)` starts the child and returns `Result<RunningGitStatus, io::Error>`.
         // `match` handles a started child and a spawn failure; the failure gives no result.
@@ -1322,6 +1332,18 @@ pub fn run_the_worker(
         // if (segmentName === 'git-status' || segmentName === 'gcloud') continue;
         // ```
         if segment_name == "git-status" || segment_name == "gcloud" {
+            continue;
+        }
+        // What:
+        // `if !configuration.is_named_by_any_line(segment_name)` checks whether any configured line names this segment.
+        // Why:
+        // A segment that no line names must start no process.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!configuration.isNamedByAnyLine(segmentName)) continue;
+        // ```
+        if !configuration.is_named_by_any_line(segment_name) {
             continue;
         }
         // What:
