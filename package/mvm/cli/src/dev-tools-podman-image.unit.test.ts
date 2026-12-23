@@ -275,6 +275,7 @@ await describe({
           text.indexOf('/bin/sh /root/mvm-dev-tools-recipe.sh',),
         );
         expect(text,).toContain('rm --force /root/mvm-dev-tools-recipe.sh /root/mvm-machine-traces-removal.sh',);
+        expect(text,).not.toContain('dd if=/dev/zero',);
       },
     },),
     it({

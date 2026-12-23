@@ -579,10 +579,7 @@ export async function removeOldFixedImageTemplates({
       template.path,
       { force: true, },
     );
-    await rm(
-      devToolsReleasesSidecarPath(template.path,),
-      { force: true, },
-    );
+    await rm(devToolsReleasesSidecarPath(template.path,), { force: true, },);
     rl.info(`removed the old template ${template.path}: no machine's disk names it`,);
     if (dataPath !== NO_FILE_IDENTITY) {
       await rm(

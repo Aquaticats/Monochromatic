@@ -119,7 +119,7 @@ export function containerfileOf(recipe: DevToolsRecipe,): string {
     'ENV DEBIAN_FRONTEND=noninteractive',
     `COPY mvm-dev-tools-recipe.sh ${DEV_TOOLS_GUEST_SCRIPT_PATH}`,
     `COPY mvm-machine-traces-removal.sh ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH}`,
-    `RUN chmod 0755 ${DEV_TOOLS_GUEST_SCRIPT_PATH} ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && rm --force ${DEV_TOOLS_GUEST_SCRIPT_PATH} ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && (dd if=/dev/zero of=/zero.fill bs=1M status=none || true) && rm --force /zero.fill && apt-get clean && rm --recursive --force /var/lib/apt/lists/*`,
+    `RUN chmod 0755 ${DEV_TOOLS_GUEST_SCRIPT_PATH} ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && rm --force ${DEV_TOOLS_GUEST_SCRIPT_PATH} ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && apt-get clean && rm --recursive --force /var/lib/apt/lists/*`,
     '',
   ].join('\n',);
 }

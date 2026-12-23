@@ -118,9 +118,10 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
    */
   let recipe: DevToolsRecipe | typeof NO_DEV_TOOLS_RECIPE = NO_DEV_TOOLS_RECIPE;
   /**
-   Folder holding the lock the dev-tools recipe was read from, when one was.
+   Folder holding the lock the dev-tools recipe was read from, or empty text
+   when the bake runs without a lock.
    */
-  let lockRoot: string | undefined;
+  let lockRoot = '';
   if (isDevToolsImage(spec,)) {
     /**
      Which image the fallback or lock selects for this bake.
@@ -262,7 +263,7 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
   },);
 
   rl.info(`template image saved to ${templatePath}`,);
-  if (lockRoot !== undefined) {
+  if (lockRoot !== '') {
     await writeDevToolsTemplateReleases({
       root: lockRoot,
       templatePath,

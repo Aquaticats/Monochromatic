@@ -25,6 +25,11 @@ import { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
 export const DEV_TOOLS_RELEASES_SIDECAR_SUFFIX = '.releases';
 
 /**
+ Returned when no release-list file stands for a template or image.
+ */
+export const NO_DEV_TOOLS_RELEASES: unique symbol = Symbol('NO_DEV_TOOLS_RELEASES',);
+
+/**
  Logger scoped to the sidecar reader.
  */
 const l = tagged({ tag: 'devToolsTemplateReleases', },);
@@ -124,8 +129,6 @@ export function devToolsReleasesSidecarPath(templatePath: string,): string {
 
  @param root - folder holding the lock the image or template was built from
 
- @returns nothing
-
  @throws Error when the lock cannot be read or the file cannot be written
 
  @example
@@ -164,8 +167,6 @@ export async function writeDevToolsReleasesFile({
 
  @param templatePath - template just published
 
- @returns nothing
-
  @throws Error when the lock cannot be read or the sidecar cannot be written
 
  @example
@@ -191,7 +192,7 @@ export async function writeDevToolsTemplateReleases({
 
  @param path - path the release list is stored at
 
- @returns release rows, or undefined
+ @returns release rows, or {@link NO_DEV_TOOLS_RELEASES} when absent or unreadable
 
  @example
  ```ts
@@ -202,20 +203,20 @@ export async function readDevToolsReleasesFile({
   path,
 }: {
   readonly path: string;
-},): Promise<DevToolsReleaseRows | undefined> {
+},): Promise<DevToolsReleaseRows | typeof NO_DEV_TOOLS_RELEASES> {
   try {
     /**
      Parsed sidecar text.
      */
     const parsed: unknown = JSON.parse(await readFile(path, 'utf8',),);
     if ((typeof parsed) !== 'object' || parsed === null)
-      return undefined;
+      return NO_DEV_TOOLS_RELEASES;
     /**
      Release record the sidecar carries.
      */
     const releases = (parsed as { releases?: unknown; }).releases;
     if ((typeof releases) !== 'object' || releases === null)
-      return undefined;
+      return NO_DEV_TOOLS_RELEASES;
     /**
      Rows collected from the sidecar.
      */
@@ -229,7 +230,7 @@ export async function readDevToolsReleasesFile({
   catch (error: unknown) {
     tagged({ tag: readDevToolsReleasesFile.name, l, },)
       .debug(`could not read the release sidecar ${path}: ${caughtValueText(error,)}`,);
-    return undefined;
+    return NO_DEV_TOOLS_RELEASES;
   }
 }
 
@@ -239,7 +240,7 @@ export async function readDevToolsReleasesFile({
 
  @param templatePath - template file path
 
- @returns release rows, or undefined
+ @returns release rows, or {@link NO_DEV_TOOLS_RELEASES} when absent or unreadable
 
  @example
  ```ts
@@ -250,7 +251,7 @@ export async function readDevToolsTemplateReleases({
   templatePath,
 }: {
   readonly templatePath: string;
-},): Promise<DevToolsReleaseRows | undefined> {
+},): Promise<DevToolsReleaseRows | typeof NO_DEV_TOOLS_RELEASES> {
   return readDevToolsReleasesFile({ path: devToolsReleasesSidecarPath(templatePath,), },);
 }
 
@@ -289,14 +290,14 @@ export function devToolsReleaseDiffLineOf({
   readonly currentReleases: DevToolsReleaseRows;
   readonly lockRoot: string;
   readonly templatePath: string;
-  readonly templateReleases: DevToolsReleaseRows | undefined;
+  readonly templateReleases: DevToolsReleaseRows | typeof NO_DEV_TOOLS_RELEASES;
   readonly what?: string;
 },): string {
   /**
    Lock path named in the line.
    */
   const lockPath = `${lockRoot}/chromapm.lock.json`;
-  if (templateReleases === undefined)
+  if (templateReleases === NO_DEV_TOOLS_RELEASES)
     return `using the dev-tools ${what} ${templatePath}: its release list is not recorded, so its releases cannot be compared with ${lockPath}`;
   /**
    Keys that differ between the template and the caller's lock, sorted.

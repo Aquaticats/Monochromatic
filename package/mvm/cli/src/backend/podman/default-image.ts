@@ -8,10 +8,7 @@
 import { rm, } from 'node:fs/promises';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import {
-  DEV_TOOLS_LOCK_ROOT_ENV,
-  devToolsLockRoot,
-} from '../../dev-tools-image.ts';
+import { devToolsLockRoot, } from '../../dev-tools-image.ts';
 import { devToolsRecipeOf, } from '../../dev-tools-recipe.ts';
 import {
   devToolsReleaseDiffLineOf,
@@ -22,13 +19,15 @@ import {
 import { isRecord, } from '../gcloud/record-fields.ts';
 import { NO_LOCK_ROOT } from '../run-commit/run-commit-work-needs.ts';
 import { PODMAN_BASE_IMAGE, } from './config.ts';
-import { podmanImagePlainFallbackLine, } from './dev-tools-image-bake-start.ts';
 import {
   ensurePodmanDevToolsImage,
   PODMAN_DEV_TOOLS_IMAGE_NAME,
   podmanDevToolsReleasesPathOf,
 } from './dev-tools-image.ts';
-import { startPodmanDevToolsImageBake, } from './dev-tools-image-bake-start.ts';
+import {
+  podmanImagePlainFallbackLine,
+  startPodmanDevToolsImageBake,
+} from './dev-tools-image-bake-start.ts';
 import { runPodman, } from './runner.ts';
 
 //region Constants
@@ -253,8 +252,6 @@ export async function ensureDefaultPodmanImage(): Promise<string> {
  dev-tools image already stands. Started in a transient user unit by a create
  that found none, never by the create itself.
 
- @returns nothing
-
  @throws Error when the lock cannot be read or the build fails
 
  @example
@@ -434,6 +431,7 @@ export async function updatePodmanDevToolsImage(): Promise<string> {
       rl.info(`kept ${entry.reference}, because podman image rm refused: ${`${removed.stderr}${removed.stdout}`.trim()}`,);
       continue;
     }
+    // oxlint-disable-next-line no-await-in-loop -- one old image at a time
     await rm(
       podmanDevToolsReleasesPathOf(entry.reference.slice(entry.reference.indexOf(':',) + 1,),),
       { force: true, },

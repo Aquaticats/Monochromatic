@@ -255,6 +255,10 @@ export async function refreshTemplate(spec: FixedImageSpec,): Promise<string> {
       },);
       if ((newestDigest !== NO_DEV_TOOLS_DIGEST) && (newestDigest === choice.recipe.digest)) {
         rl.info(`template ${newest} already holds dev-tools digest ${choice.recipe.digest}, so update leaves it`,);
+        await removeOldFixedImageTemplates({
+          keepPath: newest,
+          spec,
+        },);
         return newest;
       }
     }

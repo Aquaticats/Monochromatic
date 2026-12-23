@@ -3,6 +3,7 @@ import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
+  templateBootcmd,
   templateRuncmd,
   vmAutologin,
 } from './cloud-init-init-systems.ts';
@@ -157,7 +158,7 @@ users:
     shell: ${linux.shell}
 packages:
   - qemu-guest-agent
-${templateRuncmd({
+${templateBootcmd({ initSystem: linux.initSystem, },)}${templateRuncmd({
     ...(devTools === undefined ? {} : { devTools, }),
     guestAgentIsSelinuxConfined: linux.guestAgentIsSelinuxConfined === true,
     initSystem: linux.initSystem,

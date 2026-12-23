@@ -106,6 +106,39 @@ const LOGOUT_NOTICE = 'Session ended. Press Ctrl+] to disconnect.';
 //region Systemd user-data helpers
 
 /**
+ Path of the systemd drop-in that keeps the guest agent from starting while
+ cloud-init installs its package, before the bake has finished its own steps.
+ */
+export const GUEST_AGENT_BAKE_GATE_DROP_IN_PATH =
+  '/etc/systemd/system/qemu-guest-agent.service.d/mvm-bake-gate.conf';
+
+/**
+ Generates the `bootcmd` block that gates the guest agent's package-install
+ start until the bake's `runcmd` chain removes the gate.
+
+ @param initSystem - target init system, no gate on OpenRC
+
+ @returns cloud-init `bootcmd` block, or empty text for OpenRC
+
+ @example
+ ```ts
+ templateBootcmd({ initSystem: 'systemd' });
+ ```
+ */
+export function templateBootcmd({
+  initSystem,
+}: {
+  readonly initSystem: InitSystem;
+},): string {
+  if (initSystem !== 'systemd')
+    return '';
+  return `bootcmd:
+  - [ mkdir, --parents, /etc/systemd/system/qemu-guest-agent.service.d ]
+  - [ sh, -c, 'printf "%s\\n" "[Unit]" "ConditionPathExists=/run/mvm-bake-ready" > ${GUEST_AGENT_BAKE_GATE_DROP_IN_PATH}' ]
+`;
+}
+
+/**
  One `write_files` entry that writes a POSIX shell script into the guest.
 
  @param script - script text
@@ -184,36 +217,28 @@ function templateRuncmdSystemd({
     guestAgentCommandOomDropInEntry(),
   ];
   /**
-   Commands that install the recipe, remove machine traces, compact the disk
-   and then start the guest agent, so a failed bake never looks ready.
+   Commands that install the recipe, remove machine traces, trim the disk,
+   remove the agent gate and only then start the guest agent, so a failed bake
+   never looks ready.
    */
   const bakeSteps = [
     ...(devTools === undefined
       ? []
-      : [
-        `/bin/sh ${devTools.scriptPath} > /root/mvm-dev-tools-bake.log 2>&1`,
-        ...(machineTraces === undefined ? [] : [`/bin/sh ${machineTraces.scriptPath}`,]),
-        '(dd if=/dev/zero of=/zero.fill bs=1M status=none || true)',
-        'rm --force /zero.fill',
-        'sync',
-      ]),
-    ...(devTools === undefined && machineTraces !== undefined
-      ? [`/bin/sh ${machineTraces.scriptPath}`, 'sync',]
-      : []),
+      : [`/bin/sh ${devTools.scriptPath} > /root/mvm-dev-tools-bake.log 2>&1`,]),
+    ...(machineTraces === undefined ? [] : [`/bin/sh ${machineTraces.scriptPath}`,]),
+    ...((devTools === undefined && machineTraces === undefined)
+      ? []
+      : ['(fstrim --all 2>/dev/null || true)', 'sync',]),
+    `rm --force ${GUEST_AGENT_BAKE_GATE_DROP_IN_PATH}`,
+    'systemctl daemon-reload',
     'systemctl enable --now qemu-guest-agent',
   ];
   /**
    Commands that run the bake chain and then start the guest agent.
    */
-  const runcmdLines = (devTools === undefined && machineTraces === undefined)
-    ? [
-      '  - systemctl daemon-reload',
-      '  - systemctl enable --now qemu-guest-agent',
-    ]
-    : [
-      '  - systemctl daemon-reload',
-      `  - /bin/sh -c '${bakeSteps.join(' && ',)}'`,
-    ];
+  const runcmdLines = [
+    `  - /bin/sh -c '${bakeSteps.join(' && ',)}'`,
+  ];
   return `write_files:
 ${dropIns.join('\n',)}
 runcmd:

@@ -54,7 +54,13 @@ const home = await mkdtemp(join(scratchRoot(), 'mvm-dev-tools-template-create-',
 process.env.HOME = home;
 process.env.XDG_CACHE_HOME = join(home, 'cache',);
 
-const { templateSession, writeExecutable, } = await import('./fixture.cli-harness.ts');
+const {
+  createSandbox,
+  fakeVirshEnv,
+  runCli,
+  templateSession,
+  writeExecutable,
+} = await import('./fixture.cli-harness.ts');
 await using session = await templateSession(home,);
 process.env.MVM_VIRSH_COMMAND = JSON.stringify([
   process.execPath,
@@ -345,6 +351,99 @@ await describe({
       },
     },),
     it({
+      name: 'logs one line naming the differing releases in a CLI create and starts no bake beside it',
+      timeout: 120_000,
+      fn: async () => {
+        /**
+         Cache folder this test set, restored around the sandbox's socket path so it stays short.
+         */
+        const savedXdgCacheHome = process.env.XDG_CACHE_HOME;
+        const savedHome = process.env.HOME;
+        delete process.env.XDG_CACHE_HOME;
+        delete process.env.HOME;
+        /**
+         Sandbox standing in for the host tools of this create.
+         */
+        const sandbox = await createSandbox({ virtiofsd: true, },);
+        if (savedXdgCacheHome !== undefined)
+          process.env.XDG_CACHE_HOME = savedXdgCacheHome;
+        if (savedHome !== undefined)
+          process.env.HOME = savedHome;
+        await using _sandbox = sandbox;
+        /**
+         Images folder of the sandbox, under the cache folder the child is given.
+         */
+        const images = join(
+          sandbox.home,
+          'cache',
+          'mvm',
+          'images',
+        );
+        await mkdir(images, { recursive: true, },);
+        /**
+         Digest the standing template name carries.
+         */
+        const digest = 'a'.repeat(32,);
+        /**
+         Template path the create must pick.
+         */
+        const templatePath = join(
+          images,
+          `template-ubuntu-2026-12-23T00-00-00.000Z-${digest}.qcow2`,
+        );
+        await writeFile(templatePath, '',);
+        /**
+         Lock root of the caller.
+         */
+        const lockRoot = await writeLockRoot('cli-lock',);
+        /**
+         Release rows the caller's lock names.
+         */
+        const callerRows = await devToolsReleaseRowsFromLock({ root: lockRoot, },);
+        await writeFile(
+          `${templatePath}.releases`,
+          JSON.stringify({ releases: { ...callerRows, node: '1.0.0', }, },),
+        );
+        await writeExecutable({
+          body: [
+            'const { writeFileSync } = require(\'node:fs\');',
+            'const args = process.argv.slice(2);',
+            'if (args[0] === \'create\') writeFileSync(args.at(-2), \'\');',
+            'else if (args[0] === \'convert\') writeFileSync(args.at(-1), \'\');',
+          ].join('\n',),
+          name: 'qemu-img',
+          sandbox,
+        },);
+        await writeExecutable({
+          body: `const { appendFileSync } = require('node:fs');
+appendFileSync(${JSON.stringify(join(sandbox.home, 'cli-systemd-run.jsonl',),)}, JSON.stringify(process.argv.slice(2)) + '\\n');`,
+          name: 'systemd-run',
+          sandbox,
+        },);
+        /**
+         What the CLI create printed.
+         */
+        const result = await runCli({
+          args: ['create', 'dev-01',],
+          env: {
+            ...fakeVirshEnv(sandbox,),
+            MVM_DEV_TOOLS_LOCK_ROOT: lockRoot,
+            MVM_QEMU_IMG_COMMAND: JSON.stringify([join(sandbox.bin, 'qemu-img',)],),
+            XDG_CACHE_HOME: join(sandbox.home, 'cache',),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(`${result.stdout}${result.stderr}`).toContain(
+          `releases differing from ${lockRoot}/chromapm.lock.json: node 1.0.0 in the template, ${callerRows.node ?? ''} in the lock`,
+        );
+        const systemdCalls = await readFile(join(sandbox.home, 'cli-systemd-run.jsonl',), 'utf8',).catch(function absent() {
+          return '';
+        },);
+        expect(systemdCalls,).toBe('',);
+      },
+    },),
+    it({
       name: 'reuses the newest standing template for a second lock without baking and names the differing releases',
       fn: async ctx => {
         await seedBaseImage(ctx,);
@@ -368,13 +467,15 @@ await describe({
          Release rows recorded beside template A.
          */
         const rowsA = await readDevToolsTemplateReleases({ templatePath: templateA, },);
-        expect(rowsA,).toBeDefined();
+        if ((typeof rowsA) === 'symbol')
+          throw new Error('the release rows beside the baked template could not be read',);
+        expect(rowsA.node,).toBeDefined();
         /**
          Release rows lock root B names.
          */
         const rowsB = await devToolsReleaseRowsFromLock({ root: rootB, },);
         expect(rowsB.node,).toBe('99.0.0',);
-        expect(rowsA?.node,).not.toBe(rowsB.node,);
+        expect(rowsA.node,).not.toBe(rowsB.node,);
         /**
          Convert count before the second lock's create.
          */
@@ -402,7 +503,7 @@ await describe({
           templateReleases: rowsA,
         },);
         expect(line,).not.toContain('\n',);
-        expect(line,).toContain(`node ${rowsA?.node ?? ''} in the template, 99.0.0 in the lock`,);
+        expect(line,).toContain(`node ${rowsA.node} in the template, 99.0.0 in the lock`,);
         expect(await readFile(templateA, 'utf8',)).toBe(WHOLE_TEMPLATE,);
       },
     },),
