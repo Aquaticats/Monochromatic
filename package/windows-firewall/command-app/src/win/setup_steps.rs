@@ -170,6 +170,7 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
             ScreenSetupStep::InstallService => run_service_command("install"),
             ScreenSetupStep::StartService => setup_system::start_service_and_wait(),
             ScreenSetupStep::SwitchOnRecording => {
+                crate::win::uninstall_recording::remember_recording_before_setup();
                 let request = wfwc_service_messages::Request::SwitchRecordingOn;
                 let answer = crate::win::pipe_client::send_change(&request);
                 match answer {
@@ -184,6 +185,9 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
                             .to_string(),
                     ),
                 }
+            }
+            ScreenSetupStep::RegisterInstalledApp => {
+                crate::win::installed_apps::write_install_entry(folder.as_path())
             }
             ScreenSetupStep::PutOnPath {
                 ..
@@ -207,6 +211,12 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
         }
         done.push(index);
     }
+    if let Err(message) = crate::win::installed_apps::write_install_entry(folder.as_path()) {
+        return Err(format!(
+            "cannot write the Installed apps entry: {message}"
+        ));
+    }
+    let _adopted: usize = crate::win::kept_answers::adopt_kept_answers();
     let probe_after = setup_system::service_probe();
     let after_firewall =
         wfwc_windows_access::firewall_policy_state().map_err(|error| return error.to_string())?;

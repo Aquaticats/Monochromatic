@@ -48,6 +48,19 @@ use crate::saved::{
 /// ```
 use crate::setup_plan::SetupState;
 /// What:
+///     `crate::uninstall_types::{ UninstallInventory, UninstallOutcome }` are the removal values.
+/// Why:
+///     The trait carries removal observation and outcome through the same boundary as every command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UninstallInventory, UninstallOutcome } from './uninstall_types.ts';
+/// ```
+use crate::uninstall_types::{
+    UninstallInventory,
+    UninstallOutcome,
+};
+/// What:
 ///     `wfwc_rule_core::ProgramMatch` is one program file found by the lookup.
 /// Why:
 ///     A listening program on a port is reported as a matched program with its signer.
@@ -506,4 +519,17 @@ pub trait Environment {
         word: &str,
         last_shown: Vec<RefusedProgram>,
     ) -> ReadAnswer<ResolvedWord>;
+    /// Counts stored decisions and sees whether anything of wfwc is on this PC.
+    fn uninstall_inventory(&mut self) -> Result<UninstallInventory, String>;
+    /// Removes wfwc and its service through the raised part and reports what stayed and went.
+    fn perform_uninstall(
+        &mut self,
+        keep_decisions: bool,
+    ) -> UninstallOutcome;
+    /// Says whether an earlier removal stopped before finishing.
+    fn uninstall_in_progress(&mut self) -> bool;
+    /// Says whether wfwc is listed in Installed apps in Windows settings.
+    fn install_entry_present(&mut self) -> Result<bool, String>;
+    /// Forgets the state wfwc kept in this person's own folder.
+    fn remove_person_state(&mut self);
 }

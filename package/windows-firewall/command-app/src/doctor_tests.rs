@@ -54,6 +54,7 @@ fn program_answer(
         ),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     };
 }
 
@@ -69,6 +70,7 @@ fn folder_answer(path: &str) -> AnswerView {
         ),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     };
 }
 
@@ -479,6 +481,7 @@ fn setup_to_doctor_finds_none_of_the_missing_items() {
         on_path: false,
         firewall_off: true,
         firewall_kept_off_by_policy: false,
+        install_entry_present: true,
     });
     let (code, _output) = run_words(&mut env, &["doctor"]);
     assert_eq!(code, 1);

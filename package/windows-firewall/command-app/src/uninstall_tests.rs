@@ -1,0 +1,444 @@
+//! What:
+//!     Controls for removing wfwc:
+//!     the question,
+//!     the non-terminal refusal and flags,
+//!     the one permission window,
+//!     the crashed removal marker,
+//!     the Installed apps entry,
+//!     and the pure rule choices.
+//! Why:
+//!     Every branch of removal is checked on Linux against the scripted environment.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // Tests run through the fake environment.
+//! ```
+
+/// What:
+///     `FakeEnvironment` is the scripted host implementing the environment trait.
+/// Why:
+///     Removal commands run without Windows through this fake.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FakeEnvironment } from './fake_environment_tests.ts';
+/// ```
+use crate::fake_environment_tests::{
+    FakeEnvironment,
+    run_words,
+};
+/// What:
+///     `crate::uninstall_types::{ UninstallInventory, UninstallOutcome }` are the scripted removal values.
+/// Why:
+///     Each control scripts what the PC reports and what removal returns.
+use crate::uninstall_types::{
+    UninstallInventory,
+    UninstallOutcome,
+};
+/// What:
+///     `crate::uninstall_plan::{ rule_belongs_to_ending_answer, rule_is_unknown_wfwc, rule_is_wfwc_own, split_answers }`
+///     are the pure removal decisions under control.
+/// Why:
+///     These choices decide which rules go and which stay.
+use crate::uninstall_plan::{
+    rule_belongs_to_ending_answer,
+    rule_is_unknown_wfwc,
+    rule_is_wfwc_own,
+    split_answers,
+};
+/// What:
+///     `wfwc_rule_core::{ Action, Expiry, Rule, Target, WindowsPath }` build stored answers.
+/// Why:
+///     The controls need lasting and ending answers.
+use wfwc_rule_core::{
+    Action,
+    Expiry,
+    Rule,
+    Target,
+    WindowsPath,
+};
+/// What:
+///     `wfwc_rule_core::screen::UninstallSummary` is the summary the fake removal returns.
+/// Why:
+///     The done screen words come from that summary.
+use wfwc_rule_core::screen::UninstallSummary;
+
+/// What:
+///     `flat` joins wrapped screen output into one line of words for checks.
+/// Why:
+///     Long sentences wrap at forty columns under test width.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function flat(text: string): string { return text.split(/\s+/).join(' '); }
+/// ```
+fn flat(text: &str) -> String {
+    return text.split_whitespace().collect::<Vec<&str>>().join(" ");
+}
+
+/// What:
+///     `inventory` builds a scripted removal inventory with answers.
+/// Why:
+///     Each control changes only the count it cares about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function inventory(decisions: number, ending: number, outboundBlocked: boolean): UninstallInventory
+/// ```
+fn inventory(
+    decisions: usize,
+    ending: usize,
+    outbound_blocked: bool,
+) -> UninstallInventory {
+    return UninstallInventory {
+        decisions,
+        ending,
+        outbound_blocked,
+        has_anything: true,
+    };
+}
+
+/// What:
+///     `lasting_rule` builds one stored answer that lasts until changed.
+/// Why:
+///     Kept decisions are lasting answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lastingRule(id: string): Rule
+/// ```
+fn lasting_rule(id: &str) -> Rule {
+    return Rule::new(
+        id,
+        Action::Block,
+        Target::Program {
+            path: WindowsPath::new(r"C:\Games\game.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    );
+}
+
+/// What:
+///     `ending_rule` builds one stored answer that ends when the PC restarts.
+/// Why:
+///     Ending answers always go when wfwc is removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function endingRule(id: string): Rule
+/// ```
+fn ending_rule(id: &str) -> Rule {
+    return Rule::new(
+        id,
+        Action::Allow,
+        Target::Program {
+            path: WindowsPath::new(r"C:\Games\other.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::UntilRestart {
+            boot_id: 7,
+        },
+    );
+}
+
+/// What:
+///     The help of `wfwc` names uninstall and its decisions option.
+/// Why:
+///     Point 9 of the brief asks that help and README name the command.
+#[test]
+fn help_names_uninstall_and_decision_option() {
+    let mut env = FakeEnvironment::new();
+    let (code, output) = run_words(&mut env, &["--help"]);
+    assert_eq!(code, 0);
+    assert!(output.contains("wfwc uninstall"));
+    let (help_code, help) = run_words(&mut env, &["uninstall", "--help"]);
+    assert_eq!(help_code, 0);
+    assert!(help.contains("--decisions keep|delete"));
+    assert!(help.contains("Enter alone leaves wfwc installed."));
+}
+
+/// What:
+///     When nothing is on the PC the command says so and opens no window.
+/// Why:
+///     Point 8 says there is nothing to remove and it says so.
+#[test]
+fn nothing_to_remove_says_so_in_terminal_and_script() {
+    let mut env = FakeEnvironment::new();
+    env.uninstall_inventory_answer = Ok(UninstallInventory {
+        decisions: 0,
+        ending: 0,
+        outbound_blocked: false,
+        has_anything: false,
+    });
+    let (code, output) = run_words(&mut env, &["uninstall"]);
+    assert_eq!(code, 0);
+    assert!(output.contains("Nothing to remove."));
+    assert!(env.uninstall_calls.is_empty());
+    assert_eq!(env.permission_windows, 0);
+
+    let mut script = FakeEnvironment::new();
+    script.terminal = false;
+    script.uninstall_inventory_answer = Ok(UninstallInventory {
+        decisions: 0,
+        ending: 0,
+        outbound_blocked: false,
+        has_anything: false,
+    });
+    let (script_code, script_output) = run_words(&mut script, &["uninstall"]);
+    assert_eq!(script_code, 0);
+    assert!(script_output.contains("Nothing to remove."));
+    assert!(script.uninstall_calls.is_empty());
+}
+
+/// What:
+///     Without a terminal removal is refused unless both flags are given.
+/// Why:
+///     Point 7 of the brief asks for both the yes and where decisions go.
+#[test]
+fn script_refuses_missing_flags_and_runs_with_both() {
+    for words in [
+        vec!["uninstall"],
+        vec!["uninstall", "--yes"],
+        vec!["uninstall", "--decisions", "keep"],
+    ] {
+        let mut env = FakeEnvironment::new();
+        env.terminal = false;
+        env.uninstall_inventory_answer = Ok(inventory(2, 0, false));
+        let (code, output) = run_words(&mut env, words.as_slice());
+        assert_eq!(code, 1, "words {words:?}");
+        assert!(output.contains("not a terminal"), "output {output}");
+        assert!(output.contains("--yes --decisions keep"), "output {output}");
+        assert!(env.uninstall_calls.is_empty());
+    }
+    let mut keep = FakeEnvironment::new();
+    keep.terminal = false;
+    keep.uninstall_inventory_answer = Ok(inventory(2, 0, false));
+    keep.uninstall_outcome = UninstallOutcome::Done(UninstallSummary {
+        kept: 2,
+        ..UninstallSummary::default()
+    });
+    let (code, output) = run_words(&mut keep, &["uninstall", "--yes", "--decisions", "keep"]);
+    assert_eq!(code, 0, "output {output}");
+    assert!(output.contains("Your 2 decisions stay in Windows Firewall."));
+    assert_eq!(keep.uninstall_calls, vec![true]);
+    assert_eq!(keep.permission_windows, 1);
+    assert!(keep.person_state_removed);
+
+    let mut delete = FakeEnvironment::new();
+    delete.terminal = false;
+    delete.uninstall_inventory_answer = Ok(inventory(2, 0, true));
+    delete.uninstall_outcome = UninstallOutcome::Done(UninstallSummary {
+        deleted: 2,
+        ..UninstallSummary::default()
+    });
+    let (code2, output2) =
+        run_words(&mut delete, &["uninstall", "--yes", "--decisions", "delete"]);
+    assert_eq!(code2, 0, "output {output2}");
+    assert!(flat(output2.as_str()).contains("cuts those programs off"));
+    assert_eq!(delete.uninstall_calls, vec![false]);
+}
+
+/// What:
+///     Enter at the question changes nothing and removes nothing.
+/// Why:
+///     The one question still follows the rule that Enter alone changes nothing.
+#[test]
+fn enter_at_question_removes_nothing() {
+    let mut env = FakeEnvironment::new().with_input("");
+    env.uninstall_inventory_answer = Ok(inventory(3, 1, true));
+    let (code, output) = run_words(&mut env, &["uninstall"]);
+    assert_eq!(code, 1);
+    assert!(flat(output.as_str()).contains("You have 3 decisions in Windows Firewall."));
+    assert!(flat(output.as_str()).contains("1 decision ends by itself"));
+    assert!(flat(output.as_str()).contains("cuts those programs off"));
+    assert!(output.contains("Nothing was changed."));
+    assert!(env.uninstall_calls.is_empty());
+    assert_eq!(env.permission_windows, 0);
+}
+
+/// What:
+///     k keeps,
+///     d deletes,
+///     and both use one permission window and show outcomes.
+/// Why:
+///     Points 2 and 4 of the brief ask for both answers and one window.
+#[test]
+fn question_answer_keep_and_delete_with_one_permission_window() {
+    let mut keep = FakeEnvironment::new().with_input("k");
+    keep.uninstall_inventory_answer = Ok(inventory(1, 0, true));
+    keep.uninstall_outcome = UninstallOutcome::Done(UninstallSummary {
+        kept: 1,
+        had_decisions: true,
+        ..UninstallSummary::default()
+    });
+    let (code, output) = run_words(&mut keep, &["uninstall"]);
+    assert_eq!(code, 0);
+    assert!(output.contains("Windows asks for your permission in its own window."));
+    assert!(flat(output.as_str())
+        .contains("work on without wfwc, but nobody covers new programs in a folder any more"));
+    assert_eq!(keep.uninstall_calls, vec![true]);
+    assert_eq!(keep.permission_windows, 1);
+    assert!(keep.person_state_removed);
+
+    let mut delete = FakeEnvironment::new().with_input("d");
+    delete.uninstall_inventory_answer = Ok(inventory(1, 0, false));
+    delete.uninstall_outcome = UninstallOutcome::Done(UninstallSummary {
+        deleted: 1,
+        had_decisions: true,
+        ..UninstallSummary::default()
+    });
+    let (code2, output2) = run_words(&mut delete, &["uninstall"]);
+    assert_eq!(code2, 0);
+    assert!(output2.contains("Your 1 decision was deleted from Windows Firewall."));
+    assert_eq!(delete.uninstall_calls, vec![false]);
+    assert_eq!(delete.permission_windows, 1);
+}
+
+/// What:
+///     A refused permission window and a failed removal each exit one and keep the person's state.
+/// Why:
+///     Nothing claims removal when Windows said No or a step failed.
+#[test]
+fn permission_denied_and_failure_keep_person_state() {
+    let mut denied = FakeEnvironment::new().with_input("k");
+    denied.uninstall_inventory_answer = Ok(inventory(1, 0, false));
+    denied.uninstall_outcome = UninstallOutcome::PermissionDenied;
+    let (code, output) = run_words(&mut denied, &["uninstall"]);
+    assert_eq!(code, 1);
+    assert!(output.contains("You did not give permission"));
+    assert!(!denied.person_state_removed);
+
+    let mut failed = FakeEnvironment::new().with_input("k");
+    failed.uninstall_inventory_answer = Ok(inventory(1, 0, false));
+    failed.uninstall_outcome = UninstallOutcome::Failed("the service did not stop".to_string());
+    let (code2, output2) = run_words(&mut failed, &["uninstall"]);
+    assert_eq!(code2, 1);
+    assert!(output2.contains("That did not work."));
+    assert!(output2.contains("the service did not stop"));
+    assert!(!failed.person_state_removed);
+}
+
+/// What:
+///     A removal that stopped before finishing blocks other commands and doctor reports it.
+/// Why:
+///     Point 5 says nothing claims wfwc is whole until removal finishes.
+#[test]
+fn pending_removal_blocks_commands_and_doctor_reports_it() {
+    let mut env = FakeEnvironment::new();
+    env.uninstall_pending = true;
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 1);
+    assert!(output.contains("Removing wfwc did not finish."));
+    assert!(output.contains("Run wfwc uninstall to finish it."));
+
+    let mut doctor = FakeEnvironment::new();
+    doctor.uninstall_pending = true;
+    let (doctor_code, doctor_output) = run_words(&mut doctor, &["doctor"]);
+    assert_eq!(doctor_code, 1);
+    assert!(doctor_output.contains("Installed apps"));
+    assert!(doctor_output.contains("removing wfwc did not finish"));
+    assert!(doctor_output.contains("Type: wfwc uninstall"));
+}
+
+/// What:
+///     A missing or out-of-date Installed apps entry is trouble in doctor and offered as a setup step.
+/// Why:
+///     Point 6 says setting up again repairs it and doctor notices it.
+#[test]
+fn doctor_notices_missing_entry_and_setup_repairs_it() {
+    let mut doctor = FakeEnvironment::new();
+    doctor.install_entry = Ok(false);
+    let (code, output) = run_words(&mut doctor, &["doctor"]);
+    assert_eq!(code, 1);
+    assert!(output.contains("Installed apps"));
+    assert!(output.contains("wfwc is not listed in Installed apps"));
+
+    let mut setup = FakeEnvironment::new().with_input("y");
+    setup.install_entry = Ok(false);
+    setup.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
+        install_entry_present: false,
+    });
+    let (setup_code, setup_output) = run_words(&mut setup, &[]);
+    assert_eq!(setup_code, 0, "setup offer: {setup_output}");
+    assert!(flat(setup_output.as_str()).contains("put wfwc in Installed apps in Windows settings"));
+    assert!(
+        setup
+            .setup_steps_seen
+            .iter()
+            .any(|steps| steps.iter().any(|step| matches!(
+                step,
+                wfwc_rule_core::screen::SetupStep::RegisterInstalledApp
+            )))
+    );
+    let mut state = crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
+        install_entry_present: false,
+    };
+    let plan = crate::setup_plan::plan_setup(
+        &state,
+        &wfwc_rule_core::WindowsPath::new(r"C:\Program Files\wfwc"),
+    );
+    assert!(plan
+        .steps
+        .iter()
+        .any(|step| matches!(step, wfwc_rule_core::screen::SetupStep::RegisterInstalledApp)));
+    assert!(crate::cmd_setup::has_other_missing(&state));
+    state.install_entry_present = true;
+    assert!(!crate::cmd_setup::has_other_missing(&state));
+}
+
+/// What:
+///     Lasting and ending answers split, and only wfwc rules for the right answer are selected.
+/// Why:
+///     Points 2 and 8 depend on deleting only wfwc's own ending rules.
+#[test]
+fn pure_plan_splits_answers_and_selects_only_wfwc_rules() {
+    let lasting: Rule = lasting_rule("abc");
+    let ending: Rule = ending_rule("def");
+    let split = split_answers(&[lasting, ending]);
+    assert_eq!(split.lasting.len(), 1);
+    assert_eq!(split.ending.len(), 1);
+    assert_eq!(split.lasting[0].id.as_str(), "abc");
+    assert_eq!(split.ending[0].id.as_str(), "def");
+
+    assert!(rule_is_wfwc_own("wfwc"));
+    assert!(!rule_is_wfwc_own("File sharing"));
+    assert!(rule_belongs_to_ending_answer(
+        "wfwc",
+        "wfwc def allow other.exe",
+        split.ending.as_slice()
+    ));
+    assert!(!rule_belongs_to_ending_answer(
+        "wfwc",
+        "wfwc abc block game.exe",
+        split.ending.as_slice()
+    ));
+    assert!(!rule_belongs_to_ending_answer(
+        "Other program",
+        "wfwc def allow other.exe",
+        split.ending.as_slice()
+    ));
+    assert!(rule_is_unknown_wfwc(
+        "wfwc",
+        "wfwc 920d63f5c118 notepad OUT-BLOCK",
+        split.lasting.as_slice()
+    ));
+}

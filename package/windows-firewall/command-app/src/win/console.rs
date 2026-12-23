@@ -66,10 +66,12 @@ use windows::Win32::System::Console::{
     CONSOLE_SCREEN_BUFFER_INFO,
     ENABLE_VIRTUAL_TERMINAL_PROCESSING,
     GetConsoleMode,
+    GetConsoleProcessList,
     GetConsoleScreenBufferInfo,
     GetStdHandle,
     STD_OUTPUT_HANDLE,
     SetConsoleMode,
+    SetConsoleTitleW,
 };
 
 /// What:
@@ -99,6 +101,53 @@ static PROGRESS_WIDTH: AtomicUsize = AtomicUsize::new(0);
 /// ```
 pub fn is_terminal() -> bool {
     return std::io::stdout().is_terminal() && std::io::stdin().is_terminal();
+}
+
+/// What:
+///     `owns_console` says whether this process is the only one attached to its console window.
+/// Why:
+///     When Windows settings starts `wfwc uninstall`,
+///     Windows makes a new console for it and closes that window at exit unless wfwc waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ownsConsole(): boolean
+/// ```
+pub fn owns_console() -> bool {
+    // `[0u32; 2]` is the tiny buffer GetConsoleProcessList fills with attached process numbers.
+    let mut processes: [u32; 2] = [0; 2];
+    // SAFETY: the slice is valid for two entries and Windows writes at most that many.
+    let count: u32 = unsafe { GetConsoleProcessList(&mut processes) };
+    return count == 1;
+}
+
+/// What:
+///     `set_title` names the console window with one plain title.
+/// Why:
+///     A window opened by Windows settings says what it is doing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setTitle(title: string): void
+/// ```
+pub fn set_title(title: &str) {
+    let wide: windows::core::HSTRING = windows::core::HSTRING::from(title);
+    // SAFETY: the wide string outlives the call and a failed title change is harmless.
+    let _ = unsafe { SetConsoleTitleW(windows::core::PCWSTR(wide.as_ptr())) };
+}
+
+/// What:
+///     `hold_window_open` prints the closing instruction and waits for Enter.
+/// Why:
+///     The person reads the last sentence before a window of its own closes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function holdWindowOpen(): void { writeText('\n  Press Enter to close this window.\n'); readAnswer(); }
+/// ```
+pub fn hold_window_open() {
+    write_text("\n  Press Enter to close this window.\n");
+    let _answer: Option<String> = read_answer();
 }
 
 /// What:

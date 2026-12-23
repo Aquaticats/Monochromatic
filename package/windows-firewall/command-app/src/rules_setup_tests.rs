@@ -92,16 +92,19 @@ fn rules_list_shows_own_answers_and_hint_after_enter() {
             rule: adobe_folder_rule(),
             remaining: Remaining::Forever,
             folder_program_count: Some(267),
+            decided_by: wfwc_service_messages::DecidedBy::Person,
         },
         AnswerView {
             rule: cargo_rule(),
             remaining: Remaining::Forever,
             folder_program_count: None,
+            decided_by: wfwc_service_messages::DecidedBy::Person,
         },
         AnswerView {
             rule: port_rule(),
             remaining: Remaining::Forever,
             folder_program_count: None,
+            decided_by: wfwc_service_messages::DecidedBy::Person,
         },
     ]));
     env.listening = Some(FakeEnvironment::program(
@@ -179,6 +182,7 @@ fn delete_own_program_folder_and_port_answers_confirm_and_change() {
             rule,
             remaining: Remaining::Forever,
             folder_program_count: folder_count,
+            decided_by: wfwc_service_messages::DecidedBy::Person,
         }]));
         let (code, output) = run_words(&mut env, &["rules"]);
         assert_eq!(code, 0);
@@ -200,6 +204,7 @@ fn change_own_rule_action_and_duration_confirm_and_change() {
         rule: rule.clone(),
         remaining: Remaining::Forever,
         folder_program_count: Some(267),
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut action_env, &["rules"]);
     assert_eq!(code, 0);
@@ -217,6 +222,7 @@ fn change_own_rule_action_and_duration_confirm_and_change() {
         rule: rule.clone(),
         remaining: Remaining::Forever,
         folder_program_count: Some(267),
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code2, output2) = run_words(&mut duration_env, &["rules"]);
     assert_eq!(code2, 0);
@@ -238,6 +244,7 @@ fn change_own_rule_duration_choices_cover_every_expiry() {
             rule: cargo_rule(),
             remaining: Remaining::Forever,
             folder_program_count: None,
+            decided_by: wfwc_service_messages::DecidedBy::Person,
         }]));
         let (code, output) = run_words(&mut env, &["rules"]);
         assert_eq!(code, 0, "choice {index}");
@@ -255,6 +262,7 @@ fn rules_question_answers_leave_without_change() {
         rule: cargo_rule(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut env, &["rules"]);
     assert_eq!(code, 0);
@@ -265,6 +273,7 @@ fn rules_question_answers_leave_without_change() {
         rule: cargo_rule(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code2, output2) = run_words(&mut leave_action, &["rules"]);
     assert_eq!(code2, 1);
@@ -422,6 +431,7 @@ fn first_run_wfwc_offers_setup_and_after_yes_shows_the_list() {
         on_path: false,
         firewall_off: false,
         firewall_kept_off_by_policy: false,
+        install_entry_present: true,
     });
     env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
         folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -460,6 +470,7 @@ fn first_run_with_a_command_goes_on_after_setup() {
         on_path: false,
         firewall_off: false,
         firewall_kept_off_by_policy: false,
+        install_entry_present: true,
     });
     env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
         folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -506,6 +517,7 @@ fn first_run_with_a_block_opens_one_permission_window() {
         on_path: false,
         firewall_off: false,
         firewall_kept_off_by_policy: false,
+        install_entry_present: true,
     });
     env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
         folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -553,6 +565,7 @@ fn first_run_declining_the_block_closes_the_raised_part() {
         on_path: false,
         firewall_off: false,
         firewall_kept_off_by_policy: false,
+        install_entry_present: true,
     });
     env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
         folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -586,6 +599,7 @@ fn first_run_declined_says_nothing_changed_and_will_offer_again() {
         on_path: false,
         firewall_off: false,
         firewall_kept_off_by_policy: false,
+        install_entry_present: true,
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 1);
@@ -610,6 +624,7 @@ fn first_run_nonterminal_says_yes_sets_it_up() {
         on_path: false,
         firewall_off: false,
         firewall_kept_off_by_policy: false,
+        install_entry_present: true,
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 1);
@@ -654,6 +669,7 @@ fn recording_off_says_so_first_and_only_bare_wfwc_offers_after_its_list() {
         on_path: true,
         firewall_off: false,
         firewall_kept_off_by_policy: false,
+        install_entry_present: true,
     });
     let (code, output) = run_words(&mut rules, &["rules"]);
     assert_eq!(code, 0);
@@ -697,6 +713,7 @@ fn firewall_off_is_a_step_and_can_be_declined_with_the_rest_done() {
         on_path: true,
         firewall_off: true,
         firewall_kept_off_by_policy: false,
+        install_entry_present: true,
     });
     env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
         folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -730,6 +747,7 @@ fn firewall_only_as_one_question_switches_it_on_after_yes() {
         on_path: true,
         firewall_off: true,
         firewall_kept_off_by_policy: false,
+        install_entry_present: true,
     });
     env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
         folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -764,6 +782,7 @@ fn firewall_off_by_policy_is_not_offered() {
         on_path: true,
         firewall_off: true,
         firewall_kept_off_by_policy: true,
+        install_entry_present: true,
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0);
@@ -783,6 +802,7 @@ fn setup_plan_only_contains_wrong_items_and_every_fix_order() {
         on_path: true,
         firewall_off: false,
         firewall_kept_off_by_policy: false,
+        install_entry_present: true,
     };
     assert!(
         crate::setup_plan::plan_setup(&none_wrong, &folder)
@@ -851,6 +871,7 @@ fn a_second_setup_keeps_all_answers() {
         rule: cargo_rule(),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 0);
@@ -878,6 +899,7 @@ fn setup_yes_never_switches_the_firewall_on_by_itself() {
         on_path: true,
         firewall_off: true,
         firewall_kept_off_by_policy: false,
+        install_entry_present: true,
     });
     env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
         folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -915,6 +937,7 @@ fn firewall_step_is_listed_and_performed_after_yes() {
         on_path: true,
         firewall_off: true,
         firewall_kept_off_by_policy: false,
+        install_entry_present: true,
     });
     env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
         folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -945,6 +968,7 @@ fn failed_setup_lists_what_is_done_and_next_but_never_says_nothing_changed() {
         on_path: false,
         firewall_off: false,
         firewall_kept_off_by_policy: false,
+        install_entry_present: true,
     });
     env.setup_outcome = SetupOutcome::Failed(
         "Step 2 (install the background service) did not work: cannot create the service.\nDone: put the programs in C:\\Program Files\\wfwc\nNot done: install the background service; start the background service\nNext: run wfwc again to retry; steps already done are skipped."
@@ -981,6 +1005,7 @@ fn newer_wfwc_plan_replaces_programs_and_keeps_answers() {
         on_path: true,
         firewall_off: false,
         firewall_kept_off_by_policy: false,
+        install_entry_present: true,
     };
     let plan = crate::setup_plan::plan_setup(&state, &folder);
     assert_eq!(
@@ -1009,11 +1034,13 @@ fn rules_words_find_own_answers_by_path_and_keep_number() {
             rule: adobe_folder_rule(),
             remaining: Remaining::Forever,
             folder_program_count: Some(267),
+            decided_by: wfwc_service_messages::DecidedBy::Person,
         },
         AnswerView {
             rule: cargo_rule(),
             remaining: Remaining::Forever,
             folder_program_count: None,
+            decided_by: wfwc_service_messages::DecidedBy::Person,
         },
     ]));
     env.change_answers.push_back(ChangeAnswer::Changed {

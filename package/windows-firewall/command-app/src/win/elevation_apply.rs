@@ -90,7 +90,13 @@ pub(crate) fn confirmed_changes(
             });
         }
         ConfirmedChange::Undo => {
-            changed.push(Request::Undo);
+            // Undo now carries the typed moment and the change the person saw;
+            // the command-side record for those is not wired in this tree yet.
+            let now: i64 = wfwc_windows_access::now_unix_seconds().unwrap_or(0);
+            changed.push(Request::Undo {
+                asked_at_unix_seconds: now,
+                seen_made_at_unix_seconds: 0,
+            });
         }
     }
 }

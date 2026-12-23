@@ -139,6 +139,11 @@ pub mod cmd_stopped;
 ///     Undo reads the saved last change and confirms it.
 pub mod cmd_undo;
 /// What:
+///     `mod cmd_uninstall` declares `wfwc uninstall`.
+/// Why:
+///     The removal command asks once about decisions and runs the raised removal.
+pub mod cmd_uninstall;
+/// What:
 ///     `mod confirmed_check` declares the elevated data shapes and their rechecks.
 /// Why:
 ///     The raised part validates every confirmed change before acting.
@@ -183,6 +188,16 @@ pub mod setup_plan;
 /// Why:
 ///     The service counts per port and `wfwc` shows one line per program.
 pub mod stopped_build;
+/// What:
+///     `mod uninstall_plan` declares the pure decisions of removing wfwc.
+/// Why:
+///     Which answers last and which Windows rules go are tested on Linux.
+pub mod uninstall_plan;
+/// What:
+///     `mod uninstall_types` declares the removal inventory, choice and outcome.
+/// Why:
+///     The command, the raised copy and the fake share these plain values.
+pub mod uninstall_types;
 
 /// What:
 ///     `mod allow_block_tests` declares Allow and block command controls.
@@ -250,6 +265,13 @@ mod stopped_tests;
 #[cfg(test)]
 #[path = "timing_tests.rs"]
 mod timing_tests;
+/// What:
+///     `mod uninstall_tests` declares removal command and plan controls.
+/// Why:
+///     These controls cover the removal branches on Linux.
+#[cfg(test)]
+#[path = "uninstall_tests.rs"]
+mod uninstall_tests;
 /// What:
 ///     `pub mod win` declares the Windows-only driver folder.
 /// Why:

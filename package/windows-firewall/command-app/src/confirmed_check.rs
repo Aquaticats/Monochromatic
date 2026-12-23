@@ -45,6 +45,7 @@ use serde::{
 use wfwc_rule_core::screen::{
     SetupHolds,
     SetupStep,
+    UninstallSummary,
 };
 /// What:
 ///     `wfwc_rule_core::{ SetupHolds, SetupStep, Target, WindowsPath }` are the setup and answer target values.
@@ -100,6 +101,11 @@ pub enum ElevatedAction {
     },
     /// No further change follows the setup that just ran.
     Stop,
+    /// Remove wfwc and leave lasting decisions in Windows only when `keep_decisions` is true.
+    Uninstall {
+        /// Whether lasting answers stay in Windows Firewall.
+        keep_decisions: bool,
+    },
 }
 
 /// What:
@@ -130,6 +136,17 @@ pub enum ElevatedResult {
         holds: Option<SetupHolds>,
         /// What went wrong,
         /// when setup failed before reporting holds.
+        error: Option<String>,
+    },
+    /// What removal reported:
+    /// what stayed and what went,
+    /// when removal ran.
+    Uninstall {
+        /// What the done screen states,
+        /// present when removal finished.
+        summary: Option<UninstallSummary>,
+        /// What failed,
+        /// when removal stopped before finishing.
         error: Option<String>,
     },
 }
@@ -269,10 +286,13 @@ pub fn validate_elevated_action(
             }
         }
         ElevatedAction::Stop => return None,
+        ElevatedAction::Uninstall {
+            ..
+        } => return None,
         ElevatedAction::Setup {
             steps,
         } => {
-            if steps.len() > 6 {
+            if steps.len() > 7 {
                 return Some("there are more setup steps than setup has".to_string());
             }
             for step in steps {
@@ -297,7 +317,8 @@ pub fn validate_elevated_action(
                     | SetupStep::StartService
                     | SetupStep::SwitchOnRecording
                     | SetupStep::SwitchOnFirewall
-                    | SetupStep::TakeOverOlder => {}
+                    | SetupStep::TakeOverOlder
+                    | SetupStep::RegisterInstalledApp => {}
                 }
             }
             return None;

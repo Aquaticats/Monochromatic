@@ -50,6 +50,46 @@ pub mod elevation_pipe_io;
 ///     The raised part reads and checks data and waits for the next confirmed change.
 pub mod elevation_raised;
 /// What:
+///     `pub mod installed_apps` declares the Installed apps entry in Windows settings.
+/// Why:
+///     Setup writes it, doctor checks it and removal deletes it.
+pub mod installed_apps;
+/// What:
+///     `pub mod kept_answers` declares the small file that remembers kept decisions.
+/// Why:
+///     Removal keeps lasting answers there and a later setup adopts them again.
+pub mod kept_answers;
+/// What:
+///     `pub mod uninstall` declares the Windows removal work.
+/// Why:
+///     The command asks and this file stops the service and removes every item.
+pub mod uninstall;
+/// What:
+///     `pub mod uninstall_files` declares folder removal and next-start deletion.
+/// Why:
+///     Windows cannot delete the running wfwc program, so it is moved out and scheduled.
+pub mod uninstall_files;
+/// What:
+///     `pub mod uninstall_marker` declares the unfinished-removal marker.
+/// Why:
+///     A kill leaves a sign that removal must finish.
+pub mod uninstall_marker;
+/// What:
+///     `pub mod uninstall_path` declares taking wfwc out of machine PATH.
+/// Why:
+///     The word wfwc must stop working after removal.
+pub mod uninstall_path;
+/// What:
+///     `pub mod uninstall_recording` declares remembering and restoring audit recording.
+/// Why:
+///     Setup changes Windows' audit policy and removal restores it.
+pub mod uninstall_recording;
+/// What:
+///     `pub mod uninstall_service` declares stopping and deleting the service and event source.
+/// Why:
+///     The service must be gone before its rules are deleted.
+pub mod uninstall_service;
+/// What:
 ///     `pub mod host` declares the Windows `Environment` implementation.
 /// Why:
 ///     The same command dispatcher runs against this host on Windows.
@@ -145,7 +185,19 @@ pub fn run_program(args: &[String]) -> i32 {
         let parent: Option<u32> = args.get(3).and_then(|text| return text.parse().ok());
         return elevation_raised::run_elevated_file(args[2].as_str(), parent);
     }
+    let is_uninstall: bool = args
+        .iter()
+        .skip(1)
+        .any(|word| return word == "uninstall");
+    let own_console: bool = is_uninstall && console::owns_console();
+    if own_console {
+        console::set_title("wfwc uninstall");
+    }
     let color: bool = console::color_enabled();
     let mut windows_host: host::WindowsHost = host::WindowsHost::new();
-    return crate::run_command_line(args, color, &mut windows_host);
+    let code: i32 = crate::run_command_line(args, color, &mut windows_host);
+    if own_console {
+        console::hold_window_open();
+    }
+    return code;
 }

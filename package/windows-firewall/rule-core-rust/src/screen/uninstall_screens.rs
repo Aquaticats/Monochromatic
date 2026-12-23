@@ -1,0 +1,440 @@
+//! What:
+//!     The screens that removing wfwc shows:
+//!     how many decisions exist,
+//!     the one question about where they go,
+//!     the confirmation when a script or option already chose,
+//!     and what is left at the end.
+//! Why:
+//!     Every word a person reads lives in the one screen place,
+//!     also the words of `wfwc uninstall` and the entry in Installed apps.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function uninstallQuestionScreen(counts: UninstallDecisions): Screen
+//! export function uninstallDoneScreen(summary: UninstallSummary): Screen
+//! ```
+
+/// What:
+///     `crate::screen::Screen` is the screen value these builders return.
+/// Why:
+///     These screens are lines with at most one question at the end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Screen } from './screen.ts';
+/// ```
+use crate::screen::Screen;
+/// What:
+///     `crate::screen::layout::{ Emphasis, Line, Span }` build screen lines and emphasis.
+/// Why:
+///     The done line and warnings need weight beside their words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Emphasis, Line, Span } from './layout.ts';
+/// ```
+use crate::screen::layout::{
+    Emphasis,
+    Line,
+    Span,
+};
+/// What:
+///     `crate::screen::question::{ AnswerMeaning, AnswerOption, Question, confirmation_question }`
+///     build the answer list of each question.
+/// Why:
+///     Enter alone must leave everything as it is,
+///     and `k` and `d` pick where the decisions go.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswerMeaning, AnswerOption, Question, confirmationQuestion } from './question.ts';
+/// ```
+use crate::screen::question::{
+    AnswerMeaning,
+    AnswerOption,
+    Question,
+    confirmation_question,
+};
+/// What:
+///     `crate::screen::text::{ format_plural, sanitize_external }` speak counts and clean external text.
+/// Why:
+///     Counts of decisions read as speech and messages from Windows stay on one line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { formatPlural, sanitizeExternal } from './text.ts';
+/// ```
+use crate::screen::text::{
+    format_plural,
+    sanitize_external,
+};
+/// What:
+///     `serde::{ Deserialize, Serialize }` let the removal summary cross to the raised copy as data.
+/// Why:
+///     The raised copy reports what it removed in the same value the done screen takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `JSON.stringify` and `JSON.parse` with a schema such as zod.
+/// ```
+use serde::{
+    Deserialize,
+    Serialize,
+};
+
+/// What:
+///     `UninstallDecisions` is what the removal shows before asking:
+///     how many answers exist,
+///     how many end by themselves,
+///     and whether Windows blocks outgoing traffic when no rule allows it.
+/// Why:
+///     One plain value carries every fact the question and its warning need.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UninstallDecisions = { total: number; ending: number; outbound_blocked: boolean };
+/// ```
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct UninstallDecisions {
+    /// How many stored answers exist.
+    pub total: usize,
+    /// How many of them end by themselves.
+    pub ending: usize,
+    /// Whether Windows blocks outgoing traffic when no rule speaks for it.
+    pub outbound_blocked: bool,
+}
+
+/// What:
+///     `UninstallSummary` is what removing reported for the last screen:
+///     what stayed,
+///     what went,
+///     what still has to wait for the next start,
+///     and what could not be removed.
+/// Why:
+///     The last screen states only what removal proved,
+///     including what an older or half set-up wfwc leaves behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UninstallSummary = {
+///   kept: number; deleted: number; ending_removed: number;
+///   had_decisions: boolean; restart_pending: boolean; leftovers: string[];
+/// };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct UninstallSummary {
+    /// How many lasting answers stay in Windows Firewall.
+    pub kept: usize,
+    /// How many answers were deleted from Windows Firewall.
+    pub deleted: usize,
+    /// How many answers that end by themselves were removed.
+    pub ending_removed: usize,
+    /// Whether any answer existed before removal.
+    pub had_decisions: bool,
+    /// Whether the running program is scheduled to go on the next start of the PC.
+    pub restart_pending: bool,
+    /// Things that stay and why,
+    /// one plain sentence each.
+    pub leftovers: Vec<String>,
+}
+
+/// What:
+///     `ending_sentence` states that answers which end by themselves always go, in the right number.
+/// Why:
+///     The sentence appears in the question and in the confirmation with correct grammar for one or many.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function endingSentence(count: number): string
+/// ```
+fn ending_sentence(count: usize) -> String {
+    if count == 1 {
+        return "  1 decision ends by itself and always goes, because nothing would end it later."
+            .to_string();
+    }
+    let ending_word: String = format_plural(count, "decision ends", "decisions end");
+    return format!(
+        "  {ending_word} by themselves and always go, because nothing would end them later."
+    );
+}
+
+/// What:
+///     `uninstall_question_screen` asks where the person's decisions go and says what deleting them means.
+/// Why:
+///     Removing shows how many decisions there are and asks once,
+///     with Enter leaving wfwc installed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function uninstallQuestionScreen(counts: UninstallDecisions): Screen
+/// ```
+pub fn uninstall_question_screen(counts: &UninstallDecisions) -> Screen {
+    // `Vec::new()` starts the lines of the question empty.
+    let mut lines: Vec<Line> = Vec::new();
+    let total_word: String = format_plural(counts.total, "decision", "decisions");
+    lines.push(Line::plain(&format!(
+        "  You have {total_word} in Windows Firewall."
+    )));
+    if counts.ending > 0 {
+        lines.push(Line::plain(&ending_sentence(counts.ending)));
+    }
+    if counts.outbound_blocked {
+        lines.push(Line::plain(
+            "  Windows Firewall blocks programs from going out by default here, so deleting your decisions cuts those programs off.",
+        ));
+    }
+    lines.push(Line::empty());
+    // `Some(...)` wraps the question that takes k, d or Enter alone.
+    let question: Option<Question> = Some(uninstall_decisions_question());
+    return Screen::new(lines, question);
+}
+
+/// What:
+///     `uninstall_decisions_question` builds the one question with `k`, `d` and Enter.
+/// Why:
+///     Keeping and deleting each need their own word so Enter can leave without a change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function uninstallDecisionsQuestion(): Question
+/// ```
+pub(crate) fn uninstall_decisions_question() -> Question {
+    // `to_string()` copies each typed answer spelling into an owned field.
+    let keep: AnswerOption = AnswerOption {
+        input: "k".to_string(),
+        meaning: AnswerMeaning::Confirm,
+    };
+    let delete: AnswerOption = AnswerOption {
+        input: "d".to_string(),
+        meaning: AnswerMeaning::Delete,
+    };
+    let leave: AnswerOption = AnswerOption {
+        input: String::new(),
+        meaning: AnswerMeaning::Leave,
+    };
+    let answers: Vec<AnswerOption> = Vec::from([keep, delete, leave]);
+    let prompt: Line = Line::new(Vec::from([Span::styled(
+        "  Type k to keep them, d to delete them too, or press Enter to leave wfwc installed: ",
+        Emphasis::Heading,
+    )]));
+    return Question::new(prompt, answers);
+}
+
+/// What:
+///     `uninstall_zero_question_screen` asks whether to remove wfwc when there is no decision to place.
+/// Why:
+///     With nothing decided the removal still needs one confirmation and Enter leaves wfwc installed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function uninstallZeroQuestionScreen(): Screen
+/// ```
+pub fn uninstall_zero_question_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  You have no decisions in Windows Firewall."),
+        Line::plain("  Removing wfwc takes its service, programs and settings off this PC."),
+        Line::empty(),
+    ]);
+    // `Some(...)` wraps the shared yes-or-Enter confirmation.
+    let question: Option<Question> = Some(confirmation_question());
+    return Screen::new(lines, question);
+}
+
+/// What:
+///     `uninstall_choice_confirmation_screen` states what a chosen option will do and asks once.
+/// Why:
+///     When an option already chose where the decisions go,
+///     the person still sees the full effect before Windows asks for permission.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function uninstallChoiceConfirmationScreen(counts: UninstallDecisions, keep: boolean): Screen
+/// ```
+pub fn uninstall_choice_confirmation_screen(
+    counts: &UninstallDecisions,
+    keep: bool,
+) -> Screen {
+    // `Vec::new()` starts the lines of the confirmation empty.
+    let mut lines: Vec<Line> = Vec::new();
+    lines.push(Line::plain(
+        "  wfwc and everything it set up will be removed from this PC.",
+    ));
+    if counts.total == 0 {
+        lines.push(Line::plain("  You have no decisions in Windows Firewall."));
+    } else if keep {
+        let total_word: String = format_plural(counts.total, "decision", "decisions");
+        lines.push(Line::plain(&format!(
+            "  Your {total_word} stay in Windows Firewall."
+        )));
+    } else {
+        let total_word: String = format_plural(counts.total, "decision", "decisions");
+        lines.push(Line::plain(&format!(
+            "  Your {total_word} will be deleted from Windows Firewall too."
+        )));
+    }
+    if counts.ending > 0 {
+        lines.push(Line::plain(&ending_sentence(counts.ending)));
+    }
+    if counts.outbound_blocked && !keep && counts.total > 0 {
+        lines.push(Line::plain(
+            "  Windows Firewall blocks programs from going out by default here, so deleting your decisions cuts those programs off.",
+        ));
+    }
+    lines.push(Line::empty());
+    // `Some(...)` wraps the shared yes-or-Enter confirmation.
+    let question: Option<Question> = Some(confirmation_question());
+    return Screen::new(lines, question);
+}
+
+/// What:
+///     `uninstall_nonterminal_screen` says nothing was removed without a terminal and names the two options to give.
+/// Why:
+///     A script without a terminal must say both that removal is wanted and where the decisions go.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function uninstallNonterminalScreen(): Screen
+/// ```
+pub fn uninstall_nonterminal_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  Nothing was removed because this is not a terminal."),
+        Line::plain(
+            "  Run wfwc uninstall --yes --decisions keep or wfwc uninstall --yes --decisions delete.",
+        ),
+    ]);
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `uninstall_nothing_screen` says there is nothing to remove.
+/// Why:
+///     Removing when wfwc is not set up opens no permission window and still says what it found.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function uninstallNothingScreen(): Screen
+/// ```
+pub fn uninstall_nothing_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  Nothing to remove."),
+        Line::plain("  wfwc is not set up on this PC."),
+    ]);
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `uninstall_done_screen` says what removal took and what stayed.
+/// Why:
+///     The last screen of `wfwc uninstall` and of the Installed apps window states the outcome.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function uninstallDoneScreen(summary: UninstallSummary): Screen
+/// ```
+pub fn uninstall_done_screen(summary: &UninstallSummary) -> Screen {
+    // `Vec::new()` starts the outcome lines empty.
+    let mut lines: Vec<Line> = Vec::new();
+    let done_spans: Vec<Span> = Vec::from([
+        Span::plain("  "),
+        Span::styled("Done.", Emphasis::Done),
+        Span::plain("  wfwc is removed."),
+    ]);
+    lines.push(Line::new(done_spans));
+    if summary.kept > 0 {
+        let kept_word: String = format_plural(summary.kept, "decision stays", "decisions stay");
+        lines.push(Line::plain(&format!(
+            "  Your {kept_word} in Windows Firewall and work on without wfwc, but nobody covers new programs in a folder any more."
+        )));
+    } else if summary.deleted > 0 {
+        let deleted_word: String = format_plural(
+            summary.deleted,
+            "decision was deleted",
+            "decisions were deleted",
+        );
+        lines.push(Line::plain(&format!(
+            "  Your {deleted_word} from Windows Firewall."
+        )));
+    } else if summary.ending_removed > 0 {
+        let ending_word: String = format_plural(
+            summary.ending_removed,
+            "decision that ended by itself was removed",
+            "decisions that ended by themselves were removed",
+        );
+        lines.push(Line::plain(&format!(
+            "  Your {ending_word}, because nothing would end them later."
+        )));
+    }
+    if summary.kept > 0 && summary.ending_removed > 0 {
+        let ending_word: String = format_plural(
+            summary.ending_removed,
+            "decision that ended by itself was removed",
+            "decisions that ended by themselves were removed",
+        );
+        lines.push(Line::plain(&format!(
+            "  Your {ending_word} too, because nothing would end them later."
+        )));
+    }
+    for leftover in &summary.leftovers {
+        let safe: String = sanitize_external(leftover);
+        lines.push(Line::plain(&format!("  {safe}")));
+    }
+    if summary.restart_pending {
+        lines.push(Line::plain(
+            "  The running wfwc program goes when the PC next starts.",
+        ));
+    }
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `uninstall_pending_screen` tells a person that an earlier removal did not finish.
+/// Why:
+///     Every other command stops while an unfinished removal is marked,
+///     so nothing says wfwc is whole before it finishes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function uninstallPendingScreen(): Screen
+/// ```
+pub fn uninstall_pending_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([
+        Line::plain("  Removing wfwc did not finish."),
+        Line::plain("  Run wfwc uninstall to finish it."),
+    ]);
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `uninstall_failed_screen` says removal failed and gives the reason and the next step.
+/// Why:
+///     A failure leaves the marker in place so the person can run the same command again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function uninstallFailedScreen(detail: string): Screen
+/// ```
+pub fn uninstall_failed_screen(detail: &str) -> Screen {
+    let safe: String = sanitize_external(detail);
+    let lines: Vec<Line> = Vec::from([
+        Line::new(Vec::from([
+            Span::plain("  "),
+            Span::styled("Removing wfwc did not finish.", Emphasis::Warning),
+        ])),
+        Line::plain(&format!("  {safe}")),
+        Line::plain("  Run wfwc uninstall again to finish it."),
+    ]);
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `uninstall_extra_lines` adds the reading of a plain confirmation screen without its question.
+/// Why:
+///     Output that is not a terminal prints the same words and asks nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function uninstallExtraLines(screen: Screen): Screen
+/// ```
+pub fn uninstall_lines_only(screen: &Screen) -> Screen {
+    return Screen::new(screen.lines.clone(), None);
+}

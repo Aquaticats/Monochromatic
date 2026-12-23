@@ -97,6 +97,8 @@ pub enum SetupStep {
     /// Take over the folders and programs of an older wfwc;
     /// a later piece plans this.
     TakeOverOlder,
+    /// Put or repair wfwc's entry in Installed apps in Windows settings.
+    RegisterInstalledApp,
 }
 
 /// What:

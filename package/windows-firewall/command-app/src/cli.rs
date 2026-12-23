@@ -45,6 +45,11 @@ use wfwc_rule_core::screen::{
     Screen,
     unknown_command_screen,
 };
+/// What:
+///     `crate::uninstall_types::DecisionsChoice` is where removal leaves decisions.
+/// Why:
+///     `wfwc uninstall --decisions keep|delete` names the choice for scripts.
+use crate::uninstall_types::DecisionsChoice;
 
 /// What:
 ///     `EXAMPLES` is the example block under the main help page.
@@ -62,6 +67,7 @@ const EXAMPLES: &str = "  wfwc                    see what Windows stopped
   wfwc rules [words]      see what you decided, or find a rule
   wfwc undo               take back your last change, for one minute
   wfwc doctor             check that everything works, and say what to do if not
+  wfwc uninstall          remove wfwc and ask where your decisions go
 
 <what> is a number from the last list, a file name, a full path, or a folder.
 Enter alone changes nothing; a change needs y.
@@ -195,6 +201,17 @@ pub enum CommandArgs {
         help_template = "{about}\n\nUsage: wfwc doctor\n\nDoctor looks and changes nothing, needs no raised rights, and opens no permission window.\nIt prints every check, what trouble means, and the exact command that mends it."
     )]
     Doctor,
+    /// Remove wfwc, its service and its programs.
+    #[command(
+        long_about = None,
+    about = "Remove wfwc, its service, its programs and its settings.",
+        help_template = "{about}\n\nUsage: wfwc uninstall [--decisions keep|delete]\n\nRemoving shows how many decisions you have and asks once whether they stay in Windows Firewall or go too.\nEnter alone leaves wfwc installed.\n\nWithout a terminal, nothing is removed unless --yes and --decisions keep or --decisions delete are both given.\n\nExamples:\n  wfwc uninstall\n  wfwc uninstall --yes --decisions keep\n  wfwc uninstall --yes --decisions delete"
+    )]
+    Uninstall {
+        /// Where decisions go when wfwc is removed.
+        #[arg(long, value_enum, help = "Keep or delete your decisions. Needed with --yes when output is not a terminal.")]
+        decisions: Option<DecisionsChoice>,
+    },
 }
 
 /// What:
@@ -246,7 +263,7 @@ pub enum ParsedLine {
 /// ```ts
 /// const COMMAND_NAMES = ['allow', 'block', 'open', 'rules', 'undo', 'setup'];
 /// ```
-const COMMAND_NAMES: [&str; 6] = ["allow", "block", "open", "rules", "undo", "doctor"];
+const COMMAND_NAMES: [&str; 7] = ["allow", "block", "open", "rules", "undo", "doctor", "uninstall"];
 
 /// What:
 ///     `edit_distance` counts the single-character changes between two words.

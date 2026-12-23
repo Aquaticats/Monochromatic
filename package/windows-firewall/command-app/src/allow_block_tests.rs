@@ -107,6 +107,7 @@ fn block_program_already_blocked_spells_it_out() {
         rule: program_rule(path, Action::Block),
         remaining: Remaining::Forever,
         folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut env, &["block", "sharex"]);
     assert_eq!(code, 0);
@@ -140,6 +141,7 @@ fn allow_inside_blocked_folder_names_the_folder_and_remaining_count() {
         rule: folder_rule,
         remaining: Remaining::Forever,
         folder_program_count: Some(266),
+        decided_by: wfwc_service_messages::DecidedBy::Person,
     }]));
     let (code, output) = run_words(&mut env, &["allow", "acrobat"]);
     assert_eq!(code, 0);
@@ -496,6 +498,7 @@ fn deleting_a_block_says_it_may_use_the_internet_when_windows_allows_by_default(
             ),
             remaining: wfwc_service_messages::Remaining::Forever,
             folder_program_count: None,
+            decided_by: wfwc_service_messages::DecidedBy::Person,
         }],
     });
     env.change_answers.push_back(ChangeAnswer::Changed {

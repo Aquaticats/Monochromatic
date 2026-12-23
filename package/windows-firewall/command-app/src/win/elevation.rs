@@ -460,6 +460,24 @@ pub fn launch_setup_session(steps: &[wfwc_rule_core::screen::SetupStep]) -> Setu
 }
 
 /// What:
+///     `launch_uninstall` starts one raised copy for removing wfwc.
+/// Why:
+///     One permission window covers the whole removal of the service,
+///     rules,
+///     registry entries and programs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function launchUninstall(keepDecisions: boolean): Result<ElevatedResult, string>
+/// ```
+pub fn launch_uninstall(keep_decisions: bool) -> Result<ElevatedResult, String> {
+    let action: ElevatedAction = ElevatedAction::Uninstall {
+        keep_decisions,
+    };
+    return launch_elevated(&action);
+}
+
+/// What:
 ///     `launch_for_change` maps a launch outcome to one change answer.
 /// Why:
 ///     Cancellation becomes permission denied and a missing answer becomes no answer.

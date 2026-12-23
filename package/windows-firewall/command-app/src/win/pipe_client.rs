@@ -65,6 +65,7 @@ pub fn change_answer_from_reply(reply: Reply) -> ChangeAnswer {
         Reply::Changed {
             undo_remaining_seconds,
             conflicts,
+            ..
         } => {
             return ChangeAnswer::Changed {
                 undo_remaining_seconds,
