@@ -2596,7 +2596,7 @@ await describe({
           timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
-          name: 'asks one full family-and-region quota once in a run-commit pass and moves to the other region',
+          name: 'asks one full family-and-region quota once in a run-commit pass and names the option in the other region it asks next',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const fixture = await gitFixture({ sandbox, },);
@@ -2628,11 +2628,43 @@ await describe({
             },);
             expect(result.exitCode,).toBe(0,);
             expect(result.stderr,).toContain('left out 3 other options',);
+            expect(result.stderr,).toContain('trying the next priced option c3-highcpu-22 in europe-west1-a on SPOT',);
+            expect(result.stderr,).not.toContain('trying the next priced option c3-highcpu-22 in us-central1',);
             const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
             expect(creates,).toHaveLength(2,);
             expect(creates.at(0,)?.join(' ',),).toContain('--zone=us-central1-',);
             expect(creates.at(1,)?.join(' ',),).toContain('--zone=europe-west1-a',);
             expect(creates.at(1,)?.join(' ',),).toContain('--machine-type=c3-highcpu-22',);
+          },
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
+        },),
+        it({
+          name: 'says no priced option is left in the run-commit pass when every later option of the refused family and region is left out',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                familyQuotaRefusals: [{ limit: 24, metric: 'C3_CPUS', region: 'us-central1', },],
+                machineTypes: [
+                  { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
+                ],
+                zones: [{ name: 'us-central1-a', region: 'us-central1', status: 'UP', },],
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--vcpus', '4', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).not.toBe(0,);
+            expect(result.stderr,).toContain('no priced option is left in this pass',);
+            expect(result.stderr,).not.toContain('trying the next priced option',);
+            const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+            expect(creates,).toHaveLength(1,);
           },
           timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
