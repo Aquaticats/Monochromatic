@@ -5,10 +5,9 @@
 //!  its binding,
 //!  the plan beside them,
 //!  the clone's own request,
-//!  the clone's live identity,
 //!  the plan's owner,
-//!  the absence proof's three answers,
 //!  and the two small decisions those reads need.
+//!  The clone's live identity and the absence proof's arms sit in `the_proof_live_clone.rs`.
 //! Why:
 //!  The command acts only on what it can prove,
 //!  and a person who typed another slot's name must not be told a removal was reversed
@@ -35,6 +34,7 @@ use super::the_proof_inputs::{
     TheRecordsProof,
     WORKTREES_FOLDER,
 };
+use super::the_proof_live_clone::live_identity;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_git_pointer::read_the_slot_git_pointer;
@@ -56,10 +56,6 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     read_the_recorded_binding,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_clones_absence::{
-    CloneAbsence,
-    the_clone_absence,
-};
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_record_name;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
 use std::path::{
@@ -253,44 +249,6 @@ pub(super) fn read_the_request(
 }
 
 /// What:
-///  The clone's live identity,
-///  proved to be the recorded GUID or refused with the reason.
-/// Why:
-///  A name the pool answers with another GUID is another object,
-///  and a name the pool does not answer is the head-gone state rather than a clone.
-///
-/// # Errors
-/// The identity that differs,
-/// or the clone that is gone,
-/// renamed or unreadable.
-pub(crate) fn live_identity(
-    input: &TheRecordsProof<'_>,
-    recorded: &RecordedBinding,
-) -> Result<monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity, CancelRefusal> {
-    let identity = match input.reads.identity(recorded.clone_dataset.as_str()) {
-        Ok(identity) => identity,
-        Err(reason) => return Err(the_clone_absence_arm(input, recorded, &reason)),
-    };
-    let live_clone_guid: DatasetGuid = match dataset_guid_of(identity.stats.dds_guid) {
-        Ok(guid) => guid,
-        Err(said) => {
-            return Err(CancelRefusal::TheCloneDoesNotAnswer {
-                dataset: recorded.clone_dataset.clone(),
-                reason: said,
-            });
-        }
-    };
-    if live_clone_guid != recorded.clone_guid {
-        return Err(CancelRefusal::TheCloneIsNotTheRecordedOne {
-            field: "cloneGuid",
-            recorded: recorded.clone_guid.file_name(),
-            live: live_clone_guid.file_name(),
-        });
-    }
-    return Ok(identity);
-}
-
-/// What:
 ///  Whether the plan's owner still runs,
 ///  as `<pid>:<birth identity>`.
 /// Why:
@@ -309,66 +267,6 @@ pub(super) fn live_plan_owner(plan: &DestructionPlan) -> Option<String> {
         Err(error) => Some(format!(
             "{owner} (whether it still runs cannot be decided: {error})"
         )),
-    };
-}
-
-/// The head-gone arm:
-/// the clone's name does not answer,
-/// so the absence proof decides whether the head is gone,
-/// whether the name holds another object,
-/// or whether the pool could not be read.
-pub(super) fn the_clone_absence_arm(
-    input: &TheRecordsProof<'_>,
-    recorded: &RecordedBinding,
-    reason: &str,
-) -> CancelRefusal {
-    return match the_clone_absence(
-        input.absence,
-        recorded.clone_dataset.as_str(),
-        recorded.clone_guid,
-    ) {
-        Ok(CloneAbsence::Gone) => CancelRefusal::TheHeadIsGone {
-            slot: String::from(input.slot),
-            dataset: recorded.clone_dataset.clone(),
-            guid: recorded.clone_guid.file_name(),
-            said: format!(
-                "no child of its pinned parent carries GUID `{}` either",
-                recorded.clone_guid.file_name()
-            ),
-        },
-        Ok(CloneAbsence::There {
-            name,
-            guid,
-        }) => CancelRefusal::TheCloneIsNotTheRecordedOne {
-            field: "cloneGuid",
-            recorded: recorded.clone_guid.file_name(),
-            live: format!("{} under `{name}`", guid.file_name()),
-        },
-        Ok(CloneAbsence::Reused {
-            guid,
-        }) => CancelRefusal::TheCloneIsNotTheRecordedOne {
-            field: "cloneGuid",
-            recorded: recorded.clone_guid.file_name(),
-            live: guid.file_name(),
-        },
-        Err(stop) => CancelRefusal::TheCloneDoesNotAnswer {
-            dataset: recorded.clone_dataset.clone(),
-            reason: format!("{reason}; the absence proof answered {}", stop.message()),
-        },
-    };
-}
-
-/// One dataset GUID the pool reported,
-/// or the refusal a GUID 0 owes.
-pub(super) fn dataset_guid_of(guid: u64) -> Result<DatasetGuid, String> {
-    if guid == 0 {
-        return Err(String::from(
-            "the pool reported GUID 0, and no live object has that identity",
-        ));
-    }
-    return match DatasetGuid::parse(guid.to_string().as_str()) {
-        Ok(parsed) => Ok(parsed),
-        Err(_) => Err(String::from("the pool's GUID is not canonical")),
     };
 }
 
