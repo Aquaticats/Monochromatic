@@ -32,7 +32,7 @@ fn actor_stores_and_reads_decisions_by_path_without_decisions_db() {
         std::fs::write(&track, format!("audio-{idx}-payload")).expect("track written");
         tracks.push(track);
     }
-    let (read_tx, write_tx) = spawn(Some(cache_dir.clone()), false, Some([0x5A_u8; 32]));
+    let (read_tx, write_tx, _gains) = spawn(Some(cache_dir.clone()), false, Some([0x5A_u8; 32]));
     for (idx, track) in tracks.iter().enumerate() {
         assert!(write_tx.send(Write::PutPath(Upsert {
             path: track.clone(),
@@ -57,6 +57,7 @@ fn actor_stores_and_reads_decisions_by_path_without_decisions_db() {
     assert!(read_tx.send(Read::GetPath {
         path: tracks[0].clone(),
         reply: get_tx,
+        wake: None,
     }));
     let found = get_rx.recv().expect("get answered");
     assert_eq!(found, Some(sample_decision(0.5)));

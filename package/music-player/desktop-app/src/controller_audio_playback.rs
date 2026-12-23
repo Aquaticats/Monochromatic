@@ -488,26 +488,24 @@ impl Controller {
             return true;
         }
 
-        // What:     `let gain = self.volume * self.track_gain;`. Combine the user volume with
-        //           the track's true-peak normalization gain.
-        // Why:      One scalar applied per sample below.
+        // What:     Apply the track gain and the user's volume through the late-gain movement.
+        // Why:      A measured gain that arrives during the track moves the level by at most 1 dB per second,
+        //           while the user's volume stays immediate.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const gain = this.volume * this.trackGain;
+        // this.gainChange.process(chunk, this.volume);
         // ```
-        let gain = self.volume * self.track_gain;
-        // What:     `for sample in chunk.iter_mut() { *sample = process_sample(*sample, gain); }`.
-        //           Run every sample through the output stage in place. `iter_mut` yields
-        //           `&mut f32`; the right `*sample` reads, the left `*sample =` writes back.
-        // Why:      Apply gain + clamp in one tested place.
+        self.gain_change.process(&mut chunk, self.volume);
+        // What:     Run every sample through the output stage's clamp with unit gain.
+        // Why:      The hard clamp against measurement error and overshoot stays in one tested place.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (let i = 0; i < chunk.length; i++) chunk[i] = processSample(chunk[i], gain);
+        // for (let i = 0; i < chunk.length; i++) chunk[i] = processSample(chunk[i], 1.0);
         // ```
         for sample in chunk.iter_mut() {
-            *sample = process_sample(*sample, gain);
+            *sample = process_sample(*sample, 1.0);
         }
 
         // What:     `let pushed = if let Some(producer) = self.producer.as_mut() { producer.push_slice(&chunk) } else { 0 };`.

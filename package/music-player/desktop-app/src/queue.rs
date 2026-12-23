@@ -830,6 +830,32 @@ impl Queue {
     }
 
     /// What:
+    ///     `pub(crate) fn page_scope_anchor_path(&self) -> Option<&PathBuf>` borrows one track path on the displayed page.
+    /// Why:
+    ///     The startable message names the open page by one anchor path,
+    ///     never by copying every path on the page.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pageScopeAnchorPath(): string | null { for (const i of this.pageScope) { const p = this.tracks[i]; if (p) return p; } return null; }
+    /// ```
+    pub(crate) fn page_scope_anchor_path(&self) -> Option<&PathBuf> {
+        // What:     Return the first valid page-scope track path.
+        // Why:      One path lets the actor find the page through its catalog without a page copy.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const index of this.pageScope) { const path = this.tracks[index]; if (path) return path; } return null;
+        // ```
+        for index in &self.page_scope {
+            if let Some(path) = self.tracks.get(*index) {
+                return Some(path);
+            }
+        }
+        return None;
+    }
+
+    /// What:
     ///      `pub fn play_index(&mut self, track: usize) -> Option<usize>` selects a
     ///           specific track (load-order index) as current,
     ///  switching the playback scope

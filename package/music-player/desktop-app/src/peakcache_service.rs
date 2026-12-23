@@ -20,6 +20,13 @@ use std::time::Duration;
 
 /// Import the cached decision type carried by requests and replies.
 use truepeak_core::Decision;
+/// Import the in-memory gain table and the lock-free reader the handle clones.
+use truepeak_core::{
+    GainsOfTracksHeldInMemory,
+    GainsOfTracksReader,
+};
+/// Import the cache budget so the gain table takes its share of the same cap.
+use truepeak_core::cache_budget;
 /// Import the keystore answer type passed by test-only actors.
 use truepeak_core::KeystoreAnswer;
 /// Import the quiet keystore source and retry clock types used by the spawn functions.
@@ -83,6 +90,13 @@ pub(crate) struct CacheReadStats {
     pub(crate) folder_lock_attempts: u64,
     /// Count of visible-page lookups the actor served.
     pub(crate) page_lookups: u64,
+    /// Count of path entries compact startable messages carried.
+    pub(crate) startable_path_entries_received: u64,
+    /// Count of paths the gain fill looked up in priority or library slices.
+    pub(crate) gain_fill_paths_looked_up: u64,
+    /// Count of catalog rows the rest-of-library fill visited,
+    /// held or not.
+    pub(crate) gain_fill_rows_visited: u64,
 }
 
 /// Spawn the actor thread for `root` (`None` runs degraded with no disk I/O).
@@ -91,7 +105,7 @@ pub(crate) struct CacheReadStats {
         root: Option<PathBuf>,
         cleanup_legacy: bool,
         test_secret: Option<[u8; 32]>,
-    ) -> (ReadSender, WriteSender) {
+    ) -> (ReadSender, WriteSender, GainsOfTracksReader) {
         return spawn_with_events(
             root,
             cleanup_legacy,
@@ -114,7 +128,7 @@ pub(super) fn spawn_with_events(
     cleanup_legacy: bool,
     test_answer: Option<KeystoreAnswer>,
     events: crate::peakcache_events::KeystoreNoticeSink,
-) -> (ReadSender, WriteSender) {
+) -> (ReadSender, WriteSender, GainsOfTracksReader) {
     let (source, is_test) = match test_answer {
         Some(answer) => (keystore_retry::constant_keystore_source(answer), true),
         None => (keystore_retry::production_keystore_source(), false),
@@ -145,14 +159,42 @@ pub(super) fn spawn_with_keystore_source(
     is_test: bool,
     clock: RetryClock,
     events: crate::peakcache_events::KeystoreNoticeSink,
-) -> (ReadSender, WriteSender) {
+) -> (ReadSender, WriteSender, GainsOfTracksReader) {
         let shared = Arc::new(SharedQueues::new());
         let read_tx = ReadSender::new(&shared);
         let write_tx = WriteSender::new(&shared);
+        // What:     Compute this machine's cache cap and take the gain table's byte share from cache_budget::split.
+        // Why:      The design bounds the table by the same cap and share the cache uses, so no second ratio drifts.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [cap] = cacheBudgetCurrent();
+        // const budget = cacheBudgetSplit(cap).gain_table;
+        // ```
+        let (cap, _transient) = cache_budget::current();
+        let gain_table_budget: usize = cache_budget::split(cap).gain_table;
+        // What:     Build the single-writer table and take one reader handle for the CacheHandle.
+        // Why:      The actor thread owns the writer while the controller's handle carries only reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const gains = GainsOfTracksHeldInMemory.new(gainTableBudget);
+        // const gainsReader = gains.reader();
+        // ```
+        let gains = GainsOfTracksHeldInMemory::new(gain_table_budget);
+        let gains_reader = gains.reader();
+        // What:     Move the writer into the actor thread and keep the reader for the returning handles.
+        // Why:      The single writer stays on the actor thread, and spawn returns a lock-free reader beside the senders.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // thread.spawn(() => run(root, cleanupLegacy, source, isTest, clock, shared, events, gains));
+        // return [readTx, writeTx, gainsReader];
+        // ```
         thread::spawn(move || {
-            run::run(root, cleanup_legacy, source, is_test, clock, shared, events);
+            run::run(root, cleanup_legacy, source, is_test, clock, shared, events, gains);
         });
-        return (read_tx, write_tx);
+        return (read_tx, write_tx, gains_reader);
     }
 
 /// Re-export the queue types to the actor modules.
@@ -208,8 +250,16 @@ pub(crate) mod keystore_retry;
 /// Actor loop and on-disk library opening.
 #[path = "peakcache_service/run.rs"]
 mod run;
+/// Gain-table filling and maintenance on the actor thread.
+#[path = "peakcache_service/actor_gains.rs"]
+mod actor_gains;
 
 /// Unit tests for the encrypted peak-cache actor.
 #[cfg(test)]
 #[path = "peakcache_service_tests.rs"]
 mod tests;
+
+/// Unit tests for the actor's gain-table fill order and full-table stop.
+#[cfg(test)]
+#[path = "peakcache_service/actor_gains_tests.rs"]
+mod actor_gains_tests;

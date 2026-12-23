@@ -400,6 +400,7 @@ pub use crate::gains_of_tracks_held_in_memory::{
     TRACK_GAIN_KEY_DOMAIN_TAG,
     TrackGainKey,
     track_gain_key,
+    track_gain_key_from_bytes,
 };
 
 /// Registers the unit-test scratch root,

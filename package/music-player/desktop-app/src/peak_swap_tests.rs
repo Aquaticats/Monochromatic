@@ -127,7 +127,7 @@ fn cached_track_decision_returns_measured_gain() {
     cache.upsert_path(fixture(), seeded);
     assert!(wait_cached(&cache, fixture()), "seeded decision did not land");
 
-    let gain = cached_track_decision(fixture(), &cache).unwrap().gain;
+    let gain = cache.get_path(fixture()).unwrap().gain;
     assert!(approx_eq(gain, fallback_track_gain() / 2.0));
     let _ = std::fs::remove_dir_all(&cache_path);
 }
@@ -170,18 +170,10 @@ fn async_current_track_measurement_populates_cache_and_returns_gain() {
     // What:     `let generation = 7;`. Arbitrary generation id for this test.
     // Why:      The worker should echo it in the result.
     let generation = 7;
-    // What:     `let pending = match prepare_track_gain(...) { ... }`. Prepare gain for
-    //           an uncached fixture and expect the pending branch.
+    // What:     `let pending = prepare_track_gain(...)`. Start the measurement worker for
+    //           an uncached fixture.
     // Why:      Empty cache should spawn current-track measurement.
-    let pending = match prepare_track_gain(fixture(), &cache, generation, thread::current()) {
-        // What:     `TrackGainResolution::Pending(pending) => pending`. Extract the
-        //           pending measurement handle.
-        // Why:      The test waits for its result.
-        TrackGainResolution::Pending(pending) => pending,
-        // What:     `TrackGainResolution::Ready(_) => panic!(...)`. Unexpected cache hit.
-        // Why:      A fresh temp cache should not have an entry.
-        TrackGainResolution::Ready(_) => panic!("expected pending measurement"),
-    };
+    let pending = prepare_track_gain(fixture(), &cache, generation, thread::current());
 
     // What:     `let status = wait_until_ready(&pending, Duration::from_secs(5));`. Poll for up to
     //           five seconds for the real fixture decode.

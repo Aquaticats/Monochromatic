@@ -2957,3 +2957,48 @@ fn a_direct_entry_capacity_sets_the_table_bound() {
     // ```
     assert_eq!(table.entry_count(), 2);
 }
+
+/// Bytes that are not valid UTF-8 still receive different keys,
+/// while text callers keep the byte function's key.
+/// What:
+///     `byte_keys_keep_invalid_utf8_paths_apart_and_match_text_keys` compares two invalid byte sequences and a text key.
+/// Why:
+///     Two file names whose lossy text is identical must never share one gain-table key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(trackGainKeyFromBytes([0xff])).not.toEqual(trackGainKeyFromBytes([0xfe]));
+/// expect(trackGainKey("/a")).toEqual(trackGainKeyFromBytes(encode("/a")));
+/// ```
+#[test]
+fn byte_keys_keep_invalid_utf8_paths_apart_and_match_text_keys() {
+    // What:     Derive keys from two byte sequences differing only in one invalid byte.
+    // Why:      Lossy text would collapse both sequences to the same replacement character.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = trackGainKeyFromBytes(new Uint8Array([0x2f, 0x61, 0xff]));
+    // const second = trackGainKeyFromBytes(new Uint8Array([0x2f, 0x61, 0xfe]));
+    // ```
+    let first: TrackGainKey = track_gain_key_from_bytes(&[b'/', b'a', 0xFF]);
+    let second: TrackGainKey = track_gain_key_from_bytes(&[b'/', b'a', 0xFE]);
+    // What:     Assert the two byte keys differ.
+    // Why:      A track cannot start at the other file name's saved gain.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(first).not.toEqual(second);
+    // ```
+    assert_ne!(first, second);
+    // What:     Compare the text key with the byte key of the same UTF-8 bytes.
+    // Why:      Android and other text callers must keep the result they already had.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(trackGainKey("/music/a.flac")).toEqual(trackGainKeyFromBytes(encode("/music/a.flac")));
+    // ```
+    assert_eq!(
+        track_gain_key("/music/a.flac"),
+        track_gain_key_from_bytes("/music/a.flac".as_bytes())
+    );
+}
