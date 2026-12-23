@@ -657,6 +657,83 @@ fn no_row_changes_after_a_command_starts() {
     let _output: Vec<u8> = session.finish();
 }
 
+/// A prompt left by an empty Enter keeps its row,
+/// also when a result for it arrives before the next prompt's hook has ended its worker
+/// ([issue 7186](https://github.com/Aquaticats/Monochromatic/issues/7186) saw that row painted over).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a left prompt keeps its row when its result arrives late', async () => { /* ... */ });
+/// ```
+#[test]
+fn a_prompt_left_by_an_empty_enter_is_never_painted_over() {
+    // `scratch` owns this test's disposable home, folders and environment.
+    let mut scratch: ScreenReadingScratch = ScreenReadingScratch::new("paint-after-empty-enter");
+    // `started` and `trigger` control the slow segment's result.
+    let started: PathBuf = scratch.root().join("slow-started");
+    let trigger: PathBuf = scratch.root().join("slow-trigger");
+    let run: String = slow_segment_run_json(&started, &trigger, "SEG-LATE");
+    // `gcloud` answers at once, so each worker has painted before the slow result arrives.
+    let config: String = format!(
+        r#"{{
+  "lines": [
+    {{"start": ["folder", "gcloud", "slow"], "end": []}},
+    {{"start": ["shell", "character"], "end": []}}
+  ],
+  "segments": {{
+    "slow": {{"when-folder-has": ["slow-marker"], "run": {run}}}
+  }}
+}}"#
+    );
+    scratch.write_configuration(&config);
+    let _gcloud_folder: PathBuf =
+        scratch.write_gcloud_configuration("person@example.com", "example-region");
+    let mut session: ScreenSession = start_bash_with_hook(&scratch, 160);
+    get_two_row_prompt(&mut session, &scratch);
+    session.wait_for_file("slow segment started", &started, WAIT_LIMIT);
+    // `remove_file` lets the next wait see the next worker's slow segment start.
+    fs::remove_file(&started).expect("remove the started marker");
+    // What:
+    // `delay_command` puts a two-second pause before the hook's prompt function, which ends the earlier worker.
+    // Why:
+    // The pause holds open the moment between Enter and that end, without any load on the machine.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const delayCommand = `PROMPT_COMMAND=('sleep 2' "${PROMPT_COMMAND[@]}")`;
+    // ```
+    let delay_command: &str = "PROMPT_COMMAND=('sleep 2' \"${PROMPT_COMMAND[@]}\")";
+    session.send_line(delay_command);
+    session.wait_for_file("slow segment of the delayed prompt started", &started, WAIT_LIMIT);
+    // The worker of this prompt paints the answer that is ready at once.
+    session.collect_for(Duration::from_millis(1000));
+    let before_enter: ScreenSnapshot = session.snapshot();
+    let left_prompt_row: usize = bash_prompt_row(&before_enter);
+    session.send_line("");
+    // The slow result arrives while bash is in the pause and the worker of the left prompt is still alive.
+    session.collect_for(Duration::from_millis(500));
+    scratch.write_file(&trigger, "go");
+    session.collect_for(Duration::from_millis(3000));
+    let settled: ScreenSnapshot = session.snapshot();
+    // `is_some_and` is true when that row still exists and still holds bash's markers.
+    let left_prompt_intact: bool = settled
+        .rows
+        .get(left_prompt_row)
+        .is_some_and(|row| return row.contains("ba") && row.contains('❯'));
+    assert!(
+        left_prompt_intact,
+        "the prompt left by Enter must not be painted over; screen:\n{}",
+        settled.text()
+    );
+    let prompt_row: usize = bash_prompt_row(&settled);
+    assert!(
+        settled.rows[prompt_row - 1].contains("SEG-LATE"),
+        "the new prompt still gets the result; screen:\n{}",
+        settled.text()
+    );
+    let _output: Vec<u8> = session.finish();
+}
+
 /// Hostile text in a slow segment value shows as visible names and never runs or clears the screen.
 #[test]
 fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {

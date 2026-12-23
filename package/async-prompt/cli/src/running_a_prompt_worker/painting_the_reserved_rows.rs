@@ -679,10 +679,6 @@ pub struct ReservedRowsPainter {
     /// How many rows now stand above the prompt row,
     /// growing when rows are inserted.
     reserved_rows: usize,
-    /// Whether this prompt has been seen drawn by its shell;
-    /// once true,
-    /// later results paint without waiting again.
-    prompt_is_drawn: bool,
     /// The write-only terminal opened for painting,
     /// or `None` for a shell that is not painted.
     terminal: Option<File>,
@@ -756,7 +752,6 @@ impl ReservedRowsPainter {
         return ReservedRowsPainter {
             settings,
             reserved_rows,
-            prompt_is_drawn: false,
             terminal,
             #[cfg(target_os = "linux")]
             liveness_probe: None,
@@ -824,7 +819,7 @@ impl ReservedRowsPainter {
             return;
         }
         // What:
-        // `self.wait_until_the_prompt_is_drawn(results_folder)` waits for the shell's new prompt before painting,
+        // `self.wait_until_the_prompt_is_being_edited(results_folder)` waits for the shell's new prompt before painting,
         // returning `false` when the worker ended while it waited.
         // Why:
         // An early result must not paint over the previous command's output before the new prompt is drawn.
@@ -833,7 +828,7 @@ impl ReservedRowsPainter {
         // ```ts
         // if (!this.waitUntilThePromptIsDrawn(resultsFolder)) return;
         // ```
-        if !self.wait_until_the_prompt_is_drawn(results_folder) {
+        if !self.wait_until_the_prompt_is_being_edited(results_folder) {
             return;
         }
         // What:
@@ -933,36 +928,33 @@ impl ReservedRowsPainter {
     }
 
     /// What:
-    /// Waits until this prompt's new prompt row has been drawn by its shell or until the prompt ends.
+    /// Waits until the shell's line editor is waiting on this prompt, or until the prompt ends.
     /// `results_folder` is borrowed;
     /// `bool` is true when painting may go on and false when the worker ended.
     /// Why:
+    /// A paint is right only while the prompt's row is where the worker expects it:
+    /// after it is drawn and before Enter leaves it.
+    /// The question is asked before every paint,
+    /// because a prompt left by an empty Enter keeps its worker until the next prompt's hook has ended it
+    /// ([issue 7186](https://github.com/Aquaticats/Monochromatic/issues/7186)).
     /// Readline prepares the terminal before drawing its prompt and PowerShell queries the terminal before its prompt appears,
     /// so the terminal's mode alone still leaves a race;
     /// bash is watched for its line-editor select wait and PowerShell for its hook's marker file.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// waitUntilThePromptIsDrawn(resultsFolder: string): boolean {
-    ///   if (this.promptIsDrawn) return true;
+    /// waitUntilThePromptIsBeingEdited(resultsFolder: string): boolean {
     ///   while (!this.livenessEnded()) {
-    ///     if (this.promptDrawnNow(resultsFolder)) { this.promptIsDrawn = true; return true; }
+    ///     if (this.lineEditorWaitsNow(resultsFolder)) return true;
     ///     sleep(5);
     ///   }
     ///   return false;
     /// }
     /// ```
-    fn wait_until_the_prompt_is_drawn(
+    fn wait_until_the_prompt_is_being_edited(
         &mut self,
         results_folder: &Path,
     ) -> bool {
-        // What:
-        // `if self.prompt_is_drawn` returns true at once after this prompt's first successful wait.
-        // Why:
-        // Later results of the same prompt arrive after the shell has already drawn its prompt row.
-        if self.prompt_is_drawn {
-            return true;
-        }
         // What:
         // On non-Linux systems no shell is painted by the worker, so there is nothing to wait for.
         // Why:
@@ -971,7 +963,6 @@ impl ReservedRowsPainter {
         {
             // `let _ = results_folder;` keeps the borrowed path used on this platform without waiting.
             let _ = results_folder;
-            self.prompt_is_drawn = true;
             return true;
         }
         // What:
@@ -1027,7 +1018,6 @@ impl ReservedRowsPainter {
                 loop {
                     // `if marker_path.exists()` returns true once the hook has written its prompt-drawn marker.
                     if marker_path.exists() {
-                        self.prompt_is_drawn = true;
                         return true;
                     }
                     // `if self.liveness_ended()` returns false when the prompt's liveness pipe already ended.
@@ -1079,7 +1069,6 @@ impl ReservedRowsPainter {
                     if terminal_waiting
                         && wait_channel.as_deref() == Some(BASH_LINE_EDITOR_WCHAN)
                     {
-                        self.prompt_is_drawn = true;
                         return true;
                     }
                     if terminal_waiting {
@@ -1141,12 +1130,10 @@ impl ReservedRowsPainter {
             // Why:
             // A line editor in canonical mode has not taken over the terminal yet.
             let Some(terminal) = self.terminal.as_ref() else {
-                self.prompt_is_drawn = true;
                 return true;
             };
             // `if terminal_is_non_canonical(terminal)` succeeds once canonical mode is off.
             if terminal_is_non_canonical(terminal) {
-                self.prompt_is_drawn = true;
                 return true;
             }
             // `std::thread::sleep(PROMPT_WAIT_POLL_INTERVAL)` pauses between looks.
