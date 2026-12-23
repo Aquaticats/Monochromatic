@@ -11,6 +11,19 @@
 
 /// Import future and pin types for boxed check futures.
 use std::future::Future;
+/// Import the pinned reference type of a boxed future.
+///
+/// What:
+///  `Pin` guarantees a value stays at one address while a reference to it exists;
+///  its sibling `Box` may move its contents freely.
+/// Why:
+///  `UnboundLayers` answers `Pin<Box<dyn Future<...>>>` from its two check layer methods,
+///  which refuse before a future is built.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // no move semantics; addresses are stable
+/// ```
 use std::pin::Pin;
 
 /// Import the shared tooling error type for selection refusals.

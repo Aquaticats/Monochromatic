@@ -86,9 +86,16 @@ pub struct ClippyToolchain {
 #[derive(Debug)]
 pub enum GateClippyToolchainError {
     /// A refusal the TypeScript raises as `NativeVerificationError`.
-    Refusal(NativeVerificationError),
+    Refusal(
+        /// The refusal with its class name and sentence.
+        NativeVerificationError,
+    ),
     /// A filesystem error the TypeScript lets through.
-    Filesystem(std::io::Error),
+    Filesystem(
+        /// The operating-system error,
+        /// keeping its kind and message.
+        std::io::Error,
+    ),
 }
 
 /// Helpers that name and print the Clippy error.
@@ -175,12 +182,22 @@ pub fn missing_clippy_toolchain_programs(sysroot: &str) -> Result<Vec<String>, s
 enum RustupAnswer {
     /// rustup ended and printed its answer.
     Answered {
+        /// The exit status rustup returned;
+        /// a nonzero status with an empty `rustc` is the failure the caller reports.
         status: i32,
+        /// The `rustc` path rustup printed on standard output,
+        /// trimmed.
         rustc: String,
+        /// What rustup wrote to standard error,
+        /// quoted in the refusal sentence.
         stderr: String,
     },
     /// rustup could not be started or its output could not be read.
-    CouldNotAsk { reason: String },
+    CouldNotAsk {
+        /// The start or read failure's message,
+        /// quoted in the refusal sentence.
+        reason: String,
+    },
 }
 
 /// Ask rustup for one toolchain's `rustc`,

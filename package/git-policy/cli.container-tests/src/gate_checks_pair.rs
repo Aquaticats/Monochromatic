@@ -258,9 +258,19 @@ impl Default for GateChecksOptions {
 /// ```
 enum Settled<T> {
     /// The check answered its value.
-    Fulfilled(T),
+    Fulfilled(
+        /// What the check answered:
+        /// no value for a suite run,
+        /// the outcome for Clippy.
+        T,
+    ),
     /// The check or the bound threw this reason.
-    Rejected(CaughtCheckValue),
+    Rejected(
+        /// The caught reason:
+        /// an error with its message,
+        /// or a plain value with its text.
+        CaughtCheckValue,
+    ),
 }
 
 /// The sentence for a check that never answered inside its bound and grace.
