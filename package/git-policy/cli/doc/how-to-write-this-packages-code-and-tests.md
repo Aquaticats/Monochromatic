@@ -2218,7 +2218,7 @@ Every call prints one line about it,
 and a round reads that line in its kept log:
 
 ```text
-RENTED-MACHINE: sources changed since the last unpack: package/git-policy/cli/src/native/foundation/iso_time.rs (given the time of this unpack)
+RENTED-MACHINE: sources changed since the last unpack: package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs (given the time of this unpack)
 RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)
 RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call
 ```
