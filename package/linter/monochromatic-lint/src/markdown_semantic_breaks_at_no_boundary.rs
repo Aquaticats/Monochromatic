@@ -153,6 +153,8 @@ fn message(
     previous: &str,
     next: &str,
 ) -> String {
+    #[cfg(test)]
+    crate::counted_work::note_message_build();
     return format!(
         "A line break stands at no semantic boundary, and joining the two lines repairs this break: \"{}\" and \"{}\". A dash at the break stays in the joined line, and joining these two lines can leave a later break of the paragraph too long to join. `--fix-content` joins them, and plain `--fix` does not.",
         prose(previous),

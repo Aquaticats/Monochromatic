@@ -17,25 +17,26 @@ use crate::processors_model::{
     Mapping,
     ProcessorError,
 };
+/// Count the bytes a test build copies, so a cost control reads work instead of seconds.
+#[cfg(test)]
+use crate::counted_work;
 
 /// Return a borrowed edit's byte sort key without capturing a function-local variable.
 fn edit_key(edit: &&crate::edits::Edit) -> (usize, usize) {
     return (edit.start, edit.end);
 }
 
-/// Refuse malformed,
-///  internally overlapping or CRLF-bisecting virtual edits.
-pub(crate) fn rewrite(
+/// Validate one fix and return its edits in source order.
+fn ordered_checked<'fix>(
     mapping: &Mapping,
-    fix: &Fix,
-) -> Result<String, ProcessorError> {
+    fix: &'fix Fix,
+) -> Result<Vec<&'fix crate::edits::Edit>, ProcessorError> {
     // Retain references rather than copying replacement strings; sorting never changes caller order.
     let mut ordered: Vec<&crate::edits::Edit> = fix.edits.iter().collect();
     ordered.sort_by_key(edit_key);
     let mut previous_start: Option<usize> = None;
     let mut cursor: usize = 0;
-    let mut output: String = String::new();
-    for edit in ordered {
+    for edit in &ordered {
         if edit.start > edit.end
             || edit.end > mapping.text.len()
             || !mapping.text.is_char_boundary(edit.start)
@@ -57,11 +58,39 @@ pub(crate) fn rewrite(
                 return Err(mapping.error("Processor fix splits an authored CRLF newline."));
             }
         }
-        output.push_str(&mapping.text[cursor..edit.start]);
-        output.push_str(edit.replacement.as_str());
         cursor = edit.end;
         previous_start = Some(edit.start);
     }
+    return Ok(ordered);
+}
+
+/// Refuse malformed,
+///  internally overlapping or CRLF-bisecting virtual edits,
+///  without building the rewritten text.
+pub(crate) fn validate(
+    mapping: &Mapping,
+    fix: &Fix,
+) -> Result<(), ProcessorError> {
+    let _checked: Vec<&crate::edits::Edit> = ordered_checked(mapping, fix)?;
+    return Ok(());
+}
+
+/// Refuse malformed,
+///  internally overlapping or CRLF-bisecting virtual edits.
+pub(crate) fn rewrite(
+    mapping: &Mapping,
+    fix: &Fix,
+) -> Result<String, ProcessorError> {
+    let ordered: Vec<&crate::edits::Edit> = ordered_checked(mapping, fix)?;
+    let mut cursor: usize = 0;
+    let mut output: String = String::with_capacity(mapping.text.len());
+    for edit in ordered {
+        output.push_str(&mapping.text[cursor..edit.start]);
+        output.push_str(edit.replacement.as_str());
+        cursor = edit.end;
+    }
     output.push_str(&mapping.text[cursor..]);
+    #[cfg(test)]
+    counted_work::note_rewrite_bytes(output.len());
     return Ok(output);
 }

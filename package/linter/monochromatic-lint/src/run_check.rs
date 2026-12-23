@@ -465,3 +465,8 @@ impl SourceChecker for HostChecker<'_> {
 #[cfg(test)]
 #[path = "run_check_tests.rs"]
 mod tests;
+
+/// Cost controls count the work a check or fix repeats per finding.
+#[cfg(test)]
+#[path = "run_check_cost_tests.rs"]
+mod cost_tests;

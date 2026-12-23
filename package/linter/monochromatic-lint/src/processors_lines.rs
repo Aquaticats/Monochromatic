@@ -16,6 +16,9 @@ use crate::processors_model::{
     MappedLine,
     Mapping,
 };
+/// Count the scans a test build makes, so a cost control reads work instead of seconds.
+#[cfg(test)]
+use crate::counted_work;
 
 /// What:
 ///  Byte indexes use usize rather than u32/u64/i32/i64.
@@ -39,6 +42,8 @@ pub(crate) struct PhysicalLine {
 /// Scan borrowed UTF-8 source once;
 ///  ASCII newline indexes cannot split a Unicode character.
 pub(crate) fn physical_lines(source: &str) -> Vec<PhysicalLine> {
+    #[cfg(test)]
+    counted_work::note_text_scan(source.len());
     // What: Vec owns a growable list, unlike &[T] (borrowed) or [T; N] (fixed size).
     // Why: Authored files have a runtime-dependent number of lines.
     //
@@ -119,11 +124,24 @@ pub(crate) fn newline(
 ) -> &str {
     // Borrow the indexed suffix; range syntax is a checked byte slice, not TS string indexing.
     let suffix: &str = &source[offset..];
-    // Inspect physical ranges without converting original bytes.
-    for line in physical_lines(suffix) {
-        if line.content_end != line.end {
-            return &suffix[line.content_end..line.end];
+    let bytes: &[u8] = suffix.as_bytes();
+    let mut scanned: usize = 0;
+    for (index, byte) in bytes.iter().enumerate() {
+        scanned = index + 1;
+        if *byte == b'\r' {
+            let length: usize = if bytes.get(index + 1) == Some(&b'\n') { 2 } else { 1 };
+            scanned += length - 1;
+            #[cfg(test)]
+            counted_work::note_newline_scan_bytes(scanned);
+            return &suffix[index..index + length];
+        }
+        if *byte == b'\n' {
+            #[cfg(test)]
+            counted_work::note_newline_scan_bytes(scanned);
+            return &suffix[index..index + 1];
         }
     }
+    #[cfg(test)]
+    counted_work::note_newline_scan_bytes(scanned);
     return "\n";
 }
