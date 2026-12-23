@@ -330,6 +330,19 @@ use crate::engine_worker_gain_order::{
 };
 
 /// What:
+///  `use crate::engine_worker_late_gain::CallbackGain;` brings in the callback's owned gain state,
+///  which holds the shared late-gain movement and the target bits already applied.
+/// Why:
+///  The realtime callback owns one `CallbackGain` closed over inside the AAudio data callback,
+///  so a late gain moves smoothly with no allocation or lock in the realtime path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CallbackGain } from "./engine_worker_late_gain";
+/// ```
+use crate::engine_worker_late_gain::CallbackGain;
+
+/// What:
 ///  The real decoder and AAudio implementation of the host-testable load steps lives in a sibling module.
 /// Why:
 ///  Keeping the output implementation here leaves the worker's own file smaller,
@@ -1090,6 +1103,22 @@ fn reconfigure_output(
     // state.prod = null;
     // ```
     state.prod = None;
+    // What:     `let mut callback_gain = CallbackGain::for_output(rate, channels, control.norm_level(),
+    //           control.norm_gain());` builds the new callback's own gain state from the level the old
+    //           callback last published and the target the worker stored.
+    // Why:      A new load stored its starting gain in both slots, while a seek leaves a movement in
+    //           progress, so a rebuilt output for the same track keeps the level where it was.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let callbackGain = CallbackGain.forOutput(rate, channels, control.normLevel(), control.normGain());
+    // ```
+    let mut callback_gain = CallbackGain::for_output(
+        rate,
+        channels,
+        control.norm_level(),
+        control.norm_gain(),
+    );
     // What:     `let capacity = ((rate as usize) * (channels as usize)).max(MIN_RING);`.
     //           `rate as usize` and `channels as usize` CAST the `u32`/`u16` to `usize`
     //           (pointer-wide) so the multiply produces a `usize` length. `.max(MIN_RING)`
@@ -1286,6 +1315,7 @@ fn reconfigure_output(
                     frames,
                     &callback_control,
                     callback_channels,
+                    &mut callback_gain,
                 );
             },
         ))
@@ -1708,6 +1738,7 @@ fn audio_callback(
     frames: i32,
     control: &Control,
     channels: usize,
+    gain_state: &mut CallbackGain,
 ) -> AudioCallbackResult {
     // What:     `let total = (frames.max(0) as usize) * channels;`. `frames.max(0)` clamps a
     //           possibly-negative `i32` up to `0` (defensive). `as usize` CASTS that to the
@@ -1782,59 +1813,59 @@ fn audio_callback(
     // const popped = cons.popSlice(out);
     // ```
     let popped = cons.pop_slice(out);
-    // User volume times the per-track normalization gain (both <= 1), clamped as a final
-    // guard against a clipped master's over-unity samples.
-    // What:     `let gain = control.volume() * control.norm_gain();`. Call two methods that
-    //           each atomically read an `f32` and return it: `volume()` (user volume) and
-    //           `norm_gain()` (per-track normalization). Multiply them into one combined
-    //           `f32` gain.
-    // Why:      Apply both the user's volume and loudness normalization in a single scale
-    //           factor per sample.
+    // What:     `let volume = control.volume();` atomically reads the user's volume, including
+    //           any ducking the main thread applied.
+    // Why:      The volume applies at full strength to this block while the normalization level
+    //           moves at its own limited rate inside `gain_state`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const gain = control.volume() * control.normGain();
+    // const volume = control.volume();
     // ```
-    let gain = control.volume() * control.norm_gain();
-    // What:     `if gain != 1.0 { ... }`. `!=` is "not equal"; `1.0` is an `f32` literal
-    //           (unity gain). The block runs only when the gain actually changes the samples.
-    // Why:      Skip the per-sample multiply entirely at unity gain (the common case), saving
-    //           work in the hot realtime path.
+    let volume = control.volume();
+    // What:     `let target_gain = control.norm_gain();` atomically reads the target normalization
+    //           gain the worker stored for this track.
+    // Why:      A late measurement updates this target and the callback's gain state moves toward it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (gain !== 1) { ... }
+    // const targetGain = control.normGain();
     // ```
-    if gain != 1.0 {
-        // What:     `for sample in &mut out[..popped] { ... }`. A `for...of`-style loop over
-        //           `&mut out[..popped]`: `out[..popped]` is the SLICE from the start up to
-        //           index `popped` (range syntax, no TS equivalent); `&mut` lends it MUTABLY,
-        //           so iterating yields mutable references `sample` (each a `&mut f32`).
-        // Why:      Scale only the samples we actually popped (the filled portion), leaving the
-        //           rest for the underrun zero-fill below.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (let i = 0; i < popped; i++) out[i] = clamp(out[i] * gain, -1, 1);
-        // ```
-        for sample in &mut out[..popped] {
-            // What:     `*sample = (*sample * gain).clamp(-1.0, 1.0);`. `*sample` DEREFERENCES
-            //           the mutable reference to read/write the underlying `f32`. `(*sample * gain)`
-            //           scales it; `.clamp(-1.0, 1.0)` bounds the result into the valid audio
-            //           range. The leading `*sample =` writes the clamped value back through the
-            //           reference.
-            // Why:      Apply the combined gain and hard-limit so a clipped master can't push
-            //           samples past +/-1.0 (which would distort).
-            // Gotcha:   `*sample` is pointer DEREFERENCE (read/write through the borrow), not
-            //           multiplication; the `*` in `*sample * gain` is the dereference followed
-            //           by an ordinary multiply.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // out[i] = Math.max(-1, Math.min(1, out[i] * gain));
-            // ```
-            *sample = (*sample * gain).clamp(-1.0, 1.0);
-        }
+    let target_gain = control.norm_gain();
+    // What:     `gain_state.process_block(&mut out[..popped], volume, target_gain);` scales each
+    //           whole popped frame by the current level times the volume and moves the level at
+    //           most one decibel per played second toward the target.
+    // Why:      The callback owns the late gain state by value, so this path allocates nothing,
+    //           takes no lock, and logs nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // gainState.processBlock(out.subarray(0, popped), volume, targetGain);
+    // ```
+    gain_state.process_block(&mut out[..popped], volume, target_gain);
+    // What:     `control.norm_level_bits.store(gain_state.current_gain().to_bits(), Ordering::Relaxed);`
+    //           publishes the level the next frame will use.
+    // Why:      A seek rebuilds the output for the same track and seeds its new callback from this value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // Atomics.store(control.normLevelBits, 0, f32ToBits(gainState.currentGain()));
+    // ```
+    control
+        .norm_level_bits
+        .store(gain_state.current_gain().to_bits(), Ordering::Relaxed);
+    // What:     `for sample in &mut out[..popped] { *sample = (*sample).clamp(-1.0, 1.0); }` visits
+    //           every popped sample through a mutable reference (`&mut`) and hard-limits it to the
+    //           valid output range. `*sample` dereferences the borrow to read and write the `f32`.
+    // Why:      This is the final clamp of a sample to -1..1, kept here after the volume and the
+    //           normalization level so a clipped master cannot push samples past full scale.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let i = 0; i < popped; i++) out[i] = Math.max(-1, Math.min(1, out[i]));
+    // ```
+    for sample in &mut out[..popped] {
+        *sample = (*sample).clamp(-1.0, 1.0);
     }
     // What:     `if popped < total { ... }`. Compare popped samples to the total requested.
     //           Fewer popped than requested means the ring under-ran (not enough decoded yet).
