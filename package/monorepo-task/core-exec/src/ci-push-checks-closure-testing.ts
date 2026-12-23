@@ -1,0 +1,58 @@
+/**
+ Built testing seam for the closure rule check.
+
+ This sub-entry exists only so package tests exercise bundled code. Every re-exported declaration is internal and carries
+ no compatibility promise: the workflow runs the check from source, and nothing imports this seam but the tests beside it.
+
+ @module
+ */
+
+export {
+  CLOSURE_RECORD_STATE_PREFIX,
+  CLOSURE_RUST_CHECK_ID,
+  CLOSURE_RUST_MARKER,
+  decodeClosureRecordState,
+  encodeClosureRecordState,
+  isClosurePackageFolder,
+  mergeClosureRecordStates,
+  type ClosureRecordStateRead,
+} from './ci-push-checks-closure-record-state.ts';
+export {
+  allClosurePackages,
+  CLOSURE_SHARED_READ_PATTERNS,
+  isClosureSharedReadPath,
+  selectClosurePackages,
+  type ClosureSelection,
+} from './ci-push-checks-closure-package-selection.ts';
+export {
+  decideClosureRustCheck,
+  type ClosureDecision,
+} from './ci-push-checks-closure-check-decision.ts';
+export {
+  CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
+  CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER,
+  closurePackageMillisecondsOf,
+} from './ci-push-checks-closure-package-times.ts';
+export {
+  CLOSURE_MEASURED_SETUP_MILLISECONDS,
+  CLOSURE_SHARD_TARGET_MILLISECONDS,
+  closureShardCountOf,
+  closureShardFoldersOf,
+  closureShardMatrixOf,
+} from './ci-push-checks-closure-shards.ts';
+export {
+  CLOSURE_RULE_CODE,
+  closureChangedPackages,
+  closureRunJudgementOf,
+  closureRunProblemOf,
+  type ClosureCheckPrinter,
+  type ClosureProgramAnswer,
+  type ClosureProgramRunner,
+  type ClosureRunJudgement,
+} from './ci-push-checks-closure-packages.ts';
+export {
+  systemLibrariesFor,
+} from './ci-push-checks-closure-system-libraries.ts';
+export {
+  CLOSURE_LIBRARY_PATH,
+} from './lint-monochromatic-lint-warm.ts';

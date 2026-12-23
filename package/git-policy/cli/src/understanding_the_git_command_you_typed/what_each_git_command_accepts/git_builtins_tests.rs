@@ -22,7 +22,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use std::path::PathBuf;
 use std::process::Output;
 
-/// The table is exactly what Git 2.56.0 prints,
+/// The table is exactly what Git 2.98.0 prints,
 ///  name for name and in order.
 #[test]
 fn table_is_what_real_git_lists() {

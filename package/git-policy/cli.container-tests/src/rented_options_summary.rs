@@ -74,7 +74,10 @@ use crate::rented_options_timeline::{
 /// // export { CONTROL_NOT_RUN_MARK, notRunControlLinesFromLinesOf, notRunControlLinesOf } from './rented_options_not_run_controls.rs';
 /// ```
 pub use crate::rented_options_not_run_controls::{
+    BtrfsNotRunControls,
     CONTROL_NOT_RUN_MARK,
+    btrfs_not_run_controls_of,
+    btrfs_not_run_verdict_lines_of,
     not_run_control_lines_from_lines_of,
     not_run_control_lines_of,
 };

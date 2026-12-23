@@ -156,6 +156,7 @@ class SessionStoreSelectedGainTest {
                     selectedGain = SELECTED_GAIN,
                 ),
             )
+            SessionStore.awaitPendingSaves()
             /** Plaintext the sealing hook received for the selected track. */
             val plain: String = String(sealedPlaintext ?: ByteArray(0), Charsets.UTF_8)
             assertEquals(
@@ -251,6 +252,7 @@ class SessionStoreSelectedGainTest {
                     selectedGain = null,
                 ),
             )
+            SessionStore.awaitPendingSaves()
             /** Plaintext the sealing hook received for the unmeasured track. */
             val plain: String = String(sealedPlaintext ?: ByteArray(0), Charsets.UTF_8)
             assertEquals("$SELECTED_URI\n$SELECTED_DISPLAY", plain)

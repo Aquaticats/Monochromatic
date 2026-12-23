@@ -78,11 +78,29 @@ class PlayerControllerBuiltTest {
         val controller = PlayerController(FakeAudioEngine())
         controller.openLibrary(library())
         val before = controller.urisSnapshot()
+        /** Count of session saves the unchanged rescan asked for, which a refresh makes. */
+        var persists: Int = 0
+        controller.onPersist = { persists += 1 }
         controller.reconcileFromScan(library())
         assertTrue("the same list object stays installed", before === controller.urisSnapshot())
+        assertEquals("an unchanged rescan publishes nothing and saves nothing", 0, persists)
         controller.reconcileFromScan(library().drop(1))
         assertEquals(3, controller.uiState.queueSize)
         assertFalse(before === controller.urisSnapshot())
+    }
+
+    /** The unseen folder walk reconciles a changed library without moving the page the person is viewing. */
+    @Test
+    fun aReconcileThatKeepsTheViewLeavesTheViewedPageAlone() = runBlocking {
+        /** Controller with the two-folder library installed. */
+        val controller = PlayerController(FakeAudioEngine())
+        controller.openLibrary(library())
+        controller.playIndex(0)
+        controller.selectPage(1)
+        assertEquals(1, controller.uiState.selectedPage)
+        controller.reconcileFromScan(library() + Track("u-e", "Gamma/five.flac"), followCurrent = false)
+        assertEquals("the viewed page stays when the library changes under it", 1, controller.uiState.selectedPage)
+        assertEquals("the playing track stays selected", "u-a", controller.uriAt(controller.uiState.currentIndex!!))
     }
 
     /** URI lookups and track reads reflect the installed library, with display paths as the pages show them. */

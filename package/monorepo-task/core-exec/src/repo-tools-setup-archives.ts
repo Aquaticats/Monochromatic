@@ -1,7 +1,7 @@
 /**
  Fetching one tool's archive for the repository tools action, checking it and unpacking its program.
 
- The archive of `chromapm`, `git-policy-cli` and `monochromatic-lint` is the row of that tool in
+ The archive of `chromapm`, `git-policy-cli`, `monochromatic-lint`, `caddy`, `uv` and `zig` is the row of that tool in
  `chromapm.lock.json`, checked against the SHA-256 recorded there; the archives of `file-enforcer` and `cargo-shadow` are
  release assets of the version the lock names, checked against the checksums file of that release. The installer route of
  `cargo nextest`, whose lock row names no archive, lives in `repo-tools-setup-cargo-installs.ts`. `curl`, `sha256sum` and
@@ -52,11 +52,14 @@ export const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   'cargo-shadow',
   'git-policy-cli',
   'monochromatic-lint',
+  'cargo-dylint',
+  'dylint-link',
   'nextest',
   'caddy',
   'pagefind',
   'agent-browser',
   'uv',
+  'zig',
 ]);
 
 /**
@@ -91,7 +94,8 @@ export function programOf(tool: string,): string {
  The archive may hold the program at its root, as Caddy's release archive does (`LICENSE`, `README.md` and `caddy`),
  or inside one folder of its own, as this repository's Rust tools publish it. The member is found wherever it is, and the
  number of folders above it is what `tar --strip-components` is given, so both layouts land the program in
- `binDirectory`.
+ `binDirectory`. An archive whose program needs a sibling directory, as Zig's needs its `lib`, extracts its whole top
+ folder instead of that member alone.
 
  @param archive - Checked archive
 
@@ -100,6 +104,11 @@ export function programOf(tool: string,): string {
  @param program - Program name, the last path segment of the archive member to extract
 
  @param archiveLabel - How the archive is named in a message: the tool it was fetched for
+
+ @param versionArguments - Words the installed program takes to print its version; `--version` unless a tool has a
+   `version` subcommand instead, as Zig does
+
+ @param extractWholeFolder - Extract every member below the program's top folder, keeping its sibling directory beside it
 
  @throws {@link StepExitError} With status 1 and a message when the archive has no such member, or with the failing `tar` or
    program's own status
@@ -115,13 +124,21 @@ export async function unpack(
     binDirectory,
     program,
     archiveLabel,
+    versionArguments = ['--version',],
+    extractWholeFolder = false,
   }: {
     readonly archive: string;
     readonly binDirectory: string;
     readonly program: string;
     readonly archiveLabel: string;
+    readonly versionArguments?: readonly string[];
+    readonly extractWholeFolder?: boolean;
   },
 ): Promise<void> {
+  /**
+   The compression flag `tar` reads this archive with, chosen by its file name.
+   */
+  const compression = archive.endsWith('.tar.xz',) ? '--xz' : '--gzip';
   /**
    The archive's member names, one per line.
    */
@@ -129,7 +146,7 @@ export async function unpack(
     file: 'tar',
     args: [
       '--list',
-      '--gzip',
+      compression,
       '--file',
       archive,
     ],
@@ -165,13 +182,13 @@ export async function unpack(
     file: 'tar',
     args: [
       '--extract',
-      '--gzip',
+      compression,
       '--file',
       archive,
       `--strip-components=${String(stripComponents,)}`,
       '--directory',
       binDirectory,
-      member,
+      ...(extractWholeFolder ? [] : [member,]),
     ],
     cwd: process.cwd(),
   },);
@@ -180,7 +197,7 @@ export async function unpack(
       binDirectory,
       program,
     ),
-    args: ['--version',],
+    args: versionArguments,
     cwd: process.cwd(),
   },);
 }
@@ -256,11 +273,11 @@ export async function fetchLockedArchive(
     throw new StepExitError(1,);
   }
   /**
-   Where the archive lands.
+   Where the archive lands, keeping an xz archive's own extension so `unpack` passes `tar` its compression flag.
    */
   const archive = join(
     work,
-    `${tool}.tar.gz`,
+    `${tool}${url.endsWith('.tar.xz',) ? '.tar.xz' : '.tar.gz'}`,
   );
   await download({
     url,
@@ -278,7 +295,8 @@ export async function fetchLockedArchive(
 
  @param lock - Parsed `chromapm.lock.json`
 
- @param tool - One of `chromapm`, `file-enforcer`, `cargo-shadow`, `git-policy-cli`, `monochromatic-lint`, `caddy`, `uv`
+ @param tool - One of `chromapm`, `file-enforcer`, `cargo-shadow`, `git-policy-cli`, `monochromatic-lint`, `caddy`, `uv`,
+   `zig`
 
  @param platform - Names this runner platform has in the lock and in archives
 
@@ -345,6 +363,14 @@ export async function fetchTool(
     return await fetchLockedArchive({
       lock,
       rowId: 'uv',
+      tool,
+      platform,
+      work,
+    },);
+  if (tool === 'zig')
+    return await fetchLockedArchive({
+      lock,
+      rowId: 'zig',
       tool,
       platform,
       work,

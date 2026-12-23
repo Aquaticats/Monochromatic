@@ -22,6 +22,12 @@
 //! ```
 
 use super::clone_folder_identity::CloneFolderIdentity;
+use super::clone_slot_folder_contents::{
+    SlotFolderRefusal,
+    check_the_slot_folder,
+    listed_slot_entries_text,
+};
+use super::clone_slot_git_pointer::the_registration_of;
 use super::the_checkout_dataset_of_a_held_folder::{capture_parent, capture_slot};
 use super::clone_slot_walk::{
     HeldCloneSlot,
@@ -113,6 +119,46 @@ pub fn hold_clone_slot(
 }
 
 /// What:
+///  Turn a refusal of the slot folder's contents into the walk's own refusal.
+/// Why:
+///  The sweep and doctor read one refusal type with one sentence per cause,
+///  and a count of entries that exceeds the printed bound is already encoded by the shared check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = slotFolderRefusalToWalkRefusal(component, refusal);
+/// ```
+fn slot_folder_refusal_to_walk_refusal(
+    component: &str,
+    refusal: SlotFolderRefusal,
+) -> CloneSlotRefusal {
+    return match refusal {
+        SlotFolderRefusal::Unlistable {
+            reason,
+        } => CloneSlotRefusal::Walk(WalkRefusal {
+            component: component.to_string(),
+            reason: WalkRefusalReason::UnreadableEntries,
+            detail: reason,
+        }),
+        SlotFolderRefusal::ForeignEntries {
+            names,
+            more,
+        } => CloneSlotRefusal::Walk(WalkRefusal {
+            component: component.to_string(),
+            reason: WalkRefusalReason::SlotHoldsForeignEntries,
+            detail: listed_slot_entries_text(names.as_slice(), more),
+        }),
+        SlotFolderRefusal::Pointer {
+            refusal: pointer_refusal,
+        } => CloneSlotRefusal::Walk(WalkRefusal {
+            component: component.to_string(),
+            reason: WalkRefusalReason::PointerNotThisSlot,
+            detail: pointer_refusal.message(),
+        }),
+    };
+}
+
+/// What:
 ///  The rest of the walk with the folders it opened and the store the caller holds,
 ///  which is how the route opens the folder under root control once and walks through it.
 /// Why:
@@ -183,6 +229,19 @@ fn hold_the_walk(
             });
         }
     }
+    let canonical_slot: PathBuf = canonical
+        .join(WORKTREES_PARENT_NAMES[0])
+        .join(WORKTREES_PARENT_NAMES[1])
+        .join(request.slot);
+    let expected_registration: PathBuf = the_registration_of(canonical.as_path(), request.slot);
+    if let Err(refusal) = check_the_slot_folder(
+        &reading,
+        canonical_slot.as_path(),
+        expected_registration.as_path(),
+        request.slot,
+    ) {
+        return Err(slot_folder_refusal_to_walk_refusal(component.as_str(), refusal));
+    }
     #[cfg(test)]
     AFTER_THE_SLOT_IS_READ.with(|hook| {
         if let Some(after) = hook.borrow().as_ref() {
@@ -200,10 +259,6 @@ fn hold_the_walk(
             second: second.encode(),
         });
     }
-    let canonical_slot: PathBuf = canonical
-        .join(WORKTREES_PARENT_NAMES[0])
-        .join(WORKTREES_PARENT_NAMES[1])
-        .join(request.slot);
     debug(
         TAG,
         "held the checkout, the worktrees folder and one slot by descriptor",

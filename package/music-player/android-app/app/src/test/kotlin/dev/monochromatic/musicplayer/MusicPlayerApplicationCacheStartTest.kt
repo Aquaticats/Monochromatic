@@ -18,6 +18,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -28,6 +29,9 @@ import org.robolectric.shadows.ShadowLog
 
 /** Bounded seconds the case waits for the application's worker to reach the cache start. */
 private const val START_LIMIT_SECONDS: Long = 5L
+
+/** Pause in milliseconds for the warm-up thread to reach the process-start gate before it is told no. */
+private const val GATE_SETTLE_MS: Long = 200L
 
 // What:     `private class RecordingApplication` overrides the cache start to record the thread it runs on.
 // Why:      the real start would load the native cache service on the host JVM, which the test only observes.
@@ -77,20 +81,51 @@ class MusicPlayerApplicationCacheStartTest {
     /** Process start creates the cache service on the warm-up worker, not on the main thread. */
     @Test(timeout = 10_000L)
     fun creatingTheCacheServiceDoesNotRunOnTheMainThread() {
+        ProcessStartCacheGate.resetForTests()
+        ProcessStartCacheGate.needCache()
         /** Application under test with a recording cache start. */
         val app = RecordingApplication()
-        app.attach(context)
-        app.onCreate()
-        assertTrue("the application asked the cache service to start", app.started.await(START_LIMIT_SECONDS, TimeUnit.SECONDS))
-        /** Thread that ran the cache service start. */
-        val observed: Thread? = app.startThread.get()
-        assertNotNull("the cache service start ran", observed)
-        assertNotEquals("the cache service start ran on the main thread", Looper.getMainLooper().thread, observed)
+        try {
+            app.attach(context)
+            app.onCreate()
+            assertTrue("the application asked the cache service to start", app.started.await(START_LIMIT_SECONDS, TimeUnit.SECONDS))
+            /** Thread that ran the cache service start. */
+            val observed: Thread? = app.startThread.get()
+            assertNotNull("the cache service start ran", observed)
+            assertNotEquals("the cache service start ran on the main thread", Looper.getMainLooper().thread, observed)
+        } finally {
+            ProcessStartCacheGate.resetForTests()
+        }
+    }
+
+    /** A process started for a check with nothing to do keeps the cache closed, and opens it once the app is opened. */
+    @Test(timeout = 10_000L)
+    fun aProcessThatOnlyCheckedOpensTheCacheOnceTheAppIsOpened() {
+        ProcessStartCacheGate.resetForTests()
+        /** Application whose cache start is recorded instead of run. */
+        val app = RecordingApplication()
+        try {
+            app.attach(context)
+            app.onCreate()
+            assertFalse(
+                "nothing needed the cache, so none was started",
+                app.started.await(GATE_SETTLE_MS, TimeUnit.MILLISECONDS),
+            )
+            ProcessStartCacheGate.needCache()
+            assertTrue(
+                "the app opened later in the same process starts the cache",
+                app.started.await(START_LIMIT_SECONDS, TimeUnit.SECONDS),
+            )
+        } finally {
+            ProcessStartCacheGate.resetForTests()
+        }
     }
 
     /** The saved memory limit is applied before the cache service starts, so the cache opens under it. */
     @Test(timeout = 10_000L)
     fun theSavedMemoryLimitIsAppliedBeforeTheCacheServiceStarts() {
+        ProcessStartCacheGate.resetForTests()
+        ProcessStartCacheGate.needCache()
         TrackLevelMemoryLimitProcess.resetForTests()
         SessionStore.saveTrackLevelMemoryLimit(context, TrackLevelMemoryLimit.Chosen(megabytes = 64))
         ShadowLog.clear()
@@ -108,6 +143,7 @@ class MusicPlayerApplicationCacheStartTest {
             SessionStore.saveTrackLevelMemoryLimit(context, TrackLevelMemoryLimit.Automatic)
             TrackLevelMemoryLimitProcess.resetForTests()
             TruePeakGain.setMemoryLimit(megabytes = null)
+            ProcessStartCacheGate.resetForTests()
         }
     }
 }

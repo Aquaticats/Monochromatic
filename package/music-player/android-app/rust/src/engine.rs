@@ -685,8 +685,7 @@ pub(crate) enum Command {
         /// What:
         ///      Third field `.2` of the `Load` variant:
         ///  an `f32` starting gain (32-bit float;
-        ///      sibling `f64` would need needless precision for a
-        ///           normalization gain).
+        ///      sibling `f64` would need needless precision for a normalization gain).
         /// Why:
         ///       The new track's first sample must already be scaled by the gain given with this load.
         ///
@@ -702,8 +701,7 @@ pub(crate) enum Command {
     ///  sent when a measurement resolves after its track already started.
     /// Why:
     ///       The late gain goes through the same command queue as the load,
-    ///      so the load is handled first and
-    ///           cannot overwrite it,
+    ///      so the load is handled first and cannot overwrite it,
     ///      while queue order keeps it behind the load it belongs to.
     ///
     /// In TS you'd write (pseudocode):
@@ -1221,8 +1219,7 @@ impl Engine {
     ///  this sends `Command::SetNormalizationGain(gain)` down the worker's command queue.
     /// Why:
     ///       A gain that arrives after its load goes through the same queue as the load,
-    ///      so the load is
-    ///           handled first and cannot overwrite it,
+    ///      so the load is handled first and cannot overwrite it,
     ///      while queue order keeps it behind the load it belongs to
     ///           and before any later load.
     ///

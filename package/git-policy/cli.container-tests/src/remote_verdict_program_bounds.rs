@@ -1,6 +1,9 @@
 //! Container bounds,
 //! identity arguments and fixture-root arguments of the rented gate's own program,
 //! built from the existing gate limits and the shared mutation container-option library.
+//! The suite container binds the machine's prepared btrfs folder as its fixture root,
+//! so the gate's btrfs controls run on a real btrfs filesystem,
+//! and names that folder for the real-subvolume controls as well.
 
 /// Import the borrowed path type the evidence directory is handed in as.
 use std::path::Path;
@@ -27,6 +30,16 @@ use crate::container_image_gate_limits::{
     gate_container_bounds,
     gate_limits_from,
 };
+/// What:
+///     `RENTED_BTRFS_ROOT` is the absolute host folder where the rented machine mounts its btrfs fixture filesystem.
+/// Why:
+///     Binding that folder into the suite container gives its btrfs controls a real btrfs root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RENTED_BTRFS_ROOT } from './native-rented-machine-constants.ts';
+/// ```
+use crate::remote_prepare_machine_constants::RENTED_BTRFS_ROOT;
 /// Import the program bounds record and the syscall profile the bounds builder appends.
 use crate::remote_verdict_program_operations::{
     ProgramContainerBounds,
@@ -39,12 +52,10 @@ use crate::remote_verdict_script_constants::DEFAULT_GATE_IMAGE_TAG;
 const GATE_RUN_LABEL_NAME: &str = "dev.monochromatic.git-policy.gate-run";
 /// Prefix of every gate container's name.
 const GATE_CONTAINER_NAME_PREFIX: &str = "gpc-gate";
-/// Fixture root inside the gate container.
-const GATE_FIXTURE_ROOT_SIZE: &str = "768m";
-/// Permission bits of the fixture root tmpfs.
-const GATE_FIXTURE_ROOT_MODE: &str = "1777";
 /// Environment variable moving the Rust test fixture root.
 const GATE_FIXTURE_ROOT_VARIABLE: &str = "CLI_GIT_TEST_ROOT";
+/// Environment variable telling the real-subvolume controls where the btrfs root is.
+const GATE_REAL_BTRFS_ROOT_VARIABLE: &str = "CLI_GIT_REAL_BTRFS_ROOT";
 
 /// Read the image tag from an optional environment value.
 pub fn gate_image_tag_of(environment_value: Option<&str>) -> String {
@@ -70,14 +81,59 @@ pub fn gate_container_arguments_of(
     ];
 }
 
-/// The tmpfs and environment arguments that point the suite at its fixture root.
+/// The bind-mount and environment arguments that point the suite at the machine's btrfs fixture folder.
 pub fn fixture_root_arguments() -> Vec<String> {
+    // What: `root` is the derived fixture root path inside the suite container.
+    // Why:
+    //  both the mount destination and the environment variable carry it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = `${IMAGE_PACKAGE_ROOT}/${SUBJECT_CRATE}/target/gate-fixtures`;
+    // ```
     let root: String = format!("{IMAGE_PACKAGE_ROOT}/{SUBJECT_CRATE}/target/gate-fixtures");
+    // What: `mount_argument` binds the machine's btrfs folder to the container fixture root read-write.
+    // Why:
+    //  the controls create subvolumes and fixtures below that folder, so the mount must be writable.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mountArgument = `${RENTED_BTRFS_ROOT}:${root}:rw`;
+    // ```
+    let mount_argument: String = format!("{RENTED_BTRFS_ROOT}:{root}:rw");
+    // What: `variable_argument` is the environment assignment naming the container's fixture root.
+    // Why:
+    //  both faces of the suite read `CLI_GIT_TEST_ROOT` from the container.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const variableArgument = `${GATE_FIXTURE_ROOT_VARIABLE}=${root}`;
+    // ```
+    let variable_argument: String = format!("{GATE_FIXTURE_ROOT_VARIABLE}={root}");
+    // What: `real_btrfs_root_argument` is the environment assignment naming the btrfs root the real-subvolume controls use.
+    // Why:
+    //  the controls skip unless this separate variable says the fixture root is on a real btrfs filesystem.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const realBtrfsRootArgument = `${GATE_REAL_BTRFS_ROOT_VARIABLE}=${root}`;
+    // ```
+    let real_btrfs_root_argument: String = format!("{GATE_REAL_BTRFS_ROOT_VARIABLE}={root}");
+    // What: `vec![...]` builds the ordered option list.
+    // Why:
+    //  podman reads options in argument order before the image name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return ['--volume', mountArgument, '--env', variableArgument, '--env', realBtrfsRootArgument];
+    // ```
     return vec![
-        String::from("--tmpfs"),
-        format!("{root}:rw,size={GATE_FIXTURE_ROOT_SIZE},mode={GATE_FIXTURE_ROOT_MODE}"),
-        String::from("--env"),
-        format!("{GATE_FIXTURE_ROOT_VARIABLE}={root}"),
+        "--volume".to_string(),
+        mount_argument,
+        "--env".to_string(),
+        variable_argument,
+        "--env".to_string(),
+        real_btrfs_root_argument,
     ];
 }
 

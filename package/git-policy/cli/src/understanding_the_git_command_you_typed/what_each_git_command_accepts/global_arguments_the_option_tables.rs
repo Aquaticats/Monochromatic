@@ -16,7 +16,7 @@
 //! const takesValue = (token: string) => VALUE_OPTIONS.includes(token);
 //! ```
 
-/// Complete separated-value globals accepted by Git 2.56.0 git.c::handle_options.
+/// Complete separated-value globals accepted by Git 2.98.0 git.c::handle_options.
 pub(crate) const VALUE_OPTIONS: &[&[u8]] = &[
     b"-C",
     b"-c",

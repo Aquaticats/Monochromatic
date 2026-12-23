@@ -33,6 +33,9 @@
 //!   in-process repository reads:
 //!   the entry at one pack offset,
 //!   its delta chain and the window it is inflated from.
+//! - `whether_the_refs_or_objects_are_kept_elsewhere.rs`:
+//!   whether a repository keeps its references or objects where the readers do not look,
+//!   so that the caller asks Git.
 //! - `the_object_database.rs`:
 //!   in-process repository reads:
 //!   the object database of a repository,
@@ -84,6 +87,11 @@ pub mod reading_a_pack_file;
 /// its delta chain and the window it is inflated from.
 #[cfg(unix)]
 pub mod the_entries_of_one_pack;
+
+/// Whether a repository keeps its references or its objects where the in-process readers do not look,
+/// so that the caller asks Git.
+#[cfg(unix)]
+pub mod whether_the_refs_or_objects_are_kept_elsewhere;
 
 /// In-process repository reads:
 /// the object database of a repository,

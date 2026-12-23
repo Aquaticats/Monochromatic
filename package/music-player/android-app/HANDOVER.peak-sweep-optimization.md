@@ -309,4 +309,8 @@ still far under the 20-minute goal.
   see the 2026-10-13 note under "Shipped and committed"),
    so it never triggers the auto-sweep,
    the benchmark stays clean.
-- Keep the device awake for long runs with `adb shell svc power stayon true` and restore after.
+- Keep the device awake for long runs with `settings put global stay_on_while_plugged_in 15`,
+  and write the value read before it back afterwards,
+  never `svc power stayon false`:
+  [it switches off what the owner had chosen](../../../doc/troubleshooting/android-svc-power-stayon-false-turns-off-the-phones-own-stay-awake-setting.md).
+  The owner's phone stays at 15.

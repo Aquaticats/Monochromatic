@@ -258,23 +258,26 @@ const SCRIPT_WITH_THE_PINS_OF_THIS_CHECKOUT: &str =
 pub fn replay_case(case: &Value) {
     let id: &str = text(case, "id");
     let operation: &str = text(case, "operation");
-    let mut expected: Value = recording_as_read_in_this_checkout(
-        &case["expected"],
-        crate::corpus::repository_root().to_string_lossy().as_ref(),
-        "<root>",
-    );
+    let mut recorded: Value = case["expected"].clone();
     // What:     when the recording holds the words, the script built from the lock file's pins takes their place.
     // Why:      the case asks whether the machine operations read this repository's own lock file;
     //           the script's text for fixed pins is compared in the preparation cases.
+    //           The script comes first and the folder's placeholder after it,
+    //           because on a rented machine this checkout stands at the folder the script names.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (expected.value === WORDS) expected.value = gatePreparationScriptOf(repositoryPins());
+    // if (recorded.value === WORDS) recorded.value = gatePreparationScriptOf(repositoryPins());
     // ```
-    if expected["value"] == SCRIPT_WITH_THE_PINS_OF_THIS_CHECKOUT {
+    if recorded["value"] == SCRIPT_WITH_THE_PINS_OF_THIS_CHECKOUT {
         let pins = repository_rented_machine_pins().expect("the repository's lock file is readable");
-        expected["value"] = Value::String(gate_preparation_script_of(&pins));
+        recorded["value"] = Value::String(gate_preparation_script_of(&pins));
     }
+    let expected: Value = recording_as_read_in_this_checkout(
+        &recorded,
+        crate::corpus::repository_root().to_string_lossy().as_ref(),
+        "<root>",
+    );
     let paths: CasePaths = CasePaths::new(id, &case["input"]);
     let snapshot: TempDir = scratch_dir("snapshot-root");
     let input: Value = materialize_input(

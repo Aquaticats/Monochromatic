@@ -1,0 +1,925 @@
+/**
+ Controls for the push check that runs `rust/avoidable-closure` over the Rust packages a push changed: which packages
+ the plan selects and names, how the lint step judges each package's output, and which Ubuntu package names a selection
+ needs.
+
+ Every case gives the plan or the lint step its own ranges and stand-in programs, so no case needs a checkout, a linter,
+ Cargo or a network.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  CHECK_CATALOGUE,
+  type DependencyGraph,
+  planOf,
+  type PushCheck,
+  type ChangedPaths,
+} from '../dist/final/node/ci-push-checks-testing.mjs';
+import {
+  CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
+  closureChangedPackages,
+  closurePackageMillisecondsOf,
+  closureRunJudgementOf,
+  closureRunProblemOf,
+  closureShardCountOf,
+  closureShardFoldersOf,
+  CLOSURE_RULE_CODE,
+  encodeClosureRecordState,
+  isClosurePackageFolder,
+  systemLibrariesFor,
+  type ClosureProgramAnswer,
+  type ClosureProgramRunner,
+} from '../dist/final/node/ci-push-checks-closure-testing.mjs';
+import {
+  RUST_CLOSURE_PACKAGES_NOT_CHECKED_ON_LINUX,
+  RUST_CLOSURE_UBUNTU_PACKAGES,
+} from '../dist/final/node/rust-closure-ubuntu-packages.mjs';
+import {
+  CLOSURE_ERROR_FINDING,
+  CLOSURE_WARNING_FINDING,
+  findingLineOf,
+} from './ci-push-checks-lint-fixture.ts';
+
+//region Fixtures
+
+/**
+ The commit a record names.
+ */
+const RECORDED = 'a'.repeat(40,);
+/**
+ The commit this plan validates.
+ */
+const HEAD = 'f'.repeat(40,);
+
+/**
+ A graph with no declarations, which the selection cases do not need.
+ */
+const NO_DECLARATIONS: DependencyGraph = {
+  folderOfName: new Map(),
+  declares: new Map(),
+};
+
+/**
+ The three Rust packages the selection cases use.
+ */
+const CARGO_FOLDERS: ReadonlySet<string> = new Set([
+  'package/a/core',
+  'package/b/core',
+  'package/c/core',
+]);
+
+/**
+ The closure rule check of the catalogue.
+ */
+function closureCheck(): PushCheck {
+  const check = CHECK_CATALOGUE.find(function isClosure(candidate,): boolean {
+    return candidate.id === 'closure-rust';
+  },);
+  if (check === undefined) throw new Error('the catalogue holds no closure-rust check',);
+  return check;
+}
+
+/**
+ One range of changed paths from the recorded commit.
+
+ @param paths - the changed paths
+
+ @returns the range
+
+ @example
+ ```ts
+ pushRangeOf({ paths: ['package/a/core/src/lib.rs'] });
+ ```
+ */
+function pushRangeOf({ paths, }: { readonly paths: readonly string[]; },): ChangedPaths {
+  return {
+    start: RECORDED,
+    paths: new Set(paths,),
+  };
+}
+
+/**
+ The plan's decision for the closure rule check after a push to main.
+
+ @param paths - the paths the push changed since the recorded commit
+
+ @param state - the state token the recorded run carried
+
+ @returns the decision
+
+ @example
+ ```ts
+ await closureDecisionAfter({ paths: ['doc/note.md'], state: 'state=0' });
+ ```
+ */
+async function closureDecisionAfter({
+  paths,
+  state = 'state=0',
+}: {
+  readonly paths: readonly string[];
+  readonly state?: string;
+},) {
+  /**
+   Every check's answer for this plan.
+   */
+  const decisions = await planOf({
+    kind: 'push-main',
+    headCommit: HEAD,
+    baseCommit: '',
+    dayStart: '',
+    checks: [closureCheck(),],
+    graph: NO_DECLARATIONS,
+    cargoFolders: CARGO_FOLDERS,
+    recordOf: function recordOf() {
+      return {
+        kind: 'found',
+        commit: RECORDED,
+        state,
+      };
+    },
+    changedPathsFrom: async function changed() {
+      return pushRangeOf({ paths, },);
+    },
+  },);
+  return decisions[0];
+}
+
+/**
+ A stand-in program runner: it answers Cargo's fetch with success and each package's linter answer from a table.
+
+ @param answers - package folder to the linter answer for it
+
+ @returns the runner and each request it was given
+
+ @example
+ ```ts
+ const { run, requests } = recordingRun({ answers: new Map([['package/a/core', cleanAnswer]]) });
+ ```
+ */
+function recordingRun({
+  answers,
+  fetchStatus = 0,
+}: {
+  readonly answers: ReadonlyMap<string, ClosureProgramAnswer>;
+  readonly fetchStatus?: number;
+},): {
+  readonly run: ClosureProgramRunner;
+  readonly requests: readonly {
+    readonly file: string;
+    readonly args: readonly string[];
+    readonly cwd: string
+  }[]
+} {
+  /**
+   The requests, in the order the check made them.
+   */
+  const requests: {
+    readonly file: string;
+    readonly args: readonly string[];
+    readonly cwd: string
+  }[] = [];
+  return {
+    requests,
+    run: async function answer(request,) {
+      requests.push(request,);
+      if (request.file === 'cargo') {
+        return {
+          status: fetchStatus,
+          stdout: '',
+          stderr: '',
+        };
+      }
+      /**
+       The folder the linter was asked about, which is its last argument.
+       */
+      const folder = request.args.at(-1) ?? '';
+      return answers.get(folder,)
+        ?? {
+          status: 2,
+          stdout: '',
+          stderr: 'no scripted answer',
+        };
+    },
+  };
+}
+
+/**
+ The answer a clean package's linter gives.
+ */
+const CLEAN_ANSWER: ClosureProgramAnswer = {
+  status: 0,
+  stdout: '',
+  stderr: '',
+};
+
+//endregion Fixtures
+
+await describe({
+  name: '',
+  children: [
+    //region The plan's selection
+    describe({
+      name: 'the closure rule plan',
+      children: [
+        it({
+          name: 'starts no closure job for a push that changes no Rust package',
+          fn: async () => {
+            /**
+             The decision for a push that changed only a document.
+             */
+            const decision = await closureDecisionAfter({ paths: ['doc/note.md',], },);
+            expect(decision?.run,).toBe(false,);
+            expect(decision?.packages,).toBe('',);
+            expect(decision?.reason,).toContain('nothing the Rust packages\' closure check reads changed',);
+          },
+        },),
+        it({
+          name: 'names both packages when a push changes two Rust packages',
+          fn: async () => {
+            /**
+             The decision for a push that changed one source file in each of two packages.
+             */
+            const decision = await closureDecisionAfter({
+              paths: [
+                'package/a/core/src/lib.rs',
+                'package/b/core/src/lib.rs',
+              ],
+            },);
+            expect(decision?.run,).toBe(true,);
+            expect(decision?.packages,).toBe('package/a/core package/b/core',);
+            expect(decision?.reason,).toContain('checks 2 changed Rust package(s)',);
+          },
+        },),
+        it({
+          name: 'leaves a Rust package alone when only a non-Rust file inside it changed',
+          fn: async () => {
+            /**
+             The decision for a push that changed a package.json inside a Rust package folder.
+             */
+            const decision = await closureDecisionAfter({ paths: ['package/a/core/package.json',], },);
+            expect(decision?.run,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'checks every Rust package when a shared input or the rule library changed',
+          fn: async () => {
+            /**
+             The decision for a push that changed the linter configuration.
+             */
+            const decision = await closureDecisionAfter({ paths: ['monochromatic-lint.config.jsonc',], },);
+            expect(decision?.run,).toBe(true,);
+            expect(decision?.packages,).toBe('package/a/core package/b/core package/c/core',);
+            expect(decision?.reason,).toContain('a shared input changed',);
+          },
+        },),
+        it({
+          name: 'checks again a package that was red at the last run although nothing changed',
+          fn: async () => {
+            /**
+             The decision for a push that changed a document while one package was still red.
+             */
+            const decision = await closureDecisionAfter({
+              paths: ['doc/note.md',],
+              state: encodeClosureRecordState(['package/c/core',],),
+            },);
+            expect(decision?.run,).toBe(true,);
+            expect(decision?.packages,).toBe('package/c/core',);
+            expect(decision?.reason,).toContain('1 still red',);
+          },
+        },),
+        it({
+          name: 'checks every Rust package when the record carries no usable state token',
+          fn: async () => {
+            /**
+             The decision for a record whose state token is not a package list.
+             */
+            const decision = await closureDecisionAfter({
+              paths: ['doc/note.md',],
+              state: 'state=1:not-a-package',
+            },);
+            expect(decision?.run,).toBe(true,);
+            expect(decision?.packages,).toBe('package/a/core package/b/core package/c/core',);
+            expect(decision?.reason,).toContain('so it checks every Rust package',);
+          },
+        },),
+        it({
+          name: 'keeps a small selection in one shard and splits a large one',
+          fn: async () => {
+            expect(closureShardCountOf({ packages: '', },),).toBe(1,);
+            expect(closureShardCountOf({ packages: 'package/a/core package/b/core', },),).toBe(1,);
+            /**
+             A large selection of many small packages, which needs more than one shard.
+             */
+            const many = Array.from({ length: 40, },);
+            /**
+             A large selection over forty packages.
+             */
+            const large = many.map(function folderOf(_, at) {
+              return `package/p-${String(at,)}/core`;
+            },)
+              .join(' ',);
+            expect(closureShardCountOf({ packages: large, },),).toBeGreaterThan(1,);
+          },
+        },),
+        it({
+          name: 'gives every part of the run 51378725186 selection at most a quarter more than the mean and places every package in exactly one part',
+          fn: async () => {
+            /**
+             The package list the plan selected for the closure job of run 51378725186, read from its job log.
+             */
+            const selection: readonly string[] = [
+              'package/async-prompt/cli',
+              'package/before-enter/cli',
+              'package/browser-selector/desktop-app',
+              'package/browserslist/core-rust',
+              'package/cargo-shadow/cli',
+              'package/catalog-specifier/core-rust',
+              'package/chromapm/cli',
+              'package/codex-plugin/bash-limit',
+              'package/cpu-temperature/cli',
+              'package/dependency-catalog/core-native',
+              'package/dependent-version-bump-check/core-rust',
+              'package/disposable-test-folders/core-rust',
+              'package/file-enforcer/cli',
+              'package/file-enforcer/core-rust',
+              'package/file-manager/app',
+              'package/file-manager/variant-gtk-sticky',
+              'package/file-manager/variant-qt',
+              'package/fix-packages-after-copying-a-folder/core-rust',
+              'package/forbidden-strings/cli',
+              'package/forbidden-strings/core',
+              'package/fs-id/c-library',
+              'package/fs-id/cli',
+              'package/fs-id/core-rust',
+              'package/fy/cli-rust',
+              'package/git-policy/cli',
+              'package/git-policy/cli.container-tests',
+              'package/git-policy/cli.e2e',
+              'package/git-policy/cli.mutation',
+              'package/ide/app',
+              'package/jsonc-edit/core-rust',
+              'package/linter/monochromatic-lint',
+              'package/linter/monochromatic-lint-closure',
+              'package/music-player/android-app/uniffi-bindgen',
+              'package/music-player/desktop-app',
+              'package/music-player/paired-text',
+              'package/music-player/search-core',
+              'package/music-player/truepeak-core',
+              'package/mutation-test/cli-cargo-mutants',
+              'package/nested-wayland-session/cli',
+              'package/parallel-work-within-a-budget/core-rust',
+              'package/pnpm-shadow/cli',
+              'package/search-shadow/cli',
+              'package/starting-and-watching-programs/core-rust',
+              'package/terminal/app',
+              'package/wg/cli-quicker-exempt',
+              'package/windows-firewall/cli',
+              'package/windows-firewall/core-rust',
+              'package/windows-firewall/windows-service',
+              'package/xml-edit/core-rust',
+              'package/zfs/request-to-openzfs-kernel-device',
+            ];
+            const packages = selection.join(' ',);
+            const shards = closureShardCountOf({ packages, },);
+            expect(shards,).toBeGreaterThan(1,);
+            const parts = Array.from({ length: shards, }, function partAt(_value: unknown, at: number,) {
+              return closureShardFoldersOf({ packages, shard: { index: at + 1, total: shards, }, },);
+            },);
+            const placed = parts.flat();
+            expect(placed.length,).toBe(selection.length,);
+            expect([...placed,].toSorted(),).toStrictEqual([...selection,].toSorted(),);
+            const estimates = parts.map(function estimateOf(part: readonly string[],) {
+              return part.reduce(function addFolder(sum: number, folder: string,) {
+                return sum + closurePackageMillisecondsOf({ folder, },);
+              }, 0,);
+            },);
+            const total = estimates.reduce(function add(sum: number, estimate: number,) {
+              return sum + estimate;
+            }, 0,);
+            const mean = total / shards;
+            for (const estimate of estimates) {
+              expect(estimate,).toBeLessThanOrEqual(mean * 1.25,);
+            }
+          },
+        },),
+        it({
+          name: 'keeps a selection whose heavy packages sort together within a quarter of the mean',
+          fn: async () => {
+            const selection: readonly string[] = [
+              'package/codex-plugin/bash-limit',
+              'package/dependency-catalog/core-native',
+              'package/file-enforcer/cli',
+              'package/file-manager/variant-gtk-sticky',
+              'package/file-manager/variant-qt',
+              'package/fy/cli-rust',
+              'package/git-policy/cli.e2e',
+              'package/ide/app',
+              'package/linter/monochromatic-lint',
+              'package/music-player/desktop-app',
+              'package/mutation-test/cli-cargo-mutants',
+              'package/parallel-work-within-a-budget/core-rust',
+              'package/pnpm-shadow/cli',
+              'package/search-shadow/cli',
+              'package/windows-firewall/windows-service',
+              'package/zfs/request-to-openzfs-kernel-device',
+            ];
+            const packages = selection.join(' ',);
+            const shards = closureShardCountOf({ packages, },);
+            const parts = Array.from({ length: shards, }, function partAt(_value: unknown, at: number,) {
+              return closureShardFoldersOf({ packages, shard: { index: at + 1, total: shards, }, },);
+            },);
+            const estimates = parts.map(function estimateOf(part: readonly string[],) {
+              return part.reduce(function addFolder(sum: number, folder: string,) {
+                return sum + closurePackageMillisecondsOf({ folder, },);
+              }, 0,);
+            },);
+            const total = estimates.reduce(function add(sum: number, estimate: number,) {
+              return sum + estimate;
+            }, 0,);
+            const mean = total / shards;
+            for (const estimate of estimates) {
+              expect(estimate,).toBeLessThanOrEqual(mean * 1.25,);
+            }
+          },
+        },),
+        it({
+          name: 'estimates a measured folder from the measured table and any other folder at the small-package default',
+          fn: async () => {
+            expect(closurePackageMillisecondsOf({ folder: 'package/unmeasured/core', },),).toBe(
+              CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
+            );
+            expect(closurePackageMillisecondsOf({ folder: 'package/git-policy/cli.mutation', },),).toBeGreaterThan(
+              CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
+            );
+          },
+        },),
+      ],
+    },),
+    //endregion The plan's selection
+    //region The lint step's judgement
+    describe({
+      name: closureChangedPackages.name,
+      children: [
+        it({
+          name: 'fetches each package before checking it and passes when every package is clean',
+          fn: async () => {
+            /**
+             The stand-in programs, with a clean answer for each package.
+             */
+            const { run, requests } = recordingRun({
+              answers: new Map([
+                ['package/a/core', CLEAN_ANSWER,],
+                ['package/b/core', CLEAN_ANSWER,],
+              ],),
+            },);
+            /**
+             The packages that ended red, as the record step receives them.
+             */
+            const recorded: (readonly string[])[] = [];
+            /**
+             The step's status.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core package/b/core',
+              cwd: '/checkout',
+              run,
+              print: function quiet() {
+                // The lines go to the step's log in the job.
+              },
+              printError: function quiet() {
+                // The lines go to the step's log in the job.
+              },
+              onRecord: async function record({ redPackages, },) {
+                recorded.push(redPackages,);
+              },
+            },);
+            expect(status,).toBe(0,);
+            expect(recorded,).toStrictEqual([[],],);
+            expect(requests.map(function asked(request,) {
+              return `${request.file} ${request.args.join(' ',)}`;
+            },),).toStrictEqual([
+              'cargo fetch --locked --manifest-path package/a/core/Cargo.toml',
+              'monochromatic-lint package/a/core',
+              'cargo fetch --locked --manifest-path package/b/core/Cargo.toml',
+              'monochromatic-lint package/b/core',
+            ],);
+          },
+        },),
+        it({
+          name: 'passes a package whose closure rule findings are only warnings and prints their count',
+          fn: async () => {
+            /**
+             The stand-in linter's answer: two warning findings of the closure rule and status 0.
+             */
+            const warned: ClosureProgramAnswer = {
+              status: 0,
+              stdout: `${CLOSURE_WARNING_FINDING}${CLOSURE_WARNING_FINDING}`,
+              stderr: '',
+            };
+            /**
+             The stand-in programs.
+             */
+            const { run } = recordingRun({ answers: new Map([['package/a/core', warned,],],), },);
+            /**
+             The lines the step printed.
+             */
+            const printed: string[] = [];
+            /**
+             The packages that ended red.
+             */
+            const recorded: (readonly string[])[] = [];
+            /**
+             The step's status.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core',
+              cwd: '/checkout',
+              run,
+              print: function record(line: string,) {
+                printed.push(line,);
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+              onRecord: async function recordRed({ redPackages, },) {
+                recorded.push(redPackages,);
+              },
+            },);
+            expect(status,).toBe(0,);
+            expect(recorded,).toStrictEqual([[],],);
+            expect(printed.join('\n',),).toContain('Passed package/a/core: the closure rule reported 2 warning(s) and no error',);
+            expect(closureRunJudgementOf({ answer: warned, },),).toStrictEqual({
+              problem: '',
+              warnings: 2,
+            },);
+          },
+        },),
+        it({
+          name: 'turns red when the closure rule prints an error finding',
+          fn: async () => {
+            /**
+             The stand-in linter's answer: one error finding of the closure rule and status 1.
+             */
+            const errored: ClosureProgramAnswer = {
+              status: 1,
+              stdout: CLOSURE_ERROR_FINDING,
+              stderr: '',
+            };
+            /**
+             The stand-in programs.
+             */
+            const { run } = recordingRun({ answers: new Map([['package/a/core', errored,],],), },);
+            /**
+             The packages that ended red.
+             */
+            const recorded: (readonly string[])[] = [];
+            /**
+             The step's status.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core',
+              cwd: '/checkout',
+              run,
+              print: function quiet() {
+                // Nothing read.
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+              onRecord: async function record({ redPackages, },) {
+                recorded.push(redPackages,);
+              },
+            },);
+            expect(status,).toBe(1,);
+            expect(recorded,).toStrictEqual([['package/a/core',],],);
+            expect(closureRunProblemOf({ answer: errored, },),).toContain('rust/avoidable-closure error finding',);
+          },
+        },),
+        it({
+          name: 'passes a package whose linter printed an error finding of another rule',
+          fn: async () => {
+            /**
+             The stand-in linter's answer: an error finding of another rule and status 1.
+             */
+            const otherRule: ClosureProgramAnswer = {
+              status: 1,
+              stdout: findingLineOf({
+                code: 'rust/require-rustdoc',
+                severity: 'error',
+                filename: 'package/a/core/src/lib.rs',
+                message: 'missing documentation for a public item',
+              },),
+              stderr: '',
+            };
+            /**
+             The stand-in programs.
+             */
+            const { run } = recordingRun({ answers: new Map([['package/a/core', otherRule,],],), },);
+            /**
+             The packages that ended red.
+             */
+            const recorded: (readonly string[])[] = [];
+            /**
+             The step's status.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core',
+              cwd: '/checkout',
+              run,
+              print: function quiet() {
+                // Nothing read.
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+              onRecord: async function record({ redPackages, },) {
+                recorded.push(redPackages,);
+              },
+            },);
+            expect(status,).toBe(0,);
+            expect(recorded,).toStrictEqual([[],],);
+          },
+        },),
+        it({
+          name: 'turns red when the rule reports a skipped package although the linter ended with 0',
+          fn: async () => {
+            /**
+             The stand-in linter's answer: a skip finding of the rule and status 0.
+             */
+            const skipped: ClosureProgramAnswer = {
+              status: 0,
+              stdout: findingLineOf({
+                code: CLOSURE_RULE_CODE,
+                severity: 'warn',
+                filename: 'package/a/core/Cargo.toml',
+                message: 'rust/avoidable-closure skipped package/a/core: the toolchain selected in the library lint-closure is not installed',
+              },),
+              stderr: '',
+            };
+            /**
+             The stand-in programs.
+             */
+            const { run } = recordingRun({ answers: new Map([['package/a/core', skipped,],],), },);
+            /**
+             The packages that ended red.
+             */
+            const recorded: (readonly string[])[] = [];
+            /**
+             The step's status.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core',
+              cwd: '/checkout',
+              run,
+              print: function quiet() {
+                // Nothing read.
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+              onRecord: async function record({ redPackages, },) {
+                recorded.push(redPackages,);
+              },
+            },);
+            expect(status,).toBe(1,);
+            expect(recorded,).toStrictEqual([['package/a/core',],],);
+          },
+        },),
+        it({
+          name: 'turns red when the rule says it could not run although the linter ended with 0',
+          fn: async () => {
+            /**
+             The stand-in linter's answer: the closing line on standard error and status 0.
+             */
+            const gap: ClosureProgramAnswer = {
+              status: 0,
+              stdout: '',
+              stderr: 'monochromatic-lint: rust/avoidable-closure could not run: the driver is missing\n',
+            };
+            expect(closureRunProblemOf({ answer: gap, },),).toContain('the closure rule reported a gap',);
+            /**
+             The stand-in programs.
+             */
+            const { run } = recordingRun({ answers: new Map([['package/a/core', gap,],],), },);
+            /**
+             The step's status.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core',
+              cwd: '/checkout',
+              run,
+              print: function quiet() {
+                // Nothing read.
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+            },);
+            expect(status,).toBe(1,);
+          },
+        },),
+        it({
+          name: 'turns red when the linter prints an error finding for a package that cannot be built',
+          fn: async () => {
+            /**
+             The stand-in linter's answer: a processing failure error finding.
+             */
+            const failure: ClosureProgramAnswer = {
+              status: 2,
+              stdout: findingLineOf({
+                code: 'core/processing-failure',
+                severity: 'error',
+                filename: 'package/a/core/Cargo.toml',
+                message: 'rust/avoidable-closure could not check this package: `cargo dylint` exited with 1',
+              },),
+              stderr: '',
+            };
+            expect(closureRunProblemOf({ answer: failure, },),).toContain('processing failure',);
+            /**
+             The stand-in programs.
+             */
+            const { run } = recordingRun({ answers: new Map([['package/a/core', failure,],],), },);
+            /**
+             The packages that ended red.
+             */
+            const recorded: (readonly string[])[] = [];
+            /**
+             The step's status.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core',
+              cwd: '/checkout',
+              run,
+              print: function quiet() {
+                // Nothing read.
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+              onRecord: async function record({ redPackages, },) {
+                recorded.push(redPackages,);
+              },
+            },);
+            expect(status,).toBe(1,);
+            expect(recorded,).toStrictEqual([['package/a/core',],],);
+          },
+        },),
+        it({
+          name: 'turns red without running the linter when a package\'s Cargo fetch fails',
+          fn: async () => {
+            /**
+             The stand-in programs, whose fetch ends with status 101.
+             */
+            const { run, requests } = recordingRun({
+              answers: new Map([['package/a/core', CLEAN_ANSWER,],],),
+              fetchStatus: 101,
+            },);
+            /**
+             The packages that ended red.
+             */
+            const recorded: (readonly string[])[] = [];
+            /**
+             The step's status.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core',
+              cwd: '/checkout',
+              run,
+              print: function quiet() {
+                // Nothing read.
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+              onRecord: async function record({ redPackages, },) {
+                recorded.push(redPackages,);
+              },
+            },);
+            expect(status,).toBe(1,);
+            expect(recorded,).toStrictEqual([['package/a/core',],],);
+            expect(requests.some(function isLinter(request,) {
+              return request.file === 'monochromatic-lint';
+            },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'checks only the packages of the matrix shard it is given',
+          fn: async () => {
+            /**
+             The stand-in programs, clean for every package.
+             */
+            const { run, requests } = recordingRun({
+              answers: new Map([
+                ['package/a/core', CLEAN_ANSWER,],
+                ['package/b/core', CLEAN_ANSWER,],
+                ['package/c/core', CLEAN_ANSWER,],
+              ],),
+            },);
+            /**
+             The step's status for the second of two shards.
+             */
+            const status = await closureChangedPackages({
+              packages: 'package/a/core package/b/core package/c/core',
+              shard: {
+                index: 2,
+                total: 2,
+              },
+              cwd: '/checkout',
+              run,
+              print: function quiet() {
+                // Nothing read.
+              },
+              printError: function quiet() {
+                // Nothing read.
+              },
+            },);
+            expect(status,).toBe(0,);
+            expect(requests.filter(function isLinter(request,) {
+              return request.file === 'monochromatic-lint';
+            },)
+              .map(function folderOf(request,) {
+                return request.args.at(-1);
+              },),).toStrictEqual(['package/b/core',],);
+          },
+        },),
+      ],
+    },),
+    //endregion The lint step's judgement
+    //region The system libraries
+    describe({
+      name: isClosurePackageFolder.name,
+      children: [
+        it({
+          name: 'leaves out every package Linux cannot build and keeps the ones that need libraries',
+          fn: async () => {
+            for (const folder of Object.keys(RUST_CLOSURE_PACKAGES_NOT_CHECKED_ON_LINUX,)) {
+              expect([folder, isClosurePackageFolder(folder,),],).toStrictEqual([folder, false,],);
+            }
+            for (const folder of Object.keys(RUST_CLOSURE_UBUNTU_PACKAGES,)) {
+              expect([folder, isClosurePackageFolder(folder,),],).toStrictEqual([folder, true,],);
+            }
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: systemLibrariesFor.name,
+      children: [
+        it({
+          name: 'names the Ubuntu packages the music player desktop app needs, sorted and without repeats',
+          fn: async () => {
+            /**
+             The Ubuntu packages for the music player's desktop app.
+             */
+            const names = systemLibrariesFor({ packages: ['package/music-player/desktop-app',], },);
+            expect(names,).toStrictEqual(
+              (RUST_CLOSURE_UBUNTU_PACKAGES['package/music-player/desktop-app'] ?? []).toSorted(),
+            );
+            expect(names,).toContain('cmake',);
+          },
+        },),
+        it({
+          name: 'names for each matrix leg only what its own packages need, and for all legs together everything',
+          fn: async () => {
+            const packages = Object.keys(RUST_CLOSURE_UBUNTU_PACKAGES,).join(' ',);
+            const total = 3;
+            const legs = Array.from({ length: total, }, function legAt(_value: unknown, at: number,) {
+              return systemLibrariesFor({
+                packages: closureShardFoldersOf({ packages, shard: { index: at + 1, total, }, },),
+              },);
+            },);
+            const everything = systemLibrariesFor({ packages: Object.keys(RUST_CLOSURE_UBUNTU_PACKAGES,), },);
+            expect([...new Set(legs.flat(),),].toSorted(),).toStrictEqual([...everything,].toSorted(),);
+            for (const leg of legs) expect(leg.length,).toBeLessThan(everything.length,);
+          },
+        },),
+        it({
+          name: 'reads the map it is given and answers no package for an unknown folder',
+          fn: async () => {
+            expect(systemLibrariesFor({
+              packages: ['package/x/core',],
+              packageLibraries: {
+                'package/x/core': [
+                  'zlib1g-dev',
+                  'cmake',
+                  'zlib1g-dev',
+                ],
+              },
+            },),).toStrictEqual(['cmake', 'zlib1g-dev',],);
+            expect(systemLibrariesFor({
+              packages: ['package/unknown/core',],
+            },),).toStrictEqual([],);
+          },
+        },),
+      ],
+    },),
+    //endregion The system libraries
+  ],
+},);

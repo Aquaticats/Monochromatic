@@ -38,6 +38,7 @@
 //! - `file_size_limit_child_test_support.rs`
 //! - `fixture_executable.rs`
 //! - `fixture_root_taking_any_name.rs`
+//! - `fixture_tree_removal_that_follows_no_link.rs`
 //! - `fixture_support_shared_by_both_test_targets.rs`
 //! - `no_threads_child_test_support.rs`
 //! - `umask_child_test_support.rs`
@@ -156,6 +157,9 @@ pub mod fixture_executable;
 /// and the namespace it is taken in.
 #[cfg(target_os = "linux")]
 pub mod fixture_root_taking_any_name;
+
+/// Removing a fixture tree of any depth without following a link out of it.
+pub mod fixture_tree_removal_that_follows_no_link;
 
 /// The fixture lifecycle both test targets of a program run on.
 pub mod fixture_support_shared_by_both_test_targets;

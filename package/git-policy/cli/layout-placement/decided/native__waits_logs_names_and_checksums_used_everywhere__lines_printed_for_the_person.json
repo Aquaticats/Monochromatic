@@ -1,0 +1,8 @@
+{
+  "native/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/how_many_paths_a_message_names.rs": {
+    "crate": "text-time-and-log-line-formats",
+    "folder": "lines_printed_for_the_person",
+    "file": "how_many_paths_a_message_names",
+    "why": "It holds the one bound on how many paths a printed line names before it says how many more there are, which the wrapper's refusals and the root handler's slot report share, so it stands with the lines printed for the person."
+  }
+}

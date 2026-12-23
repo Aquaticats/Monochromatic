@@ -5,8 +5,21 @@
 //! and the debounced save schedule.
 //! Reads look in the overlay before the encrypted store.
 
-/// Import the unsaved read-your-writes overlay map.
-use std::collections::HashMap;
+/// Import the unsaved read-your-writes overlay map and the changed-path set of lock renewal.
+/// What:
+///     `HashMap` holds the overlay entries by path and `HashSet` holds paths changed since the last relock.
+/// Why:
+///     the overlay needs keyed lookup and the change set needs fast membership tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Map and Set are built in.
+/// ```
+use std::collections::{
+    HashMap,
+    HashSet,
+    VecDeque,
+};
 /// Import borrowed and owned path types for track lookups.
 use std::path::{
     Path,
@@ -52,6 +65,12 @@ use super::page_catalog::PageCatalog;
 use super::read_ahead::ReadAheadState;
 /// Import the gain-table fill state owned by this actor state.
 use super::actor_gains::GainFillState;
+/// Import the relock snapshot,
+/// job and slice type owned by this actor state.
+use super::actor_relock::{
+    RelockJob,
+    RelockedRow,
+};
 
 /// What:
 ///     `PendingInitialAsk` holds one running first quiet keystore call and the listing replies waiting on it.
@@ -137,6 +156,58 @@ pub(super) struct ActorState {
     pub(super) read_ahead: ReadAheadState,
     /// In-memory table of measured track gains whose single writer is this actor.
     pub(super) gains: GainsOfTracksHeldInMemory,
+    /// What:
+    ///     `relocked_rows` holds the listing and content each path had when its locks were last written.
+    /// Why:
+    ///     the actor compares a row against it to renew only what changed and skip an unchanged unit.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// relockedRows: Map<string, RelockedRow>;
+    /// ```
+    pub(super) relocked_rows: HashMap<PathBuf, RelockedRow>,
+    /// What:
+    ///     `refreshed_listings` holds watcher-fresh listings for paths that may not be in the page catalog yet.
+    /// Why:
+    ///     a new path's changed listing is already stated by the watcher,
+    ///     so relock and lookup need no second stat.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// refreshedListings: Map<string, PrivacyCacheListed>;
+    /// ```
+    pub(super) refreshed_listings: HashMap<PathBuf, PrivacyCacheListed>,
+    /// What:
+    ///     `relock_changed` names paths changed or newly measured since the last relock job began.
+    /// Why:
+    ///     core relock rebuilds only folders marked fresh when a unit is not rebuilt whole.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// relockChanged: Set<string>;
+    /// ```
+    pub(super) relock_changed: HashSet<PathBuf>,
+    /// What:
+    ///     `pending_relock` is the sliced relock job the actor loop advances between reads.
+    /// Why:
+    ///     one large unit must never hold the actor thread for a long stretch.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pendingRelock: RelockJob | null;
+    /// ```
+    pub(super) pending_relock: Option<RelockJob>,
+    /// What:
+    ///     `queued_relocks` holds relock requests that arrived while one job was already pending.
+    /// Why:
+    ///     no request may overwrite another's paths or vanish,
+    ///     and requests must start in arrival order so an older path list never runs after a newer one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// queuedRelocks: VecDeque<string[]>;
+    /// ```
+    pub(super) queued_relocks: VecDeque<Vec<PathBuf>>,
     /// Ordering and idle flags of the gain-table fill.
     pub(super) gain_fill: GainFillState,
     /// What:
@@ -237,6 +308,11 @@ impl ActorState {
             read_ahead: ReadAheadState::new(),
             gains,
             gain_fill: GainFillState::new(),
+            relocked_rows: HashMap::new(),
+            refreshed_listings: HashMap::new(),
+            relock_changed: HashSet::new(),
+            pending_relock: None,
+            queued_relocks: VecDeque::new(),
             memory_cap,
             #[cfg(test)]
             path_lookups: 0,

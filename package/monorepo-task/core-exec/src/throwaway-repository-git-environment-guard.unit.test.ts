@@ -93,14 +93,16 @@ const GIT_RUNNER_NAMES: readonly string[] = [
 ];
 
 /**
- Substrings that name the shared fixture environment, or the Git wrapper's `fixtureGit`, which runs the standing Git
- with it.
+ Substrings that name the shared fixture environment, or a fixture that gives its children that environment: the Git
+ wrapper's `fixtureGit`, and the throwaway Git folder of the Pi driver, whose Git runs with a home and a runtime
+ directory of the folder's own.
  */
 const FIXTURE_ENVIRONMENT_NAMES: readonly string[] = [
   'environmentACheckChildIsGiven',
   'environmentAFixtureChildMayInherit',
   'fixtureGitEnvironment',
   'git-fixture-environment-for-tests',
+  'throwaway-git-folder-fixture',
 ];
 
 /**

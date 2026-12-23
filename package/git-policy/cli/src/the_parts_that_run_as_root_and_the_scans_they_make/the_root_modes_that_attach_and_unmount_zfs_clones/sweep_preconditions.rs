@@ -122,11 +122,14 @@ pub fn checkout_state(
             WalkRefusalReason::Missing
             | WalkRefusalReason::NotTheCanonicalPath
             | WalkRefusalReason::Checkout
-            | WalkRefusalReason::NotADirectory => ReadyState::NotReady,
+            | WalkRefusalReason::NotADirectory
+            | WalkRefusalReason::SlotHoldsForeignEntries
+            | WalkRefusalReason::PointerNotThisSlot => ReadyState::NotReady,
             WalkRefusalReason::LinkInTheWay
             | WalkRefusalReason::BoundaryCrossed
             | WalkRefusalReason::NotAPlainName
             | WalkRefusalReason::Unreadable
+            | WalkRefusalReason::UnreadableEntries
             | WalkRefusalReason::UnreadableFields
             | WalkRefusalReason::UnverifiedCheckoutMount => ReadyState::Unknown,
         };

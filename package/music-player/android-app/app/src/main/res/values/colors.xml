@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player's own canvas color, which the starting window and splash screen paint before Compose draws. -->
+<resources>
+    <color name="player_canvas">#FFFFFFFF</color>
+</resources>

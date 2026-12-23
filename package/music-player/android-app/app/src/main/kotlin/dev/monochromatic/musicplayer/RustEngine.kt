@@ -513,7 +513,6 @@ class RustEngine(context: Context) : AudioEngine {
                     meta.mtimeNs,
                 )
                 TruePeakGain.noteCacheAccess(appContext)
-                TruePeakGain.maybeReseal(appContext)
                 gain
             },
             report = { uri, failure -> Log.w(LOG_TAG, "descriptor open threw for $uri", failure) },

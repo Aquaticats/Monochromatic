@@ -130,3 +130,30 @@ fn a_missing_folder_or_a_link_at_its_name_is_refused() {
     assert!(plain.metadata().expect("the folder's metadata").is_dir());
     remove(root.as_path());
 }
+
+/// What:
+///  A bounded listing keeps at most the bound of names and says when one more stands,
+///  and a folder within the bound answers all its names and no more flag.
+/// Why:
+///  A root reader listing an account's slot folder must not read or print an unbounded list,
+///  and a folder exactly at the bound must not claim another entry.
+#[test]
+fn a_bounded_listing_names_at_most_the_bound_and_flags_more() {
+    let root: PathBuf = fixture("held-folder-bounded-listing");
+    let folder: std::fs::File = open_folder(root.as_path()).expect("the fixture folder opens");
+    for number in 0..3 {
+        let name: OsString = format!("entry-{number}").into();
+        let mut file: std::fs::File =
+            create_new_entry(&folder, name.as_os_str(), 0o644).expect("the entry is created");
+        file.write_all(b"x").expect("the bytes are written");
+    }
+    let (within, more): (Vec<OsString>, bool) =
+        entry_names_up_to(&folder, 3).expect("the folder lists within the bound");
+    assert_eq!(within.len(), 3, "all three names are returned");
+    assert!(!more, "a folder exactly at the bound has no further entry");
+    let (bounded, over): (Vec<OsString>, bool) =
+        entry_names_up_to(&folder, 2).expect("the folder lists up to the bound");
+    assert_eq!(bounded.len(), 2, "only the bound of names is kept");
+    assert!(over, "one more entry stands beyond the bound");
+    remove(root.as_path());
+}

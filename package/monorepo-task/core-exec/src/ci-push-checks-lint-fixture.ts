@@ -74,6 +74,31 @@ export const CLOSURE_FAILURE_MESSAGE
   = 'rust/avoidable-closure could not check this package: `cargo dylint` exited with 1. The result is incomplete, so the run cannot be trusted.';
 
 /**
+ One `rust/avoidable-closure` finding at warning severity, as the linter prints it.
+
+ Built by {@link findingLineOf} from the producer's wire shape (`diagnostic.rs`, `render`); the message is the
+ producer's own `primary_message` for a closure that captures no variables with no placement failure
+ (`package/linter/monochromatic-lint-closure/src/message.rs`).
+ */
+export const CLOSURE_WARNING_FINDING: string = findingLineOf({
+  code: 'rust/avoidable-closure',
+  severity: 'warn',
+  filename: 'package/a/core/src/lib.rs',
+  message: 'this closure captures no variables, so a named function can take its place',
+},);
+
+/**
+ The same closure finding at error severity, the severity the repository configuration gives a file that has no finding
+ left.
+ */
+export const CLOSURE_ERROR_FINDING: string = findingLineOf({
+  code: 'rust/avoidable-closure',
+  severity: 'error',
+  filename: 'package/a/core/src/lib.rs',
+  message: 'this closure captures no variables, so a named function can take its place',
+},);
+
+/**
  The package the closure rule failed on first.
  */
 const CLOSURE_FAILED_PACKAGE = 'package/browser-selector/desktop-app/Cargo.toml';

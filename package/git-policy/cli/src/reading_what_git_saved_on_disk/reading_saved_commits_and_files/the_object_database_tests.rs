@@ -24,6 +24,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
     REAL_GIT,
     git_text,
 };
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::parse_git_version;
 use std::ffi::OsString;
 
 /// A repository with a large file edited many times (so a repack makes deltas),
@@ -477,10 +478,12 @@ fn a_ref_store_the_configuration_moves_away_declines_the_database() {
         repo.as_path(),
         &["config", "--local", "core.repositoryformatversion", "01"],
     );
-    assert_eq!(
-        git_output(repo.as_path(), &["rev-parse", "--show-ref-format"]).stdout,
-        b"reftable\n",
-        "the control: Git reads the moved store as the reftable backend under this spelling of the version"
+    let reported_format = git_output(repo.as_path(), &["rev-parse", "--show-ref-format"]).stdout;
+    let newer_spelling = format!("{named}\n").into_bytes();
+    assert!(
+        reported_format == b"reftable\n" || reported_format == newer_spelling,
+        "the control: Git reads the moved store as the reftable backend under this spelling of the version, with older releases printing the format alone and newer ones printing the configured URI; it printed {:?}",
+        String::from_utf8_lossy(&reported_format)
     );
     assert!(
         ObjectDatabase::open(git_dir.as_path(), None, format).is_none(),
@@ -508,6 +511,46 @@ fn a_ref_store_the_configuration_moves_away_declines_the_database() {
         ObjectDatabase::open(files.join(".git").as_path(), None, format).is_some(),
         "a configuration that names the files backend is the store this reader scans"
     );
+    remove(root.as_path());
+}
+
+/// What:
+///  An object store the configuration moves declines the database,
+///  and one it leaves in place does not.
+/// Why:
+///  With Git 2.98 the objects of such a repository are in the folder `extensions.objectStorage` names,
+///  so an answer read from `objects` in the common directory calls every one of them missing.
+///  Only the configuration is asked here,
+///  which every Git writes alike;
+///  `a_commit_lands_in_a_repository_whose_configuration_moves_its_objects` runs the Git that honors it.
+#[test]
+fn an_object_store_the_configuration_moves_away_declines_the_database() {
+    let root: PathBuf = fixture("repo-read-odb-object-store");
+    let repo: PathBuf = root.join("repo");
+    std::fs::create_dir(&repo).expect("dir");
+    git(
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    let configuration: PathBuf = repo.join(".git/config");
+    let written_by_git: String = std::fs::read_to_string(&configuration).expect("config");
+    for (value, opens) in [
+        ("files", true),
+        ("files://moved-objects", false),
+        ("files:///another/folder", false),
+        ("another-format", false),
+    ] {
+        std::fs::write(
+            &configuration,
+            format!("{written_by_git}[extensions]\n\tobjectStorage = {value}\n"),
+        )
+        .expect("config");
+        assert_eq!(
+            ObjectDatabase::open(repo.join(".git").as_path(), None, ObjectFormat::Sha1).is_some(),
+            opens,
+            "extensions.objectStorage = {value}"
+        );
+    }
     remove(root.as_path());
 }
 
@@ -806,11 +849,16 @@ fn contains_asks_the_packs_before_the_loose_paths() {
     remove(root.as_path());
 }
 
-/// The variable Git reads as the ref storage format of one command,
-/// which the reader also reads.
-const REFERENCE_BACKEND_ENVIRONMENT: &str = "GIT_REFERENCE_BACKEND";
+/// The variables Git reads as the ref storage format of one command,
+/// which the reader also reads,
+/// each with the first Git release that knows it.
+const REFERENCE_BACKEND_ENVIRONMENTS: &[(&str, (u64, u64, u64))] = &[
+    ("GIT_REF_STORAGE_FORMAT", (2, 98, 0)),
+    ("GIT_REFERENCE_BACKEND", (2, 54, 0)),
+];
 
-/// The marker that tells the child of the environment control which body it runs.
+/// The marker that tells the child of the environment control which body it runs,
+/// with the name of the variable that moves its ref store.
 const REFERENCE_BACKEND_CHILD: &str = "CLI_GIT_READER_REFERENCE_BACKEND_CHILD";
 
 /// The store the environment names in that control,
@@ -844,7 +892,7 @@ fn two_commits_for_the_environment_control(root: &Path) -> (PathBuf, String, Str
 /// and the reference backend when one is named.
 fn environment_of(
     repo: &Path,
-    backend: Option<&str>,
+    backend: Option<(&str, &str)>,
 ) -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
     let mut environment: Vec<(std::ffi::OsString, std::ffi::OsString)> = vec![
         (
@@ -864,9 +912,9 @@ fn environment_of(
             repo.join("no-home").into_os_string(),
         ),
     ];
-    if let Some(value) = backend {
+    if let Some((name, value)) = backend {
         environment.push((
-            std::ffi::OsString::from(REFERENCE_BACKEND_ENVIRONMENT),
+            std::ffi::OsString::from(name),
             std::ffi::OsString::from(value),
         ));
     }
@@ -876,11 +924,19 @@ fn environment_of(
 /// An environment that names another ref store declines the database,
 /// because Git reads that store's replace refs and this reader scans only the files under the common directory.
 /// Why:
-///  `GIT_REFERENCE_BACKEND` overrides `extensions.refStorage` on every command (Git 2.54 and later),
+///  `GIT_REF_STORAGE_FORMAT` (Git 2.98 and later) and its older name `GIT_REFERENCE_BACKEND` (2.54 and later)
+/// override `extensions.refStorage` on every command,
 /// and a value other than exactly `files` puts the ref store somewhere this reader does not look.
+///  The reader declines both names whatever Git is installed;
+/// that Git reads the moved store is asked only of a release that knows the name.
 #[test]
 fn an_environment_that_moves_the_ref_store_declines_the_database() {
-    if std::env::var_os(REFERENCE_BACKEND_CHILD).is_some() {
+    if let Some(marker) = std::env::var_os(REFERENCE_BACKEND_CHILD) {
+        let (name, first_release) = REFERENCE_BACKEND_ENVIRONMENTS
+            .iter()
+            .copied()
+            .find(|(name, _release)| return marker.as_os_str() == std::ffi::OsStr::new(name))
+            .expect("the marker names one of the variables");
         let root: PathBuf = fixture("object-questions-reference-backend");
         let (repo, older, head) = two_commits_for_the_environment_control(root.as_path());
         let git_dir: PathBuf = repo.join(".git");
@@ -894,7 +950,7 @@ fn an_environment_that_moves_the_ref_store_declines_the_database() {
         .expect("the replacement");
         // Positive control: Git reads the replacement from the store the environment names.
         let environment: Vec<(OsString, OsString)> =
-            environment_of(repo.as_path(), Some(NAMED_STORE));
+            environment_of(repo.as_path(), Some((name, NAMED_STORE)));
         let words: [OsString; 3] = [
             OsString::from("cat-file"),
             OsString::from("commit"),
@@ -913,14 +969,29 @@ fn an_environment_that_moves_the_ref_store_declines_the_database() {
             "Git reads the named store: {}",
             String::from_utf8_lossy(answer.output.stderr.as_slice())
         );
-        assert_eq!(
-            answer.output.stdout,
-            git_output(repo.as_path(), &["cat-file", "commit", head.as_str()]).stdout,
-            "the environment's answer is the replacement"
-        );
+        let installed: (u64, u64, u64) =
+            parse_git_version(git_output(repo.as_path(), &["--version"]).stdout.as_slice())
+                .expect("Git names its release");
+        if installed >= first_release {
+            assert_eq!(
+                answer.output.stdout,
+                git_output(repo.as_path(), &["cat-file", "commit", head.as_str()]).stdout,
+                "the environment's answer is the replacement"
+            );
+        } else {
+            println!(
+                "Git {}.{}.{} does not know {name}, added in {}.{}.{}, so it was not asked about the moved store",
+                installed.0,
+                installed.1,
+                installed.2,
+                first_release.0,
+                first_release.1,
+                first_release.2
+            );
+        }
         assert!(
             ObjectDatabase::open(git_dir.as_path(), None, ObjectFormat::Sha1).is_none(),
-            "a ref store the environment names outside the files backend is outside what this reader scans"
+            "a ref store {name} names outside the files backend is outside what this reader scans"
         );
         remove(root.as_path());
         return;
@@ -928,18 +999,17 @@ fn an_environment_that_moves_the_ref_store_declines_the_database() {
     // The variable belongs to one process, so the body runs in a child and the parent asserts its report.
     // `passed` is the whole assertion: the child reports that the reader declined the database, and a child that
     //  failed or ran nothing fails this control with what it said.
-    let environment: [(&str, &std::ffi::OsStr); 2] = [
-        (REFERENCE_BACKEND_CHILD, std::ffi::OsStr::new("1")),
-        (
-            REFERENCE_BACKEND_ENVIRONMENT,
-            std::ffi::OsStr::new(NAMED_STORE),
-        ),
-    ];
-    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
-        exact_test: "reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::tests::an_environment_that_moves_the_ref_store_declines_the_database",
-        environment: environment.as_slice(),
-        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
-    });
+    for (name, _release) in REFERENCE_BACKEND_ENVIRONMENTS {
+        let environment: [(&str, &std::ffi::OsStr); 2] = [
+            (REFERENCE_BACKEND_CHILD, std::ffi::OsStr::new(name)),
+            (name, std::ffi::OsStr::new(NAMED_STORE)),
+        ];
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+            exact_test: "reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::tests::an_environment_that_moves_the_ref_store_declines_the_database",
+            environment: environment.as_slice(),
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+        });
+    }
 }
 
 /// The marker that tells the child of the replacement-base control which body it runs.
