@@ -239,6 +239,28 @@ fn a_failed_post_is_not_remembered_after_restart() {
 }
 
 #[test]
+fn a_failed_post_is_not_retried_for_the_same_folder_and_situation_in_the_same_process() {
+    let bus = PrivateBus::start("folder_refused_same_process");
+    let (_service, calls) = bus.serve_notifications_with_capabilities(
+        Behavior {
+            delay: Duration::ZERO,
+            refuse_first: 1,
+        },
+        &["actions"],
+    );
+    let place = folder("refused-same-process");
+    let full = notice(FolderWriteFailureSituation::FullDrive);
+    let notifier = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    notifier.notify(&place, &full);
+    notifier.notify(&place, &full);
+    notifier.shutdown();
+    assert!(
+        calls.lock().expect("the calls lock is not poisoned").is_empty(),
+        "the refused attempt is not retried for the same folder and situation"
+    );
+}
+
+#[test]
 fn posting_returns_before_a_wedged_service_answers_and_shutdown_is_bounded() {
     let bus = PrivateBus::start("folder_wedged");
     let (_service, _calls) = bus.serve_notifications_with_capabilities(
