@@ -11,6 +11,8 @@ use git_policy_cli_container_tests::guest_options_backend::{
 };
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
 use git_policy_cli_container_tests::remote_machine_program_runner::CliRemoteMachineProgramRunner;
+use git_policy_cli_container_tests::remote_prepare_gate_prepare_script::gate_preparation_script_of;
+use git_policy_cli_container_tests::remote_prepare_machine_pins::repository_rented_machine_pins;
 use git_policy_cli_container_tests::remote_verdict_error::RemoteVerdictError;
 use git_policy_cli_container_tests::remote_verdict_machine_operations::{
     GateScriptRequest,
@@ -240,14 +242,39 @@ fn run_local(
     }
 }
 
+/// What:
+///  The words a recording holds where the gate's preparation script of this checkout belongs.
+/// Why:
+///  That script names the versions the repository pins today,
+///  so a recorded copy of it failed with every update of a tool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SCRIPT_WITH_THE_PINS_OF_THIS_CHECKOUT = "...";
+/// ```
+const SCRIPT_WITH_THE_PINS_OF_THIS_CHECKOUT: &str =
+    "<the gate's preparation script with the pins of this checkout>";
+
 pub fn replay_case(case: &Value) {
     let id: &str = text(case, "id");
     let operation: &str = text(case, "operation");
-    let expected: &Value = &recording_as_read_in_this_checkout(
+    let mut expected: Value = recording_as_read_in_this_checkout(
         &case["expected"],
         crate::corpus::repository_root().to_string_lossy().as_ref(),
         "<root>",
     );
+    // What:     when the recording holds the words, the script built from the lock file's pins takes their place.
+    // Why:      the case asks whether the machine operations read this repository's own lock file;
+    //           the script's text for fixed pins is compared in the preparation cases.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (expected.value === WORDS) expected.value = gatePreparationScriptOf(repositoryPins());
+    // ```
+    if expected["value"] == SCRIPT_WITH_THE_PINS_OF_THIS_CHECKOUT {
+        let pins = repository_rented_machine_pins().expect("the repository's lock file is readable");
+        expected["value"] = Value::String(gate_preparation_script_of(&pins));
+    }
     let paths: CasePaths = CasePaths::new(id, &case["input"]);
     let snapshot: TempDir = scratch_dir("snapshot-root");
     let input: Value = materialize_input(
