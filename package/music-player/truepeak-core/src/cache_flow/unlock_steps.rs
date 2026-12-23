@@ -205,38 +205,117 @@ impl Cache {
                 if opus_indices.len() < cache_locks::K {
                     continue;
                 }
-                let mut members: Vec<cache_locks::Member> = Vec::new();
-                for idx in opus_indices {
-                    let cid_opt = *contents.entry(idx).or_insert_with(|| return opus_content(idx));
-                    if let Some(cid) = cid_opt {
-                        members.push(cache_locks::Member {
-                            size: view[idx].size,
-                            digest: cache_locks::opus_digest(cid, view[idx].size),
-                        });
-                    }
-                }
-                let count = cache_locks::lock_count(members.len(), folder.is_empty());
+                // What:     Count the locks this folder can hold before reading any content ID.
+                // Why:      A folder with fewer than `K` Opus files has no lock to try.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const count = lockCount(opusIndices.length, folder.length === 0);
+                // if (count === 0) continue;
+                // ```
+                let count = cache_locks::lock_count(opus_indices.len(), folder.is_empty());
                 if count == 0 {
                     continue;
                 }
-                let mut buf: Vec<Vec<u8>> = Vec::new();
-                let recovered = cache_locks::open(
-                    &members,
-                    self.salt ^ cache_locks::OPUS_SALT,
-                    count,
-                    &mut |locator| {
-                        let id = u64::from_be_bytes([
-                            locator[0], locator[1], locator[2], locator[3], locator[4],
-                            locator[5], locator[6], locator[7],
-                        ]);
-                        let _ = store.get(0, id, &mut buf);
-                        return buf.clone();
-                    },
-                    &accept,
-                );
-                if let Some(secret) = recovered {
-                    self.set_secret(secret)?;
-                    return Ok(Opened::OpusLock);
+                // What:     Collect the size of each Opus file in the folder.
+                // Why:      Ranking by size selects one lock's candidates before any file is opened.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const sizes = opusIndices.map(idx => view[idx].size);
+                // ```
+                let sizes: Vec<u64> = opus_indices
+                    .iter()
+                    .map(|idx| return view[*idx].size)
+                    .collect();
+                // What:     Derive the Opus lock salt shared by selection and record lookup.
+                // Why:      Both must use the same salt as the stored lock records.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const opusSalt = this.salt ^ OPUS_SALT;
+                // ```
+                let opus_salt = self.salt ^ cache_locks::OPUS_SALT;
+                // What:     Visit each stored lock index in order and stop when one opens.
+                // Why:      Only that lock's `K + EXTRA` candidates need their content IDs read.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // for (let lockIndex = 0; lockIndex < count; lockIndex++) { ... }
+                // ```
+                for lock_index in 0..count {
+                    // What:     Select this lock's candidate positions from the folder's sizes alone.
+                    // Why:      No Opus file outside these candidates is read for this lock.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const positions = candidateIndices(sizes, opusSalt, lockIndex, K + EXTRA);
+                    // ```
+                    let positions = cache_locks::candidate_indices(
+                        &sizes,
+                        opus_salt,
+                        lock_index,
+                        cache_locks::K + cache_locks::EXTRA,
+                    );
+                    // What:     Build the candidate member digests, reading each candidate's content ID once.
+                    // Why:      `contents` caches every looked-up content ID across lock indices and lock stores.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const digests: bigint[] = [];
+                    // for (const pos of positions) { const cid = contents.get(pos) ?? opusContent(idx); if (cid != null) digests.push(opusDigest(cid, size)); }
+                    // ```
+                    let mut candidate_digests: Vec<u128> = Vec::new();
+                    for pos in positions {
+                        let idx = opus_indices[pos];
+                        let cid_opt = *contents.entry(idx).or_insert_with(|| return opus_content(idx));
+                        if let Some(cid) = cid_opt {
+                            candidate_digests.push(cache_locks::opus_digest(cid, view[idx].size));
+                        }
+                    }
+                    // What:     Skip a lock whose candidates yielded fewer than `K` content IDs.
+                    // Why:      No subset of fewer than `K` digests can form a lock locator.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (candidateDigests.length < K) continue;
+                    // ```
+                    if candidate_digests.len() < cache_locks::K {
+                        continue;
+                    }
+                    // What:     Hold the record buffer reused by the lock store read closure.
+                    // Why:      The closure reads each locator's stored record into this buffer.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const buf: Uint8Array[] = [];
+                    // ```
+                    let mut buf: Vec<Vec<u8>> = Vec::new();
+                    // What:     Try this lock index against only its selected candidate digests.
+                    // Why:      The store lookup closure resolves each locator to its stored record.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const recovered = openCandidates(digests, opusSalt, lockIndex, find, accept);
+                    // ```
+                    let recovered = cache_locks::open_candidates(
+                        &candidate_digests,
+                        opus_salt,
+                        lock_index,
+                        &mut |locator| {
+                            let id = u64::from_be_bytes([
+                                locator[0], locator[1], locator[2], locator[3], locator[4],
+                                locator[5], locator[6], locator[7],
+                            ]);
+                            let _ = store.get(0, id, &mut buf);
+                            return buf.clone();
+                        },
+                        &accept,
+                    );
+                    if let Some(secret) = recovered {
+                        self.set_secret(secret)?;
+                        return Ok(Opened::OpusLock);
+                    }
                 }
             }
         }
