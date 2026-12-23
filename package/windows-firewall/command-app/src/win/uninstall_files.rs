@@ -281,16 +281,76 @@ pub fn remove_data_folder() -> Result<(), String> {
         None => PathBuf::from(r"C:\ProgramData"),
     };
     let folder: PathBuf = base.join("wfwc");
-    if !folder.exists() {
-        return Ok(());
+    if folder.exists() {
+        if is_reparse_point(folder.as_path()) {
+            std::fs::remove_dir(folder.as_path())
+                .map_err(|error| return format!("cannot remove the data link: {error}"))?;
+        } else {
+            std::fs::remove_dir_all(folder.as_path())
+                .map_err(|error| return format!("cannot remove the data folder: {error}"))?;
+        }
     }
-    if is_reparse_point(folder.as_path()) {
-        std::fs::remove_dir(folder.as_path())
-            .map_err(|error| return format!("cannot remove the data link: {error}"))?;
-        return Ok(());
+    remove_untrusted_siblings(base.as_path())?;
+    return Ok(());
+}
+
+/// What:
+///     `is_untrusted_wfwc_name` recognizes data folders the service moved aside with `.untrusted` added.
+/// Why:
+///     Takeover or repair can leave `wfwc.untrusted` and `wfwc.untrusted-N` beside the data folder,
+///     and removal must take them too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isUntrustedWfwcName(name: string): boolean
+/// ```
+fn is_untrusted_wfwc_name(name: &str) -> bool {
+    if name == "wfwc.untrusted" {
+        return true;
     }
-    std::fs::remove_dir_all(folder.as_path())
-        .map_err(|error| return format!("cannot remove the data folder: {error}"))?;
+    if let Some(rest) = name.strip_prefix("wfwc.untrusted-")
+        && !rest.is_empty()
+        && rest.chars().all(|character| return character.is_ascii_digit())
+    {
+        return true;
+    }
+    return false;
+}
+
+/// What:
+///     `remove_untrusted_siblings` deletes data folders the service put aside under `.untrusted` names.
+/// Why:
+///     Removing wfwc leaves no moved-aside data folder in ProgramData either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeUntrustedSiblings(base: string): Result<void, string>
+/// ```
+fn remove_untrusted_siblings(base: &Path) -> Result<(), String> {
+    let Ok(entries) = std::fs::read_dir(base) else {
+        return Ok(());
+    };
+    for entry in entries {
+        let Ok(item) = entry else {
+            continue;
+        };
+        let name: String = item.file_name().to_string_lossy().into_owned();
+        if !is_untrusted_wfwc_name(name.as_str()) {
+            continue;
+        }
+        let path: PathBuf = item.path();
+        let removed: std::io::Result<()> = if is_reparse_point(path.as_path()) {
+            std::fs::remove_dir(path.as_path())
+        } else {
+            std::fs::remove_dir_all(path.as_path())
+        };
+        if let Err(error) = removed {
+            return Err(format!(
+                "cannot remove the moved-aside data folder {}: {error}",
+                path.display()
+            ));
+        }
+    }
     return Ok(());
 }
 
