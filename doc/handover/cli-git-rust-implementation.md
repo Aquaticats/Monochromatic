@@ -117,22 +117,30 @@ Still open:
   Arch has it since 2026-12-22 and the next system update brings it here;
   this computer still had 2.56.1 on 2026-12-23.
   Ordinary work through the installed wrapper was tried with it and works.
-  Nine tests answer differently with it:
-  the copied option table,
-  the list of hooks,
-  three readers of settings,
-  the moved ref store and the lock of `git status`
-  (branches `fix/git-policy-cli-the-wrapper-knows-git-2-98`
-  and `fix/git-policy-cli-controls-that-git-2-98-answers-differently`).
-- **The wrapper's gate runs the Btrfs controls** (branch `fix/git-policy-cli-container-tests-the-gate-runs-the-btrfs-controls`).
-  In the real gate of 2026-12-23 twelve did not run instead of 255:
-  one may be missing on Btrfs,
-  eleven want `CLI_GIT_REAL_BTRFS_ROOT` too.
-  That gate ended red because of Git 2.98.0 in its image,
-  of two outdated expectations that are repaired,
-  and of the kept group of a replaced file inside a user namespace.
-  It took 83 minutes with 4 processors at Google Cloud;
-  the owner chose to try 8 and to keep them if that is faster.
+  The nine tests that answered differently pass with both versions on `main`,
+  and the wrapper there declines a ref store that `GIT_REF_STORAGE_FORMAT` or `extensions.refStorage` moves.
+  No release has that yet.
+  Left:
+  the points of issue 7252,
+  among them that no commit can be made through the wrapper
+  in a repository whose `extensions.objectStorage` names a folder;
+  then a gate and a release.
+- **A second commit service for one checkout** (issue 7253).
+  A command without `XDG_RUNTIME_DIR` starts it beside the one that runs,
+  and one in a namespace of its own keeps every landed worktree.
+  The branch `fix/git-policy-cli-a-command-without-the-runtime-variable-reaches-the-running-service`
+  holds the first of the issue's three points.
+- **The wrapper's gate runs the Btrfs controls**,
+  on `main` since 2026-12-23.
+  This computer runs them too:
+  its drive `/mnt/encrypted` is Btrfs,
+  and `CLI_GIT_TEST_ROOT=/mnt/encrypted/temp/agent/cli-git-btrfs-fixtures` puts the fixtures there.
+  Left:
+  one whole gate on that state.
+  The last one took 83 minutes with 4 processors at Google Cloud;
+  the owner chose to try 8 and to keep them if that is faster
+  (branch `feat/git-policy-cli-container-tests-the-rented-gate-uses-every-processor-of-its-machine`,
+  which joins `main` only then).
   Beam allows 30 processors at once beside Google Cloud's 32.
 - **GitHub's check skips the closure rule** `rust/avoidable-closure`,
   because its runner has no `cargo-dylint`,
@@ -144,10 +152,12 @@ Still open:
   The job is on `feat/monorepo-task-core-exec-github-checks-the-closure-rule`,
   and a trial of it alone runs from `chore/push-checks-try-the-closure-job-alone`,
   which is never merged and goes when the job is on `main`.
-  Left:
-  the preparation of the IDE,
+  It holds the preparation of the IDE,
   the terminal and the Windows firewall packages,
   which no Ubuntu package covers.
+  Left:
+  a trial in which only the music player's known closures are red,
+  then the merge.
 
 The next guest run of the checkout boot check should be one whole run,
 which also shows the repaired shutdown scene.
