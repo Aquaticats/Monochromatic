@@ -110,9 +110,9 @@ fn batch(number: u64) -> Vec<u8> {
 fn copy_of(dir: &Path) -> Files {
     let mut out: Files = BTreeMap::new();
     for entry in fs::read_dir(dir).expect("list") {
-        let entry = entry.expect("entry");
-        let bytes = fs::read(entry.path()).expect("read");
-        out.insert(entry.file_name().to_string_lossy().into_owned(), bytes);
+        let listed = entry.expect("entry");
+        let bytes = fs::read(listed.path()).expect("read");
+        out.insert(listed.file_name().to_string_lossy().into_owned(), bytes);
     }
     return out;
 }
@@ -227,45 +227,45 @@ fn cut_every_way(
 #[test]
 fn unforced_saves_cut_anywhere_keep_what_was_there_and_answer_nothing_false() {
     let scratch = Scratch::new("saves");
-    let mut store = Store::open(&scratch.0, config(true)).expect("open");
-    store.save(&[batch(0)]).expect("save");
-    drop(store);
+    let mut seeded = Store::open(&scratch.0, config(true)).expect("open");
+    seeded.save(&[batch(0)]).expect("save");
+    drop(seeded);
     // A later start: what it opens with has long reached the disk.
     let before = copy_of(&scratch.0);
-    let mut store = Store::open(&scratch.0, config(true)).expect("open");
+    let mut writing = Store::open(&scratch.0, config(true)).expect("open");
     for number in 1..4 {
-        store.save(&[batch(number)]).expect("save");
+        writing.save(&[batch(number)]).expect("save");
     }
-    assert_eq!(store.stats.fsyncs, 0, "a save forces nothing to the disk");
-    drop(store);
+    assert_eq!(writing.stats.fsyncs, 0, "a save forces nothing to the disk");
+    drop(writing);
     let after = copy_of(&scratch.0);
     cut_every_way(&scratch.0, &before, &after, &mut |told| {
-        let mut store = Store::open(&scratch.0, config(true)).expect("open after a power loss");
-        assert!(answered(&mut store, 4)[0], "the earlier batch is gone: {told}");
-        store.save(&[batch(4)]).expect("save after a power loss");
-        assert!(answered(&mut store, 5)[4], "the new batch is not found: {told}");
+        let mut reopened = Store::open(&scratch.0, config(true)).expect("open after a power loss");
+        assert!(answered(&mut reopened, 4)[0], "the earlier batch is gone: {told}");
+        reopened.save(&[batch(4)]).expect("save after a power loss");
+        assert!(answered(&mut reopened, 5)[4], "the new batch is not found: {told}");
     });
 }
 
 #[test]
 fn saves_after_a_merge_cut_anywhere_keep_the_merged_levels() {
     let scratch = Scratch::new("merge");
-    let mut store = Store::open(&scratch.0, config(true)).expect("open");
+    let mut seeded = Store::open(&scratch.0, config(true)).expect("open");
     for number in 0..FAN_IN as u64 {
-        store.save(&[batch(number)]).expect("save");
+        seeded.save(&[batch(number)]).expect("save");
     }
-    assert_eq!(store.segments(), 1, "the merge ran");
+    assert_eq!(seeded.segments(), 1, "the merge ran");
     // One level file, the manifest and the folder.
-    assert_eq!(store.stats.fsyncs, 3);
+    assert_eq!(seeded.stats.fsyncs, 3);
     let before = copy_of(&scratch.0);
     let next: u64 = FAN_IN as u64;
-    store.save(&[batch(next)]).expect("save");
-    store.save(&[batch(next + 1)]).expect("save");
-    drop(store);
+    seeded.save(&[batch(next)]).expect("save");
+    seeded.save(&[batch(next + 1)]).expect("save");
+    drop(seeded);
     let after = copy_of(&scratch.0);
     cut_every_way(&scratch.0, &before, &after, &mut |told| {
-        let mut store = Store::open(&scratch.0, config(true)).expect("open after a power loss");
-        let found = answered(&mut store, next + 2);
+        let mut writing = Store::open(&scratch.0, config(true)).expect("open after a power loss");
+        let found = answered(&mut writing, next + 2);
         assert!(found[..FAN_IN].iter().all(|held| return *held), "merged levels are gone: {told}");
     });
 }
@@ -273,18 +273,18 @@ fn saves_after_a_merge_cut_anywhere_keep_the_merged_levels() {
 #[test]
 fn a_lock_rebuild_cut_anywhere_leaves_the_old_records_or_the_new() {
     let scratch = Scratch::new("rebuild");
-    let mut store = Store::open(&scratch.0, config(false)).expect("open");
-    store.save(&[batch(0)]).expect("save");
-    drop(store);
+    let mut seeded = Store::open(&scratch.0, config(false)).expect("open");
+    seeded.save(&[batch(0)]).expect("save");
+    drop(seeded);
     let before = copy_of(&scratch.0);
-    let mut store = Store::open(&scratch.0, config(false)).expect("open");
-    store.replace_all(&[batch(1)]).expect("rebuild");
-    assert_eq!(store.stats.fsyncs, 0, "a lock rebuild forces nothing to the disk");
-    drop(store);
+    let mut writing = Store::open(&scratch.0, config(false)).expect("open");
+    writing.replace_all(&[batch(1)]).expect("rebuild");
+    assert_eq!(writing.stats.fsyncs, 0, "a lock rebuild forces nothing to the disk");
+    drop(writing);
     let after = copy_of(&scratch.0);
     cut_every_way(&scratch.0, &before, &after, &mut |told| {
-        let mut store = Store::open(&scratch.0, config(false)).expect("open after a power loss");
-        let found = answered(&mut store, 2);
+        let mut reopened = Store::open(&scratch.0, config(false)).expect("open after a power loss");
+        let found = answered(&mut reopened, 2);
         // Zeros of the right length pass the opening and fail at the first read, which drops the segment.
         // The old records are gone by then; locks are made again from the secret.
         assert!(found[0] || found[1] || told.contains("Zeros"), "no records at all: {told}");
@@ -294,19 +294,19 @@ fn a_lock_rebuild_cut_anywhere_leaves_the_old_records_or_the_new() {
 #[test]
 fn a_merge_drops_a_segment_it_cannot_read_instead_of_failing_for_ever() {
     let scratch = Scratch::new("broken-input");
-    let mut store = Store::open(&scratch.0, config(true)).expect("open");
-    store.save(&[batch(0)]).expect("save");
-    drop(store);
+    let mut seeded = Store::open(&scratch.0, config(true)).expect("open");
+    seeded.save(&[batch(0)]).expect("save");
+    drop(seeded);
     for (name, bytes) in copy_of(&scratch.0) {
         if name.starts_with('s') {
             fs::write(scratch.0.join(name), vec![0_u8; bytes.len()]).expect("zero the segment");
         }
     }
-    let mut store = Store::open(&scratch.0, config(true)).expect("open");
+    let mut writing = Store::open(&scratch.0, config(true)).expect("open");
     for number in 1..(FAN_IN as u64 + 1) {
-        store.save(&[batch(number)]).expect("a save beside a broken segment succeeds");
+        writing.save(&[batch(number)]).expect("a save beside a broken segment succeeds");
     }
-    let found = answered(&mut store, FAN_IN as u64 + 1);
+    let found = answered(&mut writing, FAN_IN as u64 + 1);
     assert!(!found[0]);
     assert!(found[1..].iter().all(|held| return *held));
 }
