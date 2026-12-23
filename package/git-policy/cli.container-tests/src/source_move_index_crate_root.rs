@@ -17,9 +17,52 @@ use crate::source_move_index_top_docs_of_a_shelf::{
     doc_lines_of,
     level_sentence,
 };
+/// What:
+///  `DOC_LINE_TEXT_LIMIT` is the number of characters one doc-comment line may carry before it wraps.
+///  Its sibling `sound` line lengths of the rest of the source are not measured.
+/// Why:
+///  the generated level sentences are wrapped to that width before they are written into the crate root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DOC_LINE_TEXT_LIMIT = 80;
+/// ```
 use crate::source_move_index_types::DOC_LINE_TEXT_LIMIT;
+/// What:
+///  `FilePlacement` is one placed file's source,
+///  target folder,
+///  module and shelf as the placement rule answered it.
+///  Its sibling `PlacementAnswer` holds every placement of one read.
+/// Why:
+///  `crate_root_declaring` reads each placement's shelf and target folder to declare the level.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placement: FilePlacement = answer.placements[0];
+/// ```
 use crate::source_placement::FilePlacement;
+/// What:
+///  `TheGroupOfEachTargetFolder` is the recorded group of every target folder a move writes to.
+///  Its sibling `FilePlacement` carries one file's shelf rather than each folder's group.
+/// Why:
+///  the crate root's doc sentence for a level is chosen from its group record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const group: TheGroupOfEachTargetFolder = { ... };
+/// ```
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
+/// What:
+///  `BTreeSet` is a sorted set of owned strings,
+///  holding the level names already declared.
+///  Its sibling `HashSet` would give the names no stable order.
+/// Why:
+///  a level that two placements name is declared once in the crate root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const declared = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 
 /// The crate root's own text with a level this move creates declared.

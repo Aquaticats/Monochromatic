@@ -13,13 +13,10 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { fullBeamNameOf, } from '../run-commit/commit-source.ts';
 import {
-  isRecord,
-  parseBeamJson,
-} from './records.ts';
-import {
   maskBeamText,
   runBeam,
 } from './runner.ts';
+import { listBeamTemplateRecords, } from './stored-image-store.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -81,7 +78,9 @@ function templateFailureText({
 //region Operations
 
 /**
- Lists the names of the private templates this account holds.
+ Lists the names of the private templates this account holds without removing
+ any template; a listing other than a create or update keeps every template,
+ expired dev-tools templates included.
 
  @returns template names, in the order Beam lists them
 
@@ -93,35 +92,9 @@ function templateFailureText({
  ```
  */
 export async function listBeamTemplates(): Promise<readonly string[]> {
-  /**
-   What `beam vm template list` answered.
-   */
-  const answer = await runBeam({
-    args: [
-      'vm',
-      'template',
-      'list',
-    ],
-    deadlineMs: TEMPLATE_TIMEOUT_MS,
+  return (await listBeamTemplateRecords()).map(function nameOf(record,) {
+    return record.name;
   },);
-  /**
-   Parsed answer.
-   */
-  const parsed = parseBeamJson({
-    answer,
-    what: 'vm template list',
-  },);
-  if (!Array.isArray(parsed,))
-    throw new Error('the beam command for vm template list answered no list',);
-  /**
-   Names read from the records.
-   */
-  const names: string[] = [];
-  for (const record of parsed) {
-    if (isRecord(record,) && ((typeof record.name) === 'string'))
-      names.push(record.name,);
-  }
-  return names;
 }
 
 /**
@@ -168,6 +141,8 @@ export async function removeBeamTemplate({ name, }: { readonly name: string; },)
 /**
  Saves one machine's root as the named private template.
 
+ @param description - description Beam stores with the template
+
  @param machineName - ephemeral machine name without mvm's prefix
 
  @param templateName - template name to save
@@ -180,9 +155,11 @@ export async function removeBeamTemplate({ name, }: { readonly name: string; },)
  ```
  */
 export async function createBeamTemplate({
+  description = '',
   machineName,
   templateName,
 }: {
+  readonly description?: string;
   readonly machineName: string;
   readonly templateName: string;
 },): Promise<void> {
@@ -208,6 +185,10 @@ export async function createBeamTemplate({
       'create',
       fullName,
       templateName,
+      ...((description === '') ? [] : [
+        '--description',
+        description,
+      ]),
     ],
     deadlineMs: TEMPLATE_TIMEOUT_MS,
   },);

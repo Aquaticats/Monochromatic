@@ -43,8 +43,7 @@ These fixtures freeze the behavior of:
 `native-release-smoke-error.ts`,
 `native-release-smoke-arguments.ts`,
 `native-release-smoke-checks.ts`,
-`native-release-smoke-archive.ts` and
-`stand-in-wrapper-for-release-smoke-tests.ts` are outside this corpus.
+`native-release-smoke-archive.ts` and `stand-in-wrapper-for-release-smoke-tests.ts` are outside this corpus.
 The first four already have their corpus in `fixtures/release-smoke-arguments`.
 The stand-in stays a disposable TypeScript test helper.
 
@@ -106,14 +105,10 @@ The stand-in stays a disposable TypeScript test helper.
 
 ## Normalizations and limits
 
-- The disposable fixture root path is replaced with `<work-root>` in
-  arguments and captured output.
-- The marker `<case-root>` in a CLI case argument is replaced by that case's
-  folder.
-- Capture-limit cases record stream lengths and the first and last two
-  characters instead of 16 MiB of repeated bytes.
-- Archive member listings are sorted because GNU tar traversal order follows
-  the filesystem.
+- The disposable fixture root path is replaced with `<work-root>` in arguments and captured output.
+- The marker `<case-root>` in a CLI case argument is replaced by that case's folder.
+- Capture-limit cases record stream lengths and the first and last two characters instead of 16 MiB of repeated bytes.
+- Archive member listings are sorted because GNU tar traversal order follows the filesystem.
 - A deadline case uses a fixed `limitSeconds` value;
   no elapsed duration is recorded.
 - No machine identifier,
@@ -124,22 +119,16 @@ The stand-in stays a disposable TypeScript test helper.
 
 ## Limitations and gaps
 
-- `runReleaseSmokeCommand` keeps partial stdout and stderr when its deadline
-  ends a child.
+- `runReleaseSmokeCommand` keeps partial stdout and stderr when its deadline ends a child.
   The shared supervisor's one-shot entry returns no output on a ceiling error,
-  so the Rust port cannot retain that partial output without new runner
-  support.
+  so the Rust port cannot retain that partial output without new runner support.
 - The Node capture limit stops a streaming child at 16 MiB.
-  The shared supervisor has no streaming byte ceiling and reads the whole
-  output first,
+  The shared supervisor has no streaming byte ceiling and reads the whole output first,
   so the Rust port can only apply the limit after the read.
-- The host control run streams chunks to the parent's standard streams and
-  records them in arrival order.
-  The shared supervisor returns separate captured streams after the child
-  ends,
+- The host control run streams chunks to the parent's standard streams and records them in arrival order.
+  The shared supervisor returns separate captured streams after the child ends,
   so live tee and cross-stream arrival order are missing support.
-- A deadline stop of the host control run is represented by the captured
-  SIGKILL ending and timeout flag,
+- A deadline stop of the host control run is represented by the captured SIGKILL ending and timeout flag,
   not by elapsed duration.
 - Archive extraction cases still depend on GNU tar with gzip support.
 

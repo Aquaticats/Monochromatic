@@ -2,8 +2,7 @@
 //!  The host facts the step 22 driver reads for its virtual provider record:
 //!  the provider record folder and the backend hostname including that record.
 //! Why:
-//!  The TypeScript driver derives a virtual provider guest's hostname
-//!  without touching any process-wide state.
+//!  The TypeScript driver derives a virtual provider guest's hostname without touching any process-wide state.
 //!  The check-home child environment lives in `guest_check_home`;
 //!  this module keeps only the separate provider logic.
 //!
@@ -14,10 +13,8 @@
 //! ```
 
 /// What:
-///  `GuestBackend` and `GuestBackendKind` are the shared backend record and
-///  its closed kind enum;
-///  `provider_records_folder` and `recorded_provider_of` read the virtual
-///  provider store.
+///  `GuestBackend` and `GuestBackendKind` are the shared backend record and its closed kind enum;
+///  `provider_records_folder` and `recorded_provider_of` read the virtual provider store.
 ///  They stay shared so this module never repeats backend tables.
 /// Why:
 ///  The hostname rule differs only for the virtual provider,
@@ -35,8 +32,7 @@ use git_policy_cli_container_tests::guest_options_backend::{
 };
 
 /// What:
-///  `Path` and `PathBuf` are borrowed and owned filesystem paths for the
-///  provider record folder.
+///  `Path` and `PathBuf` are borrowed and owned filesystem paths for the provider record folder.
 /// Why:
 ///  The shared provider record reader takes a borrowed folder path.
 ///
@@ -54,8 +50,7 @@ use std::path::{
 ///  `process_home` and `override_value` are borrowed and the result owns the
 ///  path because callers keep it while reading one record.
 /// Why:
-///  The virtual provider's `hostnameOf` reads a record from
-///  `MVM_PROVIDER_RECORDS_DIR` or below the account's home.
+///  The virtual provider's `hostnameOf` reads a record from `MVM_PROVIDER_RECORDS_DIR` or below the account's home.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,8 +75,7 @@ pub fn provider_records_directory(
 ///  reading the virtual provider's record for the virtual backend.
 ///  `backend`,
 ///  `name` and the records folder are borrowed;
-///  the answer owns
-///  its hostname text.
+///  the answer owns its hostname text.
 /// Why:
 ///  A libvirt machine made by the virtual provider answers the run name,
 ///  while a cloud machine answers `mvm-<name>`.

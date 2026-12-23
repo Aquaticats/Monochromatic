@@ -1,0 +1,174 @@
+#!/usr/bin/env node
+
+/**
+ The "Fetch the locked crates the tests of the wrapper's tools compile against" step of `.github/workflows/push-checks.yml`:
+ writes Cargo's build and development-profile settings into the runner's Cargo configuration folder and fetches the locked
+ crates of the three wrapper sidecar manifests before their tests run offline.
+
+ Those tests run offline and locked, so every crate their manifests lock must be in the registry cache first. Three
+ crates and their tests build at once, and with debugging data and incremental caches that filled a disk of 50 GB on a
+ rented machine, so Cargo's settings turn both off. The settings go into the runner's `config.toml`, because Pants hands
+ a task only the environment variables its target names.
+
+ Imports only `node:` modules and sibling files that do, because the workflow runs it with the runner's Node.
+
+ @example
+ ```bash
+ node package/monorepo-task/core-exec/src/ci-push-checks-fetch-locked-crates.ts
+ ```
+ */
+
+import {
+  appendFile,
+  mkdir,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import {
+  runProgramOrEnd,
+  runStep,
+} from './github-actions-step-support.ts';
+
+//region Constants
+
+/**
+ The three wrapper sidecar manifests whose locked crates the tests of this job compile against.
+ */
+export const SIDECAR_MANIFESTS: readonly string[] = [
+  'package/git-policy/cli.container-tests/Cargo.toml',
+  'package/git-policy/cli.e2e/Cargo.toml',
+  'package/git-policy/cli.mutation/Cargo.toml',
+];
+
+/**
+ The Cargo settings appended to the runner's `config.toml`: no incremental cache, and no debugging data.
+ */
+const CARGO_CONFIG_LINES = [
+  '[build]',
+  'incremental = false',
+  '[profile.dev]',
+  'debug = 0',
+];
+
+/**
+ Folder under the home folder that Cargo reads its configuration from when `CARGO_HOME` names none.
+ */
+const DEFAULT_CARGO_HOME = '.cargo';
+
+//endregion Constants
+
+//region The step
+
+/**
+ Writes the Cargo settings and fetches the locked crates of the three sidecar manifests.
+
+ @param cargoHome - The Cargo home folder whose `config.toml` the settings go into
+ 
+ @param cwd - The checkout folder the commands run in
+
+ @throws {@link StepExitError} With `cargo`'s own status when a fetch fails
+
+ @example
+ ```ts
+ await fetchLockedCrates({ cargoHome: '/home/runner/.cargo', cwd: process.cwd(), },);
+ ```
+ */
+async function fetchLockedCrates(
+  {
+    cargoHome,
+    cwd,
+  }: {
+    readonly cargoHome: string;
+    readonly cwd: string;
+  },
+): Promise<void> {
+  await mkdir(
+    cargoHome,
+    { recursive: true, },
+  );
+  await appendFile(
+    join(
+      cargoHome,
+      'config.toml',
+    ),
+    `${CARGO_CONFIG_LINES.join('\n',)}\n`,
+    'utf8',
+  );
+  // The three fetches run one after another, as the shell step ran them: the first that fails ends the step.
+  for (const manifest of SIDECAR_MANIFESTS) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- a failed fetch must end the step before the next starts.
+    await runProgramOrEnd({
+      file: 'cargo',
+      args: [
+        'fetch',
+        '--locked',
+        '--manifest-path',
+        manifest,
+      ],
+      cwd,
+    },);
+  }
+}
+
+/**
+ Reads one environment variable, answering the empty string when it is absent as the shell does for an unset variable
+ after a default.
+
+ @param name - Variable name
+
+ @returns Its value, or the empty string when unset
+
+ @example
+ ```ts
+ const home = environmentValueOf('HOME',);
+ ```
+ */
+function environmentValueOf(name: string,): string {
+  return process.env[name] ?? '';
+}
+
+/**
+ Resolves the Cargo home folder the way `${CARGO_HOME:-$HOME/.cargo}` does: `CARGO_HOME` when it is set and nonempty,
+ otherwise `.cargo` under the home folder.
+
+ @param cargoHome - The `CARGO_HOME` value, empty when unset
+
+ @param home - The `HOME` value, empty when unset
+
+ @returns The folder Cargo reads its configuration from
+
+ @example
+ ```ts
+ const cargoHome = cargoHomeOf({ cargoHome: '/home/runner/.cargo', home: '/home/runner', },);
+ ```
+ */
+function cargoHomeOf(
+  {
+    cargoHome,
+    home,
+  }: {
+    readonly cargoHome: string;
+    readonly home: string;
+  },
+): string {
+  if (cargoHome !== '')
+    return cargoHome;
+  return join(
+    home,
+    DEFAULT_CARGO_HOME,
+  );
+}
+
+//endregion The step
+
+if (import.meta.main) {
+  await runStep(async function runFetchLockedCrates(): Promise<void> {
+    await fetchLockedCrates({
+      cargoHome: cargoHomeOf({
+        cargoHome: environmentValueOf('CARGO_HOME',),
+        home: environmentValueOf('HOME',),
+      },),
+      cwd: process.cwd(),
+    },);
+  },);
+}

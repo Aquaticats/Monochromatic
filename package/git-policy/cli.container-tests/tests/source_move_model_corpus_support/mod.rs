@@ -91,7 +91,8 @@ fn fixture_root() -> PathBuf {
     return Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/source-move-model");
 }
 
-/// Copy one directory tree into a disposable fixture directory, stripping `.fixture`.
+/// Copy one directory tree into a disposable fixture directory,
+/// stripping `.fixture`.
 fn copy_tree(
     from: &Path,
     to: &Path,

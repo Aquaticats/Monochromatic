@@ -13,12 +13,20 @@ import {
   join,
 } from 'node:path';
 import {
+  checkABatchEntry,
+} from './checking-a-batch-entry.ts';
+import {
+  BATCH_DEFAULT_CPU_PERCENT,
+  BATCH_DEFAULT_MEMORY,
+  BATCH_DEFAULT_TASK_COUNT,
+  BATCH_DEFAULT_WALL_SECONDS,
+  TASK_TIME_LIMIT_NOT_ENFORCED_WORD,
+} from './run-settings-of-one-run.ts';
+import {
   ENTRY_REASON_CHARACTERS,
   reasonInFailedStart,
 } from './reason-in-a-failed-start.ts';
 import {
-  cpuPercentIsTooSmall,
-  cpuPercentTooSmallOf,
   oldCpuFieldRefusalOf,
 } from './minimum-cpu-percent-of-a-run.ts';
 
@@ -32,25 +40,12 @@ export const BATCH_STAGGER_MILLISECONDS = 20_000;
  */
 export const BATCH_DEFAULT_DEADLINE_SECONDS = 7_200;
 
-/**
- Seconds a batch run may last, when its entry names none.
- */
-export const BATCH_DEFAULT_WALL_SECONDS = 7_200;
-
-/**
- The processor share a batch run's unit gets, when its entry names none.
- */
-export const BATCH_DEFAULT_CPU_PERCENT = 800;
-
-/**
- The memory a batch run's unit may hold, when its entry names none.
- */
-export const BATCH_DEFAULT_MEMORY = '12G';
-
-/**
- The number of tasks a batch run's unit may hold, when its entry names none.
- */
-export const BATCH_DEFAULT_TASK_COUNT = 3_000;
+export {
+  BATCH_DEFAULT_CPU_PERCENT,
+  BATCH_DEFAULT_MEMORY,
+  BATCH_DEFAULT_TASK_COUNT,
+  BATCH_DEFAULT_WALL_SECONDS,
+} from './run-settings-of-one-run.ts';
 
 /**
  Seconds the retrying start waits between its asks for a slot.
@@ -126,6 +121,11 @@ export type BatchEntry = {
   readonly wall?: number;
 
   /**
+   Whether the run may last longer than one task's limit, which a list says entry by entry.
+   */
+  readonly noEnforceTaskTimeLimit?: boolean;
+
+  /**
    The number of the run's folder, or nothing for the next free number.
    */
   readonly run?: number;
@@ -164,6 +164,7 @@ export const BATCH_ENTRY_FIELDS: readonly string[] = [
   'memory',
   'tasks',
   'wall',
+  'noEnforceTaskTimeLimit',
   'run',
   'sessionOf',
   'session',
@@ -262,18 +263,14 @@ export function batchEntriesIn({
       );
     }
     /**
-     The CPU share this entry names, when it names one.
+     The entry's fields, checked in one place.
      */
-    const cpuPercentNamed = ('cpuPercent' in entry) ? entry.cpuPercent : undefined;
-    /**
-     Whether the `cpuPercent` field holds a number.
-     */
-    const cpuPercentIsNumber = ((typeof cpuPercentNamed) === 'number');
-    if (cpuPercentIsNumber && cpuPercentIsTooSmall({ value: cpuPercentNamed, },)) {
-      throw new BatchListError(
-        `${listFile}: ${entryWords}: ${cpuPercentTooSmallOf({ value: cpuPercentNamed, },)}`,
-      );
-    }
+    checkABatchEntry({
+      entry,
+      errorOf: function entryErrorOf(message,) {
+        return new BatchListError(`${listFile}: ${entryWords}: ${message}`,);
+      },
+    },);
   },);
   return listed as readonly BatchEntry[];
 }
@@ -349,6 +346,7 @@ export function retryWordsOf({
     `--memory=${entry.memory ?? BATCH_DEFAULT_MEMORY}`,
     `--tasks=${String(entry.tasks ?? BATCH_DEFAULT_TASK_COUNT,)}`,
     `--wall=${String(entry.wall ?? BATCH_DEFAULT_WALL_SECONDS,)}`,
+    ...((entry.noEnforceTaskTimeLimit === true) ? [TASK_TIME_LIMIT_NOT_ENFORCED_WORD,] : []),
     ...((entry.run === undefined) ? [] : [`--run=${String(entry.run,)}`,]),
     ...((entry.base === undefined) ? [] : [`--base=${entry.base}`,]),
     ...((entry.provider === undefined) ? [] : [`--provider=${entry.provider}`,]),

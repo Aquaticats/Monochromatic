@@ -231,6 +231,9 @@ pub mod old_copies;
 /// then remove the copy and its cargo record.
 pub mod old_copy_apply;
 
+/// The lines and labels an old copy or an older managed copy is reported with.
+mod words_about_an_old_copy;
+
 /// The places that can hold a link to an old copy,
 /// and the scan for links to one file.
 pub mod old_copy_places;

@@ -20,6 +20,14 @@
 # A start file can be loaded again in the same shell,
 # so the key handlers and state are installed only once.
 
+# Windows PowerShell, which Windows ships, has no ProcessStartInfo.ArgumentList,
+# so no worker can be started there. Leaving the hook before anything is defined
+# keeps the shell's own prompt; `return` leaves the hook, not the profile that loads it.
+if ($PSVersionTable.PSVersion.Major -lt 7) {
+  Write-Warning "async-prompt needs PowerShell 7 or newer, and this shell is PowerShell $($PSVersionTable.PSVersion), so its prompt is left as it was. Add the async-prompt line to the file `$PROFILE names in PowerShell 7, and remove it from this shell's profile."
+  return
+}
+
 # Returns the plain prompt the shell draws itself: the folder and `>`.
 # This is used when `async-prompt` is missing or `render` or `start` fails.
 function __async_prompt_plain_prompt {

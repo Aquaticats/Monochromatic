@@ -25,8 +25,7 @@ pub(crate) mod fixture;
 
 /// Expose the small guards and production conversion helpers.
 /// What:
-///     The guards decide equality or dispatch acceptance and the conversion wraps the
-///     linked wrapper lease.
+///     The guards decide equality or dispatch acceptance and the conversion wraps the linked wrapper lease.
 /// Why:
 ///     Tests call each guard with allowed and rejected inputs so a vacuous assertion is visible.
 ///

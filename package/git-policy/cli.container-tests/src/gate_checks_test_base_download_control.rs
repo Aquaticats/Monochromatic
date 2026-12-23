@@ -23,10 +23,40 @@ use std::path::PathBuf;
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
 /// Import the container limit parser and its refusal type.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_errors::CargoMutantsToolingError as LimitOptionError;
+/// Import the shared container limit parser and its input type.
+///
+/// What:
+///     `parse_container_limit_options` reads the limit flags (`--cpus`,
+///     `--memory`,
+///     `--pids-limit`) into `ContainerLimits`,
+///     and `ParseContainerLimitOptionsInput` is what it takes (the words and the accepted flag list);
+///     their sibling `ContainerLimits` is what it answers.
+/// Why:
+///     the download control checks its limit options with the same parser every other runner uses,
+///     so its refusals match the captured ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// parseContainerLimitOptions({ options, acceptPidsLimit: false });
+/// ```
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limit_options::{
     ParseContainerLimitOptionsInput,
     parse_container_limit_options,
 };
+/// Import the shared container limits and their podman argument builders.
+///
+/// What:
+///     `ContainerLimits` is the parsed bounds record,
+///     `build_limit_arguments` writes the build-time memory and CPU flags,
+///     and `run_limit_arguments` writes the started-container flags;
+///     their siblings in the same catalog are the disk weight options imported above.
+/// Why:
+///     the control builds and runs its container with the same bounds the gate's own image build uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { buildLimitArguments, runLimitArguments } from './container-limits.ts';
+/// ```
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
     ContainerLimits,
     build_limit_arguments,
@@ -37,6 +67,24 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
 use crate::gate_checks_error::NativeVerificationError;
 /// Import the test base entry point and its refusal type.
 use crate::gate_checks_test_base::ensure_test_base;
+/// Import the test base layer seam,
+/// its request and its error type.
+///
+/// What:
+///     `TestBaseLayers` is the trait that runs a base image command and creates a build context,
+///     `TestBaseCommandRequest` is one command request,
+///     `TestBaseError` is a verification refusal or a filesystem failure,
+///     `TestBaseLocations` are the paths a layer is built from,
+///     and `run_command_checked` runs a request and answers the outcome;
+///     their sibling is the production layer implementing the trait.
+/// Why:
+///     `run_download_control` takes the trait so the control can run over a scripted layer in tests
+///     and over podman in production.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TestBaseLayers } from './gate-checks-test-base-layers.ts';
+/// ```
 use crate::gate_checks_test_base_layers::{
     TestBaseCommandRequest,
     TestBaseError,
@@ -119,14 +167,21 @@ pub struct DownloadControlOptions {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DownloadControlError {
     /// A verification refusal from the control runner.
-    Verification(NativeVerificationError),
+    Verification(
+        /// The refusal with its class name and sentence.
+        NativeVerificationError,
+    ),
     /// A limit option refusal whose class name is `CargoMutantsToolingError`.
     Tooling {
         /// The parser's sentence.
         message: String,
     },
     /// A failure from ensuring the gate base image.
-    TestBase(TestBaseError),
+    TestBase(
+        /// The base image refusal,
+        /// which keeps a verification refusal apart from a filesystem error.
+        TestBaseError,
+    ),
 }
 
 /// Methods that name and read one control failure.

@@ -232,7 +232,10 @@ pants --no-pantsd export-codegen //package/pi-shared/extension-verification:test
   test name and line.
 - A plugin whose verification sets no `HOME` states `processState: 'unchanged'`;
   a plugin that reads the active Pi profile during registration states `'home-restored'`.
-  The latter includes `ask-user-question`, `bash-poke`, `guardrail`, `openai-fast`,
+  The latter includes `ask-user-question`,
+  `bash-poke`,
+  `guardrail`,
+  `openai-fast`,
   `rate-limit-fallback` and `search-fetch`.
   Neither setting leaves a changed home or agent directory.
 - A plugin registers a provider object,

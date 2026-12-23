@@ -39,6 +39,7 @@ use crate::campaign_record_json::{
     JsObject,
     JsValue,
 };
+/// Import the evidence writer and compact stringifier.
 use crate::campaign_record_json_write::{
     evidence_json,
     stringify_compact,

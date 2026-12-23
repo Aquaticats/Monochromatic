@@ -239,6 +239,7 @@ const MOVE_DOWN_ONE_ROW_OR_SCROLL: &str = "\x1bD";
 /// ```ts
 /// const PROMPT_DRAWN_MARKER_FILE = 'prompt-drawn';
 /// ```
+#[cfg(target_os = "linux")]
 const PROMPT_DRAWN_MARKER_FILE: &str = "prompt-drawn";
 
 /// What:
@@ -254,6 +255,7 @@ const PROMPT_DRAWN_MARKER_FILE: &str = "prompt-drawn";
 /// ```ts
 /// const PROMPT_WAIT_POLL_INTERVAL = 5;
 /// ```
+#[cfg(target_os = "linux")]
 const PROMPT_WAIT_POLL_INTERVAL: std::time::Duration = std::time::Duration::from_millis(5);
 
 /// What:
@@ -269,6 +271,7 @@ const PROMPT_WAIT_POLL_INTERVAL: std::time::Duration = std::time::Duration::from
 /// ```ts
 /// const BASH_PROCESS_NAME = 'bash';
 /// ```
+#[cfg(target_os = "linux")]
 const BASH_PROCESS_NAME: &str = "bash";
 
 /// What:
@@ -282,6 +285,7 @@ const BASH_PROCESS_NAME: &str = "bash";
 /// ```ts
 /// const POWERSHELL_PROCESS_NAME = 'pwsh';
 /// ```
+#[cfg(target_os = "linux")]
 const POWERSHELL_PROCESS_NAME: &str = "pwsh";
 
 /// What:
@@ -294,6 +298,7 @@ const POWERSHELL_PROCESS_NAME: &str = "pwsh";
 /// ```ts
 /// const BASH_LINE_EDITOR_WCHAN = 'do_select';
 /// ```
+#[cfg(target_os = "linux")]
 const BASH_LINE_EDITOR_WCHAN: &str = "do_select";
 
 /// What:
@@ -312,48 +317,28 @@ const BASH_LINE_EDITOR_WCHAN: &str = "do_select";
 /// ```ts
 /// const BASH_WAIT_CHANNEL_FALLBACK_AFTER = 500;
 /// ```
+#[cfg(target_os = "linux")]
 const BASH_WAIT_CHANNEL_FALLBACK_AFTER: std::time::Duration =
     std::time::Duration::from_millis(500);
 
+/// Import the process inspection helpers.
 /// What:
-/// The environment variable a test sets to force the wait-channel reading instead of `/proc/<pid>/wchan`.
-/// `&str` is used for the same reason as `BASH_PROCESS_NAME`.
+/// `process_command_name` reads one process's name,
+/// `process_wait_channel` reads what a process is blocked on,
+/// and `terminal_is_non_canonical` says whether a line editor holds the terminal.
 /// Why:
-/// This is a stand-in for a kernel or sandbox whose wait channel is unreadable or reports another symbol.
+/// The painter decides from those answers whether and how to paint the reserved rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const FORCED_WAIT_CHANNEL_VARIABLE = 'ASYNC_PROMPT_TEST_WCHAN_READING';
+/// import { processCommandName, processWaitChannel, terminalIsNonCanonical } from './telling_the_shell_process_from_its_ancestors.ts';
 /// ```
-const FORCED_WAIT_CHANNEL_VARIABLE: &str = "ASYNC_PROMPT_TEST_WCHAN_READING";
-
-/// What:
-/// The forced wait-channel value that stands in for an unreadable `/proc/<pid>/wchan`.
-/// `&str` is used for the same reason as `BASH_PROCESS_NAME`.
-/// Why:
-/// A read failure yields no channel,
-/// which the bash wait must treat as unavailable rather than waiting out the prompt.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const UNREADABLE_WAIT_CHANNEL_READING = 'unreadable';
-/// ```
-const UNREADABLE_WAIT_CHANNEL_READING: &str = "unreadable";
-
-/// What:
-/// The most parent processes `find_ancestor_with_command_name` looks through.
-/// `usize` is what a range count uses (siblings:
-/// `u32`,
-/// `u64`).
-/// Why:
-/// Process trees on this machine are far shallower,
-/// and the bound guarantees the walk ends.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const MAX_ANCESTOR_STEPS = 64;
-/// ```
-const MAX_ANCESTOR_STEPS: usize = 64;
+#[cfg(target_os = "linux")]
+use crate::running_a_prompt_worker::telling_the_shell_process_from_its_ancestors::{
+    process_command_name,
+    process_wait_channel,
+    terminal_is_non_canonical,
+};
 
 /// What:
 /// Every value `start` gives the worker to paint a prompt's rows above the prompt row.
@@ -670,15 +655,12 @@ pub struct ReservedRowsPainter {
     /// How many rows now stand above the prompt row,
     /// growing when rows are inserted.
     reserved_rows: usize,
-    /// Whether this prompt has been seen drawn by its shell;
-    /// once true,
-    /// later results paint without waiting again.
-    prompt_is_drawn: bool,
     /// The write-only terminal opened for painting,
     /// or `None` for a shell that is not painted.
     terminal: Option<File>,
     /// A duplicate of the liveness pipe's reading end used to notice when the prompt's worker is ended,
     /// or `None` when none was passed.
+    #[cfg(target_os = "linux")]
     liveness_probe: Option<File>,
 }
 
@@ -710,10 +692,7 @@ impl ReservedRowsPainter {
     ///   return { settings, terminal };
     /// }
     /// ```
-    pub fn for_settings(
-        settings: PaintingSettings,
-        liveness_probe: Option<File>,
-    ) -> ReservedRowsPainter {
+    pub fn for_settings(settings: PaintingSettings) -> ReservedRowsPainter {
         // What:
         // `if worker_paints_the_prompt(settings.shell)` asks whether this shell gets the worker's painting.
         // Why:
@@ -749,10 +728,32 @@ impl ReservedRowsPainter {
         return ReservedRowsPainter {
             settings,
             reserved_rows,
-            prompt_is_drawn: false,
             terminal,
-            liveness_probe,
+            #[cfg(target_os = "linux")]
+            liveness_probe: None,
         };
+    }
+
+    /// What:
+    /// Keeps `probe_file`,
+    /// a handle on the prompt's liveness pipe,
+    /// for the waits before painting.
+    /// `probe_file` is moved in,
+    /// so the painter closes it when the painter is dropped.
+    /// Why:
+    /// A wait for a prompt that already ended must give up instead of painting over what followed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// stopWaitingWhenThisPipeEnds(probeFile: File): void { this.livenessProbe = probeFile; }
+    /// ```
+    #[cfg(target_os = "linux")]
+    pub fn stop_waiting_when_this_pipe_ends(
+        &mut self,
+        probe_file: File,
+    ) {
+        // `Some(probe_file)` stores the handle as present.
+        self.liveness_probe = Some(probe_file);
     }
 
     /// What:
@@ -797,7 +798,7 @@ impl ReservedRowsPainter {
             return;
         }
         // What:
-        // `self.wait_until_the_prompt_is_drawn(results_folder)` waits for the shell's new prompt before painting,
+        // `self.wait_until_the_prompt_is_being_edited(results_folder)` waits for the shell's new prompt before painting,
         // returning `false` when the worker ended while it waited.
         // Why:
         // An early result must not paint over the previous command's output before the new prompt is drawn.
@@ -806,7 +807,7 @@ impl ReservedRowsPainter {
         // ```ts
         // if (!this.waitUntilThePromptIsDrawn(resultsFolder)) return;
         // ```
-        if !self.wait_until_the_prompt_is_drawn(results_folder) {
+        if !self.wait_until_the_prompt_is_being_edited(results_folder) {
             return;
         }
         // What:
@@ -906,36 +907,34 @@ impl ReservedRowsPainter {
     }
 
     /// What:
-    /// Waits until this prompt's new prompt row has been drawn by its shell or until the prompt ends.
+    /// Waits until the shell's line editor is waiting on this prompt,
+    /// or until the prompt ends.
     /// `results_folder` is borrowed;
     /// `bool` is true when painting may go on and false when the worker ended.
     /// Why:
+    /// A paint is right only while the prompt's row is where the worker expects it:
+    /// after it is drawn and before Enter leaves it.
+    /// The question is asked before every paint,
+    /// because a prompt left by an empty Enter keeps its worker until the next prompt's hook has ended it
+    /// ([issue 7186](https://github.com/Aquaticats/Monochromatic/issues/7186)).
     /// Readline prepares the terminal before drawing its prompt and PowerShell queries the terminal before its prompt appears,
     /// so the terminal's mode alone still leaves a race;
     /// bash is watched for its line-editor select wait and PowerShell for its hook's marker file.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// waitUntilThePromptIsDrawn(resultsFolder: string): boolean {
-    ///   if (this.promptIsDrawn) return true;
+    /// waitUntilThePromptIsBeingEdited(resultsFolder: string): boolean {
     ///   while (!this.livenessEnded()) {
-    ///     if (this.promptDrawnNow(resultsFolder)) { this.promptIsDrawn = true; return true; }
+    ///     if (this.lineEditorWaitsNow(resultsFolder)) return true;
     ///     sleep(5);
     ///   }
     ///   return false;
     /// }
     /// ```
-    fn wait_until_the_prompt_is_drawn(
+    fn wait_until_the_prompt_is_being_edited(
         &mut self,
         results_folder: &Path,
     ) -> bool {
-        // What:
-        // `if self.prompt_is_drawn` returns true at once after this prompt's first successful wait.
-        // Why:
-        // Later results of the same prompt arrive after the shell has already drawn its prompt row.
-        if self.prompt_is_drawn {
-            return true;
-        }
         // What:
         // On non-Linux systems no shell is painted by the worker, so there is nothing to wait for.
         // Why:
@@ -944,7 +943,6 @@ impl ReservedRowsPainter {
         {
             // `let _ = results_folder;` keeps the borrowed path used on this platform without waiting.
             let _ = results_folder;
-            self.prompt_is_drawn = true;
             return true;
         }
         // What:
@@ -1000,7 +998,6 @@ impl ReservedRowsPainter {
                 loop {
                     // `if marker_path.exists()` returns true once the hook has written its prompt-drawn marker.
                     if marker_path.exists() {
-                        self.prompt_is_drawn = true;
                         return true;
                     }
                     // `if self.liveness_ended()` returns false when the prompt's liveness pipe already ended.
@@ -1052,7 +1049,6 @@ impl ReservedRowsPainter {
                     if terminal_waiting
                         && wait_channel.as_deref() == Some(BASH_LINE_EDITOR_WCHAN)
                     {
-                        self.prompt_is_drawn = true;
                         return true;
                     }
                     if terminal_waiting {
@@ -1100,45 +1096,28 @@ impl ReservedRowsPainter {
     ///   }
     /// }
     /// ```
+    #[cfg(target_os = "linux")]
     fn wait_for_non_canonical_mode(&mut self) -> bool {
-        // What:
-        // On non-Linux systems no shell is painted, so the wait succeeds at once.
-        // Why:
-        // The painter only runs for bash and PowerShell on Linux.
-        #[cfg(not(target_os = "linux"))]
-        {
-            self.prompt_is_drawn = true;
-            return true;
-        }
-        // What:
-        // On Linux loop until the terminal mode changes or the liveness pipe ends.
-        // Why:
-        // Readline and PSReadLine both switch the terminal out of canonical mode when the line editor takes over.
-        #[cfg(target_os = "linux")]
-        {
-            // `loop { ... }` repeats the mode and liveness checks.
-            loop {
-                // `if self.liveness_ended()` returns false when this prompt has already ended.
-                if self.liveness_ended() {
-                    return false;
-                }
-                // What:
-                // `let Some(terminal) = self.terminal.as_ref()` borrows the terminal to read its modes,
-                // and `terminal_is_non_canonical(terminal)` asks whether the line editor holds it.
-                // Why:
-                // A line editor in canonical mode has not taken over the terminal yet.
-                let Some(terminal) = self.terminal.as_ref() else {
-                    self.prompt_is_drawn = true;
-                    return true;
-                };
-                // `if terminal_is_non_canonical(terminal)` succeeds once canonical mode is off.
-                if terminal_is_non_canonical(terminal) {
-                    self.prompt_is_drawn = true;
-                    return true;
-                }
-                // `std::thread::sleep(PROMPT_WAIT_POLL_INTERVAL)` pauses between looks.
-                std::thread::sleep(PROMPT_WAIT_POLL_INTERVAL);
+        // `loop { ... }` repeats the mode and liveness checks.
+        loop {
+            // `if self.liveness_ended()` returns false when this prompt has already ended.
+            if self.liveness_ended() {
+                return false;
             }
+            // What:
+            // `let Some(terminal) = self.terminal.as_ref()` borrows the terminal to read its modes,
+            // and `terminal_is_non_canonical(terminal)` asks whether the line editor holds it.
+            // Why:
+            // A line editor in canonical mode has not taken over the terminal yet.
+            let Some(terminal) = self.terminal.as_ref() else {
+                return true;
+            };
+            // `if terminal_is_non_canonical(terminal)` succeeds once canonical mode is off.
+            if terminal_is_non_canonical(terminal) {
+                return true;
+            }
+            // `std::thread::sleep(PROMPT_WAIT_POLL_INTERVAL)` pauses between looks.
+            std::thread::sleep(PROMPT_WAIT_POLL_INTERVAL);
         }
     }
 
@@ -1152,250 +1131,29 @@ impl ReservedRowsPainter {
     /// ```ts
     /// livenessEnded(): boolean { return this.livenessProbe?.ready(0) ?? false; }
     /// ```
+    #[cfg(target_os = "linux")]
     fn liveness_ended(&self) -> bool {
-        // What:
-        // On Linux a zero-time poll on the liveness probe asks whether any byte or closing is already pending.
-        // Why:
-        // A ready pipe means the shell ended this prompt, so painting must stop.
-        #[cfg(target_os = "linux")]
-        {
-            // `let Some(probe_file) = self.liveness_probe.as_ref()` borrows the duplicated liveness descriptor.
-            let Some(probe_file) = self.liveness_probe.as_ref() else {
-                return false;
-            };
-            // `watched` asks for readable bytes on the liveness probe.
-            let mut watched: [rustix::event::PollFd<'_>; 1] =
-                [rustix::event::PollFd::new(probe_file, rustix::event::PollFlags::IN)];
-            // `no_wait` is a zero timeout so this check returns at once.
-            let no_wait: rustix::event::Timespec = rustix::event::Timespec {
-                tv_sec: 0,
-                tv_nsec: 0,
-            };
-            // What:
-            // `rustix::event::poll(&mut watched, Some(&no_wait))` returns how many descriptors are ready.
-            // Why:
-            // Any ready result means the pipe has a stop byte or its writing end closed.
-            match rustix::event::poll(&mut watched, Some(&no_wait)) {
-                // `Ok(ready_count)` is ready when at least one descriptor has data or closure.
-                Ok(ready_count) => return ready_count > 0,
-                // `Err(_)` treats an unreadable pipe as ended.
-                Err(_) => return true,
-            }
-        }
-        // What:
-        // Outside Linux the painter never paints, so the probe is treated as not ended.
-        // Why:
-        // Only bash and PowerShell on Linux use the painter.
-        #[cfg(not(target_os = "linux"))]
-        {
+        // `let Some(probe_file) = self.liveness_probe.as_ref()` borrows the duplicated liveness descriptor.
+        let Some(probe_file) = self.liveness_probe.as_ref() else {
             return false;
-        }
-    }
-}
-
-/// What:
-/// Reads the command name of one process from `/proc/<pid>/comm`.
-/// `Option<String>` is the trimmed name or `None` when the process is gone or unreadable.
-/// Why:
-/// The painter only uses the bash select wait or the PowerShell marker when the passed process is that shell.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function processCommandName(pid: number): string | undefined {
-///   try { return readFileSync(`/proc/${pid}/comm`, 'utf8').trim(); } catch { return undefined; }
-/// }
-/// ```
-#[cfg(target_os = "linux")]
-fn process_command_name(pid: i32) -> Option<String> {
-    // What:
-    // `std::fs::read_to_string(format!("/proc/{pid}/comm"))` reads the process's command name;
-    // `.ok()` turns a read failure into `None`, and `.map(|name| name.trim().to_string())` trims and owns it.
-    // Why:
-    // The name tells whether the parent is the shell whose prompt wait applies.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return readProcFile(pid, 'comm')?.trim();
-    // ```
-    return std::fs::read_to_string(format!("/proc/{pid}/comm"))
-        .ok()
-        .map(|name| return name.trim().to_string());
-}
-
-/// What:
-/// Walks a process's ancestors for the nearest one whose command name is `name`.
-/// `Option<i32>` is that process number or `None` when no ancestor in the bounded walk has the name.
-/// Why:
-/// A wrapper shell script around `async-prompt start` sits between the interactive shell and the worker,
-/// so `start` walks past that wrapper to pass the real shell process number to the painter.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function findAncestorWithCommandName(pid: number, name: string): number | undefined {
-///   for (let steps = 0; steps < MAX_ANCESTOR_STEPS; steps++) {
-///     const comm = processCommandName(pid);
-///     if (comm === undefined) return undefined;
-///     if (comm === name) return pid;
-///     pid = parentProcessId(pid);
-///     if (pid === undefined || pid <= 1) return undefined;
-///   }
-///   return undefined;
-/// }
-/// ```
-#[cfg(target_os = "linux")]
-pub fn find_ancestor_with_command_name(
-    starting_pid: i32,
-    name: &str,
-) -> Option<i32> {
-    // What:
-    // `pid` is the process number looked at this turn, starting from the given process and moving to its parent.
-    // Why:
-    // The nearest matching ancestor is the interactive shell that owns the prompt.
-    let mut pid: i32 = starting_pid;
-    // What:
-    // `for _ in 0..MAX_ANCESTOR_STEPS` bounds the walk so a malformed process record cannot loop forever.
-    // Why:
-    // Process trees are finite, and a bounded walk satisfies the rule for recursive walks.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (let step = 0; step < MAX_ANCESTOR_STEPS; step++) { ... }
-    // ```
-    for _ in 0..MAX_ANCESTOR_STEPS {
-        // `if process_command_name(pid).as_deref() == Some(name)` returns this process when its name matches.
-        if process_command_name(pid).as_deref() == Some(name) {
-            return Some(pid);
-        }
-        // What:
-        // `let parent_pid = parent_process_id(pid)?` reads this process's parent or returns `None`.
-        // Why:
-        // A missing process record means the walk left the live process tree.
-        let parent_pid: i32 = parent_process_id(pid)?;
-        // `if parent_pid <= 1` stops before the init process or an unset parent.
-        if parent_pid <= 1 {
-            return None;
-        }
-        // `pid = parent_pid` moves the walk to the next ancestor.
-        pid = parent_pid;
-    }
-    // `None` means the bounded walk found no ancestor with the wanted name.
-    return None;
-}
-
-/// What:
-/// Reads the wait-channel symbol of one process from `/proc/<pid>/wchan`.
-/// `Option<String>` is the trimmed symbol or `None` when it cannot be read.
-/// Why:
-/// Bash's `do_select` symbol shows that readline has finished drawing its prompt and is blocked waiting for a key.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function processWaitChannel(pid: number): string | undefined {
-///   try { return readFileSync(`/proc/${pid}/wchan`, 'utf8').trim(); } catch { return undefined; }
-/// }
-/// ```
-#[cfg(target_os = "linux")]
-fn process_wait_channel(pid: i32) -> Option<String> {
-    // What:
-    // `if let Ok(forced) = std::env::var(FORCED_WAIT_CHANNEL_VARIABLE)` lets a test supply the reading.
-    // Why:
-    // A deterministic test needs to simulate an unreadable or differently reported wait channel on this kernel.
-    if let Ok(forced) = std::env::var(FORCED_WAIT_CHANNEL_VARIABLE) {
-        // `forced.trim()` ignores surrounding whitespace as reading the file does.
-        let trimmed: &str = forced.trim();
-        // `if trimmed == UNREADABLE_WAIT_CHANNEL_READING` stands in for a failed read.
-        if trimmed == UNREADABLE_WAIT_CHANNEL_READING {
-            return None;
-        }
-        // `return Some(trimmed.to_string())` gives the forced reading as owned text.
-        return Some(trimmed.to_string());
-    }
-    // What:
-    // `std::fs::read_to_string(format!("/proc/{pid}/wchan"))` reads the blocking symbol;
-    // `.ok()` gives `None` on failure and `.map(...)` trims and owns it.
-    // Why:
-    // The symbol `do_select` shows bash is blocked in readline's key wait.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return readProcFile(pid, 'wchan')?.trim();
-    // ```
-    return std::fs::read_to_string(format!("/proc/{pid}/wchan"))
-        .ok()
-        .map(|wait_channel| return wait_channel.trim().to_string());
-}
-
-/// What:
-/// Reads one process's parent process number from `/proc/<pid>/status`.
-/// `Option<i32>` is the parent number or `None` when the record cannot be read or holds no `PPid` line.
-/// Why:
-/// Walking a process's ancestors needs each parent number to move one step up the process tree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function parentProcessId(pid: number): number | undefined {
-///   try {
-///     const status = readFileSync(`/proc/${pid}/status`, 'utf8');
-///     const line = status.split('\n').find((l) => l.startsWith('PPid:'));
-///     return line ? Number(line.split(/\s+/)[1]) : undefined;
-///   } catch { return undefined; }
-/// }
-/// ```
-#[cfg(target_os = "linux")]
-fn parent_process_id(pid: i32) -> Option<i32> {
-    // What:
-    // `std::fs::read_to_string(format!("/proc/{pid}/status"))` reads the process's status lines;
-    // `.ok()` gives `None` on failure.
-    // Why:
-    // The parent number is one process a step above this one.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const status = readProcFile(pid, 'status');
-    // ```
-    let status_text: String = std::fs::read_to_string(format!("/proc/{pid}/status")).ok()?;
-    // `for line in status_text.lines()` walks the status lines one at a time.
-    for line in status_text.lines() {
-        // `let Some(parent_text) = line.strip_prefix("PPid:")` takes the parent number text after the label.
-        let Some(parent_text) = line.strip_prefix("PPid:") else {
-            continue;
         };
-        // `parent_text.trim().parse::<i32>()` reads the number; `.ok()` gives `None` when malformed.
-        return parent_text.trim().parse::<i32>().ok();
+        // `watched` asks for readable bytes on the liveness probe.
+        let mut watched: [rustix::event::PollFd<'_>; 1] =
+            [rustix::event::PollFd::new(probe_file, rustix::event::PollFlags::IN)];
+        // `no_wait` is a zero timeout so this check returns at once.
+        let no_wait: rustix::event::Timespec = rustix::event::Timespec {
+            tv_sec: 0,
+            tv_nsec: 0,
+        };
+        // What:
+        // `rustix::event::poll(&mut watched, Some(&no_wait))` returns how many descriptors are ready.
+        // Why:
+        // Any ready result means the pipe has a stop byte or its writing end closed.
+        match rustix::event::poll(&mut watched, Some(&no_wait)) {
+            // `Ok(ready_count)` is ready when at least one descriptor has data or closure.
+            Ok(ready_count) => return ready_count > 0,
+            // `Err(_)` treats an unreadable pipe as ended.
+            Err(_) => return true,
+        }
     }
-    // `None` means this status record had no parent line.
-    return None;
-}
-
-/// What:
-/// Says whether the terminal behind `terminal` has canonical mode off.
-/// `bool` is true when the line editor holds the terminal in its typing mode.
-/// Why:
-/// Both readline and PSReadLine turn canonical mode off when the line editor takes the terminal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function terminalIsNonCanonical(terminal: File): boolean {
-///   try { return (tcgetattr(terminal).lflag & ICANON) === 0; } catch { return false; }
-/// }
-/// ```
-#[cfg(target_os = "linux")]
-fn terminal_is_non_canonical(terminal: &File) -> bool {
-    // What:
-    // `rustix::termios::tcgetattr(terminal)` reads the terminal's modes and gives a `Result`;
-    // `.local_modes.contains(LocalModes::ICANON)` tests canonical mode; `.unwrap_or(true)` treats an unreadable terminal as still canonical.
-    // Why:
-    // Only when `ICANON` is clear has the line editor taken the terminal for typing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // try { return !tcgetattr(terminal).local_modes.has(ICANON); } catch { return false; }
-    // ```
-    return rustix::termios::tcgetattr(terminal)
-        .map(|termios| {
-            return !termios
-                .local_modes
-                .contains(rustix::termios::LocalModes::ICANON);
-        })
-        .unwrap_or(false);
 }

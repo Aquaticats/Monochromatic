@@ -1,11 +1,9 @@
 //! What:
-//!  Which dependency lines of the program's manifest step 11 keeps and which
-//!  it loses,
+//!  Which dependency lines of the program's manifest step 11 keeps and which it loses,
 //!  read from the tree.
 //! Why:
 //!  The manifest holds a line for every lifted library a program file names,
-//!  and holds no line for a crate a lifted library took that no held program
-//!  file writes.
+//!  and holds no line for a crate a lifted library took that no held program file writes.
 //!  The manifest text is read once for both questions.
 //!
 //! In TS you'd write (pseudocode):
@@ -59,8 +57,7 @@ use crate::source_move_allow_collections::OrderedStringMap;
 use std::path::PathBuf;
 
 /// What:
-///  Read what the program's manifest owes the libraries and which dependency
-///  lines the libraries took away.
+///  Read what the program's manifest owes the libraries and which dependency lines the libraries took away.
 /// Why:
 ///  The counts show the reading reached both sides,
 ///  owed names each library line the manifest lacks,

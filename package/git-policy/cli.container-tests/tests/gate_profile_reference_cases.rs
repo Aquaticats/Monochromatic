@@ -1,8 +1,7 @@
 //! What:
 //!  Rust reference tests for the captured gate syscall profile corpus and TypeScript unit cases.
 //! Why:
-//!  The captured fixture cases and each named TypeScript unit test must keep passing against
-//!  the Rust port,
+//!  The captured fixture cases and each named TypeScript unit test must keep passing against the Rust port,
 //!  including rejected inputs and every printed refusal.
 
 mod gate_profile_support;

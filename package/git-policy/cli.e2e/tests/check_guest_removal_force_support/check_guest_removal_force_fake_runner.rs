@@ -32,8 +32,7 @@ use git_policy_cli_container_tests::guest_execution_program_runner::{
 
 /// Import the report trait and its chosen guest type.
 /// What:
-///     `GuestRunReporter` receives the whole run's console lines and
-///     `GuestChosen` names the guest in those lines.
+///     `GuestRunReporter` receives the whole run's console lines and `GuestChosen` names the guest in those lines.
 /// Why:
 ///     The fake reporter records lines in the same transcript as recipe output.
 ///
@@ -167,8 +166,7 @@ use serde::Deserialize;
 pub struct StandInAnswer {
     /// What:
     ///  The status the command exits with;
-    ///  `i32` matches process exit statuses (siblings `u32` cannot hold a
-    ///  signaled negative status).
+    ///  `i32` matches process exit statuses (siblings `u32` cannot hold a signaled negative status).
     /// Why:
     ///  Driver refusals branch on these statuses.
     ///
@@ -218,8 +216,7 @@ pub struct StandInAnswer {
 ///  Both fields own strings because the call list outlives each request
 ///  (siblings borrowed slices would borrow dropped requests).
 /// Why:
-///  Fixture comparisons check every program and complete argument array in
-///  call order.
+///  Fixture comparisons check every program and complete argument array in call order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -525,8 +522,7 @@ impl ProgramRunner for FakeRunner {
 }
 
 /// What:
-///  The test reporter that appends whole-run console lines to the shared
-///  transcript.
+///  The test reporter that appends whole-run console lines to the shared transcript.
 ///  It owns one shared transcript reference because the runner also records
 ///  visible output into it (sibling independent buffers would lose order).
 /// Why:

@@ -1,5 +1,7 @@
 //! What:
-//!  Git processes, fixture repositories, signing setup and timed samples for the latency benchmark.
+//!  Git processes,
+//!  fixture repositories,
+//!  signing setup and timed samples for the latency benchmark.
 //! Why:
 //!  A direct sample and a wrapper child run the same real Git commands with one environment builder,
 //!  and the wrapped run differs only in the PATH entry that names the scratch `git` link.
@@ -47,7 +49,8 @@ use serde::{
     Serialize,
 };
 /// What:
-///  `Path`, `PathBuf` and `OnceLock` name files and keep the process's monotonic clock origin.
+///  `Path`,
+///  `PathBuf` and `OnceLock` name files and keep the process's monotonic clock origin.
 /// Why:
 ///  paths stay owned by each setting and the system clock has one process start point.
 ///
@@ -149,7 +152,8 @@ pub struct SystemClock;
 /// What:
 ///  `HOST_CLOCK_ORIGIN` stores the first instant the system clock read.
 /// Why:
-///  `std::time::Instant` has no absolute zero, so one stored origin gives increasing readings.
+///  `std::time::Instant` has no absolute zero,
+///  so one stored origin gives increasing readings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -206,7 +210,8 @@ pub struct SampleEnvironment {
     /// absent for direct and forwarded runs.
     #[serde(rename = "XDG_RUNTIME_DIR", skip_serializing_if = "Option::is_none")]
     pub xdg_runtime_dir: Option<String>,
-    /// Program search path, with the scratch `bin` first only for wrapped runs.
+    /// Program search path,
+    /// with the scratch `bin` first only for wrapped runs.
     #[serde(rename = "PATH")]
     pub path: String,
     /// Scratch home directory of the run.
@@ -243,7 +248,8 @@ pub struct SampleEnvironment {
 /// ```
 impl SampleEnvironment {
     /// What:
-    ///  Return the variables in the reference insertion order, omitting an absent runtime directory.
+    ///  Return the variables in the reference insertion order,
+    ///  omitting an absent runtime directory.
     /// Why:
     ///  wrapped samples receive XDG_RUNTIME_DIR only when a runtime directory exists.
     ///
@@ -309,7 +315,8 @@ pub struct TimedSetting {
 /// What:
 ///  `TimedResult` is one sample's elapsed milliseconds,
 ///  optional exit status and captured stderr.
-///       `status` is an optional signed integer (siblings `u32`, `i32`) because a signal leaves it absent.
+///       `status` is an optional signed integer (siblings `u32`,
+///  `i32`) because a signal leaves it absent.
 /// Why:
 ///  the measure loop records status and elapsed and keeps stderr of failures.
 ///

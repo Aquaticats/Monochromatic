@@ -33,9 +33,12 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TreePosition {
-    // The chain of module names that first reached this file.
+    /// The module chain,
+    /// module names from the root,
+    /// that first reached this file.
     pub chain: Vec<String>,
-    // Whether only test-gated paths reach this file.
+    /// Whether only test-gated paths reach this file;
+    /// false as soon as any release path reaches it.
     pub test_only: bool,
 }
 
@@ -52,18 +55,31 @@ pub struct TreePosition {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModuleTree {
-    // The file each module chain names, keyed by segments joined with `::`.
+    /// The file each module chain names,
+    /// keyed by the chain's segments joined with `::`.
     pub file_of_chain: BTreeMap<String, String>,
-    // The insertion order of `file_of_chain` keys, for faithful records.
+    /// The insertion order of `file_of_chain` keys,
+    /// so a record keeps the order the walk first reached each chain.
     pub file_of_chain_order: Vec<String>,
-    // Where each reached file stands, keyed by its path under the source folder.
+    /// Where each reached file stands,
+    /// keyed by its path under the source folder.
     pub position_of_file: BTreeMap<String, TreePosition>,
-    // The insertion order of `position_of_file` keys.
+    /// The insertion order of `position_of_file` keys.
     pub position_order: Vec<String>,
-    // Every `.rs` file no declaration reaches.
+    /// Every `.rs` file under the source folder that no `mod` declaration reaches.
     pub unreached: Vec<String>,
 }
 
+/// What:
+///  `impl ModuleTree` answers a file's position in the tree and the file a module chain names.
+/// Why:
+///  resolution asks the tree by file path or by chain,
+///  while the record lists keep their first-seen order for the JSON output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// tree.positionOfFile.get(file); tree.fileOfChain.get(chain);
+/// ```
 impl ModuleTree {
     /// The position of one file,
     /// when the tree reaches it.
@@ -87,15 +103,29 @@ impl ModuleTree {
     }
 }
 
-// One file waiting to have its declarations read.
+/// What:
+///  `PendingFile` is one file waiting in the walk to have its `mod` declarations read:
+///  its path,
+///  the chain that reached it,
+///  whether every path reaching it is test-gated,
+///  and whether it owns a folder.
+/// Why:
+///  the walk keeps its pending files in a queue instead of recursing,
+///  so a deep module tree cannot overflow the stack.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PendingFile = { file: string; chain: string[]; testOnly: boolean; ownsFolder: boolean };
+/// ```
 struct PendingFile {
-    // The file's path under the source folder.
+    /// The file's path under the source folder.
     file: String,
-    // The module chain that reached it.
+    /// The module chain that reached it.
     chain: Vec<String>,
-    // Whether every path reaching it is test-gated.
+    /// Whether every path that reached it so far is test-gated.
     test_only: bool,
-    // Whether the file keeps its children beside it.
+    /// Whether the file keeps its children beside it,
+    /// so `locate` searches the right folder for its declarations.
     owns_folder: bool,
 }
 

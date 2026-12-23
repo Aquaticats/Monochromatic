@@ -44,11 +44,20 @@ use std::path::Path;
 pub enum RoundFiveError {
     /// The placement data,
     /// tree or manifest test target reader refused the tree.
-    PlacementData(SplitPlacementTreeError),
+    PlacementData(
+        /// The refusal naming the tree facts or data the reader could not read.
+        SplitPlacementTreeError,
+    ),
     /// One file's placement refused the tree.
-    Placement(PlacementError),
+    Placement(
+        /// The refusal naming the file and why no rule placed it.
+        PlacementError,
+    ),
     /// The lifted source or manifest reader refused a file.
-    Inputs(SplitPlacementInputsError),
+    Inputs(
+        /// The refusal naming the file or folder the reader could not read.
+        SplitPlacementInputsError,
+    ),
 }
 
 /// What:

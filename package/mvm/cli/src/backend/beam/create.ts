@@ -30,6 +30,13 @@ import type { CreatedMachine, } from '../types.ts';
 import type { BeamTier, } from './config.ts';
 import { prepareBeamCreate, } from './create-setup.ts';
 import {
+  beamCreateStoredTemplateOf,
+} from './create-stored-template.ts';
+import {
+  type BeamCreateRunState,
+  finishInterruptedBeamCreate,
+} from './create-interruption.ts';
+import {
   acceptedMachineFromCreateAnswer,
   accountQuotaRefusalText,
   beamNewArgs,
@@ -50,7 +57,6 @@ import {
   isNameTakenRefusal,
   isSharedSizeRefusal,
 } from './failure.ts';
-import type { BeamMachine, } from './records.ts';
 import {
   accountQuotaAcceptedLine,
   type AccountQuotaWaitState,
@@ -60,6 +66,9 @@ import {
 import { readyLine, } from '../../ready-line.ts';
 import { runBeam, } from './runner.ts';
 import { beamTiersToTry, } from './size.ts';
+import {
+  fallBackFromRefusedBeamTemplate,
+} from './stored-image-fallback.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -190,19 +199,18 @@ export async function beamCreate({
     l,
   },);
   /**
-   Tiers to try: the pinned tier the virtual provider chose, or Beam's own
-   spot, shared, performance order.
+   Stored-template choice this create runs with, including whether a bake was
+   started beside it.
    */
-  const tiers: readonly BeamTier[] = (cpuTier === undefined) ? beamTiersToTry() : [cpuTier,];
+  const bootTemplateState = await beamCreateStoredTemplateOf({
+    ...((image === undefined) ? {} : { image, }),
+    rl,
+    ...((template === undefined) ? {} : { template, }),
+  },);
   /**
    What this create has done so far.
    */
-  const state: {
-    readonly refusals: string[];
-    made?: BeamMachine;
-    madeTier?: BeamTier;
-    interrupted?: NodeJS.Signals;
-  } = { refusals: [], };
+  const state: BeamCreateRunState = { refusals: [], };
   /**
    What the account processor quota wait has done so far: when it began, when
    its caller's deadline passes, and whether it printed its one waiting line.
@@ -244,7 +252,7 @@ export async function beamCreate({
       onSignal,
     );
   }
-  for (const tier of tiers) {
+  for (const tier of (cpuTier === undefined) ? beamTiersToTry() : [cpuTier,]) {
     if (state.interrupted !== undefined)
       break;
     rl.info(
@@ -268,7 +276,7 @@ export async function beamCreate({
           allocation,
           ...((beamImage === undefined) ? {} : { beamImage, }),
           fullName,
-          ...((template === undefined) ? {} : { template, }),
+          template: template ?? bootTemplateState.template,
           tier,
         },),
         deadlineMs: createTimeoutMs,
@@ -297,6 +305,15 @@ export async function beamCreate({
         state.madeTier = tier;
         break;
       }
+      // oxlint-disable-next-line no-await-in-loop -- one bounded fallback check before retrying the same tier on the plain image
+      if (await fallBackFromRefusedBeamTemplate({
+        answer,
+        fullName,
+        name,
+        rl,
+        state: bootTemplateState,
+      },))
+        continue;
       if ((!answer.timedOut) && isAccountQuotaRefusal(answer,)) {
         /**
          Whether this refusal retries the same request or ends on a signal.
@@ -407,21 +424,12 @@ export async function beamCreate({
      */
     const signal = state.interrupted;
     detachSignals();
-    rl.info(`received ${signal} while creating ${fullName}; removing any machine of that name this create left`,);
-    /**
-     What became of the machine of this create's name.
-     */
-    const removed = await discardFailedCreate({
+    await finishInterruptedBeamCreate({
       fullName,
       name,
       rl,
-    },);
-    process.stderr
-      .write(`mvm: the create of ${fullName} was interrupted by ${signal}.${removed === '' ? ` ${fullName} was not left on Beam's listing.` : removed}\n`,);
-    process.kill(
-      process.pid,
       signal,
-    );
+    },);
     return { sizeLine: '', };
   }
   detachSignals();

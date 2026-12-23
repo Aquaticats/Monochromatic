@@ -24,9 +24,28 @@ use crate::crate_loop_reading::read_loops;
 /// Import path types.
 use std::path::{Path, PathBuf};
 
-// The usage sentence a refusal prints.
+/// What:
+///  `USAGE` is the one-line usage sentence naming `--repository` and `--json`.
+/// Why:
+///  a refusal that names no option ends with this sentence,
+///  so the caller sees the two options the command accepts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const USAGE = 'usage: split:loops [--repository <path>] [--json <file>]';
+/// ```
 const USAGE: &str = "usage: split:loops [--repository <path>] [--json <file>]";
-// The options the command knows, in the order a refusal names them.
+/// What:
+///  `KNOWN_OPTIONS` is the two option flags the command accepts,
+///  in the order a repeated-option refusal names them.
+/// Why:
+///  `repeated_flags` counts occurrences only of these flags,
+///  so a word after `--` is never mistaken for a repeated option.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const KNOWN_OPTIONS = ['--repository', '--json'];
+/// ```
 const KNOWN_OPTIONS: [&str; 2] = ["--repository", "--json"];
 
 /// The options of the loops command as clap reads them.
@@ -38,10 +57,12 @@ const KNOWN_OPTIONS: [&str; 2] = ["--repository", "--json"];
 #[derive(Debug, Clone, PartialEq, Eq, Parser)]
 #[command(name = "split:loops", disable_help_flag = true, disable_version_flag = true)]
 pub struct LoopsOptions {
-    // The tree the reading points at.
+    /// The tree folder the reading points at;
+    /// absent means the default repository handed to `run_command`.
     #[arg(long = "repository", value_name = "value")]
     pub repository: Option<String>,
-    // The file the whole reading is written to as JSON.
+    /// The file the whole reading is also written to as pretty JSON;
+    /// absent means no file is written.
     #[arg(long = "json", value_name = "value")]
     pub json: Option<String>,
 }
@@ -54,15 +75,17 @@ pub struct LoopsOptions {
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RefusalKind {
-    // A positional word was given.
+    /// A word outside the option grammar was given,
+    /// before the options or after a `--` separator.
     Positional,
-    // A known option was given more than once.
+    /// A known option was given more than once,
+    /// so its two values would contradict each other.
     Repeated,
-    // An option outside the known list was given.
+    /// A flag starting with `-` is neither `--repository` nor `--json`.
     UnknownOption,
-    // A value-taking option had no value.
+    /// A value-taking option was given with no value after it.
     MissingValue,
-    // Clap rejected the command line for another reason.
+    /// Clap rejected the command line for a reason none of the other kinds names.
     Validation,
 }
 
@@ -74,11 +97,13 @@ pub enum RefusalKind {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CommandRefusal {
-    // The branch this refusal belongs to.
+    /// The branch this refusal belongs to,
+    /// which tests compare instead of parsing the sentence.
     pub kind: RefusalKind,
-    // The sentence printed to standard error.
+    /// The sentence printed to standard error when the command refuses.
     pub message: String,
-    // The offending option, when the refusal names one.
+    /// The option word the refusal blames,
+    /// or nothing when no single option is named.
     pub option: Option<String>,
 }
 
@@ -90,15 +115,29 @@ pub struct CommandRefusal {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CommandOutcome {
-    // The exit status the command returns.
+    /// The exit status the command returns:
+    /// one when a refusal or any loop stands,
+    /// zero otherwise.
     pub status: i32,
-    // Everything printed to standard output.
+    /// Everything the command printed to standard output,
+    /// report lines and the JSON-file notice included.
     pub stdout: String,
-    // Everything printed to standard error.
+    /// Everything the command printed to standard error,
+    /// empty on a run that refused nothing.
     pub stderr: String,
 }
 
-// The flags of known options given more than once before a separator.
+/// What:
+///  list the known option flags that appear more than once before the first `--` separator.
+/// Why:
+///  the command refuses a repeated `--repository` or `--json` before clap reads them,
+///  because clap would keep one value and silently drop the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const known = argv.slice(0, argv.indexOf('--') < 0 ? undefined : argv.indexOf('--'));
+/// return ['--repository', '--json'].filter((f) => known.filter((a) => a.split('=')[0] === f).length > 1);
+/// ```
 fn repeated_flags(argv: &[String]) -> Vec<String> {
     let separator: Option<usize> = argv
         .iter()
@@ -139,7 +178,17 @@ fn repeated_flags(argv: &[String]) -> Vec<String> {
     return repeated;
 }
 
-// The context string clap attached to an error, when one is present.
+/// What:
+///  read the one string context clap attached to a parse error,
+///  join a list of strings with commas,
+///  and answer nothing when clap attached none of that kind.
+/// Why:
+///  the refusal sentence and the blamed option name come from that attached context.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.context?.invalidArg ?? undefined;
+/// ```
 fn context_text(error: &clap::Error, kind: ContextKind) -> Option<String> {
     return match error.get(kind) {
         Some(ContextValue::String(text)) => Some(text.clone()),
@@ -148,7 +197,19 @@ fn context_text(error: &clap::Error, kind: ContextKind) -> Option<String> {
     };
 }
 
-// Turn one clap error into the command's refusal record.
+/// What:
+///  turn one clap parse error into the command's refusal record:
+///  a word without a leading `-` becomes `Positional`,
+///  a word with one becomes `UnknownOption`,
+///  a missing option value becomes `MissingValue`,
+///  and anything else becomes `Validation`.
+/// Why:
+///  the kind and the sentence must match the captured TypeScript command's refusals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// try { parse(argv); } catch (e) { return refusalOfClap(e); }
+/// ```
 fn refusal_of_clap(error: &clap::Error) -> CommandRefusal {
     let invalid: String = context_text(error, ContextKind::InvalidArg).unwrap_or_default();
     let rendered: String = error.to_string();
@@ -196,8 +257,7 @@ fn refusal_of_clap(error: &clap::Error) -> CommandRefusal {
 }
 
 /// Parse the command line of the loops command,
-/// refusing what the TS command
-/// refuses.
+/// refusing what the TS command refuses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -243,7 +303,16 @@ pub fn parse_loops_options(argv: &[String]) -> Result<LoopsOptions, CommandRefus
     };
 }
 
-// Resolve a path option against the working directory, as Node's `resolve` does.
+/// What:
+///  resolve a path option against the working directory,
+///  answering an absolute path unchanged.
+/// Why:
+///  the TypeScript command resolves `--repository` and `--json` against the caller's working folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// path.resolve(workingDirectory, text);
+/// ```
 fn resolve_path(working_directory: &Path, text: &str) -> PathBuf {
     let candidate: PathBuf = PathBuf::from(text);
     if candidate.is_absolute() {

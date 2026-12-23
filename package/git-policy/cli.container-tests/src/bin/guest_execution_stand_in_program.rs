@@ -1,13 +1,11 @@
 //! What:
 //!  A native stand-in program for the guest execution fixture cases.
-//!  It records each invocation and replays one scripted answer from its case
-//!  directory:
+//!  It records each invocation and replays one scripted answer from its case directory:
 //!  status,
 //!  both streams,
 //!  a copied file,
 //!  a sleep,
-//!  a self-signal and
-//!  a written process number.
+//!  a self-signal and a written process number.
 //! Why:
 //!  The captured TypeScript fixtures used inert Node stand-ins;
 //!  native stand-ins keep the same recorded answers without Node or shell programs in Rust tests.
@@ -20,44 +18,128 @@
 //! const answer = answers[Math.min(index, answers.length - 1)] ?? { status: 0 };
 //! ```
 
-// Import external command and filesystem types.
-// Why: The stand-in reads its case file and appends one call record.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { readFileSync, appendFileSync } from 'node:fs';
-// ```
+/// What:
+///  `BTreeMap` is a map kept sorted by its key;
+///  its sibling `HashMap` makes no order promise.
+/// Why:
+///  `next_answer` keeps one call counter per stand-in program name in a `BTreeMap`,
+///  so the written `standin-counters.json` keeps a fixed key order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const counters: Record<string, number> = {};
+/// ```
 use std::collections::BTreeMap;
+/// What:
+///  `OpenOptions` builds how a file is opened for appending,
+///  `read_to_string` reads one whole text file,
+///  and `write` replaces a file's contents in one call;
+///  their sibling `File::open` only opens an existing file for reading.
+/// Why:
+///  the stand-in reads its answers and counters,
+///  writes the counters and the recorded process numbers,
+///  and appends one line per call to `standin-calls.jsonl`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFileSync, appendFileSync, writeFileSync } from 'node:fs';
+/// ```
 use std::fs::{
     OpenOptions,
     read_to_string,
     write,
 };
+/// What:
+///  `Write` is the trait whose `write_all` puts bytes on a stream;
+///  its sibling `println!` always writes the process's own standard output and adds a newline.
+/// Why:
+///  the stand-in writes the answer's prepared stdout and stderr bytes verbatim,
+///  and appends the call record line to its log file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout.write(answer.stdout);
+/// ```
 use std::io::Write;
+/// What:
+///  `Path` is a borrowed filesystem path and `PathBuf` is an owned growable one;
+///  their sibling `String` cannot join or split path components.
+/// Why:
+///  the case folder is joined with `answers.json`,
+///  `standin-counters.json` and `standin-calls.jsonl`,
+///  and `case_directory` answers a `PathBuf`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+///  `exit` ends the process at once with the given status and runs no destructors;
+///  its sibling `ExitCode` returned from `main` lets the streams flush first.
+/// Why:
+///  `case_directory` leaves with status 2 when `GUEST_EXECUTION_STANDIN_DIR` is missing,
+///  before any fixture is read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exit(2);
+/// ```
 use std::process::exit;
+/// What:
+///  `Duration` is a length of time in seconds and nanoseconds,
+///  not a moment on the clock;
+///  its sibling `Instant` marks a moment.
+/// Why:
+///  the stand-in sleeps for the answer's `sleep_ms`,
+///  and its descendant case sleeps ten seconds so the test can read the process number first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await new Promise((resolve) => setTimeout(resolve, sleepMs));
+/// ```
 use std::time::Duration;
 
-// Import serde for the answer and call JSON text.
-// Why: The fixtures compare call records as JSON objects.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// JSON.parse(text); JSON.stringify(record);
-// ```
+/// What:
+///  `Serialize` is serde's trait that turns a value into JSON;
+///  its sibling `Deserialize` rebuilds a value from JSON text.
+/// Why:
+///  `CallRecord` derives it so each logged call becomes one JSON line in `standin-calls.jsonl`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(call);
+/// ```
 use serde::Serialize;
+/// What:
+///  `Value` is one JSON value of any shape;
+///  its sibling typed structs would need one layout per scripted answer text.
+/// Why:
+///  the stand-in reads each answer as an arbitrary object and reads its optional fields by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer: unknown = JSON.parse(text);
+/// ```
 use serde_json::Value;
 
-// Import the rustix process calls for a self-signal.
-// Why: A recorded SIGTERM case makes the stand-in end by that signal.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// process.kill(process.pid, 'SIGTERM');
-// ```
+/// What:
+///  `Signal` names one Unix signal,
+///  `getpid` answers this process's number,
+///  and `kill_process` sends one signal to one process;
+///  their sibling `rustix::process::kill_current_process_group` would signal a whole group.
+/// Why:
+///  a recorded SIGTERM,
+///  SIGINT or SIGHUP answer makes the stand-in end by that signal,
+///  and other answers write down its own process number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.kill(process.pid, 'SIGTERM');
+/// ```
 use rustix::process::{
     Signal,
     getpid,

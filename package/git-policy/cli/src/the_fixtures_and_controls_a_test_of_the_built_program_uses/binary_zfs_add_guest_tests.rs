@@ -5544,6 +5544,89 @@ fn a_second_status_after_a_kept_tree_makes_no_second_clone() {
 }
 
 /// What:
+///  A file saved after its entry was compared and before the clone was unmounted keeps the tree.
+/// Why:
+///  The comparison has already passed the entry when the person saves the file,
+///  and the clone stays mounted while the comparison clone is removed and the clone is unmounted.
+///  The recovery is held at the seam after the comparison;
+///  the saved file is written,
+///  and the post-unmount watch must keep the tree,
+///  mount it again at its slot and name the path.
+#[test]
+fn a_file_saved_after_its_entry_was_compared_and_before_the_unmount_keeps_the_tree() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "late-write-after-comparison";
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let mut command: Command = fixture.add_command(name, Some("restore"));
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the switch killed the add at restore: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(name);
+    let release: PathBuf = PathBuf::from(KEPT_FOLDER).join(name);
+    std::fs::create_dir_all(KEPT_FOLDER).expect("guest control folder");
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    let mut recovery: Command = fixture.wrapper_command_at(
+        fixture.root.as_path(),
+        &["status", "--porcelain"],
+    );
+    recovery
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "recovery-comparison")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+    let recovery_child: Child = spawn_owned(&mut recovery).expect("the recovery starts");
+    let _held: String = fixture.serve_the_real_handler_until_the_next_hold(
+        &recovery_child,
+        release.as_path(),
+        "",
+    );
+    let saved: PathBuf = slot.join("saved-after-comparison.txt");
+    let saved_bytes: &[u8] = b"saved after the comparison began\n";
+    std::fs::write(saved.as_path(), saved_bytes).expect("the person saves the file");
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the recovery");
+    fixture.serve_the_real_handler_until_end(&recovery_child);
+    let output: Output = output_of_the_started_child(recovery_child);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the recovery succeeds: {said}");
+    assert!(
+        said.contains("cannot prove that the worktree"),
+        "the late save keeps the tree: {said}"
+    );
+    assert!(said.contains("are kept"), "the kept sentence is printed: {said}");
+    assert!(
+        said.contains("saved-after-comparison.txt"),
+        "the changed path is named: {said}"
+    );
+    assert!(
+        fixture.dataset_stands(fixture.clone(name).as_str()),
+        "the clone dataset stays"
+    );
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the clone is mounted again at its slot"
+    );
+    assert_eq!(
+        std::fs::read(saved.as_path()).expect("the saved file stays"),
+        saved_bytes
+    );
+    assert_no_recovery_slot_or_handler_record(&fixture);
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    fixture.clear_the_slot(name);
+    _restore.forget();
+}
+
+/// What:
 ///  Measure only:
 ///  a normal uninterrupted add is held between its mount and its restore,
 ///  a new untracked file and an edit of a tracked file are saved in the new worktree,

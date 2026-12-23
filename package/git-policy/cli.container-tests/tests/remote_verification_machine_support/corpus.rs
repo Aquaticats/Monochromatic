@@ -29,3 +29,16 @@ pub fn repository_root() -> PathBuf {
         .expect("crate sits three folders below the repository root")
         .to_path_buf();
 }
+
+/// The Rust release the repository's `chromapm.lock.json` pins today.
+///
+/// The daily toolchain update moves it,
+/// so the corpus names it `<lockedRust>` and the normalizer puts that name where a script holds the release.
+pub fn rust_release_of_the_repository_lock() -> String {
+    let lock_text: String =
+        fs::read_to_string(repository_root().join("chromapm.lock.json")).expect("the repository lock is readable");
+    return git_policy_cli_container_tests::container_image_base_image::locked_rust_toolchain_from_text(
+        lock_text.as_str(),
+    )
+    .expect("the repository lock pins a Rust release");
+}

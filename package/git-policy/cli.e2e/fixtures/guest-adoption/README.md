@@ -1,5 +1,20 @@
 # Guest adoption reference fixtures
 
+## The dev-tools image marker
+
+On 2026-12-23 the captured build-step scripts in `cases.json` were edited over the
+parsed JSON,
+not recaptured,
+to replace the fixed `rustup toolchain install` line
+with the generated guest toolchain lines.
+Those lines read `/opt/mvm-dev-tools/manifest`,
+use `/opt/mvm-dev-tools/rustup` with
+`/root/.cargo` when the marker names the pinned nightly,
+and fall back to installing
+the pinned toolchain into `/root/.rustup` with `/root/.cargo` otherwise.
+The script ends with one log line naming what was found,
+used from the image and installed.
+
 ## Status
 
 Unapproved and non-final reference capture for issue 6360.
@@ -62,10 +77,8 @@ ZFS command,
 network request or host command.
 A minimal repository-shaped package tree and a copy of `chromapm.lock.json`
 sat in the temporary work tree so the snapshot code could run against fixed bytes.
-Every case ran twice in separate disposable case folders and the two JSON
-answers were compared byte for byte.
-The whole capture then ran again into a second output directory and the two
-directories were compared byte for byte.
+Every case ran twice in separate disposable case folders and the two JSON answers were compared byte for byte.
+The whole capture then ran again into a second output directory and the two directories were compared byte for byte.
 Both comparisons matched.
 
 To reproduce from a checkout at the captured revision,
@@ -78,7 +91,9 @@ The temporary capture generator is not kept.
 Only two path prefixes are replaced:
 
 - the temporary capture work tree root is written as `<work>`;
-- the disposable case folder is written as `<case>`.
+- the disposable case folder is written as `<case>`;
+- the Rust release `chromapm.lock.json` pins is written as `<lockedRust>`,
+  because the daily toolchain update moves it.
 
 The replacement applies to command arguments,
 stdout,
@@ -114,8 +129,7 @@ and the list of steps in `cli-unknown-step` names them.
 File modes are recorded as four octal digits and the `snapshot/` subtree is excluded
 from file contents because the push snapshot test uses its own fixed tree.
 Pull destinations are written by the inert stand-in,
-so their file mode records the
-stand-in copy mode rather than a mode chosen by the TypeScript driver.
+so their file mode records the stand-in copy mode rather than a mode chosen by the TypeScript driver.
 Files created by the shared step command in the TypeScript driver keep the mode it gives them.
 
 ## Case families
@@ -131,8 +145,7 @@ Files created by the shared step command in the TypeScript driver keep the mode 
   unknown step,
   missing and unknown backend,
   recipe failure,
-  delegation and snapdir
-  success and rejection,
+  delegation and snapdir success and rejection,
   and the `all` create failure reporter line.
 - `direct-*`:
   one arm or detached helper called in a disposable case folder.

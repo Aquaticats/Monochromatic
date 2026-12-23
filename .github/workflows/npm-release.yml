@@ -77,16 +77,6 @@ jobs:
 
       - name: Add the dependent version bumps to the version pull request
         if: steps.select-mode.outputs.mode == 'version'
-        shell: bash
-        run: |
-          set -euo pipefail
-          pants --no-pantsd export-codegen //:changeset.version_dependents
-          version_branch="changeset-release/${GITHUB_REF_NAME}"
-          git fetch origin "${version_branch}"
-          git reset --mixed FETCH_HEAD
-          git add --all
-          if git diff --cached --quiet; then
-            exit 0
-          fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'chore(*): ripple dependent versions'
-          git push origin "HEAD:${version_branch}"
+        # The policy run, the fetch, the bump commit and the push to the version branch are one tested Node program:
+        # the step's commands and its conditional commit are more than the workflow shell budget.
+        run: node package/monorepo-task/core-exec/src/npm-release-dependent-bumps.ts

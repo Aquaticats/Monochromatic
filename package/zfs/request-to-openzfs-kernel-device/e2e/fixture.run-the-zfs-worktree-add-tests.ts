@@ -47,6 +47,7 @@ const asRoot = [
   'a_draft_in_an_unmounted_clone_survives_the_next_command',
   'two_recoveries_of_one_slot_leave_no_recovery_slot_or_handler_record',
   'a_second_status_after_a_kept_tree_makes_no_second_clone',
+  'a_file_saved_after_its_entry_was_compared_and_before_the_unmount_keeps_the_tree',
   'what_happens_to_a_persons_files_written_before_the_restore',
   'a_flushed_draft_in_an_unmounted_clone_survives_the_power_cut',
   'an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot',

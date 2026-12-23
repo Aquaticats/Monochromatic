@@ -1,12 +1,23 @@
-//! Typed integration points for the rented-machine steps whose own modules
-//! are concurrent with this port: scripts, pins, machine creation, fetch,
-//! snapshot push, destroy, interrupt notice, and the in-machine runner.
+//! Typed integration points for the rented-machine steps whose own modules are concurrent with this port:
+//! scripts,
+//! pins,
+//! machine creation,
+//! fetch,
+//! snapshot push,
+//! destroy,
+//! interrupt notice,
+//! and the in-machine runner.
 
+/// Import the borrowed path type the evidence directory is handed in as.
 use std::path::Path;
 
+/// Import the guest backend record that spells the machine's `mvm` words.
 use crate::guest_options_backend::GuestBackend;
+/// Import the guest facts record naming the guest and log folder a machine operation works for.
 use crate::guest_options_guest_facts::GuestFacts;
+/// Import the gate's refusal type every operation answers with.
 use crate::remote_verdict_error::RemoteVerdictError;
+/// Import the fetched commit record that a gate script checks out inside the machine.
 use crate::rented_commit_source::RentedFetchedCommit;
 
 /// One host command request built by a gate step.
@@ -14,7 +25,8 @@ use crate::rented_commit_source::RentedFetchedCommit;
 pub struct HostCommandRequest {
     /// The program word.
     pub command: String,
-    /// The argument words, each whole.
+    /// The argument words,
+    /// each whole.
     pub args: Vec<String>,
     /// The bound in milliseconds.
     pub timeout_milliseconds: i64,
@@ -23,7 +35,8 @@ pub struct HostCommandRequest {
 /// One host command answer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HostCommandAnswer {
-    /// The exit status, or minus one when the command never ran to exit.
+    /// The exit status,
+    /// or minus one when the command never ran to exit.
     pub status: i32,
     /// Standard output text.
     pub stdout: String,
@@ -38,7 +51,8 @@ pub struct GateScriptRequest<'request> {
     pub archive_path: &'request str,
     /// Deadline every Rust check is given.
     pub checks_deadline_seconds: f64,
-    /// Commit the machine checks out, when it fetches instead of pushing.
+    /// Commit the machine checks out,
+    /// when it fetches instead of pushing.
     pub fetched_commit: Option<&'request RentedFetchedCommit>,
 }
 
@@ -81,7 +95,8 @@ pub enum GateMachineDestroy {
     /// What:
     ///  `AlreadyGone` means the listing before the destroy named no machine of the call's name.
     /// Why:
-    ///  A spot machine the provider took back costs nothing, so it counts as destroyed.
+    ///  A spot machine the provider took back costs nothing,
+    ///  so it counts as destroyed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -111,7 +126,8 @@ pub enum GateMachineDestroy {
     },
 }
 
-/// A live interrupt watch; dropping it takes the watch away.
+/// A live interrupt watch;
+/// dropping it takes the watch away.
 pub trait RemoteGateWatch {}
 
 /// Typed machine and preparation operations the gate's run module calls.

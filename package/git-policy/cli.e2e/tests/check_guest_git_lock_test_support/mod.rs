@@ -1,11 +1,9 @@
 //! What:
 //!  Shared disposable case builders,
-//!  path normalizers and stand-in call readers for the managed-Git-lock driver
-//!  tests.
+//!  path normalizers and stand-in call readers for the managed-Git-lock driver tests.
 //! Why:
 //!  Both the captured corpus test and the CLI caller tests build the same
-//!  isolated case layout and compare normalized records without Node or shell
-//!  programs.
+//!  isolated case layout and compare normalized records without Node or shell programs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,8 +13,7 @@
 /// What:
 ///  The filesystem calls that build case folders,
 ///  stand-in links and read recorded calls.
-///  They take borrowed paths (sibling owned `String` paths would lose
-///  platform handling).
+///  They take borrowed paths (sibling owned `String` paths would lose platform handling).
 /// Why:
 ///  Every case has isolated home,
 ///  runtime,
@@ -34,8 +31,7 @@ use std::os::unix::fs::{
 };
 /// What:
 ///  The borrowed and owned path types for fixture folders.
-///  `Path` reads a path and `PathBuf` owns a joined path (sibling `String`
-///  would lose path handling).
+///  `Path` reads a path and `PathBuf` owns a joined path (sibling `String` would lose path handling).
 /// Why:
 ///  The fixture root,
 ///  fake package root and case directories are paths.

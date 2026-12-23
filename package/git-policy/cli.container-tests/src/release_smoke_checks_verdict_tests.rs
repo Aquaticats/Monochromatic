@@ -1,6 +1,5 @@
 //! Sidecar tests for the three-route release smoke verdict,
-//! source guards and
-//! a real archive holding a stand-in executable.
+//! source guards and a real archive holding a stand-in executable.
 
 use super::*;
 use crate::release_smoke_archive::{

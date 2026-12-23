@@ -1,7 +1,6 @@
 # Reproducing the remote verdict fixtures
 
-The capture ran from the repository root at source commit
-`2d62fe86f14607f7458401a242d814985ab8f450` with Node 26.
+The capture ran from the repository root at source commit `2d62fe86f14607f7458401a242d814985ab8f450` with Node 26.
 The disposable generator and fake `mvm` lived under
 `${HOME}/temp/agent/port-remote-verdict-for-git-6360-scratch` and are not committed.
 
@@ -12,8 +11,7 @@ The disposable generator and fake `mvm` lived under
    `PATH` holding Node and `/usr/bin:/bin`,
    `HOME` and `TMPDIR` inside the disposable directory,
    and `DBUS_SESSION_BUS_ADDRESS` unset.
-3. The generator imports the six TypeScript modules by `file://` URL from
-   `package/git-policy/cli/bin`.
+3. The generator imports the six TypeScript modules by `file://` URL from `package/git-policy/cli/bin`.
 4. For run cases the generator writes a fake `mvm` Node program in scratch,
    puts its folder first on `PATH`,
    and sets `CHECK_HOME` to a disposable folder so no child reads real user state.

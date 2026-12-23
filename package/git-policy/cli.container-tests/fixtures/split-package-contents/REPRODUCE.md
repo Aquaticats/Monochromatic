@@ -2,8 +2,7 @@
 
 The capture ran from the repository root at source commit
 `86929d2c810ddc67e06ae1cf30f467a7d29a8f37` with Node v26.15.1.
-The primary TypeScript files were last changed at
-`620864ef9052afb4ca69ff7abbe51b21b2e39c91`.
+The primary TypeScript files were last changed at `620864ef9052afb4ca69ff7abbe51b21b2e39c91`.
 The capture generator is not committed because it is a TypeScript generator.
 
 The steps that produced this corpus were:
@@ -11,10 +10,8 @@ The steps that produced this corpus were:
 1. Start at the captured source revision in a clean checkout.
 2. Run a Node module script that imports the two live TypeScript modules
    `the-crate-split-rounds-left-what-a-lifted-package-holds.ts` and
-   `the-crate-split-rounds-left-what-the-program-may-take.ts`
-   with `--input-type=module-typescript` semantics.
-3. Materialize each case's base and overlay files into a fresh disposable folder
-   under the run's scratch area,
+   `the-crate-split-rounds-left-what-the-program-may-take.ts` with `--input-type=module-typescript` semantics.
+3. Materialize each case's base and overlay files into a fresh disposable folder under the run's scratch area,
    stripping the `.fixture` suffix,
    and invoke the public TypeScript functions with those inputs.
 4. Write one fresh capture directory holding `bases/`,
@@ -22,8 +19,7 @@ The steps that produced this corpus were:
 5. Run the same capture a second time into a separate fresh directory.
 6. Compare the two directories with `diff --recursive`.
    Both captures matched byte for byte.
-7. Copy one capture directory to
-   `package/git-policy/cli.container-tests/fixtures/split-package-contents`
+7. Copy one capture directory to `package/git-policy/cli.container-tests/fixtures/split-package-contents`
    and add this page,
    `README.md` and `index.json`.
 

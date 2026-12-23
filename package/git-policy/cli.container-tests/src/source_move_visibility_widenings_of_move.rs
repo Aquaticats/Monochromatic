@@ -13,23 +13,105 @@
 
 /// Import sorted maps and sets for placement keys and moved sources.
 use std::collections::BTreeMap;
+/// What:
+///  `BTreeSet` is a sorted set of moved folder names or names already widened.
+///  Its sibling `HashSet` would give those names no stable order.
+/// Why:
+///  the widening reader keeps each moved folder and widened name once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const widened = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 
 /// Import path types for the crate root.
 use std::path::Path;
+/// What:
+///  `PathBuf` is an owned growable filesystem path.
+///  Its sibling `Path` is borrowed and would not outlive the tree walk that built it.
+/// Why:
+///  the widening reader keeps the crate root and each moved folder as owned paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const root = resolve(crateRoot);
+/// ```
 use std::path::PathBuf;
 
 /// Import the shared source-tree walk.
 use crate::source_placement_reading_the_source_tree::source_tree_files;
 /// Import the widened-text reader.
 use crate::source_move_visibility_widened_text::WidenedTextInput;
+/// What:
+///  `widened_text_of` is one moved file's text with each proved item and field widened.
+///  Its sibling `widening_of_the_move` reads the whole crate tree for every widening.
+/// Why:
+///  the widening reader widens each moved file's text with that one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = widenedTextOf({ ... });
+/// ```
 use crate::source_move_visibility_widened_text::widened_text_of;
 /// Import the answer and summary records.
 use crate::source_move_visibility_types::VisibilityPlacement;
+/// What:
+///  `WidenedField` is one field a move widens with its type.
+///  Its sibling `WidenedItem` is one widened item rather than one field.
+/// Why:
+///  the widening answer lists each widened field the move causes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const field: WidenedField = { file, line, type };
+/// ```
 use crate::source_move_visibility_types::WidenedField;
+/// What:
+///  `WidenedItem` is one item a move widens with the user that proves it.
+///  Its sibling `WidenedField` is one widened field rather than one widened item.
+/// Why:
+///  the widening answer lists each widened item the move causes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const item: WidenedItem = { file, line, item, usedBy, folder };
+/// ```
 use crate::source_move_visibility_types::WidenedItem;
+/// What:
+///  `WideningOfMoveAnswer` is every widening with the summary a dry run prints.
+///  Its sibling `WideningsAnswer` is every widening read from a crate tree and explicit maps.
+/// Why:
+///  the planner reports the widenings and their summary together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer: WideningOfMoveAnswer = { widened, widenedFields, widening };
+/// ```
 use crate::source_move_visibility_types::WideningOfMoveAnswer;
+/// What:
+///  `WideningSummary` is the counted summary a dry run prints beside a move:
+///  widened lines,
+///  widened lines outside tests and widened fields.
+///  Its sibling `WideningOfMoveAnswer` is each widening rather than the counts.
+/// Why:
+///  the planner reduces the widening answer to the three totals a report prints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const summary: WideningSummary = { lines, outsideTests, fields };
+/// ```
 use crate::source_move_visibility_types::WideningSummary;
+/// What:
+///  `WideningsAnswer` is every widening read from a crate tree and explicit maps.
+///  Its sibling `WideningOfMoveAnswer` is what one move's answer prints and reports.
+/// Why:
+///  the widening reader answers the whole tree's widenings in this shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer: WideningsAnswer = { widened, widenedFields };
+/// ```
 use crate::source_move_visibility_types::WideningsAnswer;
 
 /// Every Rust source file's text under one crate's `src/`,

@@ -70,7 +70,8 @@ use crate::latency_scenario_report::ScenarioKind;
 /// What:
 ///  `MeasureGitError` is the shared failure of the run before its verdict.
 /// Why:
-///  setup, measurement and cleanup failures return through one type.
+///  setup,
+///  measurement and cleanup failures return through one type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,7 +99,8 @@ use crate::measure_git_evidence::collect_evidence;
 /// ```
 use crate::measure_git_git::MonotonicClock;
 /// What:
-///  `measure`, `PrepareSample` and `ScenarioSetting` run one scenario's paired samples.
+///  `measure`,
+///  `PrepareSample` and `ScenarioSetting` run one scenario's paired samples.
 /// Why:
 ///  forwarded commands and commit arms share one measure loop.
 ///
@@ -165,7 +167,9 @@ use crate::measure_git_scratch::remove_scratch_root;
 /// ```
 use crate::measure_git_scenarios::forwarded_scenarios;
 /// What:
-///  `make_service`, `PerfService`, `assert_service_answers` and `make_signing_key` handle services and signing.
+///  `make_service`,
+///  `PerfService`,
+///  `assert_service_answers` and `make_signing_key` handle services and signing.
 /// Why:
 ///  commit scenarios need their services checked before samples start.
 ///
@@ -177,7 +181,27 @@ use crate::measure_git_service::{
     PerfService,
     make_service,
 };
+/// What:
+///  `assert_service_answers` asks a running commit service for its answers and fails when it does not answer as one.
+/// Why:
+///  a served repository counts as measured only after this check passes,
+///  so a dead service is recorded as a setup error instead of skewing timings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { assertServiceAnswers } from './native-perf-service-checks.ts';
+/// ```
 use crate::measure_git_service_checks::assert_service_answers;
+/// What:
+///  `prepare_signed_pair` makes the disposable SSH key and the two repositories that sign with it.
+/// Why:
+///  the signed commit scenario needs a key it owns,
+///  and the returned folder must stay alive until that scenario has finished.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { prepareSignedPair } from './native-perf-signed-pair.ts';
+/// ```
 use crate::measure_git_signed_pair::prepare_signed_pair;
 /// What:
 ///  `make_fixture` makes default or shaped fixture repositories.
@@ -190,7 +214,8 @@ use crate::measure_git_signed_pair::prepare_signed_pair;
 /// ```
 use crate::measure_git_shape::make_fixture;
 /// What:
-///  `ReportDocument`, `build_document` and `serialize_document` build the report artifact.
+///  `ReportDocument`,
+///  `build_document` and `serialize_document` build the report artifact.
 /// Why:
 ///  the program returns the document and its printed lines for the binary to emit.
 ///

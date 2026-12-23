@@ -1,14 +1,10 @@
 //! What:
-//!  The typed boundary values and callbacks a caller connects to the concrete
-//!  source-layout reader,
+//!  The typed boundary values and callbacks a caller connects to the concrete source-layout reader,
 //!  dirty-tree guard and source movers.
 //! Why:
-//!  The shared source-move model and the concrete movers are written by
-//!  sibling port groups,
-//!  so this group supplies the sweep and runner logic and receives one typed
-//!  callback for each outside operation.
-//!  Field names follow TypeScript camelCase on the wire and Rust snake_case
-//!  in code.
+//!  The shared source-move model and the concrete movers are written by sibling port groups,
+//!  so this group supplies the sweep and runner logic and receives one typed callback for each outside operation.
+//!  Field names follow TypeScript camelCase on the wire and Rust snake_case in code.
 
 /// Import the boundary failure type.
 use crate::source_move_sweep_failure::SweepFailure;
@@ -23,7 +19,8 @@ use crate::source_placement::PlacementAnswer;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LayoutNames {
-    /// The program crate's name, as the planning data spells it.
+    /// The program crate's name,
+    /// as the planning data spells it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -60,7 +57,8 @@ pub struct LayoutRequest<'a> {
     /// dataPath
     /// ```
     pub data_path: &'a str,
-    /// The lifts file, when the run names one.
+    /// The lifts file,
+    /// when the run names one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -69,7 +67,8 @@ pub struct LayoutRequest<'a> {
     pub lifts_path: Option<&'a str>,
 }
 
-/// What one folder move, dirty-tree guard or placement read is given.
+/// What one folder move,
+/// dirty-tree guard or placement read is given.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -97,7 +96,8 @@ pub struct MoveCall<'a> {
     /// options.sourceFolder
     /// ```
     pub source_folder: &'a str,
-    /// The files a file-keyed move takes out of the folder, when named.
+    /// The files a file-keyed move takes out of the folder,
+    /// when named.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -132,28 +132,32 @@ pub struct MoveCall<'a> {
     /// options.dryRun
     /// ```
     pub dry_run: bool,
-    /// The check command to run before the commit, when one is named.
+    /// The check command to run before the commit,
+    /// when one is named.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// options.checkCommand
     /// ```
     pub check_command: Option<&'a str>,
-    /// The commit message, when the run has one.
+    /// The commit message,
+    /// when the run has one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// options.message
     /// ```
     pub message: Option<&'a str>,
-    /// The lifts file, when the run names one.
+    /// The lifts file,
+    /// when the run names one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// options.liftsPath
     /// ```
     pub lifts_path: Option<&'a str>,
-    /// The group file, when the run names one.
+    /// The group file,
+    /// when the run names one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -186,7 +190,8 @@ pub struct SweepCallbacks<'a, R> {
     /// ```
     pub read_layout:
         &'a mut dyn for<'r> FnMut(&LayoutRequest<'r>) -> Result<LayoutNames, SweepFailure>,
-    /// Refuses a tree holding uncommitted paths, when one does.
+    /// Refuses a tree holding uncommitted paths,
+    /// when one does.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

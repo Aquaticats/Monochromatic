@@ -24,6 +24,18 @@
 /// import { runQuietStepCommand, runRequiredStepCommand } from './mvm-guest-step-command.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// What:
+///  `run_required_step_command` runs one step command that must succeed and keeps its failed output beside its log,
+///  while `run_quiet_step_command` runs one step whose output is not read and answers its exit status.
+///  Its sibling `run_step_command` in the same module returns the status without keeping a failure.
+/// Why:
+///  `start_detached` and `complete_detached` below hand these two as the closures the shared detached helpers call,
+///  so every step command goes through the shared supervisor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runQuietStepCommand, runRequiredStepCommand } from '@monochromatic-dev/git-policy-cli-container-tests/guest-execution-step-commands';
+/// ```
 use git_policy_cli_container_tests::guest_execution_step_commands::{
     run_quiet_step_command,
     run_required_step_command,
@@ -42,6 +54,18 @@ use git_policy_cli_container_tests::guest_execution_step_commands::{
 /// import { awaitDetachedGuestScript } from './mvm-guest-detached-script.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_completion::complete_detached_with_runner;
+/// What:
+///  `ensure_guest_shared_folder` makes the guest's shared folder once per process for a backend that mounts none,
+///  and remembers in the prepared record that it did.
+///  Its sibling `forget_prepared_guests` is a method on that record that clears it.
+/// Why:
+///  the shared start helper takes it as its ensure closure,
+///  so `start_detached` below wires it to the borrowed runner and prepared state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ensureGuestSharedFolder } from '@monochromatic-dev/git-policy-cli-container-tests/guest-execution-guest-cli-hooks';
+/// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::ensure_guest_shared_folder;
 
 /// Import the detached start and log pull helpers.
@@ -57,6 +81,18 @@ use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::ensure_gues
 /// import { startDetachedGuestScript, pullGuestLog } from './mvm-guest-detached-script.ts';
 /// ```
 use git_policy_cli_container_tests::guest_script_detached_log_files::pull_guest_log;
+/// What:
+///  `start_detached_guest_script` writes the step and launcher files,
+///  pushes both into the guest's shared folder and starts the launcher detached.
+///  Its sibling `detached_launcher_argument_words` in the same module names the command it starts.
+/// Why:
+///  `start_detached` below wraps it with the borrowed runner and prepared state,
+///  so the driver's four detached steps do not repeat that wiring.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startDetachedGuestScript } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-detached-start';
+/// ```
 use git_policy_cli_container_tests::guest_script_detached_start::start_detached_guest_script;
 
 /// Import backend conversion and virtual provider lookup.
@@ -74,11 +110,39 @@ use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::{
     execution_backend_words_of,
     execution_backend_words_with_provider,
 };
+/// What:
+///  `GuestBackend` is one backend record:
+///  the backend kind,
+///  its `mvm` argument words,
+///  its hostname form,
+///  root words and shared folder.
+///  `GuestBackendKind` is the kind word alone,
+///  and `recorded_provider_of` reads the virtual provider record for a guest name.
+///  Its sibling `GuestScriptBackendWords` in another module is the narrower words record.
+/// Why:
+///  `backend_words_for` below checks the kind and reads the provider record through these three,
+///  and the other helpers here name the backend's words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GUEST_BACKENDS, recordedProviderOf, type GuestBackendKind } from '@monochromatic-dev/git-policy-cli-container-tests/guest-options-backend';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend::{
     GuestBackend,
     GuestBackendKind,
     recorded_provider_of,
 };
+/// What:
+///  `GuestScriptBackendWords` is the backend's `mvm` argument words,
+///  hostname rule and shared folder as the guest script helpers read them.
+///  Its sibling `GuestBackend` is the full backend record the derived words come from.
+/// Why:
+///  `backend_words_for` below answers this record and every detached start and completion here takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestScriptBackendWords } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-backend-words';
+/// ```
 use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBackendWords;
 
 /// Import the chosen guest and refused-step models.
@@ -94,7 +158,34 @@ use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBacke
 /// import { GuestDriverError } from './mvm-guest-error.ts';
 /// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// What:
+///  `GuestScriptRefusal` is the one failure type of a guest script step:
+///  the sentence it carries and which error class it stands for,
+///  `GuestDriverError` or a plain `Error`.
+///  Its sibling `GuestScriptRefusalKind` names those two classes alone.
+/// Why:
+///  every helper in this module answers this failure type,
+///  so a failed command or copy reaches the driver in one shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestScriptRefusal } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-refusal';
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// What:
+///  `GuestNameCheck` says which of a detached script's two files carries the check
+///  that the guest name matches:
+///  `Launcher`,
+///  `Step` or `None`.
+///  Its sibling `detached_script_files` in the same module builds those two files.
+/// Why:
+///  `start_detached` below passes the caller's choice straight to the shared start helper,
+///  so each caller picks where the name check runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestNameCheck } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-script-text';
+/// ```
 use git_policy_cli_container_tests::guest_script_script_text::GuestNameCheck;
 
 /// Import the detached start's request records.
@@ -139,8 +230,41 @@ use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 /// import { LOG_FILE_MODE } from './mvm-guest-bounds.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_host_command::host;
+/// What:
+///  `LOG_FILE_MODE` is the owner-only permission mode `0o600` a file a driver writes gets,
+///  so no other account may read the archive stamp.
+///  Its sibling `FOLDER_MODE` in the same module is the `0o700` mode of a folder.
+/// Why:
+///  `write_owner_only_file` below sets it as the new file's creation mode.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LOG_FILE_MODE } from '@monochromatic-dev/git-policy-cli-container-tests/guest-options-bounds';
+/// ```
 use git_policy_cli_container_tests::guest_options_bounds::LOG_FILE_MODE;
+/// What:
+///  `GuestLogFolder` is one run's host log folder alone,
+///  for a command that needs no guest name.
+///  Its sibling `GuestFacts` in the same module adds the guest name.
+/// Why:
+///  `push_host_file` below builds this smaller record because the shared `host` command takes no guest name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestLogFolder } from '@monochromatic-dev/git-policy-cli-container-tests/guest-options-guest-facts';
+/// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestLogFolder;
+/// What:
+///  `join_posix` joins path parts with Node's POSIX `node:path` rules.
+///  Its sibling `basename_posix` takes the last component alone.
+/// Why:
+///  `log_path` below joins a log folder and a log name with this joiner so the
+///  result keeps the captured Node spelling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { joinPosix } from '@monochromatic-dev/git-policy-cli-container-tests/guest-script-host-paths';
+/// ```
 use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
 
 /// Import filesystem writing and mode options for owner-only files.
@@ -156,8 +280,43 @@ use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
 /// import { writeFile } from 'node:fs/promises';
 /// ```
 use std::fs::OpenOptions;
+/// What:
+///  `Write` is the trait that gives a writer the `write_all` method,
+///  which writes every byte of a slice or reports the first failure.
+///  Its sibling `BufWriter` wraps a writer to batch small writes.
+/// Why:
+///  `write_owner_only_file` below writes the whole stamp content through it in one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await file.writeFile(content);
+/// ```
 use std::io::Write;
+/// What:
+///  `OpenOptionsExt` is the Unix-only trait that adds `mode` to the option builder of an opened file,
+///  setting the permission bits at creation time.
+///  Its sibling on the standard builder is `write`,
+///  which only says what may be done with the file.
+/// Why:
+///  the archive stamp must be created with `LOG_FILE_MODE` in the same call that opens it,
+///  so no moment exists where another account can read it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// open(path, 'w', 0o600);
+/// ```
 use std::os::unix::fs::OpenOptionsExt;
+/// What:
+///  `Path` is a borrowed filesystem path slice.
+///  Its sibling `PathBuf` owns and grows a path,
+///  and `&str` is plain text with no path rules.
+/// Why:
+///  `backend_words_for` below takes the provider records folder as this borrowed path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string; // TS has no separate path type
+/// ```
 use std::path::Path;
 
 /// Import the cell wrapper that lets two closures share one runner.
@@ -174,8 +333,9 @@ use std::cell::RefCell;
 
 /// Import the linked wrapper library's SHA-256 and lowercase hex encoder.
 /// What:
-///  `sha256` returns the digest bytes;
-///  `hexadecimal_of_bytes` spells them in lowercase hex (sibling hand-written SHA-256 is banned).
+///  `sha256` returns the 32 digest bytes of a byte slice,
+///  and `hexadecimal_of_bytes` in the sibling module spells them as lowercase hex.
+///  Its sibling `sha1` in the same module is the older digest algorithm.
 /// Why:
 ///  The build stamp records the archive digest.
 ///
@@ -184,6 +344,19 @@ use std::cell::RefCell;
 /// import { createHash } from 'node:crypto';
 /// ```
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
+/// What:
+///  `hexadecimal_of_bytes` spells a byte slice as lowercase hexadecimal text,
+///  two characters per byte.
+///  Its sibling `hexadecimal_of_byte` spells one byte alone,
+///  and `sha1` in the hashing module is the other digest algorithm.
+/// Why:
+///  `sha256_of_file` below spells its digest with this encoder so the stamp holds the
+///  lowercase word the build script greps for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Buffer.from(bytes).toString('hex');
+/// ```
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
 
 /// Build the script-helper backend words for one guest.

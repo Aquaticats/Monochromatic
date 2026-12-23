@@ -4,13 +4,11 @@ These files are the TypeScript oracle for the scenario catalog metadata,
 the Git version skip matrix,
 the scenario outcome predicates and verdict,
 the queue expectation,
-and the concurrent suite consumer helpers in
-`package/git-policy/cli/e2e`.
+and the concurrent suite consumer helpers in `package/git-policy/cli/e2e`.
 
 ## Boundary and revision
 
-The corpus was captured from TypeScript at revision
-`85db6933b9cea4b57b989086b173863b1d87cc92`,
+The corpus was captured from TypeScript at revision `85db6933b9cea4b57b989086b173863b1d87cc92`,
 the checkout from which the capture ran.
 The captured files are:
 
@@ -50,8 +48,10 @@ The fixture files are:
   either the actual skip result with detail and zero duration or a mark that the
   minimum Git and replay plumbing checks allow the scenario to run.
 - `expectation-cases.json`:
-  `allSucceeded` and `landedOrConflicted` results for fixed attempt lists covering
-  successes, failures, accepted conflict outcomes, pruned attempts and Unicode trim.
+  `allSucceeded` and `landedOrConflicted` results for fixed attempt lists covering successes,
+  failures,
+  accepted conflict outcomes,
+  pruned attempts and Unicode trim.
 
 No live concurrency suite,
 container workload,
@@ -79,8 +79,7 @@ split filters,
 seed parsing,
 scenario selection,
 or skip matrix rows.
-The only normalized field is the stand-in executable path inside
-`consumer.installedGitVersion[].error.message`,
+The only normalized field is the stand-in executable path inside `consumer.installedGitVersion[].error.message`,
 replaced with `<git>` because the scratch stand-in path varies per capture run.
 
 ## Covered behavior
@@ -99,8 +98,7 @@ replaced with `<git>` because the scratch stand-in path varies per capture run.
   `required` and `unused` on the same version grid.
 - `isReportedConflict`,
   `isAlreadyCommitted`,
-  `isBranchKeptChanging` and `isPrunedBeforeLanding`
-  over exit codes,
+  `isBranchKeptChanging` and `isPrunedBeforeLanding` over exit codes,
   finding texts,
   bounded-retry texts,
   prune texts and selected path lists.
@@ -135,8 +133,7 @@ replaced with `<git>` because the scratch stand-in path varies per capture run.
   The TypeScript keeps a missing filter name as an empty selection;
   the Rust consumer refuses missing and duplicate scenario names as requested.
 
-`skip-matrix.json` covers the minimum Git and replay plumbing skip order for
-all 39 catalog entries on Git 2.39.5,
+`skip-matrix.json` covers the minimum Git and replay plumbing skip order for all 39 catalog entries on Git 2.39.5,
 2.39.99,
 2.40.0,
 2.53.9,
@@ -151,5 +148,5 @@ all 39 catalog entries on Git 2.39.5,
 - The skip matrix marks rows as `run` without executing them.
 - The scenario filter selection records TypeScript behavior for missing names,
   which the Rust port intentionally strengthens to a refusal.
-- The installed Git version parser capture uses stand-in executables that print
-  fixed text, not the host Git's real output.
+- The installed Git version parser capture uses stand-in executables that print fixed text,
+  not the host Git's real output.

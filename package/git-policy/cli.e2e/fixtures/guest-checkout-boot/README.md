@@ -3,8 +3,7 @@
 ## Status
 
 Unapproved and non-final reference capture for issue 6360.
-It records TypeScript behavior before the Rust port of
-`package/git-policy/cli/e2e/zfs-step-19-guest.ts`,
+It records TypeScript behavior before the Rust port of `package/git-policy/cli/e2e/zfs-step-19-guest.ts`,
 the whole `package/git-policy/cli/e2e/step-19-guest-arms/` directory,
 and the shared guest helpers they import.
 The owner has not accepted the Rust port or these fixtures.
@@ -58,8 +57,7 @@ The shutdown arm writes the record as the release does since then.
 
 ## Captured revision
 
-Captured from the checked-out tree at commit
-`4a41056d5f0927d0543cc1a8cdb0cb0249f04242`.
+Captured from the checked-out tree at commit `4a41056d5f0927d0543cc1a8cdb0cb0249f04242`.
 The captured TypeScript sources are unchanged at that commit:
 
 - `package/git-policy/cli/e2e/zfs-step-19-guest.ts`
@@ -89,8 +87,7 @@ The captured TypeScript sources are unchanged at that commit:
 - `package/git-policy/cli/e2e/step-19-guest-arms/the-claim-owner-control.ts`
 - `package/git-policy/cli/e2e/adoption-guest-arms/detached-step.ts`
 
-The shared helpers imported by those modules were inspected for their
-commands,
+The shared helpers imported by those modules were inspected for their commands,
 environment and failure lines:
 
 - `package/git-policy/cli/bin/mvm-guest-arm-log.ts`
@@ -122,8 +119,7 @@ The capture ran with Node v26.15.1.
   the migration table,
   shell header and loaded-checkout lines;
   the default doctor report step and unmounted-entry step;
-  the doctor faults
-  `the-configuration-names-the-boot-checkout`,
+  the doctor faults `the-configuration-names-the-boot-checkout`,
   `the-record-is-taken-away` and `one-check-line-is-dropped`;
   and the unmounted fault `the-flag-is-cleared`.
 - `cli_cases.json`:
@@ -167,8 +163,7 @@ The capture ran with Node v26.15.1.
   a retried guest exec failure,
   missing markers for units,
   underlay and snapdir,
-  `SKIPPED` lines and missing test names for the enclosed-unit and
-  refused-removal arms,
+  `SKIPPED` lines and missing test names for the enclosed-unit and refused-removal arms,
   detached script statuses `7`,
   empty log and log without status,
   launcher statuses `3` and `1`,
@@ -205,8 +200,7 @@ Normalization applied before writing:
   as the real recipe's `create` step does.
 - The inert `mvm` stand-in writes pulled logs with owner-only `0600` mode
   and models boot ids from a deterministic reboot counter.
-- The inert `tar` stand-in writes inert ASCII archive content
-  with mode `0644` and never creates a real archive.
+- The inert `tar` stand-in writes inert ASCII archive content with mode `0644` and never creates a real archive.
 - The log folder's `snapshot` directory records only its name,
   kind and mode;
   its placeholder tree is not copied into the fixture.
@@ -225,8 +219,7 @@ At revision `4a41056d5f0927d0543cc1a8cdb0cb0249f04242`:
 
 1.  Run Node v26.15.1 with a capture program kept outside the repository.
 2.  For each case,
-    create a disposable case root holding a temporary copy of
-    `package/git-policy/cli/bin` without unit tests,
+    create a disposable case root holding a temporary copy of `package/git-policy/cli/bin` without unit tests,
     `e2e/zfs-step-19-guest.ts`,
     `e2e/step-19-guest-arms`,
     `e2e/adoption-guest-arms`,
@@ -238,24 +231,21 @@ At revision `4a41056d5f0927d0543cc1a8cdb0cb0249f04242`:
     with the inert literal `/step-19-capture-inert/run-fixture.ts`.
 4.  Create executable inert Node stand-ins named `node`,
     `mvm` and `tar` in the case's stand-in folder.
-5.  Run the driver module in a Node child with the case's argv and an isolated
-    environment carrying `HOME`,
+5.  Run the driver module in a Node child with the case's argv and an isolated environment carrying `HOME`,
     the fixed `PATH`,
     the selected backend variable and any scenario variable.
    Catch the thrown error in the child and record its name and message.
 6.  Normalize as listed above,
    serialize both JSON documents with two-space indentation and a final newline,
    and write both files.
-7.  Run the capture twice into separate output directories and compare with
-   `diff -r`.
+7.  Run the capture twice into separate output directories and compare with `diff -r`.
 
 The TypeScript generator is not committed.
 The two JSON files and this record are the durable corpus.
 
 ## Covered TypeScript tests
 
-No dedicated unit test file exists for the step 19 guest driver or its arms
-at the captured revision.
+No dedicated unit test file exists for the step 19 guest driver or its arms at the captured revision.
 The corresponding TypeScript coverage of the shared helper behavior lives in:
 
 - `package/git-policy/cli/bin/mvm-guest-arm-log.unit.test.ts`
@@ -291,13 +281,11 @@ multiple failures and boot-id queries.
   ZFS command,
   real `mvm`,
   real recipe or network action.
-- Guest scripts are recorded as exact argument text and as detached script
-  files;
+- Guest scripts are recorded as exact argument text and as detached script files;
   the stand-in `mvm` returns the shared marker text instead of executing them.
 - A `boot-reboot` case with the same boot id after the reboot is not captured,
   because the TypeScript wait would poll until its ten-minute reboot bound.
 - No `CHECK_HOME` case is captured for this driver.
-- The `all` success case relies on the inert `node` stand-in creating the log
-  folder its recipe `create` step is given,
+- The `all` success case relies on the inert `node` stand-in creating the log folder its recipe `create` step is given,
   as the real recipe does.
 - Shared-folder and guest-shared entry text and modes are not captured.

@@ -2,8 +2,7 @@
 //!  The one typed refusal every fuzz command step reports,
 //!  keeping the TypeScript error class name and sentence apart.
 //! Why:
-//!  The captured corpus compares both the class name and the message for every
-//!  accepted and rejected path,
+//!  The captured corpus compares both the class name and the message for every accepted and rejected path,
 //!  so the CLI prints the class name before the sentence and tests can inspect the kind.
 //!
 //! In TS you'd write (pseudocode):
@@ -40,11 +39,22 @@ use std::fmt;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum FuzzCommandError {
     /// The command-line parser refused the arguments.
-    Options(FuzzOptionsError),
+    Options(
+        /// The parser's own refusal,
+        /// keeping its captured class name and sentence.
+        FuzzOptionsError,
+    ),
     /// Copying fuzz inputs or wrapper snapshot entries refused.
-    Inputs(FuzzInputsError),
+    Inputs(
+        /// The input copy's own refusal,
+        /// keeping its captured sentence.
+        FuzzInputsError,
+    ),
     /// A Containerfile named a base the record refuses.
-    Containerfile(ContainerfileError),
+    Containerfile(
+        /// The container image naming module's verification refusal.
+        ContainerfileError,
+    ),
     /// A refusal with a class name the caller supplied.
     Named {
         /// The TypeScript error class name.
@@ -61,6 +71,20 @@ pub enum FuzzCommandError {
     },
 }
 
+/// What:
+///  `impl FuzzCommandError` builds and explains each refusal:
+///  `native` and `error` make one from a sentence,
+///  `name` gives the class name,
+///  `message` the sentence,
+///  and `report` joins them the way an uncaught TypeScript error prints.
+/// Why:
+///  the captured corpus compares both the class name and the message,
+///  and the CLI prints `Name: message`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.name; error.message;
+/// ```
 impl FuzzCommandError {
     /// What:
     ///  Build a `NativeVerificationError` with one sentence.
@@ -135,6 +159,17 @@ impl FuzzCommandError {
     }
 }
 
+/// What:
+///  `impl Display for FuzzCommandError` writes the refusal sentence without the class prefix.
+/// Why:
+///  a caller that already printed the name,
+///  or a test that compares messages,
+///  reads the sentence alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.message;
+/// ```
 impl fmt::Display for FuzzCommandError {
     /// What:
     ///  Write the refusal sentence without the class prefix.
@@ -155,6 +190,15 @@ impl fmt::Display for FuzzCommandError {
     }
 }
 
+/// What:
+///  `impl Error for FuzzCommandError` makes the refusal a standard Rust error so `?` and boxed errors accept it.
+/// Why:
+///  the fuzz command steps answer `Result<_, FuzzCommandError>` and callers may propagate it as an `Error`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NativeVerificationError extends Error {}
+/// ```
 impl std::error::Error for FuzzCommandError {}
 
 /// What:

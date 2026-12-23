@@ -134,6 +134,50 @@ and the toolchain lock names it.
 
 ## What it does
 
+The recordings run `monochromatic-git-policy-cli` as `git`,
+the way [Install](#install) links it,
+in a fresh repository at `~/Projects/example-repo`.
+Before the first prompt,
+each recording prepares that repository and makes its initial commit.
+
+Both notes are edited and staged with `git add .`,
+which the repository configuration allows by turning `add-explicit` off.
+A commit without a pathspec is refused;
+the same commit with `-- notes.txt` succeeds,
+`git show --stat` lists only `notes.txt`,
+and `git status --short` and `cat todo.txt` show `todo.txt` still staged.
+`--no-only` commits the whole index instead.
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/commit-named-files.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/commit-named-files-still-light.svg">
+<img src="asset/readme/commit-named-files-animated-light.svg" width="1024" height="662" alt="Terminal recording: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
+</picture>
+</a>
+
+The JSON line is the wrapper's finding on standard error,
+and the refused commit is not made.
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+With `linked-worktree-only` listed in `monochromatic-git-policy-cli.config.jsonc`,
+`git restore notes.txt` is refused.
+Following the refusal's advice,
+`git diff -- notes.txt > backup.patch` saves the edit,
+`git restore --no-enforce-worktree -- notes.txt` discards it,
+and `git apply backup.patch` brings the edit back:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/refuse-discarding-edit.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-discarding-edit-still-light.svg">
+<img src="asset/readme/refuse-discarding-edit-animated-light.svg" width="1024" height="816" alt="Terminal recording: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
+</picture>
+</a>
+
 Every Git command goes through the wrapper first.
 Read-only commands,
 and commands the wrapper has no rule for,
@@ -1002,8 +1046,17 @@ run the real Git unchanged.
   and a mount the handler cannot make keeps the tree and says how to go on.
   Before rolling back a mounted clone the wrapper syncs the clone's file system and then the pool,
   and reads the space written since the origin snapshot.
+  Before either proof it arms a write watch on every folder of the clone and keeps it through the unmount.
   Zero written space proves nobody wrote,
   and any other result compares the clone with a fresh clone of the same origin snapshot.
+  After the unmount and before the clone is destroyed it reads the watch:
+  a write,
+  creation,
+  deletion,
+  move or metadata change after the watch was armed keeps the tree,
+  mounts the clone again at its slot,
+  and names the changed path or the reason,
+  while reads and access-time updates are not changes and the unmount's own events are ignored.
   When this add has no mount record at `<slot>.fill-tree` (missing or another add's nonce),
   the proof uses `record.origin_snapshot` from the binding and makes that comparison directly,
   even when written space would answer zero;
@@ -1027,6 +1080,10 @@ run the real Git unchanged.
   snapshot and records.
   The fresh clone is mounted through the root handler at a private slot under the worktrees folder,
   and removed after the comparison or on failure;
+  before its mount the recovery refuses a private slot folder holding any entry beside its own pointer,
+  writes the pointer whole or not at all,
+  completes an empty or partial pointer an earlier killed write left,
+  and removes its own abandoned staging file;
   before its unmount is requested the recovery makes its staging claim and folder and writes its destruction plan under the clone's GUID with the request's nonce,
   and keeps the plan until the handler answers and the clone is destroyed;
   after the answer the recovery cleans its staging claim and after the destroy it removes the plan,
@@ -1035,10 +1092,15 @@ run the real Git unchanged.
   only when it holds nothing but the pointer written for it;
   a recovery killed at any point between the compare-clone record and the handler's answer leaves its `<slot>.compare-clone` record,
   the plan or the claim for the next recovery of that slot to remove its clone first,
-  and that recovery clears the plan, the claim, the slot folder and the record itself.
+  and that recovery clears the plan,
+  the claim,
+  the slot folder and the record itself;
+  the next command also clears those leftovers before the kept-path shortcut or zero-written-space answer,
+  and a cleanup that fails while the trees differ or the tree is kept is named in the same sentence.
   A comparison that refuses records the one path and its facts in `<slot>.kept-tree`:
   while that path still holds those facts the next command keeps the tree without a sync,
   a clone or a walk,
+  clears any leftover comparison clone first,
   and the record never removes anything.
   A second mount reply for the same attempt refuses another origin snapshot,
   so it cannot adopt a new draft as the initial state.

@@ -122,8 +122,7 @@ The rejected inputs cover:
 
 ## Captured TypeScript test coverage
 
-The matching TypeScript test sources under `package/git-policy/cli/bin/` at the
-same revision are:
+The matching TypeScript test sources under `package/git-policy/cli/bin/` at the same revision are:
 
 - `the-crate-split-rounds-left-whether-a-library-has-left.unit.test.ts`;
 - `the-crate-split-rounds-left-whether-a-library-the-plan-gives-no-file-has-left.unit.test.ts`;
@@ -190,6 +189,5 @@ The Rust implementation lives in these files under `src/`:
 - `split_lifted_path_claims.rs`:
   the facade re-exporting the public surface.
 
-The Rust tests live in
-`tests/split_lifted_path_claims_reference_corpus.rs` and its
+The Rust tests live in `tests/split_lifted_path_claims_reference_corpus.rs` and its
 `tests/split_lifted_path_claims_support/` modules.

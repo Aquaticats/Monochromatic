@@ -1,8 +1,7 @@
 //! What:
 //!  Loads the committed concurrent image corpus and reads its fields.
 //! Why:
-//!  Every replay and control test reads the same durable oracle without
-//!  `serde_json::json!` implicit unwraps.
+//!  Every replay and control test reads the same durable oracle without `serde_json::json!` implicit unwraps.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

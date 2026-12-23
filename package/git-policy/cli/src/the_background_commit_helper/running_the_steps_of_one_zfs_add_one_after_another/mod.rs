@@ -33,6 +33,11 @@
 //!   the one path that kept a tree and the shortcut that keeps it again.
 //! - `add_proof_unmounted_clone.rs`:
 //!   proving an unmounted clone through pool written space and a mount.
+//! - `add_proof_writes_after_the_comparison.rs`:
+//!   watching every folder of the clone for a change after the comparison and before its unmount.
+//! - `add_proof_keep_tree_after_a_late_write.rs`:
+//!   keeping the tree mounted again when the watch finds a change,
+//!   and naming the path or the reason.
 //! - `add_fill_conversion_write.rs`:
 //!   the paths a `.gitattributes` rule reaches,
 //!   written through Git's own conversion.
@@ -57,8 +62,16 @@
 //!   putting the clone's durable request back to `mount` after a refused unmount.
 //! - `add_proof_unmount.rs`:
 //!   unmounting the clone an add recorded through the handler and its receipt.
+//! - `add_proof_origin_trash_folder.rs`:
+//!   letting the add's own trash folders pass the fresh-copy comparison when the record names them.
+//! - `add_proof_origin_folder_entries.rs`:
+//!   finding folders of a walked tree and what lies below them without searching the whole tree.
+//! - `add_proof_origin_compare_restore.rs`:
+//!   checking a restore record's absent and written paths against the walked trees.
+//! - `add_proof_origin_compare_entries.rs`:
+//!   judging two walked trees against the add's records and naming the path that kept the tree.
 //! - `add_proof_origin_changes.rs`:
-//!   the comparison of a mounted clone with a fresh copy of its origin snapshot.
+//!   walking a mounted clone and a fresh copy of its origin snapshot and handing them to the comparison.
 //! - `add_proof_recovery_slot_cleanup.rs`:
 //!   removing the recovery slot folder after a served unmount.
 //! - `add_proof_compare_clone_unmount.rs`:
@@ -72,6 +85,8 @@
 //!   slot and record.
 //! - `add_proof_fresh_clone_cleanup.rs`:
 //!   setting up the private recovery slot.
+//! - `add_proof_fresh_clone_cleanup_outcome.rs`:
+//!   clearing what a comparison left before the kept-tree shortcut and naming both answers.
 //! - `add_proof_fresh_clone.rs`:
 //!   proving only the add's own changes touched the clone.
 //! - `unfinished_add_rollback_tree.rs`:
@@ -192,7 +207,26 @@ pub(crate) mod add_proof_kept_path;
 /// Proving an unmounted clone before its rollback.
 pub(crate) mod add_proof_unmounted_clone;
 
-/// The fresh-copy comparison of a mounted clone.
+/// Watching for a clone changed after the comparison and before its unmount.
+pub(crate) mod add_proof_writes_after_the_comparison;
+
+/// Keeping a clone changed after the comparison and before its unmount,
+/// mounted again with its kept-tree sentence.
+pub(crate) mod add_proof_keep_tree_after_a_late_write;
+
+/// Letting the add's own trash folders pass the fresh-copy comparison.
+pub(crate) mod add_proof_origin_trash_folder;
+
+/// Finding folders of a walked tree and what lies below them without searching the whole tree.
+pub(crate) mod add_proof_origin_folder_entries;
+
+/// Checking a restore record's absent and written paths against the walked trees.
+pub(crate) mod add_proof_origin_compare_restore;
+
+/// Judging two walked trees against the add's records.
+pub(crate) mod add_proof_origin_compare_entries;
+
+/// Walking a mounted clone and a fresh copy of its origin snapshot.
 pub(crate) mod add_proof_origin_changes;
 
 /// Removing the recovery slot folder after a served unmount.
@@ -200,6 +234,9 @@ pub(crate) mod add_proof_recovery_slot_cleanup;
 
 /// Setting up and removing the recovery's new clone.
 pub(crate) mod add_proof_fresh_clone_cleanup;
+
+/// Clearing what a comparison left before the kept-tree shortcut and naming both answers.
+pub(crate) mod add_proof_fresh_clone_cleanup_outcome;
 
 /// Proving only the add's own changes touched the clone.
 pub(crate) mod add_proof_fresh_clone;

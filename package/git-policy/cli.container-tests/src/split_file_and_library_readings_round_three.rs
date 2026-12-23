@@ -1,15 +1,12 @@
 //! What:
 //!  Round three of the crate split:
-//!  file-loop allow-list entries over the program crate and every standing
-//!  lifted package.
+//!  file-loop allow-list entries over the program crate and every standing lifted package.
 //! Why:
 //!  A tolerated file loop is one `file-uses` entry of a file-loop allow list,
 //!  and a lift writes its package's own list beside its crate.
-//!  A package that stands and owes a list that is not there is named and keeps
-//!  the line not done,
+//!  A package that stands and owes a list that is not there is named and keeps the line not done,
 //!  as does a lifted-library decision that cannot be read.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-file-readings.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-file-readings.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -64,8 +61,7 @@ pub const UNREAD_LOOP_BREAKS: &str = "it does not read the index-item entries of
 ///  `refactor/git-policy-cli-split-loop-breaks`:
 ///  step three's file loops.
 /// Why:
-///  Done means the program's list and every standing lifted package's list
-///  were read and hold no `file-uses` entry.
+///  Done means the program's list and every standing lifted package's list were read and hold no `file-uses` entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

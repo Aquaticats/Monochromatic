@@ -136,7 +136,9 @@ What it showed:
 
 - The run exited with status zero after 13.5 s and answered as `claude-opus-5-5`.
 - Its reply opened
-  "I'm the Advisor, an independent reviewer for the primary agent. I don't do its task."
+  "I'm the Advisor,
+  an independent reviewer for the primary agent.
+  I don't do its task."
 - It named the agent's last action correctly and listed what the agent did against its instructions.
 - It mentioned the name of the folder it ran in,
   which the serialized text did not contain.
@@ -149,7 +151,8 @@ claude --print --resume "${SESSION_ID}" --fork-session --no-session-persistence 
   --strict-mcp-config --output-format json '/export export.txt'
 ```
 
-- The run answered "/export isn't available in this environment." and wrote no file.
+- The run answered "/export isn't available in this environment."
+  and wrote no file.
 
 ## Probe four, the whole path from inside a live session, 2026-12-20T09:43:23-05:00
 
@@ -183,9 +186,13 @@ with `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` in the calling session's environment a
   with no `ToolSearch` before it.
 - The reviewer exited with status zero after 37 s and answered as `claude-fable-5-2`.
 - Its reply opened
-  "**Verdict:** commit to the single `find … -delete`; your plan is sound, with three fixes to make first."
+  "**Verdict:**
+  commit to the single `find … -delete`;
+  your plan is sound,
+  with three fixes to make first."
 - The calling session then wrote "I added `-H`",
-  and "I left out the suggested `-xdev` (stay on one filesystem) and the rejection of `/`, to keep the change small".
+  and "I left out the suggested `-xdev` (stay on one filesystem) and the rejection of `/`,
+  to keep the change small".
 - A small run with the server's environment handed on got a session id different from the caller's,
   and the same run with every `CLAUDE` variable removed answered the same.
 
@@ -640,7 +647,8 @@ Before the mend the same run ended out of memory after 24 seconds.
 Read again on 2026-12-20 after the owner rejected forking:
 
 - Probe one's fork closed with
-  "I have no tool results to report for the probe, so I can't give you its output."
+  "I have no tool results to report for the probe,
+  so I can't give you its output."
 - Probe two's safe-mode fork closed with
   "That means I couldn't repeat the probe result word for word as the original task asked."
 - Probe two's other fork wrote "The only sentence I wrote was" about the calling session's text.

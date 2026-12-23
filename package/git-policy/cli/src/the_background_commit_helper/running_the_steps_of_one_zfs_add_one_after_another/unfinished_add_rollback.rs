@@ -25,6 +25,11 @@ use super::add_proof_unmount::{
     cancel_a_pending_mount,
     unmount_a_recorded_clone,
 };
+use super::add_proof_keep_tree_after_a_late_write::{
+    MountTheCloneAtItsSlot,
+    keep_the_tree_if_written_after_the_comparison,
+};
+use super::add_proof_writes_after_the_comparison::WritesAfterTheComparison;
 use super::clearing_the_registration_and_underlay_an_unfinished_add_leaves::clear_what_is_left;
 use super::unfinished_add_rollback_checks::{
     record_the_live_clones_identity,
@@ -123,9 +128,18 @@ pub(super) fn roll_back_the_unfinished_add(
         };
     let mut destroy_attempt: u32 = 0;
     let mut tree_proved: bool = false;
+    let mut writes: Option<WritesAfterTheComparison> = None;
+    let mut late_checked: bool = false;
     let clone_guid_for_proof: Option<DatasetGuid> = loop {
         if live_clone.is_some() && !tree_proved {
-            keep_the_adds_tree(common_dir, home_path, slot.as_str(), &record, slot_path.as_path(), &device)?;
+            writes = keep_the_adds_tree(
+                common_dir,
+                home_path,
+                slot.as_str(),
+                &record,
+                slot_path.as_path(),
+                &device,
+            )?;
             tree_proved = true;
         }
         if live_clone.is_some() {
@@ -147,6 +161,23 @@ pub(super) fn roll_back_the_unfinished_add(
                     record.clone_dataset
                 ));
             }
+        }
+        if live_clone.is_some() && !late_checked {
+            let remount: MountTheCloneAtItsSlot<'_> = MountTheCloneAtItsSlot {
+                device: &device,
+                record: &record,
+                slot: slot.as_str(),
+                slot_path: slot_path.as_path(),
+            };
+            keep_the_tree_if_written_after_the_comparison(
+                writes.take(),
+                slot.as_str(),
+                slot_path.as_path(),
+                &record,
+                home_path,
+                &remount,
+            )?;
+            late_checked = true;
         }
         match device.destroy_the_clone_with_or_without_recorded_identity(
             record.clone_dataset.as_str(),

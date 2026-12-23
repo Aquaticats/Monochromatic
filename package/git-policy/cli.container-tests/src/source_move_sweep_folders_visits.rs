@@ -10,8 +10,8 @@
 /// Import sorted sets for deduplicated folder lists.
 use std::collections::BTreeSet;
 
-/// The folders one sweep visits: the data's table and the source root's
-/// placed Rust folders,
+/// The folders one sweep visits:
+/// the data's table and the source root's placed Rust folders,
 /// leaving out targets that are not also named sources.
 ///
 /// In TS you'd write (pseudocode):
@@ -37,7 +37,8 @@ pub fn folders_placed(
     return kept.into_iter().collect();
 }
 
-/// Every folder a move may put a file in, each once and sorted.
+/// Every folder a move may put a file in,
+/// each once and sorted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

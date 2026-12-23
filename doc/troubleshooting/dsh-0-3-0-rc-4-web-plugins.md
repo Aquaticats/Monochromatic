@@ -106,7 +106,7 @@ pnpm --dir "$DSH_INSTALL_DIR" install --ignore-scripts --prefer-offline --config
 ## Verification at 2026-12-20T21:03:33-05:00
 
 Codex implemented and checked this revision on Linux x64 with pnpm `12.29.0`.
-The request was "Fix https://github.com/Aquaticats/Monochromatic/issues/7127 by moving all to latest dsh."
+The request was "Fix <https://github.com/Aquaticats/Monochromatic/issues/7127> by moving all to latest dsh."
 No owner acceptance or subsequent use is recorded here.
 
 The builds,

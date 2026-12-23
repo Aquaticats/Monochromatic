@@ -1,8 +1,7 @@
 //! What:
 //!  Fixture readers shared by the service-manager proof reference tests.
 //! Why:
-//!  Every replay reads one committed JSON document and its string arrays
-//!  through the same path and validation rules.
+//!  Every replay reads one committed JSON document and its string arrays through the same path and validation rules.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

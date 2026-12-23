@@ -1,10 +1,8 @@
 //! What:
 //!  JSON record readers,
-//!  normalizers and log-folder listings for the guest snapshot schedule
-//!  tests.
+//!  normalizers and log-folder listings for the guest snapshot schedule tests.
 //! Why:
-//!  Corpus cases compare stand-in calls and log files with the captured
-//!  TypeScript record shape.
+//!  Corpus cases compare stand-in calls and log files with the captured TypeScript record shape.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

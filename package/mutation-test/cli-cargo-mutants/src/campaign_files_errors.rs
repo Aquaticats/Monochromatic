@@ -131,6 +131,15 @@ pub enum CampaignFilesToolingError {
     },
 }
 
+/// What:
+///  `impl CampaignFilesToolingError` exposes the JavaScript error class name.
+/// Why:
+///  Fixtures compare the class name separately from the stored sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.name;
+/// ```
 impl CampaignFilesToolingError {
     /// What:
     ///  `name(&self) -> &'static str` returns the JavaScript error class name.
@@ -146,6 +155,15 @@ impl CampaignFilesToolingError {
     }
 }
 
+/// What:
+///  Renders the stored refusal sentence for display.
+/// Why:
+///  Every captured rejection compares the exact TypeScript sentence as text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.message;
+/// ```
 impl fmt::Display for CampaignFilesToolingError {
     /// What:
     ///  Writes the exact TypeScript sentence for one refusal.
@@ -270,13 +288,23 @@ impl fmt::Display for CampaignFilesToolingError {
 #[derive(Debug)]
 pub enum CampaignFilesError {
     /// A local campaign lifecycle refusal with an exact sentence.
-    Tooling(CampaignFilesToolingError),
+    Tooling(/** The lifecycle refusal with its exact sentence. */ CampaignFilesToolingError),
     /// A failure from the existing campaign record modules.
-    Record(CampaignRecordError),
+    Record(/** The failure from the campaign record modules. */ CampaignRecordError),
     /// A failure from the existing claim identity modules.
-    Claim(ClaimIdentityError),
+    Claim(/** The failure from the claim identity modules. */ ClaimIdentityError),
 }
 
+/// What:
+///  `impl CampaignFilesError` exposes the JavaScript name,
+///  Node code and cause of a failure.
+/// Why:
+///  Callers classify a failure without parsing its rendered sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.name; error.code; error.cause;
+/// ```
 impl CampaignFilesError {
     /// What:
     ///  `name(&self) -> &'static str` returns the JavaScript error class name.
@@ -363,6 +391,15 @@ impl CampaignFilesError {
     }
 }
 
+/// What:
+///  Renders the nested refusal or operating-system message.
+/// Why:
+///  Callers print one sentence whatever kind of failure the operation returned.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return error.message;
+/// ```
 impl fmt::Display for CampaignFilesError {
     /// What:
     ///  Writes the stored refusal or operating-system message.
@@ -385,6 +422,15 @@ impl fmt::Display for CampaignFilesError {
     }
 }
 
+/// What:
+///  Exposes the nested record or claim failure as the error source.
+/// Why:
+///  Callers inspect the cause without parsing the printed message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return this.cause;
+/// ```
 impl std::error::Error for CampaignFilesError {
     /// What:
     ///  Exposes the nested failure as the error source.
@@ -404,6 +450,15 @@ impl std::error::Error for CampaignFilesError {
     }
 }
 
+/// What:
+///  Wraps a new tooling refusal in the shared campaign file error.
+/// Why:
+///  Operations return `Err(CampaignFilesToolingError::..)` through `?` or `.into()`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new CargoMutantsToolingError(message);
+/// ```
 impl From<CampaignFilesToolingError> for CampaignFilesError {
     /// What:
     ///  Wraps a new tooling refusal.
@@ -419,6 +474,15 @@ impl From<CampaignFilesToolingError> for CampaignFilesError {
     }
 }
 
+/// What:
+///  Wraps an existing campaign record failure in the shared campaign file error.
+/// Why:
+///  Identity and attempt record failures keep their exact class name and code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw error;
+/// ```
 impl From<CampaignRecordError> for CampaignFilesError {
     /// What:
     ///  Wraps an existing campaign record failure.
@@ -434,6 +498,15 @@ impl From<CampaignRecordError> for CampaignFilesError {
     }
 }
 
+/// What:
+///  Wraps an existing claim identity failure in the shared campaign file error.
+/// Why:
+///  Claim record reads and process liveness keep their exact branches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw error;
+/// ```
 impl From<ClaimIdentityError> for CampaignFilesError {
     /// What:
     ///  Wraps an existing claim identity failure.
@@ -449,6 +522,15 @@ impl From<ClaimIdentityError> for CampaignFilesError {
     }
 }
 
+/// What:
+///  Wraps one system failure from the claim identity readers.
+/// Why:
+///  Directory listings return `SystemError` directly and must keep `ENOENT`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw error;
+/// ```
 impl From<SystemError> for CampaignFilesError {
     /// What:
     ///  Wraps one system failure from the claim identity readers.
@@ -464,6 +546,15 @@ impl From<SystemError> for CampaignFilesError {
     }
 }
 
+/// What:
+///  Wraps a standard filesystem failure in the shared record error.
+/// Why:
+///  The record error already renders Node class names and codes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw error;
+/// ```
 impl From<std::io::Error> for CampaignFilesError {
     /// What:
     ///  Wraps a standard filesystem failure in the shared record error.

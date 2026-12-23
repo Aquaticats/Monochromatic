@@ -2,8 +2,7 @@
 //!  The arguments and environment that make a commit open the suite's scripted editor.
 //! Why:
 //!  The wrapper runs real Git during commit preparation,
-//!  and Git opens the editor
-//!  named by `GIT_EDITOR`;
+//!  and Git opens the editor named by `GIT_EDITOR`;
 //!  the suite passes `-e` and the repository's scripted editor program,
 //!  with an optional trailer flag.
 //!
@@ -12,7 +11,31 @@
 //! // from './editor-attempt-fixture.ts': editorOptions({ repository, trailer })
 //! ```
 
+/// What:
+///  `OsString` is an owned text value in the operating system's own string form,
+///  which on Unix keeps the raw bytes of a path or argument.
+///  Its sibling `String` is guaranteed UTF-8 and cannot hold a path byte sequence the system accepts.
+/// Why:
+///  `editor_options` below builds the `GIT_EDITOR` value from a path's own bytes,
+///  so the editor program path reaches Git exactly as the suite wrote it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // TS strings are UTF-16; Node passes them to the OS as-is.
+/// ```
 use std::ffi::OsString;
+/// What:
+///  `Path` is a borrowed filesystem path slice.
+///  Its sibling `PathBuf` owns and grows a path,
+///  and `&str` is plain text with no path rules.
+/// Why:
+///  `editor_options` below borrows the repository's scripted editor program path and
+///  copies its bytes into the environment value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string; // TS has no separate path type
+/// ```
 use std::path::Path;
 
 /// What:
@@ -43,8 +66,7 @@ pub const EDITOR_TRAILER_ENABLED_VALUE: &str = "1";
 ///  Arguments and environment additions of a commit that opens the scripted editor.
 /// Why:
 ///  `startAttempt` spreads these onto the wrapper invocation,
-///  and a typed record
-///  keeps argument order and environment pairs explicit.
+///  and a typed record keeps argument order and environment pairs explicit.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EditorOptions {
     /// What:

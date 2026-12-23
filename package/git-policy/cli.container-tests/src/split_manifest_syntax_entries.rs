@@ -150,13 +150,17 @@ pub struct WalkedLine {
     pub spans_lines: bool,
 }
 
-// What: The entry line one manifest line writes, if any.
-// Why: Comments, blank lines and malformed keys name no crate.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function entryLineOf({ line }: { line: string }): { readonly written?: WrittenLine }
-// ```
+/// What:
+/// The entry line one manifest line writes,
+/// if any.
+/// Why:
+/// Comments,
+/// blank lines and malformed keys name no crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryLineOf({ line }: { line: string }): { readonly written?: WrittenLine }
+/// ```
 pub fn entry_line_of(line: &str) -> Option<WrittenLine> {
     let trimmed: &str = line.trim();
     if trimmed.is_empty() || trimmed.starts_with('#') {
@@ -206,14 +210,17 @@ pub fn entry_line_of(line: &str) -> Option<WrittenLine> {
     });
 }
 
-// What: The fields one line writes about the crate it names.
-// Why: A crate table line writes its own key as a field, a dotted table line writes its second name,
-//       and a table-level line hands its value to the inline-table reader.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function fieldsOfLine({ written, ownTable }: { written: WrittenLine; ownTable: boolean }): readonly ManifestField[]
-// ```
+/// What:
+/// The fields one line writes about the crate it names.
+/// Why:
+/// A crate table line writes its own key as a field,
+/// a dotted table line writes its second name,
+///       and a table-level line hands its value to the inline-table reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fieldsOfLine({ written, ownTable }: { written: WrittenLine; ownTable: boolean }): readonly ManifestField[]
+/// ```
 fn fields_of_line(
     written: &WrittenLine,
     own_table: bool,
@@ -234,13 +241,16 @@ fn fields_of_line(
     return fields_of_value(&written.value);
 }
 
-// What: Whether a value opens an inline table it does not close on its line.
-// Why: The fields of such an entry stand on later lines, and the entry's own line cannot answer its package.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function opensATableItDoesNotClose({ value }: { value: string }): boolean
-// ```
+/// What:
+/// Whether a value opens an inline table it does not close on its line.
+/// Why:
+/// The fields of such an entry stand on later lines,
+/// and the entry's own line cannot answer its package.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function opensATableItDoesNotClose({ value }: { value: string }): boolean
+/// ```
 fn opens_a_table_it_does_not_close(value: &str) -> bool {
     if !value.starts_with('{') {
         return false;
@@ -432,13 +442,15 @@ pub fn crate_of_dependency_line(line: &str) -> Option<String> {
     };
 }
 
-// What: The crate whose own table one section header opens.
-// Why: `dependencyOn` answers a header line by the crate that header owns.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function crateOwnedByHeaderOf({ name }: { name: string }): { readonly crate?: string }
-// ```
+/// What:
+/// The crate whose own table one section header opens.
+/// Why:
+/// `dependencyOn` answers a header line by the crate that header owns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function crateOwnedByHeaderOf({ name }: { name: string }): { readonly crate?: string }
+/// ```
 fn crate_owned_by_header_of(name: &str) -> Option<String> {
     let table: Option<DependencyTable> = dependency_table_of(name);
     return match table {

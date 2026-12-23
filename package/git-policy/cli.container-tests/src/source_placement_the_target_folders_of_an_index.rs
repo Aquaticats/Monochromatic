@@ -31,6 +31,19 @@ use crate::source_placement_the_rows_an_index_reads::{
 };
 /// Import sorted maps and sets.
 use std::collections::BTreeMap;
+/// Import the sorted set that keeps each target once.
+///
+/// What:
+///     `BTreeSet<String>` is a sorted set of owned strings in one balanced tree;
+///     its siblings `HashSet` keep no order and `Vec` keeps duplicates.
+/// Why:
+///     two files of the folder may land in the same target folder,
+///     whose index is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rows = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 
 /// Every `crate/folder` one folder's own index goes into,

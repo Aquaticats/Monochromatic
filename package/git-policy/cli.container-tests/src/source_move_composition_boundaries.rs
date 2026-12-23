@@ -3,10 +3,8 @@
 //! Why:
 //!  Path planning,
 //!  new-text rewriting,
-//!  placement reading and plan application
-//!  each declare typed seams,
-//!  and this composition module connects each seam
-//!  to the existing sibling implementation without copying its rules.
+//!  placement reading and plan application each declare typed seams,
+//!  and this composition module connects each seam to the existing sibling implementation without copying its rules.
 
 /// Import sorted sets for child folder records.
 use std::collections::BTreeSet;
@@ -36,7 +34,29 @@ use crate::source_move_model_records::{
 use crate::source_placement::PlacementAnswer;
 /// Import the path rewrite family.
 use crate::source_move_path_path_attributes_declared::declared_pairs_of_the_placed_files;
+/// What:
+///  `module_path_of_folder` turns one folder path into the `crate::` path its module has.
+///  Its sibling `relative_posix` only makes a path relative and names no module.
+/// Why:
+///  the boundary adapter below answers a folder's module path with that one implementation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// modulePathOfFolder({ path, sourceRoot });
+/// ```
 use crate::source_move_path_paths::module_path_of_folder;
+/// What:
+///  `RewritePathsInput` is the input record of the path rewrite planner,
+///  `carried_folders_of` names the folders a move carries
+///  and `rewrite_paths` lists every path pair a moved file or folder needs.
+///  Their sibling `PathRewritePathsInput` here is the same record renamed for this module.
+/// Why:
+///  the boundary adapter forwards the placement's path rewrite questions to them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pairs = rewritePaths({ ... });
+/// ```
 use crate::source_move_path_rewrites::{
     RewritePathsInput as PathRewritePathsInput,
     carried_folders_of,
@@ -54,6 +74,17 @@ use crate::source_move_visibility_taken_targets::{
     a_retired_index_whose_child_still_stands,
     refuse_collisions,
 };
+/// What:
+///  `RetiredIndexReference` is one retired index's reference that the collision check reads,
+///  answered with the same records the visibility module uses.
+///  Its sibling a local record here would need a second conversion at each check.
+/// Why:
+///  the collision adapter builds the retired-index inputs from that reference type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const retired: RetiredIndexReference = { ... };
+/// ```
 use crate::source_move_visibility_types::RetiredIndexReference;
 /// Import the index error family and leaving record.
 use crate::source_move_index_types::{
@@ -108,6 +139,16 @@ fn model_error_from_visibility(
 /// ```
 pub struct ConcreteMoveTargetChecks;
 
+/// What:
+///  `impl MoveTargetChecks for ConcreteMoveTargetChecks` connects the placement reader's two collision checks to the visibility checks.
+/// Why:
+///  placement reading calls the taken-target and retired-index checks before answering,
+///  and production answers them with the real visibility layer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ConcreteMoveTargetChecks implements MoveTargetChecks { ... }
+/// ```
 impl MoveTargetChecks for ConcreteMoveTargetChecks {
     /// Refuse two files at one target or a target path that already holds a file.
     fn refuse_collisions(
@@ -173,6 +214,16 @@ impl MoveTargetChecks for ConcreteMoveTargetChecks {
 /// ```
 pub struct ConcreteMovePathBoundaries;
 
+/// What:
+///  `impl FolderModulePaths for ConcreteMovePathBoundaries` gives the boundary adapter a folder's module path.
+/// Why:
+///  the model asks the boundary for that path when it rewrites a `crate::` reference,
+///  and production answers from the path module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ConcreteMovePathBoundaries implements FolderModulePaths { ... }
+/// ```
 impl FolderModulePaths for ConcreteMovePathBoundaries {
     /// The folder path with the source root's level stripped.
     fn module_path_of_folder(
@@ -184,6 +235,19 @@ impl FolderModulePaths for ConcreteMovePathBoundaries {
     }
 }
 
+/// What:
+///  `impl TheMovePathBoundaries for ConcreteMovePathBoundaries` gives the boundary adapter every path question a move asks.
+/// Why:
+///  the composition model reads path pairs,
+///  reexports,
+///  carried folders,
+///  child folders and declared path pairs through this one boundary,
+///  and production answers them with the real planners.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ConcreteMovePathBoundaries implements TheMovePathBoundaries { ... }
+/// ```
 impl TheMovePathBoundaries for ConcreteMovePathBoundaries {
     /// Every path pair a line naming a moved file or folder needs.
     fn rewrite_paths(

@@ -166,7 +166,8 @@ fn paths_in_raw_string_with_hashes_marker_and_quote() {
     run_case("raw-string-with-hashes-marker-and-quote");
 }
 
-/// TypeScript case: round 5 reads a list after a comment marker a text literal writes,
+/// TypeScript case:
+/// round 5 reads a list after a comment marker a text literal writes,
 /// and the glob entry the list writes.
 #[test]
 fn round_5_reads_a_list_after_a_comment_marker_a_text_literal_writes_and_the_glob_entry_the_list_writes()
@@ -174,7 +175,8 @@ fn round_5_reads_a_list_after_a_comment_marker_a_text_literal_writes_and_the_glo
     run_case("round-five-list-after-text-literal-comment-marker-and-glob");
 }
 
-/// TypeScript case: round 5 reads an entry after a comment marker a text literal writes,
+/// TypeScript case:
+/// round 5 reads an entry after a comment marker a text literal writes,
 /// and a line comment that seems to cut it off.
 #[test]
 fn round_5_reads_an_entry_after_a_comment_marker_a_text_literal_writes_and_a_line_comment_that_seems_to_cut_it_off()
@@ -182,13 +184,15 @@ fn round_5_reads_an_entry_after_a_comment_marker_a_text_literal_writes_and_a_lin
     run_case("round-five-entry-after-text-literal-comment-marker-and-line-comment");
 }
 
-/// TypeScript case: round 5 reads every entry of a list whose line writes a `//` inside a text literal.
+/// TypeScript case:
+/// round 5 reads every entry of a list whose line writes a `//` inside a text literal.
 #[test]
 fn round_5_reads_every_entry_of_a_list_whose_line_writes_a_line_comment_inside_a_text_literal() {
     run_case("round-five-list-line-writes-line-comment-marker-inside-text-literal");
 }
 
-/// TypeScript case: round 5 reads a list after a `/*` a raw text literal with hashes writes,
+/// TypeScript case:
+/// round 5 reads a list after a `/*` a raw text literal with hashes writes,
 /// and the glob entry the list writes.
 #[test]
 fn round_5_reads_a_list_after_a_comment_marker_a_raw_text_literal_with_hashes_writes_and_the_glob_entry_the_list_writes()
@@ -196,14 +200,16 @@ fn round_5_reads_a_list_after_a_comment_marker_a_raw_text_literal_with_hashes_wr
     run_case("round-five-list-after-raw-text-literal-with-hashes");
 }
 
-/// TypeScript guard: round 5 reads a real use after a lifetime context and a block comment that holds a quote.
+/// TypeScript guard:
+/// round 5 reads a real use after a lifetime context and a block comment that holds a quote.
 #[test]
 fn guard_round_5_reads_a_real_use_after_a_lifetime_context_and_a_block_comment_that_holds_a_quote()
 {
     run_case("round-five-real-use-after-lifetime-and-block-comment-with-quote");
 }
 
-/// TypeScript guard: round 5 reads a real use after a comment marker a text literal writes and never closes.
+/// TypeScript guard:
+/// round 5 reads a real use after a comment marker a text literal writes and never closes.
 #[test]
 fn guard_round_5_reads_a_real_use_after_a_comment_marker_a_text_literal_writes_and_never_closes() {
     run_case("round-five-real-use-after-unclosed-comment-marker-in-text-literal");

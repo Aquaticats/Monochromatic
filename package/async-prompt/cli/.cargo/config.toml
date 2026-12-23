@@ -1,0 +1,8 @@
+# Windows only: link the C runtime into async-prompt.exe,
+# so a downloaded program starts on a machine without the Microsoft Visual C++ Redistributable (VCRUNTIME140.dll).
+# The publish workflow fails when a Windows build still imports that runtime.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

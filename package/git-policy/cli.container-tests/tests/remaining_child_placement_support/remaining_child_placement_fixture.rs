@@ -2,8 +2,7 @@
 //!  Read the captured JSON fixtures of the remaining child placement tests and
 //!  materialize their disposable fixture trees.
 //! Why:
-//!  Every case reads only committed JSON data and a fresh tree under the
-//!  package build directory,
+//!  Every case reads only committed JSON data and a fresh tree under the package build directory,
 //!  never the host checkout's TypeScript or source tree.
 //!
 //! In TS you'd write (pseudocode):
@@ -41,8 +40,7 @@ pub(super) fn fixture_root() -> PathBuf {
 /// What:
 ///  The package build directory where disposable fixture trees are made.
 /// Why:
-///  Scratch trees live beside the package's build output and never under
-///  `/tmp` or a shared folder.
+///  Scratch trees live beside the package's build output and never under `/tmp` or a shared folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,8 +102,7 @@ pub(super) fn materialize_tree(fixture_name: &str) -> (tempfile::TempDir, PathBu
 /// What:
 ///  The repository root this checkout holds.
 /// Why:
-///  The two TypeScript controls read this checkout's own allow list and links
-///  rather than a fixture.
+///  The two TypeScript controls read this checkout's own allow list and links rather than a fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

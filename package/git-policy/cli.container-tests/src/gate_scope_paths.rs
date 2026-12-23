@@ -109,7 +109,8 @@ pub const GIT_PROGRAM: &str = "git";
 /// Path segments from the repository root to its worktrees folder.
 ///
 /// What:
-///     `GATE_WORKTREES_FOLDER_SEGMENTS` is the borrowed segment slice `.claude`, `worktrees`.
+///     `GATE_WORKTREES_FOLDER_SEGMENTS` is the borrowed segment slice `.claude`,
+///     `worktrees`.
 /// Why:
 ///     a bare worktree name resolves under this folder.
 ///
@@ -135,7 +136,9 @@ pub const DEFAULT_GATE_WORKTREE_NAME: &str = "gate-wrapper-next-alpha";
 /// Path segments from home to the gate log folder.
 ///
 /// What:
-///     `GATE_LOG_FOLDER_SEGMENTS` is `temp`, `agent`, `gate`.
+///     `GATE_LOG_FOLDER_SEGMENTS` is `temp`,
+///     `agent`,
+///     `gate`.
 /// Why:
 ///     gate logs belong under home scratch and never in the system temporary directory.
 ///
@@ -245,7 +248,8 @@ pub struct GatePathEnvironment {
 /// The folder the gate logs are written to when nothing names another.
 ///
 /// What:
-///     joins the home folder with `temp`, `agent` and `gate`.
+///     joins the home folder with `temp`,
+///     `agent` and `gate`.
 /// Why:
 ///     every recorded gate log belongs under home scratch.
 ///
@@ -268,7 +272,8 @@ pub fn default_gate_log_directory(home: &str) -> String {
 ///
 /// What:
 ///     returns an absolute path as resolved,
-///     or joins the resolved repository with `.claude`, `worktrees` and the bare name.
+///     or joins the resolved repository with `.claude`,
+///     `worktrees` and the bare name.
 /// Why:
 ///     a caller may point a gate at a worktree outside the repository folder.
 ///
@@ -348,7 +353,8 @@ fn resolve_to_text(path: &Path) -> Result<String, NativeGateError> {
 /// What one path is.
 ///
 /// What:
-///     `PathKind` is `Missing`, `Folder` or `Other`;
+///     `PathKind` is `Missing`,
+///     `Folder` or `Other`;
 ///     its sibling a string would allow spellings no caller expects.
 /// Why:
 ///     the checkout search and the package check branch on these three answers.

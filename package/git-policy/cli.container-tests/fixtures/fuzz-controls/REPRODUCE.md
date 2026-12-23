@@ -1,9 +1,7 @@
 # Reproducing the fuzz controls fixtures
 
-The capture ran from the repository root at source commit
-`392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
-A Node process copied the ten TypeScript sources named in `source.json`
-into a disposable fixture repository under
+The capture ran from the repository root at source commit `392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
+A Node process copied the ten TypeScript sources named in `source.json` into a disposable fixture repository under
 `${HOME}/temp/agent/port-fuzz-controls-for-git-6360-scratch`.
 It built fixture module files whose text holds each plant's `from` once,
 created the wrapper snapshot inputs and cli.fuzz inputs,

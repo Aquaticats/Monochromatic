@@ -62,10 +62,8 @@ The cases cover the terms of these TypeScript test files:
   `package/git-policy/cli/bin/native-rented-gate-pid-namespace-controls.unit.test.ts`.
 - The pure sizing,
   image,
-  flavor and option terms of
-  `package/git-policy/cli/bin/native-rented-gate.unit.test.ts`.
-- The `gateMachineSizeWords` term of
-  `package/git-policy/cli/bin/native-rented-machine.unit.test.ts`.
+  flavor and option terms of `package/git-policy/cli/bin/native-rented-gate.unit.test.ts`.
+- The `gateMachineSizeWords` term of `package/git-policy/cli/bin/native-rented-machine.unit.test.ts`.
 
 ## Fixture shape
 
@@ -84,11 +82,9 @@ The cases cover the terms of these TypeScript test files:
   `operation`,
   `input` and `expected`.
 
-A successful operation records
-`{"kind":"ok","value":...}` for an option command line,
+A successful operation records `{"kind":"ok","value":...}` for an option command line,
 or `{"value":...}` for the other operations.
-A refusal records
-`{"kind":"error","name":"RentedMachineError","message":"..."}`.
+A refusal records `{"kind":"error","name":"RentedMachineError","message":"..."}`.
 No fixture holds a clock reading,
 random value,
 temporary path,
@@ -109,8 +105,7 @@ diff -r <first-output-directory> <second-output-directory>
 
 The disposable generator imported the TypeScript modules with Node's built-in type stripping,
 called each operation on the recorded inert inputs,
-and wrote the results with
-`JSON.stringify(document, null, 2)` plus one newline.
+and wrote the results with `JSON.stringify(document, null, 2)` plus one newline.
 The generator is not committed.
 Both runs wrote `219` cases and `diff -r` reported no difference.
 Rejection paths were captured in the same comparison.
@@ -128,8 +123,7 @@ the page-sample check reads TypeScript documentation files that the port owner r
 and the machine-image and readiness checks that need a real machine or provider were not run.
 `native-rented-gate-step.ts` has no captured `stageLineOf` or deadline constant here because
 only its `secondsRounded` helper is read by the named modules.
-The stored count parser accepts JavaScript number spellings such as
-`4.0`,
+The stored count parser accepts JavaScript number spellings such as `4.0`,
 `4e0` and `0x4`;
 the corpus locks that current behavior rather than narrowing it.
 

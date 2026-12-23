@@ -78,6 +78,63 @@ pub(super) struct TheCompareCloneCleanupRun<'a> {
     pub(super) cleanup: &'a dyn TheCompareCloneCleanup,
 }
 
+/// What:
+///  One cleanup of a comparison clone's leftovers,
+///  as a seam a host control answers without a pool.
+/// Why:
+///  A host control proves the kept-tree shortcut clears leftovers before it answers,
+///  while the release answers every call with the live pool route.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface CleansUpTheCompareClone { clearTheCompareClone(commonDir, home, slot, record, worktreesParent, device): void }
+/// ```
+pub(crate) trait CleansUpTheCompareClone {
+    /// Remove the compare clone and its records when one still stands.
+    fn clear_the_compare_clone(
+        &self,
+        common_dir: &Path,
+        home: &Path,
+        slot: &str,
+        record: &BindingRecord,
+        worktrees_parent: &Path,
+        device: &OpenedDevice,
+    ) -> Result<(), String>;
+}
+
+/// What:
+///  The release answer to `CleansUpTheCompareClone`,
+///  over the opened device.
+/// Why:
+///  The production path uses the same trait so a control and the release share the shortcut code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TheLiveCompareCloneCleanup implements CleansUpTheCompareClone {}
+/// ```
+pub(crate) struct TheLiveCompareCloneCleanup;
+
+impl CleansUpTheCompareClone for TheLiveCompareCloneCleanup {
+    fn clear_the_compare_clone(
+        &self,
+        common_dir: &Path,
+        home: &Path,
+        slot: &str,
+        record: &BindingRecord,
+        worktrees_parent: &Path,
+        device: &OpenedDevice,
+    ) -> Result<(), String> {
+        return clean_up_compare_clone(
+            common_dir,
+            home,
+            slot,
+            record,
+            worktrees_parent,
+            device,
+        );
+    }
+}
+
 /// Remove the second clone a compare-clone record names,
 /// if it still stands,
 /// leaving no compare record,

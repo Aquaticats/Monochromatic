@@ -1,8 +1,7 @@
 //! What:
 //!  Replays the captured run-containers fixture through the naming hook.
 //! Why:
-//!  The manifest-facing container records and their role order are frozen in the
-//!  reference corpus.
+//!  The manifest-facing container records and their role order are frozen in the reference corpus.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

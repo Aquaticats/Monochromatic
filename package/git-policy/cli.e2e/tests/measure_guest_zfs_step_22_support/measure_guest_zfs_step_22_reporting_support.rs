@@ -1,6 +1,5 @@
 //! What:
-//!  The reporter and directory inspection helpers of the step 22 reference
-//!  tests.
+//!  The reporter and directory inspection helpers of the step 22 reference tests.
 //! Why:
 //!  CLI cases compare printed lines,
 //!  log folders,

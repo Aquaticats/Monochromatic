@@ -32,7 +32,8 @@ use git_policy_cli_bench::measure_git_git::MonotonicClock;
 /// What:
 ///  `RunRequest` and `run_command` let fixture checks read Git without a shell.
 /// Why:
-///  repository lists, subjects and configuration values come from the real Git program.
+///  repository lists,
+///  subjects and configuration values come from the real Git program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -67,7 +68,8 @@ use git_policy_cli_bench::measure_git_git::{
 /// ```
 use serde::de::DeserializeOwned;
 /// What:
-///  `VecDeque`, `Mutex` and `File` hold clock readings and the short directory descriptor.
+///  `VecDeque`,
+///  `Mutex` and `File` hold clock readings and the short directory descriptor.
 /// Why:
 ///  a fixed clock pops its readings and the `/proc` path keeps the directory reachable.
 ///
@@ -88,7 +90,8 @@ use std::collections::VecDeque;
 use std::fs::File;
 use std::os::unix::io::AsRawFd;
 /// What:
-///  `Path` and `PathBuf` name fixtures, helper symlinks and binaries.
+///  `Path` and `PathBuf` name fixtures,
+///  helper symlinks and binaries.
 /// Why:
 ///  each test owns its disposable tree under the build directory.
 ///
@@ -307,7 +310,9 @@ pub fn fixture_directory(prefix: &str) -> tempfile::TempDir {
 /// What:
 ///  Return the compiled path of the native stand-in helper.
 /// Why:
-///  tests start the same built helper as a service, wrapper, strace or writer.
+///  tests start the same built helper as a service,
+///  wrapper,
+///  strace or writer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -472,7 +477,8 @@ pub fn array_items(value: &JsonValue) -> &[JsonValue] {
 /// What:
 ///  Return a fixture string value.
 /// Why:
-///  case ids, operations and messages are strings.
+///  case ids,
+///  operations and messages are strings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -706,7 +712,8 @@ pub fn write_wrapper_status(
 
 /// Run one direct real-Git read command for a fixture check.
 /// Why:
-///  repository lists, subjects and configuration values come from real Git.
+///  repository lists,
+/// subjects and configuration values come from real Git.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -737,7 +744,8 @@ pub async fn git_capture(
 /// What:
 ///  Read a UTF-8 text file for a test assertion.
 /// Why:
-///  logs, trace files and report artifacts are compared as text.
+///  logs,
+///  trace files and report artifacts are compared as text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

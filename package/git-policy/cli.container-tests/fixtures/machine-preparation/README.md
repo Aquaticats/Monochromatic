@@ -13,8 +13,7 @@ worktree snapshot,
 gate snapshot,
 gate scripts,
 gate preparation,
-gate image bounds and PID-namespace control words at commit
-`2d62fe86f14607f7458401a242d814985ab8f450`.
+gate image bounds and PID-namespace control words at commit `2d62fe86f14607f7458401a242d814985ab8f450`.
 
 The captured source files are listed with their SHA-256 digests in `index.json`.
 They are:
@@ -90,7 +89,8 @@ See `REPRODUCE.md` for the pure-text recheck and the disposable filesystem layou
 
 On 2026-12-22 the package `package/git-policy/cli` held no TypeScript any more,
 so its task `lint.oxlint` was removed.
-`scripts.json` was edited over its parsed JSON, not recaptured:
+`scripts.json` was edited over its parsed JSON,
+not recaptured:
 `constants.gateScript.RENTED_GATE_CHECK_TASKS` lost its third task,
 the expected scripts in `gateScriptCases` lost the `lint.oxlint` subshell line,
 and the expected scripts in `checksScriptCases` lost that line and its `CHECKS-END: lint.oxlint` grep.
@@ -99,6 +99,30 @@ The remaining `test.unit` and `lint.types` lines are unchanged.
 On the same day the first run on a rented machine showed that the Rust checks need crates the machine did not hold.
 Both kinds of expected script got a line with Cargo settings and four `cargo fetch` lines after the launcher build,
 put in by a script over the parsed JSON.
+
+## The dev-tools image marker
+
+On 2026-12-23 the recorded scripts were edited over the parsed JSON,
+not recaptured.
+`scripts.json` now carries the marker lookup,
+per-tool link-or-install branches and the
+one log line naming what was found,
+used from the image and installed for the rented
+prepare and gate preparation scripts and the downloaded release line builders.
+The marker requires a 39-character `digest=<hex>` first line and unique `name=value`
+lines,
+and a tool uses the image only when its `name=release` line names the wanted
+release.
+The recorded preparation script uses `/opt/mvm-dev-tools/rustup` for the shared Rust
+toolchain while each account keeps its own Cargo home,
+and package installation checks
+`dpkg` and installs only missing packages.
+`tests/dev_tools_marker_shell_tests.rs` runs the generated shell in a scratch root
+with a stand-in marker and stand-in programs,
+covering an intact matching marker,
+an absent marker,
+a damaged marker,
+another release for each tool and missing packages.
 
 ## Normalizations and limits
 
@@ -109,8 +133,7 @@ put in by a script over the parsed JSON.
 - The snapshot list text is recorded as written and the stand-in `tar` creates no archive.
   The logs created by the two host steps are recorded as empty files with mode `384`.
 - `trackedNamesOf` on a folder outside a repository records Git's own refusal message from this host's Git.
-- The disk-weight cases record both the host's default answer and the answer with
-  `CONTAINER_LIMIT_DISK_WEIGHT=off`.
+- The disk-weight cases record both the host's default answer and the answer with `CONTAINER_LIMIT_DISK_WEIGHT=off`.
   The Rust replay injects the shared engine's disk-weight options instead of reading the host's cgroup state.
 - `runningAsRoot` is process-dependent and is not recorded.
 - Live provider,

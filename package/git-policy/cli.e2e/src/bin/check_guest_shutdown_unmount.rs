@@ -5,8 +5,7 @@
 //!  A person or task starts one of `create`,
 //!  `prepare`,
 //!  `run`,
-//!  `destroy` or
-//!  `all` with the shared guest flags,
+//!  `destroy` or `all` with the shared guest flags,
 //!  and the binary prints the captured refusal or whole-run lines and exits 1 on a refusal.
 //!
 //! In TS you'd write (pseudocode):
@@ -28,7 +27,31 @@
 /// ```
 use clap::Parser;
 
+/// Import the reporter that prints kept guests and errors.
+///
+/// What:
+///     `TerminalGuestRunReporter` prints kept guests on stdout and errors on stderr;
+///     its sibling a silent reporter would hide a kept guest a person must remove.
+/// Why:
+///     the binary prints the captured whole-run lines a person reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TerminalGuestRunReporter } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunReporter;
+/// Import the typed refusal of the guest script helpers.
+///
+/// What:
+///     `GuestScriptRefusal` keeps the refusal's own class name and sentence;
+///     its sibling a bare `String` would lose the class name captured refusals compare.
+/// Why:
+///     the binary prints the refusal's name and sentence before exiting 1.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestScriptRefusal } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// Import the driver entry point and default log folder.
 /// What:
@@ -189,11 +212,9 @@ fn package_root() -> Result<PathBuf, GuestScriptRefusal> {
 }
 
 /// What:
-///  Print one refusal's class name and message on standard error and answer
-///  the failure status.
+///  Print one refusal's class name and message on standard error and answer the failure status.
 /// Why:
-///  The TypeScript driver's uncaught refusals print `Name: message` and end
-///  with status 1,
+///  The TypeScript driver's uncaught refusals print `Name: message` and end with status 1,
 ///  which the captured rejection cases check.
 ///
 /// In TS you'd write (pseudocode):

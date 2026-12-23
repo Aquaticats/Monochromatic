@@ -46,8 +46,7 @@ fn split_package_contents_typescript_round_ten_manifest_declares_no_package() {
 }
 
 /// TypeScript case:
-/// round 10 does not read done when the test-folders library holds no README.md beside its
-/// manifest
+/// round 10 does not read done when the test-folders library holds no README.md beside its manifest
 /// (`the-crate-split-rounds-left-read-from-the-tree.unit.test.ts`).
 #[test]
 fn split_package_contents_typescript_round_ten_missing_readme() {
@@ -89,8 +88,7 @@ fn split_package_contents_typescript_round_eleven_package_file_writes_program_cr
 }
 
 /// TypeScript case:
-/// every library the plan lifts reads lifted in a tree where its files have left the program
-/// crate
+/// every library the plan lifts reads lifted in a tree where its files have left the program crate
 /// (`the-crate-split-rounds-left-whether-a-library-has-left.unit.test.ts`).
 #[test]
 fn split_package_contents_typescript_libraries_read_lifted_with_package_facts() {

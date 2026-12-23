@@ -3,10 +3,8 @@
 //!  key and inline field with.
 //! Why:
 //!  The dependency-table reading needs quoted path names,
-//!  dotted keys and the `package` and `workspace` fields of an inline table
-//!  without becoming a general TOML parser.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-manifest-names.ts`.
+//!  dotted keys and the `package` and `workspace` fields of an inline table without becoming a general TOML parser.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-manifest-names.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -91,26 +89,30 @@ pub struct ManifestField {
     pub text: String,
 }
 
-// What: Whether one character opens or closes a quoted name.
-// Why: Both single and double quotes are accepted by the manifest grammar.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function isQuoteCharacter(character: string): boolean { return character === '"' || character === "'"; }
-// ```
+/// What:
+/// Whether one character opens or closes a quoted name.
+/// Why:
+/// Both single and double quotes are accepted by the manifest grammar.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isQuoteCharacter(character: string): boolean { return character === '"' || character === "'"; }
+/// ```
 fn is_quote_character(character: char) -> bool {
     return character == '"' || character == '\'';
 }
 
-// What: Whether one character may stand in a crate key or a bare name.
-// Why: Crate names carry hyphens as well as the shared ASCII name characters.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function isKeyCharacter({ line, index }) {
-//   return line.at(index) === '-' || isNameCharacter({ line, index });
-// }
-// ```
+/// What:
+/// Whether one character may stand in a crate key or a bare name.
+/// Why:
+/// Crate names carry hyphens as well as the shared ASCII name characters.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isKeyCharacter({ line, index }) {
+///   return line.at(index) === '-' || isNameCharacter({ line, index });
+/// }
+/// ```
 fn is_key_character(character: char) -> bool {
     if character == '-' {
         return true;
@@ -284,13 +286,15 @@ pub(crate) fn equals_outside_quotes(text: &str) -> Option<usize> {
     return None;
 }
 
-// What: The field one comma-separated piece of an inline table writes.
-// Why: A piece without a name and `=` is no field of the entry.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function fieldOf({ piece }: { piece: string }): { readonly field?: ManifestField }
-// ```
+/// What:
+/// The field one comma-separated piece of an inline table writes.
+/// Why:
+/// A piece without a name and `=` is no field of the entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fieldOf({ piece }: { piece: string }): { readonly field?: ManifestField }
+/// ```
 fn field_of(piece: &str) -> Option<ManifestField> {
     let equals: Option<usize> = equals_outside_quotes(piece);
     // What: `if let Some(ends) = equals` checks for a present equals position.
@@ -316,13 +320,15 @@ fn field_of(piece: &str) -> Option<ManifestField> {
     return None;
 }
 
-// What: Record one comma-separated piece as a field when it writes one.
-// Why: Both the loop and the final piece need the same trimming and field check.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function record({ piece }) { const { field } = fieldOf({ piece: piece.trim() }); if (field !== undefined) fields.push(field); }
-// ```
+/// What:
+/// Record one comma-separated piece as a field when it writes one.
+/// Why:
+/// Both the loop and the final piece need the same trimming and field check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function record({ piece }) { const { field } = fieldOf({ piece: piece.trim() }); if (field !== undefined) fields.push(field); }
+/// ```
 fn push_field_of(
     fields: &mut Vec<ManifestField>,
     piece: &str,

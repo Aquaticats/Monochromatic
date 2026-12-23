@@ -20,7 +20,8 @@ mod tool_version_fixtures;
 
 /// Import the runner and its result under test.
 /// What:
-/// `CommandRun` holds what a child did, and `ToolCommands` starts a child whose caller can end it.
+/// `CommandRun` holds what a child did,
+/// and `ToolCommands` starts a child whose caller can end it.
 /// Why:
 /// Every test here checks one behavior of these two types.
 ///
@@ -35,9 +36,11 @@ use async_prompt::reading_the_tool_versions_of_rust_python_and_java::running_a_t
 
 /// Import the shared fixtures.
 /// What:
-/// The fixture helpers make disposable folders, stand-in programs and environment snapshots.
+/// The fixture helpers make disposable folders,
+/// stand-in programs and environment snapshots.
 /// Why:
-/// No test touches this machine's real tools, home or temporary folder.
+/// No test touches this machine's real tools,
+/// home or temporary folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

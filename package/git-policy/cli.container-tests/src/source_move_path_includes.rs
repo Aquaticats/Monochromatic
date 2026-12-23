@@ -33,10 +33,29 @@ struct IncludeMatch {
     end: usize,
 }
 
-// The include macro names the TypeScript scans.
+/// What:
+///  `INCLUDE_MACROS` names the include macro names the TypeScript scan reads.
+///  Its sibling the quoted literal beside it is only a path once one of these names precedes it.
+/// Why:
+///  only `include_str!`,
+///  `include_bytes!` and `include!` take a path a move rewrites.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const INCLUDE_MACROS = ['include_str!', 'include_bytes!', 'include!'];
+/// ```
 const INCLUDE_MACROS: [&str; 3] = ["include_str!", "include_bytes!", "include!"];
 
-// Try to read one include macro call at a byte offset.
+/// What:
+///  `include_match_at` reads one include macro call at a byte offset,
+///  its quoted path and where the whole call ends.
+/// Why:
+///  the rewrite replaces only the literal of a complete call and resumes after it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// /include(?:Str|Bytes)?!\(\s*"([^"]+)"\s*\)/.exec(text.slice(at));
+/// ```
 fn include_match_at(
     text: &str,
     at: usize,
@@ -69,7 +88,15 @@ fn include_match_at(
     });
 }
 
-// Advance past JavaScript whitespace starting at one byte offset.
+/// What:
+///  `after_spaces` advances past JavaScript whitespace characters starting at one byte offset.
+/// Why:
+///  a call written with spaces around its bracket and quote is still a match.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let cursor = at; while (/\s/.test(text[cursor])) cursor++;
+/// ```
 fn after_spaces(
     text: &str,
     at: usize,
@@ -84,7 +111,8 @@ fn after_spaces(
     return cursor;
 }
 
-/// The relative `include_str!`, `include_bytes!` and `include!` paths one file needs rewritten.
+/// The relative `include_str!`,
+/// `include_bytes!` and `include!` paths one file needs rewritten.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

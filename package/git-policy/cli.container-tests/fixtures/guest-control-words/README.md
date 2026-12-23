@@ -10,10 +10,8 @@ the Rust port and its tests.
 
 These fixtures capture the deterministic behavior of the guest script,
 step command,
-arm log and shared-folder modules at commit
-`ce365d5d720bc7de3d96568c809fa2a108bbd734`.
-The commit holds the TypeScript state last changed at
-`96669ef1447167999594c301db8162b73ad57755`.
+arm log and shared-folder modules at commit `ce365d5d720bc7de3d96568c809fa2a108bbd734`.
+The commit holds the TypeScript state last changed at `96669ef1447167999594c301db8162b73ad57755`.
 `index.json` records the SHA-256 digest of each source file it reads.
 
 Captured sources:
@@ -30,8 +28,7 @@ Test-input facts and constants come from sibling modules whose own API is outsid
 `index.json` lists them as `dependencyInputs`:
 `mvm-guest-backend.ts`,
 `mvm-guest-bounds.ts`,
-`mvm-guest-command-line.ts` and
-`mvm-guest-error.ts`.
+`mvm-guest-command-line.ts` and `mvm-guest-error.ts`.
 The helper module `mvm-guest-command-line.ts` is not a captured boundary;
 the text it produces is only observed where an assigned module writes it,
 passes it to `mvm` or reads a status back from a log.
@@ -48,23 +45,20 @@ and it changes nothing outside its disposable directory.
 - `arm-log.json`:
   `holdsLineStartingWith`,
   `missingMarkers`,
-  `requireMarkers` and
-  `requireAPulledLogHoldsText` cases,
+  `requireMarkers` and `requireAPulledLogHoldsText` cases,
   including empty words,
   empty markers,
   markers inside longer lines,
   Unicode and rejected logs.
 - `shared-folder.json`:
-  `ensureTheGuestSharedFolder` with an injected runner and with the inert
-  `mvm` stand-in,
+  `ensureTheGuestSharedFolder` with an injected runner and with the inert `mvm` stand-in,
   prepared-guest reuse,
   forgotten state,
   failed preparation and answer trimming and read failures.
 - `step-command.json`:
   `stepTextOf`,
   `failedStepRefusal`,
-  `keepTheFailedStepsOutput` and
-  `runRequiredStepCommand` with the inert stand-in,
+  `keepTheFailedStepsOutput` and `runRequiredStepCommand` with the inert stand-in,
   including empty output,
   tail trimming,
   JavaScript trim boundaries,
@@ -87,8 +81,7 @@ and it changes nothing outside its disposable directory.
 - `guest-log-files.json`:
   `lastLineFromTheGuest`,
   `pullGuestLog`,
-  guest-file probing and
-  `discardGuestLog` argument words,
+  guest-file probing and `discardGuestLog` argument words,
   output,
   absent,
   held,
@@ -100,8 +93,7 @@ and it changes nothing outside its disposable directory.
   timeout and status judgments,
   polling second look and injected errors.
 - `host-path-helpers.json`:
-  Node POSIX `path.join` and
-  `path.basename` vectors used by the guest script helpers.
+  Node POSIX `path.join` and `path.basename` vectors used by the guest script helpers.
 
 ## Normalizations and limits
 
@@ -119,8 +111,7 @@ and it changes nothing outside its disposable directory.
   so the second look is observed;
   only its calls and result are recorded,
   not its duration.
-- `startDetachedGuestScript` cases record only the `.step.sh` and `.launch.sh`
-  files the module itself writes,
+- `startDetachedGuestScript` cases record only the `.step.sh` and `.launch.sh` files the module itself writes,
   not the logs of the stand-in runner.
 - The shared-folder default-run case records the inert stand-in's call list
   and the shared folder log file record.
@@ -136,17 +127,13 @@ and it changes nothing outside its disposable directory.
   `runQuietStepCommand`,
   `runVisibleStepCommand`,
   `statusOf`,
-  `answerOfHostCommand` and
-  `captureHostCommand` have no pure text surface here beyond the required-step
-  refusal path.
+  `answerOfHostCommand` and `captureHostCommand` have no pure text surface here beyond the required-step refusal path.
 - The TypeScript tests for SIGINT and SIGTERM interruption,
   the watch before a step starts,
   and a signal after a step ended are process-control terms outside this corpus.
-- File-system error messages from a missing log or failed write are not
-  captured;
+- File-system error messages from a missing log or failed write are not captured;
   the cases capture the module's own constructed refusals.
-- Backend resolution from `--backend` or `MVM_BACKEND` and the virtual provider
-  record reader are input facts here;
+- Backend resolution from `--backend` or `MVM_BACKEND` and the virtual provider record reader are input facts here;
   only the resolved hostname rule is exercised.
 - No live guest,
   cloud provider,
@@ -157,5 +144,4 @@ and it changes nothing outside its disposable directory.
 
 Run the command in `REPRODUCE.md` from the repository root.
 It creates a disposable directory under `${HOME}/temp/agent`,
-replays every case against the live TypeScript and compares the generated
-files byte for byte with this directory.
+replays every case against the live TypeScript and compares the generated files byte for byte with this directory.

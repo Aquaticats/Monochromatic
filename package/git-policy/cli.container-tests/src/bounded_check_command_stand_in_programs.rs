@@ -27,8 +27,7 @@ use serde::Serialize;
 ///     `create_dir_all`,
 ///     `write`,
 ///     `rename`,
-///     `remove_dir_all` and `remove_file`
-///     create and remove the scripted fixture files.
+///     `remove_dir_all` and `remove_file` create and remove the scripted fixture files.
 /// Why:
 ///     the command scenarios write cgroup files and leftover-child markers.
 ///
@@ -159,13 +158,17 @@ fn ignore_sigterm() {
     // process.on('SIGTERM', () => {});
     // ```
     unsafe extern "C" {
-        // What: `signal` takes a signal number and a handler value.
-        // Why:  this helper needs SIGTERM ignored for its own life.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // libc signal()
-        // ```
+        /// What:
+        ///     `signal(signum, handler)` sets the disposition of one signal to `handler`
+        ///     and answers the disposition that was there before — the C library call.
+        /// Why:
+        ///     `ignore_sigterm` calls it to ignore SIGTERM for the leftover child,
+        ///     so the scope's kill is proven rather than the polite signal ending it.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// process.on('SIGTERM', () => {});
+        /// ```
         fn signal(
             signum: i32,
             handler: usize,

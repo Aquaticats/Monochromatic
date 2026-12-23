@@ -3,8 +3,7 @@
 //!  expected files,
 //!  owed paths and combined lift reading.
 //! Why:
-//!  Follow-up rounds bind to these typed records instead of
-//!  reading untyped JSON or copying a second row shape.
+//!  Follow-up rounds bind to these typed records instead of reading untyped JSON or copying a second row shape.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

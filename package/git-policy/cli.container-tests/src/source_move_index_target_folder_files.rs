@@ -19,6 +19,20 @@ use crate::source_move_index_files_and_paths::{
     last_segment,
     read_text_or_missing,
 };
+/// What:
+///  The index family's records:
+///  `IndexReport` is what the move did to one index,
+///  `SourceMoveIndexError` is the index group's refusal,
+///  `TargetBlock` is one target folder's block in the target-tree page,
+///  and `TargetFolderFile` is one file of that block.
+///  Their sibling the model report records hold the same facts after conversion.
+/// Why:
+///  this reader answers the index reports for the target folders' files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const report: IndexReport = { path, blockOrder, writtenOrder, wroteList };
+/// ```
 use crate::source_move_index_types::{
     IndexReport,
     SourceMoveIndexError,

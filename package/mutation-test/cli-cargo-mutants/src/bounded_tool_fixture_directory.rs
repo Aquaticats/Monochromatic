@@ -17,6 +17,7 @@
 use std::collections::BTreeMap;
 /// Import filesystem and path types for the fixture folders.
 use std::fs;
+/// Import borrowed and owned path types for the fixture folders.
 use std::path::{
     Path,
     PathBuf,

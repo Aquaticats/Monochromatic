@@ -61,6 +61,9 @@ export type Scenario = {
   readonly readOnlyModules: boolean;
   readonly openZfsDigest: string;
   readonly kernelConfigExtra?: string;
+  readonly dpkgInstalled?: boolean;
+  readonly dpkgMissing?: readonly string[];
+  readonly acceptAnyChecksum?: boolean;
 };
 
 /** The paths one scenario's trees and stand-ins live under. */
@@ -78,6 +81,7 @@ export type ScenarioTrees = {
   readonly calls: string;
   readonly kernelTemplate: string;
   readonly openZfsTemplate: string;
+  readonly devToolsRoot: string;
 };
 
 /**
@@ -108,11 +112,12 @@ export function makeTrees(scenario: Scenario,): ScenarioTrees {
   const sourceDirectory = join(work, 'usr', 'src', 'linux-zfs-headers',);
   const openZfsSource = join(root, 'zfs-2.4.4',);
   const openZfsPrefix = join(work, 'opt', 'openzfs-2.4.4',);
+  const devToolsRoot = join(work, 'opt', 'mvm-dev-tools',);
   const fixtureRoot = join(work, 'fixture',);
   const calls = join(work, 'calls.log',);
   const kernelTemplate = join(work, 'kernel-tree-template',);
   const openZfsTemplate = join(work, 'openzfs-tree-template',);
-  for (const directory of [root, sys, proc, boot, modules, join(work, 'usr', 'src',), openZfsPrefix, kernelTemplate, openZfsTemplate,])
+  for (const directory of [root, sys, proc, boot, modules, join(work, 'usr', 'src',), openZfsPrefix, devToolsRoot, kernelTemplate, openZfsTemplate,])
     mkdirSync(directory, { recursive: true, },);
   mkdirSync(join(modules, KERNEL_RELEASE,), { recursive: true, },);
   writeFileSync(calls, '',);
@@ -154,7 +159,7 @@ export function makeTrees(scenario: Scenario,): ScenarioTrees {
     `#!/bin/sh\nprintf 'configure %s\\n' "$*" >> '${calls}'\n`,
     { mode: 0o755, },
   );
-  return { work, root, sys, proc, boot, modules, sourceDirectory, openZfsSource, openZfsPrefix, fixtureRoot, calls, kernelTemplate, openZfsTemplate, };
+  return { work, root, sys, proc, boot, modules, sourceDirectory, openZfsSource, openZfsPrefix, fixtureRoot, calls, kernelTemplate, openZfsTemplate, devToolsRoot, };
 }
 
 /**
@@ -180,6 +185,7 @@ export function installOptions(trees: ScenarioTrees, scenario: Scenario,): Ubunt
     sysDirectory: trees.sys,
     downloadRetries: 2,
     downloadTimeoutSeconds: 300,
+    devToolsRoot: trees.devToolsRoot,
   };
 }
 

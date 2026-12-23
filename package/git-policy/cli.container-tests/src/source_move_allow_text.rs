@@ -1,5 +1,7 @@
 //! What:
-//!  Re-exports the allow-list refusal, path, source-text and scanner helpers.
+//!  Re-exports the allow-list refusal,
+//!  path,
+//!  source-text and scanner helpers.
 //! Why:
 //!  The allow-list branches share one text-helper surface while each concern stays in a small file.
 //!

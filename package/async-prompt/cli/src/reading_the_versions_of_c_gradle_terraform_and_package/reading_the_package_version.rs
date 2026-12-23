@@ -26,8 +26,10 @@ use std::path::Path;
 /// Import the time span type.
 /// What:
 /// `Duration` is a length of time held as seconds and nanoseconds.
-/// Its siblings are `Instant`, a monotonic clock point,
-/// and `SystemTime`, a wall-clock point.
+/// Its siblings are `Instant`,
+/// a monotonic clock point,
+/// and `SystemTime`,
+/// a wall-clock point.
 /// Why:
 /// The Nimble getter's child command receives the caller's time limit.
 ///
@@ -99,7 +101,10 @@ use crate::reading_the_versions_of_c_gradle_terraform_and_package::reading_the_p
 
 /// Import the Deno and JSR manifest getter.
 /// What:
-/// `read_the_deno_or_jsr_version` reads the first readable of `deno.json`, `deno.jsonc`, `jsr.json`, `jsr.jsonc`.
+/// `read_the_deno_or_jsr_version` reads the first readable of `deno.json`,
+/// `deno.jsonc`,
+/// `jsr.json`,
+/// `jsr.jsonc`.
 /// Why:
 /// Those four names share the fourth place in Starship's order.
 ///
@@ -123,7 +128,8 @@ use crate::reading_the_versions_of_c_gradle_terraform_and_package::reading_the_p
 
 /// Import the Python setup metadata getter.
 /// What:
-/// `read_the_setup_cfg_version` reads `[metadata].version`, ignoring dynamic markers.
+/// `read_the_setup_cfg_version` reads `[metadata].version`,
+/// ignoring dynamic markers.
 /// Why:
 /// `setup.cfg` is the sixth manifest Starship tries.
 ///
@@ -185,7 +191,10 @@ use crate::reading_the_versions_of_c_gradle_terraform_and_package::reading_the_s
 /// What:
 /// `read_yaml_manifest_version` reads the first document's string version.
 /// Why:
-/// The Helm chart, Shard, Daml, Dart and Galaxy manifests all share this reader.
+/// The Helm chart,
+/// Shard,
+/// Daml,
+/// Dart and Galaxy manifests all share this reader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

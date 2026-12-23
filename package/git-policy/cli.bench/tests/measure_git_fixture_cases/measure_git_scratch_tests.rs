@@ -125,7 +125,9 @@ async fn wait_for_exit(
     }
 }
 
-/// Run the captured holder deadline, quiet, held and removal cases.
+/// Run the captured holder deadline,
+/// quiet,
+/// held and removal cases.
 #[tokio::test]
 async fn scratch_fixture_cases_match() {
     let fixture: JsonValue = load_fixture(SCRATCH_FIXTURE);
@@ -293,7 +295,9 @@ async fn scratch_fixture_cases_match() {
     }
 }
 
-/// Replaces TS test: waits for a detached writer, then removes the tree whole.
+/// Replaces TS test:
+/// waits for a detached writer,
+/// then removes the tree whole.
 #[tokio::test]
 async fn waits_for_a_detached_writer_then_removes_the_tree_whole() {
     // What: Start a native writer that keeps writing into the tree while held.
@@ -325,7 +329,9 @@ async fn waits_for_a_detached_writer_then_removes_the_tree_whole() {
     assert!(!root.exists());
 }
 
-/// Replaces TS test: fails naming a process that still holds the tree at the deadline, and leaves the tree.
+/// Replaces TS test:
+/// fails naming a process that still holds the tree at the deadline,
+/// and leaves the tree.
 #[tokio::test]
 async fn fails_naming_a_process_that_still_holds_the_tree_at_the_deadline_and_leaves_the_tree() {
     // What: Keep a native writer alive through the removal deadline.
@@ -359,7 +365,8 @@ async fn fails_naming_a_process_that_still_holds_the_tree_at_the_deadline_and_le
     assert!(!root.exists());
 }
 
-/// Replaces TS test: finds no holder in a quiet tree.
+/// Replaces TS test:
+/// finds no holder in a quiet tree.
 #[test]
 fn finds_no_holder_in_a_quiet_tree() {
     // What: Scan a fresh tree with only an empty pack directory.

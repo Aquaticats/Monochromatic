@@ -1,9 +1,7 @@
 //! What:
-//!  Replays the paired delta cases captured from the current TypeScript
-//!  statistics module.
+//!  Replays the paired delta cases captured from the current TypeScript statistics module.
 //! Why:
-//!  Failed rounds on either side must leave later twins paired and the summary
-//!  must keep the median,
+//!  Failed rounds on either side must leave later twins paired and the summary must keep the median,
 //!  p95 and maximum of the deltas.
 //!
 //! In TS you'd write (pseudocode):

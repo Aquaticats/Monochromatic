@@ -206,7 +206,9 @@ pub use crate::gate_scope_normalize_support::{
     normalize_value,
 };
 
-/// Names one folder holds, sorted, or none when the folder is absent.
+/// Names one folder holds,
+/// sorted,
+/// or none when the folder is absent.
 pub fn entries_if_exists(directory: &Path) -> Vec<String> {
     if !directory.exists() {
         return Vec::new();
@@ -220,7 +222,8 @@ pub fn entries_if_exists(directory: &Path) -> Vec<String> {
     return names;
 }
 
-/// Read a file's text, or none when it is absent.
+/// Read a file's text,
+/// or none when it is absent.
 pub fn read_if_exists(path: &Path) -> Option<String> {
     if !path.exists() {
         return None;

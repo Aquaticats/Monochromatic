@@ -33,6 +33,7 @@ use crate::campaign_record_json::{
     JsObject,
     JsValue,
 };
+/// Import the evidence writer that adds the trailing newline.
 use crate::campaign_record_json_write::evidence_json;
 /// What:
 ///  `ATTEMPT_PROTOCOL_FILE_NAME` names the file inside the attempt directory,

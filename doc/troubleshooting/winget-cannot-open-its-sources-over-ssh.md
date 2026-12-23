@@ -28,7 +28,8 @@ An unexpected error occurred while executing the command:
 
 Not established.
 What the source shows,
-read at commit `3cd30920bb9` (the default branch, not the `v1.30.320` tag):
+read at commit `3cd30920bb9` (the default branch,
+not the `v1.30.320` tag):
 
 - [`WorkflowBase.cpp`](https://github.com/microsoft/winget-cli/blob/3cd30920bb9b603bf350f92ec8578a9be9d68543/src/AppInstallerCLICore/Workflows/WorkflowBase.cpp#L317-L325) prints the suggestion when opening a source throws:
 
@@ -54,7 +55,8 @@ A collaborator suspects the same in [winget-cli issue 4272](https://github.com/m
 
 ## Verification
 
-Version under test: `winget --version` printed `v1.30.320`.
+Version under test:
+`winget --version` printed `v1.30.320`.
 
 ```powershell
 # run in an SSH session on the Windows machine
@@ -64,8 +66,13 @@ $w = (Get-AppxPackage Microsoft.DesktopAppInstaller).InstallLocation + '\winget.
 & $w list --id Rclone.Rclone --source winget --disable-interactivity --accept-source-agreements
 ```
 
-Works: `--version`, `source list`.
-Fails: `list`, `list --source winget`, `uninstall --product-code`.
+Works:
+`--version`,
+`source list`.
+Fails:
+`list`,
+`list --source winget`,
+`uninstall --product-code`.
 No run from the desktop session was made for comparison.
 
 ## Verified workaround: remove a portable package by hand
@@ -87,9 +94,13 @@ It does not apply to MSI or EXE installers.
 
 ## What does not work
 
-- `--source winget`: fails with `0x8a15000f`.
-- `--product-code` uninstall: still opens sources and fails.
-- `winget source reset`: not tried, because it changes the machine's source settings.
+- `--source winget`:
+  fails with `0x8a15000f`.
+- `--product-code` uninstall:
+  still opens sources and fails.
+- `winget source reset`:
+  not tried,
+  because it changes the machine's source settings.
 
 ## Upstream filing decision
 
@@ -99,19 +110,29 @@ No file in `.out-of-scope/` mentions `winget`.
 already reports source failures over SSH,
 so a new issue would be a duplicate.
 
-- **Upstream's fault:** unknown; the cause is not established.
-- **Fixable upstream:** unknown.
-- **Use case supported:** not checked.
-- **Contributions welcome:** not checked.
-- **Likely to be fixed:** unknown.
-- **Prototype:** none, because the failing step inside the source open is not identified.
+- **Upstream's fault:**
+  unknown;
+  the cause is not established.
+- **Fixable upstream:**
+  unknown.
+- **Use case supported:**
+  not checked.
+- **Contributions welcome:**
+  not checked.
+- **Likely to be fixed:**
+  unknown.
+- **Prototype:**
+  none,
+  because the failing step inside the source open is not identified.
 
-The work-in-progress, trust-list and readiness checks were not run.
+The work-in-progress,
+trust-list and readiness checks were not run.
 Filing would be the poster's decision and puts their account in front of the maintainers,
 who may run trust or block lists.
 No recommendation is made.
 
-Draft additive comment, do not post as-is:
+Draft additive comment,
+do not post as-is:
 
 ~~~markdown
 Also on winget v1.30.320 over OpenSSH (Windows 10.0.26100):

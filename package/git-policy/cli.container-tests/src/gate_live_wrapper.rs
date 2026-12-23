@@ -1,10 +1,8 @@
 //! What:
 //!  The live implementation of the gate checks wrapper layers.
 //! Why:
-//!  The standalone `check_wrapper` executable binds these layers instead of
-//!  refusing every operation,
-//!  so its pair command drives the assembled gate entry point and its other commands
-//!  drive the real base,
+//!  The standalone `check_wrapper` executable binds these layers instead of refusing every operation,
+//!  so its pair command drives the assembled gate entry point and its other commands drive the real base,
 //!  command and selection implementations.
 //!
 //! In TS you'd write (pseudocode):
@@ -12,24 +10,39 @@
 //! const layers = { ...baseLayers, runGateChecks: runGateLivePair };
 //! ```
 
+/// Import the map ordered by key:
+/// the process environment reaches the configuration as a sorted name-to-value map.
 use std::collections::BTreeMap;
+/// Import the `Future` trait:
+/// the layer methods return boxed futures that the wrapper binary awaits.
 use std::future::Future;
+/// Import the `Pin` pointer wrapper that keeps a boxed future in place while it is awaited.
 use std::pin::Pin;
 
+/// Import the shared tooling refusal that the test selection rewrite can return.
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_error::CargoMutantsToolingError;
 
+/// Import the gate command layer trait,
+/// its outcome and its request record that this wrapper implements.
 use crate::gate_checks_command::{
     GateCommandLayer,
     GateCommandOutcome,
     GateCommandRequest,
 };
+/// Import the verification refusal the base command and build context methods answer on failure.
 use crate::gate_checks_error::NativeVerificationError;
+/// Import the pair's caught value,
+/// command outcome and the layer trait whose single-check methods this wrapper refuses.
 use crate::gate_checks_pair::{
     CaughtCheckValue,
     CommandOutcome,
     GateCheckRunLayers,
 };
+/// Import the test selection trait whose argument rewrite the live base layer implements.
 use crate::gate_checks_pass_one::TestSelectionArguments;
+/// Import the base layer trait,
+/// its request and outcome records,
+/// the build context record and the locations record this wrapper delegates and exposes.
 use crate::gate_checks_test_base_layers::{
     BuildContext,
     TestBaseCommandOutcome,
@@ -37,14 +50,20 @@ use crate::gate_checks_test_base_layers::{
     TestBaseLayers,
     TestBaseLocations,
 };
+/// Import the wrapper layer trait,
+/// its refusal type and the pair request record that the standalone binary calls.
 use crate::gate_checks_wrapper::{
     CheckWrapperError,
     CheckWrapperLayers,
     PairRunRequest,
 };
+/// Import the live base layer that runs the base image command and the build context creation.
 use crate::gate_live_base::LiveBase;
+/// Import the gate run's configuration record that the wrapper stores and lends to callers.
 use crate::gate_live_wrapper_configuration::LiveWrapperConfiguration;
+/// Import the gate's refusal type that construction and the pair run answer.
 use crate::gate_live_wrapper_error::GateLiveWrapperError;
+/// Import the assembled live pair runner that the wrapper's pair method awaits.
 use crate::gate_live_wrapper_run_pair::run_live_gate_pair;
 
 /// The refusal sentence for a direct check-layer call on the live wrapper.
@@ -62,6 +81,7 @@ pub struct LiveWrapper {
     configuration: LiveWrapperConfiguration,
 }
 
+/// Builds the live wrapper from the process environment or a given configuration and lends that configuration to callers.
 impl LiveWrapper {
     /// Build the live wrapper for the process's working directory and environment.
     pub fn from_process(
@@ -87,12 +107,13 @@ impl LiveWrapper {
     }
 }
 
+/// Delegates the base image command and build context creation to the live base,
+/// running the command off the runtime thread when a runtime is current.
 impl TestBaseLayers for LiveWrapper {
     /// Delegate one base image command to the live base layer.
     ///
     /// What:
-    ///  runs the synchronous base command on a plain thread when the caller is
-    ///  inside a tokio runtime,
+    ///  runs the synchronous base command on a plain thread when the caller is inside a tokio runtime,
     ///  because the shared base runner builds its own current-thread runtime;
     ///  its sibling calling the base directly would panic under a runtime context.
     /// Why:
@@ -124,6 +145,7 @@ impl TestBaseLayers for LiveWrapper {
     }
 }
 
+/// Delegates the shared test selection rewrite to the live base layer.
 impl TestSelectionArguments for LiveWrapper {
     /// Delegate the shared test selection rewrite to the live base layer.
     fn select_tests_arguments(
@@ -135,6 +157,7 @@ impl TestSelectionArguments for LiveWrapper {
     }
 }
 
+/// Delegates one gate command to the live base layer.
 impl GateCommandLayer for LiveWrapper {
     /// Delegate one gate command to the live base layer.
     fn run(
@@ -145,6 +168,7 @@ impl GateCommandLayer for LiveWrapper {
     }
 }
 
+/// Refuses direct suite and Clippy layer calls because the live wrapper runs both only through its assembled pair.
 impl GateCheckRunLayers for LiveWrapper {
     /// Refuse a direct suite layer call that bypassed the assembled pair.
     fn test_run<'a>(
@@ -167,6 +191,8 @@ impl GateCheckRunLayers for LiveWrapper {
     }
 }
 
+/// Runs the assembled live gate pair and reports its refusal as the wrapper's typed error,
+/// and exposes the base image locations.
 impl CheckWrapperLayers for LiveWrapper {
     /// Run the assembled live gate pair and keep its typed refusal.
     fn run_pair<'a>(

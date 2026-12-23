@@ -1,13 +1,10 @@
 //! What:
-//!  A shared standard-output writer that step methods and the lifecycle
-//!  reporter can both write through.
+//!  A shared standard-output writer that step methods and the lifecycle reporter can both write through.
 //! Why:
 //!  The arm step prints its success line during work,
-//!  while the shared whole-run reporter prints the keep line beside the same
-//!  stream,
+//!  while the shared whole-run reporter prints the keep line beside the same stream,
 //!  and Rust allows only one mutable borrow of a writer at a time.
-//!  Interior mutability keeps one ordered stream while the shared lifecycle
-//!  holds both references.
+//!  Interior mutability keeps one ordered stream while the shared lifecycle holds both references.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -30,8 +27,7 @@ use std::cell::RefCell;
 /// Import the standard `Write` trait and `write_all` method.
 /// What:
 ///     `Write::write_all` writes every byte of a line;
-///     the sibling `print!` always targets the process's own stdout and has no
-///     error return.
+///     the sibling `print!` always targets the process's own stdout and has no error return.
 /// Why:
 ///     The writer must be injectable for tests and report write failures.
 ///
@@ -70,6 +66,20 @@ pub struct CheckGuestSnapshotScheduleStdout<'writer, Writer: Write> {
     inner: RefCell<&'writer mut Writer>,
 }
 
+/// What:
+///  This `impl` block attaches the constructor and the one write method to `CheckGuestSnapshotScheduleStdout`,
+///  the type that lets steps and the reporter share one stdout.
+/// Why:
+///  The struct on its own only holds the cell;
+///  these two methods are how a run builds it and how every later line reaches the stream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CheckGuestSnapshotScheduleStdout {
+///   constructor(inner: RefCell<Writer>) { ... }
+///   writeText(text: string): void { ... }
+/// }
+/// ```
 impl<'writer, Writer: Write> CheckGuestSnapshotScheduleStdout<'writer, Writer> {
     /// What:
     ///  Wrap one mutable writer in the shared standard-output record.
@@ -98,8 +108,7 @@ impl<'writer, Writer: Write> CheckGuestSnapshotScheduleStdout<'writer, Writer> {
     ///  Write one complete text to standard output.
     ///  `text` is borrowed for the call and the result reports a write failure.
     /// Why:
-    ///  The guard that prints a claim or keep line must not hide a broken
-    ///  stream.
+    ///  The guard that prints a claim or keep line must not hide a broken stream.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

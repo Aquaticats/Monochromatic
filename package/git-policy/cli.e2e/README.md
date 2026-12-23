@@ -13,8 +13,7 @@ The container includes the compiled consumer and the programs called by Git.
 ## Regenerate the trace
 
 `pants --no-pantsd run //package/git-policy/cli:e2e.concurrent.trace`
-and `pants --no-pantsd run //package/git-policy/cli.e2e:mine`
-run the same Rust miner.
+and `pants --no-pantsd run //package/git-policy/cli.e2e:mine` run the same Rust miner.
 They read the current checkout and write [the trace](../cli/e2e/commit-shape-trace.json).
 Pass `--repository`,
 `--revision`,

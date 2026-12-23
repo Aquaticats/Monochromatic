@@ -2,7 +2,12 @@
 
 //! What:
 //! Runs the real prompt worker over the seven code-backed tool-version segments:
-//! `rust`, `python`, `c`, `java`, `gradle`, `terraform` and `package`.
+//! `rust`,
+//! `python`,
+//! `c`,
+//! `java`,
+//! `gradle`,
+//! `terraform` and `package`.
 //! Why:
 //! The worker must give each switched-on entry its value through its code instead of a `run` list,
 //! write no result for a switched-off entry,
@@ -55,8 +60,10 @@ use std::thread;
 /// Import the time span type.
 /// What:
 /// `Duration` is a length of time held as seconds and nanoseconds.
-/// Its siblings are `Instant`, a point on the monotonic clock,
-/// and `SystemTime`, a point on the wall clock.
+/// Its siblings are `Instant`,
+/// a point on the monotonic clock,
+/// and `SystemTime`,
+/// a point on the wall clock.
 /// Why:
 /// Every wait has a deadline and the off test has a short settle pause.
 ///
@@ -81,7 +88,8 @@ use async_prompt::keeping_results_for_a_prompt::reading_writing_and_removing_res
 /// Import the worker fixture helpers.
 /// What:
 /// `WorkerScratch` makes disposable folders and a real bash session;
-/// `wait_for`, `wait_for_marker` and `processes_in_group` bound waits and observe processes.
+/// `wait_for`,
+/// `wait_for_marker` and `processes_in_group` bound waits and observe processes.
 /// Why:
 /// Every test runs the worker through a real shell holding the liveness pipe and uses disposable folders only.
 ///
@@ -138,7 +146,8 @@ const CODE_BACKED_SEGMENTS: [&str; 7] = [
 
 /// The five code-backed segments whose code starts a child command.
 /// Why:
-/// Gradle and Terraform run no command by design, while these five start a tool or package command.
+/// Gradle and Terraform run no command by design,
+/// while these five start a tool or package command.
 const CHILD_STARTING_SEGMENTS: [&str; 5] = ["rust", "python", "c", "java", "package"];
 
 /// The deadline every wait in these tests uses.
@@ -148,7 +157,8 @@ const WAIT_LIMIT: Duration = Duration::from_secs(10);
 
 /// The pause an off test gives a wrongly started segment to write its result.
 /// Why:
-/// The target segment is not started when off, so a brief settle makes a buggy start visible before checking absence.
+/// The target segment is not started when off,
+/// so a brief settle makes a buggy start visible before checking absence.
 const SETTLE_WAIT: Duration = Duration::from_millis(300);
 
 /// The environment variable the Terraform command marker path is passed in.

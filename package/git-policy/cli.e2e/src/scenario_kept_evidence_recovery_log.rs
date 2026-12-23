@@ -12,8 +12,7 @@
 
 /// Import the shared JavaScript whitespace trim helper.
 /// What:
-///     `trim_javascript` removes the exact set of code points ECMAScript `String.trim`
-///     removes,
+///     `trim_javascript` removes the exact set of code points ECMAScript `String.trim` removes,
 /// unlike Rust's `str::trim`.
 /// Why:
 ///     The service lines are trimmed with JavaScript rules in the TypeScript reader.

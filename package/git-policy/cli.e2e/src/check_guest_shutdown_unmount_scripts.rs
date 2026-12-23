@@ -18,8 +18,7 @@
 ///     `SWAP_GIBIBYTES` is the shell word `6G` the guest swap step uses,
 ///     carried by the shared guest bounds module.
 /// Why:
-///     The build script must use the same bound as every other guest driver
-///     rather than repeating the value.
+///     The build script must use the same bound as every other guest driver rather than repeating the value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,8 +146,7 @@ pub const POOL: &str = "zfsshutdownunmount";
 /// What:
 ///  The OpenZFS 2.4.4 prefix the guest's recipe installs.
 /// Why:
-///  The zpool and zfs commands live under the versioned prefix
-///  rather than the guest's system path.
+///  The zpool and zfs commands live under the versioned prefix rather than the guest's system path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -159,8 +157,7 @@ pub const OPENZFS_PREFIX: &str = "/opt/openzfs-2.4.4";
 /// What:
 ///  The checkout folder the arm mounts its dataset at.
 /// Why:
-///  It is a folder of its own so the pool image beside it
-///  is never under a path a dataset is mounted at.
+///  It is a folder of its own so the pool image beside it is never under a path a dataset is mounted at.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

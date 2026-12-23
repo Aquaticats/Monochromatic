@@ -12,23 +12,30 @@
 //! await Promise.race([child.exited, deadline.released()]);
 //! ```
 
+/// Import the pidfd adoption helpers:
+/// the child is handed over as an owned handle so the wait reads its exit without leaving a zombie.
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
+/// Import the child-outcome record and its reader that turn a waited exit status into the exit code or signal.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::{
     ChildOutcome,
     outcome_of,
 };
+/// Import the process calls from `rustix` that stop the child's whole process group when the deadline expires.
 use rustix::process::{
     Pid,
     Signal,
     kill_process_group,
 };
+/// Import the standard child handle and exit-status types the wait adopts and reads.
 use std::process::{
     Child,
     ExitStatus,
 };
+/// Import the duration type:
+/// the caller's wait bound is held as a millisecond count converted to one.
 use std::time::Duration;
 
 /// How one bounded wait of a grouped child ended.
@@ -40,7 +47,10 @@ use std::time::Duration;
 pub(crate) enum StepEnd {
     /// The child ended by itself,
     /// with an exit code or a signal.
-    Ended(ChildOutcome),
+    Ended(
+        /// The exit code or signal the child ended with once the wait saw it exit on its own.
+        ChildOutcome,
+    ),
     /// The bound stopped its group.
     TimedOut,
 }

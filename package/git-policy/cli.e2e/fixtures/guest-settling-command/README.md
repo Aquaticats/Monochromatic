@@ -3,8 +3,7 @@
 ## Status
 
 Unapproved and non-final reference capture for issue 6360.
-It records the TypeScript behavior of
-`package/git-policy/cli/e2e/settling-command-guest.ts`
+It records the TypeScript behavior of `package/git-policy/cli/e2e/settling-command-guest.ts`
 before the Rust port.
 The owner has not accepted the Rust port or these fixtures.
 What was done,
@@ -12,9 +11,7 @@ checked and what stays open is stated in this file.
 
 ## Boundary and source revision
 
-The capture ran at source commit
-`6e6ed82e785153f75c33eebc1f583f51b9fa46b2`
-with Node v26.15.1.
+The capture ran at source commit `6e6ed82e785153f75c33eebc1f583f51b9fa46b2` with Node v26.15.1.
 The TypeScript driver and every reachable `package/git-policy/cli/bin` TypeScript source
 were copied into a disposable repository-shaped folder per case.
 `cases.json` `sources` lists the files read by the capture.
@@ -31,8 +28,7 @@ network,
 credential or installer was used.
 A fixed `PATH` held only inert Node stand-ins named `node`,
 `mvm` and `tar`.
-Each stand-in recorded its complete argument array and replayed scripted answers
-from the case folder.
+Each stand-in recorded its complete argument array and replayed scripted answers from the case folder.
 
 ## Fixtures
 
@@ -92,8 +88,7 @@ Cases cover:
 
 ## Normalizations and limits
 
-Each capture ran twice in separate output folders and
-`cmp` reported `cases.json` byte-identical.
+Each capture ran twice in separate output folders and `cmp` reported `cases.json` byte-identical.
 
 Only these normalizations were applied:
 
@@ -135,8 +130,7 @@ From the repository root:
 3. Seed placeholder files for every wrapper snapshot entry under the mirror's `package` folders.
 4. Put inert Node stand-ins named `node`,
    `mvm` and `tar` in one fixed `PATH` folder.
-5. Run the copied driver with `/usr/bin/node` and a cleaned environment holding
-   only `PATH`,
+5. Run the copied driver with `/usr/bin/node` and a cleaned environment holding only `PATH`,
    disposable `HOME`,
    `XDG_RUNTIME_DIR`,
    `TMPDIR`,
@@ -145,5 +139,4 @@ From the repository root:
 6. Write the observed records as JSON with two-space indentation and a trailing newline,
    and compare two independent output folders byte for byte.
 
-The same cases are replayed by the Rust tests in
-`package/git-policy/cli.e2e/tests/` without starting Node.
+The same cases are replayed by the Rust tests in `package/git-policy/cli.e2e/tests/` without starting Node.

@@ -42,7 +42,7 @@ pub enum MutationUnitsError {
     /// ```ts
     /// new CargoMutantsToolingError(message)
     /// ```
-    Tooling(CargoMutantsToolingError),
+    Tooling(/** The shared refusal whose message a person can act on. */ CargoMutantsToolingError),
     /// What:
     ///  `Unexpected` keeps the name and message of an error the person did not cause
     ///  or cannot fix through an option.

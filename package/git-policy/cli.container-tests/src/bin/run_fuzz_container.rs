@@ -1,11 +1,9 @@
 //! What:
 //!  Run the fuzz container campaign:
-//!  build instrumented targets with a read-only
-//!  compiler,
+//!  build instrumented targets with a read-only compiler,
 //!  then fuzz selected targets without host mounts.
 //! Why:
-//!  This is the Rust command entry equivalent of
-//!  `package/git-policy/cli.fuzz/bin/container.ts`,
+//!  This is the Rust command entry equivalent of `package/git-policy/cli.fuzz/bin/container.ts`,
 //!  keeping its three options and exit behavior.
 //!
 //! In TS you'd write (pseudocode):

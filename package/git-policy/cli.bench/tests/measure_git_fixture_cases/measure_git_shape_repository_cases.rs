@@ -1,7 +1,10 @@
 //! What:
-//!  Replays page-cache eviction requests, remote refusal and shaped repository copies.
+//!  Replays page-cache eviction requests,
+//!  remote refusal and shaped repository copies.
 //! Why:
-//!  exact dd arguments, refusal text, copied hooks and refreshed state pin the reference behavior.
+//!  exact dd arguments,
+//!  refusal text,
+//!  copied hooks and refreshed state pin the reference behavior.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,7 +40,8 @@ use git_policy_cli_bench::measure_git_git::{
     repository,
     setup,
 };
-/// The shape, eviction and copy functions under replay.
+/// The shape,
+/// eviction and copy functions under replay.
 use git_policy_cli_bench::measure_git_shape::{
     eviction_requests,
     shaped_repository,
@@ -193,7 +197,8 @@ async fn shaped_repository_refuses_remotes_like_captured_case() {
     }
 }
 
-/// The shaped copy has the captured hooks, untracked cache and clean status.
+/// The shaped copy has the captured hooks,
+/// untracked cache and clean status.
 #[tokio::test]
 async fn shaped_repository_matches_captured_copy_case() {
     let fixture: JsonValue = load_fixture(SHAPE_FIXTURE);

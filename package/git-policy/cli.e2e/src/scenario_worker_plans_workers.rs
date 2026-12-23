@@ -232,10 +232,18 @@ use tokio::sync::Mutex;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ScenarioWorkerPlansError {
     /// A seeded range or random draw was rejected.
-    SeededRandom(SeededRandomError),
+    SeededRandom(
+        /// The seeded-source failure:
+        /// its message and the `SeededRandomError` class name it reports.
+        SeededRandomError,
+    ),
     /// A worker,
     /// filesystem or settlement step was rejected with a message.
-    Rejected(String),
+    Rejected(
+        /// The rejection sentence one refused worker,
+        /// filesystem or settlement step carried.
+        String,
+    ),
 }
 
 /// What:
@@ -288,6 +296,12 @@ impl ScenarioWorkerPlansError {
 /// String(error)
 /// ```
 impl std::fmt::Display for ScenarioWorkerPlansError {
+    /// What:
+    ///  `fmt` writes this failure's message through `formatter.write_str`,
+    ///  which answers a formatting result.
+    /// Why:
+    ///  standard error support lets a caller print or wrap the failure with `{}`,
+    ///  and the rendered text is the same message `message` answers.
     fn fmt(
         &self,
         formatter: &mut std::fmt::Formatter<'_>,

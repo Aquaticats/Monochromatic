@@ -86,7 +86,8 @@ fn replay_step(input: &Value, expected: &Value, operation: &str) {
     }
 }
 
-/// Replay one step case, answering whether it was handled.
+/// Replay one step case,
+/// answering whether it was handled.
 pub fn replay(
     group: &str,
     operation: &str,

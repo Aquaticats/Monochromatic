@@ -2,8 +2,7 @@
 //!  Disposable fixture trees for the split file and library readings corpus.
 //! Why:
 //!  Each case materializes only its committed base and overlay,
-//!  strips `.fixture` from stored samples and applies recorded removals and
-//!  folders,
+//!  strips `.fixture` from stored samples and applies recorded removals and folders,
 //!  so tests never read the host checkout or Node.
 //!
 //! In TS you'd write (pseudocode):
@@ -38,8 +37,7 @@ pub(super) fn fixture_root() -> PathBuf {
 /// What:
 ///  The package build directory where disposable trees are made.
 /// Why:
-///  Scratch trees live beside the package's build output and never under
-///  `/tmp` or a shared folder.
+///  Scratch trees live beside the package's build output and never under `/tmp` or a shared folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,8 +188,7 @@ pub(super) fn materialize_case(
 }
 
 /// What:
-///  Every regular file below one folder as relative slash paths in sorted
-///  order.
+///  Every regular file below one folder as relative slash paths in sorted order.
 /// Why:
 ///  The index control checks the corpus lists every committed data file.
 ///

@@ -1,4 +1,6 @@
-//! Pure file-list, dependency-order, sentence and path-text cases.
+//! Pure file-list,
+//! dependency-order,
+//! sentence and path-text cases.
 //!
 //! What:
 //!  The captured TypeScript cases for this operation family replayed against the Rust port.

@@ -1,10 +1,8 @@
 # Reproducing the Rust path token fixtures
 
-The capture ran from the repository root at source commit
-`01d55b912ae30d722a780a88bb96adcc417120cd`.
+The capture ran from the repository root at source commit `01d55b912ae30d722a780a88bb96adcc417120cd`.
 A Node process imported the three live TypeScript modules and wrote every case into fresh
-disposable output directories under
-`${HOME}/temp/agent/port-split-rust-path-tokens-for-git-6360-scratch`.
+disposable output directories under `${HOME}/temp/agent/port-split-rust-path-tokens-for-git-6360-scratch`.
 The capture ran twice into two separate output directories.
 `diff -r` reported no difference.
 

@@ -1,14 +1,11 @@
 //! What:
-//!  The one typed error a guest driver's steps return for a refusal a person
-//!  can act on,
+//!  The one typed error a guest driver's steps return for a refusal a person can act on,
 //!  and the rule that wraps a caught value that is not an error.
 //! Why:
 //!  A refusal names the step that refused,
-//!  the command it ran or the answer
-//!  the guest gave,
+//!  the command it ran or the answer the guest gave,
 //!  and what a person does next.
-//!  It carries no stack of this
-//!  package's own frames,
+//!  It carries no stack of this package's own frames,
 //!  because every way a guest driver stops is a sentence
 //!  about one throwaway guest rather than a defect in this package.
 //!
@@ -25,8 +22,7 @@
 ///     JavaScript `Error` prints through `String(error)`.
 /// Why:
 ///     Callers log the error through its `Display` text,
-/// so the stable class
-///     name travels beside the message.
+/// so the stable class name travels beside the message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -40,12 +36,10 @@ use std::fmt;
 ///  its message and the text of a wrapped caught value when there was one.
 ///  The fields are owned `String` values because a refusal can outlive the
 ///  step that built it (siblings `&str` would borrow from temporary logs);
-///  `cause_text` uses `Option<String>` because a caught value is absent for
-///  an error that was already an error.
+///  `cause_text` uses `Option<String>` because a caught value is absent for an error that was already an error.
 /// Why:
 ///  A person reads the name and message from a log;
-///  `refusal_of` returns an
-///  existing error unchanged and wraps a bare caught value with its cause.
+///  `refusal_of` returns an existing error unchanged and wraps a bare caught value with its cause.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -57,8 +51,7 @@ use std::fmt;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GuestDriverError {
     /// What:
-    ///  Stable class name that tells a refusal of a guest driver's step
-    ///  apart from an unrelated error in a log;
+    ///  Stable class name that tells a refusal of a guest driver's step apart from an unrelated error in a log;
     ///  `String` owns the name
     ///  because an existing error can carry another class name (sibling
     ///  `&'static str` cannot hold an arbitrary reported class name).
@@ -72,8 +65,7 @@ pub struct GuestDriverError {
     name: String,
     /// What:
     ///  The sentence a person acts on;
-    ///  `String` owns the message (sibling
-    ///  `&str` would borrow from a caught value that may be dropped).
+    ///  `String` owns the message (sibling `&str` would borrow from a caught value that may be dropped).
     /// Why:
     ///  Logs and refusals print this text as the error's message.
     ///
@@ -102,12 +94,10 @@ pub struct GuestDriverError {
 ///  What a failed step handed back to the refusal builder.
 ///  This typed enum covers the two branches of `refusalOf`:
 ///  an existing error value,
-///  or a bare caught value converted to text (sibling structs
-///  would allow a missing branch).
+///  or a bare caught value converted to text (sibling structs would allow a missing branch).
 /// Why:
 ///  Rust has no untyped `unknown` caught value;
-///  naming the two branches
-///  keeps the refusal logic typed while preserving the TypeScript rule.
+///  naming the two branches keeps the refusal logic typed while preserving the TypeScript rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,20 +111,22 @@ pub enum CaughtGuestValue {
     ///  result (sibling `&GuestDriverError` would borrow for one call only).
     /// Why:
     ///  The class,
-    ///  message and cause of the failing program reach the caller
-    ///  unchanged.
+    ///  message and cause of the failing program reach the caller unchanged.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// if (Error.isError(caught)) return caught;
     /// ```
-    Error(GuestDriverError),
+    Error(
+        /// The guest driver refusal returned unchanged,
+        /// because it already carries the class,
+        /// message and cause.
+        GuestDriverError,
+    ),
     /// What:
     ///  A caught value that was not an error,
-    ///  already rendered as text to
-    ///  its string conversion;
-    ///  `String` owns that text because the wrapped
-    ///  refusal keeps a copy of the cause (sibling `&str` would borrow).
+    ///  already rendered as text to its string conversion;
+    ///  `String` owns that text because the wrapped refusal keeps a copy of the cause (sibling `&str` would borrow).
     /// Why:
     ///  A program that threw a bare string left no stack of its own to keep,
     ///  so the refusal wraps its text and names it as the cause.
@@ -143,14 +135,17 @@ pub enum CaughtGuestValue {
     /// ```ts
     /// new GuestDriverError(caughtValueText(caught), { cause: caught });
     /// ```
-    NotAnError(String),
+    NotAnError(
+        /// The text the caught non-error value converted to,
+        /// kept as the refusal's cause.
+        String,
+    ),
 }
 
 /// What:
 ///  `GuestDriverError::new` builds the refusal named `GuestDriverError`.
 ///  The message takes `impl Into<String>` so a literal or owned message both
-///  fit without a separate overload (sibling `&str` alone would force callers
-///  to allocate before the call).
+///  fit without a separate overload (sibling `&str` alone would force callers to allocate before the call).
 /// Why:
 ///  Step commands and reboot checks all throw the same named refusal.
 ///
@@ -162,8 +157,7 @@ impl GuestDriverError {
     /// What:
     ///  Build a refusal named `GuestDriverError` with no wrapped cause.
     ///  `impl Into<String>` accepts a literal or owned message,
-    ///  and the returned `GuestDriverError` owns both text fields (sibling `&str`
-    ///  cannot own the message).
+    ///  and the returned `GuestDriverError` owns both text fields (sibling `&str` cannot own the message).
     /// Why:
     ///  Every refusal a guest driver reports starts from one plain sentence.
     ///
@@ -270,11 +264,9 @@ impl GuestDriverError {
 
     /// What:
     ///  The refusal's stable class name;
-    ///  `&str` borrows from the stored
-    ///  `String` for the duration of the read (sibling `String` would copy).
+    ///  `&str` borrows from the stored `String` for the duration of the read (sibling `String` would copy).
     /// Why:
-    ///  Tests and logs read whether a refusal is `GuestDriverError` or another
-    ///  existing error's class.
+    ///  Tests and logs read whether a refusal is `GuestDriverError` or another existing error's class.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -370,8 +362,7 @@ impl GuestDriverError {
 ///  `fmt::Formatter` is the output sink (sibling `String` would allocate on
 ///  every log line) and `fmt::Result` is the formatting outcome.
 /// Why:
-///  Tests and logs compare or display the same `GuestDriverError: message`
-///  text the TypeScript class produces.
+///  Tests and logs compare or display the same `GuestDriverError: message` text the TypeScript class produces.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -380,11 +371,9 @@ impl GuestDriverError {
 impl fmt::Display for GuestDriverError {
     /// What:
     ///  Write `name: message` to the formatter;
-    ///  `fmt::Formatter<'_>` is the
-    ///  borrowed sink and `fmt::Result` reports a failed write.
+    ///  `fmt::Formatter<'_>` is the borrowed sink and `fmt::Result` reports a failed write.
     /// Why:
-    ///  `write!` uses the standard formatting channel without allocating an
-    ///  intermediate string.
+    ///  `write!` uses the standard formatting channel without allocating an intermediate string.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -418,13 +407,10 @@ impl std::error::Error for GuestDriverError {}
 
 /// What:
 ///  The refusal to use for a caught value:
-///  an existing error is returned
-///  unchanged,
-///  and a non-error text is wrapped in a new `GuestDriverError`
-///  carrying its text as the cause.
+///  an existing error is returned unchanged,
+///  and a non-error text is wrapped in a new `GuestDriverError` carrying its text as the cause.
 ///  `CaughtGuestValue` is consumed by value
-///  because the wrapped or existing error moves into the result (sibling
-///  `&CaughtGuestValue` would force cloning).
+///  because the wrapped or existing error moves into the result (sibling `&CaughtGuestValue` would force cloning).
 /// Why:
 ///  Every failed step uses one rule:
 ///  keep an error's own class and cause,

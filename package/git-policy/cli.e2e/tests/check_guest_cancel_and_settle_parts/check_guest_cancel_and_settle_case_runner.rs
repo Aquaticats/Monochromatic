@@ -1,12 +1,10 @@
 //! What:
-//!  Disposable case materialization and the recording runner for the
-//!  guest cancel-and-settle reference tests.
+//!  Disposable case materialization and the recording runner for the guest cancel-and-settle reference tests.
 //! Why:
 //!  The corpus expects real stand-in calls,
 //!  log files,
 //!  folder modes and streams.
-//!  This module builds each case with native stand-ins and records the reusable
-//!  driver's exact normalized result.
+//!  This module builds each case with native stand-ins and records the reusable driver's exact normalized result.
 /// The machine records a driver called as a library reads.
 #[path = "../machine_records_of_a_case/a_library_call_reads_this_cases_machine_records.rs"]
 mod machine_records;

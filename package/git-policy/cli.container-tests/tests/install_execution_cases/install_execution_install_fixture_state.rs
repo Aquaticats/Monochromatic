@@ -82,8 +82,7 @@ impl InstallFixture {
     /// What:
     ///  `global_lock_text` reads the fixture machine-global lock text when present.
     /// Why:
-    ///  Captured cases check whether the repair left the lock untouched or moved
-    ///  its wrapper row.
+    ///  Captured cases check whether the repair left the lock untouched or moved its wrapper row.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

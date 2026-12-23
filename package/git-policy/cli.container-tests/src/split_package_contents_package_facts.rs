@@ -7,8 +7,7 @@
 //!  The plan's step 10 asks a lift for a manifest with pinned path dependencies,
 //!  a page and a task file,
 //!  and the stand-alone test refuses a package that points into the program.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-what-a-lifted-package-holds.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-what-a-lifted-package-holds.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,8 +17,7 @@
 /// Import the lifted library naming helpers.
 /// What:
 ///  `library_package_folder_of` locates the package folder,
-///  `library_crate_name_of` builds the manifest package name and
-///  `crate_path_of` builds the Rust path prefix.
+///  `library_crate_name_of` builds the manifest package name and `crate_path_of` builds the Rust path prefix.
 ///  The sibling manifest reader would not know the package folder layout.
 /// Why:
 ///  The package folder and crate names come from the shared naming module.
@@ -114,19 +112,20 @@ use serde::{
     Deserialize,
     Serialize,
 };
-/// Import the ordered path-to-text map and path types.
+/// Import the ordered path-to-text map.
+use std::collections::BTreeMap;
+/// Import the borrowed and owned path types.
+///
 /// What:
-///  `BTreeMap` keeps source paths in deterministic order,
-///  `Path` is a borrowed path view and `PathBuf` owns stored paths.
-///  The sibling `HashMap` would make the report order depend on hashing.
+///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
+///     `BTreeMap` keeps source paths in deterministic order.
 /// Why:
-///  The API reads borrowed paths and keeps an ordered source text map.
+///     the package facts read borrowed paths and keep one owned path per source.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // ReadonlyMap<string, string> keyed by absolute source paths.
 /// ```
-use std::collections::BTreeMap;
 use std::path::{
     Path,
     PathBuf,

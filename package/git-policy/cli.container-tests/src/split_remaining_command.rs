@@ -4,11 +4,9 @@
 //!  its line printer,
 //!  its option parser and its command runner.
 //! Why:
-//!  Follow-up bindings import one path for the command the split's hold waits
-//!  on,
+//!  Follow-up bindings import one path for the command the split's hold waits on,
 //!  while the implementation stays in small flat sibling modules.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-predicates.ts` and
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-predicates.ts` and
 //!  `package/git-policy/cli/bin/the-crate-split-rounds-left-read-from-the-tree.ts`.
 //!
 //! In TS you'd write (pseudocode):

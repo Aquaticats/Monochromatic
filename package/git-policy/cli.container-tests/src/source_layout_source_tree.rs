@@ -26,10 +26,11 @@ use std::path::{
 };
 
 /// What:
-///  Every regular file below `root`, sorted by UTF-16 code units.
+///  Every regular file below `root`,
+///  sorted by UTF-16 code units.
 /// Why:
-///  JavaScript's `toSorted` orders astral and private-use names differently
-///  from Rust's UTF-8 byte order, and fixtures pin both.
+///  JavaScript's `toSorted` orders astral and private-use names differently from Rust's UTF-8 byte order,
+///  and fixtures pin both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

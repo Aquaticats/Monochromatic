@@ -3,15 +3,18 @@
 //! assigns this worker to it before any child starts,
 //! and holds the handle for the worker's whole life.
 //! Why:
-//! On Windows a worker, its children and its grandchildren must all end when the worker exits or is killed,
-//! as the design requires, and the worker itself owns that job object.
+//! On Windows a worker,
+//! its children and its grandchildren must all end when the worker exits or is killed,
+//! as the design requires,
+//! and the worker itself owns that job object.
 
 /// Import the Win32 handle type the job object calls use.
 /// What:
 /// `HANDLE` is a Win32 kernel object handle represented as a raw pointer;
 /// its siblings are `HMODULE` for modules and `HDC` for device contexts.
 /// Why:
-/// `CreateJobObjectW` returns this handle and the close, set and assign calls take it.
+/// `CreateJobObjectW` returns this handle and the close,
+/// set and assign calls take it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -63,7 +66,8 @@ use windows::Win32::System::Threading::GetCurrentProcess;
 /// What:
 /// `PCWSTR::null()` is the empty wide-string pointer for an unnamed kernel object.
 /// Why:
-/// `CreateJobObjectW` takes a job name, and an unnamed job cannot collide with another prompt's job.
+/// `CreateJobObjectW` takes a job name,
+/// and an unnamed job cannot collide with another prompt's job.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,7 +80,8 @@ use windows::core::PCWSTR;
 /// One worker's job object whose handle is held until the worker process ends.
 /// Why:
 /// The operating system closes the last handle when the worker process exits,
-/// and that close ends every process still in the job, so an ordinary exit and a kill both clean up.
+/// and that close ends every process still in the job,
+/// so an ordinary exit and a kill both clean up.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -86,7 +91,8 @@ use windows::core::PCWSTR;
 /// }
 /// ```
 pub struct WorkerJobObject {
-    /// The open job object handle; the worker process exit closes it and triggers the kill-on-close limit.
+    /// The open job object handle;
+    /// the worker process exit closes it and triggers the kill-on-close limit.
     _handle: HANDLE,
 }
 
@@ -189,7 +195,8 @@ pub fn hold_this_worker_and_its_descendants_in_a_job_object()
 }
 
 /// What:
-/// Closes the job object handle now, ending the worker and every process still in its job.
+/// Closes the job object handle now,
+/// ending the worker and every process still in its job.
 /// `Result<(), String>` is success or a message naming the Win32 failure;
 /// its sibling `()` could not say why closing failed.
 /// Why:

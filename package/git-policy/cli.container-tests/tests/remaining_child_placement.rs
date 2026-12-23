@@ -1,6 +1,5 @@
 //! What:
-//!  Tests for the remaining child placement and folder allow-list cases of
-//!  the crate split.
+//!  Tests for the remaining child placement and folder allow-list cases of the crate split.
 //! Why:
 //!  The ported placement reading and round nine must keep the behavior the
 //!  TypeScript unit cases assert for a folder index child,

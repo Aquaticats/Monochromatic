@@ -36,11 +36,9 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// Import the propagation default name and log folder.
 /// What:
-///     `DEFAULT_GUEST_NAME` and `default_log_dir` are this driver's own
-///     defaults.
+///     `DEFAULT_GUEST_NAME` and `default_log_dir` are this driver's own defaults.
 /// Why:
-///     The shared scanner needs the propagation defaults rather than another
-///     driver's.
+///     The shared scanner needs the propagation defaults rather than another driver's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,8 +64,7 @@ pub const KNOWN_STEPS: [&str; 6] = ["create", "prepare", "build", "run", "destro
 /// What:
 ///  One validated propagation driver step.
 /// Why:
-///  Matching a typed enum keeps the dispatch exhaustive and separates step
-///  validation from command execution.
+///  Matching a typed enum keeps the dispatch exhaustive and separates step validation from command execution.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,8 +122,7 @@ pub fn unknown_step_refusal(step: &str) -> GuestScriptRefusal {
 /// What:
 ///  Parse one step word or answer the exact unknown-step refusal.
 /// Why:
-///  The driver validates the step after the backend resolves and before it
-///  makes the log folder.
+///  The driver validates the step after the backend resolves and before it makes the log folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,8 +151,7 @@ pub fn parse_step(step: &str) -> Result<PropagationStep, GuestScriptRefusal> {
 /// What:
 ///  Read the propagation driver options with this driver's defaults.
 /// Why:
-///  A caller that has only argv gets the same step and four flags as the
-///  TypeScript entry.
+///  A caller that has only argv gets the same step and four flags as the TypeScript entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

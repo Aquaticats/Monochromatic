@@ -24,29 +24,64 @@ use serde::Serialize;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ManifestPaths {
-    // Each `[lib]` or `[[bin]]` path in manifest order.
+    /// Each `[lib]` or `[[bin]]` path the manifest declares,
+    /// in the manifest's own order.
     pub paths: Vec<String>,
-    // The last edition the manifest declares, or empty text.
+    /// The last edition any table of the manifest declares,
+    /// empty when none states one.
     pub edition: String,
 }
 
-// One bracketed table and the lines under it.
+/// What:
+///  `ManifestTable` is one bracketed header of a manifest together with the lines under it.
+///  Its sibling a single flat line list would lose which table a key belongs to.
+/// Why:
+///  a `path` or `edition` key is read only from its own table,
+///  so a key in an unrelated table is not mistaken for a crate setting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ManifestTable = { name: string; lines: string[] };
+/// ```
 struct ManifestTable {
-    // The table name between the brackets.
+    /// The table name between the brackets,
+    /// such as `lib`,
+    /// `bin` or `dependencies`.
     name: String,
-    // The lines up to the next header.
+    /// The lines between this header and the next header,
+    /// or to the end of the file for the last table.
     lines: Vec<String>,
 }
 
-// One `key = "value"` assignment.
+/// What:
+///  `ManifestAssignment` is one `key = "value"` line of a manifest read apart.
+///  Its sibling a pair of strings would let a key and a value swap places unnoticed.
+/// Why:
+///  the manifest path reader compares the key with `path` or `edition` and keeps the quoted value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ManifestAssignment = { key: string; value: string };
+/// ```
 struct ManifestAssignment {
-    // The assigned key.
+    /// The key before the equals sign,
+    /// trimmed of surrounding blanks.
     key: String,
-    // The quoted value without its quotes.
+    /// The value between the outer quotes,
+    /// with the quotes dropped.
     value: String,
 }
 
-// The name a bracketed manifest line opens, or None for any other line.
+/// What:
+///  `table_name_of` reads the name of a bracketed manifest header line.
+///  Its sibling a full TOML parser would be a dependency the package does not take for one key.
+/// Why:
+///  the manifest reader walks plain lines and needs to know where each table begins.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const trimmed = line.trim(); if (!trimmed.startsWith('[') || !trimmed.endsWith(']')) return undefined; const between = trimmed.slice(1, -1); return between.startsWith('[') ? between.slice(1, -1) : between;
+/// ```
 fn table_name_of(line: &str) -> Option<String> {
     // The line without surrounding blanks.
     let trimmed: &str = line.trim();
@@ -61,7 +96,16 @@ fn table_name_of(line: &str) -> Option<String> {
     return Some(between.to_string());
 }
 
-// The key and quoted value one manifest line assigns.
+/// What:
+///  `assignment_of` reads one `key = "value"` manifest line.
+/// Why:
+///  a line that has no quoted value on its right hand side is skipped,
+///  so an array or table assignment never becomes a path or edition.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const match = /^\s*([^=]+?)\s*=\s*"([^"]*)"\s*$/.exec(line); return match ? { key: match[1], value: match[2] } : undefined;
+/// ```
 fn assignment_of(line: &str) -> Option<ManifestAssignment> {
     // The line without surrounding blanks.
     let trimmed: &str = line.trim();
@@ -88,7 +132,15 @@ fn assignment_of(line: &str) -> Option<ManifestAssignment> {
     });
 }
 
-// The tables of one manifest in the order the file writes them.
+/// What:
+///  `tables_of` groups one manifest's lines under its bracketed headers in file order.
+/// Why:
+///  looking a key up inside one table keeps a `path` in another table out of the crate's paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = text.split('\n'); const headers = ...; return headers.map(([at, name], i) => ({ name, lines: lines.slice(at + 1, headers[i + 1]?.[0] ?? lines.length) }));
+/// ```
 fn tables_of(text: &str) -> Vec<ManifestTable> {
     // The file's lines, with the same split JavaScript uses.
     let lines: Vec<&str> = text.split('\n').collect();
@@ -117,7 +169,17 @@ fn tables_of(text: &str) -> Vec<ManifestTable> {
     return tables;
 }
 
-// Every value one table assigns a key, in the order written.
+/// What:
+///  `values_of_key` lists every value one table assigns to one key,
+///  in the order written.
+/// Why:
+///  the edition is the last value any table assigns,
+///  so the reader needs every assignment and not just the first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// table.lines.map(assignmentOf).filter((a) => a?.key === key).map((a) => a.value);
+/// ```
 fn values_of_key(
     table: &ManifestTable,
     key: &str,

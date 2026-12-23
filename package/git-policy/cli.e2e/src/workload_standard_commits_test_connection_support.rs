@@ -7,19 +7,59 @@
 //! ```ts
 //! // waitForConnection stand-ins
 //! ```
+/// What:
+/// `ClaimSignal` is the gate a path claim waits on before it is released.
+/// Why:
+/// the gated connection observer queues one of these per connection wait.
 use super::super::trace_claims::ClaimSignal;
+/// What:
+/// `ConnectionWait` is the verdict of a connection wait:
+/// connected,
+/// settled or timed out.
+/// Why:
+/// both connection observers answer this verdict to the claim wait.
 use crate::concurrent_leftovers_connection::ConnectionWait;
+/// What:
+/// `RunningWorkerProcess` is the started-command handle trait,
+/// and `WorkerFuture` is the boxed future each process-boundary call answers with.
+/// Why:
+/// the connection observers receive the running handle and answer in this future type.
 use crate::concurrent_worker_process::{
     RunningWorkerProcess,
     WorkerFuture,
 };
+/// What:
+/// `VecDeque` is the double-ended queue used here for the queued per-call gates;
+/// its sibling `Vec` would shift every element when the front is removed.
+/// Why:
+/// the gated observer takes its next gate from the front of this queue.
 use std::collections::VecDeque;
+/// What:
+/// `Arc` is the shared-ownership pointer that lets a gate be held by both test and observer,
+/// and `Mutex` is the mutual-exclusion lock guarding the gate queue;
+/// their sibling `Rc` and `RefCell` are single-threaded.
+/// Why:
+/// the gated observer shares its gate queue and call counter across threads.
 use std::sync::{
     Arc,
     Mutex,
 };
+/// What:
+/// `tokio::sync::watch` is the broadcast channel carrying the call count;
+/// its sibling a one-shot channel cannot be read by several waiting tests.
+/// Why:
+/// tests read how many connection waits were reached through this channel.
 use tokio::sync::watch;
+/// What:
+/// `RunningConnectionWait` is the trait these two observers implement;
+/// its sibling the production observer waits on a live client socket.
+/// Why:
+/// the trace controls pass these observers where a running connection wait is expected.
 use super::super::connection::RunningConnectionWait;
+/// What:
+/// `ImmediateSettledConnection` is a connection observer that answers settled at once.
+/// Why:
+/// trace fixture replay reaches the captured post-connection behavior without real processes.
 pub(crate) struct ImmediateSettledConnection;
 
 /// What:

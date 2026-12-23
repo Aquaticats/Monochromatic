@@ -3,9 +3,45 @@
 //!  underlay,
 //!  snapdir and refusal arm scripts.
 //! Why:
-//!  Each arm's environment and shell script is byte-captured from the
-//!  TypeScript arm modules.
+//!  Each arm's environment and shell script is byte-captured from the TypeScript arm modules.
 
+/// What:
+///  The shared step 19 fixture names this file's scripts interpolate:
+///  `CHECKOUT_PATH`,
+///  `NESTED_DATASET`,
+///  `NESTED_MOUNTPOINT`,
+///  `NESTED_SLUG` and `KEY_UNIT` are the checkout path,
+///  the nested dataset,
+///  its mountpoint,
+///  its unit word and the key provider the units arm's export lines name;
+///  `UNDERLAY_ENTRY_FOLDER` is the folder the immutable entry prelude cleans;
+///  `CONTAINER_DATASET`,
+///  `POOL`,
+///  `FIXTURE_ROOT`,
+///  `OPEN_ZFS_PATH` and `OPEN_ZFS_LIBRARY` are the clone container,
+///  the pool,
+///  the fixture root and the tool paths the snapdir arm's script sets.
+/// Why:
+///  Each script is the byte-captured text of a TypeScript arm module,
+///  so the strings it writes must spell the same constant values the guest tests assert,
+///  and taking them from the shared constants module keeps the script and the test from naming different folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import {
+///   CHECKOUT_PATH,
+///   CONTAINER_DATASET,
+///   FIXTURE_ROOT,
+///   KEY_UNIT,
+///   NESTED_DATASET,
+///   NESTED_MOUNTPOINT,
+///   NESTED_SLUG,
+///   OPEN_ZFS_LIBRARY,
+///   OPEN_ZFS_PATH,
+///   POOL,
+///   UNDERLAY_ENTRY_FOLDER,
+/// } from './check_guest_checkout_boot_constants.ts';
+/// ```
 use crate::check_guest_checkout_boot_constants::{
     CHECKOUT_PATH,
     CONTAINER_DATASET,

@@ -19,12 +19,9 @@
 //! await stepSlot(steps); await stepGit(steps); await stepSnapshot(steps); ...
 //! ```
 
+use super::add_proof_unmounted_clone::refuse_a_slot_that_holds_other_entries;
 use super::add_route_report::end_step_with;
-use super::add_route_steps_waiting::{
-    finish_mount,
-    resume_the_mount,
-    wait_for_the_mount,
-};
+use super::add_route_steps_waiting::{finish_mount, resume_the_mount, wait_for_the_mount};
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::{
     MountedHere,
@@ -270,6 +267,11 @@ pub fn step_mount(
             "the record names no clone GUID, so the request cannot be filed in the folder of unanswered requests; the claim, the slot and the Git registration stand, and running the add again resumes them",
         )));
     };
+    // What: refuse before the request entry or the durable intent is written,
+    // so a slot a person wrote into never receives a mount request from an explicit add either.
+    // Why: the mount would cover those entries while the clone stands, and the recovery's own mount path checks the same folder.
+    refuse_a_slot_that_holds_other_entries(steps.route.destination.as_path(), record)
+        .map_err(StepRefusal::refused)?;
     let entry: RequestEntry = RequestEntry {
         guid,
         nonce: record.nonce.clone(),

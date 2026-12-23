@@ -42,7 +42,8 @@ pub const COVERED_PACKAGES: &[&str] = &[
     "starting-and-watching-programs",
 ];
 
-/// The repository linter's configuration file, relative to the repository root.
+/// The repository linter's configuration file,
+/// relative to the repository root.
 pub const CONFIGURATION_FILE: &str = "monochromatic-lint.config.jsonc";
 
 /// What:
@@ -56,9 +57,11 @@ pub const CONFIGURATION_FILE: &str = "monochromatic-lint.config.jsonc";
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CoveredBlock {
-    // The block's `name`.
+    /// The block's `name`,
+    /// which the reader matched against the layout prefix.
     pub block: String,
-    // The job name of the package whose crate the block names.
+    /// The job name of the package whose crate the block names,
+    /// read from the glob beside its lifted crate.
     pub job: String,
 }
 
@@ -73,13 +76,24 @@ pub struct CoveredBlock {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LayoutBlocksReading {
-    // Every block of this shape with its package.
+    /// Every block of this shape paired with the package it covers,
+    /// in the order the configuration lists them.
     pub covered: Vec<CoveredBlock>,
-    // Every fault in block order and then covered-package order.
+    /// Every fault in block order and then covered-package order,
+    /// empty when the configuration holds none.
     pub faults: Vec<LayoutBlockFault>,
 }
 
-// The reading of a configuration that cannot be read or parsed.
+/// What:
+///  `unreadable_reading` answers the reading of a configuration that could not be read or parsed.
+/// Why:
+///  its one fault names the configuration file instead of a block,
+///  so the caller still gets a fault to print rather than an error to unwind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// ({ covered: [], faults: [{ block: CONFIGURATION_FILE, message }] });
+/// ```
 fn unreadable_reading(message: String) -> LayoutBlocksReading {
     return LayoutBlocksReading {
         covered: Vec::new(),

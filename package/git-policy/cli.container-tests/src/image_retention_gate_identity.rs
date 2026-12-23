@@ -73,6 +73,7 @@ pub enum GateContainerRole {
     Clippy,
 }
 
+/// Reads the role word in names and printed lines and the container identity and printed lines of one run.
 impl GateContainerRole {
     /// The role word used in names and printed lines.
     ///

@@ -1,8 +1,7 @@
 //! What:
 //!  Disposable repository metadata and isolated environment builders.
 //! Why:
-//!  Captured scenario setup cases run against a complete environment with isolated
-//!  HOME,
+//!  Captured scenario setup cases run against a complete environment with isolated HOME,
 //!  runtime and marker/log directories and fixed Git dates.
 //!
 //! In TS you'd write (pseudocode):

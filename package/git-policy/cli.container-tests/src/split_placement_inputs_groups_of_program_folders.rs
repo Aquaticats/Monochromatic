@@ -3,13 +3,10 @@
 //!  read from the plan's own group map.
 //! Why:
 //!  The plan's sentence is one level of groups:
-//!  a program folder sits in a
-//!  group folder one level deep,
-//!  and an entry of one folder sits directly under
-//!  the program's `src` by its own name.
+//!  a program folder sits in a group folder one level deep,
+//!  and an entry of one folder sits directly under the program's `src` by its own name.
 //!  The map is a goal and never a status,
-//!  and a folder the map does not name
-//!  gets no group.
+//!  and a folder the map does not name gets no group.
 //!  The result keeps TypeScript's Map insertion order as pairs,
 //!  because a later group setting an already named child updates its value in place.
 //!
@@ -18,8 +15,20 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-groups-of-program-folders.ts
 //! ```
 
-/// Import the parsed JSON tree and member guard.
+/// Import the parsed JSON tree.
 use crate::crate_loop_json_order::OrderedJson;
+/// Import the guard that reads one member of a JSON object.
+///
+/// What:
+///     `member_of` answers one named member of a parsed JSON object;
+///     its sibling indexing the tree would lose the object check.
+/// Why:
+///     the group map is read from the plan JSON's own members.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const groups = plan['groups'] as Record<string, unknown>;
+/// ```
 use crate::split_placement_inputs_data_shapes::member_of;
 
 //region Ordered map helpers
@@ -27,8 +36,7 @@ use crate::split_placement_inputs_data_shapes::member_of;
 /// What:
 ///  Set one text entry in an insertion-ordered map represented as pairs.
 /// Why:
-///  TypeScript's `Map.set` updates an existing key's value without moving its
-///  position;
+///  TypeScript's `Map.set` updates an existing key's value without moving its position;
 ///  scanning the pairs keeps that order.
 ///
 /// In TS you'd write (pseudocode):
@@ -96,8 +104,7 @@ fn lookup_text(
 /// What:
 ///  Whether an insertion-ordered pair map already holds a key.
 /// Why:
-///  Entries whose value is already a group key keep the group's value instead
-///  of being reset to empty.
+///  Entries whose value is already a group key keep the group's value instead of being reset to empty.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -207,8 +214,7 @@ fn lists_of(
 ///  The group each target folder of the program stands under,
 ///  and the empty text for a folder the data puts directly under `src`.
 /// Why:
-///  A group of one child is the one-folder entry the plan gives no group
-///  folder,
+///  A group of one child is the one-folder entry the plan gives no group folder,
 ///  so its child stands directly under `src`.
 ///  A group of two or more children becomes that group folder,
 ///  and the group's working name is read through `entries` for the folder it becomes.

@@ -1,8 +1,7 @@
 //! What:
 //!  Round four of the crate split's call-shape reading.
 //! Why:
-//!  Round four counts five shapes step four's call changes left in the crate's
-//!  code and names every missing one;
+//!  Round four counts five shapes step four's call changes left in the crate's code and names every missing one;
 //!  comments and literals are blanked before the line scans read them.
 //!
 //! In TS you'd write (pseudocode):
@@ -34,8 +33,7 @@ use crate::split_syntax_in_code_scans::{
 ///  The type the after-stop action is handed as,
 ///  which the tree declares as the trait its caller builds.
 /// Why:
-///  The fifth shape is read by either the trait declaration or the parameter
-///  spelling the plan leaves open.
+///  The fifth shape is read by either the trait declaration or the parameter spelling the plan leaves open.
 const AFTER_THE_STOP_TYPE: &str = "AfterTheStop";
 /// What:
 ///  The parameter or field name the after-stop action is handed by.
@@ -53,8 +51,7 @@ const UNREAD_ROUND_FOUR: &str = "it reads the after-stop action as either the tr
 ///  One call shape round four counts,
 ///  with its printed name and the line predicate that declares it.
 /// Why:
-///  The five shapes are checked in one fixed order so every absent list reads
-///  the same way as the TypeScript output.
+///  The five shapes are checked in one fixed order so every absent list reads the same way as the TypeScript output.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -218,8 +215,7 @@ fn shape_is_declared(
 ///  Round four:
 ///  the five call shapes step four's call changes left.
 /// Why:
-///  The round reads done when every named shape is declared in the crate's
-///  code;
+///  The round reads done when every named shape is declared in the crate's code;
 ///  otherwise its reason names each absent shape.
 ///
 /// In TS you'd write (pseudocode):

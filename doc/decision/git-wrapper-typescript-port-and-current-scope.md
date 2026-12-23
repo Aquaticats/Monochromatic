@@ -4,9 +4,11 @@
 
 Codex checked the saved Claude exchange and `git show 2272421751d`.
 The question asked,
-"Move the wrapper package's TypeScript to Rust, and when?"
+"Move the wrapper package's TypeScript to Rust,
+and when?"
 It described [the reviewed plan][plan] and said
-"It has eleven choices, and "accept the recommendations" answers them all."
+"It has eleven choices,
+and "accept the recommendations" answers them all."
 The owner chose "After the layout move (Recommended)".
 That option explicitly said
 "Lift the pause once the layout move's steps 2 to 6 land (after tokio T10 to T13),
@@ -19,7 +21,9 @@ The layout condition has been met.
 The approval of the plan includes the following choices.
 
 - Add a Rust engine beside the TypeScript in `package/mutation-test/cli-cargo-mutants`.
-- Give separate responsibilities to `cli.container-tests`, `cli.mutation`, `cli.e2e` and `cli.bench`.
+- Give separate responsibilities to `cli.container-tests`,
+  `cli.mutation`,
+  `cli.e2e` and `cli.bench`.
 - Use the shared [program runner](../../package/starting-and-watching-programs/core-rust/README.md).
 - Use separate executable helpers for hooks and editors in the end-to-end harness.
 - Link the wrapper library for the wrapper's names and conventions.
@@ -35,7 +39,8 @@ The approval of the plan includes the following choices.
 
 After the current package inventory was reported,
 the owner said "Port all in 6360".
-This means all TypeScript in `package/git-policy/cli`, including the later additions,
+This means all TypeScript in `package/git-policy/cli`,
+including the later additions,
 and the [plan's][plan] work on the fuzz sidecar and the shared mutation engine.
 Keep the other projects using the existing TypeScript engine working.
 Keep tests and callers working during the change.
@@ -45,17 +50,24 @@ The reference to Mise in the historical plan no longer describes a live task fil
 The [mutation campaign pause][pause] and the [native Windows and Mac hold][hosts] remain independent.
 Porting the code does not by itself start a campaign.
 The accepted proof procedure requires a stable comparison before removing the old implementation.
-The [current implementation record][progress] names checks, open choices and coverage limits.
+The [current implementation record][progress] names checks,
+open choices and coverage limits.
 This entry records no acceptance of any new implementation.
 
 ## Fixed concurrent suite inputs at 2026-12-21T21:03:03-05:00
 
 The owner chose
-"A. Use three seeds, 0, 1 and the largest unsigned 32-bit value.
-This covers both limits and the old example but samples fewer schedules. (Recommended)"
+"A.
+Use three seeds,
+0,
+1 and the largest unsigned 32-bit value.
+This covers both limits and the old example but samples fewer schedules.
+(Recommended)"
 
-Run both implementations with `0`, `1` and `4294967295`.
-These are the lower bound, the prior reference seed and the inclusive upper bound of the parser.
+Run both implementations with `0`,
+`1` and `4294967295`.
+These are the lower bound,
+the prior reference seed and the inclusive upper bound of the parser.
 An omission or a changed scenario verdict needs an explanation and a control.
 This choice does not change the separate hold on mutation campaigns.
 

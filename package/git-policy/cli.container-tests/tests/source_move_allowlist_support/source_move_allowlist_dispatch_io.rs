@@ -1,5 +1,6 @@
 //! What:
-//!  Dispatch the graph, reconciliation and planning allow-list fixture requests to the Rust port.
+//!  Dispatch the graph,
+//!  reconciliation and planning allow-list fixture requests to the Rust port.
 //! Why:
 //!  These operations read the disposable fixture folder or build folder graphs,
 //!  and keeping them beside the simple dispatch keeps each replay file small.
@@ -105,7 +106,8 @@ fn graph_outcome(graph: &PostMoveFolderGraph) -> Value {
     ]);
 }
 
-/// Run one captured graph, reconciliation or planning request when its operation matches.
+/// Run one captured graph,
+/// reconciliation or planning request when its operation matches.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

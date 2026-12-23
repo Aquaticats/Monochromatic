@@ -1,10 +1,8 @@
 //! What:
-//!  Outcome envelopes and root normalization for the split file and library
-//!  readings corpus.
+//!  Outcome envelopes and root normalization for the split file and library readings corpus.
 //! Why:
 //!  Each case compares a normalized `{ ok, value }` or `{ ok, error }` record
-//!  while the disposable root and operating system detail stay out of the
-//!  committed oracle.
+//!  while the disposable root and operating system detail stay out of the committed oracle.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

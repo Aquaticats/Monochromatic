@@ -1,8 +1,7 @@
 //! What:
 //!  Captured-fixture controls for the scenario report formatter.
 //! Why:
-//!  The committed report cases are the TypeScript oracle for every formatting
-//!  branch and summary verdict.
+//!  The committed report cases are the TypeScript oracle for every formatting branch and summary verdict.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -67,8 +66,7 @@ fn string_lines(value: &Value) -> Vec<String> {
 ///  Status padding,
 ///  workload prefixes,
 ///  notes,
-///  violations and detail limits
-///  must match the TypeScript lines exactly.
+///  violations and detail limits must match the TypeScript lines exactly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

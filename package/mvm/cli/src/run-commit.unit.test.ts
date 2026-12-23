@@ -1238,37 +1238,34 @@ await describe({
             expect(pins.pants.url,).toBe('https://example.invalid/pants',);
             expect(pins.pants.sha256,).toBe('f'.repeat(64,),);
             expect(digest,).toHaveLength(32,);
-            const rustText = runCommitPreparationScriptOf({
-              digest,
-              needsCCompiler: true,
+            const rustText = (await runCommitPreparationScriptOf({
+              needsAndroidSdk: false,
               needsWorkspace: false,
               pins,
-            },).join('\n',);
+              root,
+            },)).join('\n',);
             expect(rustText,).toContain('https://example.invalid/node.tar.gz',);
             expect(rustText,).toContain('https://example.invalid/pnpm.tar.gz',);
             expect(rustText,).toContain('--profile minimal --component \'clippy\' --component \'rustfmt\'',);
-            expect(rustText,).toContain('apt-get --option Acquire::Retries=2 --yes --no-install-recommends --no-upgrade install g++ gcc libc6-dev make python3',);
+            expect(rustText,).toContain('apt-get --option Acquire::Retries=2 --yes --no-install-recommends install $missing_packages',);
             expect(rustText,).toContain('https://example.invalid/linter.tar.gz',);
             expect(rustText,).not.toContain('pnpm install --frozen-lockfile',);
             expect(rustText,).toContain('https://example.invalid/pants',);
-            expect(rustText,).toContain(`printf '%s  %s\\n' ${'f'.repeat(64,)} /root/.mvm/toolchain/pants/pants.download`,);
-            expect(rustText,).toContain('mv --force /root/.mvm/toolchain/pants/pants.download /root/.mvm/toolchain/pants/pants',);
-            expect(rustText,).toContain('chmod 0755 /root/.mvm/toolchain/pants/pants',);
-            expect(rustText,).toContain('ln --force --symbolic /root/.mvm/toolchain/pants/pants /usr/local/bin/pants',);
+            expect(rustText,).toContain(`printf '%s  %s\\n' ${'f'.repeat(64,)} /root/mvm-dev-tools-download`,);
+            expect(rustText,).toContain('install --mode=0755 /root/mvm-dev-tools-download /opt/mvm-dev-tools/pants/pants',);
+            expect(rustText,).toContain('link_tool /opt/mvm-dev-tools/pants/pants /usr/local/bin/pants',);
             expect(rustText,).toContain('/root/mvm-run-commit/repository/node_modules/.bin',);
-            expect(rustText,).toContain('/usr/local/lib/podman/$helper',);
-            expect(rustText,).toContain('for helper in conmon netavark aardvark-dns rootlessport catatonit',);
-            expect(rustText,).toContain('pasta pasta.avx2',);
-            const jsText = runCommitPreparationScriptOf({
-              digest,
-              needsCCompiler: false,
+            expect(rustText,).toContain('/usr/local/lib/podman/$(basename "$helper")',);
+            expect(rustText,).toContain('/opt/mvm-dev-tools/podman/podman-linux-amd64/usr/local/bin/*',);
+            expect(rustText,).toContain('MVM_DEV_TOOLS_RECIPE_END',);
+            const jsText = (await runCommitPreparationScriptOf({
+              needsAndroidSdk: false,
               needsWorkspace: true,
               pins,
-            },).join('\n',);
-            // The lockfile names a package that builds a C++ addon while it is installed.
-            expect(jsText,).toContain('apt-get --option Acquire::Retries=2 --yes --no-install-recommends --no-upgrade install g++ gcc libc6-dev make python3',);
-            for (const program of ['cc', 'c++', 'make', 'python3',])
-              expect(jsText,).toContain(`! command -v ${program} >/dev/null 2>&1`,);
+              root,
+            },)).join('\n',);
+            expect(jsText,).toContain('for package in ');
+            expect(jsText,).toContain('g++');
             expect(jsText,).toContain('pnpm install --frozen-lockfile',);
             expect(jsText,).toContain('prepared-workspace',);
           },
@@ -1292,14 +1289,13 @@ await describe({
             expect(pins.androidSdk.sha256,).toBe('e'.repeat(64,),);
             expect(pins.androidSdk.packages,).toEqual(['platforms/android-37.2', 'platform-tools',],);
             expect(androidDigest,).toHaveLength(32,);
-            const androidText = runCommitPreparationScriptOf({
+            const androidText = (await runCommitPreparationScriptOf({
               androidDigest,
-              digest,
               needsAndroidSdk: true,
-              needsCCompiler: false,
               needsWorkspace: false,
               pins,
-            },).join('\n',);
+              root,
+            },)).join('\n',);
             expect(androidText,).toContain('https://example.invalid/java.tar.gz',);
             expect(androidText,).toContain('https://example.invalid/android-commandlinetools.zip',);
             expect(androidText,).toContain(`printf '%s  %s\\n' ${'d'.repeat(64,)} /root/mvm-java.tar.gz`,);
@@ -1310,16 +1306,15 @@ await describe({
             expect(androidText,).toContain("export ANDROID_SDK_ROOT='/root/.mvm/toolchain/android-sdk/24.0'",);
             expect(androidText,).toContain('export JAVA_HOME=',);
             expect(androidText,).toContain(`android_sdk_digest='${androidDigest}'`,);
-            expect(androidText,).toContain('prepared-android-sdk',);
-            const withoutAndroid = runCommitPreparationScriptOf({
-              digest,
-              needsCCompiler: false,
+            const withoutAndroid = (await runCommitPreparationScriptOf({
+              needsAndroidSdk: false,
               needsWorkspace: false,
               pins,
-            },).join('\n',);
+              root,
+            },)).join('\n',);
             expect(withoutAndroid,).not.toContain('https://example.invalid/android-commandlinetools.zip',);
             expect(withoutAndroid,).not.toContain('https://example.invalid/java.tar.gz',);
-            expect(withoutAndroid,).not.toContain('apt-get',);
+            expect(withoutAndroid,).not.toContain('sdk install');
           },
         },),
         it({

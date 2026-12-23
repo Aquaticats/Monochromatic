@@ -177,11 +177,9 @@ pub fn not_done_json(readings: &[RoundReading]) -> Value {
     );
 }
 
-/// The name of the one known difference between the Rust port and the
-/// captured TypeScript reading.
+/// The name of the one known difference between the Rust port and the captured TypeScript reading.
 /// Why:
-///  The existing round thirteen reader passes no folder file map to the
-///  placement reading,
+///  The existing round thirteen reader passes no folder file map to the placement reading,
 ///  so it drops an old index file and a sidecar of a test target root.
 ///  This mapping verifies that exact difference and fails on any other.
 ///
@@ -190,8 +188,7 @@ pub const KNOWN_DIFFERENCE_ROUND_THIRTEEN_PROGRAM_FILES: &str = "round-thirteen-
 /// What:
 ///  Adjust a captured round thirteen sentence to the known Rust difference.
 /// Why:
-///  The known difference is exactly two fewer files the placing gives the
-///  program,
+///  The known difference is exactly two fewer files the placing gives the program,
 ///  and no other text may change.
 ///
 /// In TS you'd write (pseudocode):
@@ -228,8 +225,7 @@ pub fn adjust_known_round_thirteen_text(text: &str) -> String {
 ///  Compare two command texts,
 ///  accepting only the exact captured value or the named known adjustment.
 /// Why:
-///  The fixture oracle stays the TypeScript value while the known round
-///  thirteen difference is checked exactly.
+///  The fixture oracle stays the TypeScript value while the known round thirteen difference is checked exactly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -254,8 +250,7 @@ pub fn compare_text(
 ///  Compare two printed line arrays,
 ///  accepting only the exact captured value or the named known adjustment.
 /// Why:
-///  Only the round thirteen line may carry the known program-file count
-///  difference.
+///  Only the round thirteen line may carry the known program-file count difference.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

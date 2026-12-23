@@ -30,6 +30,11 @@ use crate::concurrent_catalog_scenario_types::{
     Expectations,
     ScenarioContext,
 };
+/// What:
+/// `RepositoryOptions` is the typed repository option record and `ScenarioRepository` is the ready repository with its paths and environments;
+/// their sibling the captured raw JSON stays untyped.
+/// Why:
+/// this module's entry points take a ready repository and return repository options.
 use crate::concurrent_repository_model::{
     RepositoryOptions,
     ScenarioRepository,
@@ -165,13 +170,29 @@ pub use workload_shared_edits_options::{
     NON_OVERLAPPING_HUNKS_SCENARIO,
     OVERLAPPING_HUNKS_SCENARIO,
 };
+/// What:
+/// `SeededRandomError` is the rejection an out-of-range seeded integer draw answers.
+/// Why:
+/// the run entry names this error type when it converts a seeded draw refusal.
 use crate::seeded_random::SeededRandomError;
+/// What:
+/// `SharedEditsWorkload` names one of the three shared-file scenarios,
+/// `options_for` builds its repository options,
+/// `unknown_scenario_message` words the refusal for an unassigned name and `workload_of` maps a name to its variant.
+/// Why:
+/// the run entry dispatches its seeded draws by this variant and refuses unknown names in this one sentence.
 use workload_shared_edits_options::{
     SharedEditsWorkload,
     options_for,
     unknown_scenario_message,
     workload_of,
 };
+/// What:
+/// `draw_line_index` draws one inclusive seeded line index,
+/// `run_shared_pair` runs the two hunk scenarios
+/// and `run_adjacent` runs the adjacent-edit scenario.
+/// Why:
+/// the run entry dispatches its three assigned scenario names to these functions.
 use workload_shared_edits_execution::{
     draw_line_index,
     run_adjacent,

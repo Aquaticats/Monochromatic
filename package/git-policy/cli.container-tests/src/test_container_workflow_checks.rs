@@ -2,8 +2,7 @@
 //!  The gate's suite and Clippy checks bound to the workflow's run containers,
 //!  manifest and complete bounds.
 //! Why:
-//!  The workflow computes one pair of bounds for both the manifest and the
-//!  containers,
+//!  The workflow computes one pair of bounds for both the manifest and the containers,
 //!  so it binds the existing pair layers itself instead of letting
 //!  a second bounds computation probe the disk weight again.
 //!
@@ -38,8 +37,44 @@ use crate::gate_profile_records::GateSyscallProfile;
 /// layers,
 /// naming and memory adapters.
 use crate::gate_live_pair_inputs::GateLivePairInputs;
+/// Import the pair layers that run both real containers.
+///
+/// What:
+///     `GateLivePairLayers` runs the test and Clippy container pair with the bounds the workflow already computed;
+///     its sibling a fresh bounds computation would probe the disk weight again.
+/// Why:
+///     the workflow binds one pair of bounds for both its manifest and its containers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GateLivePairLayers } from './gate-live-pair-layers.ts';
+/// ```
 use crate::gate_live_pair_layers::GateLivePairLayers;
+/// Import the production memory meter.
+///
+/// What:
+///     `GateLivePairMemoryMeter` is the zero-sized memory meter the live pair watches each child container with;
+///     its sibling a test meter would report made-up memory figures.
+/// Why:
+///     the pair's container memory bounds are enforced through the real cgroup watch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GateLivePairMemoryMeter } from './gate-live-pair-memory.ts';
+/// ```
 use crate::gate_live_pair_memory::GateLivePairMemoryMeter;
+/// Import the production naming adapter of the child hook.
+///
+/// What:
+///     `GateLivePairNaming` names the containers the pair runs by their role;
+///     its sibling a fixed name would collide with another run's container.
+/// Why:
+///     the manifest records each container ID under the role name the pair gives it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GateLivePairNaming } from './gate-live-pair-naming.ts';
+/// ```
 use crate::gate_live_pair_naming::GateLivePairNaming;
 /// Import the run manifest handle.
 use crate::gate_manifest_run_manifest::GateRunManifest;
@@ -51,8 +86,7 @@ use crate::test_container_workflow_error::TestContainerWorkflowError;
 /// Why:
 ///  The suite and Clippy bounds both start with removal,
 ///  init,
-///  no network and
-///  the seccomp profile arguments.
+///  no network and the seccomp profile arguments.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,12 +165,10 @@ pub struct TestContainerWorkflowChecksInput<'a> {
 ///
 /// What:
 ///  builds the live pair input record from the workflow's bound values,
-///  runs the existing pair layer implementation with the already computed
-///  bounds,
+///  runs the existing pair layer implementation with the already computed bounds,
 ///  and forwards its refusals as workflow errors.
 /// Why:
-///  Both checks must run beside each other and record IDs before their
-///  callbacks return,
+///  Both checks must run beside each other and record IDs before their callbacks return,
 ///  without probing the disk weight twice.
 ///
 /// In TS you'd write (pseudocode):

@@ -23,7 +23,9 @@ use crate::c_gradle_terraform_package_fixtures::fresh_cancellation;
 use crate::c_gradle_terraform_package_fixtures::machine_with_variables;
 use crate::c_gradle_terraform_package_fixtures::write_file;
 
-/// The Terraform workspace prefers `TF_WORKSPACE`, then `TF_DATA_DIR` or `.terraform`, then the environment file.
+/// The Terraform workspace prefers `TF_WORKSPACE`,
+/// then `TF_DATA_DIR` or `.terraform`,
+/// then the environment file.
 #[test]
 fn terraform_workspace_reads_each_source_in_order() {
     let scratch = ScratchFolder::new();
@@ -82,7 +84,8 @@ fn terraform_workspace_reads_each_source_in_order() {
     );
 }
 
-/// Reading the workspace starts no command, even when stand-in Terraform programs are on the search path.
+/// Reading the workspace starts no command,
+/// even when stand-in Terraform programs are on the search path.
 #[test]
 fn terraform_workspace_runs_no_command() {
     let scratch = ScratchFolder::new();
@@ -106,7 +109,9 @@ fn terraform_workspace_runs_no_command() {
     assert!(!tofu_marker.exists());
 }
 
-/// The Terraform version parser reads the first line, trims a product prefix, trims whitespace and strips a leading `v`.
+/// The Terraform version parser reads the first line,
+/// trims a product prefix,
+/// trims whitespace and strips a leading `v`.
 #[test]
 fn terraform_version_parser_handles_each_output_shape() {
     assert_eq!(

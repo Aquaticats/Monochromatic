@@ -1,5 +1,8 @@
 //! What:
-//!  Captured Git command, dirty-tree refusal, unstaging, staging and commit case runners.
+//!  Captured Git command,
+//!  dirty-tree refusal,
+//!  unstaging,
+//!  staging and commit case runners.
 //! Why:
 //!  Every case compares the exact normalized error or value
 //!  and the exact recorded Git argument arrays and working folders.

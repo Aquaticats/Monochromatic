@@ -1,7 +1,6 @@
 # Reproducing the gate assembly reference fixtures
 
-Run from the repository root at revision
-`4983ae4e1cd1b695c5c2e947b24bc057c12e966e`
+Run from the repository root at revision `4983ae4e1cd1b695c5c2e947b24bc057c12e966e`
 with Node that executes TypeScript source
 (the capture used Node v26.15.1).
 Use a disposable directory under `$HOME/temp/agent`.
@@ -35,8 +34,7 @@ Unset `DBUS_SESSION_BUS_ADDRESS` and isolate `HOME` and `XDG_RUNTIME_DIR` for th
    - collect stdout,
      stderr,
      the call log,
-     the evidence file texts and
-     any leftover context entries;
+     the evidence file texts and any leftover context entries;
    - normalize only the fields listed in `README.md`.
 4. Write `cases.json` with two-space JSON and a final newline.
 5. Run the capture twice into separate output directories and compare with `diff -ru`.

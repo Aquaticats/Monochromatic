@@ -166,6 +166,17 @@ pub enum FuzzInputsError {
     },
 }
 
+/// What:
+///  `impl FuzzInputsError` names and explains each input copy refusal:
+///  `name` gives the TypeScript class name and `message` the sentence without it.
+/// Why:
+///  the captured output prints both,
+///  and the corpus compares them for each accepted and rejected path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.name; error.message;
+/// ```
 impl FuzzInputsError {
     /// What:
     ///  Return the TypeScript error class name for this refusal.
@@ -199,6 +210,15 @@ impl FuzzInputsError {
     }
 }
 
+/// What:
+///  `impl Display for FuzzInputsError` writes the exact sentence for the refusal kind.
+/// Why:
+///  a caller or test comparing the message prints the error with `{}`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.message;
+/// ```
 impl fmt::Display for FuzzInputsError {
     /// What:
     ///  Write the exact message for the refusal kind.
@@ -243,6 +263,15 @@ impl fmt::Display for FuzzInputsError {
     }
 }
 
+/// What:
+///  `impl Error for FuzzInputsError` makes the input copy refusal a standard Rust error so `?` accepts it.
+/// Why:
+///  the input copy answers `Result<_, FuzzInputsError>` and the command lifts it into its own refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NativeVerificationError extends Error {}
+/// ```
 impl std::error::Error for FuzzInputsError {}
 
 /// What:

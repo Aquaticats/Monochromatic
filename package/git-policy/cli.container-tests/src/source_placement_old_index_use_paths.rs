@@ -2,8 +2,7 @@
 //!  The path one carried `use` item names and the rewrite for absolute paths.
 //! Why:
 //!  A `use` item may spell the whole crate path,
-//!  so the carried module is found by its path
-//!  segments,
+//!  so the carried module is found by its path segments,
 //!  and an absolute path naming the old folder is rewritten to the target folder.
 //!  These helpers stand apart from the carrier so each file stays under the size limit.
 //!  Captured from `native-one-index-per-target-folder-carrying-the-lines-of-the-body.ts`.

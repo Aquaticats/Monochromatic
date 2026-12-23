@@ -36,7 +36,17 @@ use crate::concurrent_report_ledger::WorkloadLedger;
 /// ```ts
 /// import type { Expectation, ScenarioContext } from './scenario-model-fixture.ts';
 /// ```
+/// What:
+/// `ExpectationObservation` is one named expectation with its holds flag and detail text.
+/// Why:
+/// the phase-kill workload pushes its recover and kept-reference expectations as these records.
 use crate::commit_invariants_observation::ExpectationObservation;
+/// What:
+/// `Expectations` is the named expectation list a workload answers
+/// and `ScenarioContext` carries the live repository,
+/// ledger and seeded source.
+/// Why:
+/// the workload signature takes this context shape and returns this list type.
 use crate::concurrent_catalog_scenario_types::{
     Expectations,
     ScenarioContext,
@@ -52,6 +62,12 @@ use crate::concurrent_catalog_scenario_types::{
 /// import type { ScenarioRepository } from './repository-fixture.ts';
 /// ```
 use crate::concurrent_git_read_target::RunningRealGit;
+/// What:
+/// `ScenarioRepository` holds the live repository's worktree,
+/// Git directories and marker folders;
+/// its sibling a bare worktree path would lose the Git directories and branch.
+/// Why:
+/// the phase-kill workload and the kept-reference helpers read paths from this record.
 use crate::concurrent_repository_model::ScenarioRepository;
 /// Import the worker process trait and attempt launcher.
 /// What:
@@ -69,6 +85,11 @@ use crate::concurrent_worker_attempt_launch::{
     run_wrapper,
     start_attempt,
 };
+/// What:
+/// `ConcurrentWorkerProcess` is the injectable process boundary that starts wrapper commands;
+/// its sibling the production supervisor would spawn real programs.
+/// Why:
+/// the workload starts its two agents and recovery calls through this boundary.
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// Import the worktree writer.
 /// What:
@@ -122,13 +143,35 @@ use crate::seeded_random::SeededRandom;
 /// import { settledKeptReferences, recoveredKeptReferences, sideRefs, SCRATCH_REFERENCE_NAMESPACE } from './scenario-kept-reference-fixture.ts';
 /// ```
 use crate::concurrent_catalog_scenario_outcome::all_succeeded;
+/// What:
+/// `SCRATCH_REFERENCE_NAMESPACE` is the ref prefix under which scratch reference pairs are listed.
+/// Why:
+/// the workload lists the leftover scratch refs under this namespace to check none remain.
 use crate::scenario_kept_evidence_constants::SCRATCH_REFERENCE_NAMESPACE;
+/// What:
+/// `judge_kept_references` turns the kept-reference verdict input into the named expectations that judge kept refs.
+/// Why:
+/// the phase-kill workload judges its kept and scratch refs through this helper.
 use crate::scenario_kept_evidence_judge::judge_kept_references;
+/// What:
+/// `recovered_kept_references` builds the paired recovered kept-reference details
+/// and `side_refs` lists the refs under a namespace as scratch pairs.
+/// Why:
+/// the workload lists the scratch pairs and the recovered pairs during its recovery read.
 use crate::scenario_kept_evidence_reads::{
     recovered_kept_references,
     side_refs,
 };
+/// What:
+/// `settled_kept_references` waits for the service to settle `cli-git/kept` refs before the read.
+/// Why:
+/// the workload settles kept references before it reads them after recovery.
 use crate::scenario_kept_evidence_settle::settled_kept_references;
+/// What:
+/// `KeptReferenceVerdictInput` is the record of kept,
+/// recovered and scratch refs the judge reads.
+/// Why:
+/// the workload builds one of these to pass to `judge_kept_references`.
 use crate::scenario_kept_evidence_types::KeptReferenceVerdictInput;
 /// Import the worker plan receiver used by finish_all.
 /// What:

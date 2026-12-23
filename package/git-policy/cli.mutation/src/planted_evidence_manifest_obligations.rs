@@ -13,15 +13,47 @@
 //! // package/git-policy/cli/bin/native-planted-controls-manifest.ts: obligationOf, obligationIdentity
 //! ```
 
+/// What:
+/// `Write` is the trait that lets a diagnostic writer take rendered refusal lines;
+/// its sibling a plain `String` return would make every caller print itself.
+/// Why:
+/// the obligation renderer writes its refusal detail into the caller's stream.
 use std::io::Write;
+/// What:
+/// `JsNumber`,
+/// `JsObject` and `JsValue` are the shared JSON number,
+/// object and value types the manifest is read from;
+/// their sibling `serde_json::Value` is not the type the shared record crate exposes.
+/// Why:
+/// the obligation reader walks the manifest's JavaScript-shaped JSON with these types.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::{
     JsNumber,
     JsObject,
     JsValue,
 };
+/// What:
+/// `stringify_compact` writes a JSON value the way JavaScript's `JSON.stringify` does with no spaces;
+/// its sibling `serde_json::to_string` would order fields differently.
+/// Why:
+/// the obligation identity renders its field array through this writer.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json_write::stringify_compact;
+/// What:
+/// `memory_bytes` parses one memory limit word into bytes the way the container options do;
+/// its sibling a hand parser here would drift from the container's accepted spellings.
+/// Why:
+/// the obligation reader converts the manifest's memory word through the shared parser.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::memory_bytes;
+/// What:
+/// `ExecutionLimits` is the shared record of one container's CPU and memory limits;
+/// its sibling two bare numbers would lose which limit is which.
+/// Why:
+/// the parsed obligation carries its limits in this record.
 use git_policy_cli_container_tests::gate_proof::ExecutionLimits;
+/// What:
+/// `ControlsKey` identifies one set of planted controls the campaign ran;
+/// its sibling a bare string would allow an unshaped key.
+/// Why:
+/// the parsed obligation carries its controls key in this type.
 use crate::planted_evidence_record::ControlsKey;
 
 /// Name of the manifest field that holds an obligation.

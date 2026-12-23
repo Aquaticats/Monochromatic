@@ -2,8 +2,8 @@
 //!  The `#[path]` values one moved file needs rewritten
 //!  because the file each names ends in another folder after the move.
 //! Why:
-//!  An attribute names a sibling by its bare file name or by a path from the old
-//!  folder, and a move changes the folder the attribute's file stands in.
+//!  An attribute names a sibling by its bare file name or by a path from the old folder,
+//!  and a move changes the folder the attribute's file stands in.
 //!  Captured from `native-source-folder-move-the-path-attributes-of-a-file.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -40,7 +40,8 @@ pub struct PathAttributeRewritesInput<'a> {
     pub source: &'a str,
     /// Every file the move places.
     pub placements: &'a [FilePlacement],
-    /// The file's own text, empty when no spelled path is read.
+    /// The file's own text,
+    /// empty when no spelled path is read.
     pub text: &'a str,
     /// The crate's root when a spelled path is read from the tree.
     pub crate_root: Option<&'a Path>,
@@ -48,7 +49,16 @@ pub struct PathAttributeRewritesInput<'a> {
     pub source_root: &'a str,
 }
 
-// Build one attribute path pair.
+/// What:
+///  `attribute_pair` builds one path rewrite for a spelled attribute path,
+///  leaving both optional whole-path flags unset.
+/// Why:
+///  a spelled attribute names one path exactly and never every target folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { from, to };
+/// ```
 fn attribute_pair(
     from: String,
     to: String,
@@ -61,7 +71,16 @@ fn attribute_pair(
     };
 }
 
-// Read one spelled `#[path = ".../..."]` value at one byte offset.
+/// What:
+///  `spelled_attribute_at` reads one spelled `#[path = ".../..."]` value at one byte offset.
+/// Why:
+///  a spelled path naming a folder is rewritten towards the folder it lands in,
+///  and a bare file name beside the attribute is left to the module reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// /#\[path = "([^"]*\/[^"]*)"\]/.exec(text.slice(at));
+/// ```
 fn spelled_attribute_at(
     text: &str,
     at: usize,

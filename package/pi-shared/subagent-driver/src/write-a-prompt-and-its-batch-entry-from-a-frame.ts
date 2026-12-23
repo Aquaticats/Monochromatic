@@ -20,6 +20,9 @@ import {
   argv,
   env,
 } from 'node:process';
+import {
+  checkRunSettings,
+} from './checking-the-values-of-a-run.ts';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { entryOfARound, } from './entry-of-a-rounds-batch-list.ts';
 import { batchListNameOf, } from './name-of-a-batch-list.ts';
@@ -27,7 +30,6 @@ import { optionIn, } from './option-in.ts';
 import { parseCommandLine, } from './parse-command-line-options.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
 import {
-  requiredPositiveNumber,
   requiredText,
 } from './required-option-values.ts';
 import {
@@ -36,8 +38,6 @@ import {
   promptFromFrame,
 } from './frames-of-a-round.ts';
 import {
-  cpuPercentIsTooSmall,
-  cpuPercentTooSmallOf,
   oldCpuOptionRefusalOf,
 } from './minimum-cpu-percent-of-a-run.ts';
 import { oldCpuOptionIn, } from './old-cpu-option-words.ts';
@@ -221,53 +221,92 @@ const runsFolder = optionIn({
 );
 
 /**
- The round's name, which its prompt file and its batch entry carry.
- */
-const name = requiredText({
-  value: optionIn({
-    commandLine: words,
-    option: NAME_OPTION,
-  },),
-  name: 'name',
-  usage: USAGE,
-  errorOf: promptFrameOptionsErrorOf,
-},);
-
-/**
- The branch the round's work goes on, which its prompt and its entry both name.
- */
-const branch = requiredText({
-  value: optionIn({
-    commandLine: words,
-    option: BRANCH_OPTION,
-  },),
-  name: 'branch',
-  usage: USAGE,
-  errorOf: promptFrameOptionsErrorOf,
-},);
-
-/**
- The CPU share the caller named, checked before a prompt or a batch list is written so a list that can only fail is never left in
- the runs folder.
+ The processor share the caller named, or empty text when it named none.
  */
 const cpuPercentNamed = optionIn({
   commandLine: words,
   option: CPU_OPTION,
 },);
 /**
- The CPU share the caller named as a number, or nothing when the caller named none.
+ The tasks as the caller wrote them.
  */
-const cpuPercent = (cpuPercentNamed === '')
-  ? undefined
-  : requiredPositiveNumber({
-    value: cpuPercentNamed,
-    name: 'cpu-percent',
-    usage: USAGE,
-    errorOf: promptFrameOptionsErrorOf,
-  },);
-if ((cpuPercent !== undefined) && cpuPercentIsTooSmall({ value: cpuPercent, },)) {
-  throw promptFrameOptionsErrorOf(`${cpuPercentTooSmallOf({ value: cpuPercent, },)}\nUsage: ${USAGE}`);
-}
+const tasksNamed = optionIn({
+  commandLine: words,
+  option: TASKS_OPTION,
+},);
+/**
+ The wall clock as the caller wrote it.
+ */
+const wallNamed = optionIn({
+  commandLine: words,
+  option: WALL_OPTION,
+},);
+/**
+ The memory as the caller wrote it.
+ */
+const memoryNamed = optionIn({
+  commandLine: words,
+  option: MEMORY_OPTION,
+},);
+/**
+ The provider as the caller wrote it.
+ */
+const providerNamed = optionIn({
+  commandLine: words,
+  option: PROVIDER_OPTION,
+},);
+/**
+ The model as the caller wrote it.
+ */
+const modelNamed = optionIn({
+  commandLine: words,
+  option: MODEL_OPTION,
+},);
+/**
+ Every run value the command reads, checked in one place before a prompt or a batch list is written so a list that can only fail is
+ never left in the runs folder. The task time limit is left to the batch list's reader and the launcher.
+ */
+const checked = checkRunSettings({
+  values: {
+    name: optionIn({
+      commandLine: words,
+      option: NAME_OPTION,
+    },),
+    branch: optionIn({
+      commandLine: words,
+      option: BRANCH_OPTION,
+    },),
+    runsFolder,
+    ...((cpuPercentNamed === '') ? {} : { cpuPercent: cpuPercentNamed, }),
+    ...((memoryNamed === '') ? {} : { memory: memoryNamed, }),
+    ...((tasksNamed === '') ? {} : { taskCount: tasksNamed, }),
+    ...((wallNamed === '') ? {} : { wallSeconds: wallNamed, }),
+    ...((providerNamed === '') ? {} : { provider: providerNamed, }),
+    ...((modelNamed === '') ? {} : { model: modelNamed, }),
+  },
+  required: [
+    'name',
+    'branch',
+    'runsFolder',
+  ],
+  wallRule: 'positive-number',
+  taskLimit: { enforce: false, },
+  errorOf: promptFrameOptionsErrorOf,
+  usage: USAGE,
+},);
+/**
+ The checked values this command writes into its prompt and its batch entry.
+ */
+const {
+  name,
+  branch,
+  cpuPercent,
+  memory,
+  provider,
+  model,
+  taskCount,
+  wallSeconds,
+} = checked;
 
 /**
  The prompt the frame and the round's own words make.
@@ -340,36 +379,6 @@ await rename(
 );
 
 /**
- The number of each limit one entry may name, as the caller wrote it.
- */
-const numbers = {
-  tasks: optionIn({
-    commandLine: words,
-    option: TASKS_OPTION,
-  },),
-  wall: optionIn({
-    commandLine: words,
-    option: WALL_OPTION,
-  },),
-};
-
-/**
- The provider the run asks for, or empty text for the virtual writer's.
- */
-const provider = optionIn({
-  commandLine: words,
-  option: PROVIDER_OPTION,
-},);
-
-/**
- The memory the run's unit may hold, or empty text when the caller named none.
- */
-const memory = optionIn({
-  commandLine: words,
-  option: MEMORY_OPTION,
-},);
-
-/**
  The entry that starts the run, which names the prompt and only the limits the caller named: a limit the caller left out is the
  launcher's own default, never a number this command invented.
  */
@@ -377,29 +386,12 @@ const entry = entryOfARound({
   name,
   branch,
   prompt: promptFile,
-  provider,
-  model: optionIn({
-    commandLine: words,
-    option: MODEL_OPTION,
-  },),
+  provider: provider ?? '',
+  model: model ?? '',
   ...((cpuPercent === undefined) ? {} : { cpuPercent, }),
-  ...((numbers.tasks === '') ? {} : {
-    tasks: requiredPositiveNumber({
-      value: numbers.tasks,
-      name: 'tasks',
-      usage: USAGE,
-      errorOf: promptFrameOptionsErrorOf,
-    },),
-  }),
-  ...((numbers.wall === '') ? {} : {
-    wall: requiredPositiveNumber({
-      value: numbers.wall,
-      name: 'wall',
-      usage: USAGE,
-      errorOf: promptFrameOptionsErrorOf,
-    },),
-  }),
-  ...((memory === '') ? {} : { memory, }),
+  ...((taskCount === undefined) ? {} : { tasks: taskCount, }),
+  ...((wallSeconds === undefined) ? {} : { wall: wallSeconds, }),
+  ...((memory === undefined) ? {} : { memory, }),
 });
 
 /**

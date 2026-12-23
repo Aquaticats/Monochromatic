@@ -1,9 +1,7 @@
 //! What:
-//!  Tests for the pure tree facts and folder file cases of the split placement
-//!  tree corpus.
+//!  Tests for the pure tree facts and folder file cases of the split placement tree corpus.
 //! Why:
-//!  Each captured pure case runs through the Rust equivalent and compares its
-//!  exact expected value.
+//!  Each captured pure case runs through the Rust equivalent and compares its exact expected value.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

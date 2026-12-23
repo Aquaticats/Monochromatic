@@ -13,8 +13,7 @@
 
 /// Import the shared non-code pieces of a text.
 /// What:
-///     `non_code_pieces_in` and `NonCodePiece` give the literal and comment bounds the brace-list
-///     reader consults.
+///     `non_code_pieces_in` and `NonCodePiece` give the literal and comment bounds the brace-list reader consults.
 /// Why:
 ///     A brace list opened inside a comment must end with that comment.
 ///
@@ -42,8 +41,7 @@ use crate::split_library_code_uses_library_uses::written_name_of;
 ///     `NAME_SEPARATOR` is `::`,
 ///     `BRACE_OPEN` is `{`,
 ///     `is_name_character_at_byte` tests one byte as a Rust name character,
-///     `names_from_bytes` reads a name run and
-///     `NamesFrom` carries the run's names and end.
+///     `names_from_bytes` reads a name run and `NamesFrom` carries the run's names and end.
 /// Why:
 ///     The reader reuses the path-token scanner rather than copying its character rules.
 ///

@@ -4,8 +4,7 @@
 //!  A lifted package's stand-alone check asks whether its manifest names another library with a path
 //!  dependency pinned to one exact version,
 //!  and the program's forbidden-package check reads its own declared package name.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-path-dependencies-in-a-manifest.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-path-dependencies-in-a-manifest.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -58,6 +58,18 @@ use crate::concurrent_report_jsonl_events::{
     check_exit_consistency,
     extract_policy_events,
 };
+/// What:
+///  `EventExtraction` is what the shared policy-event reader answers from one stream:
+///  the decoded events in emission order and the problems found while decoding.
+///  Its sibling `ExitConsistencyCheck` above is the input of the exit check that
+///  compares those events with the process exit.
+/// Why:
+///  `observe_attempt` below binds the extraction into one named value and then checks the exit against it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { EventExtraction } from './jsonl-event-fixture.ts';
+/// ```
 use crate::concurrent_report_model::EventExtraction;
 
 /// Import the existing observation record types.

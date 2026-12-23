@@ -41,7 +41,17 @@ use crate::concurrent_worker_attempt_launch::{
     StartedAttempt,
     run_wrapper,
 };
+/// What:
+/// `start_foreign_commit` starts a commit made by another tool that does not go through the wrapper.
+/// Why:
+/// the foreign `index.lock` holder case needs a real competing commit beside the wrapper's own attempt.
 use crate::concurrent_worker_foreign_commit::start_foreign_commit;
+/// What:
+/// `finish_all` waits for every started commit to settle,
+/// `rewrite_paths` writes each worker's seeded file bytes,
+/// and `start_workers` starts the shared plans.
+/// Why:
+/// the lock and gc cases run their bystander workers through the same plan helpers every other workload uses.
 use crate::scenario_worker_plans_workers::{
     finish_all,
     rewrite_paths,

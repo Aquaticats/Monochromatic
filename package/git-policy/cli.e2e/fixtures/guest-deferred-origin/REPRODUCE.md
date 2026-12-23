@@ -24,6 +24,5 @@ node capture_deferred_origin.mjs --repo "$PWD" --output "$HOME/temp/agent/guest-
 diff -rq "$HOME/temp/agent/guest-deferred-origin-run-a/output" "$HOME/temp/agent/guest-deferred-origin-run-b/output"
 ```
 
-Each probe run removes the disposable case folders it creates below its work
-folder after reading their records.
+Each probe run removes the disposable case folders it creates below its work folder after reading their records.
 The two output folders hold `cli-cases.json` and `run-cases.json`.

@@ -4,8 +4,7 @@
 //! Why:
 //!  The rounds,
 //!  placement checks and source readers pass one context,
-//!  one source record and one reading shape between each other instead of
-//!  each defining its own copies.
+//!  one source record and one reading shape between each other instead of each defining its own copies.
 //!  The paths and words are the plan's own data and must not drift.
 //!
 //! In TS you'd write (pseudocode):
@@ -20,8 +19,7 @@ use serde::{
 };
 /// Import the ordered map type for source texts keyed by path.
 /// `BTreeMap` is the sibling of `HashMap`:
-/// it keeps keys sorted so printed and
-/// stored output does not depend on hash iteration order.
+/// it keeps keys sorted so printed and stored output does not depend on hash iteration order.
 use std::collections::BTreeMap;
 /// Import `PathBuf` for the repository root and source paths.
 /// `PathBuf` owns the path where `Path` is only a borrowed view,
@@ -57,8 +55,7 @@ pub struct ReadReading {
 ///  One round's answer:
 ///  which round,
 ///  what it is called,
-///  whether the tree reads
-///  it done,
+///  whether the tree reads it done,
 ///  how much it read and why.
 /// Why:
 ///  `tool_failure` is kept apart from a finding because a tool that could not
@@ -97,11 +94,9 @@ pub struct RoundReading {
 
 /// What:
 ///  What every predicate is told:
-///  the repository root to read and the program
-///  the repository linter is found by.
+///  the repository root to read and the program the repository linter is found by.
 /// Why:
-///  The root is an input so planted controls read a fixture tree rather than
-///  this checkout,
+///  The root is an input so planted controls read a fixture tree rather than this checkout,
 ///  and a person can point the command at another copy.
 ///
 /// In TS you'd write (pseudocode):
@@ -113,17 +108,16 @@ pub struct ReadingContext {
     /// Repository root every path of the tree is resolved against.
     pub root: PathBuf,
     /// Program name or path of the repository linter,
-    /// which only the linter's
-    /// round starts.
+    /// which only the linter's round starts.
     pub lint_program: Option<String>,
 }
 
+/// The constructor for one repository root with no linter program named.
 impl ReadingContext {
     /// What:
     ///  Build a context for one repository root with no linter program named.
     /// Why:
-    ///  Most readers need only the root and should not write a `None` field by
-    ///  hand in every fixture.
+    ///  Most readers need only the root and should not write a `None` field by hand in every fixture.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -161,10 +155,8 @@ impl ReadingContext {
 ///  so the round predicates read the tree once.
 /// Why:
 ///  Every path is a `PathBuf` because the walk,
-///  the text map and every file
-///  comparison share owned paths;
-///  the texts are kept in a sorted map so lookup
-///  is deterministic and costs one walk.
+///  the text map and every file comparison share owned paths;
+///  the texts are kept in a sorted map so lookup is deterministic and costs one walk.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,8 +169,7 @@ impl ReadingContext {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CrateSources {
     /// Absolute paths of every file under `src`,
-    /// where the wait ledger and its
-    /// guard are found by name.
+    /// where the wait ledger and its guard are found by name.
     pub files: Vec<PathBuf>,
     /// Absolute paths of the Rust sources,
     /// in sorted path order.
@@ -192,8 +183,7 @@ pub struct CrateSources {
 /// What:
 ///  Which kind of value a guarded predicate threw.
 /// Why:
-///  The TypeScript guard records only whether `Error.isError` accepted the
-///  thrown value;
+///  The TypeScript guard records only whether `Error.isError` accepted the thrown value;
 ///  a Rust caller states which arm it caught.
 ///
 /// In TS you'd write (pseudocode):
@@ -215,8 +205,7 @@ pub enum ReadingThrown {
 /// What:
 ///  The plan's placement data:
 ///  the crate,
-///  target folder and file name every
-///  module of the crate goes to.
+///  target folder and file name every module of the crate goes to.
 /// Why:
 ///  It is read as a goal and never as a status.
 ///
@@ -288,8 +277,7 @@ pub const PACKAGE_NAME_PREFIX: &str = "monochromatic-";
 ///  The program crate's own package name.
 /// Why:
 ///  The plan's data calls the crate `cli`,
-///  while manifests and tests name the
-///  package by this spelling.
+///  while manifests and tests name the package by this spelling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -299,8 +287,7 @@ pub const PROGRAM_PACKAGE: &str = "monochromatic-git-policy-cli";
 
 /// What:
 ///  The package folder whose sources,
-///  manifest and allow lists the predicates
-///  read.
+///  manifest and allow lists the predicates read.
 /// Why:
 ///  Every repository-relative path of the program crate starts with it.
 ///
@@ -312,8 +299,7 @@ pub const PACKAGE_FOLDER: &str = "package/git-policy/cli";
 
 /// What:
 ///  The program crate's own manifest,
-///  which step 11 keeps as what is left of
-///  the program.
+///  which step 11 keeps as what is left of the program.
 /// Why:
 ///  Round 13 reads this manifest and the test-target lookup names the same file.
 ///
@@ -364,8 +350,7 @@ pub const FILE_USES_ENTRY: &str = "file-uses";
 ///  The folder holding the ledger that counts test waits still given no bound,
 ///  which round 12 empties.
 /// Why:
-///  One ledger file per source folder lets two rounds pay different folders
-///  without touching one file;
+///  One ledger file per source folder lets two rounds pay different folders without touching one file;
 ///  the guard reads every file of the folder.
 ///
 /// In TS you'd write (pseudocode):
@@ -377,8 +362,7 @@ pub const UNBOUNDED_WAIT_LEDGER_FOLDER: &str = "test_waits_not_yet_bounded";
 /// What:
 ///  The guard that reads that ledger.
 /// Why:
-///  Its presence is what makes an empty ledger a reading rather than a missing
-///  file,
+///  Its presence is what makes an empty ledger a reading rather than a missing file,
 ///  so the round asks for it by name.
 ///
 /// In TS you'd write (pseudocode):
@@ -389,8 +373,7 @@ pub const WAIT_GUARD: &str = "every_test_wait_is_bounded_tests.rs";
 
 /// What:
 ///  The repository linter's own configuration,
-///  which round 2 hands it so the
-///  exemptions are the project's.
+///  which round 2 hands it so the exemptions are the project's.
 /// Why:
 ///  The linter round passes the configuration path to its program.
 ///
@@ -416,11 +399,9 @@ pub const INDEX_FILE_NAMES: &[&str] = &["mod.rs", "lib.rs", "main.rs"];
 //endregion Where the plan's goals are written down
 
 /// What:
-///  Run one predicate and turn a refusal into a red round reading naming
-///  what could not be read.
+///  Run one predicate and turn a refusal into a red round reading naming what could not be read.
 /// Why:
-///  One predicate that cannot read the tree answers a red reading with its own
-///  tool failure,
+///  One predicate that cannot read the tree answers a red reading with its own tool failure,
 ///  so it never ends the other twelve rounds.
 ///  The Rust closure reports `ReadingThrown::Error` or `ReadingThrown::NonError`
 ///  because Rust has no single thrown-value channel like JavaScript.
