@@ -6794,3 +6794,19 @@ It replaces the read rule for `tone.he-aac.m4a` in `local/ffmpeg`.
 The refusal,
 controls and tradeoff are in
 [the FFmpeg record](apparmor-ffmpeg-profiles-cannot-use-files-of-the-repository.md).
+
+## Git in a container test user's home and in OdyTTY's temporary folders, loaded 2026-12-23T15:15:39-05:00
+
+The owner requested "Widen apparmor.".
+Claude Code added these rules to `/etc/apparmor.d/local/git` and reloaded the profile:
+
+```text
+# /etc/apparmor.d/local/git
+owner /home/tester{,/**} rwlk -> /home/tester{,/**},
+owner @{tmp}/otl-*{,/**} rwlk -> @{tmp}/otl-*{,/**},
+owner @{tmp}/odytty-*{,/**} rwlk -> @{tmp}/odytty-*{,/**},
+```
+
+The refusal,
+controls and tradeoff are in
+[the container test home record](apparmor-git-profile-denies-a-container-test-users-home-and-tmp-fixtures.md).

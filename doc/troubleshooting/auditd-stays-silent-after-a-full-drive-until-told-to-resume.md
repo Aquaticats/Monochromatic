@@ -64,8 +64,14 @@ sudo auditctl --signal resume
 ```
 
 `man auditctl` lists `resume` among the signals.
-Not run on 2026-12-23 by the session that found this,
+The session that found this on 2026-12-23 did not run it,
 because it changes a system service and the owner had not been asked.
+Another session ran it that day,
+between 15:14:46 and 15:15:22 (-05:00),
+while widening the `git` profile on the owner's request;
+the owner had not been asked about this command in particular.
+Refusals made after it were in the log at once
+([the container test home record](apparmor-git-profile-denies-a-container-test-users-home-and-tmp-fixtures.md)).
 Tradeoff:
 none known;
 what was refused between the stop and the resume stays unrecorded.
