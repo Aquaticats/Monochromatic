@@ -81,6 +81,36 @@ export const ANSWER_POLL_INTERVAL_MS = 100;
  */
 export const PROBE_DEADLINE_MS = 10_000;
 
+/**
+ Reads how long one question to libvirt, `ss` or the user manager may take.
+
+ A host whose session daemon needs longer sets
+ {@link SESSION_DAEMON_ANSWER_DEADLINE_ENV}; when that value asks for more than
+ {@link PROBE_DEADLINE_MS}, each question gets it too, because the same slow
+ host delays the helper processes as well as the daemon's answer. A shorter
+ value leaves the per-question bound at {@link PROBE_DEADLINE_MS}.
+
+ @returns Milliseconds from {@link SESSION_DAEMON_ANSWER_DEADLINE_ENV} when it
+ names a number above {@link PROBE_DEADLINE_MS}, else {@link PROBE_DEADLINE_MS}
+
+ @example
+ ```ts
+ probeDeadlineMs(); // => 10000 without the variable
+ ```
+ */
+export function probeDeadlineMs(): number {
+  /**
+   Whole number of milliseconds the variable holds, or `NaN` when it holds something else.
+   */
+  const configured = Math.trunc(Number(
+    process.env[SESSION_DAEMON_ANSWER_DEADLINE_ENV]
+      ?? '',
+  ),);
+  return ((Number.isFinite(configured,)) && (configured > PROBE_DEADLINE_MS))
+    ? configured
+    : PROBE_DEADLINE_MS;
+}
+
 
 /**
  Asks libvirt whether a session daemon answers, without letting libvirt start
@@ -150,7 +180,7 @@ export async function daemonAnswers({
       return false;
     }
     if (error instanceof CommandTimedOutError) {
-      rl.debug(`no session daemon answered within ${String(PROBE_DEADLINE_MS,)} ms`,);
+      rl.debug(`no session daemon answered within ${String(deadlineMs,)} ms`,);
       return false;
     }
     throw error;
