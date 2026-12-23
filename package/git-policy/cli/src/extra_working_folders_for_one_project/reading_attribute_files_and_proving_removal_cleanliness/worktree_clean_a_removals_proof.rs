@@ -61,7 +61,7 @@
 //! - A reftable store keeps its references in tables this crate's readers do not parse,
 //!   so `HEAD` names no commit in process.
 //!   The object reader's own proof answers that the ref store is one of those
-//!   (`repo_read_odb::ref_store_is_reftable_in_the_repository`),
+//!   (`repo_read_odb::the_repository_moved_its_refs_or_objects`),
 //!   and the one question of Git's own proof that the tables keep is then asked of Git:
 //!   whether the index equals the tree of `HEAD`
 //!   (`git diff-index --cached --exit-code --name-only HEAD`,
@@ -81,7 +81,7 @@
 //! ```
 
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
-use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ref_store_is_reftable_in_the_repository;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::the_repository_moved_its_refs_or_objects;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::FlatEntry;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::repository_hash_length;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
@@ -389,7 +389,7 @@ enum NoCommitNamed {
 ///  called from `refs.c:2233` and from `builtin/worktree.c:453`;
 ///  `REFTABLE_PLACEHOLDER` in `the_background_commit_helper/landing_commits/service_head.rs`),
 ///  and the store is named by the tables folder or by `extensions.refStorage`
-///  (`ref_store_is_reftable_in_the_repository`).
+///  (`the_repository_moved_its_refs_or_objects`).
 ///  The plain reading then answers the unborn state:
 ///  a `HEAD` that is a symbolic reference to a name neither a loose file nor `packed-refs` holds.
 ///
@@ -398,7 +398,7 @@ enum NoCommitNamed {
 /// const named = whyNoCommitIsNamed(places);
 /// ```
 fn why_no_commit_is_named(places: &TheWorktreeToProve<'_>) -> NoCommitNamed {
-    if ref_store_is_reftable_in_the_repository(places.common_dir) {
+    if the_repository_moved_its_refs_or_objects(places.common_dir) {
         return NoCommitNamed::InReftableTables;
     }
     let Some(hash_length) = repository_hash_length(places.common_dir) else {

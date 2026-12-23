@@ -36,6 +36,7 @@ use std::process::Command;
 /// which a conclusion removes.
 const STATE_FILES: &[&str] = &[
     "MERGE_HEAD",
+    "MERGE_LABELS",
     "MERGE_MSG",
     "MERGE_MODE",
     "SQUASH_MSG",

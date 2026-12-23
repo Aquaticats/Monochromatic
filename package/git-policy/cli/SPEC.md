@@ -7266,7 +7266,7 @@ and it reads through four states and no others:
   by the operating system's own answer;
 - a worktree of a repository whose references are kept in reftable tables:
   the object reader's own proof says the store is one of those
-  (`repo_read_odb::ref_store_is_reftable_in_the_repository`),
+  (`repo_read_odb::the_repository_moved_its_refs_or_objects`),
   the index is read here,
   every tracked file is hashed against the blob its entry names,
   the untracked files are listed by the same Git run every other state makes,
@@ -14603,7 +14603,8 @@ The client sends `warm` only after `merge`,
 `pull`,
 `checkout`,
 `switch`,
-`rebase` or `reset` exits 0 and the digest of the rules text it would load changed,
+`rebase`,
+`history` or `reset` exits 0 and the digest of the rules text it would load changed,
 only to a service of that worktree that already runs (found by its start arguments,
 read within `WARM_SCAN_CEILING` and only among the processes of this user),
 and it writes no unit,
@@ -24954,7 +24955,7 @@ and nothing else a Git command means
 (`doc/decision/cli-git-zfs-the-zed-hook-name-selects-a-root-mode-and-oomd-reads-cgroups.md`).
 
 - Every real-Git start of the wrapper carries `-c core.hooksPath=/dev/null/cli-git-no-hooks` and
-  `-c hook.<event>.enabled=false` for every hook event Git 2.56.0 knows (`HOOK_EVENTS` in `hooks_off.rs`,
+  `-c hook.<event>.enabled=false` for every hook event Git 2.98.0 knows (`HOOK_EVENTS` in `hooks_off.rs`,
   checked against the host Git by a control),
   after the caller's global options and before the subcommand.
   `hook.<event>.enabled=false` switches off every configured hook of the event whatever its name
@@ -25426,6 +25427,7 @@ and any commit made while that state exists,
 is built by real Git in the scratch repository,
 which holds a copy of the conclusion state of the worktree
 (`MERGE_HEAD`,
+`MERGE_LABELS`,
 `MERGE_MSG`,
 `MERGE_MODE`,
 `SQUASH_MSG`,
