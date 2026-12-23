@@ -313,15 +313,25 @@ function urlOf(input: Parameters<typeof fetch>[0],): string {
 }
 
 /**
- Answers CachyOS's two addresses with one release, and refuses every other.
+ Answers CachyOS's two addresses with one release, and refuses every other
+ address it was not given.
+
+ The checksum list line is a hand-written stand-in in the form
+ `published-image-digests.ts` reads, not a capture of CachyOS's release.
 
  @param ctx - restores `fetch` when the case ends
 
  @param bytes - image CachyOS publishes, absent when it cannot be reached
 
+ @param others - other addresses answered, with their bodies
+
  @returns every address asked for
  */
-function publish(ctx: TestContext, bytes?: string,): readonly string[] {
+function publish(
+  ctx: TestContext,
+  bytes?: string,
+  others: ReadonlyMap<string, string> = new Map(),
+): readonly string[] {
   /**
    Addresses asked for, in order.
    */
@@ -333,6 +343,12 @@ function publish(ctx: TestContext, bytes?: string,): readonly string[] {
        */
       const url = urlOf(input,);
       urls.push(url,);
+      /**
+       Body of an address outside CachyOS's release.
+       */
+      const other = others.get(url,);
+      if (other !== undefined)
+        return new Response(other, { headers: { 'content-length': String(other.length,), }, },);
       if ((bytes !== undefined) && (url === SUMS_URL))
         return new Response(`${sha256Of(bytes,)}  ${PLAIN.fileName}\n`,);
       if ((bytes !== undefined) && (url === PLAIN.url))
@@ -685,20 +701,30 @@ await describe({
       name: 'without the flag renews another image when CachyOS cannot be reached, fails, and bakes over no old base',
       ...X64_ONLY,
       fn: async ctx => {
-        await resetWorld();
+        await resetWorld({ only: 'alpine,cachyos,cachyos-plain', },);
+        /**
+         Alpine, which the update downloads and bakes after CachyOS had failed.
+         */
+        const { alpine, } = IMAGES;
+        if ((alpine === undefined) || (alpine.osFamily !== 'linux'))
+          throw new Error('the registry holds no Linux alpine entry any more',);
+        ctx.sinon.stub(alpine, 'integrity',)
+          .value({ algorithm: 'sha256', hex: sha256Of(NEW_BYTES,), },);
         await seedBaseImage();
         /**
          Plain template standing before the update.
          */
         const old = await seedTemplate();
-        publish(ctx,);
+        publish(ctx, undefined, new Map([[alpine.url, NEW_BYTES,],],),);
         /**
          What the update reported.
          */
         const message = await failureOfUpdate({ onlyWhatChanged: false, },);
         expect(message,).toContain('renewing the CachyOS base image failed',);
         expect(await templatesOf(PLAIN,),).toEqual([old,],);
-        expect(await conversions(),).toEqual([],);
+        // The one conversion is alpine's: CachyOS baked nothing over the old base.
+        expect(await conversions(),).toEqual(['other',],);
+        expect(await installedFixedImageTemplates(alpine,),).toHaveLength(1,);
       },
     },),
     it({

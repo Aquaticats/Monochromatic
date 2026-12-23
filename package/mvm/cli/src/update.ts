@@ -74,7 +74,9 @@ export type UpdateOptions = {
   /**
    Renew only what changed: a base image only when its publisher offers other
    bytes, a template only when its base image or bake recipe changed, and an aged
-   Windows evaluation template; false or absent renews everything unconditionally.
+   Windows evaluation template; false or absent downloads every image again and
+   rebakes every template, except a dev-tools template that already carries the
+   recipe digest.
    */
   readonly onlyWhatChanged?: boolean;
 };
@@ -114,7 +116,9 @@ async function renewPodmanDevToolsIfUbuntuSelected({
  ones, publishing each file only when it is whole. With `onlyWhatChanged`, a base
  image is downloaded only when its publisher offers other bytes and a template is
  baked only when its base image or bake recipe changed, or a Windows evaluation
- template aged into its renewal window; without it every image is renewed anew.
+ template aged into its renewal window; without it every image is downloaded again
+ and every template rebaked, except a dev-tools template that already carries
+ the current recipe digest.
  A failed or interrupted update therefore leaves the cached images and templates
  that were already there working. Builds templates for every fixed image in the
  registry, even those that were never previously used; the ReactOS template is
