@@ -159,15 +159,24 @@ Still open:
   Every image is on `main`:
   the Ubuntu template and the Podman image,
   Windows,
-  Google Cloud and Beam.
+  Google Cloud and Beam;
+  one function starts all five bakes.
+  Google Cloud holds its first image since 2026-12-23
+  (its bake took 807 seconds;
+  the one before it had started in a region without a way to the internet).
   Left:
-  `feat/packages-use-the-dev-tools-an-mvm-image-brings` holds `main` and runs its last tests;
-  then a rented check is timed with both images against the 565 seconds before its first check;
-  the daily update renews the local images and removes expired ones in the cloud
-  (`feat/monorepo-task-core-exec-the-daily-update-renews-the-mvm-images`);
-  one function starts every bake instead of five
-  (`refactor/mvm-cli-one-function-starts-every-image-bake`);
-  no Beam template has reached 24 hours yet.
+  `feat/packages-use-the-dev-tools-an-mvm-image-brings` holds `main`,
+  its tests pass,
+  and GitHub checks it.
+  A rented check on Google Cloud without an image took 955 seconds,
+  209 of them for the preparation;
+  the second one,
+  with the image,
+  prepared its machine in 96 seconds.
+  `feat/monorepo-task-core-exec-the-daily-update-renews-the-mvm-images` lets the daily update renew the images;
+  it waits for `mvm update --only-what-changed`,
+  because `mvm update` downloads over 7 GiB and installs Windows anew each time.
+  No Beam template has reached 24 hours yet.
 - **One start path for Pi agents.**
   The owner,
   2026-12-23:
