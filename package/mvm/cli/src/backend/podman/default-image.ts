@@ -8,8 +8,10 @@
 import { rm, } from 'node:fs/promises';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { IMAGES_DIR, } from '../../config.ts';
 import { devToolsLockRoot, } from '../../dev-tools-image.ts';
 import { devToolsRecipeOf, } from '../../dev-tools-recipe.ts';
+import { waitForDevToolsTemplateBake, } from '../../dev-tools-template-bake-lock.ts';
 import {
   devToolsReleaseDiffLineOf,
   devToolsReleaseRowsFromLock,
@@ -38,6 +40,11 @@ import { runPodman, } from './runner.ts';
  */
 export const NO_LOCK_PODMAN_IMAGE_NOTE =
   'mvm: no chromapm.lock.json was found, so the plain ubuntu container image is used without the repository dev tools';
+
+/**
+ Image key the lock file of the Podman dev-tools image build is named for.
+ */
+export const PODMAN_DEV_TOOLS_BAKE_LOCK_IMAGE = 'podman-dev-tools';
 
 /**
  Milliseconds one `podman images` or `podman ps` listing may take.
@@ -400,6 +407,14 @@ export async function updatePodmanDevToolsImage(): Promise<string> {
     rl.info(NO_LOCK_PODMAN_IMAGE_NOTE,);
     return PODMAN_BASE_IMAGE;
   }
+  /**
+   Bake lock that makes an update on libvirt and an update on Podman take turns,
+   so the two never build one Podman image at the same time.
+   */
+  await using _bakeLock = await waitForDevToolsTemplateBake({
+    directory: IMAGES_DIR,
+    image: PODMAN_DEV_TOOLS_BAKE_LOCK_IMAGE,
+  },);
   /**
    Current recipe, whose digest names the image to bake.
    */

@@ -3365,11 +3365,14 @@ What a bake takes and what a create saves:
 Both bakes run at the lowest priority,
 so other work goes first.
 `mvm --backend libvirt update` bakes a new Ubuntu template when the digest changes,
-and `mvm --backend podman update` bakes a new Podman image when its digest changes;
+and renews the Podman dev-tools image when its recipe digest changed;
+`mvm --backend podman update` renews the Podman dev-tools image too;
 only those updates remove an older template or Podman image,
 after the new one
 is whole and when no guest's disk or container names it.
-Each backend renews its own images, so the libvirt update does not build the Podman image.
+Both an update on libvirt and an update on podman take one lock around the
+Podman image build,
+so they never build one Podman image at the same time.
 When no `chromapm.lock.json` is found,
 mvm uses the plain template or image,
 logs one line saying so,
@@ -3434,8 +3437,9 @@ stamp in its name, or from its file's modification time.
 The daily update runs every backend's update with `--only-what-changed`
 (`package/monorepo-task/core-exec/README.md`).
 `mvm --backend podman update` renews the Podman dev-tools image when its recipe
-digest changed; the libvirt update no longer builds the Podman image, so a person
-who wants both renewed types both commands.
+digest changed, as does every update that renews the Ubuntu image;
+the two take turns under one lock, so they never build one Podman image at the
+same time.
 
 ### Replacing an image or template
 

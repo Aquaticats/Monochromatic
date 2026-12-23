@@ -25,6 +25,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -33,7 +34,6 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-
 import type {
   FixedImageSpec,
   LinuxImageSpec,
@@ -55,6 +55,25 @@ process.env.XDG_CACHE_HOME = join(
   home,
   'cache',
 );
+/**
+ Stand-in Podman state directory for the update's dev-tools image step.
+ */
+const FAKE_PODMAN_STATE = join(
+  home,
+  'fake-podman-state',
+);
+await mkdir(
+  FAKE_PODMAN_STATE,
+  { recursive: true, },
+);
+process.env.MVM_FAKE_PODMAN_DIR = FAKE_PODMAN_STATE;
+process.env.MVM_PODMAN_COMMAND = JSON.stringify([
+  process.execPath,
+  join(
+    import.meta.dirname,
+    'fixture.fake-podman.ts',
+  ),
+],);
 
 /**
  Folder holding a copy of the repository's lock so a dev-tools recipe can be
@@ -178,13 +197,17 @@ await chmod(
 process.env.MVM_QEMU_IMG_COMMAND = JSON.stringify([QEMU_IMG,],);
 
 const {
+  claimDevToolsTemplateBake,
   devToolsRecipeOf,
   IMAGES,
   installedFixedImageTemplates,
   plainTemplateBakeRecipeDigest,
   plainTemplateFreshness,
+  PODMAN_DEV_TOOLS_BAKE_LOCK_IMAGE,
+  PODMAN_DEV_TOOLS_IMAGE_NAME,
   TEMPLATE_BAKE_RECORD_VERSION,
   update,
+  updatePodmanDevToolsImage,
   WINDOWS_EVALUATION_RENEWAL_AGE_MS,
   WINDOWS_PLAIN_IMAGES,
   windowsEvaluationTemplateIsDue,
@@ -496,6 +519,12 @@ async function qemuCalls(): Promise<readonly (readonly string[])[]> {
 }
 
 /**
+ Milliseconds a held Podman image bake lock is watched before the release, long
+ enough that an update which ignored the lock would have answered.
+ */
+const LOCK_OBSERVATION_MS = 3_000;
+
+/**
  Number of whole template conversions a case ran.
 
  @returns count of `qemu-img convert` calls
@@ -504,6 +533,25 @@ async function conversionsRan(): Promise<number> {
   return (await qemuCalls()).filter(function isConvert(args,) {
     return args[0] === 'convert';
   },).length;
+}
+
+/**
+ Records the stand-in Podman state with the current dev-tools image already built.
+
+ @param current - image reference the recipe digest names
+ */
+async function seedPodmanCurrent(current: string,): Promise<void> {
+  await writeFile(
+    join(
+      FAKE_PODMAN_STATE,
+      'state.json',
+    ),
+    JSON.stringify({
+      builds: [],
+      containers: [],
+      images: [{ Created: 1, RepoTags: [current,], },],
+    }),
+  );
 }
 
 /**
@@ -938,6 +986,54 @@ await describe({
             expect(await contentOf(alpineBasePath,),).toBe(replacement,);
             expect(await conversionsRan(),).toBe(1,);
           },
+        },),
+      ],
+    },),
+    describe({
+      name: 'one Podman image build at a time',
+      children: [
+        it({
+          name: 'waits for a standing Podman image bake lock before answering',
+          fn: async () => {
+            await resetWorld();
+            /**
+             Recipe the current Podman image reference carries.
+             */
+            const recipe = await devToolsRecipeOf({ root: LOCK_ROOT, },);
+            /**
+             Current image reference for that recipe.
+             */
+            const current = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:${recipe.digest}`;
+            await seedPodmanCurrent(current,);
+            /**
+             Claim standing for the other update's Podman image bake.
+             */
+            const claim = await claimDevToolsTemplateBake({
+              directory: IMAGES_DIR,
+              image: PODMAN_DEV_TOOLS_BAKE_LOCK_IMAGE,
+              nowMs: Date.now(),
+            },);
+            expect(claim.claimed,).toBe(true,);
+            if (!claim.claimed)
+              throw new Error('expected the test to take the Podman image bake lock',);
+            /**
+             Whether the update answered while the lock stood.
+             */
+            let settled = false;
+            /**
+             The waiting update's answer.
+             */
+            const pending = updatePodmanDevToolsImage()
+              .then(function recorded(value,) {
+                settled = true;
+                return value;
+              },);
+            await wait(LOCK_OBSERVATION_MS,);
+            expect(settled,).toBe(false,);
+            await claim.release();
+            expect(await pending,).toBe(current,);
+          },
+          timeout: 30_000,
         },),
       ],
     },),

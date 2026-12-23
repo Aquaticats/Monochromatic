@@ -1,5 +1,6 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { updatePodmanDevToolsImage, } from './backend/podman/default-image.ts';
 import {
   DATA_IMAGES_DIR,
   IMAGES_DIR,
@@ -72,6 +73,35 @@ export type UpdateOptions = {
 };
 
 /**
+ Renews the Podman dev-tools image when the registry entries this update renews
+ include the Ubuntu image it is built from, as every update did before the
+ `--only-what-changed` flag existed.
+
+ @param selectedEntries - fixed-image entries this update renews
+
+ @param rl - logger to report through
+
+ @throws Error when the lock cannot be read, listing fails, or a build fails
+ */
+async function renewPodmanDevToolsIfUbuntuSelected({
+  rl,
+  selectedEntries,
+}: {
+  readonly rl: { readonly info: (message: string,) => void; };
+  readonly selectedEntries: readonly FixedImageEntry[];
+},): Promise<void> {
+  if (!selectedEntries.some(function isUbuntu([name,],) {
+    return name === 'ubuntu';
+  },))
+    return;
+  /**
+   Current Podman dev-tools image reference, baked when its digest changed.
+   */
+  const podmanImage = await updatePodmanDevToolsImage();
+  rl.info(`podman dev-tools image is ${podmanImage}`,);
+}
+
+/**
  Updates all template images by downloading each replacement base image beside
  the cached one and baking each template under a new dated name beside the cached
  ones, publishing each file only when it is whole. With `onlyWhatChanged`, a base
@@ -97,8 +127,9 @@ export type UpdateOptions = {
  - Pick up new cloud image releases for Linux distros
  - Rebuild templates after a virtio-win driver update
  
- Each backend renews its own images: the Podman dev-tools image is renewed by
- `mvm --backend podman update`, not by this libvirt update.
+ Both updates that renew the Ubuntu dev-tools recipe also renew the Podman
+ dev-tools image when its digest changed, and a lock makes them take turns so
+ two never build one Podman image at the same time.
  
  @param onlyWhatChanged - whether to renew only what changed, false or absent to
  renew all
@@ -155,6 +186,10 @@ export async function update({ onlyWhatChanged = false, }: UpdateOptions = {},):
       entries: selectedEntries,
       rl,
     },);
+    await renewPodmanDevToolsIfUbuntuSelected({
+      rl,
+      selectedEntries,
+    },);
     await renewReactosIfInstalled(REACTOS_IMAGE,);
     return;
   }
@@ -191,6 +226,10 @@ export async function update({ onlyWhatChanged = false, }: UpdateOptions = {},):
     rl.info(`template for ${name} rebuilt successfully at ${templatePath}`,);
   }
 
+  await renewPodmanDevToolsIfUbuntuSelected({
+    rl,
+    selectedEntries,
+  },);
   rl.info(`${String(selectedEntries.length,)} of ${String(selectedEntries.length,)} fixed-image templates updated`,);
   await renewReactosIfInstalled(REACTOS_IMAGE,);
 }
