@@ -12,8 +12,9 @@
 //! ```ts
 //! type Image = { id: string; repository: string; tag: string; created: number; size: number };
 //! type Volume = { name: string; created: number };
-//! interface PodmanApi { images(): Image[]; containerImageIds(): string[]; danglingVolumes(): Volume[]; imageIdOf(reference: string): string | undefined; removeImage(named: string[]): void; removeVolume(name: string): void }
-//! type PodmanOutcome = { images: string[]; goneWithAnother: string[]; keptImages: [string, string][]; volumes: string[]; keptVolumes: [string, string][]; failures: string[] };
+//! type Container = { id: string; imageId: string; created: number; state: string; command: string[] };
+//! interface PodmanApi { images(): Image[]; containers(): Container[]; buildsRunning(deadline: Deadline): boolean; danglingVolumes(): Volume[]; imageIdOf(reference: string): string | undefined; removeImage(named: string[]): void; removeVolume(name: string): void; removeContainer(id: string): void }
+//! type PodmanOutcome = { images: string[]; goneWithAnother: string[]; keptImages: [string, string][]; containers: string[]; keptContainers: [string, string][]; volumes: string[]; keptVolumes: [string, string][]; failures: string[] };
 //! ```
 /// One image row of `podman images --all` (one per tag).
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -26,6 +27,67 @@ pub struct Image {
     pub tag: String,
     /// The creation time in seconds from the epoch.
     pub created: i64,
+}
+
+/// What:
+/// One container row of `podman ps --all --external --format json`.
+/// Why:
+/// The judgement needs the image a container holds and whether the row is a Buildah working container,
+/// its state and command tell that apart from a container Podman itself made,
+/// and its creation time is the age the grace period is weighed against.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Container = { id: string; imageId: string; created: number; state: string; command: string[] };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Container {
+    /// The container id Podman prints.
+    pub id: String,
+    /// The image id the container holds,
+    /// truncated to the twelve characters the image listing carries.
+    pub image_id: String,
+    /// The creation time in seconds from the epoch.
+    pub created: i64,
+    /// The container's state:
+    /// `storage` for an external container,
+    /// or Podman's own state for a container it made.
+    pub state: String,
+    /// The command Podman reports:
+    /// `buildah` for a working container,
+    /// `storage` for another external one,
+    /// or the container's own command.
+    pub command: Vec<String>,
+}
+
+/// What:
+/// `Container::is_working_container` says whether this row is a Buildah working container.
+/// Why:
+/// Podman lists external containers with state `storage`;
+/// Buildah's are the ones whose command is `buildah`
+/// (Podman asks Buildah whether the container's directory holds `buildah.json` in `rt.IsBuildahContainer`),
+/// and a container Podman itself made has one of Podman's other states and its own command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isWorkingContainer = (container: Container): boolean => container.state.toLowerCase() === 'storage' && container.command.length === 1 && container.command[0] === 'buildah';
+/// ```
+impl Container {
+    /// See the type's method in the module doc:
+    /// state `storage`,
+    /// with command `buildah`.
+    pub fn is_working_container(&self) -> bool {
+        // What: `eq_ignore_ascii_case` compares the state as text without case, and `command.len() == 1` asks for one command word.
+        // Why: Podman prints the JSON state as `storage` and the table's Status column as `Storage`, so both spellings name the state.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return self.state.toLowerCase() === 'storage' && self.command.length === 1 && self.command[0] === 'buildah';
+        // ```
+        return self.state.eq_ignore_ascii_case("storage")
+            && self.command.len() == 1
+            && self.command[0] == "buildah";
+    }
 }
 
 /// One volume Podman reports as dangling.
@@ -41,9 +103,15 @@ pub struct Volume {
 pub trait PodmanApi {
     /// Every image row.
     fn images(&self) -> Result<Vec<Image>, String>;
-    /// The image id of every container in any state,
+    /// Every container in any state,
     /// the external (Buildah working) ones included.
-    fn container_image_ids(&self) -> Result<Vec<String>, String>;
+    fn containers(&self) -> Result<Vec<Container>, String>;
+    /// Whether a build of this account is running now,
+    /// or why that cannot be told.
+    fn builds_running(
+        &self,
+        deadline: &crate::lean_identity::Deadline,
+    ) -> Result<bool, String>;
     /// The volumes no container uses.
     fn dangling_volumes(&self) -> Result<Vec<Volume>, String>;
     /// The image id a reference names now,
@@ -67,6 +135,12 @@ pub trait PodmanApi {
         &self,
         name: &str,
     ) -> Result<(), String>;
+    /// Removes a Buildah working container,
+    /// forcing it because a leftover can stay mounted after its build ended.
+    fn remove_container(
+        &self,
+        id: &str,
+    ) -> Result<(), String>;
 }
 
 /// What a cleanup did.
@@ -80,6 +154,11 @@ pub struct PodmanOutcome {
     /// Image ids kept,
     /// with the reason of each.
     pub kept_images: Vec<(String, String)>,
+    /// Working container ids removed or that would be.
+    pub containers: Vec<String>,
+    /// Working container ids kept,
+    /// with the reason of each.
+    pub kept_containers: Vec<(String, String)>,
     /// Volumes removed or that would be.
     pub volumes: Vec<String>,
     /// Volumes kept,

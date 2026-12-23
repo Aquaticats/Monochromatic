@@ -301,7 +301,8 @@ fn standing_text(standing: Option<AgeStanding>) -> String {
 pub use crate::lean_run::record_step::run_records;
 
 /// What:
-/// `pub fn run_podman(main_checkout: &Path, dry_run: bool, deadline: &Deadline) -> Vec<String>` removes unused images and volumes.
+/// `pub fn run_podman(main_checkout: &Path, dry_run: bool, deadline: &Deadline) -> Vec<String>` removes old Buildah working containers no build holds,
+/// unused images and volumes.
 /// Why:
 /// The owner's answer "Podman images,
 /// volumes (Recommended)":
@@ -353,11 +354,13 @@ pub fn run_podman(
     let mut lines: Vec<String> = Vec::new();
     if unasked.is_empty() {
         lines.push(format!(
-            "podman: {verb} {} images and {} volumes; {} images were gone with another one of this run; kept {} images and {} volumes; a volume's creation, never its last use, is the age it was judged on",
+            "podman: {verb} {} images, {} working containers and {} volumes; {} images were gone with another one of this run; kept {} images, {} working containers and {} volumes; a volume's creation, never its last use, is the age it was judged on",
             outcome.images.len(),
+            outcome.containers.len(),
             outcome.volumes.len(),
             outcome.gone_with_another.len(),
             outcome.kept_images.len(),
+            outcome.kept_containers.len(),
             outcome.kept_volumes.len()
         ));
     } else {
@@ -366,11 +369,13 @@ pub fn run_podman(
             unasked.join(" and no ")
         ));
         let judged: String = format!(
-            "{verb} {} images and {} volumes; {} images were gone with another one of this run; kept {} images and {} volumes",
+            "{verb} {} images, {} working containers and {} volumes; {} images were gone with another one of this run; kept {} images, {} working containers and {} volumes",
             outcome.images.len(),
+            outcome.containers.len(),
             outcome.volumes.len(),
             outcome.gone_with_another.len(),
             outcome.kept_images.len(),
+            outcome.kept_containers.len(),
             outcome.kept_volumes.len()
         );
         lines.push(format!("  what this pass did judge: {judged}"));
@@ -381,11 +386,11 @@ pub fn run_podman(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (outcome.cut) lines.push("  the run's deadline passed while removing images and volumes; what was not reached waits for the next run");
+    // if (outcome.cut) lines.push("  the run's deadline passed while removing working containers, images and volumes; what was not reached waits for the next run");
     // ```
     if outcome.cut {
         lines.push(String::from(
-            "  the run's deadline passed while removing images and volumes; what was not reached waits for the next run",
+            "  the run's deadline passed while removing working containers, images and volumes; what was not reached waits for the next run",
         ));
     }
     for failure in &outcome.failures {
