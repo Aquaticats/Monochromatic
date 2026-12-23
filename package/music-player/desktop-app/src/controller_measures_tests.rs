@@ -663,7 +663,8 @@ fn newer_visible_lookup_request_wins_and_bursts_do_not_pile_up() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// The startable message carries the current track and visible rows, never every path on the open page.
+/// The startable message carries the current track and visible rows,
+/// never every path on the open page.
 /// What:
 ///     `the_startable_message_carries_only_the_current_track_and_visible_rows` counts the paths the actor received.
 /// Why:

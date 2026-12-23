@@ -152,7 +152,8 @@ a single watched Source Root and broad codec coverage.
    keeps the tracks that can start next at the bound,
    and is read on a track start's own thread without waiting for the actor.
    The startable message names the current track and one open-page anchor and carries only visible rows;
-   a cached page is not looked up again, and a scroll adds at most newly visible rows.
+   a cached page is not looked up again,
+   and a scroll adds at most newly visible rows.
    A new measurement replaces its entry,
    and a file that was replaced or removed drops it.
    A locked cache leaves the table empty and never records an unmeasured answer.

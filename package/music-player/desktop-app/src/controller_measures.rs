@@ -481,7 +481,8 @@ impl Controller {
     ///     `pub(crate) fn request_start_decision(&mut self, path, generation)` asks the cache actor for one
     ///     table-hit start's cached decision without waiting.
     /// Why:
-    ///     The gain table holds only the gain, so the deck line needs the cached peak requested by message;
+    ///     The gain table holds only the gain,
+    ///     so the deck line needs the cached peak requested by message;
     ///     a busy actor must never delay a start.
     ///
     /// In TS you'd write (pseudocode):

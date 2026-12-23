@@ -168,7 +168,8 @@ pub(super) fn key_of_path(path: &Path) -> TrackGainKey {
 ///     `fn queue_priority_if_missing(...)` adds one startable path to the pending lookup only when its gain is missing
 ///     and it was not already scheduled.
 /// Why:
-///     A scroll repeats most visible rows; skipping held and already scheduled paths keeps added lookups to newly
+///     A scroll repeats most visible rows;
+///     skipping held and already scheduled paths keeps added lookups to newly
 ///     visible rows.
 ///
 /// In TS you'd write (pseudocode):

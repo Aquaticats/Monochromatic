@@ -529,7 +529,8 @@ fn a_seek_during_hand_over_keeps_the_audible_tracks_level_moving() {
 /// What:
 ///     `a_table_hit_publishes_the_cached_peak_by_message_without_waiting` starts a track whose page was never opened.
 /// Why:
-///     The gain table holds only the gain; dropping the decision measure would leave the deck peak blank before the sweep.
+///     The gain table holds only the gain;
+/// dropping the decision measure would leave the deck peak blank before the sweep.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

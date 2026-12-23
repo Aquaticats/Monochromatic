@@ -94,7 +94,8 @@ pub(crate) struct CacheReadStats {
     pub(crate) startable_path_entries_received: u64,
     /// Count of paths the gain fill looked up in priority or library slices.
     pub(crate) gain_fill_paths_looked_up: u64,
-    /// Count of catalog rows the rest-of-library fill visited, held or not.
+    /// Count of catalog rows the rest-of-library fill visited,
+    /// held or not.
     pub(crate) gain_fill_rows_visited: u64,
 }
 

@@ -222,7 +222,8 @@ fn fixture_with_count(
     };
 }
 
-/// The priority fill starts with the current track and page rows, then stops the library walk at the full table.
+/// The priority fill starts with the current track and page rows,
+/// then stops the library walk at the full table.
 /// What:
 ///     `the_fill_follows_the_startable_order_and_stops_at_the_full_table` fills the compact startable order.
 /// Why:
@@ -379,7 +380,8 @@ fn a_scroll_adds_only_newly_visible_rows_and_never_relooks_the_page() {
     );
 }
 
-/// Preload runs after the first screen and after a save, not after every startable message.
+/// Preload runs after the first screen and after a save,
+/// not after every startable message.
 /// What:
 ///     `preload_runs_after_the_first_screen_and_a_save_not_every_message` checks the pending flag and a real flush.
 /// Why:
@@ -493,7 +495,8 @@ fn one_library_slice_visits_bounded_rows_whether_held_or_not() {
     assert!(fixture.actor.gain_fill.library_done);
 }
 
-/// Preload success after a save keeps the walk cursor, while a new listing or a locked cache rewinds it.
+/// Preload success after a save keeps the walk cursor,
+/// while a new listing or a locked cache rewinds it.
 /// What:
 ///     `preload_keeps_the_walk_cursor_and_only_listing_change_or_lock_rewinds_it` checks both transitions.
 /// Why:

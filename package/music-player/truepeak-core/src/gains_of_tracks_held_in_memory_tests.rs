@@ -2901,7 +2901,8 @@ fn measure_filling_a_million_keys_in_slices_of_1024() {
     );
 }
 
-/// Bytes that are not valid UTF-8 still receive different keys, while text callers keep the byte function's key.
+/// Bytes that are not valid UTF-8 still receive different keys,
+/// while text callers keep the byte function's key.
 /// What:
 ///     `byte_keys_keep_invalid_utf8_paths_apart_and_match_text_keys` compares two invalid byte sequences and a text key.
 /// Why:

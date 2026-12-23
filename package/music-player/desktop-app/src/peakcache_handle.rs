@@ -174,7 +174,8 @@ impl CacheHandle {
     ///     and returns the receiver its answer will arrive on without waiting for the actor.
     /// Why:
     ///     A start that read its gain from memory still needs the cached peak for the deck line without blocking
-    ///     the controller thread; the actor unparks `wake` after sending the answer.
+    ///     the controller thread;
+    ///     the actor unparks `wake` after sending the answer.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
