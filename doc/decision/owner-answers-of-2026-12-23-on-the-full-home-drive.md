@@ -52,6 +52,34 @@ less free room than the drive lost within one pass on 2026-12-22,
 343.5 GiB between 07:17 and 10:22
 (`journalctl --user --unit=cargo-shadow-lean.service`).
 
+## A program that hides what it runs keeps nothing
+
+Three cleanups kept everything because some process of the account could not be read:
+`chromapm store prune` deleted no old version,
+the Git wrapper left landed worktrees in place,
+and the processes were always the same kind,
+a browser,
+the window manager,
+a password manager.
+The session had proposed to tell those apart by their name,
+command line and start.
+The owner answered:
+
+> On processes:
+> We can never enumerate all the browsers and the like.
+
+So no name and no kind of program decides,
+in any cleanup of this repository.
+Only evidence that a process uses a thing keeps it:
+a readable program,
+working folder,
+open file or mapping inside it,
+a held lock,
+or a command line that names it.
+What keeps a removal from doing harm is the removal itself:
+what it checks about the files,
+and that it renames before it deletes.
+
 ## systemd-tmpfiles
 
 The owner asked "And is systemd-tmpfiles not working?"
