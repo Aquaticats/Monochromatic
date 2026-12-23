@@ -137,8 +137,9 @@ an interactive rebase,
   Every commit without `--message` then fails.
 - Starting a rule with an alternation of a variable and a path,
   `owner {@{HOME},/mnt/encrypted/repository}/**`.
-  `apparmor_parser` 5.0.2 answers
-  `syntax error, unexpected end of file, expecting TOK_ID or TOK_MODE or TOK_SET_VAR`,
+  The parser,
+  `apparmor_parser` 5.0.2,
+  answers `syntax error, unexpected end of file, expecting TOK_ID or TOK_MODE or TOK_SET_VAR`,
   so each folder has its own line.
 
 ## Upstream filing decision
