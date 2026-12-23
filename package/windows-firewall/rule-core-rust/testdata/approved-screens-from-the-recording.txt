@@ -13,8 +13,9 @@ One kind of rule, for a program or a whole folder. Enter never changes anything.
        C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78\LenovoVantageService.exe
     3  ShareX.exe  12 times
        C:\Program Files\ShareX\ShareX.exe
-    4  svchost.exe (a Windows service)  91 times
+    4  svchost.exe  91 times
        C:\Windows\System32\svchost.exe
+       a Windows service
 
   Let one use the internet:   wfwc allow 1
   See what you have decided:  wfwc rules

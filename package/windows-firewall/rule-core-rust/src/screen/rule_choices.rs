@@ -243,9 +243,7 @@ pub(crate) fn rule_target_text(entry: &crate::screen::values::RuleEntry) -> Stri
             path,
             ..
         } => {
-            let file_name: String = program_file_name(path);
-            let product: Option<&str> = entry.product_name.as_deref();
-            return crate::screen::rows::name_with_product(&file_name, product);
+            return program_file_name(path);
         }
         Target::Folder {
             path,

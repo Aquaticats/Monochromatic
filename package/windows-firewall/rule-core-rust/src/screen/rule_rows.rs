@@ -362,6 +362,8 @@ struct RowParts {
     detail: String,
     /// The full program path shown on its own line under the row.
     location: Option<String>,
+    /// The product note shown under the path when it adds something.
+    product: Option<String>,
     /// The second line under the row when the rule followed an update.
     update: Option<String>,
 }
@@ -389,11 +391,22 @@ pub(crate) fn rule_rows(
             } => Some(sanitized_path(path)),
             _ => None,
         };
+        let product: Option<String> = match &entry.rule.target {
+            Target::Program {
+                path,
+                ..
+            } => crate::screen::rows::product_note(
+                crate::screen::rows::program_file_name(path).as_str(),
+                entry.product_name.as_deref(),
+            ),
+            _ => None,
+        };
         parts.push(RowParts {
             action: rule_action_text(entry),
             target: crate::screen::rule_choices::rule_target_text(entry),
             detail: rule_detail_text(entry, now_unix_seconds),
             location,
+            product,
             update: rule_update_text(entry),
         });
     }
@@ -430,6 +443,9 @@ pub(crate) fn rule_rows(
             let location_spans: Vec<Span> =
                 Vec::from([Span::plain(&indent), Span::unbreakable(location.as_str())]);
             lines.push(Line::new(location_spans));
+        }
+        if let Some(product) = &row.product {
+            lines.push(Line::plain(&format!("{indent}{product}")));
         }
         if !row.detail.is_empty() {
             lines.push(Line::plain(&format!("{indent}{}", row.detail)));

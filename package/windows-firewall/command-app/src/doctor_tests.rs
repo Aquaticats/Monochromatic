@@ -131,6 +131,7 @@ fn doctor_firewall_trouble_and_unknown() {
         "off for a public network"
     ));
     assert!(output.contains("Type: wfwc"));
+    assert!(!output.contains("Type wfwc, it offers"));
 
     let mut unknown = healthy();
     unknown.firewall_error = Some("cannot read firewall profiles".to_string());

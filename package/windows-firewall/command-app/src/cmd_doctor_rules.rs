@@ -261,8 +261,6 @@ pub(super) fn check_firewall(env: &mut dyn Environment) -> DoctorCheck {
             Vec::from(["Nothing decided in wfwc has any effect until it is on.".to_string()]);
         if report.kept_off_by_policy {
             details.push("Only whoever manages this PC can mend it.".to_string());
-        } else {
-            details.push("Type wfwc, it offers to repair this.".to_string());
         }
         return trouble("Windows Firewall", &format!("off for {networks}"), details);
     }
@@ -301,14 +299,18 @@ pub(super) fn check_service(
         return trouble(
             "Background service",
             "not installed",
-            Vec::from(["Type wfwc, it offers to repair this.".to_string()]),
+            Vec::from([
+                "No command can do its work until the background service works.".to_string(),
+            ]),
         );
     }
     if !current.service_running {
         return trouble(
             "Background service",
             "not running",
-            Vec::from(["Type wfwc, it offers to repair this.".to_string()]),
+            Vec::from([
+                "No command can do its work until the background service works.".to_string(),
+            ]),
         );
     }
     let answer: ReadAnswer<ServiceStateView> = env.service_state();
@@ -318,7 +320,10 @@ pub(super) fn check_service(
                 return trouble(
                     "Background service",
                     "another version than this wfwc",
-                    Vec::from(["Type wfwc, it offers to repair this.".to_string()]),
+                    Vec::from([
+                        "No command can do its work until the background service works."
+                            .to_string(),
+                    ]),
                 );
             }
             return fine("Background service", "installed, running and answers");
@@ -327,14 +332,18 @@ pub(super) fn check_service(
             return trouble(
                 "Background service",
                 &format!("answers with a refusal: {reason}"),
-                Vec::from(["Type wfwc, it offers to repair this.".to_string()]),
+                Vec::from([
+                    "No command can do its work until the background service works.".to_string(),
+                ]),
             );
         }
         ReadAnswer::NoAnswer => {
             return trouble(
                 "Background service",
                 "does not answer",
-                Vec::from(["Type wfwc, it offers to repair this.".to_string()]),
+                Vec::from([
+                    "No command can do its work until the background service works.".to_string(),
+                ]),
             );
         }
     }

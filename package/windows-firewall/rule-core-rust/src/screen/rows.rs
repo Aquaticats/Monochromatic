@@ -162,6 +162,42 @@ pub(crate) fn name_with_product(
 }
 
 /// What:
+///     `product_note` returns the product name text when it adds something to a file name.
+/// Why:
+///     The product name follows the file name on its own line in lists.
+pub(crate) fn product_note(
+    file_name: &str,
+    product: Option<&str>,
+) -> Option<String> {
+    let name = product?;
+    let clean: String = sanitize_external(name);
+    let trimmed: &str = clean.trim();
+    let stem: &str = match file_name.rsplit_once('.') {
+        Some((before, _)) => before,
+        None => file_name,
+    };
+    if trimmed.is_empty()
+        || trimmed.eq_ignore_ascii_case(stem)
+        || trimmed.eq_ignore_ascii_case(file_name)
+    {
+        return None;
+    }
+    return Some(trimmed.to_string());
+}
+
+/// What:
+///     `program_product_note` returns the product note a program row shows under its path.
+/// Why:
+///     Shared hosts say a Windows service and other programs show their product name when it adds something.
+pub(crate) fn program_product_note(program: &ProgramMatch) -> Option<String> {
+    if program.runs_many_services {
+        return Some("a Windows service".to_string());
+    }
+    let file_name: String = program_file_name(&program.path);
+    return product_note(&file_name, program.product_name.as_deref());
+}
+
+/// What:
 ///     `numbered_prefix` writes four spaces,
 ///     a right-aligned one-based number and two spaces.
 /// Why:
@@ -222,7 +258,7 @@ pub(crate) fn stopped_rows(
     for (zero_based, entry) in entries.iter().enumerate() {
         let row_number: usize = zero_based + 1;
         let prefix: String = numbered_prefix(row_number, max_digits);
-        let name: String = program_display_name(&entry.program);
+        let file_name: String = program_file_name(&entry.program.path);
         let mut summary: String = format_count(entry.program.refused_count);
         if let Some(last_time) = entry.last_refused_at_unix_seconds {
             let seconds_ago: i64 = now_unix_seconds.saturating_sub(last_time);
@@ -232,7 +268,7 @@ pub(crate) fn stopped_rows(
         }
         let first_spans: Vec<Span> = Vec::from([
             Span::plain(&prefix),
-            Span::styled(&name, Emphasis::Name),
+            Span::styled(&file_name, Emphasis::Name),
             Span::plain("  "),
             Span::unbreakable(&summary),
         ]);
@@ -243,6 +279,9 @@ pub(crate) fn stopped_rows(
             Span::unbreakable(entry.program.path.as_str()),
         ]);
         lines.push(Line::new(path_spans));
+        if let Some(note) = program_product_note(&entry.program) {
+            lines.push(Line::plain(&format!("{indent}{note}")));
+        }
         if !entry.ports.is_empty() {
             let mut parts: Vec<String> = Vec::new();
             for port in &entry.ports {

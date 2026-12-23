@@ -289,8 +289,9 @@
 === The stopped list with one entry covering several ports
   Stopped today, because nothing allows them yet:
 
-    1  svchost.exe (a Windows service)  91 times
+    1  svchost.exe  91 times
        C:\Windows\System32\svchost.exe
+       a Windows service
        on ports 445, 5353, 5355, open it with wfwc open 445
 
   Let one use the internet:   wfwc allow 1

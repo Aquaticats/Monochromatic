@@ -139,7 +139,8 @@ fn stopped_and_rule_lists_keep_path_under_name_at_80_100_120() {
         let name_index: usize = lines
             .iter()
             .position(|line| {
-                return line.contains("program-with-a-long-name.exe (Long Product Name)");
+                return line.contains("program-with-a-long-name.exe  ")
+                    && line.contains("4 times, 34 minutes ago");
             })
             .expect("file name first");
         assert!(
@@ -151,6 +152,11 @@ fn stopped_and_rule_lists_keep_path_under_name_at_80_100_120() {
             lines[name_index + 1].trim() == long_path,
             "path right under the name at {width}: {}",
             lines[name_index + 1]
+        );
+        assert!(
+            lines[name_index + 2].trim() == "Long Product Name",
+            "product follows the path at {width}: {}",
+            lines[name_index + 2]
         );
         assert!(!text.contains("signed by"), "signer stays out of the list");
         assert!(!text.lines().any(|line| return line.trim() == "ago"));
@@ -178,13 +184,18 @@ fn stopped_and_rule_lists_keep_path_under_name_at_80_100_120() {
         let name_index: usize = lines
             .iter()
             .position(|line| {
-                return line.contains("program-with-a-long-name.exe (Long Product Name)");
+                return line.contains("program-with-a-long-name.exe");
             })
             .expect("file name first");
         assert!(
             lines[name_index + 1].trim() == long_path,
             "rule path right under the name at {width}: {}",
             lines[name_index + 1]
+        );
+        assert!(
+            lines[name_index + 2].trim() == "Long Product Name",
+            "rule product follows the path at {width}: {}",
+            lines[name_index + 2]
         );
     }
 }
