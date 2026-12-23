@@ -19,6 +19,7 @@ import {
   type ReactosImageSpec,
   VIRTIO_WIN_FILENAME,
 } from './registry.ts';
+import { updatePodmanDevToolsImage, } from './backend/podman/default-image.ts';
 import { refreshTemplate, } from './template.ts';
 
 /**
@@ -134,6 +135,15 @@ export async function update(): Promise<void> {
     rl.info(`template for ${name} rebuilt successfully at ${templatePath}`,);
   }
 
+  if (selectedEntries.some(function isUbuntu([name,],) {
+    return name === 'ubuntu';
+  },)) {
+    /**
+     Current Podman dev-tools image reference, baked when its digest changed.
+     */
+    const podmanImage = await updatePodmanDevToolsImage();
+    rl.info(`podman dev-tools image is ${podmanImage}`,);
+  }
   rl.info(`${String(selectedEntries.length,)} of ${String(selectedEntries.length,)} fixed-image templates updated`,);
   await renewReactosIfInstalled(REACTOS_IMAGE,);
 }

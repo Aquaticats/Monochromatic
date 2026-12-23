@@ -1,0 +1,104 @@
+/**
+ Absolute paths the dev-tools recipe writes inside an image and the guest
+ script path its bakes write it to.
+
+ @module
+ */
+
+//region Root and marker
+
+/**
+ Placeholder the recipe script carries before its digest is written in.
+ */
+export const DEV_TOOLS_DIGEST_PLACEHOLDER = '__MVM_DEV_TOOLS_DIGEST__';
+
+/**
+ Folder every account of the guest can read the recipe's tools from.
+ */
+export const DEV_TOOLS_ROOT: string = '/opt/mvm-dev-tools';
+
+/**
+ Marker file naming the image's digest and every release it holds.
+ */
+export const DEV_TOOLS_MANIFEST_PATH: string = `${DEV_TOOLS_ROOT}/manifest`;
+
+/**
+ Path the recipe script is written to inside a guest before it runs.
+ */
+export const DEV_TOOLS_GUEST_SCRIPT_PATH = '/root/mvm-dev-tools-recipe.sh';
+
+/**
+ Temporary archive path the recipe downloads into and removes after each step.
+ */
+export const DEV_TOOLS_DOWNLOAD_PATH = '/root/mvm-dev-tools-download';
+
+//endregion Root and marker
+
+//region Tool folders
+
+/**
+ Folder holding the Node release.
+ */
+export const DEV_TOOLS_NODE_DIR: string = `${DEV_TOOLS_ROOT}/node`;
+
+/**
+ Folder holding the pnpm binary.
+ */
+export const DEV_TOOLS_PNPM_DIR: string = `${DEV_TOOLS_ROOT}/pnpm`;
+
+/**
+ Folder holding the Pants binary.
+ */
+export const DEV_TOOLS_PANTS_DIR: string = `${DEV_TOOLS_ROOT}/pants`;
+
+/**
+ Folder holding the repository linter.
+ */
+export const DEV_TOOLS_LINTER_DIR: string = `${DEV_TOOLS_ROOT}/linter`;
+
+/**
+ Folder holding the static podman archive contents.
+ */
+export const DEV_TOOLS_PODMAN_DIR: string = `${DEV_TOOLS_ROOT}/podman`;
+
+/**
+ Folder inside the podman archive.
+ */
+export const DEV_TOOLS_PODMAN_ARCHIVE: string = `${DEV_TOOLS_PODMAN_DIR}/podman-linux-amd64`;
+
+/**
+ Prefix Git is built and installed into.
+ */
+export const DEV_TOOLS_GIT_PREFIX: string = `${DEV_TOOLS_ROOT}/git`;
+
+/**
+ Prefix git-lfs is installed into.
+ */
+export const DEV_TOOLS_GIT_LFS_PREFIX: string = `${DEV_TOOLS_ROOT}/git-lfs`;
+
+/**
+ Prefix OpenSSH is built and installed into.
+ */
+export const DEV_TOOLS_OPENSSH_PREFIX: string = `${DEV_TOOLS_ROOT}/openssh`;
+
+/**
+ Shared rustup home holding the Rust toolchain.
+ */
+export const DEV_TOOLS_RUSTUP_HOME: string = `${DEV_TOOLS_ROOT}/rustup`;
+
+/**
+ Folder holding rustup's own shims, not any account's Cargo folder.
+ */
+export const DEV_TOOLS_RUSTUP_CARGO_HOME: string = `${DEV_TOOLS_ROOT}/rustup-cargo`;
+
+/**
+ Folder holding the `cargo-nextest` binary.
+ */
+export const DEV_TOOLS_NEXTEST_DIR: string = `${DEV_TOOLS_ROOT}/cargo-nextest`;
+
+/**
+ Folder holding the recipe's own wrapper scripts.
+ */
+export const DEV_TOOLS_BIN_DIR: string = `${DEV_TOOLS_ROOT}/bin`;
+
+//endregion Tool folders

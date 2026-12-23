@@ -115,18 +115,68 @@ function datedTemplatePrefixOf(spec: FixedImageSpec,): string {
 
  @example
  ```ts
- datedTemplateFileName({ spec: IMAGES.ubuntu, when: new Date('2026-12-19T04:09:54.123Z') });
- // => 'template-ubuntu-2026-12-19T04-09-54.123Z.qcow2'
+ datedTemplateFileName({ spec: IMAGES.ubuntu, when: new Date('2026-12-19T04:09:54.123Z'), digest: 'a'.repeat(32) });
+ // => 'template-ubuntu-2026-12-19T04-09-54.123Z-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.qcow2'
  ```
  */
 export function datedTemplateFileName({
+  digest,
   spec,
   when,
 }: {
+  readonly digest?: string;
   readonly spec: FixedImageSpec;
   readonly when: Date;
 },): string {
-  return `${datedTemplatePrefixOf(spec,)}${bakeStampOf(when,)}${TEMPLATE_EXTENSION}`;
+  /**
+   Whether this image's templates carry a recipe digest.
+   */
+  const hasDevTools = (spec.osFamily === 'linux') && (spec.devTools === true);
+  if (!hasDevTools)
+    return `${datedTemplatePrefixOf(spec,)}${bakeStampOf(when,)}${TEMPLATE_EXTENSION}`;
+  if ((digest === undefined) || (!isLowerHexOfLength({ length: DEV_TOOLS_DIGEST_NAME_LENGTH, text: digest, })))
+    throw new Error(`a dev-tools template of ${spec.templateFileName} needs its 32-character lower-case hexadecimal digest`,);
+  return `${datedTemplatePrefixOf(spec,)}${bakeStampOf(when,)}-${digest}${TEMPLATE_EXTENSION}`;
+}
+
+/**
+ Hexadecimal characters of a dev-tools recipe digest a template name carries.
+ */
+const DEV_TOOLS_DIGEST_NAME_LENGTH = 32;
+
+/**
+ Returned when a template name carries no dev-tools recipe digest.
+ */
+export const NO_DEV_TOOLS_DIGEST: unique symbol = Symbol('NO_DEV_TOOLS_DIGEST',);
+
+/**
+ Whether text is exactly lower-case hexadecimal digits of one length.
+
+ @param text - text to inspect
+
+ @param length - required character count
+
+ @returns whether every character is a lower-case hex digit and the length matches
+
+ @example
+ ```ts
+ isLowerHexOfLength({ length: 32, text: 'a'.repeat(32) }); // true
+ ```
+ */
+function isLowerHexOfLength({
+  length,
+  text,
+}: {
+  readonly length: number;
+  readonly text: string;
+},): boolean {
+  if (text.length !== length)
+    return false;
+  for (const character of text) {
+    if (!(((character >= '0') && (character <= '9')) || ((character >= 'a') && (character <= 'f'))))
+      return false;
+  }
+  return true;
 }
 
 /**
@@ -203,7 +253,11 @@ function isFixedImageTemplateName({
   readonly name: string;
   readonly spec: FixedImageSpec;
 },): boolean {
-  if (name === spec.templateFileName)
+  /**
+   Whether this image's templates carry a recipe digest.
+   */
+  const hasDevTools = (spec.osFamily === 'linux') && (spec.devTools === true);
+  if (!hasDevTools && (name === spec.templateFileName))
     return true;
   /**
    Prefix every dated template name of this image begins with.
@@ -211,10 +265,63 @@ function isFixedImageTemplateName({
   const prefix = datedTemplatePrefixOf(spec,);
   if (!(name.startsWith(prefix,) && name.endsWith(TEMPLATE_EXTENSION,)))
     return false;
-  return isBakeStamp(name.slice(
+  /**
+   Text between the prefix and the extension.
+   */
+  const middle = name.slice(
     prefix.length,
     -TEMPLATE_EXTENSION.length,
+  );
+  if (!hasDevTools)
+    return isBakeStamp(middle,);
+  if (middle.length <= (DEV_TOOLS_DIGEST_NAME_LENGTH + 1))
+    return false;
+  /**
+   Digest suffix after the last dash.
+   */
+  const digestPart = middle.slice(-DEV_TOOLS_DIGEST_NAME_LENGTH,);
+  if ((middle.at(-(DEV_TOOLS_DIGEST_NAME_LENGTH + 1),) !== '-')
+    || (!isLowerHexOfLength({ length: DEV_TOOLS_DIGEST_NAME_LENGTH, text: digestPart, })))
+    return false;
+  return isBakeStamp(middle.slice(
+    0,
+    -(DEV_TOOLS_DIGEST_NAME_LENGTH + 1),
   ),);
+}
+
+/**
+ The dev-tools recipe digest a template name carries, or none for another image
+ or a name without one.
+
+ @param name - an entry name in the images folder
+
+ @param spec - the image
+
+ @returns the 32-character digest, or {@link NO_DEV_TOOLS_DIGEST}
+
+ @example
+ ```ts
+ devToolsDigestOfTemplateName({ name: 'template-ubuntu-2026-12-19T04-09-54.123Z-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.qcow2', spec: IMAGES.ubuntu });
+ ```
+ */
+export function devToolsDigestOfTemplateName({
+  name,
+  spec,
+}: {
+  readonly name: string;
+  readonly spec: FixedImageSpec;
+},): string | typeof NO_DEV_TOOLS_DIGEST {
+  if (!((spec.osFamily === 'linux') && (spec.devTools === true)))
+    return NO_DEV_TOOLS_DIGEST;
+  if (!isFixedImageTemplateName({
+    name,
+    spec,
+  },))
+    return NO_DEV_TOOLS_DIGEST;
+  return name.slice(
+    -TEMPLATE_EXTENSION.length - DEV_TOOLS_DIGEST_NAME_LENGTH,
+    -TEMPLATE_EXTENSION.length,
+  );
 }
 
 /**
@@ -273,7 +380,9 @@ export async function installedFixedImageTemplates(spec: FixedImageSpec,): Promi
     },)
     .map(function describeTemplate(name,): InstalledFixedImageTemplate {
       return {
-        dated: name !== spec.templateFileName,
+        dated: ((spec.osFamily === 'linux') && (spec.devTools === true))
+          ? true
+          : name !== spec.templateFileName,
         name,
         path: join(
           IMAGES_DIR,
@@ -333,9 +442,11 @@ export async function newestFixedImageTemplate(spec: FixedImageSpec,): Promise<s
  ```
  */
 export async function newDatedTemplatePath({
+  digest,
   now = new Date(),
   spec,
 }: {
+  readonly digest?: string;
   readonly now?: Date;
   readonly spec: FixedImageSpec;
 },): Promise<string> {
@@ -353,6 +464,7 @@ export async function newDatedTemplatePath({
        Candidate file name.
        */
       const name = datedTemplateFileName({
+        ...(digest === undefined ? {} : { digest, }),
         spec,
         when: new Date(milliseconds,),
       },);

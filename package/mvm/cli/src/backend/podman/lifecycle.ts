@@ -24,6 +24,7 @@ import {
   podmanContainerName,
   validatePodmanName,
 } from './config.ts';
+import { updatePodmanDevToolsImage, } from './default-image.ts';
 import {
   listedContainerNames,
   podmanCreate,

@@ -11,14 +11,12 @@
 
 import { createHash, } from 'node:crypto';
 
+import { DEV_TOOLS_DIGEST_PLACEHOLDER, } from './dev-tools-recipe-paths.ts';
 import {
   DEV_TOOLS_PACKAGES,
   devToolsPinsOf,
 } from './dev-tools-recipe-pins.ts';
-import {
-  DEV_TOOLS_DIGEST_PLACEHOLDER,
-  devToolsRecipeTemplateOf,
-} from './dev-tools-recipe-shell-lines.ts';
+import { devToolsRecipeTemplateOf, } from './dev-tools-recipe-shell-lines.ts';
 
 //region Constants
 
@@ -92,8 +90,8 @@ export async function devToolsRecipeOf({ root, }: { readonly root: string; },): 
     .update(template,)
     .digest('hex',)
     .slice(
-      0,
-      DIGEST_HEX_LENGTH,
+    0,
+    DIGEST_HEX_LENGTH,
     );
   return {
     digest,

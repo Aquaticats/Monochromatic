@@ -1,8 +1,9 @@
 /**
  Linux template baking pipeline.
  Creates a template from a cloud image by booting a temporary VM
- with cloud-init configured to install qemu-guest-agent, then converting
- the result to a standalone qcow2.
+ with cloud-init configured to install qemu-guest-agent and, for the
+ dev-tools image, the repository's dev-tools recipe, then converting the
+ result to a standalone qcow2.
  */
 
 import { mkdir, } from 'node:fs/promises';
@@ -17,7 +18,17 @@ import {
   DEFAULT_DISK_SIZE,
   VMS_DIR,
 } from './config.ts';
-import { newDatedTemplatePath, } from './fixed-image-templates.ts';
+import {
+  devToolsImageChoiceOf,
+  isDevToolsImage,
+} from './dev-tools-image.ts';
+import { DEV_TOOLS_GUEST_SCRIPT_PATH, } from './dev-tools-recipe-paths.ts';
+import type { DevToolsRecipe, } from './dev-tools-recipe.ts';
+import {
+  newDatedTemplatePath,
+  newestFixedImageTemplate,
+  NO_FIXED_IMAGE_TEMPLATE,
+} from './fixed-image-templates.ts';
 import { ensureImage, } from './image.ts';
 import type { LinuxImageSpec, } from './registry.ts';
 import { qemuImg, } from './qemu-img.ts';
@@ -48,15 +59,29 @@ import {
 const l = tagged({ tag: 'mvm', },);
 
 /**
- Timeout for guest agent during Linux template creation.
+ Timeout for guest agent during a plain Linux template creation.
  Longer than normal because cloud-init needs to install qemu-guest-agent.
  */
 const LINUX_TEMPLATE_AGENT_TIMEOUT_MS = 120_000;
 
 /**
+ Timeout for guest agent during a dev-tools Linux template creation.
+ The recipe builds Git and OpenSSH from source and installs their packages, so
+ the agent only starts after those steps; the bound is a deadline for a failed
+ bake, never a measured duration.
+ */
+const DEV_TOOLS_TEMPLATE_AGENT_TIMEOUT_MS = 1_800_000;
+
+/**
+ Sentinel for a plain bake with no dev-tools recipe.
+ */
+const NO_DEV_TOOLS_RECIPE: unique symbol = Symbol('NO_DEV_TOOLS_RECIPE',);
+
+/**
  Creates a Linux template from a cloud image by booting a temporary VM
- with cloud-init configured to install qemu-guest-agent, then converting
- the result to a standalone qcow2.
+ with cloud-init configured to install qemu-guest-agent and, for an image with
+ dev tools, the repository's recipe, then converting the result to a standalone
+ qcow2.
  
  @param spec - Linux image specification from the registry
  
@@ -78,9 +103,42 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
     l,
   },);
   /**
+   Image this bake boots; the plain image when a dev-tools spec found no lock.
+   */
+  let effectiveSpec: LinuxImageSpec = spec;
+  /**
+   Recipe the bake runs, or {@link NO_DEV_TOOLS_RECIPE} for a plain image.
+   */
+  let recipe: DevToolsRecipe | typeof NO_DEV_TOOLS_RECIPE = NO_DEV_TOOLS_RECIPE;
+  if (isDevToolsImage(spec,)) {
+    /**
+     Which image the fallback or lock selects for this bake.
+     */
+    const choice = await devToolsImageChoiceOf({ spec, },);
+    if (choice.kind === 'plain') {
+      rl.info(choice.note,);
+      effectiveSpec = choice.spec;
+      /**
+       Newest plain template, used without another bake when one is here.
+       */
+      const cached = await newestFixedImageTemplate(effectiveSpec,);
+      if (cached !== NO_FIXED_IMAGE_TEMPLATE) {
+        rl.info(`using cached template ${cached}`,);
+        return cached;
+      }
+    }
+    else {
+      recipe = choice.recipe;
+      effectiveSpec = choice.spec;
+    }
+  }
+  /**
    Final on-disk path for the new dated baked template qcow2; written after the overlay is flattened.
    */
-  const templatePath = await newDatedTemplatePath({ spec, },);
+  const templatePath = await newDatedTemplatePath({
+    ...(recipe === NO_DEV_TOOLS_RECIPE ? {} : { digest: recipe.digest, }),
+    spec: effectiveSpec,
+  },);
 
   rl.info(
     `creating template ${templatePath} with qemu-guest-agent pre-installed...`,
@@ -89,7 +147,7 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
   /**
    Cached cloud image used as the qcow2 backing file during the bake.
    */
-  const baseImage = await ensureImage(spec,);
+  const baseImage = await ensureImage(effectiveSpec,);
   /**
    Per-VM scratch directory for the install VM; holds the overlay disk and seed ISO.
    */
@@ -131,10 +189,17 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
   },);
 
   /**
-   NoCloud seed ISO carrying cloud-init user-data that installs `qemu-guest-agent`; {@link NO_SEED_ISO} for Windows.
+   NoCloud seed ISO carrying cloud-init user-data that installs `qemu-guest-agent`
+   and, for the dev-tools image, the recipe; {@link NO_SEED_ISO} for Windows.
    */
   const seedIso = await createSeedIso({
-    guest: spec,
+    ...(recipe === NO_DEV_TOOLS_RECIPE ? {} : {
+      devTools: {
+        script: recipe.script,
+        scriptPath: DEV_TOOLS_GUEST_SCRIPT_PATH,
+      },
+    }),
+    guest: effectiveSpec,
     name: TEMPLATE_VM_NAME,
     template: true,
     vmDir,
@@ -154,7 +219,9 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
   await startVm({ name: TEMPLATE_VM_NAME, },);
   await waitForGuestAgent({
     name: TEMPLATE_VM_NAME,
-    timeoutMs: LINUX_TEMPLATE_AGENT_TIMEOUT_MS,
+    timeoutMs: (recipe === NO_DEV_TOOLS_RECIPE)
+      ? LINUX_TEMPLATE_AGENT_TIMEOUT_MS
+      : DEV_TOOLS_TEMPLATE_AGENT_TIMEOUT_MS,
   },);
 
   rl.info('guest agent ready, shutting down template VM...',);

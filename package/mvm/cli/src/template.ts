@@ -1,3 +1,4 @@
+import { basename, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
@@ -5,7 +6,13 @@ import {
   IMAGES_DIR,
 } from './config.ts';
 import {
+  devToolsImageChoiceOf,
+  isDevToolsImage,
+} from './dev-tools-image.ts';
+import {
+  devToolsDigestOfTemplateName,
   newestFixedImageTemplate,
+  NO_DEV_TOOLS_DIGEST,
   NO_FIXED_IMAGE_TEMPLATE,
   removeOldFixedImageTemplates,
 } from './fixed-image-templates.ts';
@@ -79,7 +86,8 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
   },);
 
   /**
-   Newest cached template of this image, reused when present.
+   Newest cached template of this image, reused when present even when its
+   digest is older than the lock's, so a create never waits for a newer bake.
    */
   const templatePath = await newestFixedImageTemplate(spec,);
 
@@ -120,6 +128,52 @@ export async function refreshTemplate(spec: FixedImageSpec,): Promise<string> {
     cacheImagesFolder: IMAGES_DIR,
     dataImagesFolder: DATA_IMAGES_DIR,
   },);
+
+  if ((spec.osFamily === 'linux') && isDevToolsImage(spec,)) {
+    /**
+     Recipe or the plain fallback for this update.
+     */
+    const choice = await devToolsImageChoiceOf({ spec, },);
+    if (choice.kind === 'plain') {
+      rl.info(choice.note,);
+      /**
+       Plain template this fallback bake published.
+       */
+      const templatePath = await bakeTemplate(choice.spec,);
+      await removeOldFixedImageTemplates({
+        keepPath: templatePath,
+        spec: choice.spec,
+      },);
+      return templatePath;
+    }
+    /**
+     Newest template already here, which a same-digest refresh keeps as it is.
+     */
+    const newest = await newestFixedImageTemplate(spec,);
+    if (newest !== NO_FIXED_IMAGE_TEMPLATE) {
+      /**
+       Digest the newest template's name carries.
+       */
+      const newestDigest = devToolsDigestOfTemplateName({
+        name: basename(newest,),
+        spec,
+      },);
+      if ((newestDigest !== NO_DEV_TOOLS_DIGEST) && (newestDigest === choice.recipe.digest)) {
+        rl.info(`template ${newest} already holds dev-tools digest ${choice.recipe.digest}, so update leaves it`,);
+        return newest;
+      }
+    }
+    rl.info(`rebuilding dev-tools template ${spec.templateFileName} for digest ${choice.recipe.digest}`,);
+    /**
+     Path of the new dated template bake just published.
+     */
+    const templatePath = await ensureLinuxTemplate(spec,);
+    await removeOldFixedImageTemplates({
+      keepPath: templatePath,
+      spec,
+    },);
+    return templatePath;
+  }
 
   rl.info(`rebuilding template ${spec.templateFileName} under a new dated name`,);
   /**
