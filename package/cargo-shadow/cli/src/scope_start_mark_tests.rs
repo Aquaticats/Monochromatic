@@ -62,6 +62,21 @@ use crate::bounded_run_deadline_refusal::{
 /// ```
 use crate::control_group::runtime_max_property;
 /// What:
+/// `is_the_child` says whether this process is a test started a second time,
+/// and `the_same_test_in_a_child_started_through` starts the running test so,
+/// with another program before it.
+/// Why:
+/// The control of the command's descriptors needs a process whose descriptors a shell set up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isTheChild, theSameTestInAChildStartedThrough } from './test_scratch/probe_test_in_a_child'
+/// ```
+use crate::test_scratch::probe_test_in_a_child::{
+    is_the_child,
+    the_same_test_in_a_child_started_through,
+};
+/// What:
 /// `use crate::test_scratch::scratch;` imports a disposable directory beside this crate's build output.
 /// Why:
 /// The marks of the controls are thrown away when they end,
@@ -590,124 +605,132 @@ fn the_number_the_mark_takes_is_one_this_process_does_not_hold() {
 }
 
 /// What:
-/// `fn a_file_handed_at(directory, number, content) -> OwnedFd` is a file holding `content`,
-/// open at `number` in this process and still open across an `exec`.
+/// `fn run_this_test_again_holding_the_callers_descriptors(the_marks_number)` starts this test a second time,
+/// in a child process that holds a file of its own content at every number of the range below `the_marks_number`
+/// and nothing at `the_marks_number`.
 /// Why:
-/// A control of what the command inherits must hand it descriptors the caller really opened,
-/// and a descriptor opens at the lowest free number and closes on exec,
-/// so both of those have to be undone here:
-/// moved to the number wanted,
-/// then told to stay open.
+/// The control must hand the command these numbers,
+/// and the program that started the tests may already have left a descriptor open at any of them,
+/// inherited by this process.
+/// A request for "this number or the next free one" then answers another number,
+/// and a descriptor left at the mark's own number leaves the run without a mark and reaches the command.
+/// So a shell sets the whole range up before the child test program begins:
+/// its redirection replaces whatever was open at a number,
+/// and `>&-` closes one.
+/// Nothing of this process's own table changes,
+/// so this does not depend on nextest giving each test a process of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function aFileHandedAt(directory: string, number: number, content: string): FileHandle {
-///   const opened = openSync(join(directory, `number-${number}`), 'r')
-///   const above = fcntlDupFdCloexec(opened, theMarkersHighestDescriptorNumber + 1)
-///   opened.close()
-///   const at = fcntlDupFdCloexec(above, number)
-///   above.close()
-///   clearCloseOnExec(at)
-///   return at
+/// function runThisTestAgainHoldingTheCallersDescriptors(theMarksNumber: number): void {
+///   const handed = theNumbersAMarkMayBeGiven().filter((n) => n !== theMarksNumber)
+///   const files = handed.map((n) => writeFile(join(dir, `number-${n}`), `number-${n}\n`))
+///   theSameTestInAChildStartedThrough(['sh', '-c', redirectThenExec, 'sh', ...files])
 /// }
 /// ```
-fn a_file_handed_at(
-    directory: &std::path::Path,
-    number: i32,
-    content: &str,
-) -> std::os::fd::OwnedFd {
-    // What:     `path` is the file this descriptor reads, named for its number so a failure names one file.
-    // Why:      Each handed number has to answer a content of its own, or a descriptor replaced by another handed one would read the
-    //           same line and the control would not see it.
+fn run_this_test_again_holding_the_callers_descriptors(the_marks_number: i32) {
+    // What:     `directory` is a folder removed when this function returns.
+    // Why:      The files the child's descriptors read live in it, and the child has ended by then.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const path = join(directory, `number-${number}`)
+    // const directory = scratch()
     // ```
-    let path: std::path::PathBuf = directory.join(format!("number-{number}"));
-    std::fs::write(&path, content).expect("the file a handed descriptor reads");
-    // What:     `opened` is that file at the lowest number this process does not hold.
-    // Why:      A file opens where the kernel puts it, which may be inside the range under test; the steps below move it.
+    let directory: tempfile::TempDir = scratch();
+    // What:     `redirections` is the text of the shell's `exec` line, built one number at a time.  `String` is owned, growable
+    //           text, where its sibling `&str` is a borrowed view that cannot grow.
+    // Why:      The line is made from the range, so it names no number of its own.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const opened = openSync(path, 'r')
+    // let redirections = ''
     // ```
-    let opened: std::fs::File =
-        std::fs::File::open(&path).expect("the file a handed descriptor reads opens");
-    // What:     `above` is the same file at a number above the range a mark may be given.
-    // Why:      The number the file landed on has to be given up before the wanted one can be taken, and the file has to stay open
-    //           meanwhile.
+    let mut redirections: String = String::new();
+    // What:     `files` is the path of each file, in the order the shell line refers to them.  `Vec<T>` is a growable list, where
+    //           its siblings are the fixed array `[T; N]` and the borrowed view `&[T]`.
+    // Why:      A path goes to the shell as an argument and is never quoted into the line.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const above = fcntlDupFdCloexec(opened, theMarkersHighestDescriptorNumber + 1)
+    // const files: string[] = []
     // ```
-    let above: std::os::fd::OwnedFd =
-        rustix::io::fcntl_dupfd_cloexec(&opened, super::THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER + 1)
-            .expect("a descriptor above the range a mark may be given can be had");
-    // What:     the statement ends the file's first descriptor, giving up the number it landed on.
-    // Why:      That number is wanted for the handed descriptor itself, and a control that kept it would hand a different one.
+    let mut files: Vec<std::ffi::OsString> = Vec::new();
+    for number in crate::cgroup_test_support::the_numbers_a_mark_may_be_given() {
+        if number == the_marks_number {
+            continue;
+        }
+        // What:     `path` is the file descriptor `number` reads.  `PathBuf` owns its path, where `&Path` borrows one.
+        // Why:      Each number answers a content of its own, so one handed descriptor put in place of another is seen.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const path = join(directory, `number-${number}`)
+        // ```
+        let path: PathBuf = directory.path().join(format!("number-{number}"));
+        std::fs::write(&path, format!("number-{number}\n"))
+            .expect("the file a handed descriptor reads");
+        files.push(path.into_os_string());
+        // What:     `position` is which argument of the shell holds this path, counted from 1.
+        // Why:      The redirection below names the file by that position.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const position = files.length
+        // ```
+        let position: usize = files.len();
+        // What:     this appends ` 3<"${1}"` and the like: open the file of argument 1 for reading at descriptor 3.  `{{` and
+        //           `}}` write a literal brace, and `r#"..."#` is text in which a quote needs no escaping.
+        // Why:      A redirection of `exec` stays for every program the shell becomes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // redirections += ` ${number}<"$\{${position}}"`
+        // ```
+        redirections.push_str(&format!(r#" {number}<"${{{position}}}""#));
+    }
+    // What:     `script` opens every handed number, closes the mark's number, drops the file arguments and becomes the program
+    //           the remaining arguments name.
+    // Why:      The child test program then starts with exactly this state from 3 to 9.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // opened.close()
+    // const script = `exec${redirections} ${theMarksNumber}>&-; shift ${files.length}; exec "$@"`
     // ```
-    drop(opened);
-    // What:     `at` is the file at the number the command is to be handed.
-    // Why:      The `fcntl` call answers the number asked for here, and the `assert` below is what holds it to that.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const at = fcntlDupFdCloexec(above, number)
-    // ```
-    let at: std::os::fd::OwnedFd = rustix::io::fcntl_dupfd_cloexec(&above, number)
-        .expect("the number a command is to be handed can be taken");
-    // What:     the statement ends the copy above the range, whose work is done.
-    // Why:      The number it held is not needed and is not one the command should inherit.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // above.close()
-    // ```
-    drop(above);
-    // What:     `taken` is the number the kernel answered, and the `assert` holds it to the one asked for.
-    // Why:      A control that handed another number would read a descriptor the command never got.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const taken = at.fd
-    // ```
-    let taken: i32 = <std::os::fd::OwnedFd as std::os::fd::AsRawFd>::as_raw_fd(&at);
-    assert_eq!(
-        taken, number,
-        "this control could not hand descriptor {number}: the kernel answered {taken}"
+    let script: String = format!(
+        r#"exec{redirections} {the_marks_number}>&-; shift {count}; exec "$@""#,
+        count = files.len()
     );
-    // What:     `cleared` is the descriptor's close-on-exec flag, emptied so that a program this process starts inherits it.
-    // Why:      Rust opens every file closing on exec, and a descriptor that closed there would never reach the command.
+    // What:     `through` is the program and arguments that go before the test program's own: the shell, its script, the name
+    //           it calls itself, then the files.  `OsString` is a path or argument as the system holds it, where `String` must
+    //           be valid UTF-8; `.into()` converts to it.
+    // Why:      A scratch path is handed on byte for byte.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // fcntlSetFd(at, [])
+    // const through = ['sh', '-c', script, 'sh', ...files]
     // ```
-    rustix::io::fcntl_setfd(&at, rustix::io::FdFlags::empty())
-        .expect("the handed descriptor can be made inheritable");
-    // What:     `at` is the answer, and the tail expression is the return value.
-    // Why:      The caller keeps it alive: dropping it would close the number the command is to be handed.
+    let mut through: Vec<std::ffi::OsString> =
+        vec!["sh".into(), "-c".into(), script.into(), "sh".into()];
+    through.append(&mut files);
+    // What:     `a_bound().limit * 3` is three times the bound of one run of this file.
+    // Why:      The child makes one such run and starts a test program around it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return at
+    // theSameTestInAChildStartedThrough(through, aBound().limit * 3, {})
     // ```
-    return at;
+    the_same_test_in_a_child_started_through(&through, a_bound().limit * 3, &[]);
 }
 
 /// What:
 /// `fn a_command_holds_every_descriptor_the_caller_handed_it_and_not_the_marks()` is the control of what a scope start changes
 /// about the command's own descriptors:
-/// the caller hands the command six numbers of the range the mark may be given,
+/// the caller hands the command every number but one of the range the mark may be given,
 /// and inside the command every one of them is open and reads its own content,
-/// while the seventh — the number the mark took — is closed.
+/// while the one left — the number the mark takes — is closed.
+/// The caller is a second run of this test,
+/// whose numbers a shell set up
+/// (`run_this_test_again_holding_the_callers_descriptors`).
 /// Why:
 /// The mark is written on a descriptor this tool made,
 /// and the one thing a mend of that descriptor may not do is disturb the descriptors the caller handed down:
@@ -722,7 +745,7 @@ fn a_file_handed_at(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('a command holds every descriptor the caller handed it and not the marks', () => {
-///   const handed = [3, 4, 5, 6, 7, 8].map((n) => aFileHandedAt(dir, n, `number-${n}`))
+///   if (!isTheChild()) return runThisTestAgainHoldingTheCallersDescriptors(theMarksNumber)
 ///   const run = outputWithin(sh(['-c', reportScript]))
 ///   expect(readReport()).toEqual({ 3: 'number-3', ..., 8: 'number-8', 9: 'closed' })
 /// })
@@ -748,23 +771,17 @@ fn a_command_holds_every_descriptor_the_caller_handed_it_and_not_the_marks() {
     // const theMarksNumber = THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER
     // ```
     let the_marks_number: i32 = super::THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER;
-    // What:     `handed` is every number of the range below that one, each a file of its own content, held for as long as this
-    //           control lives.
-    // Why:      Those are the caller's own descriptors, and the command must find every one of them unchanged.
+    // What:     `is_the_child()` asks whether this run is the second one, started with the caller's descriptors in place.
+    // Why:      The first run only sets that state up; everything below is the control itself, run in the child.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const handed = theNumbersAMarkMayBeGiven().filter((n) => n !== theMarksNumber).map((n) => aFileHandedAt(dir, n, `number-${n}`))
+    // if (!isTheChild()) { runThisTestAgainHoldingTheCallersDescriptors(theMarksNumber); return }
     // ```
-    let _handed: Vec<std::os::fd::OwnedFd> =
-        crate::cgroup_test_support::the_numbers_a_mark_may_be_given()
-            .filter(|wanted| {
-                return *wanted != the_marks_number;
-            })
-            .map(|wanted| {
-                return a_file_handed_at(directory.path(), wanted, &format!("number-{wanted}\n"));
-            })
-            .collect();
+    if !is_the_child() {
+        run_this_test_again_holding_the_callers_descriptors(the_marks_number);
+        return;
+    }
     // What:     `body` is one block of shell per number of the range: it says whether the number is open, and what it reads when it
     //           is.
     // Why:      `true <&<number>` performs the redirection and nothing else, so it says whether the number is open at all, and the
