@@ -134,8 +134,7 @@ fn a_command_with_no_runtime_directory_gets_one_under_its_home() {
 ///  which owns every fixture folder it makes.
 /// Why:
 ///  the selection compares a standard folder's owner with the account id it is given,
-///  and the positive
-///  arm must use the real one.
+///  and the positive arm must use the real one.
 fn this_account() -> u32 {
     return rustix::process::geteuid().as_raw();
 }

@@ -174,8 +174,7 @@ pub(crate) fn state_dir_of(
 }
 
 /// What:
-///  The standard runtime folder when `folder` is a directory of `account` with no permission bit for group or
-///  others,
+///  The standard runtime folder when `folder` is a directory of `account` with no permission bit for group or others,
 ///  and nothing otherwise.
 /// Why:
 ///  Only such a folder is the account's own private runtime directory;
@@ -318,8 +317,7 @@ pub(crate) fn runtime_directory_chosen_from(
 ///  and a commit must land there as it does anywhere else:
 /// real Git commits there,
 ///  so this wrapper does.
-///  A sandbox without the variable must reach the commit service a login session already started in
-///  `/run/user/<uid>`,
+///  A sandbox without the variable must reach the commit service a login session already started in `/run/user/<uid>`,
 ///  so that folder is used when it is there,
 ///  is a folder of this account,
 ///  and is closed to others
@@ -332,8 +330,7 @@ pub(crate) fn runtime_directory_chosen_from(
 /// the start sets that at every start (`service_server_start_by_the_wrapper.rs`).
 /// An account with neither a named folder,
 ///  a usable standard folder,
-///  nor a home has nowhere of its own to put
-/// a socket,
+///  nor a home has nowhere of its own to put a socket,
 /// and says so instead of guessing a folder that is not its
 /// (`asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_route.rs`,
 ///  `NoRoute::NoRuntimeDirectory`).

@@ -71,8 +71,7 @@ use std::time::Duration;
 /// (`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/session_runtime_directory_and_bus_address.rs`).
 /// Why:
 ///  every command of this file removes `XDG_RUNTIME_DIR`,
-/// so a test build that chose this machine's
-///  `/run/user/<uid>` would reach the account's running commit service;
+///  so a test build that chose this machine's `/run/user/<uid>` would reach the account's running commit service;
 ///  naming a fixture folder here is how a control injects the standard folder instead.
 const STANDARD_RUNTIME_DIRECTORY_SWITCH: &str =
     "CLI_GIT_TEST_ONLY_SESSION_STANDARD_RUNTIME_DIRECTORY";
@@ -224,8 +223,7 @@ fn run_bounded(mut command: std::process::Command) -> Output {
 ///  starting no second service under the home.
 /// Why:
 ///  This is issue 7253's first point at the built command:
-///  a sandbox without the variable must reach the
-///  login session's service in `/run/user/<uid>`,
+///  a sandbox without the variable must reach the login session's service in `/run/user/<uid>`,
 ///  not start a second one that cannot judge the same work.
 #[test]
 fn a_command_without_the_variable_reaches_the_service_in_the_standard_folder() {

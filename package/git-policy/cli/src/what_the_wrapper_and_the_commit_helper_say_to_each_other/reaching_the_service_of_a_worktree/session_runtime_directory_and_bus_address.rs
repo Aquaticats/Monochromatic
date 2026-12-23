@@ -99,13 +99,11 @@ pub(crate) const BUS_ADDRESS_SWITCH: &str = "CLI_GIT_TEST_ONLY_SESSION_BUS_ADDRE
 ///  The switch a build made for tests takes the account's standard runtime folder from,
 ///  which no build the release ships reads and no shipped process sets.
 /// Why:
-///  A command without `XDG_RUNTIME_DIR` uses the account's standard runtime folder when that folder is
-///  usable,
+///  A command without `XDG_RUNTIME_DIR` uses the account's standard runtime folder when that folder is usable,
 ///  so a test build that read the machine's `/run/user/<uid>` would reach this account's running commit
 ///  service and its manager;
 ///  a control names a folder of its own here instead,
-///  and a build whose control names none sees no standard
-///  folder at all
+///  and a build whose control names none sees no standard folder at all
 ///  (issue 7253).
 ///
 /// In TS you'd write (pseudocode):
