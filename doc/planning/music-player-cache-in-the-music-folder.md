@@ -520,7 +520,9 @@ The older file is deleted only after the new one was read back whole.
 The file is not made for reading by a person.
 A sync program that copies whole files,
 like the owner's,
-uploads about 600 KB for a library of 5,000 tracks after each batch of changes.
+uploads about 850 KB for a library of 5,000 tracks after each batch of changes:
+the built format takes about 172 bytes for a track whose path has 61 bytes,
+as they had on average in the comparison.
 At a billion tracks the list no longer fits into memory,
 whatever the file:
 there the app has to go on with the private cache's way of loading only what is looked at.
