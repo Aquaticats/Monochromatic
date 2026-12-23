@@ -111,6 +111,21 @@ fn uninstall_done_with_deleted_decisions_words_it_as_deleted() {
 }
 
 /// What:
+///     The done line keeps one space between `Done.` and the sentence after it.
+/// Why:
+///     Every other screen leaves one space between words, and the removal screen must match them.
+#[test]
+fn uninstall_done_line_has_one_space_after_done() {
+    let summary: UninstallSummary = UninstallSummary {
+        deleted: 1,
+        ..UninstallSummary::default()
+    };
+    let text: String = rendered_block(&uninstall_done_screen(&summary));
+    assert!(text.contains("Done. wfwc is removed."), "text: {text}");
+    assert!(!text.contains("Done.  wfwc"));
+}
+
+/// What:
 ///     Kept decisions that name no folder do not mention folder cover in the last screen.
 /// Why:
 ///     Saying nobody covers a folder warns about a folder only when one of them was kept.

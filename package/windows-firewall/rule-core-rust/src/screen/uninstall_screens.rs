@@ -340,7 +340,7 @@ pub fn uninstall_done_screen(summary: &UninstallSummary) -> Screen {
     let done_spans: Vec<Span> = Vec::from([
         Span::plain("  "),
         Span::styled("Done.", Emphasis::Done),
-        Span::plain("  wfwc is removed."),
+        Span::plain(" wfwc is removed."),
     ]);
     lines.push(Line::new(done_spans));
     if summary.kept > 0 {
