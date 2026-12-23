@@ -243,7 +243,7 @@ export async function recordScenarioToVideo(options: {
   await environment.sendKey('t',);
   await environment.sendKey('ret',);
   await waitFor('if (Get-Process WindowsTerminal -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }',);
-  await pause(LIMITS.settlePauseMs,);
+  await pause(LIMITS.terminalReadyPauseMs,);
   /**
    Takes repeated screenshots until stopped.
    */
