@@ -44,4 +44,14 @@ impl ActorState {
             );
         }
     }
+
+    /// Drop every changed track's music-folder level from the table and its ranking memory.
+    pub(crate) fn forget_music_folder_levels(
+        &mut self,
+        uris: &[String],
+    ) {
+        for uri in uris {
+            self.gain_ranking.forget(&mut self.gain_table, track_gain_key(uri));
+        }
+    }
 }

@@ -204,7 +204,7 @@ impl ActorState {
                 // ```ts
                 // this.noteNewMeasurement(unit, listed, decision.gain);
                 // ```
-                self.note_new_measurement(&unit, &listed, decision.gain);
+                self.note_new_measurement(&unit, &listed, decision.gain, decision.kind);
             }
         }
         if let Some(applied) = applied_reply {

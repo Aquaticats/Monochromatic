@@ -211,11 +211,14 @@ mod music_folder_cache_tests;
 /// Android cache-folder and app-folder trait implementations over low-level provider operations.
 mod music_folder_cache_folders;
 /// JNI bridge from those traits to Kotlin's MusicFolderCache.
+#[cfg(any(target_os = "android", test))]
 mod music_folder_cache_jni;
 /// JNI store that runs every Kotlin folder call on its dedicated provider thread.
+#[cfg(any(target_os = "android", test))]
 mod music_folder_cache_jni_store;
 /// Kotlin descriptor calls of the Android folder bridge,
 /// plus its note and writer-number calls.
+#[cfg(any(target_os = "android", test))]
 mod music_folder_cache_jni_calls;
 /// What:
 ///      `mod jni_call;` declares the JNI environment helper submodule (the sibling file `jni_call.rs`).
@@ -342,12 +345,22 @@ mod service_keystore;
 /// ```
 #[cfg(target_os = "android")]
 mod service_keystore_jni;
+/// The stable decode-stack description shared by the private cache and music-folder facts.
+mod decoder_stack_description;
 /// Music-folder level recording on the cache actor.
+#[cfg(any(target_os = "android", test))]
 mod service_actor_music_folder;
 /// Worker thread owning the Android music-folder library.
 mod music_folder_library_worker;
+/// Opening and look answers filtered into the opened folder's view.
+mod music_folder_library_worker_views;
 /// JNI entries over the Android music-folder library worker.
+#[cfg(any(target_os = "android", test))]
 mod music_folder_jni;
+/// Conversion of one worker event into the Kotlin result object.
+mod music_folder_jni_event_result;
+/// Path translation between the opened folder and the cache root.
+mod music_folder_paths;
 /// What:
 ///      `mod service_actor;` declares the mutable actor state (the sibling file `service_actor.rs`).
 ///  It holds the encrypted cache library,

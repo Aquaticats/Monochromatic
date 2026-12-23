@@ -24,6 +24,7 @@ use jni::{
         Global,
         JClass,
         JObject,
+        JString,
     },
     sys::jlong,
 };
@@ -194,12 +195,15 @@ impl AndroidMusicFolderHandle {
 struct CreateMusicFolderBody<'a, 'local> {
     /// Kotlin `MusicFolderCache` object passed by the caller.
     store: &'a JObject<'local>,
+    /// Opened folder's path below the cache root,
+    /// computed by Kotlin without a provider call.
+    opened_prefix: &'a JString<'local>,
 }
 
 /// Body that builds one handle from the Kotlin store argument.
 impl<'local> JniBody<'local, Option<Box<AndroidMusicFolderHandle>>> for CreateMusicFolderBody<'_, 'local> {
     /// Build the bridge,
-    /// start its provider thread and read the initial writer number.
+    /// start its provider thread and let the worker fetch the writer number.
     fn run(
         self,
         env: &mut Env<'local>,
@@ -209,6 +213,7 @@ impl<'local> JniBody<'local, Option<Box<AndroidMusicFolderHandle>>> for CreateMu
         }
         let vm: JavaVM = env.get_java_vm()?;
         let global: Global<JObject<'static>> = env.new_global_ref(self.store)?;
+        let opened_prefix: Vec<u8> = self.opened_prefix.try_to_string(env)?.into_bytes();
         let ops: Arc<JniFolderOps> = match JniFolderOps::new(vm, global) {
             Ok(bridge) => Arc::new(bridge),
             Err(error) => {
@@ -216,24 +221,22 @@ impl<'local> JniBody<'local, Option<Box<AndroidMusicFolderHandle>>> for CreateMu
                 return Ok(None);
             }
         };
-        let writer_number: u64 = match ops.writer_number() {
-            Ok(number) => number,
-            Err(error) => {
-                tracing::warn!(%error, "could not read the music folder writer number");
-                return Ok(None);
-            }
-        };
-        let cache_ops: Arc<dyn FolderOps> = Arc::clone(&ops) as Arc<dyn FolderOps>;
-        let app_ops: Arc<dyn FolderOps> = Arc::clone(&ops) as Arc<dyn FolderOps>;
-        let cache = AndroidCacheFolder::new(cache_ops);
-        let app = AndroidAppFolder::new(app_ops, writer_number);
-        let identity = truepeak_core::appended_records::cache_identity_for_facts(
-            crate::service_run::DECODER_STACK_DESCRIPTION,
-        );
-        let worker = MusicFolderLibraryWorker::start(
-            Box::new(cache) as Box<dyn CacheFolder>,
-            Box::new(app) as Box<dyn AppFolder>,
+        let worker_ops: Arc<JniFolderOps> = Arc::clone(&ops);
+        let identity = crate::service_run::android_identity();
+        let worker = MusicFolderLibraryWorker::start_with(
             identity,
+            opened_prefix,
+            move || {
+                let writer_number: u64 = worker_ops.writer_number()?;
+                let cache_ops: Arc<dyn FolderOps> = Arc::clone(&worker_ops) as Arc<dyn FolderOps>;
+                let app_ops: Arc<dyn FolderOps> = Arc::clone(&worker_ops) as Arc<dyn FolderOps>;
+                let cache = AndroidCacheFolder::new(cache_ops);
+                let app = AndroidAppFolder::new(app_ops, writer_number);
+                return Ok((
+                    Box::new(cache) as Box<dyn CacheFolder>,
+                    Box::new(app) as Box<dyn AppFolder>,
+                ));
+            },
         );
         return Ok(Some(Box::new(AndroidMusicFolderHandle {
             worker,
@@ -256,9 +259,11 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMus
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     store: JObject<'local>,
+    opened_prefix: JString<'local>,
 ) -> jlong {
     let body = CreateMusicFolderBody {
         store: &store,
+        opened_prefix: &opened_prefix,
     };
     let Some(Some(handle)) = run_with_env(&mut env, "nativeMusicFolderCacheCreate", body) else {
         return 0;

@@ -15,12 +15,8 @@
 use jni::{
     Env,
     EnvUnowned,
-    JValue,
-    jni_sig,
-    jni_str,
     objects::{
         JClass,
-        JObject,
         JObjectArray,
         JString,
     },
@@ -37,38 +33,22 @@ use crate::jni_call::{
 };
 /// Import the handle type and its reference helper.
 use crate::music_folder_cache_jni::folder_handle_ref;
-/// Import the worker's event and summary shapes.
-use crate::music_folder_library_worker::{
-    Event,
-    OpenSummary,
+/// Import the event result builders.
+use crate::music_folder_jni_event_result::{
+    event_result_object,
+    kind_from_code,
 };
-/// Import the service reference helper and actor level shape.
+/// Import the worker's event shape.
+use crate::music_folder_library_worker::Event;
+/// Import the service reference helper.
 use crate::service::service_ref;
+/// Import the actor level shape.
 use crate::service_actor_music_folder::MusicFolderLevel;
-/// Import the decision kind and the look's shapes.
-use truepeak_core::DecisionKind;
+/// Import the look's shapes.
 use truepeak_core::facts_of_a_library::{
     FolderLook,
     ObservedFile,
 };
-
-/// Map a decision kind into its wire byte so Kotlin can rank levels.
-fn kind_code(kind: DecisionKind) -> u8 {
-    return match kind {
-        DecisionKind::ProbeEstimate => 0_u8,
-        DecisionKind::ShortFullScan => 1_u8,
-        DecisionKind::FullScanExact => 2_u8,
-    };
-}
-
-/// Map a wire byte back into a decision kind.
-fn kind_from_code(code: u8) -> DecisionKind {
-    return match code {
-        0 => DecisionKind::ProbeEstimate,
-        1 => DecisionKind::ShortFullScan,
-        _ => DecisionKind::FullScanExact,
-    };
-}
 
 /// Read a Java string array into owned strings.
 fn read_strings(
@@ -106,195 +86,6 @@ fn read_floats(
     return Ok(out);
 }
 
-/// Build a Java string array from owned strings.
-fn build_string_array<'local>(
-    env: &mut Env<'local>,
-    values: &[String],
-) -> jni::errors::Result<JObjectArray<'local, JObject<'local>>> {
-    let string_class = env.find_class(jni_str!("java/lang/String"))?;
-    let empty: JObject = JObject::null();
-    let array = env.new_object_array(values.len() as i32, &string_class, &empty)?;
-    for (index, value) in values.iter().enumerate() {
-        let text = env.new_string(value)?;
-        array.set_element(env, index, &text)?;
-    }
-    return Ok(array);
-}
-
-/// Build the Kotlin `MusicFolderOpenResult` for one opening answer.
-fn open_result_object<'local>(
-    env: &mut Env<'local>,
-    result: io::Result<OpenSummary>,
-) -> jni::errors::Result<JObject<'local>> {
-    let class = env.find_class(jni_str!("dev/monochromatic/musicplayer/MusicFolderOpenResult"))?;
-    let object = env.new_object(&class, jni_sig!("()V"), &[])?;
-    match result {
-        Ok(summary) => {
-            let paths: Vec<String> = summary
-                .launch_list
-                .iter()
-                .map(|entry| return String::from_utf8_lossy(&entry.path).into_owned())
-                .collect();
-            let path_array = build_string_array(env, &paths)?;
-            env.set_field(
-                &object,
-                jni_str!("paths"),
-                jni_sig!("[Ljava/lang/String;"),
-                JValue::Object(&path_array),
-            )?;
-            let mut gains: Vec<f32> = vec![f32::NAN; summary.launch_list.len()];
-            let mut kinds: Vec<u8> = vec![0_u8; summary.launch_list.len()];
-            for (path, level) in &summary.levels {
-                let text = String::from_utf8_lossy(path).into_owned();
-                if let Some(index) = paths.iter().position(|item| return item == &text) {
-                    gains[index] = level.gain;
-                    kinds[index] = kind_code(level.kind);
-                }
-            }
-            let gain_array = env.new_float_array(gains.len())?;
-            gain_array.set_region(env, 0, &gains)?;
-            env.set_field(
-                &object,
-                jni_str!("gains"),
-                jni_sig!("[F"),
-                JValue::Object(&gain_array),
-            )?;
-            let kind_array = env.byte_array_from_slice(&kinds)?;
-            env.set_field(
-                &object,
-                jni_str!("kinds"),
-                jni_sig!("[B"),
-                JValue::Object(&kind_array),
-            )?;
-            env.set_field(
-                &object,
-                jni_str!("damagedStart"),
-                jni_sig!("Z"),
-                JValue::Bool(summary.damaged_start),
-            )?;
-            env.set_field(
-                &object,
-                jni_str!("newerFormat"),
-                jni_sig!("Z"),
-                JValue::Bool(summary.newer_format),
-            )?;
-            env.set_field(&object, jni_str!("errorCode"), jni_sig!("I"), JValue::Int(0))?;
-        }
-        Err(error) => {
-            let code: i32 = match error.kind() {
-                io::ErrorKind::NotFound => 1,
-                io::ErrorKind::PermissionDenied => 4,
-                _ => 9,
-            };
-            env.set_field(&object, jni_str!("errorCode"), jni_sig!("I"), JValue::Int(code))?;
-        }
-    }
-    return Ok(object);
-}
-
-/// Build the Kotlin `MusicFolderLookResult` for one worker event.
-fn event_result_object<'local>(
-    env: &mut Env<'local>,
-    event: Event,
-) -> jni::errors::Result<JObject<'local>> {
-    let class = env.find_class(jni_str!("dev/monochromatic/musicplayer/MusicFolderLookResult"))?;
-    let object = env.new_object(&class, jni_sig!("()V"), &[])?;
-    match event {
-        Event::Opened { .. } => {
-            env.set_field(&object, jni_str!("errorCode"), jni_sig!("I"), JValue::Int(0))?;
-        }
-        Event::Looked {
-            levels,
-            written,
-            failure_kind,
-        } => {
-            let paths: Vec<String> = levels
-                .iter()
-                .map(|(path, _level)| return String::from_utf8_lossy(path).into_owned())
-                .collect();
-            let path_array = build_string_array(env, &paths)?;
-            env.set_field(
-                &object,
-                jni_str!("paths"),
-                jni_sig!("[Ljava/lang/String;"),
-                JValue::Object(&path_array),
-            )?;
-            let gains: Vec<f32> = levels.iter().map(|(_, level)| return level.gain).collect();
-            let gain_array = env.new_float_array(gains.len())?;
-            gain_array.set_region(env, 0, &gains)?;
-            env.set_field(
-                &object,
-                jni_str!("gains"),
-                jni_sig!("[F"),
-                JValue::Object(&gain_array),
-            )?;
-            let kinds: Vec<u8> = levels
-                .iter()
-                .map(|(_, level)| return kind_code(level.kind))
-                .collect();
-            let kind_array = env.byte_array_from_slice(&kinds)?;
-            env.set_field(
-                &object,
-                jni_str!("kinds"),
-                jni_sig!("[B"),
-                JValue::Object(&kind_array),
-            )?;
-            env.set_field(
-                &object,
-                jni_str!("written"),
-                jni_sig!("I"),
-                JValue::Int(i32::try_from(written).unwrap_or(i32::MAX)),
-            )?;
-            let code: i32 = match failure_kind {
-                None => 0,
-                Some(io::ErrorKind::StorageFull) => 5,
-                Some(io::ErrorKind::PermissionDenied) => 4,
-                Some(io::ErrorKind::Unsupported) => 3,
-                Some(_) => 9,
-            };
-            env.set_field(&object, jni_str!("errorCode"), jni_sig!("I"), JValue::Int(code))?;
-        }
-    }
-    return Ok(object);
-}
-
-/// Body waiting for the opening answer and building its result object.
-struct WaitOpenBody {
-    /// Worker handle borrowed for the duration of the call.
-    handle: jlong,
-}
-
-/// Run the open wait on the current JNI thread.
-impl<'local> JniBody<'local, jobject> for WaitOpenBody {
-    /// Wait for the worker's opening answer and build the Kotlin result.
-    fn run(
-        self,
-        env: &mut Env<'local>,
-    ) -> jni::errors::Result<jobject> {
-        let Some(handle) = folder_handle_ref(self.handle) else {
-            return Ok(std::ptr::null_mut());
-        };
-        let result = handle.worker().wait_open();
-        let object = open_result_object(env, result)?;
-        return Ok(object.into_raw());
-    }
-}
-
-/// Wait for the opening answer of one music-folder worker.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMusicFolderWaitOpen<
-    'local,
->(
-    mut env: EnvUnowned<'local>,
-    _class: JClass<'local>,
-    handle: jlong,
-) -> jobject {
-    let body = WaitOpenBody {
-        handle,
-    };
-    return run_with_env(&mut env, "nativeMusicFolderWaitOpen", body).unwrap_or(std::ptr::null_mut());
-}
-
 /// Body waiting for the next worker event and building its result object.
 struct NextEventBody {
     /// Worker handle borrowed for the duration of the call.
@@ -318,10 +109,10 @@ impl<'local> JniBody<'local, jobject> for NextEventBody {
         } else {
             handle.worker().wait_event()
         };
-        let Some(event) = event else {
+        let Some(next_event) = event else {
             return Ok(std::ptr::null_mut());
         };
-        let object = event_result_object(env, event)?;
+        let object = event_result_object(env, next_event)?;
         return Ok(object.into_raw());
     }
 }
@@ -479,6 +270,47 @@ impl<'local> JniBody<'local, ()> for SetLevelsBody<'_, 'local> {
     }
 }
 
+/// Body reading track addresses and queueing their removal from the service gain table.
+struct ForgetLevelsBody<'a, 'local> {
+    /// Service handle borrowed for the duration of the call.
+    handle: jlong,
+    /// Track addresses whose old levels must leave the table.
+    uris: &'a JObjectArray<'local, JString<'local>>,
+}
+
+/// Run forget-address decoding and queue it for the cache actor.
+impl<'local> JniBody<'local, ()> for ForgetLevelsBody<'_, 'local> {
+    /// Decode the addresses and push one actor read.
+    fn run(
+        self,
+        env: &mut Env<'local>,
+    ) -> jni::errors::Result<()> {
+        let Some(service) = service_ref(self.handle) else {
+            return Ok(());
+        };
+        let uris = read_strings(env, self.uris)?;
+        service.forget_music_folder_levels(uris);
+        return Ok(());
+    }
+}
+
+/// Queue removal of music-folder levels the look found changed.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeForgetMusicFolderLevels<
+    'local,
+>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    uris: JObjectArray<'local, JString<'local>>,
+) {
+    let body = ForgetLevelsBody {
+        handle,
+        uris: &uris,
+    };
+    let _ = run_with_env(&mut env, "nativeForgetMusicFolderLevels", body);
+}
+
 /// Queue music-folder levels into the encrypted cache service's gain table.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSetMusicFolderLevels<
@@ -500,7 +332,5 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSet
     let _ = run_with_env(&mut env, "nativeSetMusicFolderLevels", body);
 }
 
-/// Import the I/O result type for the helper functions above.
-use std::io;
 /// Import the raw JVM object pointer returned to Kotlin.
 use jni::sys::jobject;

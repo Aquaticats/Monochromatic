@@ -27,15 +27,6 @@ import android.content.Context
 // ```
 import android.net.Uri
 
-// What:     `import android.provider.DocumentsContract` reads the document id of the opened tree URI.
-// Why:      the base folder's document id is part of the resolved state the tests and operations inspect.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { DocumentsContract } from "android/provider";
-// ```
-import android.provider.DocumentsContract
-
 // What:     `import java.io.File` names the app-private folder holding notes and the writer number.
 // Why:      app files live under the context's files directory in one named folder.
 //
@@ -112,6 +103,12 @@ class MusicFolderCache(
     internal val resolvedCacheDocumentId: String?
         get() = providerStore.cacheDocumentId
 
+    /** Path of the opened folder below the cache root, or empty when both are the same folder. */
+    internal val openedPrefix: String
+
+    /** One-place path and track-URI translation for this opened folder and cache folder. */
+    private val paths: MusicFolderPaths
+
     init {
         /** Provider store created before base resolution so candidate folders can be queried. */
         val store = MusicFolderProviderStore(appContext.contentResolver)
@@ -122,6 +119,10 @@ class MusicFolderCache(
         store.setResolved(resolved)
         providerStore = store
         resolvedBaseDocumentId = resolved.baseDocumentId
+        /** Translation built once from the resolved base and the opened tree URI. */
+        val translation = MusicFolderPaths(openedTreeUri, resolvedBaseDocumentId)
+        paths = translation
+        openedPrefix = translation.openedPrefix
     }
 
     /**
@@ -260,24 +261,31 @@ class MusicFolderCache(
     @Synchronized
     private fun handle(): Long {
         if (nativeHandle == 0L) {
-            nativeHandle = NativeBridge.nativeMusicFolderCacheCreate(this)
+            nativeHandle = NativeBridge.nativeMusicFolderCacheCreate(this, openedPrefix)
         }
         return nativeHandle
     }
 
-    /** Waits for the worker to open this device's cache file and returns its list and levels. */
-    fun openAnswer(): MusicFolderOpenResult = NativeBridge.nativeMusicFolderWaitOpen(handle()) ?: MusicFolderOpenResult().also { result ->
-        result.errorCode = MUSIC_FOLDER_ERROR_IO
+    /** Starts the native worker opening the cache without waiting for the folder. */
+    fun start() {
+        handle()
     }
 
-    /** Sends one unseen walk's observed files to the worker as a look. */
+    /** Sends one unseen walk's observed files below the opened folder to the worker as a look. */
     fun look(paths: List<String>, sizes: LongArray, times: LongArray, ended: Boolean) {
         NativeBridge.nativeMusicFolderLook(handle(), paths.toTypedArray(), sizes, times, ended)
     }
 
-    /** Waits for the next worker event, or answers null when none is ready. */
-    fun nextEvent(nonBlocking: Boolean): MusicFolderLookResult? =
+    /**
+     * Reads the next worker event, answering null when [nonBlocking] and none is ready.
+     *
+     * Call with `true` from the main thread; a call with `false` blocks only the thread that made it.
+     */
+    fun nextEvent(nonBlocking: Boolean): MusicFolderEventResult? =
         NativeBridge.nativeMusicFolderEvent(handle(), nonBlocking)
+
+    /** Polls the next worker event without waiting. */
+    fun pollEvent(): MusicFolderEventResult? = nextEvent(nonBlocking = true)
 
     /** Sends one facts flush request to the worker. */
     fun flush() {
@@ -293,14 +301,74 @@ class MusicFolderCache(
         }
     }
 
+    /** Remembers one walk track so an opaque provider's URI can be found from its relative path. */
+    fun rememberWalkTrack(relativePath: String, trackUri: String) {
+        paths.rememberWalkTrack(relativePath, trackUri)
+    }
+
     /** Builds the track URI of one path below the opened folder, as the walk gives it. */
-    fun trackUriOf(relativePath: String): String {
-        val documentId: String = DocumentsContract.getTreeDocumentId(openedTreeUri) + "/" + relativePath
-        return DocumentsContract.buildDocumentUriUsingTree(openedTreeUri, documentId).toString()
+    fun trackUriOf(relativePath: String): String? = paths.trackUriOfOpenedPath(relativePath)
+
+    /** Strips the cache-root prefix from one path, answering null when it lies outside the opened folder. */
+    fun openedPathOfCachePath(cachePath: String): String? = paths.openedPathOfCachePath(cachePath)
+
+    /** Prefixes one path below the opened folder with the opened folder's path below the cache root. */
+    fun cachePathOfOpenedPath(openedPath: String): String = paths.cachePathOfOpenedPath(openedPath)
+
+    /** Builds the track URI of one file whose path stands below the cache root. */
+    fun trackUriOfCachePath(cachePath: String): String? = paths.trackUriOfCachePath(cachePath)
+
+    /** Returns the cache-root path of one track URI, or null when it is outside the opened folder. */
+    fun cachePathOfTrackUri(trackUri: String): String? = paths.cachePathOfTrackUri(trackUri)
+
+    /**
+     * Queues one event's levels and changed-path removals into the cache service's gain table.
+     *
+     * What:
+     * `applyEventToGainTable` translates opened-folder paths to track URIs and calls the non-blocking native queue.
+     * Why:
+     * the next launch task can hand each opened or looked event straight to the shared ranking.
+     */
+    fun applyEventToGainTable(serviceHandle: Long, event: MusicFolderEventResult) {
+        /** Track URIs whose old levels the event found changed. */
+        val changedUris: List<String> = event.changedPaths.mapNotNull { path -> trackUriOf(path) }
+        if (changedUris.isNotEmpty()) {
+            NativeBridge.nativeForgetMusicFolderLevels(serviceHandle, changedUris.toTypedArray())
+        }
+        /** Track URIs carrying levels aligned with their gains and kinds. */
+        val uris: MutableList<String> = mutableListOf()
+        /** Gains aligned with [uris]. */
+        val gains: MutableList<Float> = mutableListOf()
+        /** Rank bytes aligned with [uris]. */
+        val kinds: MutableList<Byte> = mutableListOf()
+        for (index in event.paths.indices) {
+            /** Track URI of this path, or null when the provider cannot name it yet. */
+            val uri: String? = trackUriOf(event.paths[index])
+            /** Gain of this path, or null when the event carries none. */
+            val gain: Float? = event.gains.getOrNull(index)
+            /** Rank byte of this path, falling back to a whole-file measurement. */
+            val kind: Byte = event.kinds.getOrNull(index) ?: FULL_SCAN_KIND_CODE
+            if (uri != null && gain != null && !gain.isNaN()) {
+                uris.add(uri)
+                gains.add(gain)
+                kinds.add(kind)
+            }
+        }
+        if (uris.isNotEmpty()) {
+            NativeBridge.nativeSetMusicFolderLevels(
+                serviceHandle,
+                uris.toTypedArray(),
+                gains.toFloatArray(),
+                kinds.toByteArray(),
+            )
+        }
     }
 
     /** Companion holding the remembered-folder constructor. */
     companion object {
+        /** Wire rank byte of a whole-file measurement, the fallback when a kind byte is absent. */
+        private const val FULL_SCAN_KIND_CODE: Byte = 2
+
         /**
          * Builds a store for the folder the app remembered choosing, or null when none is remembered.
          *

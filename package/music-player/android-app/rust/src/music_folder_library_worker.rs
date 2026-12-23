@@ -19,6 +19,7 @@ use truepeak_core::music_folder_library::{
     FlushResult,
     MusicFolderLibrary,
 };
+/// Import the launch entry and level shapes.
 use truepeak_core::facts_of_a_library::{
     LaunchEntry,
     Level,
@@ -27,6 +28,7 @@ use truepeak_core::facts_of_a_library::{
 use truepeak_core::facts_of_a_library::{
     FolderLook,
     LookReport,
+    ObservedFile,
 };
 /// Import the I/O types.
 use std::io;
@@ -35,6 +37,7 @@ use std::io;
 /// mutex,
 /// condition variable and atomic pieces shared with callers.
 use std::collections::VecDeque;
+/// Import the shared synchronization primitives.
 use std::sync::{
     Arc,
     Condvar,
@@ -46,6 +49,20 @@ use std::thread::{
     self,
     JoinHandle,
 };
+/// Import the path translation between the opened folder and the cache root.
+use crate::music_folder_paths::{
+    to_cache_path,
+    to_opened_path,
+};
+/// Import the opened-folder answer views.
+use crate::music_folder_library_worker_views::{
+    open_summary_from_library,
+    opened_fact_paths,
+    opened_levels,
+};
+/// Import the test opening view.
+#[cfg(test)]
+use crate::music_folder_library_worker_views::open_summary;
 
 /// What a worker publishes once opening finished.
 ///
@@ -53,6 +70,7 @@ use std::thread::{
 /// ```ts
 /// type OpenSlot = { ready: boolean; result?: OpenSummary | Error };
 /// ```
+#[cfg(test)]
 struct OpenSlot {
     /// Whether opening finished.
     ready: bool,
@@ -66,11 +84,13 @@ struct OpenSlot {
 /// ```ts
 /// type OpenSummary = { launchList: LaunchEntry[]; levels: [Uint8Array, Level][]; damagedStart: boolean; newerFormat: boolean };
 /// ```
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub(crate) struct OpenSummary {
-    /// Sorted list the launch shows.
+    /// Sorted list the launch shows,
+    /// with paths below the opened folder.
     pub(crate) launch_list: Vec<LaunchEntry>,
-    /// Each live path carrying a level.
+    /// Each live path carrying a level,
+    /// with paths below the opened folder.
     pub(crate) levels: Vec<(Vec<u8>, Level)>,
     /// Whether the own facts file had a damaged start.
     pub(crate) damaged_start: bool,
@@ -83,8 +103,9 @@ pub(crate) struct OpenSummary {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Event =
-///   | { kind: "opened"; summary?: OpenSummary; error?: string }
-///   | { kind: "looked"; levels: [Uint8Array, Level][]; written: number; failureKind?: string };
+///   | { kind: "opened"; summary?: OpenSummary; errorKind?: string }
+///   | { kind: "looked"; levels: [Uint8Array, Level][]; changed: Uint8Array[];
+///       written: number; failureKind?: string; kept: Uint8Array[] };
 /// ```
 pub(crate) enum Event {
     /// Opening finished,
@@ -98,13 +119,17 @@ pub(crate) enum Event {
     /// A look,
     /// takeover and flush finished.
     Looked {
-        /// Levels after the look and takeover.
+        /// Levels below the opened folder after the look and takeover.
         levels: Vec<(Vec<u8>, Level)>,
+        /// Paths below the opened folder whose old level must leave the table.
+        changed: Vec<Vec<u8>>,
         /// Number of records the single flush wrote.
         written: usize,
         /// Error kind when the write failed,
         /// kept in memory for the next task.
         failure_kind: Option<io::ErrorKind>,
+        /// Paths below the opened folder of records the failed flush kept.
+        kept: Vec<Vec<u8>>,
     },
 }
 
@@ -112,14 +137,14 @@ pub(crate) enum Event {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Request = { kind: "look"; look: FolderLook; day: number };
+/// type Request = { kind: "look"; look: FolderLook; day: number } | { kind: "flush" };
 /// ```
 enum Request {
     /// Apply one look,
     /// take over changed foreign files and flush once.
     Look {
         /// The walk's names,
-        /// sizes and times.
+        /// sizes and times below the opened folder.
         look: FolderLook,
         /// Day number for the gone rule.
         day: u32,
@@ -141,6 +166,7 @@ pub(crate) struct MusicFolderLibraryWorker {
     /// Sender of requests to the worker thread.
     sender: mpsc::Sender<Request>,
     /// Shared opening state with its condition variable.
+    #[cfg(test)]
     open: Arc<(Mutex<OpenSlot>, Condvar)>,
     /// Events published by the worker with a condition variable.
     events: Arc<(Mutex<VecDeque<Event>>, Condvar)>,
@@ -152,12 +178,30 @@ pub(crate) struct MusicFolderLibraryWorker {
 /// Methods of the worker handle.
 impl MusicFolderLibraryWorker {
     /// Start the worker thread with the two folder trait objects.
+    #[cfg(test)]
     pub(crate) fn start(
         cache: Box<dyn CacheFolder>,
         app: Box<dyn AppFolder>,
         identity: truepeak_core::CacheIdentity,
+        opened_prefix: Vec<u8>,
     ) -> MusicFolderLibraryWorker {
+        return Self::start_with(identity, opened_prefix, move || return Ok((cache, app)));
+    }
+
+    /// Start the worker thread and let it build the two folder traits on that thread.
+    /// Why:
+    /// Android reads its writer number through a provider call that may hang,
+    /// so that call must run on this worker and never on the caller's thread.
+    pub(crate) fn start_with<L>(
+        identity: truepeak_core::CacheIdentity,
+        opened_prefix: Vec<u8>,
+        load: L,
+    ) -> MusicFolderLibraryWorker
+    where
+        L: FnOnce() -> io::Result<(Box<dyn CacheFolder>, Box<dyn AppFolder>)> + Send + 'static,
+    {
         let (sender, receiver) = mpsc::channel::<Request>();
+        #[cfg(test)]
         let open: Arc<(Mutex<OpenSlot>, Condvar)> = Arc::new((
             Mutex::new(OpenSlot {
                 ready: false,
@@ -167,22 +211,25 @@ impl MusicFolderLibraryWorker {
         ));
         let events: Arc<(Mutex<VecDeque<Event>>, Condvar)> =
             Arc::new((Mutex::new(VecDeque::new()), Condvar::new()));
+        #[cfg(test)]
         let thread_open = Arc::clone(&open);
         let thread_events = Arc::clone(&events);
         let join: JoinHandle<()> = thread::Builder::new()
             .name("music-folder-library".to_owned())
             .spawn(move || {
-                let opened = MusicFolderLibrary::open(cache, app, identity);
-                let slot = match &opened {
-                    Ok((_, answer)) => Ok(OpenSummary {
-                        launch_list: answer.launch_list.clone(),
-                        levels: answer.levels.clone(),
-                        damaged_start: answer.damaged_start,
-                        newer_format: answer.newer_format,
-                    }),
-                    Err(error) => Err(io::Error::new(error.kind(), error.to_string())),
+                let opened = load().and_then(|(cache, app)| {
+                    return MusicFolderLibrary::open(cache, app, identity);
+                });
+                let error_kind = match &opened {
+                    Ok(_) => None,
+                    Err(error) => Some(error.kind()),
                 };
+                #[cfg(test)]
                 {
+                    let slot = match &opened {
+                        Ok((_, answer)) => Ok(open_summary(answer, &opened_prefix)),
+                        Err(error) => Err(io::Error::new(error.kind(), error.to_string())),
+                    };
                     let (lock, cond) = &*thread_open;
                     let mut guard = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                     guard.ready = true;
@@ -194,7 +241,7 @@ impl MusicFolderLibraryWorker {
                     let mut guard = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                     guard.push_back(Event::Opened {
                         summary: None,
-                        error_kind: Some(io::ErrorKind::Other),
+                        error_kind,
                     });
                     cond.notify_all();
                     return;
@@ -203,12 +250,7 @@ impl MusicFolderLibraryWorker {
                     let (lock, cond) = &*thread_events;
                     let mut guard = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                     guard.push_back(Event::Opened {
-                        summary: Some(OpenSummary {
-                            launch_list: library.launch_list(),
-                            levels: library.levels(),
-                            damaged_start: library.damaged_start(),
-                            newer_format: library.newer_format(),
-                        }),
+                        summary: Some(open_summary_from_library(&library, &opened_prefix)),
                         error_kind: None,
                     });
                     cond.notify_all();
@@ -219,12 +261,24 @@ impl MusicFolderLibraryWorker {
                             look,
                             day,
                         } => {
-                            let _report: LookReport = library.apply_look(&look, day);
-                            let present = look.files.clone();
-                            let _ = library.take_over(&present).map_err(|error| {
+                            let cache_look = FolderLook {
+                                opened_folder: opened_prefix.clone(),
+                                files: look
+                                    .files
+                                    .iter()
+                                    .map(|file| return ObservedFile {
+                                        path: to_cache_path(&opened_prefix, &file.path),
+                                        size: file.size,
+                                        time_nanos: file.time_nanos,
+                                    })
+                                    .collect(),
+                                ended_without_error: look.ended_without_error,
+                            };
+                            let report: LookReport = library.apply_look(&cache_look, day);
+                            let present = cache_look.files.clone();
+                            if let Err(error) = library.take_over(&present) {
                                 tracing::warn!(?error, "could not take over another device's facts file");
-                                error
-                            });
+                            }
                             let flush: FlushResult = library.flush_facts();
                             let failure_kind = match flush.failure.as_ref() {
                                 Some(failure) => {
@@ -238,12 +292,20 @@ impl MusicFolderLibraryWorker {
                                 }
                                 None => None,
                             };
+                            let mut changed: Vec<Vec<u8>> = Vec::new();
+                            for path in report.changed.iter().chain(report.dropped.iter()) {
+                                if let Some(opened_path) = to_opened_path(&opened_prefix, path) {
+                                    changed.push(opened_path);
+                                }
+                            }
                             let (lock, cond) = &*thread_events;
                             let mut guard = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                             guard.push_back(Event::Looked {
-                                levels: library.levels(),
+                                levels: opened_levels(&opened_prefix, library.levels()),
+                                changed,
                                 written: flush.written.len(),
                                 failure_kind,
+                                kept: opened_fact_paths(&opened_prefix, &flush.kept),
                             });
                             cond.notify_all();
                         }
@@ -253,9 +315,11 @@ impl MusicFolderLibraryWorker {
                             let (lock, cond) = &*thread_events;
                             let mut guard = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                             guard.push_back(Event::Looked {
-                                levels: library.levels(),
+                                levels: opened_levels(&opened_prefix, library.levels()),
+                                changed: Vec::new(),
                                 written: flush.written.len(),
                                 failure_kind,
+                                kept: opened_fact_paths(&opened_prefix, &flush.kept),
                             });
                             cond.notify_all();
                         }
@@ -265,6 +329,7 @@ impl MusicFolderLibraryWorker {
             .expect("music-folder library thread starts");
         return MusicFolderLibraryWorker {
             sender,
+            #[cfg(test)]
             open,
             events,
             _join: join,
@@ -272,6 +337,7 @@ impl MusicFolderLibraryWorker {
     }
 
     /// Wait for the opening answer and return it.
+    #[cfg(test)]
     pub(crate) fn wait_open(&self) -> io::Result<OpenSummary> {
         let (lock, cond) = &*self.open;
         let mut guard = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -297,7 +363,7 @@ impl MusicFolderLibraryWorker {
                 look,
                 day,
             })
-            .map_err(|_| io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder worker stopped"));
+            .map_err(|_| return io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder worker stopped"));
     }
 
     /// Send one flush request and return without waiting.
@@ -305,7 +371,7 @@ impl MusicFolderLibraryWorker {
         return self
             .sender
             .send(Request::Flush)
-            .map_err(|_| io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder worker stopped"));
+            .map_err(|_| return io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder worker stopped"));
     }
 
     /// Wait for the next event.
@@ -321,9 +387,8 @@ impl MusicFolderLibraryWorker {
     /// Read one event already published,
     /// if any.
     pub(crate) fn try_event(&self) -> Option<Event> {
-        let (lock, cond) = &*self.events;
+        let (lock, _cond) = &*self.events;
         let mut guard = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let _ = cond;
         return guard.pop_front();
     }
 }

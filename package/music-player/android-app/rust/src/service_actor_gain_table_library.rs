@@ -97,7 +97,9 @@ impl ActorState {
         // ```
         for (index, (uri, listed)) in rows.iter().enumerate() {
             let key = track_gain_key(uri);
-            if self.gain_table_reader.gain(key).is_some() {
+            if self.gain_table_reader.gain(key).is_some()
+                && !self.gain_ranking.entry_from_music_folder(key)
+            {
                 continue;
             }
             if priority_marked && self.gain_table_fill.visited_priority.contains(&key) {
@@ -178,8 +180,14 @@ impl ActorState {
                 ),
                 Some(None) => {
                     if self.gain_ranking.keeps_missing_decision(key) {
-                        if let Some((gain, _kind)) = self.gain_ranking.music_folder_level(key) {
-                            self.gain_table.record(key, gain);
+                        if let Some((gain, kind)) = self.gain_ranking.music_folder_level(key) {
+                            self.gain_ranking.record(
+                                &mut self.gain_table,
+                                key,
+                                gain,
+                                kind,
+                                true,
+                            );
                         }
                     } else {
                         removals.push(key);
@@ -191,7 +199,7 @@ impl ActorState {
         // Drop each stale entry whose key is still present in the table.
         for key in removals {
             if self.gain_table_reader.gain(key).is_some() {
-                self.gain_table.remove(key);
+                self.gain_ranking.remove_missing(&mut self.gain_table, key);
             }
         }
         self.mark_visited_priority(rows, priority_marked);

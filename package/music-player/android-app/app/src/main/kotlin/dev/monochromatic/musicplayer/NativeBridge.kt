@@ -62,16 +62,13 @@ object NativeBridge {
     ): Boolean
 
     /** Creates one native music-folder cache handle over a Kotlin MusicFolderCache object. */
-    external fun nativeMusicFolderCacheCreate(store: Any): Long
+    external fun nativeMusicFolderCacheCreate(store: Any, openedPrefix: String): Long
 
     /** Releases a music-folder cache handle returned by [nativeMusicFolderCacheCreate]. */
     external fun nativeMusicFolderCacheRelease(handle: Long)
 
-    /** Waits for the worker to open the device cache file and returns its launch list and levels. */
-    external fun nativeMusicFolderWaitOpen(handle: Long): MusicFolderOpenResult?
-
-    /** Waits for the next worker event, or returns null when [nonBlocking] and none is ready. */
-    external fun nativeMusicFolderEvent(handle: Long, nonBlocking: Boolean): MusicFolderLookResult?
+    /** Reads the next worker event, or returns null when [nonBlocking] and none is ready. */
+    external fun nativeMusicFolderEvent(handle: Long, nonBlocking: Boolean): MusicFolderEventResult?
 
     /** Sends one unseen walk's observed files to the worker as a look. */
     external fun nativeMusicFolderLook(
@@ -91,6 +88,12 @@ object NativeBridge {
         uris: Array<String>,
         gains: FloatArray,
         kinds: ByteArray,
+    )
+
+    /** Queues removal of music-folder levels the look found changed. */
+    external fun nativeForgetMusicFolderLevels(
+        handle: Long,
+        uris: Array<String>,
     )
 
     /** Creates one shared broken-keystore notice decider and returns its opaque handle. */

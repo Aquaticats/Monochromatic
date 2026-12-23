@@ -99,6 +99,25 @@ impl TruePeakService {
         self.shared.wake.notify_one();
     }
 
+    /// Queue removal of music-folder levels the look found changed and return at once.
+    pub(crate) fn forget_music_folder_levels(
+        &self,
+        uris: Vec<String>,
+    ) {
+        let mut guard = self
+            .shared
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !guard.open {
+            return;
+        }
+        guard.reads.push_back(Read::MusicFolderForgotten {
+            uris,
+        });
+        self.shared.wake.notify_one();
+    }
+
     /// Register one view and attempt unlock with its locks through its descriptor opener.
     pub(crate) fn register_view(
         &self,

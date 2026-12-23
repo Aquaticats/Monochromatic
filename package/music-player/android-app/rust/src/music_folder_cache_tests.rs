@@ -468,9 +468,15 @@ fn worker_opens_and_integrates_a_look_through_messages() {
     let app_ops: Arc<dyn FolderOps> = ops.clone();
     let cache: Box<dyn CacheFolder> = Box::new(AndroidCacheFolder::new(cache_ops));
     let app: Box<dyn AppFolder> = Box::new(AndroidAppFolder::new(app_ops, writer));
-    let worker = crate::music_folder_library_worker::MusicFolderLibraryWorker::start(cache, app, identity());
+    let worker = crate::music_folder_library_worker::MusicFolderLibraryWorker::start(cache, app, identity(), Vec::new());
     let opened = worker.wait_open().expect("open answer");
     assert!(opened.launch_list.is_empty());
+    match worker.wait_event().expect("opened event") {
+        crate::music_folder_library_worker::Event::Opened { summary, .. } => {
+            assert!(summary.expect("summary").launch_list.is_empty());
+        }
+        _ => panic!("expected opened event"),
+    }
     let present = look(vec![
         observed(b"A/1.flac", 10, 1_700_000_000_000_000_000),
         observed(b"A/2.flac", 20, 1_700_000_001_000_000_000),
@@ -497,16 +503,16 @@ impl FolderOps for HangingOps {
         std::thread::sleep(std::time::Duration::from_secs(30));
         return Ok(Vec::new());
     }
-    fn open_read_handle(&self, _name: &str) -> io::Result<Box<dyn RecordFile>> { Err(io::Error::other("hang")) }
-    fn open_append_handle(&self, _name: &str) -> io::Result<Box<dyn RecordFile>> { Err(io::Error::other("hang")) }
-    fn create_file_handle(&self, _name: &str) -> io::Result<Box<dyn RecordFile>> { Err(io::Error::other("hang")) }
-    fn rename(&self, _from: &str, _to: &str) -> io::Result<()> { Err(io::Error::other("hang")) }
-    fn delete(&self, _name: &str) -> io::Result<()> { Err(io::Error::other("hang")) }
-    fn read_note(&self, _key: &str) -> io::Result<Option<Vec<u8>>> { Err(io::Error::other("hang")) }
-    fn write_note(&self, _key: &str, _bytes: &[u8]) -> io::Result<()> { Err(io::Error::other("hang")) }
-    fn delete_note(&self, _key: &str) -> io::Result<()> { Err(io::Error::other("hang")) }
-    fn writer_number(&self) -> io::Result<u64> { Ok(1) }
-    fn take_new_writer_number(&self) -> io::Result<u64> { Ok(2) }
+    fn open_read_handle(&self, _name: &str) -> io::Result<Box<dyn RecordFile>> { return Err(io::Error::other("hang")) }
+    fn open_append_handle(&self, _name: &str) -> io::Result<Box<dyn RecordFile>> { return Err(io::Error::other("hang")) }
+    fn create_file_handle(&self, _name: &str) -> io::Result<Box<dyn RecordFile>> { return Err(io::Error::other("hang")) }
+    fn rename(&self, _from: &str, _to: &str) -> io::Result<()> { return Err(io::Error::other("hang")) }
+    fn delete(&self, _name: &str) -> io::Result<()> { return Err(io::Error::other("hang")) }
+    fn read_note(&self, _key: &str) -> io::Result<Option<Vec<u8>>> { return Err(io::Error::other("hang")) }
+    fn write_note(&self, _key: &str, _bytes: &[u8]) -> io::Result<()> { return Err(io::Error::other("hang")) }
+    fn delete_note(&self, _key: &str) -> io::Result<()> { return Err(io::Error::other("hang")) }
+    fn writer_number(&self) -> io::Result<u64> { return Ok(1) }
+    fn take_new_writer_number(&self) -> io::Result<u64> { return Ok(2) }
 }
 
 #[test]
@@ -516,8 +522,262 @@ fn dropping_the_worker_handle_does_not_wait_for_a_hanging_provider() {
     let app_ops = Arc::clone(&ops);
     let cache: Box<dyn CacheFolder> = Box::new(AndroidCacheFolder::new(cache_ops));
     let app: Box<dyn AppFolder> = Box::new(AndroidAppFolder::new(app_ops, 1));
-    let worker = crate::music_folder_library_worker::MusicFolderLibraryWorker::start(cache, app, identity());
+    let worker = crate::music_folder_library_worker::MusicFolderLibraryWorker::start(cache, app, identity(), Vec::new());
     let started = std::time::Instant::now();
     drop(worker);
     assert!(started.elapsed() < std::time::Duration::from_secs(1));
+}
+
+/// Build a worker over a shared stand-in with an explicit opened-folder prefix.
+fn start_worker(
+    ops: &StandIn,
+    opened_prefix: Vec<u8>,
+) -> crate::music_folder_library_worker::MusicFolderLibraryWorker {
+    let writer = ops.writer_number().expect("writer");
+    let cache_ops: Arc<dyn FolderOps> = Arc::new(ops.clone());
+    let app_ops: Arc<dyn FolderOps> = Arc::new(ops.clone());
+    let cache: Box<dyn CacheFolder> = Box::new(AndroidCacheFolder::new(cache_ops));
+    let app: Box<dyn AppFolder> = Box::new(AndroidAppFolder::new(app_ops, writer));
+    return crate::music_folder_library_worker::MusicFolderLibraryWorker::start(
+        cache,
+        app,
+        identity(),
+        opened_prefix,
+    );
+}
+
+/// Seed facts under the cache root through the shared library.
+fn seed_facts(ops: &StandIn, files: Vec<ObservedFile>, gain: f32) {
+    let (mut library, _) = open_library(ops);
+    library.apply_look(&look(files.clone()), 10);
+    if let Some(first) = files.first() {
+        assert!(library.record_measurement(first, decision(gain), Some(11)).is_some());
+    }
+    assert!(library.flush_facts().failure.is_none());
+}
+
+/// A prefixed look filters answers to the opened folder and keeps siblings from being marked gone.
+#[test]
+fn prefixed_worker_translates_both_ways_and_incomplete_look_marks_nothing_gone() {
+    let ops = Arc::new(StandIn::new(7));
+    let artist_file = observed(b"Artist/Alb\xC3\xBCm 50%: live/01 \xC3\xA9.flac", 10, 1_700_000_000_000_000_000);
+    let sibling_file = observed(b"Artist2/other.flac", 20, 1_700_000_001_000_000_000);
+    let outside_file = observed(b"Other/third.flac", 30, 1_700_000_002_000_000_000);
+    seed_facts(
+        &ops,
+        vec![artist_file.clone(), sibling_file.clone(), outside_file.clone()],
+        0.4,
+    );
+    let worker = start_worker(&ops, b"Artist".to_vec());
+    let opened = worker.wait_open().expect("open answer");
+    match worker.wait_event().expect("opened event") {
+        crate::music_folder_library_worker::Event::Opened { .. } => {}
+        _ => panic!("expected opened event"),
+    }
+    assert_eq!(opened.launch_list.len(), 1);
+    assert!(opened.launch_list[0].path.ends_with(b"01 \xC3\xA9.flac"));
+    assert!(!opened.launch_list[0].path.starts_with(b"Artist/"));
+    let opened_path = opened.launch_list[0].path.clone();
+    assert_eq!(opened.levels.len(), 1);
+    assert_eq!(opened.levels[0].0, opened_path);
+
+    worker
+        .send_look(FolderLook {
+            opened_folder: Vec::new(),
+            files: Vec::new(),
+            ended_without_error: false,
+        }, 11)
+        .expect("send incomplete look");
+    match worker.wait_event().expect("event") {
+        crate::music_folder_library_worker::Event::Looked { levels, changed, .. } => {
+            assert!(changed.is_empty());
+            assert_eq!(levels.len(), 1, "an incomplete look marks nothing as gone");
+            assert_eq!(levels[0].0, opened_path);
+        }
+        _ => panic!("expected looked event"),
+    }
+
+    let artist_opened = observed(&opened_path, 10, 1_700_000_000_000_000_000);
+    worker
+        .send_look(FolderLook {
+            opened_folder: Vec::new(),
+            files: vec![artist_opened.clone()],
+            ended_without_error: true,
+        }, 12)
+        .expect("send complete look of the opened folder");
+    match worker.wait_event().expect("event") {
+        crate::music_folder_library_worker::Event::Looked { changed, .. } => {
+            assert!(changed.is_empty());
+        }
+        _ => panic!("expected looked event"),
+    }
+    let mut changed_file = artist_opened;
+    changed_file.size = 11;
+    worker
+        .send_look(FolderLook {
+            opened_folder: Vec::new(),
+            files: vec![changed_file],
+            ended_without_error: true,
+        }, 13)
+        .expect("send look with changed file");
+    match worker.wait_event().expect("event") {
+        crate::music_folder_library_worker::Event::Looked {
+            levels,
+            changed,
+            ..
+        } => {
+            assert_eq!(changed, vec![opened_path.clone()], "the changed path reaches Kotlin");
+            assert!(levels.is_empty(), "a changed file keeps no old level");
+        }
+        _ => panic!("expected looked event"),
+    }
+    drop(worker);
+    let (_, answer) = open_library(&ops);
+    let root_paths: Vec<Vec<u8>> = answer.launch_list.into_iter().map(|entry| return entry.path).collect();
+    assert!(root_paths.contains(&sibling_file.path), "sibling outside the opened folder stays");
+    assert!(root_paths.contains(&outside_file.path), "other folder outside the opened folder stays");
+}
+
+/// A write that fails at any step comes back with its error kind and the kept paths.
+#[test]
+fn failed_worker_write_reports_error_kind_and_kept_paths() {
+    let steps = [
+        Fault::WriteNote,
+        Fault::Create,
+        Fault::WriteNew,
+        Fault::SyncNew,
+        Fault::ReadBackNew,
+        Fault::Rename,
+    ];
+    for fault in steps {
+        let ops = Arc::new(StandIn::new(7));
+        let worker = start_worker(&ops, Vec::new());
+        let _opened = worker.wait_open().expect("open answer");
+        match worker.wait_event().expect("opened event") {
+            crate::music_folder_library_worker::Event::Opened { .. } => {}
+            _ => panic!("expected opened event"),
+        }
+        let present = observed(b"A/1.flac", 10, 1_700_000_000_000_000_000);
+        ops.fail_full_card(fault);
+        worker
+            .send_look(look(vec![present.clone()]), 10)
+            .expect("send failing look");
+        match worker.wait_event().expect("event") {
+            crate::music_folder_library_worker::Event::Looked {
+                written,
+                failure_kind,
+                kept,
+                ..
+            } => {
+                assert_eq!(written, 0, "fault {fault:?} writes nothing");
+                assert_eq!(failure_kind, Some(io::ErrorKind::StorageFull), "fault {fault:?} keeps its kind");
+                assert_eq!(kept, vec![b"A/1.flac".to_vec()], "fault {fault:?} names kept paths");
+            }
+            _ => panic!("expected looked event"),
+        }
+        ops.clear_faults();
+        worker.send_flush().expect("send flush");
+        match worker.wait_event().expect("event") {
+            crate::music_folder_library_worker::Event::Looked {
+                written,
+                failure_kind,
+                kept,
+                ..
+            } => {
+                assert_eq!(written, 1, "fault {fault:?} retry writes kept record");
+                assert!(failure_kind.is_none(), "fault {fault:?} retry succeeds");
+                assert!(kept.is_empty());
+            }
+            _ => panic!("expected looked event"),
+        }
+    }
+}
+
+/// A worker takes over a changed other device's facts file during a look.
+#[test]
+fn worker_takes_over_another_devices_changed_facts_file() {
+    let ops = Arc::new(StandIn::new(7));
+    let present = observed(b"A/1.flac", 10, 1_700_000_000_000_000_000);
+    let other = Arc::new(StandIn::new(8));
+    {
+        let (mut library, _) = open_library(&other);
+        library.apply_look(&look(vec![present.clone()]), 10);
+        assert!(library.record_measurement(&present, decision(0.35), Some(11)).is_some());
+        assert!(library.flush_facts().failure.is_none());
+    }
+    let other_name = file_name(FileKind::Facts, 8, 1);
+    let other_bytes = other
+        .state
+        .lock()
+        .expect("state")
+        .files
+        .get(&other_name)
+        .cloned()
+        .expect("other facts bytes");
+    ops.state.lock().expect("state").files.insert(other_name, other_bytes);
+    let worker = start_worker(&ops, Vec::new());
+    let _opened = worker.wait_open().expect("open answer");
+    match worker.wait_event().expect("opened event") {
+        crate::music_folder_library_worker::Event::Opened { .. } => {}
+        _ => panic!("expected opened event"),
+    }
+    worker
+        .send_look(look(vec![present.clone()]), 10)
+        .expect("send look");
+    match worker.wait_event().expect("event") {
+        crate::music_folder_library_worker::Event::Looked { levels, written, failure_kind, .. } => {
+            assert!(failure_kind.is_none());
+            assert_eq!(written, 2, "own fact and taken-over fact were written");
+            assert_eq!(levels.len(), 1);
+            assert_eq!(levels[0].1.gain, 0.35);
+        }
+        _ => panic!("expected looked event"),
+    }
+}
+
+/// A hanging loader leaves the caller free,
+/// allows a second folder to open,
+/// and drops at once.
+#[test]
+fn hanging_loader_does_not_block_caller_second_folder_or_release() {
+    let (entered_tx, entered_rx) = std::sync::mpsc::channel::<()>();
+    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+    let first = crate::music_folder_library_worker::MusicFolderLibraryWorker::start_with(
+        identity(),
+        Vec::new(),
+        move || {
+            let _ = entered_tx.send(());
+            let _ = release_rx.recv();
+            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "provider hung"));
+        },
+    );
+    entered_rx
+        .recv_timeout(std::time::Duration::from_secs(5))
+        .expect("the loader started on its own thread");
+    assert!(first.try_event().is_none(), "a hanging loader yields no event yet");
+    let second_ops = Arc::new(StandIn::new(7));
+    let second = start_worker(&second_ops, Vec::new());
+    let opened = second.wait_open().expect("second folder opens while first hangs");
+    assert!(opened.launch_list.is_empty());
+    let started = std::time::Instant::now();
+    drop(first);
+    assert!(started.elapsed() < std::time::Duration::from_secs(1), "release does not wait");
+    let _ = release_tx.send(());
+    drop(second);
+}
+
+/// Opening through a failing folder reports its error kind in the opened event.
+#[test]
+fn open_failure_reports_its_error_kind_in_the_opened_event() {
+    let ops = Arc::new(StandIn::new(7));
+    ops.fail_once(Fault::List);
+    let worker = start_worker(&ops, Vec::new());
+    let _ = worker.wait_open().expect_err("opening reports the list failure");
+    match worker.wait_event().expect("opened event") {
+        crate::music_folder_library_worker::Event::Opened { summary, error_kind } => {
+            assert!(summary.is_none());
+            assert!(error_kind.is_some());
+        }
+        _ => panic!("expected opened event"),
+    }
 }

@@ -35,6 +35,16 @@ pub struct GainRanking {
     /// Levels recorded from the music folder,
     /// kept across cache clears and weaker decisions.
     music_folder_gains: HashMap<TrackGainKey, (f32, DecisionKind)>,
+    /// Whether each held table entry came from the music folder rather than the private cache.
+    entry_from_music_folder: HashMap<TrackGainKey, bool>,
+}
+
+/// Default construction of the empty ranking state.
+impl Default for GainRanking {
+    /// Build the empty ranking state through the named constructor.
+    fn default() -> GainRanking {
+        return Self::new();
+    }
 }
 
 /// Gain-table ranking methods.
@@ -44,6 +54,7 @@ impl GainRanking {
         return GainRanking {
             gain_ranks: HashMap::new(),
             music_folder_gains: HashMap::new(),
+            entry_from_music_folder: HashMap::new(),
         };
     }
 
@@ -66,6 +77,7 @@ impl GainRanking {
             return;
         }
         self.gain_ranks.insert(key, kind);
+        self.entry_from_music_folder.insert(key, from_music_folder);
         gains.record(key, gain);
     }
 
@@ -77,6 +89,7 @@ impl GainRanking {
     ) {
         self.gain_ranks.remove(&key);
         self.music_folder_gains.remove(&key);
+        self.entry_from_music_folder.remove(&key);
         gains.remove(key);
     }
 
@@ -86,8 +99,10 @@ impl GainRanking {
         gains: &mut GainsOfTracksHeldInMemory,
     ) {
         self.gain_ranks.clear();
+        self.entry_from_music_folder.clear();
         for (key, (gain, kind)) in &self.music_folder_gains {
             self.gain_ranks.insert(*key, *kind);
+            self.entry_from_music_folder.insert(*key, true);
             gains.record(*key, *gain);
         }
     }
@@ -104,7 +119,14 @@ impl GainRanking {
         key: TrackGainKey,
     ) {
         self.gain_ranks.remove(&key);
+        self.entry_from_music_folder.remove(&key);
         gains.remove(key);
+    }
+
+    /// Say whether a held table entry came from the music folder,
+    /// so a private-cache fill may still compare its own decision.
+    pub fn entry_from_music_folder(&self, key: TrackGainKey) -> bool {
+        return self.entry_from_music_folder.get(&key).copied().unwrap_or(false);
     }
 
     /// Read a track's file level when one was recorded.

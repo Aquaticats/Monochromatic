@@ -65,5 +65,4 @@
 -keep class dev.monochromatic.musicplayer.MusicFolderListResult { *; }
 -keep class dev.monochromatic.musicplayer.MusicFolderBytesResult { *; }
 -keep class dev.monochromatic.musicplayer.MusicFolderLongResult { *; }
--keep class dev.monochromatic.musicplayer.MusicFolderOpenResult { *; }
--keep class dev.monochromatic.musicplayer.MusicFolderLookResult { *; }
+-keep class dev.monochromatic.musicplayer.MusicFolderEventResult { *; }

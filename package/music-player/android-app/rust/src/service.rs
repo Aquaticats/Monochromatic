@@ -245,6 +245,11 @@ pub(crate) enum Read {
         /// Levels to record in the shared gain table.
         levels: Vec<crate::service_actor_music_folder::MusicFolderLevel>,
     },
+    /// Tracks whose music-folder level left the facts and must leave the table.
+    MusicFolderForgotten {
+        /// Track addresses whose old levels must be removed.
+        uris: Vec<String>,
+    },
     /// The player's startable tracks,
     /// sent without a reply.
     SetStartableTracks {
