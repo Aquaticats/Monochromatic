@@ -114,7 +114,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 
-// What:     `import androidx.compose.runtime.MutableIntState` is a cell that holds one whole number and redraws its readers.
+// What:     `import androidx.compose.runtime.MutableIntState` is a cell that holds one whole number and redraws its
+//           readers.
 // Why:      The measured height of the notice is such a number.
 //
 // In TS you'd write (pseudocode):
