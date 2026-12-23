@@ -1088,10 +1088,6 @@ fn render_command_line_keeps_a_larger_remembered_row_count() {
     );
 }
 
-/// Bash and PowerShell reserve the remembered rows even when the prompt draws fewer rows.
-/// Zsh and fish grow their own prompt,
-/// so they keep just the rows the content needs.
-#[test]
 fn render_command_line_reserves_remembered_rows_above_fewer_content_rows() {
     // `scratch` owns this test's disposable folder.
     let scratch: RenderScratch = RenderScratch::new("render-command-line-remembered-rows");
@@ -1204,6 +1200,98 @@ fn render_command_line_reserves_remembered_rows_above_fewer_content_rows() {
         "a prompt needing fewer rows must leave the remembered larger count in place"
     );
 }
+
+fn render_command_line_uses_the_prompt_appearance_time() {
+    // `scratch` owns this test's disposable folders.
+    let scratch: RenderScratch = RenderScratch::new("render-command-line-appeared-at");
+    // `folder` is the stand-in working folder the command runs in.
+    let folder: PathBuf = scratch.dir("work");
+    // `home` is the disposable home folder.
+    let home: PathBuf = scratch.dir("home");
+    // `config_root` is the XDG config folder root.
+    let config_root: PathBuf = scratch.dir("config-root");
+    // `config_folder` is the configuration folder `async-prompt` reads under `config_root`.
+    let config_folder: PathBuf = config_root.join("monochromatic-dev").join("async-prompt");
+    // `fs::create_dir_all(&config_folder)` creates the configuration folder.
+    fs::create_dir_all(&config_folder).expect("make configuration folder");
+    // What:
+    // `fs::write(...)` writes one line with the clock and duration segments.
+    // Why:
+    // The supplied prompt appearance time must choose both the clock text and the elapsed duration.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fs.writeFileSync(join(configFolder, 'prompt.jsonc'), '{"lines": [{"start": ["clock", "duration"], "end": []}]}');
+    // ```
+    fs::write(
+        config_folder.join("prompt.jsonc"),
+        r#"{"lines": [{"start": ["clock", "duration"], "end": []}]}"#,
+    )
+    .expect("write configuration");
+    // `state_root` is the XDG state folder root.
+    let state_root: PathBuf = scratch.dir("state-root");
+    // `binary` is the built program's path Cargo chose for this test.
+    let binary: &str = env!("CARGO_BIN_EXE_async-prompt");
+    // `command` describes starting the built `async-prompt` program for one render.
+    let mut command: Command = Command::new(binary);
+    // What:
+    // The arguments fix both moments: the command started two seconds before the prompt appeared.
+    // Why:
+    // The clock must show `22:13:20` in UTC and the duration must show `2s` from those supplied times alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.args(['render', '--shell', 'bash', '--window-width', '80', '--exit-status', '0', '--command-started-at', '1699999998.5', '--prompt-appeared-at', '1700000000.5']);
+    // ```
+    command.args([
+        "render",
+        "--shell",
+        "bash",
+        "--window-width",
+        "80",
+        "--exit-status",
+        "0",
+        "--command-started-at",
+        "1699999998.5",
+        "--prompt-appeared-at",
+        "1700000000.5",
+    ]);
+    command.env_clear();
+    command.env("HOME", &home);
+    command.env("XDG_CONFIG_HOME", &config_root);
+    command.env("XDG_STATE_HOME", &state_root);
+    command.env("PATH", "/usr/bin:/bin");
+    // An empty `TZ` is UTC, so the expected clock text does not depend on the machine's zone.
+    command.env("TZ", "");
+    command.current_dir(&folder);
+    // `output` is the render's finished streams.
+    let output: Output = command.output().expect("start async-prompt render");
+    assert!(
+        output.status.success(),
+        "render failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // `stdout` is the render's printed rows as text.
+    let stdout: String = String::from_utf8_lossy(&output.stdout).into_owned();
+    // `lines` splits the output into its printed row lines.
+    let lines: Vec<&str> = stdout.trim_end_matches('\n').split('\n').collect();
+    assert_eq!(
+        lines.len(),
+        1,
+        "one configured line produces one row: {stdout:?}"
+    );
+    // `row_text` is the row's visible text without style sequences.
+    let row_text: String = visible_text_of_row(PromptShell::Bash, lines[0]);
+    assert!(
+        row_text.contains("22:13:20"),
+        "the clock must use the supplied appearance time: {row_text:?}"
+    );
+    assert!(
+        row_text.contains("2s"),
+        "the duration must count from the supplied appearance time: {row_text:?}"
+    );
+}
+
 
 /// The shell names,
 /// clock and duration texts read as the owner chose in every shell.

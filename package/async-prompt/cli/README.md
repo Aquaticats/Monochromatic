@@ -165,6 +165,8 @@ and every other file still counts.
 each field of a segment replaces that field alone.
 
 The shipped default places these segments on its first line:
+`username`,
+`hostname`,
 `folder`,
 `git-branch`,
 `git-status`,
@@ -184,7 +186,14 @@ The shipped default places these segments on its first line:
 `package`,
 `gcloud` and `duration` in its `start` list,
 and `clock` in its `end` list.
-Its second line has `shell` and `character` in its `start` list.
+Its second line has `jobs`,
+`container`,
+`netns`,
+`shell` and `character` in its `start` list.
+`username`,
+`hostname`,
+`jobs`,
+`container` and `netns` draw nothing when their condition does not hold.
 
 ### Keys
 
