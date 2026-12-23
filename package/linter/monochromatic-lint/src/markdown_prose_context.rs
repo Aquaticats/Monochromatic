@@ -62,6 +62,33 @@ pub(crate) fn paragraph_for(
 }
 
 /// What:
+///  Whether a paragraph is a direct child of the root in a plain Markdown host.
+/// Why:
+///  A list or quotation has a content column of its own,
+///  and a projected Rust comment preserves its host's prefix and relative indentation;
+///  only a root paragraph of a physical Markdown file has a plain left margin.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ordinaryParagraph(context: MarkdownSource, paragraph: number): boolean;
+/// ```
+pub(crate) fn ordinary_paragraph(
+    context: &MarkdownSource,
+    paragraph: u32,
+) -> bool {
+    // Projected comments preserve their host's prefix and relative indentation.
+    if context.host_prefix_chars != 0 {
+        return false;
+    }
+    // A missing parent means this cannot be a direct child of the root.
+    let Some(parent) = context.parent(paragraph) else {
+        return false;
+    };
+    // Inside a list, quotation or footnote the structural parent sets the margin.
+    return context.kind(parent) == MdastNodeType::Root;
+}
+
+/// What:
 ///  Climb from text node `id` through inline delimiters whose final child is the current tail.
 /// Why:
 ///  `ancestors` is the same nearest-first list `paragraph_for` reads,

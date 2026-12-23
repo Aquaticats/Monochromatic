@@ -528,8 +528,8 @@ pub fn read_prerequisites(directory: &Path) -> Result<Vec<Prerequisite>, String>
     // validateRustTargets(found, directory);
     // ```
     match validate_rust_targets(found.as_slice(), directory) {
-        Ok(()) => Ok(found),
-        Err(reason) => Err(format!("{PREREQUISITES_FILE}: {reason}")),
+        Ok(()) => return Ok(found),
+        Err(reason) => return Err(format!("{PREREQUISITES_FILE}: {reason}")),
     }
 }
 

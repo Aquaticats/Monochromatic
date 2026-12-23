@@ -12,6 +12,10 @@
 
 /// Import the byte span type that source positions are reported in.
 use crate::diagnostic::Span;
+/// Count the Markdown parses a test build makes,
+/// so a cost control reads work instead of seconds.
+#[cfg(test)]
+use crate::counted_work;
 /// Import the position map that translates parser offsets back to source offsets.
 use crate::markdown_positions::MarkdownPositions;
 /// Import the validated structural walk.
@@ -129,6 +133,8 @@ impl MarkdownSource {
         source: String,
         mdx: bool,
     ) -> Result<MarkdownSource, MarkdownError> {
+        #[cfg(test)]
+        counted_work::note_markdown_parse(source.len());
         let bom = if source.starts_with('\u{feff}') { 3 } else { 0 };
         let mut options = Options::ENABLE_GFM
             | Options::ENABLE_TABLES
