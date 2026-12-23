@@ -108,9 +108,9 @@ Known now:
   `rules`,
   `undo` and `doctor`,
   with no setup command because `wfwc` offers to set itself up on its first run.
-  It runs only on Windows,
-  so its recording needs a Windows machine,
-  which the recorder does not support yet.
+  It runs only on Windows and has windows of its own,
+  so its README gets a video from an `mvm` guest,
+  as "Videos of Windows tools" in the design says.
   The `.cast` files in `doc/planning/windows-firewall-wfwc-design-round-2026-12-22/recording/` are mock-ups of designs
   and go into no README.
 

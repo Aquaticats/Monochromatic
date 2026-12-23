@@ -349,6 +349,46 @@ by reading what a person types.
   `package/deps-update/cli` and `package/page-weight/cli` declare no program,
   so a search of manifests alone misses them.
 
+## Videos of Windows tools
+
+The owner wrote on 2026-12-22:
+"mvm has screenshoting capabities and a recording is a series of screenshots."
+and
+"Since wfwc is partly a GUI tool,
+its readme can embed true video."
+
+- **How it is made**:
+  a committed TypeScript scenario starts an `mvm` guest of the image `windows-desktop` without network,
+  types real keys through QEMU's monitor and saves the guest's screen again and again;
+  `ffmpeg` joins the pictures into an H.264 file.
+  Nothing inside Windows takes part in the recording,
+  so the permission window on its protected desktop is in the picture too.
+- **What a trial showed** on 2026-12-22,
+  with two commands and the permission window:
+  30 pictures per second,
+  1024 by 768,
+  and 206 KB for 25 seconds.
+- **How a README shows it**:
+  GitHub removes a `<video>` that names a file of the repository,
+  and plays a file of its own attachment store whose address stands alone on a line;
+  both were seen in the answer of its Markdown API.
+  `gh issue comment --attach` uploads the file,
+  and [a free plan allows 10 MB for each video](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files).
+  The video file stays in this repository as well,
+  because the attachment is only a published copy.
+- **Reduced motion**:
+  GitHub's player starts only when the reader presses play.
+- **How the weekly check notices an outdated video**:
+  its runner has no Windows guest,
+  so it reads text and not the picture.
+  The scenario lists the sentences that a viewer reads in the video,
+  and the check looks for each of them in the tool's source on `main`;
+  a missing one makes the video outdated.
+  This suits `wfwc`,
+  whose screens stand in its source as exact text.
+  A changed layout,
+  an added line or another look of a window is not noticed.
+
 ## Limits
 
 - An SVG uses the reader's own monospace font.
@@ -359,10 +399,8 @@ by reading what a person types.
   so a page on another address may read the files.
 - Moving the player to another address later means changing every README link.
 - [asciinema does not run on Windows](https://github.com/asciinema/asciinema#readme).
-  A Windows CLI such as `wfwc` is to be recorded from Linux over SSH into the guest.
-  The Windows guests of `mvm` run commands through a guest agent and have no SSH service set up,
-  so that service,
-  a route to it and elevation inside the session must be built and proven first.
+  A Windows tool gets a video,
+  see "Videos of Windows tools".
 - `asciinema`,
   `node-pty`,
   `asg` and `asciinema-player` are new here.
@@ -377,8 +415,11 @@ by reading what a person types.
 ## Rejected
 
 - **Images made of pixels** (GIF,
-  WebP and AVIF):
+  WebP and AVIF) for terminal recordings:
   larger in every measured recording.
+- **Recording a Windows tool over SSH**:
+  it needs an SSH service in the guest,
+  and it cannot show a window.
 - **A still image in place of the animated one**:
   nothing moves in the README.
 - **`aquati.cat` as the player's host**:
