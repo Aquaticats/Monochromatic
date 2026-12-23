@@ -13,6 +13,7 @@ import {
   requiredText,
 } from './required-option-values.ts';
 import { BATCH_DEFAULT_DEADLINE_SECONDS, } from './batch-list.ts';
+import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './run-settings-of-one-run.ts';
 
 /**
  The batch's command line, for the error message.
@@ -34,15 +35,6 @@ const RUNS_FOLDER_OPTION = '--runs-folder=';
  The option that names how long one entry's start may wait for a slot.
  */
 const DEADLINE_SECONDS_OPTION = '--deadline-seconds=';
-
-/**
- The parts of the coordinator's runs folder below the home directory of whoever runs this.
- */
-const DEFAULT_RUNS_FOLDER_IN_HOME: readonly string[] = [
-  'temp',
-  'agent',
-  'pi-runs',
-];
 
 /**
  A command line the batch cannot use.

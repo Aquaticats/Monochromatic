@@ -6,16 +6,12 @@
  uses the template it publishes.
  */
 
-import { spawn as startProcess, } from 'node:child_process';
-import { access, } from 'node:fs/promises';
-import {
-  delimiter,
-  join,
-} from 'node:path';
-
 import { VM_PREFIX, } from './config.ts';
 import { DEV_TOOLS_LOCK_ROOT_ENV, } from './dev-tools-image.ts';
-import { LOWEST_PRIORITY_OF_A_BAKE_UNIT, } from './priority-of-an-image-bake.ts';
+import {
+  imageBakeUnitCouldNotStartLine,
+  startImageBakeInItsOwnUnit,
+} from './start-an-image-bake-in-its-own-unit.ts';
 
 //region Constants
 
@@ -42,54 +38,11 @@ const PASSED_ENVIRONMENT_KEYS: readonly string[] = [
 ];
 
 /**
- Environment `systemd-run` itself runs under, with one language for its error
- messages.
+ What could not start, in the sentence a start failure logs.
  */
-const SYSTEMD_RUN_ENV = { LC_ALL: 'C', } as const;
+const SUBJECT = 'the dev-tools template bake';
 
 //endregion Constants
-
-//region Path lookup
-
-/**
- Finds one executable on this process's `PATH`.
-
- @param name - executable name to look up
-
- @returns its absolute path, or empty text when no directory on `PATH` holds it
-
- @example
- ```ts
- const systemdRun = await executableOnPath('systemd-run');
- ```
- */
-async function executableOnPath(name: string,): Promise<string> {
-  for (const directory of (process.env
-    .PATH
-    ?? '').split(delimiter,)) {
-    if (directory === '')
-      continue;
-    /**
-     Candidate path in this `PATH` directory.
-     */
-    const candidate = join(
-      directory,
-      name,
-    );
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- one PATH entry checked at a time until the executable is found
-      await access(candidate,);
-      return candidate;
-    }
-    catch (error: unknown) {
-      if (!Error.isError(error,))
-        throw error;
-    }
-  }
-  return '';
-}
-
-//endregion Path lookup
 
 //region Lines
 
@@ -157,25 +110,9 @@ export async function startDevToolsTemplateBake({
   readonly root: string;
 },): Promise<boolean> {
   /**
-   Script that runs this mvm command, which the unit starts.
-   */
-  const entry = process.argv[1] ?? '';
-  if (entry === '') {
-    rl.debug('the dev-tools template bake could not start: this mvm command has no script path to run in a unit',);
-    return false;
-  }
-  /**
-   Absolute path of `systemd-run` on this process's `PATH`, or empty text.
-   */
-  const systemdRun = await executableOnPath('systemd-run',);
-  if (systemdRun === '') {
-    rl.debug('the dev-tools template bake could not start: systemd-run is not on PATH, so no unit can outlive this command',);
-    return false;
-  }
-  /**
    Environment settings the unit receives.
    */
-  const passedEnvironment: string[] = [];
+  const environment: Record<string, string> = {};
   for (const key of PASSED_ENVIRONMENT_KEYS) {
     /**
      Value this process holds for the key, when any.
@@ -183,47 +120,30 @@ export async function startDevToolsTemplateBake({
     const value = process.env[key];
     if ((value === undefined) || (value === ''))
       continue;
-    passedEnvironment.push(`--setenv=${key}=${value}`,);
+    environment[key] = value;
   }
+  environment[DEV_TOOLS_LOCK_ROOT_ENV] = root;
   /**
-   Complete `systemd-run` arguments.
+   What starting the background bake answered.
    */
-  const args = [
-    '--user',
-    `--unit=${DEV_TOOLS_TEMPLATE_BAKE_UNIT}`,
-    '--collect',
-    ...LOWEST_PRIORITY_OF_A_BAKE_UNIT,
-    '--expand-environment=no',
-    ...passedEnvironment,
-    `--setenv=${DEV_TOOLS_LOCK_ROOT_ENV}=${root}`,
-    process.execPath,
-    entry,
-    '--backend',
-    'libvirt',
-    'bake-dev-tools-template',
-  ];
-  /**
-   Detached `systemd-run` child, whose streams this command does not hold.
-   */
-  const child = startProcess(
-    systemdRun,
-    args,
-    {
-      detached: true,
-      env: {
-        ...process.env,
-        ...SYSTEMD_RUN_ENV,
-      },
-      stdio: 'ignore',
-    },
-  );
-  child.on(
-    'error',
-    function onStartError(error: unknown,): void {
-      rl.debug(`the dev-tools template bake unit start failed: ${String(error)}`,);
-    },
-  );
-  child.unref();
+  const outcome = await startImageBakeInItsOwnUnit({
+    entryArgs: [
+      '--backend',
+      'libvirt',
+      'bake-dev-tools-template',
+    ],
+    environment,
+    rl,
+    subject: SUBJECT,
+    unitName: DEV_TOOLS_TEMPLATE_BAKE_UNIT,
+  },);
+  if (!outcome.started) {
+    rl.debug(imageBakeUnitCouldNotStartLine({
+      refusal: outcome.refusal,
+      subject: SUBJECT,
+    },),);
+    return false;
+  }
   return true;
 }
 

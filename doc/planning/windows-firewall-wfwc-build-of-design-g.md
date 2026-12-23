@@ -272,10 +272,11 @@ and how each piece is shown to work.
   two programs are asked about one after the other;
   a stopped service takes the window away without claiming an answer;
   and what is typed elsewhere never lands in it.
-  Found on the way,
-  being mended on `fix/windows-firewall-window-under-the-pointer`:
-  when the window opens right under the pointer,
-  a button looks ready and ignores the click.
+  When the window opens right under the pointer,
+  its button looks dim until the pointer has moved,
+  and then the click counts.
+  Look and click come from one decision since `268de89c4b1`;
+  before that a button looked ready and ignored the click.
 - `wfwc undo` promised more than is true:
   after a block "It will be allowed again" stood there
   although Windows blocks by default.
