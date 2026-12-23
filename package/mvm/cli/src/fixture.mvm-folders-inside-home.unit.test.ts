@@ -212,7 +212,7 @@ function mistakeScript({
       : []),
     'const { rm, } = await import(\'node:fs/promises\');',
     `await rm(${JSON.stringify(templatePath,)});`,
-    'process.stdout.write(\'REMOVED\\n\',);',
+    String.raw`process.stdout.write('REMOVED\n',);`,
   ].join('\n',);
 }
 
@@ -232,7 +232,7 @@ function acceptScript(): string {
     `const { assertMvmFoldersInsideHome, } = await import(${JSON.stringify(GUARD_MODULE_URL,)});`,
     `const mvm = await import(${JSON.stringify(DIST_MODULE_URL,)});`,
     'assertMvmFoldersInsideHome({ home: process.env.HOME, mvmFolders: mvm, });',
-    'process.stdout.write(\'ACCEPTED\\n\',);',
+    String.raw`process.stdout.write('ACCEPTED\n',);`,
   ].join('\n',);
 }
 
@@ -464,7 +464,16 @@ await describe({
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('REMOVED',);
-        expect(await readdir(join(scenario.standInHome, 'cache', 'mvm', 'images',),),).not.toContain(TEMPLATE_NAME,);
+        /**
+         Files left in the stand-in images folder after the child ran.
+         */
+        const files = await readdir(join(
+          scenario.standInHome,
+          'cache',
+          'mvm',
+          'images',
+        ),);
+        expect(files,).not.toContain(TEMPLATE_NAME,);
       },
     },),
   ],

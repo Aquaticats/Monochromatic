@@ -22,8 +22,6 @@ import {
 
 /**
  The folders mvm computed when it loaded.
-
- @module
  */
 export type MvmFolders = {
   /**
@@ -109,13 +107,28 @@ export function assertMvmFoldersInsideHome({
    Each computed folder with the role its refusal names, in the order a test
    meets them.
    */
-  const folders: readonly (readonly [string, string])[] = [
-    ['images folder', mvmFolders.IMAGES_DIR,],
-    ['machines folder', mvmFolders.VMS_DIR,],
-    ['cache folder', mvmFolders.CACHE_DIR,],
-  ];
-  for (const [role, folder,] of folders) {
-    if (!folderIsInsideHome({ folder, home, })) {
+  const folders = [
+    {
+      folder: mvmFolders.IMAGES_DIR,
+      role: 'images folder',
+    },
+    {
+      folder: mvmFolders.VMS_DIR,
+      role: 'machines folder',
+    },
+    {
+      folder: mvmFolders.CACHE_DIR,
+      role: 'cache folder',
+    },
+  ] as const;
+  for (const {
+    folder,
+    role,
+  } of folders) {
+    if (!folderIsInsideHome({
+      folder,
+      home,
+    },)) {
       throw new Error(
         `mvm's ${role} ${folder} is not inside this test's disposable home ${resolve(home,)}; set HOME and XDG_CACHE_HOME to that home before loading mvm`,
       );

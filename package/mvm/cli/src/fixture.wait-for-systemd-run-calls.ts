@@ -56,6 +56,9 @@ type ReadSystemdRunCalls = () => Promise<readonly SystemdRunCall[]>;
  @returns reader for that sandbox's calls
  */
 async function sandboxCallReader(sandbox: Sandbox,): Promise<ReadSystemdRunCalls> {
+  /**
+   The harness's own reader for the stand-in's recorded calls.
+   */
   const { systemdRunCalls, } = await import('./fixture.cli-harness.ts');
   return function readSandboxCalls() {
     return systemdRunCalls(sandbox,);
@@ -76,13 +79,12 @@ async function sandboxCallReader(sandbox: Sandbox,): Promise<ReadSystemdRunCalls
 
  @throws Error when no start naming the unit arrives before the last-resort bound
  */
-export function waitForSystemdRunCalls({
-  sandbox,
-  unitName,
-}: {
-  readonly sandbox: Sandbox;
-  readonly unitName: string;
-},): Promise<readonly string[]>;
+export function waitForSystemdRunCalls(
+  options: {
+    readonly sandbox: Sandbox;
+    readonly unitName: string;
+  },
+): Promise<readonly string[]>;
 /**
  Waits until the detached stand-in `systemd-run` records at least the wanted
  number of starts in a sandbox, and returns every recorded call.
@@ -93,31 +95,36 @@ export function waitForSystemdRunCalls({
 
  @throws Error when fewer starts arrive before the last-resort bound
  */
-export function waitForSystemdRunCalls({
-  atLeast,
-  sandbox,
-}: {
-  readonly atLeast: number;
-  readonly sandbox: Sandbox;
-},): Promise<readonly SystemdRunCall[]>;
+export function waitForSystemdRunCalls(
+  options: {
+    readonly atLeast: number;
+    readonly readCalls: ReadSystemdRunCalls;
+  } | {
+    readonly atLeast: number;
+    readonly sandbox: Sandbox;
+  },
+): Promise<readonly SystemdRunCall[]>;
 /**
- Waits until the detached stand-in `systemd-run` records at least the wanted
- number of starts, reading calls through a test's own reader, and returns every
- recorded call.
+ Implements the overloads: reads through the supplied reader or the sandbox's
+ harness and polls until the awaited record appears.
 
- @param options - call reader and fewest calls to wait for
+ @param atLeast - fewest starts to wait for, defaulting to one
 
- @returns every recorded call, oldest first
+ @param readCalls - reader for recorded calls, when the test supplies one
 
- @throws Error when fewer starts arrive before the last-resort bound
+ @param sandbox - sandbox whose stand-in recorded calls, when no reader is supplied
+
+ @param unitName - unit name whose recorded arguments are wanted
+
+ @returns recorded arguments or every recorded call
+
+ @throws Error when the awaited record does not arrive before the bound
+
+ @example
+ ```ts
+ await waitForSystemdRunCalls({ atLeast: 1, sandbox });
+ ```
  */
-export function waitForSystemdRunCalls({
-  atLeast,
-  readCalls,
-}: {
-  readonly atLeast: number;
-  readonly readCalls: ReadSystemdRunCalls;
-},): Promise<readonly SystemdRunCall[]>;
 export async function waitForSystemdRunCalls({
   atLeast = 1,
   readCalls,
@@ -152,7 +159,8 @@ export async function waitForSystemdRunCalls({
        Call naming the unit, when recorded.
        */
       const found = calls.find(function isUnitCall(call,) {
-        return call.args.includes(`--unit=${unitName}`,);
+        return call.args
+          .includes(`--unit=${unitName}`,);
       },);
       if (found !== undefined)
         return found.args;

@@ -328,23 +328,11 @@ export {
   vmAutologin,
 } from './cloud-init-init-systems.ts';
 /**
- The session daemon's unit name and idle limit, exposed for built-artifact
- verification.
+ Folder and size constants exposed for built-artifact verification.
 
  @internal
  */
-export {
-  CACHE_DIR,
-  DEFAULT_MEMORY_MIB,
-  DEFAULT_VCPUS,
-  IMAGES_DIR,
-  MEBIBYTES_PER_GIBIBYTE,
-  REACTOS_MEMORY_MIB,
-  SESSION_DAEMON_IDLE_TIMEOUT_SECONDS,
-  SESSION_DAEMON_UNIT,
-  VMS_DIR,
-  WINDOWS_VIRTIO_BIND_DISK_SIZE,
-} from './config.ts';
+export * from './constants-exposed-for-built-artifact-verification.ts';
 export * from './create.ts';
 export * from './destroy.ts';
 /**

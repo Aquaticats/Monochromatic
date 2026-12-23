@@ -36,7 +36,7 @@ import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.t
 /**
  Disposable home this child was started with.
  */
-const home = process.env.HOME;
+const { HOME: home, } = process.env;
 if (home === undefined)
   throw new Error('the ReactOS template choice fixture needs HOME set to its disposable home',);
 assertMvmFoldersInsideHome({
