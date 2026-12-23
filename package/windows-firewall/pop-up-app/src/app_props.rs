@@ -436,6 +436,15 @@ pub(crate) fn publish_readiness(shared: &Shared) {
     // const now = Instant.now();
     // ```
     let now = Instant::now();
+    // What: Match both stored pointer rests with the real pointer and topmost window.
+    // Why: Window open,
+    //      a list over a button or a program moving the pointer can change presence without a Slint callback.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // shared.reconcilePointersWithWindow(now);
+    // ```
+    shared.reconcile_pointers_with_window(now);
     // What: Ask the shared guard about Allow and Block.
     // Why: Each button has its own pointer rest and readiness.
     //

@@ -98,6 +98,22 @@ the reason is on standard error and no answer is written.
   and the pointer has rested on that button for 400 ms.
   Until then both buttons look quiet and dimmed,
   and a hovered button stays dim until a click would count.
+  The painted look and the click verdict come from the same decision,
+  so a hovered button never looks ready while its click is ignored.
+  When the window opens under the pointer,
+  that button starts dim and ignores clicks until the pointer moves,
+  even a little on the button itself;
+  moving starts the 400 ms rest again,
+  and a click counts once that rest and the one-second settle are done.
+  Moving away clears the rest,
+  moving back starts it again,
+  and moving quickly over both buttons leaves neither ready.
+  A list that opens over an action button clears its rest;
+  after the list closes with the pointer over that button,
+  it stays dim and ignored until the pointer moves again.
+  A person who never moves the pointer is not left with a dead window:
+  the 30-second Block countdown still runs and answers Block at its end,
+  because the promise forbids counting an unmoved click on a window that appeared under the hand.
 - Touch and pen from a hardware device are direct contact:
   the pointer rest and arrival rules do not apply,
   but the window must have been on screen for one second,
@@ -109,7 +125,8 @@ the reason is on standard error and no answer is written.
   those messages are still treated as touch from their device kind and HARDWARE origin,
   not as injected.
   Touch and pen never leave a hover rest,
-  so a button does not stay dimmed after a finger leaves.
+  so a button does not stay dimmed after a finger leaves;
+  a touch or pen press clears any mouse rest on that button.
 - Only input whose Windows input origin is `HARDWARE` counts.
   A click on `Allow` or `Block` from another source returns the same answer
   marked `needs_permission` instead of `person`.

@@ -82,6 +82,22 @@ mod input_source;
 mod layout;
 
 /// What:
+///     `mod pointer_rest;` declares one button's pointer-rest record and its event rules.
+/// Why:
+///     Linux tests prove pointer arrival,
+///     leaving,
+///     lists,
+///     touch,
+///     pen and program moves before the Windows window uses them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as pointer_rest from './pointer_rest';
+/// ```
+#[cfg(any(windows, test))]
+mod pointer_rest;
+
+/// What:
 ///     `mod prompt_state;` declares the pure window state machine.
 /// Why:
 ///     Linux tests prove defaults,

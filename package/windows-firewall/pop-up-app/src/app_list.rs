@@ -140,17 +140,21 @@ use crate::prompt_state::{
 /// ```
 use crate::app::ChoiceList;
 
-/// Import the property publisher for after a list pick.
+/// Import the property publishers for after a list pick.
 /// What:
-///     `crate::app::props::publish_prompt` updates the choice button labels.
+///     `crate::app::props::publish_prompt` updates the choice button labels,
+///     and `publish_readiness` updates the action buttons' pointer rests.
 /// Why:
-///     Picking a row changes the shown choices.
+///     Picking a row changes the shown choices and hiding the list can leave the pointer over an action button.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { publish_prompt } from './app_props';
+/// import { publish_prompt, publish_readiness } from './app_props';
 /// ```
-use crate::app::props::publish_prompt;
+use crate::app::props::{
+    publish_prompt,
+    publish_readiness,
+};
 
 /// Import the shared application record.
 /// What:
@@ -1302,4 +1306,12 @@ fn handle_item_clicked(
     // publishPrompt(shared);
     // ```
     publish_prompt(shared);
+    // What: Refresh both action looks after the list closed.
+    // Why: A pointer left over a button by the hidden list must wait for a new move.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // publishReadiness(shared);
+    // ```
+    publish_readiness(shared);
 }

@@ -907,14 +907,22 @@ fn handle_scope_choice(shared: &Rc<Shared>) {
     // syncList(shared);
     // ```
     sync_list(shared);
-    // What: Republish the prompt labels.
-    // Why: A stopped countdown leaves the Block label at its frozen number.
+    // What: Republish the prompt labels and pointer readiness.
+    // Why: A stopped countdown changes the Block label and opening or closing a list changes pointer presence.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // publishPrompt(shared);
+    // publishPrompt(shared); publishReadiness(shared);
     // ```
     publish_prompt(shared);
+    // What: Refresh both action looks after the list changed visibility.
+    // Why: A list over or just closed over a button must reconcile its pointer rest.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // publishReadiness(shared);
+    // ```
+    publish_readiness(shared);
 }
 
 /// What:
@@ -986,14 +994,22 @@ fn handle_time_choice(shared: &Rc<Shared>) {
     // syncList(shared);
     // ```
     sync_list(shared);
-    // What: Republish the prompt labels.
-    // Why: The frozen countdown number stays visible on Block.
+    // What: Republish the prompt labels and pointer readiness.
+    // Why: The frozen countdown number stays visible and a closing list changes pointer presence.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // publishPrompt(shared);
+    // publishPrompt(shared); publishReadiness(shared);
     // ```
     publish_prompt(shared);
+    // What: Refresh both action looks after the list changed visibility.
+    // Why: A list over or just closed over a button must reconcile its pointer rest.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // publishReadiness(shared);
+    // ```
+    publish_readiness(shared);
 }
 
 /// What:
