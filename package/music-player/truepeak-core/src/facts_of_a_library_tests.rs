@@ -476,6 +476,20 @@ fn take_over_prefers_whole_over_estimate_and_own_over_other_of_same_kind() {
     let identity = build_identity();
     let present = vec![observed(b"A/1.flac", 100, NON_WHOLE_TIME)];
 
+    let mut own_rich = measured_fact(b"Here/Album/01.flac", 100, NON_WHOLE_TIME, 0.8, DecisionKind::FullScanExact, identity);
+    own_rich.duration_secs = Some(111.0);
+    own_rich.content_id = Some(7);
+    let mut foreign_rich = measured_fact(b"Aaa/Album/01.flac", 100, NON_WHOLE_TIME, 0.8, DecisionKind::FullScanExact, identity);
+    foreign_rich.duration_secs = Some(222.0);
+    foreign_rich.content_id = Some(999);
+    let present_here = vec![observed(b"Here/Album/01.flac", 100, NON_WHOLE_TIME)];
+    let mut own_keeps_fields = LibraryFacts::from_own_records(identity, vec![own_rich]);
+    let rich_report = own_keeps_fields.take_over(&[foreign_rich], &present_here);
+    assert!(rich_report.records_to_add.is_empty());
+    let rich_list = own_keeps_fields.launch_list();
+    assert_eq!(entry_for(&rich_list, b"Here/Album/01.flac").duration_secs, Some(111.0));
+    assert_eq!(record_for(&own_keeps_fields.records_to_write(), b"Here/Album/01.flac").content_id, Some(7));
+
     let own_whole = measured_fact(b"A/1.flac", 100, NON_WHOLE_TIME, 0.8, DecisionKind::FullScanExact, identity);
     let foreign_same = measured_fact(b"A/1.flac", 100, NON_WHOLE_TIME, 0.5, DecisionKind::FullScanExact, identity);
     let mut same_kind = LibraryFacts::from_own_records(identity, vec![own_whole]);
@@ -512,6 +526,20 @@ fn take_over_two_foreign_levels_of_one_kind_that_differ_takes_none() {
     let report = facts.take_over(&[first, second], &present);
     assert!(report.records_to_add.is_empty());
     assert_eq!(entry_for(&facts.launch_list(), b"Here/Album/01.flac").level, None);
+}
+
+#[test]
+fn take_over_ignores_level_from_stale_identity() {
+    let identity = build_identity();
+    let mut facts = LibraryFacts::new(identity);
+    let present = vec![observed(b"A/1.flac", 100, NON_WHOLE_TIME)];
+    let look = look_of(b"", present.clone(), true);
+    facts.apply_look(&look, 10);
+    let mut foreign = measured_fact(b"A/1.flac", 100, NON_WHOLE_TIME, 0.7, DecisionKind::FullScanExact, old_identity());
+    foreign.content_id = None;
+    let report = facts.take_over(&[foreign], &present);
+    assert!(report.records_to_add.is_empty());
+    assert_eq!(entry_for(&facts.launch_list(), b"A/1.flac").level, None);
 }
 
 #[test]
