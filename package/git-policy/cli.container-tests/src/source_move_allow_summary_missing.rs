@@ -30,6 +30,7 @@ use crate::source_move_allow_text::{
     sort_code_units,
     target_path_under_src,
     targets_of,
+};
 /// What:
 ///  `use_proof` collects the files that prove one allow-list line's use before and after a move,
 ///  with `below_only` reading only files below the group folder.

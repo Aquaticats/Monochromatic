@@ -227,3 +227,4 @@ pub use crate::source_move_model_path_of_each_move::LinkTargetAfterTheMoveInput;
 /// The inputs of the full placement reader.
 pub use crate::source_move_model_reading_the_placement::ReadPlacementInput;
 /// The inputs of the placement reader from already-read layout and group.
+pub use crate::source_move_model_reading_the_placement::ReadPlacementWithInput;

@@ -13,6 +13,16 @@
 
 /// Import sorted maps and sets for deterministic folder answers.
 use std::collections::BTreeMap;
+/// What:
+///  `BTreeSet` is a sorted set of folder names or paths.
+///  Its sibling `HashSet` would give those names no stable order.
+/// Why:
+///  the link reader keeps each folder once while it matches the moved folder's links.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folders = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 
 /// Import the ASCII word-boundary rule for `crate::` paths.
