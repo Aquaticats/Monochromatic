@@ -35,6 +35,15 @@ import android.net.Uri
 // ```
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 
+// What:     `FolderPlace` is the last track and position of a folder.
+// Why:      The folder's answer carries one and the owner hands it to whoever asks.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { FolderPlace } from "./core/LastPlace";
+// ```
+import dev.monochromatic.musicplayer.core.FolderPlace
+
 /** Code the native answer gives the event of an opened folder. */
 private const val OPENED_EVENT_KIND: Int = 1
 
@@ -70,6 +79,10 @@ internal class MusicFolderCacheFacade(
     }
 
     /** Address of the track at [path] below the folder. */
+    override fun keepPlace(trackUri: String, positionSecs: Double, writtenAtNanos: Long) {
+        cache.writeListeningState(trackUri, positionSecs, writtenAtNanos)
+    }
+
     override fun trackUriOf(path: String): String? = cache.trackUriOf(path)
 
     /** Ends the owner's work; a waiting [nextEvent] returns null. */
@@ -87,7 +100,17 @@ internal fun answerOf(event: MusicFolderEventResult): MusicFolderAnswer {
         }
     }
     if (event.kind == OPENED_EVENT_KIND) {
-        return MusicFolderAnswer.Opened(paths = event.paths.toList(), levels = levels)
+        // What:     `?.let { }` runs the block only when the value is not null, and answers null otherwise.
+        // Why:      A folder without a listening state has no last path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lastPlace = event.lastPath === null ? null : { path: event.lastPath, ... };
+        // ```
+        val lastPlace: FolderPlace? = event.lastPath?.let { path ->
+            FolderPlace(null, path, event.lastPositionSeconds, event.lastWrittenAtNanos)
+        }
+        return MusicFolderAnswer.Opened(paths = event.paths.toList(), levels = levels, lastPlace = lastPlace)
     }
     /** The failed write with what the message about it needs, or null after one that worked. */
     val failure: MusicFolderWriteFailureReport? = if (event.errorCode == MUSIC_FOLDER_ERROR_NONE) {

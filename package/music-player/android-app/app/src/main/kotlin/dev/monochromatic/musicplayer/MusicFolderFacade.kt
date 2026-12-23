@@ -18,6 +18,15 @@ package dev.monochromatic.musicplayer
 // ```
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 
+// What:     `FolderPlace` is the last track and position of a folder.
+// Why:      The folder's answer carries one and the owner hands it to whoever asks.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { FolderPlace } from "./core/LastPlace";
+// ```
+import dev.monochromatic.musicplayer.core.FolderPlace
+
 /** One level that stands in the music folder's file. */
 // What:     `data class` is a record of values, compared by those values.
 // Why:      the owner hands these to the table of gains.
@@ -65,6 +74,8 @@ internal sealed interface MusicFolderAnswer {
         val paths: List<String>,
         /** Levels that stand in the file. */
         val levels: List<MusicFolderLevel>,
+        /** Last track and position this device wrote there, its track named by path only. */
+        val lastPlace: FolderPlace? = null,
     ) : MusicFolderAnswer
 
     /** A look or a write was answered. */
@@ -106,6 +117,9 @@ internal interface MusicFolderFacade {
 
     /** Hands over one walk of the folder, whole or not, and returns at once. */
     fun look(walk: FolderWalkResult)
+
+    /** Sends the last track and position into the folder's file and returns at once. */
+    fun keepPlace(trackUri: String, positionSecs: Double, writtenAtNanos: Long)
 
     /** Track URI of one path below the opened folder, or null when the provider cannot name it yet. */
     fun trackUriOf(path: String): String?

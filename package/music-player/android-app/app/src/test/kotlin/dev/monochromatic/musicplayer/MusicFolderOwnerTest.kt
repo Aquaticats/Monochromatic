@@ -63,6 +63,24 @@ import java.util.concurrent.TimeUnit
 // ```
 import org.junit.Test
 
+// What:     `FolderPlace` is the last track and position of a folder.
+// Why:      The invented answers carry one.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { FolderPlace } from "./core/LastPlace";
+// ```
+import dev.monochromatic.musicplayer.core.FolderPlace
+
+// What:     Runs a suspending body to its end on the test thread.
+// Why:      The answers are deferred values.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// await body();
+// ```
+import kotlinx.coroutines.runBlocking
+
 // What:     `assertEquals` compares what was expected with what came.
 // Why:      each case states its result.
 //
@@ -86,6 +104,13 @@ private const val PATIENCE_SECONDS: Long = 5L
 
 /** Stand-in facade: answers what the case puts into [answers], and hangs where the case asks for it. */
 private class StandInFacade(val hang: Boolean = false, val hangInCalls: Boolean = false) : MusicFolderFacade {
+    // Every place the owner asked to have written.
+    val places: MutableList<Triple<String, Double, Long>> = mutableListOf()
+
+    override fun keepPlace(trackUri: String, positionSecs: Double, writtenAtNanos: Long) {
+        places.add(Triple(trackUri, positionSecs, writtenAtNanos))
+    }
+
     val answers: LinkedBlockingQueue<Any> = LinkedBlockingQueue()
     val looks: MutableList<FolderWalkResult> = mutableListOf()
     val release: CountDownLatch = CountDownLatch(1)
@@ -300,5 +325,38 @@ class MusicFolderOwnerTest {
         assertTrue(list.isCompleted)
         facades.forEach { facade -> facade.release.countDown() }
         facades.forEach { facade -> facade.answers.put(Unit) }
+    }
+
+    @Test(timeout = 10_000L)
+    fun aPlaceGoesOnlyIntoTheFolderThatIsOpenAndIsAnsweredFromThenOn() {
+        val owner = owner()
+        owner.follow { "music" }
+        owner.keepPlace(folder = "other", trackUri = "uri:b.flac", positionSecs = 2.0, writtenAtNanos = 5L)
+        owner.keepPlace(folder = "music", trackUri = "uri:a.flac", positionSecs = 3.0, writtenAtNanos = 6L)
+        assertEquals(listOf(Triple("uri:a.flac", 3.0, 6L)), facades.single().places)
+        assertEquals(6L, runBlocking { owner.lastPlaceOf("music").await() }?.writtenAtNanos)
+        assertEquals("uri:a.flac", runBlocking { owner.lastPlaceOf("music").await() }?.trackUri)
+    }
+
+    @Test(timeout = 10_000L)
+    fun theOpenedPlaceIsAnsweredWithItsTrackAddress() {
+        val owner = owner()
+        val asked = owner.lastPlaceOf("music")
+        facades.single().answer(
+            MusicFolderAnswer.Opened(
+                paths = emptyList(),
+                levels = emptyList(),
+                lastPlace = FolderPlace(null, "a.flac", positionSecs = 4.0, writtenAtNanos = 9L),
+            ),
+        )
+        assertEquals("uri:a.flac", runBlocking { asked.await() }?.trackUri)
+    }
+
+    @Test(timeout = 10_000L)
+    fun aFolderThatIsClosedAnswersNoPlace() {
+        val owner = owner()
+        val asked = owner.lastPlaceOf("music")
+        owner.follow { null }
+        assertEquals(null, runBlocking { asked.await() })
     }
 }

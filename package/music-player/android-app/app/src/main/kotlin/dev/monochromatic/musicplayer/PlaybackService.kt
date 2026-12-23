@@ -113,6 +113,15 @@ import dev.monochromatic.musicplayer.core.RescanPlan
 // import type { Session } from "./core/Session";
 // ```
 import dev.monochromatic.musicplayer.core.Session
+
+// What:     The keeper of the last track and position.
+// Why:      The service owns one, so every save passes its rule of when the music folder is written.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LastPlaceKeeper } from "./core/LastPlaceKeeper";
+// ```
+import dev.monochromatic.musicplayer.core.LastPlaceKeeper
 import dev.monochromatic.musicplayer.core.UnplayableReport
 import android.os.Handler
 import android.os.Looper
@@ -397,6 +406,33 @@ class PlaybackService : MediaSessionService() {
      * explain its source and use.
      */
     private var sessionRestored: Boolean = false
+
+    // What:     `by lazy { }` makes the value at its first use; the arguments are function values.
+    // Why:      The keeper needs the service's context and handler, which exist only after construction.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get lastPlaces() { return this.#lastPlaces ??= new LastPlaceKeeper(...); }
+    // ```
+    /** Decides when the music folder is written and stamps every save. */
+    private val lastPlaces: LastPlaceKeeper by lazy {
+        LastPlaceKeeper(
+            keepInFolder = { folder, trackUri, positionSecs, atNanos ->
+                MusicFolderProcessOwner.keepPlace(this, folder, trackUri, positionSecs, atNanos)
+            },
+            nowNanos = { nanosOfMillis(System.currentTimeMillis()) },
+            later = { delayMillis, task ->
+                /** The one pending save by the second, held so the end of the service can drop it. */
+                val tick = Runnable(task)
+                pendingPositionSave = tick
+                handler.postDelayed(tick, delayMillis)
+            },
+            saveAgain = { saveSession() },
+        )
+    }
+
+    /** The pending save by the second, or null before the first. */
+    private var pendingPositionSave: Runnable? = null
 
     // What:     `private var selectionStayedLocked: Boolean = false` records that the saved selection could not open
     //           because the cache stayed locked during the library load.
@@ -847,7 +883,7 @@ class PlaybackService : MediaSessionService() {
          * Defines save session behavior for this music-player component; the TypeScript-oriented notes above
          * explain its call shape and effects.
          */
-        fun saveSession() = this@PlaybackService.saveSession()
+        fun saveSession() = this@PlaybackService.saveSession(leavingFront = true)
     }
 
     // What:     `override fun onCreate() { ... }` overrides the service lifecycle hook
@@ -983,6 +1019,7 @@ class PlaybackService : MediaSessionService() {
         val savedSessionAnswer: SavedSessionResumption = SavedSessionResume(
             controller = controller,
             source = ContextSavedSessionSource(this@PlaybackService),
+            onFolderPlace = { trackUri, positionSecs, atNanos -> lastPlaces.restored(trackUri, positionSecs, atNanos) },
             onNothingResumed = {
                 // What:     Remove the waiting foreground notice when the request resumed no track.
                 // Why:      no media3 playback replaces that notice, so it must not stay in the notification shade.
@@ -1341,6 +1378,8 @@ class PlaybackService : MediaSessionService() {
         // this.controller.beginLoad();
         // ```
         controller.beginLoad()
+        /** Request count at the start of this load; a later request is the person's newer choice. */
+        val requestAtStart: Int = controller.requestNumber
         // What:     `loadJob?.cancel()` SAFE-CALLs `.cancel()` on the nullable `loadJob`:
         //           if a previous load coroutine is still running, cancel it; if `loadJob`
         //           is null, do nothing.
@@ -1520,7 +1559,15 @@ class PlaybackService : MediaSessionService() {
             // selectionStayedLocked = resolved.selectionLocked;
             // ```
             /** Session to restore, with whether its selection stayed locked or could not be opened. */
-            val resolved: SessionForLoad = if (read.sealedSelection != null) {
+            // With a chosen folder the selection follows once the folder answered (see `restoreLastPlace`), so
+            // the list never waits for it and the key store is not asked here.
+            val resolved: SessionForLoad = if (heldTree != null) {
+                SessionForLoad(
+                    session = session.copy(selected = null, selectedDisplay = null),
+                    selectionLocked = false,
+                    selectionUnusable = false,
+                )
+            } else if (read.sealedSelection != null) {
                 withContext(Dispatchers.IO) { sessionLoader.resolveNow() }
             } else {
                 SessionForLoad(
@@ -1564,6 +1611,8 @@ class PlaybackService : MediaSessionService() {
             // ```ts
             // this.sessionRestored = true;
             // ```
+            // Set before the first save can run, so that no save removes the selection that is still awaited.
+            lastPlaces.awaiting = heldTree != null
             sessionRestored = true
             if (launchReopened && controller.uiState.queueSize > 0) {
                 KeystoreNotices.firstAlbumListed()
@@ -1598,7 +1647,9 @@ class PlaybackService : MediaSessionService() {
             //   });
             // }
             // ```
-            if (resolved.selectionLocked) {
+            if (heldTree != null) {
+                restoreLastPlace(heldTree, read, requestAtStart)
+            } else if (resolved.selectionLocked) {
                 deferredSelectionJob = scope.launch {
                     /** Result of waiting for the locked saved selection and restoring it when it opens. */
                     val restored: DeferredSelectionRestore = sessionLoader.restoreWhenUnlocked()
@@ -1674,6 +1725,8 @@ class PlaybackService : MediaSessionService() {
                 // The list from the folder's file is followed by a walk, as an index listing is.
                 startBackgroundWalk(heldTree, tracks, fromIndex = false)
             } else {
+                // No walk follows, so a track the listing lacks is gone.
+                walkFinishedForSelection = complete
                 if (complete) controller.finishPendingSavedSelectionAfterWalk()
                 analyzeNewTracks()
             }
@@ -1724,6 +1777,11 @@ class PlaybackService : MediaSessionService() {
         // ```ts
         // selectionStayedLocked = false;
         // ```
+        // Leaving a folder stops its playback: its place is written while its library may still be open.
+        saveSession(leavingFront = true)
+        /** The app's own storage before the other folder's load can change it. */
+        val read: StoredSessionRead = SessionStore.read(this)
+        lastPlaces.awaiting = true
         selectionStayedLocked = false
         deferredSelectionJob?.cancel()
         deferredSelectionJob = null
@@ -1750,6 +1808,8 @@ class PlaybackService : MediaSessionService() {
         // this.controller.beginLoad();
         // ```
         controller.beginLoad()
+        /** Request count at the start of this load; a later request is the person's newer choice. */
+        val requestAtStart: Int = controller.requestNumber
         // What:     `loadJob?.cancel()` safe-calls cancel on any in-flight load Job.
         // Why:      The re-pick supersedes any running load; cancel it so its result cannot
         //           overwrite the chosen folder.
@@ -1875,10 +1935,14 @@ class PlaybackService : MediaSessionService() {
             // ```ts
             // console.info(`[${LOG_TAG}] PlaybackService loaded ${tracks.length} tracks from picked folder`);
             // ```
+            // The picked folder's own last track and position follow once its file answered.
+            restoreLastPlace(treeUri, read, requestAtStart)
             Log.i(LOG_TAG, "PlaybackService loaded ${tracks.size} tracks from picked folder")
             if (rawIndexed != null) {
                 startBackgroundWalk(treeUri, rawIndexed)
             } else {
+                // No walk follows, so a track the listing lacks is gone.
+                walkFinishedForSelection = complete
                 if (complete) controller.finishPendingSavedSelectionAfterWalk()
                 analyzeNewTracks()
             }
@@ -2207,6 +2271,44 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    // What:     A private function that starts a coroutine; `Uri` is Android's address type.
+    // Why:      A launch and a picked folder both take the folder's last place when its answer is there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // #restoreLastPlace(folder: URL, read: StoredSessionRead, requestNumber: number): void
+    // ```
+    /** Restores the last track and position of [folder], paused, without delaying the list. */
+    private fun restoreLastPlace(folder: Uri, read: StoredSessionRead, requestNumber: Int) {
+        deferredSelectionJob = scope.launch {
+            /** Chosen place; this waits for the folder's answer and, for a newer sealed track, the key store. */
+            val outcome: RestoreOutcome = FolderPlaceRestore(
+                controller = controller,
+                keeper = lastPlaces,
+                walkEnded = { walkFinishedForSelection },
+            ).apply(
+                FolderPlaceQuestion(
+                    folder = folder.toString(),
+                    read = read,
+                    answer = MusicFolderProcessOwner.lastPlaceOf(this@PlaybackService, folder.toString()),
+                    openNow = { sealed -> openSelectionNow(context = this@PlaybackService, sealed = sealed) },
+                    awaitOpen = { sealed ->
+                        openSelectionAwaitingUnlock(context = this@PlaybackService, sealed = sealed)
+                    },
+                    requestNumber = requestNumber,
+                ),
+            )
+            if (outcome.keepStoredSelection) {
+                selectionStayedLocked = true
+            }
+            Log.i(
+                LOG_TAG,
+                "last place of the folder: restored=${outcome.session != null} " +
+                    "fromFolder=${outcome.folderPlace != null} keptSealed=${outcome.keepStoredSelection}",
+            )
+        }
+    }
+
     // What:     `fun saveSession() { ... }` declares a public method, no params, `Unit` return,
     //           block body.
     // Why:      Persist the current session (selected track URI + settings + live position) via
@@ -2227,7 +2329,7 @@ class PlaybackService : MediaSessionService() {
      * Defines save session behavior for this music-player component; the TypeScript-oriented notes above explain
      * its call shape and effects.
      */
-    fun saveSession() {
+    fun saveSession(leavingFront: Boolean = false) {
         // What:     `if (!sessionRestored) return` guards against saving before the saved session
         //           has been read and applied to the controller.
         // Why:      During startup (`beginLoad` and every streaming batch repaint) the controller
@@ -2252,8 +2354,11 @@ class PlaybackService : MediaSessionService() {
         // SessionStore.save(this, this.controller.currentSession(), { keepLockedSelection: keepStoredSelection });
         // ```
         /** Whether this save leaves the stored selection in place. */
-        val keepStoredSelection: Boolean = controller.keepStoredSelectionWhenSaving(selectionStayedLocked)
-        SessionStore.save(this, controller.currentSession(), keepLockedSelection = keepStoredSelection)
+        val keepStoredSelection: Boolean =
+            controller.keepStoredSelectionWhenSaving(selectionStayedLocked || lastPlaces.awaiting)
+        /** The save with its library and time; the keeper writes the music folder when this moment calls for it. */
+        val session: Session = lastPlaces.stamp(controller.currentSession(), controller.uiState.playing, leavingFront)
+        SessionStore.save(this, session, keepLockedSelection = keepStoredSelection)
     }
 
     // What:     `override fun onTaskRemoved(rootIntent: Intent?) { ... }` overrides the service hook Android calls when
@@ -2271,7 +2376,7 @@ class PlaybackService : MediaSessionService() {
      * @param rootIntent intent that launched the task being removed
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
-        saveSession()
+        saveSession(leavingFront = true)
         super.onTaskRemoved(rootIntent)
     }
 
@@ -2305,7 +2410,9 @@ class PlaybackService : MediaSessionService() {
         // ```ts
         // this.saveSession();
         // ```
-        saveSession()
+        saveSession(leavingFront = true)
+        // The save above may have asked for one more by the second.
+        pendingPositionSave?.let(handler::removeCallbacks)
         // What:     `session?.run { player.release(); release() }` uses the SCOPE FUNCTION
         //           `run` after a SAFE-CALL `?.`: when `session` is non-null, `run { ... }`
         //           executes the trailing lambda WITH `session` as the lambda's `this`

@@ -218,6 +218,7 @@ class SavedSessionResume(
     private val source: SavedSessionSource,
     private val onMain: (Runnable) -> Unit = { runnable -> Handler(Looper.getMainLooper()).post(runnable) },
     private val onNothingResumed: (() -> Unit)? = null,
+    private val onFolderPlace: (trackUri: String, positionSecs: Double, writtenAtNanos: Long) -> Unit = { _, _, _ -> },
 ) : SavedSessionResumption {
     // What:     `constructor(controller, savedSession)` builds a source that returns the supplied session with no
     //           sealed selection.
@@ -427,6 +428,26 @@ class SavedSessionResume(
         // ```
         /** Sealed selected-track bytes, or null when the store holds none. */
         val sealed: ByteArray? = read.sealedSelection
+        // What:     `waitScope.launch { }` starts a coroutine, like calling an async function without awaiting it.
+        // Why:      With a chosen folder the place written last counts, and the folder's answer comes later.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (source.hasChosenFolder()) { void chooseThenApply(); return result; }
+        // ```
+        if (source.hasChosenFolder()) {
+            waitScope.launch {
+                /** Place to take, or nothing when choosing failed. */
+                val outcome: RestoreOutcome = try {
+                    source.chooseOfFolder(read)
+                } catch (expectedFailure: Exception) {
+                    Log.w(TAG, "could not choose the saved place", expectedFailure)
+                    RestoreOutcome(session = null, keepStoredSelection = true)
+                }
+                onMain { result.set(applyChosen(outcome, startPlayback, number, epoch)) }
+            }
+            return result
+        }
         if (sealed == null) {
             result.set(deliver(session = read.session, startPlayback = startPlayback))
             return result
@@ -531,6 +552,21 @@ class SavedSessionResume(
         number: Int,
         epoch: Int,
     ): Resumption {
+        if (superseded(number, epoch)) {
+            return Resumption.NothingSaved
+        }
+        return applyNewest(read, open, startPlayback)
+    }
+
+    // What:     A private function answering `Boolean`.
+    // Why:      Both kinds of wait drop an answer a newer request overtook.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function superseded(number: number, epoch: number): boolean
+    // ```
+    /** Whether a newer request came, removing the waiting notice when that one starts no playback. */
+    private fun superseded(number: Int, epoch: Int): Boolean {
         // What:     `if (number != requestNumbers.get() || epoch != controller.requestNumber)` tests supersession,
         //           then removes the waiting notice when the newer request starts no playback.
         // Why:      another Play request stays foreground while it waits or plays; a pause or paused selection
@@ -547,7 +583,7 @@ class SavedSessionResume(
         // ```
         if (number != requestNumbers.get()) {
             Log.i(TAG, "play request superseded while waiting for the cached selection")
-            return Resumption.NothingSaved
+            return true
         }
         if (epoch != controller.requestNumber) {
             Log.i(TAG, "play request superseded while waiting for the cached selection")
@@ -564,8 +600,40 @@ class SavedSessionResume(
                 Log.i(TAG, "newer request starts no playback; removing the waiting notice")
                 finishEmpty()
             }
+            return true
+        }
+        return false
+    }
+
+    // What:     A private function; `?.let` is not needed because an `if` reads plainer here.
+    // Why:      The chosen folder's place is delivered like an opened selection, after the same supersede check.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function applyChosen(outcome, startPlayback, number, epoch): Resumption
+    // ```
+    /** Applies the chosen place on the main thread unless a newer request superseded this one. */
+    private fun applyChosen(outcome: RestoreOutcome, startPlayback: Boolean, number: Int, epoch: Int): Resumption {
+        if (superseded(number, epoch)) {
             return Resumption.NothingSaved
         }
+        /** Session to resume, or null when no place is to be taken. */
+        val session: Session? = outcome.session
+        if (session == null) {
+            finishEmpty()
+            return Resumption.NothingSaved
+        }
+        /** Address of the chosen track. */
+        val trackUri: String? = session.selected
+        // The keeper hears of the folder's place before loading it, so the load writes nothing back.
+        if (startPlayback && trackUri != null && outcome.folderPlace != null) {
+            onFolderPlace(trackUri, outcome.folderPlace.positionSecs, outcome.folderPlace.writtenAtNanos)
+        }
+        return deliver(session = session, startPlayback = startPlayback)
+    }
+
+    /** Delivers what opening the sealed selection answered. */
+    private fun applyNewest(read: StoredSessionRead, open: SelectionOpen, startPlayback: Boolean): Resumption {
         return when (open) {
             is SelectionOpen.Opened -> deliver(
                 session = SessionStore.withOpenedSelection(session = read.session, opened = open.plaintext),

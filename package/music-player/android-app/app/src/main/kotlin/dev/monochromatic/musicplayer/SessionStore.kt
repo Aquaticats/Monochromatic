@@ -246,6 +246,12 @@ object SessionStore {
     /** Raw Double-bit resume-position key. */
     private const val KEY_POSITION: String = "position_bits"
 
+    /** Key of the mark of the library the stored place belongs to. */
+    private const val KEY_PLACE_LIBRARY: String = "place_library"
+
+    /** Key of the time the stored place was written, in nanoseconds since 1970. */
+    private const val KEY_PLACE_WRITTEN_AT: String = "place_written_at"
+
     /** Float output-gain key. */
     private const val KEY_VOLUME: String = "volume"
 
@@ -448,6 +454,19 @@ object SessionStore {
             positionSecs = Double.fromBits(preferences.getLong(KEY_POSITION, 0L)),
             volume = preferences.getFloat(KEY_VOLUME, 1.0f),
             playbackMode = playbackMode,
+            placeLibrary = preferences.getString(KEY_PLACE_LIBRARY, null),
+            // What:     `contains` asks whether the key exists, and the `if` is an expression.
+            // Why:      A missing time must stay null, not read as the year 1970.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // placeWrittenAtNanos: preferences.has(KEY) ? preferences.getLong(KEY) : null,
+            // ```
+            placeWrittenAtNanos = if (preferences.contains(KEY_PLACE_WRITTEN_AT)) {
+                preferences.getLong(KEY_PLACE_WRITTEN_AT, 0L)
+            } else {
+                null
+            },
         )
         return StoredSessionRead(session = session, sealedSelection = sealedBytes)
     }
@@ -1065,6 +1084,21 @@ object SessionStore {
             }
             if (!keepStored) {
                 putLong(KEY_POSITION, session.positionSecs.toRawBits())
+                // The library and time belong to the track and position, so they are kept or replaced with them.
+                putString(KEY_PLACE_LIBRARY, session.placeLibrary)
+                // What:     `val x = session.a` copies a nullable field, so the compiler knows it cannot change.
+                // Why:      `putLong` takes no null; a save without a time removes the key.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (writtenAt === null) storage.remove(KEY); else storage.setLong(KEY, writtenAt);
+                // ```
+                val writtenAt: Long? = session.placeWrittenAtNanos
+                if (writtenAt == null) {
+                    remove(KEY_PLACE_WRITTEN_AT)
+                } else {
+                    putLong(KEY_PLACE_WRITTEN_AT, writtenAt)
+                }
             }
             putFloat(KEY_VOLUME, session.volume)
             putString(KEY_PLAYBACK_MODE, session.playbackMode.storedName)
