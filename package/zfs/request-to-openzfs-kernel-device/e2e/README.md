@@ -463,16 +463,27 @@ plus the file name of a guest driver:
 - `mount-git-worktree-clone-datasets-guest.ts`
 - `zfs-step-22-measurements-guest.ts`
 
-Each of those drivers is in `package/git-policy/cli/e2e/`.
+Each of those drivers was a TypeScript file in `package/git-policy/cli/e2e/` at that time;
+their work is in Rust programs now,
+the tasks `//package/git-policy/cli:e2e.start-probe`,
+`//package/git-policy/cli:e2e.settling-command`,
+`//package/git-policy/cli:e2e.removal-lineage-proof`,
+`//package/git-policy/cli:e2e.mount-git-worktree-clone-datasets` and
+`//package/git-policy/cli:e2e.zfs-step-22-measurements`,
+and the driver sources are `package/git-policy/cli.e2e/src/bin/check_guest_start_probe.rs`,
+`package/git-policy/cli.e2e/src/bin/check_guest_settling.rs`,
+`package/git-policy/cli.e2e/src/bin/check_guest_removal_lineage.rs`,
+`package/git-policy/cli.e2e/src/bin/check_guest_adoption.rs` and
+`package/git-policy/cli.e2e/src/bin/measure_guest_zfs_step_22.rs`.
 The sixth is `stand-in-failing-build`,
 which names no file of that folder.
 No check of this package names a machine after any of them,
 and the word `stand-in` appears in no `BUILD` file of this repository but this one,
 in a comment.
 So the round that made them drove those drivers,
-whose host side of a guest's shared folder is a join on `homedir()`
-(`package/git-policy/cli/e2e/step-22-arms/host-shared-log.ts`,
-`sharedFile`).
+whose host side of a guest's shared folder was a join on `homedir()`
+(`shared_file` in
+`package/git-policy/cli.e2e/src/measure_guest_zfs_step_22_host_shared_log.rs`).
 That rests on the names,
 on the seven-byte logs each `shared` folder holds,
 and on those drivers' own code;
@@ -993,9 +1004,9 @@ which are legacy mountpoints,
 so ZFS never mounts them by itself
 and an arm's own kernel mount is the only one they see.
 The arm's tests live in the wrapper crate,
-`src/native/worktree_clone_mount/attach_arm_tests.rs`,
+`package/git-policy/cli/src/making_and_mounting_a_worktree_clone/attaching_a_zfs_clone_folder/attach_arm_tests.rs`,
 and are `#[ignore]`d;
-one that cannot reach its fixture prints `SKIP worktree_clone_mount::attach_arm_tests::...`
+one that cannot reach its fixture prints a `SKIP` line naming the test and the variable
 and returns,
 and the step fails on that line,
 so an arm that never ran is never counted as passed.
@@ -1006,7 +1017,7 @@ the `fsopen`,
 `fsconfig`,
 `fsmount` and `move_mount` calls are the test's own,
 and the wrapper's own copy is what the arms present after step 5
-(`git_policy_cli::worktree_clone_mount::attach_the_clone`,
+(`monochromatic_git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attach_the_clone::attach_the_clone`,
 reached through the root modes' `mount-path-descendant` and the clone attach).
 
 The step leaves the guest as it found it:
