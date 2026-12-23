@@ -1032,6 +1032,8 @@ fn d106_player_page_chords_do_nothing_on_other_pages() {
         (KeyRoute::EditorPage, FocusZone::TextField),
         (KeyRoute::Search, FocusZone::TextField),
         (KeyRoute::Search, FocusZone::Button),
+        (KeyRoute::TextSize, FocusZone::Button),
+        (KeyRoute::TextSize, FocusZone::TextField),
     ];
     for (name, chord) in chords {
         for (route, zone) in pages {
@@ -1070,6 +1072,7 @@ fn d106_bare_keys_never_fire_while_a_text_field_has_focus() {
         KeyRoute::Settings,
         KeyRoute::EditorPage,
         KeyRoute::Search,
+        KeyRoute::TextSize,
     ] {
         for key in keys {
             let request = on_route(route, FocusZone::TextField, pressed(key));
@@ -1200,6 +1203,43 @@ fn the_licenses_page_answers_escape_with_back_and_keeps_the_players_chords_inert
                 ShortcutAction::Search | ShortcutAction::Settings | ShortcutAction::Mode
             ),
             "{name} acted on the Licenses page: {action:?}"
+        );
+    }
+}
+
+// What:     `#[test] fn the_text_size_page_answers_escape_with_back_and_keeps_the_players_chords_inert()` checks the Text size page.
+// Why:      Escape on the Text size page leaves it from any focus, and the player page chords must not act on the page drawn over it.
+#[test]
+fn the_text_size_page_answers_escape_with_back_and_keeps_the_players_chords_inert() {
+    for zone in [
+        FocusZone::Surface,
+        FocusZone::Button,
+        FocusZone::SettingsList,
+        FocusZone::TextField,
+    ] {
+        assert_action(
+            "text size: Escape",
+            ShortcutAction::Back,
+            &on_route(KeyRoute::TextSize, zone, pressed("Escape")),
+        );
+    }
+    let settings_chord = ShortcutRequest {
+        alt: true,
+        ..ctrl("s")
+    };
+    for (name, request) in [
+        ("Ctrl+F", ctrl("f")),
+        ("Ctrl+Alt+S", settings_chord),
+        ("Ctrl+M", ctrl("m")),
+        ("Space", pressed(" ")),
+    ] {
+        let action = shortcut_action(&on_route(KeyRoute::TextSize, FocusZone::Button, request));
+        assert!(
+            !matches!(
+                action,
+                ShortcutAction::Search | ShortcutAction::Settings | ShortcutAction::Mode | ShortcutAction::Toggle
+            ),
+            "{name} acted on the Text size page: {action:?}"
         );
     }
 }

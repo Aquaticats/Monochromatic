@@ -220,6 +220,7 @@ pub(crate) fn build_editor(state: &ScreenState) -> TemplateEditorState {
 /// so the editor value is built from the saved texts.
 pub(crate) fn open_settings(window: &AppWindow) {
     window.set_settings_start_on_licenses(false);
+    window.set_settings_start_on_text_size(false);
     {
         let mut state = write_screen();
         state.editor = Some(build_editor(&state));
@@ -272,15 +273,21 @@ pub(super) fn select_template(
         return;
     };
     let leaving_licenses = read_screen().route == Route::Licenses;
+    let leaving_text_size = read_screen().route == Route::TextSize;
     if leaving_licenses {
         window.set_licenses_lines(slint::ModelRc::default());
+        write_screen().route = Route::Settings;
+    }
+    if leaving_text_size {
+        window.set_number_editing(false);
+        window.set_settings_start_on_text_size(false);
         write_screen().route = Route::Settings;
     }
     let already_selected = match read_screen().editor.as_ref() {
         Some(editor) => editor.kind() == kind,
         None => false,
     };
-    if already_selected && !leaving_licenses {
+    if already_selected && !leaving_licenses && !leaving_text_size {
         tracing::debug!(
             ?kind,
             "the selected Settings row was chosen again; nothing changes"
@@ -306,6 +313,8 @@ pub(super) fn select_template(
 pub(crate) fn close_settings(window: &AppWindow) {
     tracing::info!("closing Settings");
     window.set_licenses_lines(slint::ModelRc::default());
+    window.set_number_editing(false);
+    window.set_settings_start_on_text_size(false);
     commit_templates();
     {
         let mut state = write_screen();

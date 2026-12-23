@@ -18,6 +18,7 @@ import { FileDetails, FileDetailsDialog } from "file_details.slint";
 import { FirstRunPane } from "first_run.slint";
 import { TrackMenu, TrackMenuItem } from "menu.slint";
 import { SettingsPage, SettingsTemplateRow } from "settings.slint";
+import { TextSizePage } from "text_size_page.slint";
 import { LicensesPage } from "licenses.slint";
 import { TemplateEditor, EditorFieldRow, EditorPreviewRow } from "template_editor.slint";
 
@@ -84,7 +85,7 @@ export component AppWindow inherits Window {
     in property <int> playback-mode: 1;
     in property <int> current-index: -1;
 
-    // Route: 0 player, 1 search, 2 Settings, 3 the narrow template editor page, 4 the Licenses page.
+    // Route: 0 player, 1 search, 2 Settings, 3 the narrow template editor page, 4 the Licenses page, 5 the Text size page.
     in property <int> route: 0;
 
     // Keyboard focus model (D106). The Rust key classifier moves the rings and asks for focus through these.
@@ -178,6 +179,16 @@ export component AppWindow inherits Window {
     in property <string> auto-play-on-select-text: "";
     // True while the Settings page should open with the keyboard on its Licenses row, as when Licenses was just closed.
     in-out property <bool> settings-start-on-licenses: false;
+    // True while the Settings page should open with the keyboard on its Text size row, as when the Text size page was
+    // just closed.
+    in-out property <bool> settings-start-on-text-size: false;
+    // The line under the Text size row's title, stating the four sizes now in force.
+    in property <string> text-size-summary: "";
+    // The four sizes spoken with their text names, for the Settings row's accessible description.
+    in property <string> text-size-spoken: "";
+    // True while a number stepper is being typed; the key handler then lets Escape reach the field instead of closing
+    // the page.
+    in-out property <bool> number-editing: false;
     // The notice text of the Licenses page, one source line per entry; empty while the page is closed, so the text is
     // built when the page opens and released when it closes.
     in property <[string]> licenses-lines: [];
@@ -291,10 +302,17 @@ export component AppWindow inherits Window {
     // A Text size stepper moved by one pixel: the stepper index (0 pane titles, 1 group heading letter, 2 folder names,
     // 3 track titles) and the step, -1 or 1. The Rust side changes the size within its limits and saves it.
     callback settings-step-text-size(int, int);
+    // A Text size was typed and applied: the stepper index (0 to 3) and the whole new size. The Rust side holds it
+    // inside the limits, saves it and shows it at once.
+    callback settings-set-text-size(int, int);
     // The Reset text sizes row was activated; the Rust side puts all four sizes back to their defaults and saves them.
     callback settings-reset-text-sizes();
     // True while all four text sizes are at their defaults, which the Reset text sizes row shows; the Rust side keeps it current.
     in property <bool> text-sizes-default: true;
+    // The Text size row was activated by a click, Space or Enter; the Rust side opens the Text size page.
+    callback settings-open-text-size();
+    // Back on the Text size page, by its arrow or Escape; the Rust side returns to Settings or closes it.
+    callback text-size-back();
     // The Licenses row was activated by a click, Space or Enter; the Rust side opens the Licenses page.
     callback settings-open-licenses();
     // Back on the Licenses page, by its arrow or Escape; the Rust side returns to Settings.
@@ -617,8 +635,9 @@ export component AppWindow inherits Window {
     }
 
     // Settings route: the Templates rows. Narrow, a tap opens that template's editor page. Wide, the page is the left pane
-    // and a row selects the template that the right pane edits in place.
-    if root.route == 2 || (root.route == 4 && root.unfolded) : SettingsPage {
+    // and a row selects the template that the right pane edits in place. Text size and Licenses keep the list mounted
+    // in the wide form and mark their row selected.
+    if root.route == 2 || ((root.route == 4 || root.route == 5) && root.unfolded) : SettingsPage {
         opacity: root.unfolded ? 1 : root.page-enter;
         x: 0px;
         y: 0px;
@@ -630,15 +649,17 @@ export component AppWindow inherits Window {
         wide: root.unfolded;
         selected-index: root.settings-selected;
         licenses-selected: root.route == 4;
+        text-size-selected: root.route == 5;
         auto-play-enabled: root.auto-play-on-select;
         auto-play-text: root.auto-play-on-select-text;
         start-on-licenses <=> root.settings-start-on-licenses;
+        start-on-text-size <=> root.settings-start-on-text-size;
+        text-size-summary: root.text-size-summary;
+        text-size-spoken: root.text-size-spoken;
         keystore-notice: root.keystore-notice;
         toggle-auto-play => { root.settings-toggle-auto-play(); }
         invert-changed(value) => { root.settings-invert-changed(value); }
-        text-sizes-default: root.text-sizes-default;
-        step-text-size(index, step) => { root.settings-step-text-size(index, step); }
-        reset-text-sizes => { root.settings-reset-text-sizes(); }
+        open-text-size => { root.settings-open-text-size(); }
         open-licenses => { root.settings-open-licenses(); }
         open-template(i) => { root.settings-open-template(i); }
         select-template(i) => { root.settings-select-template(i); }
@@ -655,6 +676,23 @@ export component AppWindow inherits Window {
         height: root.height;
         lines: root.licenses-lines;
         back => { root.licenses-back(); }
+    }
+
+    // The Text size page: the four size steppers and Reset. On a wide window it fills the right pane beside the list;
+    // on a narrow window it fills the window and its header has Back.
+    if root.route == 5 : TextSizePage {
+        opacity: root.page-enter;
+        x: root.unfolded ? root.settings-list-width : 0px;
+        y: 0px;
+        width: root.width - self.x;
+        height: root.height;
+        embedded: root.unfolded;
+        text-sizes-default: root.text-sizes-default;
+        number-editing <=> root.number-editing;
+        step-text-size(index, step) => { root.settings-step-text-size(index, step); }
+        set-text-size(index, value) => { root.settings-set-text-size(index, value); }
+        reset-text-sizes => { root.settings-reset-text-sizes(); }
+        back => { root.text-size-back(); }
     }
 
     // Right pane of the wide Settings: the editor of the selected row, shown in place. It has no header band or Back of

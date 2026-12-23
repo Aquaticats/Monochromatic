@@ -92,6 +92,7 @@ pub static BINDINGS: &[Binding] = &[
     ),
     row(ShortcutAction::Back, NONE, &["Escape"], Scope::SearchPage),
     row(ShortcutAction::Back, NONE, &["Escape"], Scope::LicensesPage),
+    row(ShortcutAction::Back, NONE, &["Escape"], Scope::TextSizePage),
     // Editor pages: Control+Enter applies and leaves, Control+Shift+Backspace resets the template.
     row(
         ShortcutAction::EditorApply,

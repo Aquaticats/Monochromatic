@@ -108,6 +108,9 @@ pub enum Scope {
     /// The Licenses page,
     ///  whatever holds focus.
     LicensesPage,
+    /// The Text size page,
+    ///  whatever holds focus.
+    TextSizePage,
     /// The Settings page and the template editor page.
     EditorOrSettings,
 }

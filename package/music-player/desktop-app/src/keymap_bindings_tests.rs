@@ -47,6 +47,7 @@ fn request_for_row(
         Scope::SettingsField => (KeyRoute::Settings, FocusZone::TextField, false, false),
         Scope::EditorPage => (KeyRoute::EditorPage, FocusZone::TextField, false, false),
         Scope::LicensesPage => (KeyRoute::Licenses, FocusZone::Button, false, false),
+        Scope::TextSizePage => (KeyRoute::TextSize, FocusZone::Button, false, false),
     };
     return ShortcutRequest {
         platform,

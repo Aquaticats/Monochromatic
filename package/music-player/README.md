@@ -177,7 +177,7 @@ The Track rows template is selected when Settings opens,
 and its editor,
 a preview from the open library and the list of insertable fields fill the second pane.
 Under Playback you can turn off **Auto-play on select**.
-Under Appearance you can invert the theme or expand **Text size** to adjust pane titles,
+Under Appearance you can invert the theme or open **Text size** to adjust pane titles,
 group heading letters,
 folder names and track titles.
 
@@ -185,11 +185,12 @@ folder names and track titles.
 
 ![Settings with the Track rows template, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/18b14a138da5824ddaf32833727d1ffc353dfcefb9712df77d5b72e7e2a6599e/package/music-player/asset/readme/desktop-settings-two-pane-dark.avif)
 
-Expand **Text size** to adjust each size separately or reset all four to their defaults.
-
-![Settings with the Text size group expanded, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/5df1c6bfbe6c48f691f7bcd66aa07bbe66ba660befc4ecc0bbb5a1861a52bf52/package/music-player/asset/readme/desktop-text-size-two-pane-light.avif)
-
-![Settings with the Text size group expanded, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/3188f207873b7be3f35f7e732dc00491c5a6036ca6e2f4e6710ddeaf4df3548f/package/music-player/asset/readme/desktop-text-size-two-pane-dark.avif)
+Open **Text size** to adjust each size separately or reset all four to their defaults.
+In a wide window the four rows and Reset appear beside the settings list with the Text size row selected;
+in a narrow window they fill the page and Back returns to the list.
+Each row has a minus button,
+a number you can type in pixels between the buttons,
+and a plus button.
 
 Select **Licenses** to read the notices in the right pane while keeping the settings list in view.
 The command `music-player --licenses` prints the same notices.
@@ -756,9 +757,9 @@ The tables of keys are in [`desktop-app/README.md`](desktop-app/README.md#keyboa
 - **Playback** controls [whether choosing a track starts it](#playback).
 - **Appearance** holds **Invert theme** on both platforms.
   On desktop,
-  expand **Text size** to change pane titles,
+  open **Text size** to change pane titles,
   group heading letters,
-  folder names and track titles independently.
+  folder names and track titles independently by stepping the buttons or typing a size.
   **Reset text sizes** restores their defaults.
   Android follows the device's font size.
 - **About** holds **Licenses**,

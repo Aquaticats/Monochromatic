@@ -74,7 +74,7 @@ pub enum ShortcutOwner {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type KeyRoute = "player" | "search" | "settings" | "editor-page" | "licenses";
+/// type KeyRoute = "player" | "search" | "settings" | "editor-page" | "licenses" | "text-size";
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyRoute {
@@ -91,6 +91,8 @@ pub enum KeyRoute {
     EditorPage,
     /// The Licenses page that the Licenses row of Settings opens.
     Licenses,
+    /// The Text size page that the Text size row of Settings opens.
+    TextSize,
 }
 
 /// What:
@@ -486,6 +488,7 @@ pub(crate) fn scope_allows(
         }
         Scope::EditorPage => request.route == KeyRoute::EditorPage,
         Scope::LicensesPage => request.route == KeyRoute::Licenses,
+        Scope::TextSizePage => request.route == KeyRoute::TextSize,
         Scope::EditorOrSettings => {
             matches!(request.route, KeyRoute::Settings | KeyRoute::EditorPage)
         }
