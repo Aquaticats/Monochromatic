@@ -802,7 +802,8 @@ Both apps keep the gains of measured tracks in memory,
 so a track that was measured before starts at its own level and never waits for the cache.
 On Android the saved session also keeps the selected track's known gain sealed with its address,
 so a resume by media key and the launch restore start at that gain at once;
-a saved gain still asks the cache, and a different answer when the file was replaced arrives as a late gain.
+a saved gain still asks the cache,
+and a different answer when the file was replaced arrives as a late gain.
 A track with no measured gain yet starts at the ceiling gain,
 and its level moves to the measured gain by at most 1 dB per second when that arrives.
 The shared [`truepeak-core`](truepeak-core) crate owns meter and gain calculations used by both applications.

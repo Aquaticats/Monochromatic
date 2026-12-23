@@ -410,7 +410,8 @@ The sources rank in this order and the start log line names the one that supplie
 `table` from the shared gain table,
 then `saved-session` from the gain the saved session sealed with the restored track's address,
 then `cache-while-opening` from a lookup that answered while the file opened,
-and `none` when none knew a gain, which starts at the ceiling `CEILING`,
+and `none` when none knew a gain,
+which starts at the ceiling `CEILING`,
 0.891 (-1 dBTP).
 
 `RustEngine.load` reads the table once and starts the lookup while the descriptor opens.
@@ -420,7 +421,9 @@ so a table filled during the open still supplies the starting gain with `source=
 A table hit asks the cache nothing further.
 
 A resume by media key and the launch restore start from the gain the saved session keeps with the track's address.
-`SessionStore.save` seals the URI, the display path, and the known gain in the one encrypted selection record,
+`SessionStore.save` seals the URI,
+the display path,
+and the known gain in the one encrypted selection record,
 so nothing about the track stands in plain text;
 the gain is the optional third line of that payload,
 written as raw bits and present only when the gain is known,
@@ -432,7 +435,8 @@ A saved gain can be out of date when the file was replaced while the app was not
 so a start from the saved session still asks the cache as a start without a gain does;
 a different answer is applied as a late gain through the engine's command queue like any other,
 and an agreeing answer moves nothing.
-A locked cache keeps the sealed selection and its gain, and the gain is restored when the cache unlocks.
+A locked cache keeps the sealed selection and its gain,
+and the gain is restored when the cache unlocks.
 
 `StartingGainTest`,
 `SessionStoreSelectedGainTest`,
