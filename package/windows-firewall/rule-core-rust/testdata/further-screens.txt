@@ -82,7 +82,7 @@
   Type y to do it, or press Enter to leave it: 
 
 === Opening a port held by svchost.exe, which Windows says runs a service
-  svchost.exe (Windows service: RpcEptMapper) is waiting for visitors on port 135.
+  svchost.exe (Windows service: RPC Endpoint Mapper) is waiting for visitors on port 135.
   C:\Windows\System32\svchost.exe
 
   This lets in people on your home network.
@@ -90,7 +90,8 @@
   Type y to do it, or press Enter to leave it: 
 
 === Opening a port held by svchost.exe with several Windows services
-  svchost.exe (Windows services: RpcEptMapper, RpcSs) is waiting for visitors on port 135.
+  svchost.exe (Windows services: RPC Endpoint Mapper, Remote Procedure Call (RPC)) is
+  waiting for visitors on port 135.
   C:\Windows\System32\svchost.exe
 
   This lets in people on your home network.

@@ -67,9 +67,9 @@ fn system_process_maps_to_system() {
 fn service_names_are_sorted_and_distinct() {
     let rows: Vec<RawListener> = vec![row(135, 900)];
     let raw_services: Vec<String> = vec![
-        "RpcSs".to_string(),
-        "RpcSs".to_string(),
-        "RpcEptMapper".to_string(),
+        "Remote Procedure Call (RPC)".to_string(),
+        "Remote Procedure Call (RPC)".to_string(),
+        "RPC Endpoint Mapper".to_string(),
     ];
     let ports: Vec<ListeningPort> = listening_ports_from_rows(
         rows.as_slice(),
@@ -81,7 +81,10 @@ fn service_names_are_sorted_and_distinct() {
     assert_eq!(ports.len(), 1);
     assert_eq!(
         ports[0].services,
-        vec!["RpcEptMapper".to_string(), "RpcSs".to_string()]
+        vec![
+            "RPC Endpoint Mapper".to_string(),
+            "Remote Procedure Call (RPC)".to_string()
+        ]
     );
 }
 
@@ -99,7 +102,7 @@ fn one_process_is_looked_up_once_for_several_ports() {
         },
         &|_pid| {
             service_calls.set(service_calls.get() + 1);
-            return vec!["RpcSs".to_string()];
+            return vec!["Remote Procedure Call (RPC)".to_string()];
         },
     );
     assert_eq!(ports.len(), 2);

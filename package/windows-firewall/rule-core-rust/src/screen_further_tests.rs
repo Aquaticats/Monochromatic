@@ -183,7 +183,7 @@ fn further_open_port_unnamed_and_svchost_screens_match_the_file() {
         port: 135,
         waiting_program: WaitingProgram::Named {
             program: program_match(svchost_path, None, None, 0, true),
-            services: vec!["RpcEptMapper".to_string()],
+            services: vec!["RPC Endpoint Mapper".to_string()],
         },
         blocking_rule: None,
         blocked_program_rule: None,
@@ -196,7 +196,10 @@ fn further_open_port_unnamed_and_svchost_screens_match_the_file() {
         port: 135,
         waiting_program: WaitingProgram::Named {
             program: program_match(svchost_path, None, None, 0, true),
-            services: vec!["RpcEptMapper".to_string(), "RpcSs".to_string()],
+            services: vec![
+                "RPC Endpoint Mapper".to_string(),
+                "Remote Procedure Call (RPC)".to_string(),
+            ],
         },
         blocking_rule: None,
         blocked_program_rule: None,

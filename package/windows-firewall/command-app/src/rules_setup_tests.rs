@@ -89,12 +89,12 @@ fn rules_list_names_waiting_svchost_service_and_unnamed_program() {
     }]));
     svchost_env.listening = ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Named {
         program: FakeEnvironment::program(r"C:\Windows\System32\svchost.exe", None, None, 0),
-        services: vec!["RpcEptMapper".to_string()],
+        services: vec!["RPC Endpoint Mapper".to_string()],
     });
     let (code, output) = run_words(&mut svchost_env, &["rules"]);
     assert_eq!(code, 0);
     assert!(
-        output.contains("svchost.exe (Windows service: RpcEptMapper)"),
+        output.contains("svchost.exe (Windows service: RPC Endpoint Mapper)"),
         "output: {output}"
     );
 

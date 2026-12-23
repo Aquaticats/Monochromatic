@@ -293,7 +293,10 @@ fn waiting_program_reply_round_trips_with_only_allowed_fields() {
         program: Some(wfwc_rule_core::WindowsPath::new(
             r"C:\Windows\System32\svchost.exe",
         )),
-        services: vec!["RpcEptMapper".to_string(), "RpcSs".to_string()],
+        services: vec![
+            "RPC Endpoint Mapper".to_string(),
+            "Remote Procedure Call (RPC)".to_string(),
+        ],
     };
     let message: ServerMessage = ServerMessage {
         version: PROTOCOL_VERSION,

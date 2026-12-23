@@ -56,7 +56,10 @@ fn unnamed_listener_is_returned_without_a_program() {
 #[test]
 fn svchost_listener_carries_path_and_service_names() {
     let path: String = r"C:\Windows\System32\svchost.exe".to_string();
-    let services: Vec<String> = vec!["RpcEptMapper".to_string(), "RpcSs".to_string()];
+    let services: Vec<String> = vec![
+        "RPC Endpoint Mapper".to_string(),
+        "Remote Procedure Call (RPC)".to_string(),
+    ];
     let rows: Vec<ListeningPort> = vec![listener(
         135,
         ListeningProtocol::Tcp,

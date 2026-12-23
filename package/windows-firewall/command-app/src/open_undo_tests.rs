@@ -120,13 +120,15 @@ fn open_port_svchost_names_the_windows_service() {
     let mut env = FakeEnvironment::new().with_input("");
     env.listening = ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Named {
         program: FakeEnvironment::program(r"C:\Windows\System32\svchost.exe", None, None, 0),
-        services: vec!["RpcEptMapper".to_string()],
+        services: vec!["RPC Endpoint Mapper".to_string()],
     });
     let (code, output) = run_words(&mut env, &["open", "135"]);
     assert_eq!(code, 1);
+    let words: String = output.split_whitespace().collect::<Vec<&str>>().join(" ");
     assert!(
-        output.contains("svchost.exe (Windows service: RpcEptMapper)")
-            && output.contains("is waiting for visitors on port"),
+        words.contains(
+            "svchost.exe (Windows service: RPC Endpoint Mapper) is waiting for visitors on port 135."
+        ),
         "output: {output}"
     );
     assert!(

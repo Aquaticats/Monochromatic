@@ -60,12 +60,15 @@ use windows::core::PCWSTR;
 const EXTRA_SERVICE_BUFFER_BYTES: u32 = 4096;
 
 /// What:
-///     `services_by_process` returns the running Windows service names of each process number,
+///     `services_by_process` returns the running Windows services of each process number
+///     by the name Windows shows for them,
 ///     sorted and without repeats,
 ///     or an empty map when Windows does not tell.
+///     A service without such a name is given by its short one.
 /// Why:
 ///     `listening_ports` passes these names on for a shared host,
-///     and no failure here may stop the port list.
+///     where "RPC Endpoint Mapper" says more to a person than "RpcEptMapper".
+///     No failure here may stop the port list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,10 +134,16 @@ pub(crate) fn services_by_process() -> HashMap<u32, Vec<String>> {
             )
         };
         for record in records {
-            // SAFETY: the service name is a null-terminated string inside the buffer.
-            let name: Result<String, _> = unsafe { record.lpServiceName.to_string() };
-            let Ok(text) = name else {
-                continue;
+            // SAFETY: both names are null-terminated strings inside the buffer.
+            let display: String = unsafe { record.lpDisplayName.to_string() }.unwrap_or_default();
+            let text: String = if display.trim().is_empty() {
+                // SAFETY: as for the name Windows shows.
+                let Ok(short) = (unsafe { record.lpServiceName.to_string() }) else {
+                    continue;
+                };
+                short
+            } else {
+                display
             };
             let process_id: u32 = record.ServiceStatusProcess.dwProcessId;
             // `entry(...).or_default().push(...)` adds the name under its process number.

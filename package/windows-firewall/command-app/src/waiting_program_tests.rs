@@ -48,7 +48,10 @@ fn unnamed_row_means_unnamed_waiting_program() {
 #[test]
 fn named_svchost_row_keeps_services_and_shared_host_flag() {
     let path: &str = r"C:\Windows\System32\svchost.exe";
-    let services: Vec<String> = vec!["RpcEptMapper".to_string(), "RpcSs".to_string()];
+    let services: Vec<String> = vec![
+        "RPC Endpoint Mapper".to_string(),
+        "Remote Procedure Call (RPC)".to_string(),
+    ];
     let rows: Vec<WaitingProgramView> = vec![view(135, Some(path), services.clone())];
     let mut describe = |_path: &WindowsPath| {
         return ProgramDescription {
