@@ -2097,10 +2097,7 @@ mvm verifies the listener for `$XDG_RUNTIME_DIR/libvirt/virtqemud-sock`.
 This includes template guests and connection retries.
 The Linux host needs `ss` from iproute2 and a reachable systemd user manager.
 The listening PID must match the active `mvm-libvirt-session.service` main PID.
-When `ptrace_scope` hides the listener's process from `ss`,
-mvm asks the unit for its active main PID,
-requires that process to be the hidden `virtqemud`,
-and still checks its unified cgroup in `/proc/<pid>/cgroup` against the unit's `ControlGroup`.
+Its unified cgroup in `/proc/<pid>/cgroup` must match the unit's `ControlGroup`.
 An active unit with `MainPID=0` may still hold guests after its daemon exited.
 It cannot vouch for a new listener.
 
