@@ -100,8 +100,8 @@ use crate::making_text_safe_for_a_shell_and_a_terminal::shell_whose_prompt_recei
 /// `KeptForFolder` holds the row counts by width and the last slow-segment values.
 /// Why:
 /// Render reads the folder's kept state,
-/// passes its last values to layout,
-/// and updates a larger row count.
+/// passes its last values and remembered row count to layout,
+/// and records the rows the prompt needed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,7 +115,7 @@ use crate::keeping_what_a_folder_needed::kept_for_a_folder::KeptForFolder;
 /// `write_kept_state` replaces it whole by rename,
 /// and `state_directory` gives the state folder.
 /// Why:
-/// Render reads the last values from there and records a larger row need.
+/// Render reads the last values and remembered row count from there and records the rows this prompt needed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -399,7 +399,7 @@ pub fn parse_unix_seconds_to_milliseconds(text: &str) -> Result<i64, String> {
 /// Gathers the files,
 /// state,
 /// clock and at-once values one render reads,
-/// draws the rows and records a larger row need in the folder's state file.
+/// draws the rows and records the rows this prompt needed in the folder's state file.
 /// `configuration`,
 /// `working_folder`,
 /// `machine` and `state_folder` are borrowed inputs;
@@ -409,6 +409,7 @@ pub fn parse_unix_seconds_to_milliseconds(text: &str) -> Result<i64, String> {
 /// start time,
 /// prompt appearance time,
 /// results folder and jobs are the values one prompt passes;
+/// `reserved_rows_override` fixes the reserved count for the worker's own paint;
 /// `Result<PromptRenderAnswer, String>` is the drawn rows and needed count or a message.
 /// Why:
 /// Both the `render` command and the worker's late painting draw the prompt through this same code.
@@ -431,6 +432,7 @@ pub fn render_from_files(
     prompt_appeared_at: Option<&str>,
     results_folder: Option<&Path>,
     background_jobs: usize,
+    reserved_rows_override: Option<usize>,
 ) -> Result<PromptRenderAnswer, String> {
     // What:
     // `read_segments_known_at_once(working_folder, machine)` reads every at-once value for this folder.
@@ -471,6 +473,35 @@ pub fn render_from_files(
         Some(directory) => read_kept_state(working_folder, directory),
         // `None` means no state folder can be named.
         None => KeptForFolder::default(),
+    };
+    // What:
+    // `reserved_rows` is the row count remembered for this folder and width when the shell reserves rows,
+    // and `None` for zsh and fish, which redraw a grown prompt freely.
+    // `Option<usize>` is that remembered count or nothing (siblings: `usize`, which cannot say "no memory";
+    // `Option<u32>`, which would need a conversion before layout uses it).
+    // Why:
+    // Bash and PowerShell reserve rows the last prompt in this folder at this width ended up needing,
+    // and the layout pads with blank rows above the content to reach that count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reservedRows = shell === 'bash' || shell === 'powershell'
+    //   ? kept.rowsByWidth.get(windowWidth)
+    //   : undefined;
+    // ```
+    let reserved_rows: Option<usize> = match reserved_rows_override {
+        // A worker painting its own prompt keeps the row count reserved when that prompt appeared.
+        Some(fixed_rows) => Some(fixed_rows),
+        // A shell draw reads the count remembered for this folder and width.
+        None => match shell {
+            // Bash and PowerShell reserve the remembered row count for this width.
+            PromptShell::Bash | PromptShell::PowerShell => {
+                // `.get(&window_width).copied()` borrows the stored count or gives `None` when none was kept.
+                kept.rows_by_width.get(&window_width).copied()
+            }
+            // Zsh and fish move their input line when the prompt grows, so they reserve nothing extra.
+            PromptShell::Zsh | PromptShell::Fish => None,
+        },
     };
     // What:
     // `match command_started_at` parses optional shell-provided epoch seconds into milliseconds.
@@ -552,9 +583,10 @@ pub fn render_from_files(
     #[cfg(not(unix))]
     let user_is_root: bool = false;
     // What:
-    // The struct literal builds the complete `PromptRenderInput` from all gathered values.
+    // The struct literal builds the complete `PromptRenderInput` from all gathered values,
+    // including the remembered reserved row count for bash and PowerShell.
     // Why:
-    // The pure render takes one record with every input and draws every row without a limit.
+    // The pure render takes one record with every input and pads its rows to that remembered count.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -574,11 +606,12 @@ pub fn render_from_files(
         known_at_once,
         results,
         last_values: kept.last_values.clone(),
+        reserved_rows,
     };
     // What:
     // `render_the_prompt(&render_input)` produces the encoded rows and the needed row count.
     // Why:
-    // Those rows are painted or printed, and that count decides whether the folder's reserved rows grow.
+    // Those rows are painted or printed, and that count becomes what this prompt ended up needing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -587,14 +620,13 @@ pub fn render_from_files(
     let answer: PromptRenderAnswer = render_the_prompt(&render_input);
     // What:
     // `if let Some(directory) = state_folder` updates the state only when one exists;
-    // `answer.needed_rows > previous_rows` checks for a larger need at this width.
+    // `answer.needed_rows != previous_rows` writes when the prompt needs fewer or more rows.
     // Why:
-    // The owner chose that "the state file records the larger count for the next prompt in that folder";
-    // a layout that needs no more rows leaves the file untouched.
+    // The remembered count follows what the last prompt ended up needing, smaller or larger.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (stateFolder !== undefined && answer.neededRows > (kept.rowsByWidth.get(width) ?? 0)) {
+    // if (stateFolder !== undefined && answer.neededRows !== (kept.rowsByWidth.get(width) ?? 0)) {
     //   kept.rowsByWidth.set(width, answer.neededRows);
     //   try { writeKeptState(workingFolder, stateFolder, kept); } catch {}
     // }
@@ -602,10 +634,10 @@ pub fn render_from_files(
     if let Some(directory) = state_folder {
         // `previous_rows` is the stored count for this width or 0 when absent.
         let previous_rows: usize = kept.rows_by_width.get(&window_width).copied().unwrap_or(0);
-        if answer.needed_rows > previous_rows {
+        if answer.needed_rows != previous_rows {
             // `let mut updated = kept.clone()` copies the state so the old file stays whole on a write failure.
             let mut updated: KeptForFolder = kept.clone();
-            // `insert` stores the larger row count for this width.
+            // `insert` stores the content rows this prompt ended up needing for this width.
             updated
                 .rows_by_width
                 .insert(window_width, answer.needed_rows);
@@ -694,7 +726,7 @@ pub fn run_render(
     // ```
     let state_folder: Option<PathBuf> = state_directory();
     // What:
-    // `render_from_files(...)` gathers values, draws the rows and records a larger row need.
+    // `render_from_files(...)` gathers values, draws the rows and records the rows this prompt needed.
     // Why:
     // The command line wrapper shares this one drawing path with the worker's late painting.
     //
@@ -714,6 +746,7 @@ pub fn run_render(
         prompt_appeared_at,
         results_folder,
         background_jobs,
+        None,
     )?;
     // What:
     // `let mut stdout = std::io::stdout();` borrows this process's standard output for writing.

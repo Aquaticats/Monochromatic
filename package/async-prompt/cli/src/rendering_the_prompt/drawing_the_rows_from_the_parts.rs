@@ -364,16 +364,22 @@ pub fn render_the_prompt(input: &PromptRenderInput) -> PromptRenderAnswer {
         }
     }
     // What:
-    // `lay_out_lines(&lines, &segments, input.window_width, None)` lays out all lines;
-    // its answer holds styled rows and the needed row count.
+    // `lay_out_lines(&lines, &segments, input.window_width, input.reserved_rows)` lays out all lines;
+    // its answer holds styled rows and the needed row count, padded to the reserved rows when one is remembered.
     // Why:
-    // The layout fits segments to the window and never cuts a row or drops a segment.
+    // The layout fits segments to the window and never cuts a row or drops a segment,
+    // and blank rows above the content make bash and PowerShell reserve the remembered count.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const laidOut = layOutLines(lines, segments, input.windowWidth);
+    // const laidOut = layOutLines(lines, segments, input.windowWidth, input.reservedRows);
     // ```
-    let laid_out = lay_out_lines(&lines, &segments, input.window_width, None);
+    let laid_out = lay_out_lines(
+        &lines,
+        &segments,
+        input.window_width,
+        input.reserved_rows,
+    );
     // What:
     // `Vec::new()` starts the owned list of encoded rows.
     // Why:

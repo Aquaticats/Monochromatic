@@ -104,7 +104,7 @@ use crate::reading_what_is_known_at_once::the_machine_the_prompt_runs_on::Machin
 
 /// Import the shared render step.
 /// What:
-/// `render_from_files` draws every row and records a larger row need.
+/// `render_from_files` draws every row and records the rows the prompt needed.
 /// Why:
 /// The worker paints the rows above the prompt from what `render` would draw at that moment.
 ///
@@ -655,7 +655,12 @@ impl ReservedRowsPainter {
         // `match` returns on a render failure so a failed paint never ends the worker.
         // Why:
         // The painted rows above the prompt are exactly what `render` would draw,
-        // including a larger row need recorded by the shared render.
+        // padded to the rows this prompt reserved, not to a count another draw later shrank.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const answer = renderFromFiles(..., this.reservedRows + 1);
+        // ```
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -675,6 +680,8 @@ impl ReservedRowsPainter {
             self.settings.prompt_appeared_at.as_deref(),
             Some(results_folder),
             self.settings.background_jobs,
+            // `self.reserved_rows + 1` is the prompt row plus the rows reserved above it.
+            Some(self.reserved_rows.saturating_add(1)),
         ) {
             // `Ok(answer)` carries the drawn rows and needed count to paint.
             Ok(answer) => answer,
