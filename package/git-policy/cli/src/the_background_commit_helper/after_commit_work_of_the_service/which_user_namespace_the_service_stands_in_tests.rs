@@ -98,7 +98,6 @@ fn proc_with_user_namespace_link(
 ///  The service judges in `First`,
 ///  leaves the worktree to another service in `Another`,
 ///  and keeps judging as today in `Unreadable`.
-
 #[test]
 fn the_link_spells_the_first_namespace_another_one_and_no_answer() {
     // What: a fixture table whose link spells the kernel's first user namespace inode.

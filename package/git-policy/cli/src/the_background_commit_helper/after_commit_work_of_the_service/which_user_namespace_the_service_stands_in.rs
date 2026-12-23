@@ -9,8 +9,7 @@
 //!  The kernel names a user namespace by the inode its `/proc/<pid>/ns/user` link spells:
 //!  `namespaces(7)` gives the link's `user:[<inode>]` form
 //!  and says two processes in one namespace share its device and inode,
-//!  and the kernel's own UAPI header `include/uapi/linux/nsfs.h`
-//!  names the first namespace's inode
+//!  and the kernel's own UAPI header `include/uapi/linux/nsfs.h` names the first namespace's inode
 //!  `USER_NS_INIT_INO = 0xEFFFFFFD` (`user:[4026531837]`).
 //!  The alternative reading in `user_namespaces(7)` is the dummy mapping
 //!  `0 0 4294967295` that `/proc/self/uid_map` shows only in the initial namespace.
