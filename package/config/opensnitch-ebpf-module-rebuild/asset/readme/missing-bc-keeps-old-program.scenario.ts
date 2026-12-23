@@ -25,58 +25,6 @@ const NEW_RELEASE = '42.0.0-1-cachyos';
 const OLD_RELEASE = '41.0.0-1-cachyos';
 
 /**
- Text of an old installed object.
- */
-const OLD_OBJECT =
-  `debug /usr/lib/modules/${OLD_RELEASE}/build/include/linux/version.h\n`;
-
-/**
- System paths the program reads and writes, with the stand-in installed objects.
- */
-const SYSTEM_PATHS = [
-  {
-    path: '/etc/opensnitch-ebpf-module-rebuild.conf',
-    content: [
-      'recipe_dir=/home/recorder/aur/opensnitch-ebpf-module-git',
-      'build_user=recorder',
-      '',
-    ].join('\n',),
-  },
-  {
-    path: `/usr/lib/modules/${NEW_RELEASE}/build/Makefile`,
-    content: 'all:\n',
-  },
-  {
-    path: `/usr/lib/modules/${NEW_RELEASE}/build/include/config/kernel.release`,
-    content: `${NEW_RELEASE}\n`,
-  },
-  {
-    path: '/usr/lib/opensnitchd/ebpf',
-    directory: true,
-  },
-  {
-    path: '/usr/lib/opensnitchd/ebpf/opensnitch.o',
-    content: OLD_OBJECT,
-  },
-  {
-    path: '/usr/lib/opensnitchd/ebpf/opensnitch-procs.o',
-    content: OLD_OBJECT,
-  },
-  {
-    path: '/usr/lib/opensnitchd/ebpf/opensnitch-dns.o',
-    content: OLD_OBJECT,
-  },
-  {
-    path: '/var/log',
-    directory: true,
-  },
-  {
-    path: '/run',
-    directory: true,
-  },
-];
-
-/**
  What the recorder types, waits for and changes.
  */
 const scenario: Scenario = {
@@ -86,11 +34,23 @@ const scenario: Scenario = {
   rows: 16,
   sampleFiles: [
     {
+      path: '.bashrc',
+      from: 'files/system-setup-bashrc.txt',
+    },
+    {
       path: 'aur/opensnitch-ebpf-module-git/PKGBUILD',
       from: 'files/recipe-missing-bc-pkgbuild.txt',
     },
   ],
-  systemPaths: SYSTEM_PATHS,
+  container: {
+    writableFolders: [
+      '/usr/lib/modules',
+      '/usr/lib/opensnitchd/ebpf',
+      '/var/log',
+      '/run',
+      '/var/lib/opensnitch-ebpf-module-rebuild',
+    ],
+  },
   steps: [
     {
       kind: 'waitFor',

@@ -25,68 +25,6 @@ const NEW_RELEASE = '42.0.0-1-cachyos';
 const OLD_RELEASE = '41.0.0-1-cachyos';
 
 /**
- Marker a stand-in object built against one headers tree carries.
-
- @param release - invented kernel release
-
- @returns the object file's text
- */
-function objectText(release: string,): string {
-  return `debug /usr/lib/modules/${release}/build/include/linux/version.h\n`;
-}
-
-/**
- Text of an old installed object.
- */
-const OLD_OBJECT = objectText(OLD_RELEASE,);
-
-/**
- System paths the program reads and writes, with the stand-in installed objects.
- */
-const SYSTEM_PATHS = [
-  {
-    path: '/etc/opensnitch-ebpf-module-rebuild.conf',
-    content: [
-      'recipe_dir=/home/recorder/aur/opensnitch-ebpf-module-git',
-      'build_user=recorder',
-      '',
-    ].join('\n',),
-  },
-  {
-    path: `/usr/lib/modules/${NEW_RELEASE}/build/Makefile`,
-    content: 'all:\n',
-  },
-  {
-    path: `/usr/lib/modules/${NEW_RELEASE}/build/include/config/kernel.release`,
-    content: `${NEW_RELEASE}\n`,
-  },
-  {
-    path: '/usr/lib/opensnitchd/ebpf',
-    directory: true,
-  },
-  {
-    path: '/usr/lib/opensnitchd/ebpf/opensnitch.o',
-    content: OLD_OBJECT,
-  },
-  {
-    path: '/usr/lib/opensnitchd/ebpf/opensnitch-procs.o',
-    content: OLD_OBJECT,
-  },
-  {
-    path: '/usr/lib/opensnitchd/ebpf/opensnitch-dns.o',
-    content: OLD_OBJECT,
-  },
-  {
-    path: '/var/log',
-    directory: true,
-  },
-  {
-    path: '/run',
-    directory: true,
-  },
-];
-
-/**
  What the recorder types, waits for and changes.
  */
 const scenario: Scenario = {
@@ -96,11 +34,23 @@ const scenario: Scenario = {
   rows: 18,
   sampleFiles: [
     {
+      path: '.bashrc',
+      from: 'files/system-setup-bashrc.txt',
+    },
+    {
       path: 'aur/opensnitch-ebpf-module-git/PKGBUILD',
       from: 'files/recipe-pkgbuild.txt',
     },
   ],
-  systemPaths: SYSTEM_PATHS,
+  container: {
+    writableFolders: [
+      '/usr/lib/modules',
+      '/usr/lib/opensnitchd/ebpf',
+      '/var/log',
+      '/run',
+      '/var/lib/opensnitch-ebpf-module-rebuild',
+    ],
+  },
   steps: [
     {
       kind: 'waitFor',
@@ -135,11 +85,11 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'cat aur/opensnitch-ebpf-module-git/PKGBUILD',
+      text: 'head --lines=11 aur/opensnitch-ebpf-module-git/PKGBUILD',
     },
     {
       kind: 'waitFor',
-      text: 'install -Dm644 object.txt "$pkgdir/usr/lib/opensnitchd/ebpf/opensnitch-dns.o"',
+      text: 'release="$(uname -r)"',
     },
     {
       kind: 'type',
