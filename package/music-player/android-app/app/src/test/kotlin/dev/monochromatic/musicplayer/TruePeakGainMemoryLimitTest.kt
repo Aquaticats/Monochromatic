@@ -58,7 +58,7 @@ private const val MAX_AUTOMATIC_MEGABYTES: Int = 100
 /// Smallest allowed chosen memory limit in whole megabytes, matching `cache_budget::CAP_MIN`.
 private const val MIN_CHOSEN_MEGABYTES: Int = 1
 
-/** Longest the stand-in for the creating thread keeps the lock, so a call that waits for it fails instead of hanging. */
+/** Longest the stand-in for the creating thread keeps the lock, so a call that waits for it fails and does not hang. */
 private const val LOCK_HELD_AT_MOST_SECONDS: Long = 5L
 
 /// Host-JVM cases of the memory-limit sizes call.

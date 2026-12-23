@@ -138,7 +138,10 @@ class TrackLevelMemoryLimitRuntimeTest {
     fun theApplierHandsTheCacheWhatItWasGiven() {
         /** Values the cache was handed, in order. */
         val handed = mutableListOf<Int?>()
-        applyTrackLevelMemoryLimit(limit = TrackLevelMemoryLimit.Automatic, setLimit = { megabytes -> handed += megabytes })
+        applyTrackLevelMemoryLimit(
+            limit = TrackLevelMemoryLimit.Automatic,
+            setLimit = { megabytes -> handed += megabytes },
+        )
         applyTrackLevelMemoryLimit(
             limit = TrackLevelMemoryLimit.Chosen(megabytes = 64),
             setLimit = { megabytes -> handed += megabytes },
