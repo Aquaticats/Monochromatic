@@ -11,33 +11,61 @@
 //! ```
 
 /// What:
-///     `crate::cmd_program_confirm` supplies the names this file uses.
+///     `crate::cmd_program_confirm::{ confirm_folder_change, confirm_program_change }` show one
+///     program or folder confirmation and apply the answer.
 /// Why:
-///     This file keeps its decisions in one place and imports what it needs.
+///     A resolved word here becomes either a program or a folder answer,
+///     and both confirmations live in that sibling file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { confirmFolderChange, confirmProgramChange } from './cmd_program_confirm.ts';
+/// ```
 use crate::cmd_program_confirm::{
     confirm_folder_change,
     confirm_program_change,
 };
 /// What:
-///     `crate::environment` supplies the names this file uses.
+///     `crate::environment::{ Environment, ReadAnswer }` are the machine boundary and the service's
+///     three-way reply to a lookup.
 /// Why:
-///     This file keeps its decisions in one place and imports what it needs.
+///     The command resolves the typed word through the environment and tells a refusal or
+///     silence apart from a lookup result.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Environment, ReadAnswer } from './environment.ts';
+/// ```
 use crate::environment::{
     Environment,
     ReadAnswer,
 };
 /// What:
-///     `crate::output` supplies the names this file uses.
+///     `crate::output::{ ask_question, show_screen }` print screens and read the chosen number.
 /// Why:
-///     This file keeps its decisions in one place and imports what it needs.
+///     Several matching programs or suggestions ask for one number and leaving prints a screen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { askQuestion, showScreen } from './output.ts';
+/// ```
 use crate::output::{
     ask_question,
     show_screen,
 };
 /// What:
-///     `wfwc_rule_core::screen` supplies the names this file uses.
+///     `wfwc_rule_core::screen::{ AnswerMeaning, Screen, change_failed_screen, empty_word_screen,
+///     missing_path_screen, no_match_screen, not_program_screen, nothing_changed_screen,
+///     number_not_in_list_screen, program_choices_screen, program_suggestions_screen,
+///     service_not_answering_screen }` are the screen type and every lookup and choice screen.
 /// Why:
-///     This file keeps its decisions in one place and imports what it needs.
+///     Each lookup outcome has its own screen from the shared screen module,
+///     so this file only routes to the right one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswerMeaning, Screen, changeFailedScreen, emptyWordScreen, missingPathScreen, noMatchScreen, notProgramScreen, nothingChangedScreen, numberNotInListScreen, programChoicesScreen, programSuggestionsScreen, serviceNotAnsweringScreen } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::{
     AnswerMeaning,
     Screen,
@@ -53,9 +81,16 @@ use wfwc_rule_core::screen::{
     service_not_answering_screen,
 };
 /// What:
-///     `wfwc_rule_core` supplies the names this file uses.
+///     `wfwc_rule_core::{ Action, RefusedProgram, ResolvedWord }` are the allow or block action,
+///     one refused line from the last shown list and the result of resolving a typed word.
 /// Why:
-///     This file keeps its decisions in one place and imports what it needs.
+///     The command sends the last shown list with the lookup and matches the returned
+///     `ResolvedWord` variants to their screens.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, RefusedProgram, ResolvedWord } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::{
     Action,
     RefusedProgram,
@@ -63,7 +98,7 @@ use wfwc_rule_core::{
 };
 
 /// What:
-///     `handle_program_or_folder` routes one resolved word to its confirmation.
+///     `handle_resolved` routes one resolved word to its confirmation.
 /// Why:
 ///     One match asks,
 ///     several offer a choice,
@@ -80,7 +115,19 @@ fn handle_resolved(
     resolved: ResolvedWord,
     yes: bool,
 ) -> i32 {
-    // `match` maps every lookup result to its screen or confirmation.
+    // What:     `ResolvedWord` is an enum with one variant per lookup outcome;
+    //           this `match` reads the variant and its fields directly.
+    // Why:      The compiler requires every outcome to be handled,
+    //           and each outcome has its own screen or confirmation.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (resolved.kind) {
+    //   case 'program': return confirmProgramChange(env, action, resolved.program, yes);
+    //   case 'folder': return confirmFolderChange(env, action, resolved.path, yes);
+    //   ...
+    // }
+    // ```
     match resolved {
         ResolvedWord::Program {
             program,
@@ -91,8 +138,11 @@ fn handle_resolved(
         ResolvedWord::Choices {
             choices,
         } => {
+            // `.as_slice()` borrows the owned choice list for the screen builder.
             let screen: Screen = program_choices_screen(word, choices.as_slice());
             let meaning: AnswerMeaning = ask_question(env, &screen);
+            // `let ... else` takes the chosen index or prints the nothing-changed screen
+            // and leaves with code 1 when the person typed anything else.
             let AnswerMeaning::Choose {
                 index,
             } = meaning
@@ -101,11 +151,14 @@ fn handle_resolved(
                 show_screen(env, &left);
                 return 1;
             };
+            // `.get(index - 1)` returns the chosen choice or `None` when the number is out of range;
+            // both the choice and the missing case are handled without panicking.
             let Some(program) = choices.get(index - 1) else {
                 let left: Screen = nothing_changed_screen();
                 show_screen(env, &left);
                 return 1;
             };
+            // `.clone()` copies the borrowed choice because the confirmation takes it by value.
             return confirm_program_change(env, action, program.clone(), yes);
         }
         ResolvedWord::Suggestions {
@@ -129,6 +182,7 @@ fn handle_resolved(
             return confirm_program_change(env, action, program.clone(), yes);
         }
         ResolvedWord::NoMatch => {
+            // `if let Some(program) = ...` runs the body only when the PATH lookup found a program.
             if let Some(program) = env.find_program_on_path(word) {
                 return confirm_program_change(env, action, program, yes);
             }
@@ -185,6 +239,15 @@ pub fn run_allow_or_block(
     what: &str,
     yes: bool,
 ) -> i32 {
+    // What:     `Vec<RefusedProgram>` is the owned growable list (sibling of `&[RefusedProgram]`);
+    //           it is moved into `service_resolve`, which takes ownership of the last shown list.
+    // Why:      A typed number must pick the line this person saw in that list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lastShown: RefusedProgram[] = env.loadLastShown();
+    // const answer: ReadAnswer<ResolvedWord> = env.serviceResolve(what, lastShown);
+    // ```
     let last_shown: Vec<RefusedProgram> = env.load_last_shown();
     let answer: ReadAnswer<ResolvedWord> = env.service_resolve(what, last_shown);
     let resolved: ResolvedWord = match answer {
