@@ -124,12 +124,15 @@ object TruePeakGain {
             if (created != 0L && pending != null) {
                 sendStartable(created, pending)
             }
-            // What:     `deliverNewestMemoryLimit(...)` sends the limit again when it changed since `initialLimitMb` was read.
+            // What:     `deliverNewestMemoryLimit(...)` sends the limit again when it changed since `initialLimitMb`
+            //           was read.
             // Why:      `setMemoryLimit` does not wait for this creation, so it can run while the handle is still 0.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (created !== 0n) deliverNewestMemoryLimit(initialLimitMb, () => pending ?? 0, (mb) => send(created, mb));
+            // if (created !== 0n) {
+            //   deliverNewestMemoryLimit(initialLimitMb, () => pending ?? 0, (limitMb) => send(created, limitMb));
+            // }
             // ```
             if (created != 0L) {
                 deliverNewestMemoryLimit(

@@ -21,6 +21,7 @@ import dev.monochromatic.musicplayer.core.automaticTrackLevelMemoryLimitMb
 import dev.monochromatic.musicplayer.core.deliverNewestMemoryLimit
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
@@ -118,21 +119,21 @@ class TruePeakGainMemoryLimitTest {
         val held = CountDownLatch(1)
         /** Lets the other thread give the lock back. */
         val release = CountDownLatch(1)
+        /** Whether the lock was given back because the call had returned, and not because the wait ran out. */
+        val returnedWhileHeld = AtomicBoolean(false)
         /** Stands for the worker that creates the cache. */
         val creator = Thread {
             synchronized(TruePeakGain) {
                 held.countDown()
-                release.await(LOCK_HELD_AT_MOST_SECONDS, TimeUnit.SECONDS)
+                returnedWhileHeld.set(release.await(LOCK_HELD_AT_MOST_SECONDS, TimeUnit.SECONDS))
             }
         }
         creator.start()
         held.await()
         TruePeakGain.setMemoryLimit(megabytes = null)
-        /** Whether the lock was still held when the call came back. */
-        val returnedWhileHeld: Boolean = creator.isAlive
         release.countDown()
         creator.join()
-        assertTrue("the limit waited for the lock that creating the cache holds", returnedWhileHeld)
+        assertTrue("the limit waited for the lock that creating the cache holds", returnedWhileHeld.get())
     }
 
     /** A cache that opened under an older limit gets the newest one, also when it changes during the send. */

@@ -585,8 +585,8 @@ internal fun trackLevelMemoryStepDescription(
     return "$action, at the $edgeWord size of $edgeMb $TRACK_LEVEL_MEMORY_UNIT"
 }
 
-// What:     `internal fun deliverNewestMemoryLimit(openedWith, newest, send)` sends the newest limit until the cache has
-//           it, and sends nothing when the cache already opened under it.
+// What:     `internal fun deliverNewestMemoryLimit(openedWith, newest, send)` sends the newest limit until the cache
+//           has it, and sends nothing when the cache already opened under it.
 // Why:      A person can change the limit on the main thread while a worker is still creating the cache, and nothing on
 //           the main thread may wait for that. Reading again after each send also covers a change during the send.
 //
