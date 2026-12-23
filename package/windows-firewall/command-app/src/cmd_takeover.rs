@@ -200,6 +200,8 @@ pub fn offer_takeover(
         let setup_plan: SetupPlan =
             plan_takeover_setup(&current_state, &folder, offer.clone(), service_fingerprint);
         let elevated: bool = env.is_elevated();
+        // `program` is the full path the person started, named while the older version may be back.
+        let program: String = env.program_path();
         let offer_screen: Screen = if offer.rolling_back {
             takeover_put_back_screen(elevated)
         } else {
@@ -215,9 +217,9 @@ pub fn offer_takeover(
             }
             if !yes {
                 let note: Screen = if offer.rolling_back {
-                    takeover_put_back_nonterminal_screen()
+                    takeover_put_back_nonterminal_screen(program.as_str())
                 } else {
-                    takeover_nonterminal_screen()
+                    takeover_nonterminal_screen(program.as_str())
                 };
                 show_screen(env, &note);
                 return SetupOffer::Exit {
@@ -234,9 +236,9 @@ pub fn offer_takeover(
         }
         if !confirm_screen(env, &offer_screen, yes) {
             let screen: Screen = if offer.rolling_back {
-                takeover_put_back_declined_screen()
+                takeover_put_back_declined_screen(program.as_str())
             } else {
-                takeover_declined_screen()
+                takeover_declined_screen(program.as_str())
             };
             show_screen(env, &screen);
             return SetupOffer::Exit {

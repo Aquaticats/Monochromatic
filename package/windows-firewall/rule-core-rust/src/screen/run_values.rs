@@ -14,6 +14,16 @@
 //! ```
 
 /// What:
+///     `TakeoverFailureReason` is the structured why of a failed take-over step.
+/// Why:
+///     A failure report carries it so the screen names the file or service and what to do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverFailureReason } from '../takeover_failure_reason.ts';
+/// ```
+use crate::takeover_failure_reason::TakeoverFailureReason;
+/// What:
 ///     `serde::{ Deserialize, Serialize }` carry these values from the raised part back to the console.
 /// Why:
 ///     The raised part reports the takeover result as JSON over the private pipe.
@@ -68,6 +78,10 @@ pub struct TakeoverFailureReport {
     /// What failed while taking over,
     /// already in the person's words.
     pub detail: String,
+    /// Why the step failed,
+    /// when the service sent a structured reason.
+    #[serde(default)]
+    pub reason: Option<TakeoverFailureReason>,
     /// Whether putting the older version back failed too.
     pub going_back_failed: bool,
     /// What looking up the older version found.

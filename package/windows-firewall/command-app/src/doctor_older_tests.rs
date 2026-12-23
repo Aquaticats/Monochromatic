@@ -87,8 +87,12 @@ fn assert_one_cause(
     );
     assert!(output.lines().next().unwrap_or("").contains("Older wfwc:"));
     assert!(output.contains(reason), "output: {output}");
-    assert!(output.contains(detail), "output: {output}");
-    assert!(output.contains("Type: wfwc"), "output: {output}");
+    let folded: String = output.split_whitespace().collect::<Vec<&str>>().join(" ");
+    assert!(folded.contains(detail), "output: {output}");
+    assert!(
+        output.contains("Type: C:\\wfwc-new\\wfwc.exe"),
+        "output: {output}"
+    );
     assert!(
         output.contains("1 thing needs your attention."),
         "output: {output}"
@@ -127,7 +131,7 @@ fn doctor_half_done_is_one_cause_with_dependents_not_checked() {
     assert_one_cause(
         &output,
         wfwc_rule_core::screen::takeover_half_done_doctor_reason().as_str(),
-        wfwc_rule_core::screen::takeover_half_done_doctor_detail().as_str(),
+        wfwc_rule_core::screen::takeover_half_done_doctor_detail(r"C:\wfwc-new\wfwc.exe").as_str(),
     );
 }
 
@@ -141,7 +145,7 @@ fn doctor_untouched_older_is_one_cause_with_dependents_not_checked() {
     assert_one_cause(
         &output,
         wfwc_rule_core::screen::takeover_untouched_doctor_reason().as_str(),
-        wfwc_rule_core::screen::takeover_untouched_doctor_detail().as_str(),
+        wfwc_rule_core::screen::takeover_untouched_doctor_detail(r"C:\wfwc-new\wfwc.exe").as_str(),
     );
 }
 
@@ -155,6 +159,6 @@ fn doctor_put_back_is_one_cause_with_dependents_not_checked() {
     assert_one_cause(
         &output,
         wfwc_rule_core::screen::takeover_put_back_doctor_reason().as_str(),
-        wfwc_rule_core::screen::takeover_put_back_doctor_detail().as_str(),
+        wfwc_rule_core::screen::takeover_put_back_doctor_detail(r"C:\wfwc-new\wfwc.exe").as_str(),
     );
 }

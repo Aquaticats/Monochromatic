@@ -15,6 +15,16 @@
 //! ```
 
 /// What:
+///     `TakeoverFailureReason` is the structured why of a failed take-over step.
+/// Why:
+///     The ending line carries it from the service to the console without prose parsing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverFailureReason } from './takeover_failure_reason.ts';
+/// ```
+use crate::takeover_failure_reason::TakeoverFailureReason;
+/// What:
 ///     `Deserialize, Serialize` name the ending values once for both the service line and the console reader.
 /// Why:
 ///     The service writes and the console reads the same ending names without a second list.
@@ -78,13 +88,16 @@ pub enum TakeoverEnding {
 /// ```ts
 /// type TakeoverEndingDetails = { ending: TakeoverEnding; old_service_was_running: boolean | undefined };
 /// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TakeoverEndingDetails {
     /// The ending itself.
     pub ending: TakeoverEnding,
     /// Whether the old service ran before the take-over,
     /// when the service sent that fact with a rollback ending.
     pub old_service_was_running: Option<bool>,
+    /// The structured why of a failed take-over step,
+    /// when the service sent one.
+    pub reason: Option<TakeoverFailureReason>,
 }
 
 /// What:
@@ -118,6 +131,10 @@ struct TakeoverEndingLine {
     /// sent only for a rollback ending.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     old_service_was_running: Option<bool>,
+    /// The structured why of a failed take-over step,
+    /// sent only with a failed ending.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    reason: Option<TakeoverFailureReason>,
 }
 
 /// What:
@@ -155,6 +172,23 @@ pub fn format_takeover_ending_line_with_state(
     ending: TakeoverEnding,
     old_service_was_running: Option<bool>,
 ) -> String {
+    return format_takeover_ending_line_with_details(ending, old_service_was_running, None);
+}
+
+/// What:
+///     `format_takeover_ending_line_with_details` writes one ending line with its old-service state and reason.
+/// Why:
+///     The console needs the structured reason of a failed step to show why under what failed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function formatTakeoverEndingLineWithDetails(ending: TakeoverEnding, oldServiceWasRunning: boolean | undefined, reason: TakeoverFailureReason | undefined): string
+/// ```
+pub fn format_takeover_ending_line_with_details(
+    ending: TakeoverEnding,
+    old_service_was_running: Option<bool>,
+    reason: Option<TakeoverFailureReason>,
+) -> String {
     // `count` is one for endings that completed work and zero for endings that changed nothing.
     let count: usize = match ending {
         TakeoverEnding::Done | TakeoverEnding::RolledBack => 1,
@@ -170,6 +204,7 @@ pub fn format_takeover_ending_line_with_state(
         count,
         of: 1,
         old_service_was_running,
+        reason,
     };
     // Serializing plain fields and an enum cannot fail; an empty fallback would read as an unknown ending.
     return serde_json::to_string(&line).unwrap_or_default();
@@ -229,6 +264,7 @@ pub fn parse_takeover_ending_details(text: &str) -> Option<TakeoverEndingDetails
     return Some(TakeoverEndingDetails {
         ending: line.ending,
         old_service_was_running: line.old_service_was_running,
+        reason: line.reason,
     });
 }
 

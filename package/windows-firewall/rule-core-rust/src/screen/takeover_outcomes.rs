@@ -16,6 +16,16 @@
 //! ```
 
 /// What:
+///     `program_invocation` writes the program path with quotes when spaces need them.
+/// Why:
+///     Screens naming the new program after an older one is installed keep its full typable path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { programInvocation } from './program_command.ts';
+/// ```
+use super::program_command::program_invocation;
+/// What:
 ///     `crate::screen::question::takeover_put_back_question` builds the yes-or-Enter question for putting back.
 /// Why:
 ///     The put-back screen asks in the shared question words.
@@ -135,10 +145,14 @@ pub fn takeover_put_back_screen(elevated: bool) -> Screen {
 /// ```ts
 /// function takeoverPutBackNonterminalScreen(): Screen
 /// ```
-pub fn takeover_put_back_nonterminal_screen() -> Screen {
+pub fn takeover_put_back_nonterminal_screen(program: &str) -> Screen {
+    // `command` is the full path with `--yes` as the person can type it.
+    let command: String = program_invocation(program, "--yes");
     let lines: Vec<Line> = Vec::from([
         Line::plain("  Nothing was asked because this is not a terminal."),
-        Line::plain("  wfwc --yes finishes putting the older version back."),
+        Line::plain(&format!(
+            "  {command} finishes putting the older version back."
+        )),
         Line::plain("  Nothing was changed."),
     ]);
     return Screen::new(lines, None);
@@ -153,11 +167,13 @@ pub fn takeover_put_back_nonterminal_screen() -> Screen {
 /// ```ts
 /// function takeoverPutBackDeclinedScreen(): Screen
 /// ```
-pub fn takeover_put_back_declined_screen() -> Screen {
+pub fn takeover_put_back_declined_screen(program: &str) -> Screen {
+    // `command` is the full path the person started, quoted when it has spaces.
+    let command: String = program_invocation(program, "");
     let lines: Vec<Line> = Vec::from([
         Line::plain("  Nothing was changed."),
         Line::plain("  The older version is still being put back."),
-        Line::plain("  wfwc will ask again next time."),
+        Line::plain(&format!("  {command} will ask again next time.")),
     ]);
     return Screen::new(lines, None);
 }
@@ -171,10 +187,14 @@ pub fn takeover_put_back_declined_screen() -> Screen {
 /// ```ts
 /// function takeoverNonterminalScreen(): Screen
 /// ```
-pub fn takeover_nonterminal_screen() -> Screen {
+pub fn takeover_nonterminal_screen(program: &str) -> Screen {
+    // `command` is the full path with `--yes` as the person can type it.
+    let command: String = program_invocation(program, "--yes");
     let lines: Vec<Line> = Vec::from([
         Line::plain("  Nothing was asked because this is not a terminal."),
-        Line::plain("  wfwc --yes takes the older version's place and does those steps."),
+        Line::plain(&format!(
+            "  {command} takes the older version's place and does those steps."
+        )),
         Line::plain("  Nothing was changed."),
     ]);
     return Screen::new(lines, None);
@@ -189,10 +209,12 @@ pub fn takeover_nonterminal_screen() -> Screen {
 /// ```ts
 /// function takeoverDeclinedScreen(): Screen
 /// ```
-pub fn takeover_declined_screen() -> Screen {
+pub fn takeover_declined_screen(program: &str) -> Screen {
+    // `command` is the full path the person started, quoted when it has spaces.
+    let command: String = program_invocation(program, "");
     let lines: Vec<Line> = Vec::from([
         Line::plain("  The older wfwc goes on working."),
-        Line::plain("  wfwc will ask again next time."),
+        Line::plain(&format!("  {command} will ask again next time.")),
     ]);
     return Screen::new(lines, None);
 }
@@ -265,8 +287,10 @@ pub fn takeover_untouched_doctor_reason() -> String {
 /// ```ts
 /// function takeoverUntouchedDoctorDetail(): string
 /// ```
-pub fn takeover_untouched_doctor_detail() -> String {
-    return "Run wfwc to take its place.".to_string();
+pub fn takeover_untouched_doctor_detail(program: &str) -> String {
+    // `command` is the full path the person started, quoted when it has spaces.
+    let command: String = program_invocation(program, "");
+    return format!("Run {command} to take its place.");
 }
 
 /// What:
@@ -291,8 +315,10 @@ pub fn takeover_half_done_doctor_reason() -> String {
 /// ```ts
 /// function takeoverHalfDoneDoctorDetail(): string
 /// ```
-pub fn takeover_half_done_doctor_detail() -> String {
-    return "Run wfwc to go on with taking the older version's place.".to_string();
+pub fn takeover_half_done_doctor_detail(program: &str) -> String {
+    // `command` is the full path the person started, quoted when it has spaces.
+    let command: String = program_invocation(program, "");
+    return format!("Run {command} to go on with taking the older version's place.");
 }
 
 /// What:
@@ -317,6 +343,8 @@ pub fn takeover_put_back_doctor_reason() -> String {
 /// ```ts
 /// function takeoverPutBackDoctorDetail(): string
 /// ```
-pub fn takeover_put_back_doctor_detail() -> String {
-    return "Run wfwc to ask about finishing putting the older version back.".to_string();
+pub fn takeover_put_back_doctor_detail(program: &str) -> String {
+    // `command` is the full path the person started, quoted when it has spaces.
+    let command: String = program_invocation(program, "");
+    return format!("Run {command} to ask about finishing putting the older version back.");
 }

@@ -15,6 +15,16 @@
 //! ```
 
 /// What:
+///     `TakeoverStepError` carries a readable message and a structured failure reason.
+/// Why:
+///     A file held open by another program is reported with its path and holder programs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverStepError } from '../takeover_step_error.ts';
+/// ```
+use crate::takeover_step_error::TakeoverStepError;
+/// What:
 ///     `Path` is the standard library's borrowed file-system path and `PathBuf` is its owned sibling,
 ///     as `&str` and `String` are for text.
 /// Why:
@@ -38,7 +48,6 @@ use std::path::{
 ///     program names (`wfwc-svc.exe`,
 ///     `wfwc.exe`,
 ///     `wfwc-popup.exe`);
-///     `NEW_SERVICE_STATE_FILE` is the new state file;
 ///     `OLD_WATCHES_FILE`,
 ///     `OLD_POLICY_BACKUP_FILE` and `OLD_LOGS_FOLDER` are the older data entries;
 ///     and `kept_older_name` appends the kept suffix to one of those names.
@@ -49,13 +58,12 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { COMMAND_PROGRAM_FILE, NEW_SERVICE_STATE_FILE, OLD_LOGS_FOLDER,
+/// import { COMMAND_PROGRAM_FILE, OLD_LOGS_FOLDER,
 ///   OLD_POLICY_BACKUP_FILE, OLD_WATCHES_FILE, POPUP_PROGRAM_FILE,
 ///   SERVICE_PROGRAM_FILE, keptOlderName } from './takeover_files.ts';
 /// ```
 use crate::takeover_files::{
     COMMAND_PROGRAM_FILE,
-    NEW_SERVICE_STATE_FILE,
     OLD_LOGS_FOLDER,
     OLD_POLICY_BACKUP_FILE,
     OLD_WATCHES_FILE,
@@ -63,12 +71,6 @@ use crate::takeover_files::{
     SERVICE_PROGRAM_FILE,
     kept_older_name,
 };
-
-/// What:
-///     `NEW_ASIDE_SUFFIX` names new files moved aside by rollback.
-/// Why:
-///     Rollback keeps the new state and programs for inspection instead of deleting them.
-pub const NEW_ASIDE_SUFFIX: &str = ".new-wfwc";
 
 /// What:
 ///     `path_exists` checks an entry without following a link or losing a broken link.
@@ -96,23 +98,19 @@ fn path_exists(path: &Path) -> bool {
 fn rename_if_exists(
     from: &Path,
     to: &Path,
-) -> Result<(), String> {
+) -> Result<(), TakeoverStepError> {
     if !path_exists(from) {
         return Ok(());
     }
     if path_exists(to) {
-        return Err(format!(
+        return Err(TakeoverStepError::other(format!(
             "cannot rename {} to {}: the target already exists",
             from.display(),
             to.display()
-        ));
+        )));
     }
     return std::fs::rename(from, to).map_err(|error| {
-        return format!(
-            "cannot rename {} to {}: {error}",
-            from.display(),
-            to.display()
-        );
+        return TakeoverStepError::from_file_error("cannot rename", from, &error);
     });
 }
 
@@ -128,15 +126,18 @@ fn rename_if_exists(
 fn copy_synced(
     source: &Path,
     target: &Path,
-) -> Result<(), String> {
-    let bytes: Vec<u8> = std::fs::read(source)
-        .map_err(|error| return format!("cannot read {}: {error}", source.display()))?;
+) -> Result<(), TakeoverStepError> {
+    let bytes: Vec<u8> = std::fs::read(source).map_err(|error| {
+        return TakeoverStepError::from_file_error("cannot read", source, &error);
+    })?;
     let mut file = std::fs::OpenOptions::new()
         .write(true)
         .create(true)
         .truncate(true)
         .open(target)
-        .map_err(|error| return format!("cannot open {}: {error}", target.display()))?;
+        .map_err(|error| {
+            return TakeoverStepError::from_file_error("cannot open", target, &error);
+        })?;
     /// What:
     ///     `Write` is the standard library's trait for writing bytes to an output;
     ///     it provides `write_all` and `flush`.
@@ -149,12 +150,15 @@ fn copy_synced(
     /// import { writeFileSync, openSync, fsyncSync } from 'node:fs';
     /// ```
     use std::io::Write;
-    file.write_all(bytes.as_slice())
-        .map_err(|error| return format!("cannot write {}: {error}", target.display()))?;
-    file.flush()
-        .map_err(|error| return format!("cannot flush {}: {error}", target.display()))?;
-    file.sync_all()
-        .map_err(|error| return format!("cannot sync {}: {error}", target.display()))?;
+    file.write_all(bytes.as_slice()).map_err(|error| {
+        return TakeoverStepError::from_file_error("cannot write", target, &error);
+    })?;
+    file.flush().map_err(|error| {
+        return TakeoverStepError::from_file_error("cannot flush", target, &error);
+    })?;
+    file.sync_all().map_err(|error| {
+        return TakeoverStepError::from_file_error("cannot sync", target, &error);
+    })?;
     return Ok(());
 }
 
@@ -188,14 +192,14 @@ pub(crate) struct StagedBinaries {
 pub(crate) fn stage_new_binaries(
     source_folder: &Path,
     program_folder: &Path,
-) -> Result<StagedBinaries, String> {
+) -> Result<StagedBinaries, TakeoverStepError> {
     let source_service: PathBuf = source_folder.join(SERVICE_PROGRAM_FILE);
     let target_service: PathBuf = program_folder.join(format!("{SERVICE_PROGRAM_FILE}.new"));
     if !source_service.is_file() {
-        return Err(format!(
+        return Err(TakeoverStepError::other(format!(
             "the new service program {} is missing",
             source_service.display()
-        ));
+        )));
     }
     copy_synced(source_service.as_path(), target_service.as_path())?;
     let source_command: PathBuf = source_folder.join(COMMAND_PROGRAM_FILE);
@@ -207,10 +211,10 @@ pub(crate) fn stage_new_binaries(
     let source_popup: PathBuf = source_folder.join(POPUP_PROGRAM_FILE);
     let target_popup: PathBuf = program_folder.join(format!("{POPUP_PROGRAM_FILE}.new"));
     if !source_popup.is_file() {
-        return Err(format!(
+        return Err(TakeoverStepError::other(format!(
             "the new popup program {} is missing",
             source_popup.display()
-        ));
+        )));
     }
     copy_synced(source_popup.as_path(), target_popup.as_path())?;
     return Ok(StagedBinaries {
@@ -233,7 +237,7 @@ fn swap_one_binary(
     program_folder: &Path,
     name: &str,
     has_new: bool,
-) -> Result<(), String> {
+) -> Result<(), TakeoverStepError> {
     let active: PathBuf = program_folder.join(name);
     let kept: PathBuf = program_folder.join(kept_older_name(name));
     let staged: PathBuf = program_folder.join(format!("{name}.new"));
@@ -246,26 +250,30 @@ fn swap_one_binary(
         }
         if path_exists(staged.as_path()) {
             return std::fs::rename(staged.as_path(), active.as_path()).map_err(|error| {
-                return format!("cannot put new {} in place: {error}", name);
+                return TakeoverStepError::from_file_error("cannot put new", &active, &error);
             });
         }
         if has_new {
-            return Err(format!("the staged new {name} is missing"));
+            return Err(TakeoverStepError::other(format!(
+                "the staged new {name} is missing"
+            )));
         }
         return Ok(());
     }
     if path_exists(active.as_path()) {
         std::fs::rename(active.as_path(), kept.as_path()).map_err(|error| {
-            return format!("cannot keep old {name}: {error}");
+            return TakeoverStepError::from_file_error("cannot keep old", &active, &error);
         })?;
     }
     if path_exists(staged.as_path()) {
         return std::fs::rename(staged.as_path(), active.as_path()).map_err(|error| {
-            return format!("cannot put new {} in place: {error}", name);
+            return TakeoverStepError::from_file_error("cannot put new", &active, &error);
         });
     }
     if has_new {
-        return Err(format!("the staged new {name} is missing"));
+        return Err(TakeoverStepError::other(format!(
+            "the staged new {name} is missing"
+        )));
     }
     return Ok(());
 }
@@ -283,7 +291,7 @@ pub(crate) fn swap_binaries(
     program_folder: &Path,
     installed_command: bool,
     installed_popup: bool,
-) -> Result<(), String> {
+) -> Result<(), TakeoverStepError> {
     swap_one_binary(program_folder, SERVICE_PROGRAM_FILE, true)?;
     swap_one_binary(program_folder, COMMAND_PROGRAM_FILE, installed_command)?;
     return swap_one_binary(program_folder, POPUP_PROGRAM_FILE, installed_popup);
@@ -395,27 +403,6 @@ pub(crate) fn read_layout_marker(program_folder: &Path) -> wfwc_rule_core::Insta
 }
 
 /// What:
-///     `move_layout_marker_aside` moves the install marker aside during rollback.
-/// Why:
-///     An older version must not look like this build after going back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function moveLayoutMarkerAside(programFolder: string): void
-/// ```
-fn move_layout_marker_aside(program_folder: &Path) -> Result<(), String> {
-    let marker: PathBuf = program_folder.join(wfwc_rule_core::INSTALL_LAYOUT_MARKER_FILE);
-    let temporary: PathBuf = program_folder.join(format!(
-        "{}.new",
-        wfwc_rule_core::INSTALL_LAYOUT_MARKER_FILE
-    ));
-    if path_exists(temporary.as_path()) {
-        let _ = std::fs::remove_file(temporary.as_path());
-    }
-    return move_aside(marker.as_path());
-}
-
-/// What:
 ///     `keep_old_data_files` renames the older watch list,
 ///     policy backup and logs folder to their kept names.
 /// Why:
@@ -425,131 +412,19 @@ fn move_layout_marker_aside(program_folder: &Path) -> Result<(), String> {
 /// ```ts
 /// function keepOldDataFiles(dataFolder: string): void
 /// ```
-pub(crate) fn keep_old_data_files(data_folder: &Path) -> Result<(), String> {
+pub(crate) fn keep_old_data_files(data_folder: &Path) -> Result<(), TakeoverStepError> {
     for name in [OLD_WATCHES_FILE, OLD_POLICY_BACKUP_FILE, OLD_LOGS_FOLDER] {
         let original: PathBuf = data_folder.join(name);
         let kept: PathBuf = data_folder.join(kept_older_name(name));
         if path_exists(original.as_path()) && path_exists(kept.as_path()) {
-            return Err(format!(
+            return Err(TakeoverStepError::other(format!(
                 "both {} and kept {} exist; refusing to guess which to keep",
                 original.display(),
                 kept.display()
-            ));
+            )));
         }
         rename_if_exists(original.as_path(), kept.as_path())?;
     }
-    return Ok(());
-}
-
-/// What:
-///     `move_aside` renames a new file to its `.new-wfwc` name idempotently during rollback.
-/// Why:
-///     Rollback puts old files back without deleting the new ones.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function moveAside(source: string): void
-/// ```
-fn move_aside(source: &Path) -> Result<(), String> {
-    if !path_exists(source) {
-        return Ok(());
-    }
-    let mut name: std::ffi::OsString = source
-        .file_name()
-        .map(|value| return value.to_os_string())
-        .unwrap_or_default();
-    name.push(NEW_ASIDE_SUFFIX);
-    let target: PathBuf = match source.parent() {
-        Some(parent) => parent.join(name),
-        None => PathBuf::from(name),
-    };
-    if path_exists(target.as_path()) {
-        std::fs::remove_file(target.as_path()).map_err(|error| {
-            return format!("cannot replace {}: {error}", target.display());
-        })?;
-    }
-    return std::fs::rename(source, target.as_path()).map_err(|error| {
-        return format!("cannot move {} aside: {error}", source.display());
-    });
-}
-
-/// What:
-///     `restore_one_binary` puts back one old program from its kept name.
-/// Why:
-///     Rollback resumes safely whether the new program is still active or already moved aside.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function restoreOneBinary(programFolder: string, name: string, hadNew: boolean): void
-/// ```
-fn restore_one_binary(
-    program_folder: &Path,
-    name: &str,
-    had_new: bool,
-) -> Result<(), String> {
-    let active: PathBuf = program_folder.join(name);
-    let kept: PathBuf = program_folder.join(kept_older_name(name));
-    if path_exists(kept.as_path()) {
-        if path_exists(active.as_path()) && had_new {
-            move_aside(active.as_path())?;
-        }
-        return std::fs::rename(kept.as_path(), active.as_path()).map_err(|error| {
-            return format!("cannot restore old {name}: {error}");
-        });
-    }
-    return Ok(());
-}
-
-/// What:
-///     `restore_binaries` puts the older programs back and moves new ones aside.
-/// Why:
-///     The old service starts from the same path after rollback.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function restoreBinaries(programFolder: string, hadNewCommand: boolean): void
-/// ```
-pub(crate) fn restore_binaries(
-    program_folder: &Path,
-    had_new_command: bool,
-    had_new_popup: bool,
-) -> Result<(), String> {
-    restore_one_binary(program_folder, SERVICE_PROGRAM_FILE, true)?;
-    restore_one_binary(program_folder, COMMAND_PROGRAM_FILE, had_new_command)?;
-    restore_one_binary(program_folder, POPUP_PROGRAM_FILE, had_new_popup)?;
-    return move_layout_marker_aside(program_folder);
-}
-
-/// What:
-///     `restore_old_data_files` puts old data files back and moves new state aside.
-/// Why:
-///     Rollback returns the old version to its watch list and policy backup.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function restoreOldDataFiles(dataFolder: string): void
-/// ```
-pub(crate) fn restore_old_data_files(data_folder: &Path) -> Result<(), String> {
-    for name in [OLD_WATCHES_FILE, OLD_POLICY_BACKUP_FILE, OLD_LOGS_FOLDER] {
-        let original: PathBuf = data_folder.join(name);
-        let kept: PathBuf = data_folder.join(kept_older_name(name));
-        if path_exists(kept.as_path()) && path_exists(original.as_path()) {
-            return Err(format!(
-                "both {} and kept {} exist; refusing to overwrite",
-                original.display(),
-                kept.display()
-            ));
-        }
-        if path_exists(kept.as_path()) {
-            std::fs::rename(kept.as_path(), original.as_path()).map_err(|error| {
-                return format!("cannot restore {}: {error}", original.display());
-            })?;
-        }
-    }
-    let state: PathBuf = data_folder.join(NEW_SERVICE_STATE_FILE);
-    move_aside(state.as_path())?;
-    let report: PathBuf = data_folder.join(crate::takeover_files::TAKEOVER_REPORT_FILE);
-    move_aside(report.as_path())?;
     return Ok(());
 }
 

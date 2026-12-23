@@ -79,6 +79,7 @@ fn rollback_ending_carries_the_old_service_before_state() {
             Some(TakeoverEndingDetails {
                 ending: TakeoverEnding::RolledBack,
                 old_service_was_running: Some(running),
+                reason: None,
             })
         );
     }
@@ -88,10 +89,33 @@ fn rollback_ending_carries_the_old_service_before_state() {
         Some(TakeoverEndingDetails {
             ending: TakeoverEnding::RolledBack,
             old_service_was_running: None,
+            reason: None,
         })
     );
     assert!(
         format_takeover_ending_line_with_state(TakeoverEnding::RolledBack, Some(false))
             .contains(r#""old_service_was_running":false"#)
+    );
+}
+
+/// A failed ending carries its structured reason through JSON and reads it back.
+#[test]
+fn failed_ending_carries_its_structured_reason() {
+    let reason: crate::TakeoverFailureReason = crate::TakeoverFailureReason::ServiceStart {
+        service: "wfwc".to_string(),
+        message: "StartServiceW failed: denied".to_string(),
+    };
+    let line: String = crate::format_takeover_ending_line_with_details(
+        TakeoverEnding::Failed,
+        None,
+        Some(reason.clone()),
+    );
+    assert_eq!(
+        parse_takeover_ending_details(line.as_str()),
+        Some(TakeoverEndingDetails {
+            ending: TakeoverEnding::Failed,
+            old_service_was_running: None,
+            reason: Some(reason),
+        })
     );
 }

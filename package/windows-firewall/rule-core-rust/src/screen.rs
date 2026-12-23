@@ -93,6 +93,11 @@ mod other_rule_decisions;
 ///     Outcome wording is part of the one screen place and not of the command loop.
 mod outcomes;
 /// What:
+///     `screen::program_command` writes a program path and its arguments as a person can type them.
+/// Why:
+///     After going back the screen must name the new program with its full path and quotes around spaces.
+mod program_command;
+/// What:
 ///     `screen::question` holds the question at the end of a screen and what each answer means.
 /// Why:
 ///     The command loop reads meanings instead of spelling prompt words again.
@@ -188,6 +193,22 @@ mod stopped;
 /// ```
 mod takeover_alerts;
 /// What:
+///     `screen::takeover_ending_screens` builds failure,
+///     put-back and interrupted screens that name the started program.
+/// Why:
+///     Those screens live beside the progress screens under the file line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_ending_screens from './takeover_ending_screens.ts';
+/// ```
+mod takeover_ending_screens;
+/// What:
+///     `screen::takeover_failure_phrase` names the take-over step whose progress line came last.
+/// Why:
+///     Failure screens name the forward step in plain words without showing machine words.
+mod takeover_failure_phrase;
+/// What:
 ///     `screen::takeover_offer` builds the offer screen and its measured duration phrase.
 /// Why:
 ///     The one-question offer lives in its own file under the line limit.
@@ -230,6 +251,11 @@ mod takeover_refusals;
 /// export * as takeover_run_screens from './takeover_run_screens.ts';
 /// ```
 mod takeover_run_screens;
+/// What:
+///     `screen::takeover_service_start_text` writes the counting line while the service starts.
+/// Why:
+///     Starting can outlast twenty seconds after a restart and must still say what is waited for.
+mod takeover_service_start_text;
 /// What:
 ///     `screen::text` turns counts,
 ///     times and external names into safe spoken text.
@@ -389,6 +415,10 @@ mod further_tests;
 #[cfg(test)]
 #[path = "screen_left_alone_tests.rs"]
 mod left_alone_tests;
+/// Controls for quoting a program path as a typed command.
+#[cfg(test)]
+#[path = "screen/program_command_tests.rs"]
+mod program_command_tests;
 /// Screen question controls,
 /// compiled only for a test run.
 #[cfg(test)]

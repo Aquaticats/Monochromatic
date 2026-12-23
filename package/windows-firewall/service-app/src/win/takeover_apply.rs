@@ -31,17 +31,23 @@ use std::path::{
 };
 
 /// What:
-///     `SERVICE_PROGRAM_FILE` is the service program's file name `wfwc-svc.exe` from `src/takeover_files.rs`.
+///     `SERVICE_PROGRAM_FILE` is the service program's file name `wfwc-svc.exe`,
+///     and `POPUP_PROGRAM_FILE` is `wfwc-popup.exe`,
+///     both from `src/takeover_files.rs`.
 /// Why:
-///     `resume_forward` joins that name for the staged `.new` program,
-///     for the configured binary path
-///     and for the installed active program the fingerprint check reads.
+///     `resume_forward` joins those names for the staged programs,
+///     the configured binary path,
+///     the installed active program the fingerprint check reads,
+///     and the older pop-up check recorded in the journal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SERVICE_PROGRAM_FILE } from './takeover_files.ts';
+/// import { POPUP_PROGRAM_FILE, SERVICE_PROGRAM_FILE } from './takeover_files.ts';
 /// ```
-use crate::takeover_files::SERVICE_PROGRAM_FILE;
+use crate::takeover_files::{
+    POPUP_PROGRAM_FILE,
+    SERVICE_PROGRAM_FILE,
+};
 /// What:
 ///     `fingerprint_file` reads one file and returns its length and SHA-256 fingerprint.
 /// Why:
@@ -113,6 +119,16 @@ use crate::takeover_service_settings::{
     SERVICE_START_DEMAND,
 };
 /// What:
+///     `TakeoverStepError` carries a step's readable message and structured reason.
+/// Why:
+///     A failed step reports the file or service it is about to the failure handler.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverStepError } from '../takeover_step_error.ts';
+/// ```
+use crate::takeover_step_error::TakeoverStepError;
+/// What:
 ///     `configure_installed_new_service` writes the shared new service configuration and start type,
 ///     and `restore_service_configuration` writes a stored configuration back.
 /// Why:
@@ -155,6 +171,16 @@ use crate::win::takeover_acl::{
     apply_program_folder_acl,
 };
 /// What:
+///     `handle_forward_failure` keeps the saved step during shutdown or rolls back.
+/// Why:
+///     One failure handler owns the shutdown check and the rollback record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { handleForwardFailure } from './takeover_failure_handling.ts';
+/// ```
+use crate::win::takeover_failure_handling::handle_forward_failure;
+/// What:
 ///     `StagedBinaries` names the command and pop-up binaries the staging installed;
 ///     `keep_old_data_files` renames the older data files aside;
 ///     `stage_new_binaries` copies the new programs beside the old;
@@ -180,20 +206,18 @@ use crate::win::takeover_files_windows::{
     write_layout_marker,
 };
 /// What:
-///     `rollback_journal` restores the older version from the journal:
-///     old rules,
-///     data files,
-///     programs,
-///     settings and the old service.
+///     `maybe_pause` and `phase_step` belong to the forward runner beside it.
 /// Why:
-///     `run_with_rollback` calls it when a forward phase fails,
-///     so the PC is not left half switched.
+///     The pause hook and step numbers live in a sibling file under the line limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { rollbackJournal } from './takeover_rollback.ts';
+/// import { maybePause, phaseStep } from './takeover_forward_progress.ts';
 /// ```
-use crate::win::takeover_rollback::rollback_journal;
+use crate::win::takeover_forward_progress::{
+    maybe_pause,
+    phase_step,
+};
 /// What:
 ///     `apply_takeover_rules` adds the new Windows rules and removes the covered old ones,
 ///     reporting progress as it goes.
@@ -275,70 +299,6 @@ pub enum TakeoverOutcome {
 }
 
 /// What:
-///     `maybe_pause` pauses at the named phase only in test builds with the test-hooks feature.
-/// Why:
-///     Kill and resume tests need a stable stopping point without shipping the hook.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function maybePause(pauseAtPhase: string | null, phase: string): void
-/// ```
-#[cfg(feature = "test-hooks")]
-fn maybe_pause(
-    pause_at_phase: Option<TakeoverPhase>,
-    phase: TakeoverPhase,
-) {
-    if pause_at_phase == Some(phase) {
-        println!(
-            "paused at phase {}; kill this process to test resume",
-            phase.name()
-        );
-        loop {
-            std::thread::sleep(std::time::Duration::from_secs(30));
-        }
-    }
-}
-
-/// What:
-///     `maybe_pause` is a no-op in normal builds.
-/// Why:
-///     The pause option and its behavior exist only in test builds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function maybePause(pauseAtPhase: string | null, phase: string): void {}
-/// ```
-#[cfg(not(feature = "test-hooks"))]
-fn maybe_pause(
-    _pause_at_phase: Option<TakeoverPhase>,
-    _phase: TakeoverPhase,
-) {
-}
-
-/// What:
-///     `phase_step` gives the progress number of each forward takeover phase.
-/// Why:
-///     Progress lines report how far the step is through its phases.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function phaseStep(phase: string): number
-/// ```
-fn phase_step(phase: TakeoverPhase) -> usize {
-    return match phase {
-        TakeoverPhase::Prepared => 1,
-        TakeoverPhase::Staged => 2,
-        TakeoverPhase::Stopped => 3,
-        TakeoverPhase::RulesApplied => 4,
-        TakeoverPhase::BinariesSwapped => 5,
-        TakeoverPhase::ServiceConfigured => 6,
-        TakeoverPhase::FilesKept => 7,
-        TakeoverPhase::Done => 8,
-        TakeoverPhase::RollingBack | TakeoverPhase::RolledBack => 8,
-    };
-}
-
-/// What:
 ///     `resume_forward` runs the needed remaining takeover phases from the journal.
 /// Why:
 ///     Every phase is idempotent so a killed or restarted process continues safely.
@@ -353,18 +313,12 @@ fn resume_forward(
     source_folder: &Path,
     pause_at_phase: Option<TakeoverPhase>,
     progress: &mut dyn FnMut(&'static str, usize, usize),
-) -> Result<(), String> {
+) -> Result<(), TakeoverStepError> {
     // `rules_step_reported` remembers that step 4 was printed before its rule counts.
     let mut rules_step_reported: bool = false;
     loop {
         maybe_pause(pause_at_phase, journal.phase);
         let current_phase: TakeoverPhase = journal.phase;
-        if current_phase != TakeoverPhase::RulesApplied || !rules_step_reported {
-            progress(current_phase.name(), phase_step(current_phase), 8);
-        }
-        if current_phase == TakeoverPhase::RulesApplied {
-            rules_step_reported = true;
-        }
         let managed_phase: bool = matches!(
             current_phase,
             TakeoverPhase::Stopped
@@ -375,6 +329,7 @@ fn resume_forward(
         );
         let mut service_was_running: bool = false;
         if managed_phase && service_is_running()? {
+            progress("stopped", phase_step(TakeoverPhase::Stopped), 8);
             stop_old_service()?;
             service_was_running = true;
         }
@@ -386,6 +341,10 @@ fn resume_forward(
                 | TakeoverPhase::FilesKept
         ) && (current_phase == TakeoverPhase::RulesApplied || service_was_running)
         {
+            if !rules_step_reported {
+                progress("rules_applied", phase_step(TakeoverPhase::RulesApplied), 8);
+                rules_step_reported = true;
+            }
             let removed: Vec<FirewallRule> = old_removed_rules(journal);
             apply_takeover_rules(
                 journal.new_state.wanted_rules.as_slice(),
@@ -395,7 +354,9 @@ fn resume_forward(
         }
         match journal.phase {
             TakeoverPhase::Prepared => {
+                progress("prepared", phase_step(TakeoverPhase::Prepared), 8);
                 write_prepared_files(journal)?;
+                progress("staged", phase_step(TakeoverPhase::Staged), 8);
                 let target: PathBuf = PathBuf::from(journal.program_folder.as_str());
                 let staged_binaries: StagedBinaries =
                     stage_new_binaries(source_folder, target.as_path())?;
@@ -404,10 +365,13 @@ fn resume_forward(
                 journal.new_service_fingerprint = fingerprint_file(staged.as_path())?;
                 journal.installed_command_binary = staged_binaries.installed_command;
                 journal.installed_popup_binary = staged_binaries.installed_popup;
+                let old_popup: PathBuf = target.join(POPUP_PROGRAM_FILE);
+                journal.old_popup_binary = std::fs::symlink_metadata(old_popup.as_path()).is_ok();
                 journal.phase = TakeoverPhase::Staged;
                 write_journal(journal_path, journal)?;
             }
             TakeoverPhase::Staged => {
+                progress("stopped", phase_step(TakeoverPhase::Stopped), 8);
                 let mut demand: crate::takeover_service_settings::ServiceConfiguration =
                     journal.old_service_configuration.clone();
                 demand.start_type = SERVICE_START_DEMAND;
@@ -433,6 +397,11 @@ fn resume_forward(
                 write_journal(journal_path, journal)?;
             }
             TakeoverPhase::RulesApplied => {
+                progress(
+                    "binaries_swapped",
+                    phase_step(TakeoverPhase::BinariesSwapped),
+                    8,
+                );
                 let target: PathBuf = PathBuf::from(journal.program_folder.as_str());
                 swap_binaries(
                     target.as_path(),
@@ -443,6 +412,11 @@ fn resume_forward(
                 write_journal(journal_path, journal)?;
             }
             TakeoverPhase::BinariesSwapped => {
+                progress(
+                    "service_configured",
+                    phase_step(TakeoverPhase::ServiceConfigured),
+                    8,
+                );
                 let programs: PathBuf = PathBuf::from(journal.program_folder.as_str());
                 let binary: PathBuf = programs.join(SERVICE_PROGRAM_FILE);
                 let binary_text: String = format!("\"{}\"", binary.display());
@@ -451,6 +425,7 @@ fn resume_forward(
                 write_journal(journal_path, journal)?;
             }
             TakeoverPhase::ServiceConfigured => {
+                progress("files_kept", phase_step(TakeoverPhase::FilesKept), 8);
                 let data: PathBuf = PathBuf::from(journal.data_folder.as_str());
                 let programs: PathBuf = PathBuf::from(journal.program_folder.as_str());
                 keep_old_data_files(data.as_path())?;
@@ -460,6 +435,7 @@ fn resume_forward(
                 write_journal(journal_path, journal)?;
             }
             TakeoverPhase::FilesKept => {
+                progress("done", phase_step(TakeoverPhase::Done), 8);
                 let data: PathBuf = PathBuf::from(journal.data_folder.as_str());
                 let programs: PathBuf = PathBuf::from(journal.program_folder.as_str());
                 keep_old_data_files(data.as_path())?;
@@ -474,19 +450,27 @@ fn resume_forward(
                 if service_is_running()? {
                     stop_old_service()?;
                 }
-                if let Err(error) = start_service_strict() {
+                if let Err(error) = start_service_strict(progress) {
                     if service_is_running()? {
                         stop_old_service()?;
-                        start_service_strict()?;
+                        start_service_strict(progress).map_err(|retry_error| {
+                            return TakeoverStepError::service_start(
+                                crate::win::service::SERVICE_NAME,
+                                retry_error,
+                            );
+                        })?;
                     } else {
-                        return Err(error);
+                        return Err(TakeoverStepError::service_start(
+                            crate::win::service::SERVICE_NAME,
+                            error,
+                        ));
                     }
                 }
                 let active = fingerprint_file(binary.as_path())?;
                 if active != journal.new_service_fingerprint {
-                    return Err(
-                        "the active service program is not the staged new program".to_string()
-                    );
+                    return Err(TakeoverStepError::other(
+                        "the active service program is not the staged new program".to_string(),
+                    ));
                 }
                 let running = running_service_program()?;
                 let expected: WindowsPath = WindowsPath::new(binary.to_string_lossy().as_ref());
@@ -494,13 +478,17 @@ fn resume_forward(
                     Some(path) if WindowsPath::new(path.to_string_lossy().as_ref()) == expected => {
                     }
                     Some(path) => {
-                        return Err(format!(
+                        return Err(TakeoverStepError::other(format!(
                             "the running service program is {}, not the new program {}",
                             path.display(),
                             binary.display()
+                        )));
+                    }
+                    None => {
+                        return Err(TakeoverStepError::other(
+                            "the service reported no running program".to_string(),
                         ));
                     }
-                    None => return Err("the service reported no running program".to_string()),
                 }
                 journal.phase = TakeoverPhase::Done;
                 write_journal(journal_path, journal)?;
@@ -511,13 +499,15 @@ fn resume_forward(
             }
             TakeoverPhase::Done => return Ok(()),
             TakeoverPhase::RollingBack => {
-                return Err(
+                return Err(TakeoverStepError::other(
                     "a rollback is in progress; run takeover-rollback or takeover to finish it"
                         .to_string(),
-                );
+                ));
             }
             TakeoverPhase::RolledBack => {
-                return Err("this takeover was already rolled back".to_string());
+                return Err(TakeoverStepError::other(
+                    "this takeover was already rolled back".to_string(),
+                ));
             }
         }
     }
@@ -548,22 +538,13 @@ pub(crate) fn run_with_rollback(
     ) {
         Ok(()) => return Ok(()),
         Err(error) => {
-            journal.phase = TakeoverPhase::RollingBack;
-            let journal_write = write_journal(journal_path, journal);
-            let rollback_result: Result<(), String> = match journal_write {
-                Ok(()) => rollback_journal(journal, journal_path, progress),
-                Err(write_error) => Err(write_error),
-            };
-            return match rollback_result {
-                Ok(()) => Err(crate::takeover_command_failure::TakeoverFailure::failed(
-                    format!("takeover failed: {error}; the older version was restored"),
-                )),
-                Err(rollback_error) => Err(
-                    crate::takeover_command_failure::TakeoverFailure::rollback_failed(format!(
-                        "takeover failed: {error}; rollback also failed: {rollback_error}"
-                    )),
-                ),
-            };
+            // `handle_forward_failure` keeps the saved step during shutdown and rolls back otherwise.
+            return Err(handle_forward_failure(
+                journal,
+                journal_path,
+                error,
+                progress,
+            ));
         }
     }
 }

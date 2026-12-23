@@ -184,6 +184,8 @@ fn sample_journal(phase: TakeoverPhase) -> TakeoverJournal {
         },
         installed_command_binary: true,
         installed_popup_binary: true,
+
+        old_popup_binary: false,
         new_service_fingerprint: FileFingerprint {
             length: 10,
             hash: [7u8; 32],

@@ -294,7 +294,9 @@ pub(crate) fn stop_old_service() -> Result<(), String> {
 /// ```ts
 /// function startServiceQuiet(): void
 /// ```
-pub(crate) fn start_service_quiet() -> Result<(), String> {
+pub(crate) fn start_service_quiet(
+    progress: &mut dyn FnMut(&'static str, usize, usize)
+) -> Result<(), String> {
     let manager: SC_HANDLE = open_manager(SC_MANAGER_CONNECT)?;
     let service: SC_HANDLE = match open_service(manager, SERVICE_START | SERVICE_QUERY_STATUS) {
         Ok(service) => service,
@@ -316,7 +318,7 @@ pub(crate) fn start_service_quiet() -> Result<(), String> {
         }
         return Err(windows_error("StartServiceW", &error));
     }
-    let result: Result<(), String> = wait_for_running(service);
+    let result: Result<(), String> = wait_for_running(service, progress);
     // SAFETY: both handles opened above are closed once each.
     unsafe {
         let _ = CloseServiceHandle(service);
@@ -334,7 +336,9 @@ pub(crate) fn start_service_quiet() -> Result<(), String> {
 /// ```ts
 /// function startServiceStrict(): void
 /// ```
-pub(crate) fn start_service_strict() -> Result<(), String> {
+pub(crate) fn start_service_strict(
+    progress: &mut dyn FnMut(&'static str, usize, usize)
+) -> Result<(), String> {
     let manager: SC_HANDLE = open_manager(SC_MANAGER_CONNECT)?;
     let service: SC_HANDLE = match open_service(manager, SERVICE_START | SERVICE_QUERY_STATUS) {
         Ok(service) => service,
@@ -354,7 +358,7 @@ pub(crate) fn start_service_strict() -> Result<(), String> {
         }
         return Err(windows_error("StartServiceW", &error));
     }
-    let result: Result<(), String> = wait_for_running(service);
+    let result: Result<(), String> = wait_for_running(service, progress);
     // SAFETY: both handles opened above are closed once each.
     unsafe {
         let _ = CloseServiceHandle(service);

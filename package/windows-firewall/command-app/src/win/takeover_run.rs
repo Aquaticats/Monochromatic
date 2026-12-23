@@ -81,6 +81,16 @@ use crate::takeover_plan::{
     to_older_takeover,
 };
 /// What:
+///     `TakeoverRunTracking` remembers the forward failed step while rollback prints lines.
+/// Why:
+///     The failure screen names the step that failed on the way forward.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverRunTracking } from '../takeover_run_tracking.ts';
+/// ```
+use crate::takeover_run_tracking::TakeoverRunTracking;
+/// What:
 ///     `crate::win::child_job::ChildJob` ends the child when the raised part dies.
 /// Why:
 ///     No second take-over stays running after its parent is gone.
@@ -142,7 +152,7 @@ use wfwc_rule_core::screen::{
     takeover_unfinished_phrase,
 };
 /// What:
-///     `wfwc_rule_core::{ FileFingerprint, TakeoverEnding, TakeoverEndingDetails, TakeoverProgressLine,
+///     `wfwc_rule_core::{ FileFingerprint, TakeoverEnding, TakeoverEndingDetails, TakeoverFailureReason, TakeoverProgressLine,
 ///     parse_takeover_ending_details, parse_takeover_progress_line }` are the expected bytes,
 ///     how the take-over ended and the old service's before state,
 ///     a progress line and the readers of both line kinds.
@@ -157,7 +167,7 @@ use wfwc_rule_core::{
     FileFingerprint,
     TakeoverEnding,
     TakeoverEndingDetails,
-    TakeoverProgressLine,
+    TakeoverFailureReason,
     parse_takeover_ending_details,
     parse_takeover_progress_line,
 };
@@ -223,6 +233,7 @@ fn before_start(
     // `TakeoverFailureReport { ... }` carries the plain detail and the looked-up older state.
     let report: TakeoverFailureReport = TakeoverFailureReport {
         detail: detail.to_string(),
+        reason: None,
         going_back_failed: false,
         older: look_up_older_version(fingerprint),
     };
@@ -339,10 +350,8 @@ fn run_takeover_process(
             .ok(),
         None => None,
     };
-    // `last_line` remembers the step that was last shown for the failure phrase.
-    let mut last_line: Option<TakeoverProgressLine> = None;
-    // `failure_line` keeps the step that failed before any rollback lines replaced it.
-    let mut failure_line: Option<TakeoverProgressLine> = None;
+    // `tracking` remembers the forward failed step and the last line for the failure phrase.
+    let mut tracking: TakeoverRunTracking = TakeoverRunTracking::new();
     // `ending` is the structured ending details the service printed,
     // or `None` when it printed none.
     let mut ending: Option<TakeoverEndingDetails> = None;
@@ -363,12 +372,8 @@ fn run_takeover_process(
             let Some(parsed) = parse_takeover_progress_line(line_text.as_str()) else {
                 continue;
             };
-            if parsed.what != "rolling_back" && parsed.what != "rolled_back" {
-                // `.clone()` keeps the step that failed before rollback lines began.
-                failure_line = Some(parsed.clone());
-            }
-            // `.clone()` keeps a copy of the last progress line for the failure phrase.
-            last_line = Some(parsed.clone());
+            // `.clone()` hands a copy to the tracker before the event takes the line.
+            tracking.observe(parsed.clone());
             progress(SetupProgressEvent::TakeoverLine(parsed));
         }
     }
@@ -379,9 +384,14 @@ fn run_takeover_process(
     if let Some(handle) = stderr_thread {
         let _ = handle.join();
     }
-    let ending_kind: Option<TakeoverEnding> = ending.map(|details| return details.ending);
-    let old_service_was_running: Option<bool> =
-        ending.and_then(|details| return details.old_service_was_running);
+    // `ending_reason` keeps the structured why before the ending details are consumed.
+    let ending_reason: Option<TakeoverFailureReason> = ending
+        .as_ref()
+        .and_then(|details| return details.reason.clone());
+    let ending_kind: Option<TakeoverEnding> = ending.as_ref().map(|details| return details.ending);
+    let old_service_was_running: Option<bool> = ending
+        .as_ref()
+        .and_then(|details| return details.old_service_was_running);
     // `older` is looked up only when the ending may need its looked-up state.
     let older: OlderVersionState = match ending_kind {
         Some(TakeoverEnding::Done)
@@ -392,7 +402,8 @@ fn run_takeover_process(
     // `takeover_step_result` turns the ending line into the console result or an unknown ending.
     return crate::setup_run::takeover_step_result(
         ending_kind,
-        failure_line.as_ref().or(last_line.as_ref()),
+        tracking.failure_line().or(tracking.last_line()),
+        ending_reason,
         older,
         putting_back,
         old_service_was_running,

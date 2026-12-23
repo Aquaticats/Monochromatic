@@ -534,6 +534,16 @@ mod takeover_programs;
 /// ```
 pub mod takeover_report;
 /// What:
+///     `pub mod takeover_rollback_files` declares restoring old files and deleting leftovers.
+/// Why:
+///     Going back from every state twice is pure filesystem work tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_rollback_files from './takeover_rollback_files.ts';
+/// ```
+pub mod takeover_rollback_files;
+/// What:
 ///     `pub mod takeover_service_settings` declares the shared service configuration and old settings.
 /// Why:
 ///     Fresh install and takeover write one setup and rollback restores the old settings.
@@ -543,6 +553,36 @@ pub mod takeover_report;
 /// export * as takeover_service_settings from './takeover_service_settings.ts';
 /// ```
 pub mod takeover_service_settings;
+/// What:
+///     `pub mod takeover_shutdown` declares the decision that keeps the saved step while Windows shuts down.
+/// Why:
+///     Starting a service fails during shutdown and must not put the older version back halfway.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_shutdown from './takeover_shutdown.ts';
+/// ```
+pub mod takeover_shutdown;
+/// What:
+///     `pub mod takeover_start_wait` declares when a starting service is waited for or timed out.
+/// Why:
+///     After a restart the older service may take longer than twenty seconds to start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_start_wait from './takeover_start_wait.ts';
+/// ```
+pub mod takeover_start_wait;
+/// What:
+///     `pub mod takeover_step_error` declares the step failure value with its structured reason.
+/// Why:
+///     The console shows why a step failed and names the file or service it is about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_step_error from './takeover_step_error.ts';
+/// ```
+pub mod takeover_step_error;
 /// What:
 ///     `pub mod takeover_stored_rule` declares the journal's serializable firewall rule.
 /// Why:

@@ -473,6 +473,8 @@ pub(crate) fn confirm_and_apply(
         old_service_configuration: fresh_ready.old_service_configuration,
         installed_command_binary: false,
         installed_popup_binary: false,
+
+        old_popup_binary: false,
         new_service_fingerprint: crate::takeover_fingerprint::FileFingerprint::default(),
         new_state,
         old_rules_removed,

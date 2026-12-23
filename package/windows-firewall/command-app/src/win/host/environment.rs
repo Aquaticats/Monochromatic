@@ -309,6 +309,14 @@ impl Environment for WindowsHost {
     fn install_folder(&mut self) -> WindowsPath {
         return windows_setup::install_folder();
     }
+    /// The full path of the running wfwc program the person started.
+    fn program_path(&self) -> String {
+        // `std::env::current_exe()` names the copy the person started, even outside Program Files.
+        return match std::env::current_exe() {
+            Ok(path) => path.to_string_lossy().into_owned(),
+            Err(_) => "wfwc".to_string(),
+        };
+    }
     /// Observes the five setup items on this PC.
     fn inspect_setup(&mut self) -> Result<crate::setup_plan::SetupState, String> {
         return windows_setup::inspect_setup();

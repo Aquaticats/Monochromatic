@@ -36,6 +36,8 @@ use super::*;
 /// ```ts
 /// import { TakeoverProgressLine, TakeoverProgressState } from '../takeover_progress.ts';
 /// ```
+const PROGRAM: &str = r"C:\wfwc-new\wfwc.exe";
+
 use crate::takeover_progress::{
     TakeoverProgressLine,
     TakeoverProgressState,
@@ -141,6 +143,24 @@ fn rule_progress_lines_match_the_file() {
     );
 }
 
+/// Waiting for a service that Windows reports as starting shows a counting line,
+/// forward and back.
+#[test]
+fn service_start_waiting_lines_match_the_file() {
+    let forward: Screen = takeover_progress_screen(&line("service_start_pending", 25, 120), false)
+        .expect("a forward wait screen");
+    assert_screen_matches_section(
+        &forward,
+        "Taking the older version's place, waiting for the new service",
+    );
+    let back: Screen = takeover_progress_screen(&line("service_start_pending", 25, 120), true)
+        .expect("a put-back wait screen");
+    assert_screen_matches_section(
+        &back,
+        "Taking the older version's place, waiting for the older service",
+    );
+}
+
 /// While rolling back,
 /// every progress line uses the "putting back" wording.
 #[test]
@@ -212,25 +232,25 @@ fn put_back_done_screen_names_the_looked_up_state() {
         "Taking the older version's place, after putting the older version back when it was stopped",
     );
     let failed_running: Screen =
-        takeover_put_back_failed_screen(OlderVersionState::NotRunning, true);
+        takeover_put_back_failed_screen(OlderVersionState::NotRunning, true, PROGRAM);
     assert_screen_matches_section(
         &failed_running,
         "Taking the older version's place, put back failed and older not running",
     );
     let failed_stopped: Screen =
-        takeover_put_back_failed_screen(OlderVersionState::RunningAgain, false);
+        takeover_put_back_failed_screen(OlderVersionState::RunningAgain, false, PROGRAM);
     assert_screen_matches_section(
         &failed_stopped,
         "Taking the older version's place, put back failed and older was stopped",
     );
     let failed_other: Screen =
-        takeover_put_back_failed_screen(OlderVersionState::AnotherProgram, true);
+        takeover_put_back_failed_screen(OlderVersionState::AnotherProgram, true, PROGRAM);
     assert_screen_matches_section(
         &failed_other,
         "Taking the older version's place, put back failed and another program runs",
     );
     let failed_unknown: Screen =
-        takeover_put_back_failed_screen(OlderVersionState::CouldNotCheck, false);
+        takeover_put_back_failed_screen(OlderVersionState::CouldNotCheck, false, PROGRAM);
     assert_screen_matches_section(
         &failed_unknown,
         "Taking the older version's place, put back failed and service could not be checked",
@@ -268,57 +288,102 @@ fn the_end_screen_names_what_is_kept_left_alone_and_what_to_type() {
 fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
     let running: TakeoverFailureReport = TakeoverFailureReport {
         detail: takeover_failure_phrase(Some(&line("added", 1200, 1906))),
+        reason: None,
         going_back_failed: false,
         older: OlderVersionState::RunningAgain,
     };
     assert_screen_matches_section(
-        &takeover_run_failed_screen(&running),
+        &takeover_run_failed_screen(&running, PROGRAM),
         "Taking the older version's place, failed and older running again",
     );
     let stopped: TakeoverFailureReport = TakeoverFailureReport {
         detail: takeover_failure_phrase(Some(&line("files_kept", 7, 8))),
+        reason: None,
         going_back_failed: false,
         older: OlderVersionState::NotRunning,
     };
     assert_screen_matches_section(
-        &takeover_run_failed_screen(&stopped),
+        &takeover_run_failed_screen(&stopped, PROGRAM),
         "Taking the older version's place, failed and older not running",
     );
     let failed_back: TakeoverFailureReport = TakeoverFailureReport {
         detail: takeover_failure_phrase(Some(&line("added", 1200, 1906))),
+        reason: None,
         going_back_failed: true,
         older: OlderVersionState::NotRunning,
     };
     assert_screen_matches_section(
-        &takeover_run_failed_screen(&failed_back),
+        &takeover_run_failed_screen(&failed_back, PROGRAM),
         "Taking the older version's place, failed and going back failed too",
     );
     let other_program: TakeoverFailureReport = TakeoverFailureReport {
         detail: takeover_failure_phrase(Some(&line("added", 1200, 1906))),
+        reason: None,
         going_back_failed: false,
         older: OlderVersionState::AnotherProgram,
     };
     assert_screen_matches_section(
-        &takeover_run_failed_screen(&other_program),
+        &takeover_run_failed_screen(&other_program, PROGRAM),
         "Taking the older version's place, failed and another program runs",
     );
     let unchecked: TakeoverFailureReport = TakeoverFailureReport {
         detail: takeover_failure_phrase(Some(&line("added", 1200, 1906))),
+        reason: None,
         going_back_failed: false,
         older: OlderVersionState::CouldNotCheck,
     };
     assert_screen_matches_section(
-        &takeover_run_failed_screen(&unchecked),
+        &takeover_run_failed_screen(&unchecked, PROGRAM),
         "Taking the older version's place, failed and the service could not be checked",
     );
     let unsafe_child: TakeoverFailureReport = TakeoverFailureReport {
         detail: takeover_safely_phrase(),
+        reason: None,
         going_back_failed: false,
         older: OlderVersionState::RunningAgain,
     };
     assert_screen_matches_section(
-        &takeover_run_failed_screen(&unsafe_child),
+        &takeover_run_failed_screen(&unsafe_child, PROGRAM),
         "Taking the older version's place, failed before starting safely",
+    );
+}
+
+/// A program path with spaces is quoted so the line can be typed as it stands.
+#[test]
+fn failure_and_doctor_lines_quote_a_program_path_with_spaces() {
+    let report: TakeoverFailureReport = TakeoverFailureReport {
+        detail: takeover_failure_phrase(Some(&line("added", 1200, 1906))),
+        reason: None,
+        going_back_failed: false,
+        older: OlderVersionState::RunningAgain,
+    };
+    let spaced: &str = r"C:\wfwc new\wfwc.exe";
+    let failed: String = rendered(&takeover_run_failed_screen(&report, spaced));
+    assert!(
+        failed.contains(r#"Type "C:\wfwc new\wfwc.exe" to try again."#),
+        "{failed}"
+    );
+    let doctor: String = takeover_untouched_doctor_detail(spaced);
+    assert_eq!(doctor, r#"Run "C:\wfwc new\wfwc.exe" to take its place."#);
+}
+
+/// A failed step names its reason below what failed.
+#[test]
+fn a_failure_screen_prints_the_structured_reason_below_what_failed() {
+    let report: TakeoverFailureReport = TakeoverFailureReport {
+        detail: "putting the new programs in place".to_string(),
+        reason: Some(
+            crate::takeover_failure_reason::TakeoverFailureReason::FileInUse {
+                path: r"C:\Program Files\wfwc\wfwc.exe".to_string(),
+                programs: vec!["Notepad".to_string()],
+            },
+        ),
+        going_back_failed: false,
+        older: OlderVersionState::RunningAgain,
+    };
+    assert_screen_matches_section(
+        &takeover_run_failed_screen(&report, PROGRAM),
+        "Taking the older version's place, failed and an open file is named",
     );
 }
 
@@ -327,19 +392,19 @@ fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
 #[test]
 fn refusal_and_interruption_screens_match_the_file() {
     assert_screen_matches_section(
-        &takeover_plan_changed_screen(),
+        &takeover_plan_changed_screen(PROGRAM),
         "Taking the older version's place, plan changed",
     );
     assert_screen_matches_section(
-        &takeover_service_changed_screen(),
+        &takeover_service_changed_screen(PROGRAM),
         "Taking the older version's place, service program changed",
     );
     assert_screen_matches_section(
-        &takeover_interrupted_screen(),
+        &takeover_interrupted_screen(PROGRAM),
         "Taking the older version's place, interrupted",
     );
     assert_screen_matches_section(
-        &takeover_unknown_ending_screen(OlderVersionState::CouldNotCheck),
+        &takeover_unknown_ending_screen(OlderVersionState::CouldNotCheck, PROGRAM),
         "Taking the older version's place, unknown ending",
     );
 }

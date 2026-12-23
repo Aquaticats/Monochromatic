@@ -208,6 +208,11 @@ mod popup_token;
 /// ```
 mod registry_start_failure;
 /// What:
+///     `mod restart_manager` declares the Windows restart manager file holder lookup.
+/// Why:
+///     An open-file failure names the program Windows says holds the file.
+pub(crate) mod restart_manager;
+/// What:
 ///     `pub mod runtime` declares the runtime event loop.
 /// Why:
 ///     The service and console entry both start it.
@@ -431,16 +436,31 @@ mod takeover_command;
 ///     The entry points live in a sibling file under the repository line limit.
 mod takeover_entry;
 /// What:
+///     `mod takeover_failure_handling` declares what one failed forward step does next.
+/// Why:
+///     Shutdown keeps the saved step while every other failure rolls back.
+mod takeover_failure_handling;
+/// What:
 ///     `mod takeover_files_windows` declares the file staging and ACL calls.
 /// Why:
 ///     Old files keep named copies and new files replace them atomically.
 mod takeover_files_windows;
+/// What:
+///     `mod takeover_forward_progress` declares the test pause hook and phase numbers.
+/// Why:
+///     The forward runner uses those beside it under the repository line limit.
+mod takeover_forward_progress;
 /// What:
 ///     `mod takeover_observe` declares the folder,
 ///     signer and firewall observations.
 /// Why:
 ///     Dry-run and apply plan from one observation of the PC.
 mod takeover_observe;
+/// What:
+///     `mod takeover_plan_print` declares printing the dry-run plan numbers.
+/// Why:
+///     The plan printer lives beside the command under the repository line limit.
+mod takeover_plan_print;
 /// What:
 ///     `mod takeover_record` declares the trusted record loader and folder checks.
 /// Why:
@@ -478,6 +498,11 @@ mod takeover_rules;
 /// Why:
 ///     Takeover stops the old service only when new is ready and restores its dependencies on rollback.
 mod takeover_service;
+/// What:
+///     `mod takeover_shutdown_windows` declares the Windows shutdown metric call.
+/// Why:
+///     The failure decision asks Windows whether this session is shutting down.
+mod takeover_shutdown_windows;
 /// What:
 ///     `pub mod watch` declares the folder watcher.
 /// Why:

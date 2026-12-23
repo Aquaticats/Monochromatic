@@ -18,7 +18,10 @@
 /// ```ts
 /// import { TakeoverEnding } from 'wfwc-rule-core';
 /// ```
-use wfwc_rule_core::TakeoverEnding;
+use wfwc_rule_core::{
+    TakeoverEnding,
+    TakeoverFailureReason,
+};
 
 /// What:
 ///     `TakeoverFailure` is one failed take-over command ending.
@@ -37,6 +40,8 @@ pub struct TakeoverFailure {
     pub message: String,
     /// How the take-over ended.
     pub ending: TakeoverEnding,
+    /// The structured why the console screen prints under `Why:`.
+    pub reason: TakeoverFailureReason,
 }
 
 /// What:
@@ -60,9 +65,29 @@ impl TakeoverFailure {
     /// ```
     pub fn failed(message: String) -> Self {
         return Self {
+            reason: TakeoverFailureReason::Other {
+                message: message.clone(),
+            },
             message,
             ending: TakeoverEnding::Failed,
         };
+    }
+
+    /// What:
+    ///     `with_reason` replaces the default reason with the structured why of the failed step.
+    /// Why:
+    ///     The ending line carries the kind the screen turns into an actionable sentence.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// withReason(reason: TakeoverFailureReason): TakeoverFailure
+    /// ```
+    pub fn with_reason(
+        mut self,
+        reason: TakeoverFailureReason,
+    ) -> Self {
+        self.reason = reason;
+        return self;
     }
 
     /// What:
@@ -76,6 +101,9 @@ impl TakeoverFailure {
     /// ```
     pub fn plan_changed(message: String) -> Self {
         return Self {
+            reason: TakeoverFailureReason::Other {
+                message: message.clone(),
+            },
             message,
             ending: TakeoverEnding::PlanChanged,
         };
@@ -92,6 +120,9 @@ impl TakeoverFailure {
     /// ```
     pub fn rollback_failed(message: String) -> Self {
         return Self {
+            reason: TakeoverFailureReason::Other {
+                message: message.clone(),
+            },
             message,
             ending: TakeoverEnding::RollbackFailed,
         };
