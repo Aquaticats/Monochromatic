@@ -54,8 +54,7 @@ pub fn remove_folder_from_path_value(
 /// ```
 pub fn remove_install_folder_from_path() -> Result<bool, String> {
     let (value, kind) = read_machine_path()?;
-    let updated: String =
-        remove_folder_from_path_value(value.as_str(), crate::win::INSTALL_FOLDER);
+    let updated: String = remove_folder_from_path_value(value.as_str(), crate::win::INSTALL_FOLDER);
     if updated == value {
         return Ok(false);
     }

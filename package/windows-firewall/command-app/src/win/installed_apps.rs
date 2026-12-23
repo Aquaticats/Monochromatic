@@ -479,8 +479,7 @@ pub fn remove_install_entry() -> Result<(), String> {
     let path: HSTRING = HSTRING::from(UNINSTALL_KEY);
     // SAFETY: the path outlives the call; a missing key is already removed.
     let status = unsafe { RegDeleteTreeW(HKEY_LOCAL_MACHINE, PCWSTR(path.as_ptr())) };
-    if status == ERROR_SUCCESS || status == ERROR_FILE_NOT_FOUND || status == ERROR_PATH_NOT_FOUND
-    {
+    if status == ERROR_SUCCESS || status == ERROR_FILE_NOT_FOUND || status == ERROR_PATH_NOT_FOUND {
         return Ok(());
     }
     return Err("cannot remove the Installed apps entry for wfwc".to_string());

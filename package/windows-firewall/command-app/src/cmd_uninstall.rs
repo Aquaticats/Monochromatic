@@ -172,15 +172,14 @@ pub fn run_uninstall(
     decisions: Option<DecisionsChoice>,
     yes: bool,
 ) -> i32 {
-    let inventory: UninstallInventory =
-        match env.uninstall_inventory() {
-            Ok(value) => value,
-            Err(message) => {
-                let screen: Screen = change_failed_screen(message.as_str());
-                show_screen(env, &screen);
-                return 1;
-            }
-        };
+    let inventory: UninstallInventory = match env.uninstall_inventory() {
+        Ok(value) => value,
+        Err(message) => {
+            let screen: Screen = change_failed_screen(message.as_str());
+            show_screen(env, &screen);
+            return 1;
+        }
+    };
     if !inventory.has_anything {
         let screen: Screen = uninstall_nothing_screen();
         show_screen(env, &screen);

@@ -14,6 +14,16 @@
 //! ```
 
 /// What:
+///     `clap::ValueEnum` lets the command line accept `--decisions keep` and `--decisions delete`.
+/// Why:
+///     A script must say where decisions go as one option with two real words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `commander` option choices.
+/// ```
+use clap::ValueEnum;
+/// What:
 ///     `serde::{ Deserialize, Serialize }` carry the outcome over the private pipe as data.
 /// Why:
 ///     The raised copy reports the removal summary as structured JSON.
@@ -26,16 +36,6 @@ use serde::{
     Deserialize,
     Serialize,
 };
-/// What:
-///     `clap::ValueEnum` lets the command line accept `--decisions keep` and `--decisions delete`.
-/// Why:
-///     A script must say where decisions go as one option with two real words.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // `commander` option choices.
-/// ```
-use clap::ValueEnum;
 /// What:
 ///     `wfwc_rule_core::screen::UninstallSummary` is the screen's own summary value.
 /// Why:

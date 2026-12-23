@@ -14,6 +14,11 @@
 //! ```
 
 /// What:
+///     `crate::uninstall_types::DecisionsChoice` is where removal leaves decisions.
+/// Why:
+///     `wfwc uninstall --decisions keep|delete` names the choice for scripts.
+use crate::uninstall_types::DecisionsChoice;
+/// What:
 ///     `clap::{ Args, Parser, Subcommand, CommandFactory, FromArgMatches, error::ErrorKind }`
 ///     read the command line and render help and ordinary errors.
 /// Why:
@@ -45,11 +50,6 @@ use wfwc_rule_core::screen::{
     Screen,
     unknown_command_screen,
 };
-/// What:
-///     `crate::uninstall_types::DecisionsChoice` is where removal leaves decisions.
-/// Why:
-///     `wfwc uninstall --decisions keep|delete` names the choice for scripts.
-use crate::uninstall_types::DecisionsChoice;
 
 /// What:
 ///     `EXAMPLES` is the example block under the main help page.
@@ -209,7 +209,11 @@ pub enum CommandArgs {
     )]
     Uninstall {
         /// Where decisions go when wfwc is removed.
-        #[arg(long, value_enum, help = "Keep or delete your decisions. Needed with --yes when output is not a terminal.")]
+        #[arg(
+            long,
+            value_enum,
+            help = "Keep or delete your decisions. Needed with --yes when output is not a terminal."
+        )]
         decisions: Option<DecisionsChoice>,
     },
 }
@@ -263,7 +267,15 @@ pub enum ParsedLine {
 /// ```ts
 /// const COMMAND_NAMES = ['allow', 'block', 'open', 'rules', 'undo', 'setup'];
 /// ```
-const COMMAND_NAMES: [&str; 7] = ["allow", "block", "open", "rules", "undo", "doctor", "uninstall"];
+const COMMAND_NAMES: [&str; 7] = [
+    "allow",
+    "block",
+    "open",
+    "rules",
+    "undo",
+    "doctor",
+    "uninstall",
+];
 
 /// What:
 ///     `edit_distance` counts the single-character changes between two words.

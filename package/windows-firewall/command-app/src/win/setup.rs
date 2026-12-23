@@ -315,8 +315,7 @@ pub fn inspect_setup() -> Result<SetupState, String> {
             firewall_off = true;
         }
     }
-    let install_entry_present: bool =
-        crate::win::installed_apps::install_entry_is_current();
+    let install_entry_present: bool = crate::win::installed_apps::install_entry_is_current();
     return Ok(SetupState {
         older_version: false,
         programs_present: programs_ok,

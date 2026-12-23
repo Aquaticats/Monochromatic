@@ -60,15 +60,15 @@ use crate::cmd_setup::{
 ///     This file keeps its documentation beside the code.
 use crate::cmd_stopped::run_stopped;
 /// What:
-///     `crate::cmd_uninstall::run_uninstall` runs the removal command.
-/// Why:
-///     The dispatcher sends `wfwc uninstall` straight there before any setup offer.
-use crate::cmd_uninstall::run_uninstall;
-/// What:
 ///     This item carries the names and behaviour this file uses.
 /// Why:
 ///     This file keeps its documentation beside the code.
 use crate::cmd_undo::run_undo;
+/// What:
+///     `crate::cmd_uninstall::run_uninstall` runs the removal command.
+/// Why:
+///     The dispatcher sends `wfwc uninstall` straight there before any setup offer.
+use crate::cmd_uninstall::run_uninstall;
 /// What:
 ///     This item carries the names and behaviour this file uses.
 /// Why:

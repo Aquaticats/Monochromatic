@@ -20,6 +20,16 @@
 use std::path::PathBuf;
 
 /// What:
+///     `crate::environment::ChangeAnswer` is the service's answer to one change.
+/// Why:
+///     A kept answer counts as adopted only when the service changed for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChangeAnswer } from '../environment.ts';
+/// ```
+use crate::environment::ChangeAnswer;
+/// What:
 ///     `serde::{ Deserialize, Serialize }` store the kept answers as versioned JSON.
 /// Why:
 ///     The stored answer type already serializes and parses cleanly.
@@ -48,16 +58,6 @@ use wfwc_service_messages::{
     Request,
     SeenTarget,
 };
-/// What:
-///     `crate::environment::ChangeAnswer` is the service's answer to one change.
-/// Why:
-///     A kept answer counts as adopted only when the service changed for it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ChangeAnswer } from '../environment.ts';
-/// ```
-use crate::environment::ChangeAnswer;
 
 /// What:
 ///     `KEPT_FILE_NAME` is the file under ProgramData holding kept answers.

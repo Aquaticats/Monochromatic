@@ -126,7 +126,9 @@ fn schedule_delete_at_next_start(path: &Path) -> Result<(), String> {
             MOVEFILE_DELAY_UNTIL_REBOOT,
         )
     }
-    .map_err(|error| return format!("cannot schedule the running program for the next start: {error}"))?;
+    .map_err(|error| {
+        return format!("cannot schedule the running program for the next start: {error}");
+    })?;
     return Ok(());
 }
 
@@ -338,7 +340,9 @@ fn is_untrusted_wfwc_name(name: &str) -> bool {
     }
     if let Some(rest) = name.strip_prefix("wfwc.untrusted-")
         && !rest.is_empty()
-        && rest.chars().all(|character| return character.is_ascii_digit())
+        && rest
+            .chars()
+            .all(|character| return character.is_ascii_digit())
     {
         return true;
     }

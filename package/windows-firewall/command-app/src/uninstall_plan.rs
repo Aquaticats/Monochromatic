@@ -85,8 +85,12 @@ pub fn is_old_running_copy_name(name: &str) -> bool {
     }
     return !pid.is_empty()
         && !millis.is_empty()
-        && pid.chars().all(|character| return character.is_ascii_digit())
-        && millis.chars().all(|character| return character.is_ascii_digit());
+        && pid
+            .chars()
+            .all(|character| return character.is_ascii_digit())
+        && millis
+            .chars()
+            .all(|character| return character.is_ascii_digit());
 }
 
 /// What:
