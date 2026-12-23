@@ -53,7 +53,8 @@ const TAG: &str = "sweepSlotFirstObservation";
 ///  Why one slot's first observation refused,
 ///  and the sweep's step word that names it.
 /// Why:
-///  The caller files the first attach's refusal and, for a slot holding foreign entries,
+///  The caller files the first attach's refusal and,
+///  for a slot holding foreign entries,
 ///  files the refused receipt a waiting request reads at once,
 ///  so the step travels with the sentence instead of being guessed from its words.
 ///

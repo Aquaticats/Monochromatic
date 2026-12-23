@@ -34,7 +34,8 @@ use std::path::Path;
 /// What:
 ///  Why one slot folder holds something a clone must not be mounted over.
 /// Why:
-///  The walk, the wrapper and doctor name the same slot contents in their own sentences,
+///  The walk,
+///  the wrapper and doctor name the same slot contents in their own sentences,
 ///  so the answer is one value rather than three strings parsed back.
 ///
 /// In TS you'd write (pseudocode):
@@ -50,7 +51,8 @@ pub(crate) enum SlotFolderRefusal {
     },
     /// The folder holds entries other than one expected `.git` pointer.
     ForeignEntries {
-        /// At most the printed bound of entry names, as the kernel listed them.
+        /// At most the printed bound of entry names,
+        /// as the kernel listed them.
         names: Vec<OsString>,
         /// Whether at least one further entry stands beyond those names.
         more: bool,
@@ -122,7 +124,8 @@ pub(crate) fn check_the_slot_folder(
 }
 
 /// What:
-///  The entries of a refused slot folder as one bounded, escaped text for a report.
+///  The entries of a refused slot folder as one bounded,
+///  escaped text for a report.
 /// Why:
 ///  An entry name belongs to a person and may hold a line end or a terminal escape sequence,
 ///  so every name is encoded with the repository's own path quoting before it reaches a report,

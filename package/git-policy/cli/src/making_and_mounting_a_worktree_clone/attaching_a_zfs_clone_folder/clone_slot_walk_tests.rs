@@ -958,9 +958,11 @@ fn a_slot_on_another_device_is_refused() {
 }
 
 /// What:
-///  A slot holding a file, a link or an empty folder refuses both walks,
+///  A slot holding a file,
+///  a link or an empty folder refuses both walks,
 ///  with its record and without it,
-///  naming the slot, the entries and the way forward and leaving every entry as it was.
+///  naming the slot,
+///  the entries and the way forward and leaving every entry as it was.
 /// Why:
 ///  A mount over entries would hide them while the clone stands,
 ///  and both walks must judge the folder the same way whether the store recorded it yet.
@@ -1015,8 +1017,10 @@ fn a_slot_holding_a_file_a_link_or_an_empty_folder_is_refused_with_and_without_a
 }
 
 /// What:
-///  The folder Git leaves for a real worktree, absolute as older Git writes and relative as
-///  `--relative-paths` writes today, is held by both walks.
+///  The folder Git leaves for a real worktree,
+///  absolute as older Git writes and relative as
+///  `--relative-paths` writes today,
+///  is held by both walks.
 /// Why:
 ///  A normal restart unmounts every worktree and leaves the pointer Git wrote in the slot;
 ///  both shapes must mount as before.

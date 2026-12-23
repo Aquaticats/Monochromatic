@@ -219,7 +219,8 @@ fn parse_pointer(text: &str) -> Result<PathBuf, String> {
 ///  The first observation must check what the slot holds before it records the folder's identity,
 ///  because an identity pinned for a folder that never held a registration
 ///  would authorize an attach at a slot Git does not know.
-///  A relative path is resolved against the slot folder, which is the folder that holds the pointer,
+///  A relative path is resolved against the slot folder,
+///  which is the folder that holds the pointer,
 ///  as Git's own reader resolves it;
 ///  the compare is against the expected registration and touches no filesystem path.
 ///

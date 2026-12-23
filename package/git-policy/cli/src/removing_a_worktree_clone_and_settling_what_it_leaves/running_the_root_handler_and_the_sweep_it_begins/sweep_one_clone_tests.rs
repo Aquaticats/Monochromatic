@@ -3620,7 +3620,8 @@ fn an_account_owned_claim_is_answered_by_a_handler_of_another_user() {
 }
 
 /// What:
-///  A slot holding a file, a link or an empty folder refuses one clone's turn,
+///  A slot holding a file,
+///  a link or an empty folder refuses one clone's turn,
 ///  with and without the slot's record,
 ///  files a `refused` receipt a waiting request reads at once,
 ///  leaves every entry as it was,

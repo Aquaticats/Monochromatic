@@ -282,7 +282,8 @@ fn doctor_keeps_the_boundary_finding_for_unproved_mounts() {
 }
 
 /// A recorded slot folder holding a person's entries is a finding that names the folder,
-/// the entries and the way forward, so a person learns why their worktree is not there.
+/// the entries and the way forward,
+/// so a person learns why their worktree is not there.
 #[test]
 fn doctor_names_the_entries_a_recorded_slot_holds() {
     let mut facts = covered_slot();

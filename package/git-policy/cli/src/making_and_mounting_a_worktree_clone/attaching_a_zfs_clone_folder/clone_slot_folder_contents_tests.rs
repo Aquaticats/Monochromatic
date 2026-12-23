@@ -1,6 +1,7 @@
 //! Controls for the one slot folder contents check:
 //! an empty folder and the expected absolute or relative Git pointer pass,
-//! a file, a link and an empty folder in it are refused with escaped names,
+//! a file,
+//! a link and an empty folder in it are refused with escaped names,
 //! and the names read and printed are bounded.
 
 use super::{
@@ -54,7 +55,9 @@ impl Slot {
     }
 }
 
-/// An empty slot folder and one holding the expected pointer, absolute or relative, pass.
+/// An empty slot folder and one holding the expected pointer,
+/// absolute or relative,
+/// pass.
 #[test]
 fn an_empty_slot_and_the_expected_pointer_pass() {
     let empty: Slot = Slot::new("slot-contents-empty");
@@ -80,7 +83,8 @@ fn an_empty_slot_and_the_expected_pointer_pass() {
     relative.clean();
 }
 
-/// A file, a link and an empty folder in the slot are refused,
+/// A file,
+/// a link and an empty folder in the slot are refused,
 /// the report escapes a line end and an escape sequence,
 /// and every entry stays as it was.
 #[test]
