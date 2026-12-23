@@ -328,8 +328,15 @@ fn the_search_stops_at_the_edge_of_the_drive() {
     let home = tree.path("home");
     let opened = tree.path("mount").join("a").join("b");
     let boundary = tree.path("mount");
-    let candidates =
-        candidate_folders(&opened, &home, |parent| return parent != boundary.as_path());
+    // What:     The test's drive test compares against a folder path, so the device number it receives is unused.
+    // Why:      the fixture creates no folders under this path, so no real device number is readable here.
+    let unused_device: u64 = 0;
+    let candidates = candidate_folders(
+        &opened,
+        &home,
+        unused_device,
+        |parent, _opened_device| return parent != boundary.as_path(),
+    );
     assert_eq!(
         candidates,
         vec![opened.parent().expect("opened has a parent").to_path_buf(), opened]

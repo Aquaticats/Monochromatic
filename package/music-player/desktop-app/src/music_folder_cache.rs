@@ -20,12 +20,62 @@
 //! export function holdWriterNumber(appFolder: string): HeldWriterNumber { /* lock one of the installation's number files */ }
 //! ```
 
+/// What:
+/// `mod own_write_state;` declares the sibling module `music_folder_cache/own_write_state.rs` that keeps each library's last written length and last record.
+/// Why:
+/// those records and their FNV-1a naming have their own layout and verdict apart from finding the cache folder and holding a writer number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as ownWriteState from "./music_folder_cache/own_write_state";
+/// ```
+mod own_write_state;
+
+/// Re-exports the own-write state types and functions.
+/// What:
+///     `OwnWritePosition`,
+/// `OwnFileVerdict`,
+/// `own_write_state_path`,
+/// `load_own_write_position`,
+/// `store_own_write_position` and
+/// `own_file_verdict` are the app-folder last-write record's shapes and operations.
+/// Why:
+///     callers keep the same public paths at `crate::music_folder_cache` after the split.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { OwnWritePosition, OwnFileVerdict, ownWriteStatePath, loadOwnWritePosition, storeOwnWritePosition, ownFileVerdict } from "./music_folder_cache/own_write_state";
+/// ```
+pub use self::own_write_state::{
+    OwnFileVerdict,
+    OwnWritePosition,
+    load_own_write_position,
+    own_file_verdict,
+    own_write_state_path,
+    store_own_write_position,
+};
+
 /// Imports the filesystem functions that ask for one path by name and create the app folder.
 use std::fs;
 /// Imports the open file type that keeps a writer number's lock alive until the process ends.
 use std::fs::File;
 /// Imports the metadata type whose device number marks the edge of a drive.
 use std::fs::Metadata;
+/// Imports the Unix extension trait that adds the drive's device number to file metadata.
+/// What:
+///     `MetadataExt` adds `dev` to `std::fs::Metadata` on Unix (siblings:
+/// `std::fs::Metadata`,
+/// which carries only the cross-platform fields).
+/// Why:
+/// the standard cross-platform metadata exposes no drive identifier,
+/// so the upward cache search compares device numbers through this trait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Stats } from "node:fs";
+/// ```
+#[cfg(unix)]
+use std::os::unix::fs::MetadataExt;
 /// Imports the open-options builder that opens a lock file read-write and can create only a new one.
 use std::fs::OpenOptions;
 /// Imports the result type of `File::try_lock`,
@@ -53,8 +103,6 @@ use std::sync::atomic::Ordering;
 use std::time::SystemTime;
 /// Imports the Unix epoch that the clock is measured from.
 use std::time::UNIX_EPOCH;
-/// Imports the atomic replacement writer that the session file already uses for small app-folder records.
-use crate::session::replace_file;
 
 /// What:
 /// `CACHE_FOLDER_NAME` is the one hidden folder a library holds and every app writes inside.
@@ -102,62 +150,6 @@ const WRITER_LOCK_SUFFIX: &str = ".lock";
 /// const WRITER_NUMBER_HEX_DIGITS = 16;
 /// ```
 const WRITER_NUMBER_HEX_DIGITS: usize = 16;
-
-/// What:
-/// `OWN_WRITE_FILE_PREFIX` starts every per-library last-write record name in the app folder.
-/// Why:
-/// these records sit in the same folder as the number locks and need a name no lock parser takes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const OWN_WRITE_FILE_PREFIX = "own-write-";
-/// ```
-const OWN_WRITE_FILE_PREFIX: &str = "own-write-";
-
-/// What:
-/// `OWN_WRITE_FILE_SUFFIX` ends every per-library last-write record name.
-/// Why:
-/// the suffix says the file is this module's small binary state record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const OWN_WRITE_FILE_SUFFIX = ".bin";
-/// ```
-const OWN_WRITE_FILE_SUFFIX: &str = ".bin";
-
-/// What:
-/// `OWN_WRITE_LENGTH_BYTES` is the size of the big-endian file length at the start of a state record.
-/// Why:
-/// writing and reading the record use the same width,
-/// so the length field cannot drift from the bytes after it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const OWN_WRITE_LENGTH_BYTES = 8;
-/// ```
-const OWN_WRITE_LENGTH_BYTES: usize = 8;
-
-/// What:
-/// `FNV_OFFSET_BASIS` is the starting value of the 64-bit FNV-1a hash that names a library's state file.
-/// Why:
-/// FNV-1a needs no dependency and gives the same name on every run and platform for one library path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const FNV_OFFSET_BASIS = 0xcbf29ce484222325n;
-/// ```
-const FNV_OFFSET_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
-
-/// What:
-/// `FNV_PRIME` is the multiplier of the 64-bit FNV-1a hash.
-/// Why:
-/// the standard FNV-1a prime spreads similar path names over the file-name space.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const FNV_PRIME = 0x100000001b3n;
-/// ```
-const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
 
 /// What:
 /// `RANDOM_COUNTER` counts the random numbers drawn in this process.
@@ -278,83 +270,39 @@ impl Drop for HeldWriterNumber {
 }
 
 /// What:
-/// `OwnWritePosition` is the length and last record of one own cache file at its last write.
+/// `fn folder_is_on_device(folder: &Path, opened_device: u64) -> bool` says whether a folder lies on the drive whose identifier is `opened_device`.
+/// `&Path` borrows the folder name read-only (siblings:
+/// `PathBuf`,
+/// which owns the name);
+/// `u64` is the drive's numbered identifier (siblings:
+/// `u32`,
+/// which is narrower).
 /// Why:
-/// before the first write the caller compares the file on disk with this record,
-/// so a changed file is treated as another device's and gets a new writer number.
+/// the upward cache search stops at the edge of the opened folder's drive,
+/// and a missing or unreadable parent counts as beyond that edge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OwnWritePosition = { length: bigint; lastRecord: Uint8Array };
+/// function folderIsOnDevice(folder: string, openedDevice: bigint): boolean {
+///   try { return deviceId(statSync(folder)) === openedDevice; } catch { return false; }
+/// }
 /// ```
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct OwnWritePosition {
-    /// What:
-    /// `length: u64` is the file length in bytes at the last write
-    /// (siblings:
-    /// `usize`,
-    /// which varies by platform,
-    /// and `i64`,
-    /// which cannot hold a huge length unsigned).
-    /// Why:
-    /// the comparison uses the exact byte length the file had.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// length: bigint;
-    /// ```
-    pub length: u64,
-    /// What:
-    /// `last_record: Vec<u8>` is the owned byte buffer of the last record written
-    /// (siblings:
-    /// `&[u8]`,
-    /// a borrowed view,
-    /// and `[u8; N]`,
-    /// a fixed-size array).
-    /// Why:
-    /// the record format is not fixed by this module,
-    /// so it stores any bytes the caller wrote.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// lastRecord: Uint8Array;
-    /// ```
-    pub last_record: Vec<u8>,
-}
-
-/// What:
-/// `OwnFileVerdict` says whether the own cache file still belongs to this running number.
-/// Why:
-/// the caller keeps its number only when the file matches what it wrote last;
-/// otherwise it takes a new number and leaves the old file as another device's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type OwnFileVerdict = "still-mine" | "take-new-number";
-/// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum OwnFileVerdict {
-    /// What:
-    /// `StillMine` means the recorded length and last record match the file on disk.
-    /// Why:
-    /// the file is this installation's own and may be appended to.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// "still-mine"
-    /// ```
-    StillMine,
-    /// What:
-    /// `TakeNewNumber` means the file differs from what this installation last wrote,
-    /// or exists without a recorded write.
-    /// Why:
-    /// appending here would mix two writers' records under one number.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// "take-new-number"
-    /// ```
-    TakeNewNumber,
+fn folder_is_on_device(
+    folder: &Path,
+    opened_device: u64,
+) -> bool {
+    // What:     `match fs::metadata(folder)` compares the parent's device number with the opened folder's;
+    //           a failed lookup answers `false`.
+    // Why:      a parent on another drive ends the chain, and one that cannot be read must not extend it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return deviceId(statSync(folder)) === openedDevice; } catch { return false; }
+    // ```
+    return match fs::metadata(folder) {
+        Ok(metadata) => device_id(&metadata) == opened_device,
+        Err(_) => false,
+    };
 }
 
 /// What:
@@ -424,20 +372,15 @@ pub fn cache_folder_for(
     // const openedDevice = deviceId(openedMetadata);
     // ```
     let opened_device = device_id(&opened_metadata);
-    // What:     `let candidates = candidate_folders(&opened, &home, |folder| ...);` builds the allowed folder chain;
-    //           the closure answers whether a parent folder lies on the opened folder's drive.
+    // What:     `let candidates = candidate_folders(&opened, &home, opened_device, folder_is_on_device);` builds the allowed folder chain;
+    //           the named function answers whether a parent folder lies on the opened folder's drive.
     // Why:      the chain is already ordered topmost first, so the first folder holding the hidden cache wins.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const candidates = candidateFolders(opened, home, (folder) => deviceId(statSync(folder)) === openedDevice);
+    // const candidates = candidateFolders(opened, home, openedDevice, folderIsOnDevice);
     // ```
-    let candidates = candidate_folders(&opened, &home, |folder| {
-        return match fs::metadata(folder) {
-            Ok(metadata) => device_id(&metadata) == opened_device,
-            Err(_) => false,
-        };
-    });
+    let candidates = candidate_folders(&opened, &home, opened_device, folder_is_on_device);
     // What:     `for folder in candidates { ... }` walks the allowed folders from the topmost down to the opened one.
     // Why:      checking in that order makes the topmost cache win with one lookup per candidate.
     //
@@ -481,12 +424,14 @@ pub fn cache_folder_for(
 }
 
 /// What:
-/// `fn candidate_folders<F>(opened: &Path, home: &Path, same_device: F) -> Vec<PathBuf>`
+/// `fn candidate_folders<F>(opened: &Path, home: &Path, opened_device: u64, same_device: F) -> Vec<PathBuf>`
 /// lists the folders the cache search may ask,
 /// topmost first,
 /// ending with `opened`.
-/// `F: Fn(&Path) -> bool` is the drive test:
-/// true while a parent is on the same drive.
+/// `opened_device` is the opened folder's drive identifier.
+/// `F: Fn(&Path, u64) -> bool` is the drive test:
+/// given a parent folder and that identifier,
+/// true while the parent is on the same drive.
 /// `Vec<PathBuf>` is an owned growable list (siblings:
 /// `&[PathBuf]`,
 /// a borrowed slice,
@@ -497,13 +442,13 @@ pub fn cache_folder_for(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function candidateFolders(opened: string, home: string, sameDevice: (p: string) => boolean): string[] {
+/// function candidateFolders(opened: string, home: string, openedDevice: bigint, sameDevice: (p: string, d: bigint) => boolean): string[] {
 ///   if (opened === home || home.startsWith(opened + "/")) return [opened];
 ///   const stopBeforeHome = opened.startsWith(home + "/");
 ///   const up = [opened];
 ///   for (let current = opened; ; ) {
 ///     const parent = dirname(current);
-///     if (!parent || (stopBeforeHome && parent === home) || !sameDevice(parent)) break;
+///     if (!parent || (stopBeforeHome && parent === home) || !sameDevice(parent, openedDevice)) break;
 ///     up.push(parent); current = parent;
 ///   }
 ///   return up.reverse();
@@ -512,10 +457,11 @@ pub fn cache_folder_for(
 fn candidate_folders<F>(
     opened: &Path,
     home: &Path,
+    opened_device: u64,
     same_device: F,
 ) -> Vec<PathBuf>
 where
-    F: Fn(&Path) -> bool,
+    F: Fn(&Path, u64) -> bool,
 {
     // What:     `if opened == home || home.starts_with(opened)` matches the home folder itself and every folder above home.
     // Why:      through those the search would leave the user's music into their home or drive root,
@@ -596,14 +542,14 @@ where
         if stop_before_home && parent == home {
             break;
         }
-        // What:     `if !same_device(parent) { break; }` stops when the parent is not on the opened folder's drive.
+        // What:     `if !same_device(parent, opened_device) { break; }` stops when the parent is not on the opened folder's drive.
         // Why:      the search ends at the edge of the drive and never writes into an enclosing filesystem.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!sameDevice(parent)) break;
+        // if (!sameDevice(parent, openedDevice)) break;
         // ```
-        if !same_device(parent) {
+        if !same_device(parent, opened_device) {
             break;
         }
         // What:     `upward.push(parent.to_path_buf());` adds the accepted parent to the chain.
@@ -652,14 +598,6 @@ where
 /// ```
 #[cfg(unix)]
 fn device_id(metadata: &Metadata) -> u64 {
-    // What:     `use std::os::unix::fs::MetadataExt;` brings the Unix extension trait that adds `.dev()`.
-    // Why:      the standard cross-platform `Metadata` exposes no drive identifier, so Unix adds it through a trait.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // import type { Stats } from "node:fs";
-    // ```
-    use std::os::unix::fs::MetadataExt;
     // What:     `return metadata.dev();` reads the kernel device number of the file's filesystem.
     // Why:      a different device means the candidate parent is across a mount point.
     //
@@ -712,6 +650,32 @@ pub fn writer_lock_path(
     return app_folder.join(format!(
         "{WRITER_LOCK_PREFIX}{number:016x}{WRITER_LOCK_SUFFIX}"
     ));
+}
+
+/// What:
+/// `fn is_lowercase_hex_digit(byte: u8) -> bool` says whether one byte is `0` to `9` or `a` to `f`.
+/// `u8` is one unsigned byte from 0 to 255 (siblings:
+/// `char`,
+/// which is a whole Unicode character,
+/// and `u32`,
+/// which holds any code point).
+/// Why:
+/// the writer-number lock name holds only these bytes,
+/// so an uppercase or other byte rejects a name that is not the app's exact form.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isLowercaseHexDigit(byte: number): boolean { return /[0-9a-f]/.test(String.fromCharCode(byte)); }
+/// ```
+fn is_lowercase_hex_digit(byte: u8) -> bool {
+    // What:     `(b'a'..=b'f').contains(&byte)` tests the byte against the lowercase hex letter range.
+    // Why:      only `0` to `9` and `a` to `f` are the exact lowercase form the app writes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return (byte >= 48 && byte <= 57) || (byte >= 97 && byte <= 102);
+    // ```
+    return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte);
 }
 
 /// What:
@@ -772,18 +736,15 @@ fn parse_writer_lock_number(name: &std::ffi::OsStr) -> Option<u64> {
     if digits.len() != WRITER_NUMBER_HEX_DIGITS {
         return None;
     }
-    // What:     `digits.bytes().all(|byte| ...)` checks that every byte is a lowercase hex digit;
-    //           `.bytes()` walks the text as bytes, and the closure answers one byte's test.
+    // What:     `digits.bytes().all(is_lowercase_hex_digit)` checks that every byte is a lowercase hex digit;
+    //           `.bytes()` walks the text as bytes, and the named function answers one byte's test.
     // Why:      uppercase or other characters are not the exact lowercase form the app writes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (![...digits].every((c) => /[0-9a-f]/.test(c))) return undefined;
+    // if (![...digits].every(isLowercaseHexDigit)) return undefined;
     // ```
-    if !digits
-        .bytes()
-        .all(|byte| return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-    {
+    if !digits.bytes().all(is_lowercase_hex_digit) {
         return None;
     }
     // What:     `return u64::from_str_radix(digits, 16).ok();` parses the sixteen hex digits as a number,
@@ -878,6 +839,35 @@ fn list_recorded_writer_numbers(app_folder: &Path) -> io::Result<Vec<u64>> {
 }
 
 /// What:
+/// `fn duration_in_nanos(duration: Duration) -> u128` reads a span of time as whole nanoseconds.
+/// `Duration` is Rust's non-negative time span (siblings:
+/// `Instant`,
+/// a clock reading,
+/// and `SystemTime`,
+/// a wall-clock moment).
+/// `u128` holds the full nanosecond count a long uptime can reach (siblings:
+/// `u64`,
+/// which wraps the count after a few centuries of nanoseconds).
+/// Why:
+/// `Option::map_or` runs this named function on the clock reading that succeeded,
+/// and the whole count feeds the random writer number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function durationInNanos(duration: bigint): bigint { return duration; }
+/// ```
+fn duration_in_nanos(duration: std::time::Duration) -> u128 {
+    // What:     `duration.as_nanos()` reads the span as a whole number of nanoseconds.
+    // Why:      all of the nanosecond count is mixed into the random writer number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return duration;
+    // ```
+    return duration.as_nanos();
+}
+
+/// What:
 /// `fn fresh_random_number() -> u64` draws one new 64-bit random writer number.
 /// Why:
 /// an installation's number must not collide with another device's or another running copy's number.
@@ -905,7 +895,7 @@ fn fresh_random_number() -> u64 {
     // const hasher = state.hasher();
     // ```
     let mut hasher = state.build_hasher();
-    // What:     `let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |duration| return duration.as_nanos());`
+    // What:     `let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, duration_in_nanos);`
     //           reads the clock as nanoseconds since the epoch, or zero if the clock is before it.
     // Why:      the time adds variety across separate starts.
     //
@@ -915,7 +905,7 @@ fn fresh_random_number() -> u64 {
     // ```
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0, |duration| return duration.as_nanos());
+        .map_or(0, duration_in_nanos);
     // What:     `let counter = RANDOM_COUNTER.fetch_add(1, Ordering::Relaxed);` returns this draw's unique count in the process.
     // Why:      two draws in the same nanosecond still receive different inputs.
     //
@@ -1157,352 +1147,6 @@ pub fn hold_writer_number(
             Err(TryLockError::Error(error)) => return Err(error),
         }
     }
-}
-
-/// What:
-/// `fn fnv1a(bytes: &[u8]) -> u64` hashes bytes with the standard 64-bit FNV-1a function.
-/// `&[u8]` borrows one byte slice read-only (siblings:
-/// `Vec<u8>`,
-/// an owned growable buffer,
-/// and `[u8; N]`,
-/// a fixed array).
-/// Why:
-/// a library path and a file name become short,
-/// stable file names in the app folder without a new dependency.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function fnv1a(bytes: Uint8Array): bigint {
-///   let hash = FNV_OFFSET_BASIS;
-///   for (const b of bytes) { hash ^= BigInt(b); hash = (hash * FNV_PRIME) & 0xffffffffffffffffn; }
-///   return hash;
-/// }
-/// ```
-fn fnv1a(bytes: &[u8]) -> u64 {
-    // What:     `let mut hash = FNV_OFFSET_BASIS;` starts the mutable 64-bit hash at the FNV basis.
-    // Why:      FNV-1a mixes every byte into this value.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let hash = FNV_OFFSET_BASIS;
-    // ```
-    let mut hash = FNV_OFFSET_BASIS;
-    // What:     `for byte in bytes { ... }` visits each byte of the borrowed slice.
-    // Why:      every byte of the path or file name must affect the key.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const byte of bytes) { ... }
-    // ```
-    for byte in bytes {
-        // What:     `hash ^= u64::from(*byte);` XORs the dereferenced byte (`*byte`, reading the borrowed value) widened to 64 bits into the hash.
-        // Why:      XOR is the first half of FNV-1a's per-byte mix.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // hash ^= BigInt(byte);
-        // ```
-        hash ^= u64::from(*byte);
-        // What:     `hash = hash.wrapping_mul(FNV_PRIME);` multiplies modulo 2^64, wrapping overflow instead of panicking.
-        // Why:      the wrap is part of FNV-1a's definition and keeps the hash a fixed width.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // hash = BigInt.asUintN(64, hash * FNV_PRIME);
-        // ```
-        hash = hash.wrapping_mul(FNV_PRIME);
-    }
-    // What:     `return hash;` returns the completed 64-bit hash.
-    // Why:      the caller formats it as sixteen hex digits in a file name.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return hash;
-    // ```
-    return hash;
-}
-
-/// What:
-/// `pub fn own_write_state_path(app_folder: &Path, library_root: &Path, own_file_name: &str) -> PathBuf`
-/// names the app-folder file that keeps one library's last written length and last record.
-/// `library_root` borrows the library folder;
-/// `own_file_name` borrows the name of the app's own cache file in that library
-/// (siblings:
-/// `String`,
-/// an owned name,
-/// and `&Path`,
-/// a path with separators).
-/// Why:
-/// the record must live in the app folder,
-/// not in the library a sync or copy can carry to another computer,
-/// and each library and each of its own files needs its own record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function ownWriteStatePath(appFolder: string, libraryRoot: string, ownFileName: string): string {
-///   return join(appFolder, `own-write-${fnv1a(libraryRoot)}-${fnv1a(ownFileName)}.bin`);
-/// }
-/// ```
-pub fn own_write_state_path(
-    app_folder: &Path,
-    library_root: &Path,
-    own_file_name: &str,
-) -> PathBuf {
-    // What:     `let resolved = fs::canonicalize(library_root).unwrap_or_else(|_| return library_root.to_path_buf());`
-    //           uses the real library path when it exists, else the given path as it is.
-    // Why:      a relative and an absolute spelling of one library must share one state file.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const resolved = existsSync(libraryRoot) ? realpathSync(libraryRoot) : libraryRoot;
-    // ```
-    let resolved =
-        fs::canonicalize(library_root).unwrap_or_else(|_| return library_root.to_path_buf());
-    // What:     `let library_key = fnv1a(resolved.as_os_str().as_encoded_bytes());` hashes the library path's bytes.
-    // `.as_encoded_bytes()` gives a consistent byte view of an OS path string (siblings: `.to_str()`, which drops non-UTF-8, and `.display()`, which is for people).
-    // Why:      the path becomes a short file-name component that keeps any non-UTF-8 name distinct.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const libraryKey = fnv1a(encodePath(resolved));
-    // ```
-    let library_key = fnv1a(resolved.as_os_str().as_encoded_bytes());
-    // What:     `let file_key = fnv1a(own_file_name.as_bytes());` hashes the own cache file's name.
-    // Why:      the facts file and the listening-state file of one library need separate last-write records.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const fileKey = fnv1a(new TextEncoder().encode(ownFileName));
-    // ```
-    let file_key = fnv1a(own_file_name.as_bytes());
-    // What:     `return app_folder.join(format!("..."));` builds `<app-folder>/own-write-<library>-<file>.bin`.
-    // Why:      the exact deterministic name lets the caller find the record without listing the app folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return join(appFolder, `own-write-${libraryKey}-${fileKey}.bin`);
-    // ```
-    return app_folder.join(format!(
-        "{OWN_WRITE_FILE_PREFIX}{library_key:016x}-{file_key:016x}{OWN_WRITE_FILE_SUFFIX}"
-    ));
-}
-
-/// What:
-/// `pub fn load_own_write_position(app_folder: &Path, library_root: &Path, own_file_name: &str) -> io::Result<Option<OwnWritePosition>>`
-/// reads the recorded length and last record,
-/// or `None` when the installation never recorded one.
-/// Why:
-/// the caller compares these two values with its own cache file before the first write.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function loadOwnWritePosition(appFolder: string, libraryRoot: string, ownFileName: string): OwnWritePosition | null {
-///   const bytes = readFileMaybe(ownWriteStatePath(appFolder, libraryRoot, ownFileName));
-///   if (!bytes) return null;
-///   return { length: readBigUint64BE(bytes, 0), lastRecord: bytes.subarray(8) };
-/// }
-/// ```
-pub fn load_own_write_position(
-    app_folder: &Path,
-    library_root: &Path,
-    own_file_name: &str,
-) -> io::Result<Option<OwnWritePosition>> {
-    // What:     `let path = own_write_state_path(...);` names the library's state file in the app folder.
-    // Why:      reading uses the same deterministic place storing did.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const path = ownWriteStatePath(appFolder, libraryRoot, ownFileName);
-    // ```
-    let path = own_write_state_path(app_folder, library_root, own_file_name);
-    // What:     `let bytes = match fs::read(&path) { ... }` reads the whole record, answering `Ok(None)` when absent and returning other read errors.
-    // Why:      an installation that has not written this file yet has no recorded position.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let bytes;
-    // try { bytes = readFileSync(path); } catch (e) { if (e.code === "ENOENT") return null; throw e; }
-    // ```
-    let bytes = match fs::read(&path) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(error),
-    };
-    // What:     `if bytes.len() < OWN_WRITE_LENGTH_BYTES { return Err(...); }` refuses a truncated state record with an invalid-data error.
-    // Why:      a state file too short to hold its length field cannot answer the comparison.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (bytes.length < OWN_WRITE_LENGTH_BYTES) throw new Error("state file is too short");
-    // ```
-    if bytes.len() < OWN_WRITE_LENGTH_BYTES {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            format!(
-                "the recorded write file {} is shorter than its length field",
-                path.display()
-            ),
-        ));
-    }
-    // What:     `let mut length_bytes = [0u8; OWN_WRITE_LENGTH_BYTES];` makes a stack array of eight zero bytes to hold the length field.
-    // Why:      `u64::from_be_bytes` takes a fixed `[u8; 8]` array rather than a slice.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const lengthBytes = new Uint8Array(8);
-    // ```
-    let mut length_bytes = [0u8; OWN_WRITE_LENGTH_BYTES];
-    // What:     `length_bytes.copy_from_slice(&bytes[..OWN_WRITE_LENGTH_BYTES]);` copies the first eight bytes into that array.
-    // Why:      those are the big-endian length the store wrote.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // lengthBytes.set(bytes.subarray(0, 8));
-    // ```
-    length_bytes.copy_from_slice(&bytes[..OWN_WRITE_LENGTH_BYTES]);
-    // What:     `let length = u64::from_be_bytes(length_bytes);` decodes the eight bytes as an unsigned 64-bit length.
-    // Why:      the comparison uses the exact byte count as written.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const length = readBigUint64BE(lengthBytes, 0);
-    // ```
-    let length = u64::from_be_bytes(length_bytes);
-    // What:     `let last_record = bytes[OWN_WRITE_LENGTH_BYTES..].to_vec();` copies every byte after the length into an owned vector.
-    // Why:      the stored last record can be any length the caller wrote.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const lastRecord = bytes.subarray(8);
-    // ```
-    let last_record = bytes[OWN_WRITE_LENGTH_BYTES..].to_vec();
-    // What:     `return Ok(Some(OwnWritePosition { length, last_record }));` returns the present recorded position.
-    // Why:      the caller can compare it with its file.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return { length, lastRecord };
-    // ```
-    return Ok(Some(OwnWritePosition {
-        length,
-        last_record,
-    }));
-}
-
-/// What:
-/// `pub fn store_own_write_position(app_folder: &Path, library_root: &Path, own_file_name: &str, position: &OwnWritePosition) -> io::Result<()>`
-/// writes the recorded length and last record atomically into the library's state file in the app folder.
-/// Why:
-/// after each write the caller records what it wrote so the next first write can notice a different file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function storeOwnWritePosition(appFolder: string, libraryRoot: string, ownFileName: string, position: OwnWritePosition): void {
-///   const path = ownWriteStatePath(appFolder, libraryRoot, ownFileName);
-///   mkdirSync(dirname(path), { recursive: true });
-///   writeFileAtomic(path, concat(bigUint64BE(position.length), position.lastRecord));
-/// }
-/// ```
-pub fn store_own_write_position(
-    app_folder: &Path,
-    library_root: &Path,
-    own_file_name: &str,
-    position: &OwnWritePosition,
-) -> io::Result<()> {
-    // What:     `let path = own_write_state_path(...);` names the state file for this library and own cache file.
-    // Why:      storing writes the same place loading reads.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const path = ownWriteStatePath(appFolder, libraryRoot, ownFileName);
-    // ```
-    let path = own_write_state_path(app_folder, library_root, own_file_name);
-    // What:     `if let Some(parent) = path.parent() { fs::create_dir_all(parent)?; }` makes the app folder when absent.
-    // Why:      the first save may run before the folder was made for any other reason.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // mkdirSync(dirname(path), { recursive: true });
-    // ```
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    // What:     `let mut bytes = Vec::with_capacity(OWN_WRITE_LENGTH_BYTES + position.last_record.len());` reserves the record bytes in one owned buffer.
-    // Why:      the length field and last record are written together as one complete new file.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const bytes = new Uint8Array(8 + position.lastRecord.length);
-    // ```
-    let mut bytes = Vec::with_capacity(OWN_WRITE_LENGTH_BYTES + position.last_record.len());
-    // What:     `bytes.extend_from_slice(&position.length.to_be_bytes());` appends the length's eight big-endian bytes.
-    // Why:      the loader decodes exactly these bytes as the length.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // bytes.set(bigUint64ToBytesBE(position.length), 0);
-    // ```
-    bytes.extend_from_slice(&position.length.to_be_bytes());
-    // What:     `bytes.extend_from_slice(&position.last_record);` appends the last record's raw bytes after the length.
-    // Why:      the loader returns these bytes unchanged for the comparison.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // bytes.set(position.lastRecord, 8);
-    // ```
-    bytes.extend_from_slice(&position.last_record);
-    // What:     `return replace_file(&path, &bytes);` replaces the state file whole through the existing atomic writer.
-    // Why:      a killed save leaves either the old or the new record, never a half record.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // writeFileAtomic(path, bytes);
-    // ```
-    return replace_file(&path, &bytes);
-}
-
-/// What:
-/// `pub fn own_file_verdict(recorded: Option<&OwnWritePosition>, file_length: u64, last_record: &[u8]) -> OwnFileVerdict`
-/// says `StillMine` when the file's length and last record match what this installation recorded,
-/// else `TakeNewNumber`.
-/// Why:
-/// this is the decision before the first write that catches a copied or synced file changed by another writer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function ownFileVerdict(recorded: OwnWritePosition | null, fileLength: bigint, lastRecord: Uint8Array): OwnFileVerdict {
-///   if (recorded) return recorded.length === fileLength && bytesEqual(recorded.lastRecord, lastRecord) ? "still-mine" : "take-new-number";
-///   return fileLength === 0 && lastRecord.length === 0 ? "still-mine" : "take-new-number";
-/// }
-/// ```
-pub fn own_file_verdict(
-    recorded: Option<&OwnWritePosition>,
-    file_length: u64,
-    last_record: &[u8],
-) -> OwnFileVerdict {
-    // What:     `return match recorded { ... };` compares the optional recorded position with the observed file:
-    //           a matching recorded position is still mine,
-    //           any other recorded position differs and takes a new number,
-    //           no record with an empty file is a first write,
-    //           and no record with a nonempty file belongs to someone else.
-    // Why:      both the length and the last record must match,
-    //           and a fresh installation's absent cache file may be created under its first number.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (recorded) return recorded.length === fileLength && equalBytes(recorded.lastRecord, lastRecord) ? StillMine : TakeNewNumber;
-    // return fileLength === 0 && lastRecord.length === 0 ? StillMine : TakeNewNumber;
-    // ```
-    return match recorded {
-        Some(position)
-            if position.length == file_length && position.last_record.as_slice() == last_record =>
-        {
-            OwnFileVerdict::StillMine
-        }
-        Some(_) => OwnFileVerdict::TakeNewNumber,
-        None if file_length == 0 && last_record.is_empty() => OwnFileVerdict::StillMine,
-        None => OwnFileVerdict::TakeNewNumber,
-    };
 }
 
 /// Unit tests of `music_folder_cache`,
