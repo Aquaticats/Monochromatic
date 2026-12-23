@@ -1,9 +1,8 @@
 # The music player keeps its cache in the music folder
 
 Status:
-asked for by the owner on 2026-12-23,
-being designed,
-nothing built.
+asked for and confirmed by the owner on 2026-12-23 ("Build it"),
+being built.
 Where it applies,
 it replaces
 [the peak cache's privacy design](music-player-peak-cache-privacy-design.md),
@@ -39,6 +38,13 @@ which stays for libraries that cannot be written.
   And:
   "For example,
   I believe Android media store is read-only?"
+
+- On which place a launch shows when another device has a newer one:
+  "What ever introduces least complexity in our code."
+- On where the last track and position are kept,
+  told that they go wherever the folder goes:
+  "Every folder,
+  no switch".
 
 Earlier words that still hold:
 "nothing ever should block showing the tracks.",
@@ -134,9 +140,11 @@ and the rules here answer them.
 - What measured it is the `CacheIdentity` of the private cache.
   Both apps use the same decoders today and differ only in the word before their description
   (`desktop:`,
-  `android:`),
-  which goes,
-  so each accepts the other's levels.
+  `android:`).
+  The facts name the decoders without that word,
+  so each app accepts the other's levels.
+  The private cache keeps its names,
+  because a new name there would have everything measured again.
   A level of another identity is not used,
   a whole measurement goes before an estimate,
   and the device's own before another's.
@@ -193,10 +201,13 @@ and the rules here answer them.
   The position by the second stays in the app's own folder,
   together with the library and the track it belongs to,
   and counts only for these.
-- Which place a launch takes when another device has a newer one is open,
-  and put to the owner.
-  "Newer" goes by the devices' clocks;
-  a state from the future counts as written now.
+- Each device reads only its own.
+  Nothing compares or offers another device's place,
+  which is the least code,
+  as the owner asked.
+- The file has the format of the facts and is read and written by the same code.
+  It is a file of its own because it changes with every track,
+  and a sync uploads whole files.
 
 ## The warning for a folder that cannot be written
 
@@ -438,7 +449,6 @@ It is built for both readers too:
   as things one can see:
   the same levels on every device without measuring again,
   and the library at once at each launch.
-  Whether the place where another device stopped belongs here follows from the owner's answer on it.
 - Then how to do that,
   for each system and each place,
   with what it changes for others who use the folder.
@@ -512,24 +522,17 @@ At a billion tracks the list no longer fits into memory,
 whatever the file:
 there the app has to go on with the private cache's way of loading only what is looked at.
 
-## Open: who else can read the listening state
+## Who else can read the listening state
 
-The listening state goes into the music folder,
-readable,
-by the owner's decision.
 It goes wherever the folder goes:
-to everyone who writes to a shared folder,
+to everyone who opens a shared folder,
 to a sync service,
-and with a copy of the folder on somebody's stick.
-The file carries a random number and no name,
-but in a household that hides little.
-This is put to the owner before anything is built.
-
-Whatever the answer,
+and with a copy of the folder.
+The owner knows this and wants it in every folder without a switch.
 Settings says in one line for a folder that can be written too
 what the app keeps there,
-with the same link,
-and the page says how to remove it.
+with the link to the page,
+and the page says who can read it and how to remove it.
 
 ## How the file lives on Android
 
