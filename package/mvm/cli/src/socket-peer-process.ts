@@ -12,7 +12,7 @@
  */
 
 import { GuestPlacementError, } from './guest-placement-error.ts';
-import { PROBE_DEADLINE_MS, } from './session-daemon-question.ts';
+import { probeDeadlineMs, } from './session-daemon-question.ts';
 import { spawn, } from './spawn.ts';
 import { ExecutableNotFoundError, } from './spawn-errors.ts';
 
@@ -77,7 +77,7 @@ async function peerAnswer({
         PEER_CREDENTIALS_QUERY,
         pinned,
       ],
-      deadlineMs: PROBE_DEADLINE_MS,
+      deadlineMs: probeDeadlineMs(),
     },);
   }
   catch (error) {
