@@ -2,17 +2,6 @@
 //! writing a new file with read-back verification,
 //! and its guards.
 
-/// Import the file type the writer works on.
-/// What:
-///     `std::fs::File` is an open operating-system file handle.
-/// Why:
-///     The module writes through an already-open descriptor and never needs its path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { FileHandle } from "node:fs/promises";
-/// ```
-use std::fs::File;
 /// Import the standard I/O result and error types.
 /// What:
 ///     `io::Result` and `io::Error` report encoding,
@@ -46,17 +35,6 @@ use super::encoding::{
     encode_frame,
     encode_header,
 };
-/// Import the positioned write helper.
-/// What:
-///     `write_all_at` writes every byte at an explicit offset on Unix or Windows.
-/// Why:
-///     Appending and writing anew do not depend on the caller's file cursor.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeAllAt } from "./file_io";
-/// ```
-use super::file_io::write_all_at;
 /// Import the header check and read-back functions.
 /// What:
 ///     `start_status` checks the existing version,
@@ -83,6 +61,7 @@ use super::reader::{
 /// ```ts
 /// import type { ReadOutcome, Record } from "./types";
 /// ```
+use super::record_file::RecordFile;
 use super::types::{
     ReadOutcome,
     Record,
@@ -100,7 +79,7 @@ use super::types::{
 /// function appendRecords(file: FileHandle, records: Record[]): void { ... }
 /// ```
 pub fn append_records(
-    file: &File,
+    file: &dyn RecordFile,
     records: &[Record],
 ) -> io::Result<()> {
     // What:     Check the start before appending.
@@ -147,7 +126,7 @@ pub fn append_records(
     // ```ts
     // let offset = (await file.stat()).size;
     // ```
-    let mut offset = file.metadata()?.len();
+    let mut offset = file.len()?;
     for frame in frames {
         // What:     Write one complete frame at the current offset.
         // Why:      A failed or interrupted write leaves at most an unfinished last record.
@@ -156,7 +135,7 @@ pub fn append_records(
         // ```ts
         // await writeAllAt(file, frame, offset); offset += BigInt(frame.length);
         // ```
-        write_all_at(file, &frame, offset)?;
+        file.write_all_at(&frame, offset)?;
         offset += frame.len() as u64;
     }
     // What:     Log the append entry result without any path bytes.
@@ -194,7 +173,7 @@ pub fn append_records(
 /// }
 /// ```
 pub fn write_new_file(
-    file: &File,
+    file: &dyn RecordFile,
     records: &[Record],
 ) -> io::Result<()> {
     // What:     `file.set_len(0)?`. Empty the new file before writing its header.
@@ -220,7 +199,7 @@ pub fn write_new_file(
     // ```ts
     // await writeAllAt(file, header, 0);
     // ```
-    write_all_at(file, &header, 0)?;
+    file.write_all_at(&header, 0)?;
     // What:     `let mut offset = HEADER_LEN as u64`. The next write offset after the header.
     // Why:      Each frame follows the previous one without gaps.
     //
@@ -245,7 +224,7 @@ pub fn write_new_file(
         // ```ts
         // await writeAllAt(file, frame, offset);
         // ```
-        write_all_at(file, &frame, offset)?;
+        file.write_all_at(&frame, offset)?;
         offset += frame.len() as u64;
     }
     // What:     `file.sync_all()?`. Force file data and metadata to disk.
@@ -285,7 +264,7 @@ pub fn write_new_file(
 /// function verifyReadBack(file: FileHandle, expected: Record[]): void { ... }
 /// ```
 pub(super) fn verify_read_back(
-    file: &File,
+    file: &dyn RecordFile,
     expected: &[Record],
 ) -> io::Result<()> {
     // What:     `let mut index = 0usize`. Next expected record index.

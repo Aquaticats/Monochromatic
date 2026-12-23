@@ -43,6 +43,29 @@ Current consumers:
   and the `track_fingerprint` helper behind `NativeBridge.nativeFingerprint` come from here.
   The duplicated copies are gone.
 
+## Cache files in the music folder
+
+`src/music_folder_library.rs` holds the shared logic for a library's cache kept beside its music:
+opening one installation's own facts and listening-state files,
+taking over another installation's changed facts file only,
+applying folder looks and measured levels,
+writing them in batches with a position note before and after each write,
+taking a new writer number when an own file changed,
+rewriting under the next number and deleting the older file only after read-back,
+and keeping records on a failed write.
+It reaches the outside through two small traits:
+`CacheFolder` lists names,
+sizes and times,
+opens a file for reading or appending,
+creates a new file under a temporary name and renames it to an unused final name,
+and deletes a file;
+`AppFolder` keeps notes and the writer number in the app's own folder.
+Desktop implements them on real paths in `desktop-app/src/music_folder_library_service.rs`,
+and Android can implement them from its folder grant and file descriptors.
+The record format reads and writes through `appended_records::RecordFile`,
+which a real `std::fs::File` and the in-memory test folder both implement.
+
+
 The crate ships no classifier.
 The decided policy is classifier-free:
 no probe-feature or metadata rule routes the hard tracks,

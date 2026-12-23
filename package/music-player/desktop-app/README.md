@@ -678,6 +678,44 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    and `own_file_verdict(recorded, file_length, last_record)` answers `StillMine` or `TakeNewNumber`
    from the length and last record,
    treating an absent record with an empty file as `StillMine`.
+- `src/music_folder_library_service.rs`:
+   the desktop worker over the shared music-folder cache in `truepeak_core::music_folder_library`;
+   nothing calls it yet.
+   `MusicFolderLibrary::open(OpenRequest)` owns a thread that finds the cache folder with
+   `cache_folder_for`,
+   holds a writer number with `hold_writer_number`,
+   implements the shared
+   `CacheFolder` and `AppFolder` traits on real paths,
+   and answers with the launch list,
+   levels,
+   the device's own last listening state,
+   the cache folder and whether an own file had a damaged
+   start or a newer format.
+   Afterwards `apply_look`,
+   `record_measurement`,
+   `take_over` and `carry_over_private_levels`
+   feed changes,
+   `flush_facts` writes held fact changes in one go when measuring pauses or ends,
+   and `write_listening_state` writes the last track and position only when playback pauses or
+   stops,
+   the track changes or the app loses the front.
+   A failed write returns the design's `FolderWriteFailureNotice` from `folder_write_failure` and
+   keeps the records;
+   `FlushResult.kept` is the call that gives them back for the private cache,
+   and `carry_over_private_levels` is the call that takes private-cache levels to be written once
+   the folder can be written again.
+   Every disk operation runs on the worker thread,
+   never on the caller's.
+   The hidden folder and the numbered files appear only with the first real write;
+   rewriting uses the next number under a temporary name and deletes the older file only after the
+   new one was read back;
+   the worker tests cover two devices copying files back and forth,
+   a killed process between note
+   and write,
+   an injected full disk,
+   an unchanged library over two launches,
+   and open counting
+   that proves a launch opens only the own facts and listening files.
 - `src/identity.rs`:
    the single source of truth for the platform identity strings (the Wayland app id,
    the macOS `CFBundleIdentifier`,

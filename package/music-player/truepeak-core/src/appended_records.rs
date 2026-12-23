@@ -29,6 +29,8 @@ mod decoding;
 mod encoding;
 /// Positioned writes across Unix and Windows.
 mod file_io;
+/// The small positioned file trait the format reads and writes through.
+mod record_file;
 /// Exact file names and their parser.
 mod file_name;
 /// Streaming reader with linear resynchronization.
@@ -56,10 +58,14 @@ mod writer;
 /// ```
 pub use self::encoding::{
     FORMAT_VERSION,
+    HEADER_LEN,
+    MARK,
     MAX_FRAME_BYTES,
     MAX_RECORD_PAYLOAD_BYTES,
     cache_identity_for_facts,
+    encode_frame,
 };
+pub use self::record_file::RecordFile;
 /// Re-exports the exact file-name functions and the parsed-name type.
 /// What:
 ///     `file_name` builds the final name and `parse_file_name` accepts only that exact form.

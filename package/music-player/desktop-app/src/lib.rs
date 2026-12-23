@@ -1245,6 +1245,19 @@ pub mod music_folder_cache;
 mod test_scratch;
 
 /// What:
+/// `pub mod music_folder_library_service;` the worker thread and real-folder glue over the shared music-folder cache logic
+/// (`src/music_folder_library_service.rs`).
+/// Why:
+/// the controller,
+/// engine and window reach the library cache through one handle whose disk work runs on its own thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as musicFolderLibraryService from "./music_folder_library_service";
+/// ```
+pub mod music_folder_library_service;
+
+/// What:
 /// `pub mod folder_write_failure;` explains why a folder cannot be written (`src/folder_write_failure.rs`).
 /// Why:
 /// the desktop app needs the situation and the design's text after a real write fails.

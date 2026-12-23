@@ -573,7 +573,7 @@ pub(super) fn unstuff(encoded: &[u8]) -> Option<Vec<u8>> {
 /// ```ts
 /// function encodeFrame(record: Record): Uint8Array { ... }
 /// ```
-pub(super) fn encode_frame(record: &Record) -> io::Result<Vec<u8>> {
+pub fn encode_frame(record: &Record) -> io::Result<Vec<u8>> {
     // What:     `let payload = encode_payload(record)?`. Serialize the plain record content.
     // Why:      The payload must be complete before it is escaped and framed.
     //
