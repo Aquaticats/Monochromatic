@@ -1,4 +1,5 @@
-//! Check dispatch for every catalog entry, including entries skipped by the installed Git version.
+//! Check dispatch for every catalog entry,
+//! including entries skipped by the installed Git version.
 
 use super::Workload;
 use crate::concurrent_catalog_scenario_catalog::scenario_catalog;

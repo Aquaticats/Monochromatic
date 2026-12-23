@@ -33,6 +33,8 @@ mod gate_child_command_runner_fixtures;
 #[path = "gate_child_reference_cases/gate_child_container_run_fixtures.rs"]
 mod gate_child_container_run_fixtures;
 
-/// Constants, cleanup deadline, capture-off and process ordering branch controls.
+/// Constants,
+/// cleanup deadline,
+/// capture-off and process ordering branch controls.
 #[path = "gate_child_reference_cases/gate_child_branch_tests.rs"]
 mod gate_child_branch_tests;

@@ -2,8 +2,7 @@
 //!  The mover's one rule for a file that is no planning row's own,
 //!  and the old index split check over the folder's files below it.
 //! Why:
-//!  A sidecar follows its subject and an old index goes to its one target or
-//!  splits,
+//!  A sidecar follows its subject and an old index goes to its one target or splits,
 //!  and the mover already owns that single rule;
 //!  this module feeds it the prepared tree and folder file facts.
 //!

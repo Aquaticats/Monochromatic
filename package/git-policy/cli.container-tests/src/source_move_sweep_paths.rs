@@ -34,7 +34,8 @@ pub fn stands_at(path: &Path) -> Result<bool, std::io::Error> {
     };
 }
 
-/// The names one folder's entries carry, or none when no folder stands there.
+/// The names one folder's entries carry,
+/// or none when no folder stands there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

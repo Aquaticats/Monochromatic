@@ -1,11 +1,9 @@
 //! Whole-run lifecycle and step dispatch of the forced-act guest driver.
 //!
 //! What:
-//!  Runs the four guest steps beside the container build and dispatches one
-//!  named step to its operation.
+//!  Runs the four guest steps beside the container build and dispatches one named step to its operation.
 //! Why:
-//!  The driver operations stay small while the whole-run order and the ten
-//!  step names remain one typed dispatch.
+//!  The driver operations stay small while the whole-run order and the ten step names remain one typed dispatch.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

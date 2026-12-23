@@ -1,5 +1,4 @@
-//! Runs one captured CLI case through the reusable Rust driver module and
-//! compares its reporter lines,
+//! Runs one captured CLI case through the reusable Rust driver module and compares its reporter lines,
 //! refusal,
 //! commands and artifacts.
 

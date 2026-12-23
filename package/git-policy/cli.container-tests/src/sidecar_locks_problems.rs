@@ -59,8 +59,7 @@ pub fn sidecar_lock_problems(
 /// Every disagreement one subject package has with its sidecars through named Cargo.
 ///
 /// What:
-///  reads the subject and each sidecar through the given Cargo program and
-///  explicit environment,
+///  reads the subject and each sidecar through the given Cargo program and explicit environment,
 ///  and reports refusals and stale dependencies in sidecar order.
 /// Why:
 ///  the workflow supplies its local closed PATH so its Cargo stand-in answers

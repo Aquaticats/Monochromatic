@@ -3,8 +3,7 @@
 //! Why:
 //!  Git runs this binary as a hook command;
 //!  clap parses its event word and trailing hook arguments,
-//!  then the library
-//!  module performs the recorded behavior and reports a failure with exit 1.
+//!  then the library module performs the recorded behavior and reports a failure with exit 1.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

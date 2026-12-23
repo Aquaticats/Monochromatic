@@ -4,10 +4,9 @@
 //!  one ZFS binding recipe step,
 //!  and the checkout snapshot pushed into the guest.
 //! Why:
-//!  The TypeScript module `mvm-guest-host-command.ts` gives every driver one
-//!  host command shape, one recipe step wrapper and one snapshot push.
-//!  The command runner is injected so tests replay answers while production
-//!  uses the shared supervisor.
+//!  The TypeScript module `mvm-guest-host-command.ts` gives every driver one host command shape,
+//!  one recipe step wrapper and one snapshot push.
+//!  The command runner is injected so tests replay answers while production uses the shared supervisor.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -225,7 +224,8 @@ pub fn recipe<Runner: ProgramRunner>(
     return Ok(());
 }
 
-/// Remove an old snapshot folder or file, ignoring an absent path.
+/// Remove an old snapshot folder or file,
+/// ignoring an absent path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -288,7 +288,8 @@ fn copy_the_wrapper_snapshot(
     return Ok(());
 }
 
-/// Push this checkout into a guest as one archive, ready for the guest to build.
+/// Push this checkout into a guest as one archive,
+/// ready for the guest to build.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

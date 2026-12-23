@@ -90,7 +90,8 @@ pub struct SweepPrintInput<'a, R> {
     pub dry_run: bool,
 }
 
-/// Prints what the sweep attempted, what it stopped at and what is left.
+/// Prints what the sweep attempted,
+/// what it stopped at and what is left.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -213,7 +214,9 @@ pub fn the_run_failed(
     return !stops.is_empty() || !refused_folders.is_empty() || !unnamed.is_empty();
 }
 
-/// Prints one folder's placements, refusals, widenings and commit.
+/// Prints one folder's placements,
+/// refusals,
+/// widenings and commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

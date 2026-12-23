@@ -1,8 +1,7 @@
 //! What:
 //!  Captured-case controls for wrapper selection parsing and ELF verification.
 //! Why:
-//!  The TypeScript capture pins accepted and rejected environment words and
-//!  verification errors for ELF,
+//!  The TypeScript capture pins accepted and rejected environment words and verification errors for ELF,
 //!  script,
 //!  absent and directory files.
 //!
@@ -30,7 +29,9 @@ use super::concurrent_repository_fixture_documents::{
 
 /// Import the production wrapper selection API.
 /// What:
-///     `WrapperKind`, `WrapperKind::as_str`, `parse_wrapper_kind`,
+///     `WrapperKind`,
+/// `WrapperKind::as_str`,
+/// `parse_wrapper_kind`,
 ///     `verify_wrapper_executable` and `wrapper_bin` are the behavior under test.
 /// Why:
 ///     Every captured parse and verification row calls these exact public operations.

@@ -55,7 +55,8 @@ pub fn text(
         .to_string();
 }
 
-/// Read an optional string array field, defaulting to empty.
+/// Read an optional string array field,
+/// defaulting to empty.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

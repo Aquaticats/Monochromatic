@@ -1,6 +1,5 @@
 //! What:
-//!  Creating one gate run's evidence directory and writing its manifest and
-//!  passed records.
+//!  Creating one gate run's evidence directory and writing its manifest and passed records.
 //! Why:
 //!  The manifest carries the image ID,
 //!  limits and both container IDs,
@@ -110,8 +109,7 @@ pub struct TestContainerWorkflowManifestInput<'a> {
 ///
 /// What:
 ///  fills the fixed fixture root,
-///  user and base fields around the caller's run
-///  containers through the existing manifest builder.
+///  user and base fields around the caller's run containers through the existing manifest builder.
 /// Why:
 ///  Manifest writes keep the captured key order and record IDs as they arrive.
 ///
@@ -173,8 +171,7 @@ pub fn evidence_line(evidence_directory: &str) -> String {
 /// Write `passed.json` beside the manifest after both checks passed.
 ///
 /// What:
-///  serializes `gate_passed_record(image)` compactly and appends the trailing
-///  newline the TypeScript template adds.
+///  serializes `gate_passed_record(image)` compactly and appends the trailing newline the TypeScript template adds.
 /// Why:
 ///  The mutation campaign accepts this record only with the tested image ID.
 ///

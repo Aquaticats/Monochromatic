@@ -1,8 +1,7 @@
 //! What:
 //!  The boot questions a guest driver asks and the reboot answer.
 //! Why:
-//!  A reboot is proved by a changed boot id rather than by the request's
-//!  status,
+//!  A reboot is proved by a changed boot id rather than by the request's status,
 //!  and the clone and module questions share one answer reader.
 
 use crate::check_guest_checkout_boot_boot_scripts::{

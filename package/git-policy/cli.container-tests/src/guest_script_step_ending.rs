@@ -87,8 +87,7 @@ pub fn timeout_refusal(
 /// The last non-empty lines of text,
 /// trimmed with JavaScript's rules.
 ///
-/// This helper mirrors `lastLines` of
-/// `native-release-host-control-requirements.ts`;
+/// This helper mirrors `lastLines` of `native-release-host-control-requirements.ts`;
 /// bind it to that module's port when it lands.
 ///
 /// In TS you'd write (pseudocode):
@@ -200,8 +199,7 @@ pub struct GuestHostCommandAnswer {
     pub stdout: String,
 }
 
-/// Run one required step command and refuse with the command and the kept
-/// output of a failed call.
+/// Run one required step command and refuse with the command and the kept output of a failed call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

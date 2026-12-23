@@ -9,8 +9,7 @@
 //!  9,
 //!  10 and 11 read one typed record per library,
 //!  and a manifest standing while a file remains in the crate is not a lift.
-//!  Captured from
-//!  `the-crate-split-rounds-left-whether-a-library-has-left-the-library-readings.ts`.
+//!  Captured from `the-crate-split-rounds-left-whether-a-library-has-left-the-library-readings.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

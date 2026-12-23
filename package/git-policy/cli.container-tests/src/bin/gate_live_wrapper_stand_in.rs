@@ -5,8 +5,7 @@
 //!  cargo,
 //!  rustup,
 //!  node and systemd-run;
-//!  this helper records each call and replays one recorded scenario without
-//!  starting a container,
+//!  this helper records each call and replays one recorded scenario without starting a container,
 //!  Cargo build or network request.
 //!
 //! In TS you'd write (pseudocode):

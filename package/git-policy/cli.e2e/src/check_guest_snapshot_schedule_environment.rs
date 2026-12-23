@@ -1,6 +1,5 @@
 //! What:
-//!  The host environment and provider-aware backend words used by guest script
-//!  steps,
+//!  The host environment and provider-aware backend words used by guest script steps,
 //!  the single `mvm exec` script run,
 //!  and the adapter from the shared guest runner to the machine listing reader.
 //! Why:
@@ -48,8 +47,7 @@ use git_policy_cli_container_tests::guest_options_backend::{
 /// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::execution_backend_words_with_provider;
 /// Import the injectable program runner,
-/// its host outcome and the step request
-/// records.
+/// its host outcome and the step request records.
 /// What:
 ///     `ProgramRunner` runs one complete command array,
 ///     `GuestHostCommandOutcome` carries a host query's streams and status,
@@ -104,8 +102,7 @@ use git_policy_cli_container_tests::guest_script_single_command::{
 };
 /// Import the remote machine runner trait and outcome type.
 /// What:
-///     `RemoteMachineProgramRunner::run_command` answers with a
-///     `CommandOutcome` from the release smoke module;
+///     `RemoteMachineProgramRunner::run_command` answers with a `CommandOutcome` from the release smoke module;
 ///     the sibling guest host outcome has the same fields under another type.
 /// Why:
 ///     The shared machine listing reader runs over this trait.
@@ -118,8 +115,7 @@ use git_policy_cli_container_tests::release_smoke_running_a_command::CommandOutc
 use git_policy_cli_container_tests::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the owned path types for the environment record.
 /// What:
-///     `PathBuf` owns the home folder path and `Path` borrows a path for one
-///     read;
+///     `PathBuf` owns the home folder path and `Path` borrows a path for one read;
 ///     the sibling `String` would lose path joining.
 /// Why:
 ///     The provider record folder is built below the home folder.
@@ -132,12 +128,10 @@ use std::path::PathBuf;
 
 /// What:
 ///  The host values one driver run reads to find virtual provider records.
-///  `PathBuf` owns the home path and `Option<String>` keeps an absent override
-///  distinct from an empty one;
+///  `PathBuf` owns the home path and `Option<String>` keeps an absent override distinct from an empty one;
 ///  the sibling borrowed form would tie the run to a temporary environment.
 /// Why:
-///  Tests construct this record with a disposable home instead of process
-///  state.
+///  Tests construct this record with a disposable home instead of process state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -226,8 +220,7 @@ impl CheckGuestSnapshotScheduleEnvironment {
 ///  `environment` supplies the record folder inputs,
 ///  and the result owns the words the script helpers use.
 /// Why:
-///  A virtual-provider guest's hostname check depends on its recorded concrete
-///  provider.
+///  A virtual-provider guest's hostname check depends on its recorded concrete provider.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -405,8 +398,7 @@ pub fn run_guest_script_with_provider_words<Runner: ProgramRunner>(
 }
 
 /// What:
-///  The adapter that presents the guest program runner as the remote machine
-///  runner the shared listing reader takes.
+///  The adapter that presents the guest program runner as the remote machine runner the shared listing reader takes.
 ///  `runner` is borrowed mutably for one listing call;
 ///  the adapter owns no process state.
 /// Why:

@@ -2,8 +2,7 @@
 //!  Support modules that replay the remaining program dependency line cases
 //!  through both round eleven and round thirteen.
 //! Why:
-//!  Each case materializes one committed fixture tree and compares both
-//!  captured readings,
+//!  Each case materializes one committed fixture tree and compares both captured readings,
 //!  so the two lines that read one manifest cannot disagree unnoticed.
 //!
 //! In TS you'd write (pseudocode):
@@ -25,14 +24,11 @@
 #[path = "../split_program_dependencies_support/split_program_dependencies_fixture_tree.rs"]
 pub mod split_program_dependencies_fixture_tree;
 
-/// The outcome normalization reused from the split program dependencies
-/// corpus.
+/// The outcome normalization reused from the split program dependencies corpus.
 /// What:
-///  The corpus normalization replaces the disposable root and parser detail
-///  with the captured placeholders.
+///  The corpus normalization replaces the disposable root and parser detail with the captured placeholders.
 /// Why:
-///  Both rounds' readings compare against the same captured envelopes the
-///  earlier runner used for round thirteen.
+///  Both rounds' readings compare against the same captured envelopes the earlier runner used for round thirteen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

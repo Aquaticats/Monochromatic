@@ -10,7 +10,8 @@
 //! const process = { start: startProcess, readBytes: runBytes, checkedOutput: runChecked };
 //! ```
 
-/// The scenario owns every running worker group, including those awaiting a hook or an editor.
+/// The scenario owns every running worker group,
+/// including those awaiting a hook or an editor.
 use crate::concurrent_process::{
     CommandSpec,
     ProcessOutcome,

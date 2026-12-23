@@ -35,8 +35,7 @@ use crate::check_guest_git_lock_constants::{
 /// What:
 ///  The driver's output sink trait and whole-run reporter adapter.
 ///  `DriverOutput` receives each complete line (sibling `String` would lose
-///  the timing of lines relative to child output) and
-///  `SinkGuestRunReporter` turns whole-run events into lines.
+///  the timing of lines relative to child output) and `SinkGuestRunReporter` turns whole-run events into lines.
 /// Why:
 ///  The reporter writes kept-guest and destruction warnings through this sink.
 ///
@@ -51,8 +50,7 @@ use crate::check_guest_git_lock_output::{
 
 /// What:
 ///  The three guest script builders.
-///  Each returns an owned `String` script (sibling `&str` would borrow a
-///  dropped local).
+///  Each returns an owned `String` script (sibling `&str` would borrow a dropped local).
 /// Why:
 ///  The pool,
 ///  build and arm steps send these exact scripts.
@@ -84,8 +82,7 @@ use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::execution_b
 /// What:
 ///  The shared snapshot push and recipe step operations.
 ///  `push_worktree_snapshot` takes an owned package root path (sibling
-///  `push_worktree_snapshot_in_checkout` resolves the test-fixed manifest
-///  path,
+///  `push_worktree_snapshot_in_checkout` resolves the test-fixed manifest path,
 ///  which a library test cannot replace).
 /// Why:
 ///  The driver pushes the wrapper snapshot and runs the recipe's create,
@@ -116,8 +113,7 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 /// What:
 ///  The shared step command helpers and log reader.
 ///  `run_step_command` returns the exit status of a logged command (sibling
-///  `run_required_step_command` keeps failed output and throws its own
-///  refusal,
+///  `run_required_step_command` keeps failed output and throws its own refusal,
 ///  which the guest script step does not do).
 /// Why:
 ///  Guest script steps and the pull's guest probe use these wrappers.
@@ -171,8 +167,7 @@ use git_policy_cli_container_tests::guest_options_backend::{
 
 /// What:
 ///  The guest facts record passed to the shared recipe and snapshot helpers.
-///  `GuestFacts` owns the name and log folder (sibling `GuestChosen` is the
-///  same pair under another module's name).
+///  `GuestFacts` owns the name and log folder (sibling `GuestChosen` is the same pair under another module's name).
 /// Why:
 ///  The shared host commands accept that record for the guest they act on.
 ///
@@ -213,8 +208,7 @@ use git_policy_cli_container_tests::guest_script_backend_words::GuestScriptBacke
 
 /// What:
 ///  The chosen guest name and log folder.
-///  `GuestChosen` owns both strings (sibling `&str` would borrow from the
-///  parsed command line).
+///  `GuestChosen` owns both strings (sibling `&str` would borrow from the parsed command line).
 /// Why:
 ///  Every step names the guest and the folder its logs land in.
 ///
@@ -229,8 +223,7 @@ use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 ///  `pull_guest_log` borrows the chosen guest and reads the pulled file
 ///  (sibling `host` runs a required logged command that throws a tail).
 /// Why:
-///  The arm log is pulled back through `mvm pull` and an absent log reads as
-///  empty text while a failed copy refuses.
+///  The arm log is pulled back through `mvm pull` and an absent log reads as empty text while a failed copy refuses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -241,8 +234,7 @@ use git_policy_cli_container_tests::guest_script_detached_log_files::pull_guest_
 /// What:
 ///  The Node-compatible POSIX path join for host log paths.
 ///  `join_posix` returns an owned `String` because the TypeScript `join`
-///  never lets an absolute log name replace the folder (sibling
-///  `Path::join` would replace it).
+///  never lets an absolute log name replace the folder (sibling `Path::join` would replace it).
 /// Why:
 ///  The pulled log path is `<logDir>/lock-arm.log`.
 ///
@@ -257,8 +249,7 @@ use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
 ///  `GuestScriptRefusal` carries the class name and sentence (sibling
 ///  `io::Error` cannot express the captured `GuestDriverError` name).
 /// Why:
-///  Every step returns this refusal and the driver prints its name and
-///  message.
+///  Every step returns this refusal and the driver prints its name and message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -317,8 +308,7 @@ use git_policy_cli_container_tests::guest_script_step_ending::{
 ///  `RefCell` borrows `&mut R` for each call (sibling `&mut R` in both
 ///  closures at once is rejected by the borrow checker).
 /// Why:
-///  `pull_guest_log` hands the pull command and its guest probe separate
-///  closures.
+///  `pull_guest_log` hands the pull command and its guest probe separate closures.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -342,8 +332,7 @@ use std::collections::BTreeMap;
 
 /// What:
 ///  The borrowed filesystem path view for the wrapper package root.
-///  `Path` borrows the caller's path (sibling `PathBuf` would own a copy for
-///  one snapshot copy).
+///  `Path` borrows the caller's path (sibling `PathBuf` would own a copy for one snapshot copy).
 /// Why:
 ///  The snapshot copy reads the wrapper crate entries below this folder.
 ///
@@ -369,8 +358,7 @@ use std::path::Path;
 pub struct ManagedLockGuestContext<'a> {
     /// The resolved backend the run drives.
     pub backend: &'a GuestBackend,
-    /// The driver environment used for provider records and the environment
-    /// default.
+    /// The driver environment used for provider records and the environment default.
     pub environment: &'a BTreeMap<String, String>,
     /// The package folder above the wrapper crate's relative packages.
     pub package_root: &'a Path,

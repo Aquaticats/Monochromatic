@@ -1,17 +1,14 @@
 //! What:
-//!  The complete gate test-container workflow equivalent of
-//!  `package/git-policy/cli/bin/test-native-container.ts`.
+//!  The complete gate test-container workflow equivalent of `package/git-policy/cli/bin/test-native-container.ts`.
 //! Why:
 //!  One call parses the options,
 //!  checks sidecar locks,
-//!  derives the seccomp
-//!  profile,
+//!  derives the seccomp profile,
 //!  ensures the base image,
 //!  prepares the source image context,
 //!  builds and inspects the test image,
 //!  writes the manifest,
-//!  looks up the Clippy
-//!  toolchain,
+//!  looks up the Clippy toolchain,
 //!  runs the suite and Clippy together,
 //!  and writes `passed.json`.
 //!
@@ -136,8 +133,7 @@ pub struct TestContainerWorkflowInput<'a> {
 /// Why:
 ///  Callers can name the tested image,
 ///  derived base,
-///  evidence directory and
-///  run id without parsing their printed lines back.
+///  evidence directory and run id without parsing their printed lines back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

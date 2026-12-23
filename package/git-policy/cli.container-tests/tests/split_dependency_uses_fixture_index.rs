@@ -3,8 +3,7 @@
 //!  and live TypeScript sources.
 //! Why:
 //!  The index is the durable oracle list,
-//!  and its digests must match every committed case and base fixture file and
-//!  every captured TypeScript source.
+//!  and its digests must match every committed case and base fixture file and every captured TypeScript source.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

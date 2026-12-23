@@ -1,8 +1,7 @@
 //! What:
 //!  Replay one captured case through the reusable `run_driver` entry.
 //! Why:
-//!  The default log folder cases must not create a folder in the real
-//!  checkout,
+//!  The default log folder cases must not create a folder in the real checkout,
 //!  and the library entry is tested with disposable defaults.
 
 use crate::check_guest_propagation_case_comparison::assert_library_result;

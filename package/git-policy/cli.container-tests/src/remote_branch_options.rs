@@ -3,8 +3,7 @@
 //!  clock,
 //!  sleep and default root of one branch check.
 //! Why:
-//!  Production passes real clock and sleep functions while tests replace them
-//!  with deterministic closures.
+//!  Production passes real clock and sleep functions while tests replace them with deterministic closures.
 //!
 //! In TS you would write (pseudocode):
 //! ```ts

@@ -1,6 +1,5 @@
 //! What:
-//!  The faults of the plan's placement data that no single file placement
-//!  can answer:
+//!  The faults of the plan's placement data that no single file placement can answer:
 //!  rows whose file stands at neither end,
 //!  and places two rows name.
 //! Why:

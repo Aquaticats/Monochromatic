@@ -3,12 +3,10 @@
 //! What:
 //!  The marker lists,
 //!  bounds,
-//!  guest paths and libtest build constants the
-//!  TypeScript driver and its helper modules declare.
+//!  guest paths and libtest build constants the TypeScript driver and its helper modules declare.
 //! Why:
 //!  The captured driver cases,
-//!  the arm script builder and the libtest builder
-//!  share one declaration per value,
+//!  the arm script builder and the libtest builder share one declaration per value,
 //!  so the Rust port cannot drift from them.
 //!
 //! In TS you'd write (pseudocode):
@@ -30,8 +28,7 @@ pub const DEFAULT_NAME: &str = "forced-act";
 /// What:
 ///  Milliseconds the guest arm may take.
 /// Why:
-///  Eight phases include the harness's termination wait and the locked
-///  holder's stop;
+///  Eight phases include the harness's termination wait and the locked holder's stop;
 ///  TypeScript passes 900_000 ms.
 ///
 /// In TS you'd write (pseudocode):
@@ -44,8 +41,7 @@ pub const ARM_TIMEOUT_MS: i64 = 900_000;
 ///  Milliseconds the host waits past a detached script's own bound.
 /// Why:
 ///  The guest's own timeout fires inside the guest first;
-///  this margin only
-///  covers the guest agent's lateness.
+///  this margin only covers the guest agent's lateness.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -157,8 +153,7 @@ pub const LIBTEST_IMAGE: &str = "localhost/guest-build-measurement-cachyos-zigbu
 /// What:
 ///  The Containerfile basename the absent-image refusal names.
 /// Why:
-///  A run that finds no image is told which file records the command that
-///  makes it.
+///  A run that finds no image is told which file records the command that makes it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -294,8 +289,7 @@ pub const LIBTEST_CONTAINER_PIDS_LIMIT: u64 = 4_096;
 ///  Milliseconds the container's build may take.
 /// Why:
 ///  Four times the longest measured build of 458 s,
-///  so a hang stops and an
-///  honest build has room.
+///  so a hang stops and an honest build has room.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

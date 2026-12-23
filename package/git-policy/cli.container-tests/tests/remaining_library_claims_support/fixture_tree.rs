@@ -1,11 +1,8 @@
 //! What:
-//!  Disposable fixture trees for the remaining library placement claim
-//!  controls.
+//!  Disposable fixture trees for the remaining library placement claim controls.
 //! Why:
-//!  Each control reuses the exact split lifted path claims case tree its
-//!  TypeScript test built,
-//!  materialized beside the package build output and never from the host
-//!  checkout.
+//!  Each control reuses the exact split lifted path claims case tree its TypeScript test built,
+//!  materialized beside the package build output and never from the host checkout.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -39,8 +36,7 @@ fn fixture_root() -> PathBuf {
 /// What:
 ///  The package build directory where disposable trees are made.
 /// Why:
-///  Scratch trees live beside the package's build output and never under
-///  `/tmp` or a shared folder.
+///  Scratch trees live beside the package's build output and never under `/tmp` or a shared folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -120,8 +116,7 @@ fn string_list(value: &Value) -> Vec<String> {
 }
 
 /// What:
-///  Materialize one captured split lifted path claims case tree into a
-///  disposable folder.
+///  Materialize one captured split lifted path claims case tree into a disposable folder.
 /// Why:
 ///  The listed TypeScript assertions ran over these exact trees,
 ///  and the round functions must see the same files here.

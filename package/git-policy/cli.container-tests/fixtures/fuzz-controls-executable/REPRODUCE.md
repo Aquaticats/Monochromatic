@@ -1,7 +1,6 @@
 # Reproducing the fuzz controls executable fixtures
 
-The capture ran from the repository root at source commit
-`73aaa824c7045586738cd5319d9ea6e426156007`.
+The capture ran from the repository root at source commit `73aaa824c7045586738cd5319d9ea6e426156007`.
 A Node process copied the ten TypeScript sources named in `source.json`
 into fresh disposable fixture repositories under
 `${HOME}/temp/agent/port-fuzz-controls-executable-for-git-6360-scratch`.

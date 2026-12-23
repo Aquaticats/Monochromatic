@@ -21,7 +21,8 @@ use crate::source_placement::SplitIndexPlacement;
 use std::collections::BTreeMap;
 
 /// What:
-///  The two ends of one moved path, each relative to the crate's root.
+///  The two ends of one moved path,
+///  each relative to the crate's root.
 /// Why:
 ///  Every move record pairs an old path with the path it stands at now.
 ///
@@ -38,7 +39,8 @@ pub struct MovedPath {
 }
 
 /// What:
-///  One file whose text the move rewrote, with the changed line numbers.
+///  One file whose text the move rewrote,
+///  with the changed line numbers.
 /// Why:
 ///  The report tells a reader which lines of a rewritten file moved.
 ///
@@ -55,7 +57,8 @@ pub struct RewrittenFile {
 }
 
 /// What:
-///  One line the move added to the folder rule's allow list, with its proof.
+///  One line the move added to the folder rule's allow list,
+///  with its proof.
 /// Why:
 ///  An added allow line must carry the file pair that proves its use stood before.
 ///
@@ -68,14 +71,16 @@ pub struct RewrittenFile {
 pub struct AddedAllowLine {
     /// The line as it now stands.
     pub line: String,
-    /// The files that make the use, named before the move.
+    /// The files that make the use,
+    /// named before the move.
     pub used_by: Vec<String>,
     /// Where the same use stood before the move.
     pub stood_before: Vec<String>,
 }
 
 /// What:
-///  One allow-list line whose key named the moved folder, with its new keys.
+///  One allow-list line whose key named the moved folder,
+///  with its new keys.
 /// Why:
 ///  A single old line can fan out under several target folders.
 ///
@@ -94,7 +99,8 @@ pub struct AllowListRenamedLine {
 /// What:
 ///  What the move did to `layout-allow-list/folder-rule.txt`.
 /// Why:
-///  A dry run and a real run report the same line counts, keys and added lines.
+///  A dry run and a real run report the same line counts,
+///  keys and added lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,12 +123,14 @@ pub struct AllowListReport {
     pub renamed: Vec<AllowListRenamedLine>,
     /// Each line the move emptied.
     pub deleted: Vec<String>,
-    /// Each line the move wrote, with its proof.
+    /// Each line the move wrote,
+    /// with its proof.
     pub added: Vec<AddedAllowLine>,
 }
 
 /// What:
-///  One field a move widens, with the type whose visibility it takes.
+///  One field a move widens,
+///  with the type whose visibility it takes.
 /// Why:
 ///  A widened field is reported as an upper bound of reachable users.
 ///
@@ -142,9 +150,12 @@ pub struct WidenedField {
 }
 
 /// What:
-///  One item a move widens to `pub(crate)`, with the user reaching it.
+///  One item a move widens to `pub(crate)`,
+///  with the user reaching it.
 /// Why:
-///  The proof names the declaring file, line, item and user folder.
+///  The proof names the declaring file,
+///  line,
+///  item and user folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -188,7 +199,8 @@ pub struct IndexReport {
     /// The folder's job sentence from the target tree block.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub job_sentence: Option<String>,
-    /// The block's `uses/` row, when the block has one.
+    /// The block's `uses/` row,
+    /// when the block has one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub uses_row: Option<Vec<String>>,
 }
@@ -228,7 +240,8 @@ pub struct ReportItemList {
 }
 
 /// What:
-///  What widening added, both written lines and fields.
+///  What widening added,
+///  both written lines and fields.
 /// Why:
 ///  Reports and write plans print the same three widening totals.
 ///
@@ -243,7 +256,8 @@ pub struct WideningSummary {
     pub lines: usize,
     /// How many of those lines stand in test-only files.
     pub outside_tests: usize,
-    /// How many fields the widening reaches, an upper bound.
+    /// How many fields the widening reaches,
+    /// an upper bound.
     pub fields: usize,
 }
 
@@ -266,7 +280,9 @@ pub struct MoveCheckReport {
 }
 
 /// What:
-///  The commit a move made, with its message, pathspecs and hash.
+///  The commit a move made,
+///  with its message,
+///  pathspecs and hash.
 /// Why:
 ///  The report names what the wrapper committed.
 ///
@@ -285,10 +301,10 @@ pub struct MoveCommitReport {
 }
 
 /// What:
-///  What one move did, for the caller to print.
+///  What one move did,
+///  for the caller to print.
 /// Why:
-///  The dry run and the real run share one report whose optional fields appear
-///  only when that step ran.
+///  The dry run and the real run share one report whose optional fields appear only when that step ran.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -299,7 +315,8 @@ pub struct MoveCommitReport {
 pub struct MoveReport {
     /// Whether this run was a dry run.
     pub dry_run: bool,
-    /// How the move takes the source root's level, when it does.
+    /// How the move takes the source root's level,
+    /// when it does.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub level_take: Option<LevelTake>,
     /// Whether every file already stood at its row's path.
@@ -316,10 +333,12 @@ pub struct MoveReport {
     pub moved: Vec<MovedPath>,
     /// Every file outside the moved folder whose text changed.
     pub rewritten: Vec<RewrittenFile>,
-    /// What the allow list did, when the move touched it.
+    /// What the allow list did,
+    /// when the move touched it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub allow_list: Option<AllowListReport>,
-    /// The published-name list's counts, when the move touched it.
+    /// The published-name list's counts,
+    /// when the move touched it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub item_list: Option<ReportItemList>,
     /// What each target folder's index carries.
@@ -330,7 +349,8 @@ pub struct MoveReport {
     pub split_indexes: Vec<SplitIndexPlacement>,
     /// Every path the move removed.
     pub removed: Vec<String>,
-    /// Every Rust file the move formatted, in code unit order.
+    /// Every Rust file the move formatted,
+    /// in code unit order.
     pub formatted: Vec<String>,
     /// Every item the move widened.
     pub widened: Vec<Widened>,
@@ -338,13 +358,16 @@ pub struct MoveReport {
     pub widened_fields: Vec<WidenedField>,
     /// The widening totals.
     pub widening: WideningSummary,
-    /// The commit the move started from, when it recorded one.
+    /// The commit the move started from,
+    /// when it recorded one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub start_commit: Option<String>,
-    /// The check command and its exit status, when the move ran one.
+    /// The check command and its exit status,
+    /// when the move ran one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub check: Option<MoveCheckReport>,
-    /// The commit the move made, when it committed.
+    /// The commit the move made,
+    /// when it committed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub commit: Option<MoveCommitReport>,
 }

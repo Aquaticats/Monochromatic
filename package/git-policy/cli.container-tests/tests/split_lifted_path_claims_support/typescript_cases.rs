@@ -1,8 +1,7 @@
 //! What:
 //!  TypeScript unit-test cases preserved by name over the captured corpus.
 //! Why:
-//!  Each named TypeScript control maps to the captured cases that cover its
-//!  branches.
+//!  Each named TypeScript control maps to the captured cases that cover its branches.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -12,8 +11,7 @@
 use crate::support::check_case;
 
 /// TypeScript case:
-/// every library the plan lifts reads lifted in a tree where its files have
-/// left the program crate
+/// every library the plan lifts reads lifted in a tree where its files have left the program crate
 /// (`the-crate-split-rounds-left-whether-a-library-has-left.unit.test.ts`).
 #[test]
 fn split_lifted_path_claims_typescript_every_library_reads_lifted() {
@@ -21,8 +19,7 @@ fn split_lifted_path_claims_typescript_every_library_reads_lifted() {
 }
 
 /// TypeScript case:
-/// round 13 reads done beside round 11 when every library has left the program
-/// crate
+/// round 13 reads done beside round 11 when every library has left the program crate
 /// (`the-crate-split-rounds-left-whether-a-library-has-left.unit.test.ts`).
 #[test]
 fn split_lifted_path_claims_typescript_round_thirteen_beside_round_eleven() {
@@ -30,8 +27,7 @@ fn split_lifted_path_claims_typescript_round_thirteen_beside_round_eleven() {
 }
 
 /// TypeScript case:
-/// a manifest that stands while the library keeps its file in the program
-/// crate does not read lifted
+/// a manifest that stands while the library keeps its file in the program crate does not read lifted
 /// (`the-crate-split-rounds-left-whether-a-library-has-left.unit.test.ts`).
 #[test]
 fn split_lifted_path_claims_typescript_manifest_ahead_does_not_read_lifted() {
@@ -39,8 +35,7 @@ fn split_lifted_path_claims_typescript_manifest_ahead_does_not_read_lifted() {
 }
 
 /// TypeScript case:
-/// round 10 does not read done while the test-folders library keeps its file
-/// in the program crate
+/// round 10 does not read done while the test-folders library keeps its file in the program crate
 /// (`the-crate-split-rounds-left-whether-a-library-has-left.unit.test.ts`).
 #[test]
 fn split_lifted_path_claims_typescript_test_folders_file_still_standing() {
@@ -73,8 +68,7 @@ fn split_lifted_path_claims_typescript_program_names_unnamed_crate() {
 }
 
 /// TypeScript case:
-/// one library lifted while the others keep their files in the program crate
-/// reads not done and names them
+/// one library lifted while the others keep their files in the program crate reads not done and names them
 /// (`the-crate-split-rounds-left-whether-a-library-has-left.unit.test.ts`).
 #[test]
 fn split_lifted_path_claims_typescript_one_of_three_lifted_names_others() {
@@ -82,8 +76,7 @@ fn split_lifted_path_claims_typescript_one_of_three_lifted_names_others() {
 }
 
 /// TypeScript case:
-/// rounds 10 and 11 do not read done when the list of lifted libraries is
-/// missing or not JSON
+/// rounds 10 and 11 do not read done when the list of lifted libraries is missing or not JSON
 /// (`the-crate-split-rounds-left-whether-a-library-has-left.unit.test.ts`).
 #[test]
 fn split_lifted_path_claims_typescript_unreadable_lifted_list() {
@@ -119,8 +112,7 @@ fn split_lifted_path_claims_typescript_every_placed_file_stands() {
 }
 
 /// TypeScript case:
-/// a placed file written one folder over keeps both lines not done and names
-/// the path it expected
+/// a placed file written one folder over keeps both lines not done and names the path it expected
 /// (`the-crate-split-rounds-left-whether-a-lifted-file-stands-at-the-path-its-placement-names.unit.test.ts`).
 #[test]
 fn split_lifted_path_claims_typescript_placed_file_one_folder_over() {
@@ -154,8 +146,7 @@ fn split_lifted_path_claims_typescript_row_naming_no_file_keeps_key_name() {
 }
 
 /// TypeScript case:
-/// a sidecar test file the lift lost keeps both lines not done and names the
-/// path beside its subject
+/// a sidecar test file the lift lost keeps both lines not done and names the path beside its subject
 /// (`the-crate-split-rounds-left-whether-a-lifted-file-stands-at-the-path-its-placement-names.unit.test.ts`).
 #[test]
 fn split_lifted_path_claims_typescript_sidecar_lost_names_path_beside_subject() {
@@ -163,8 +154,7 @@ fn split_lifted_path_claims_typescript_sidecar_lost_names_path_beside_subject() 
 }
 
 /// TypeScript case:
-/// a sidecar test file the lift wrote into another folder of the package keeps
-/// both lines not done
+/// a sidecar test file the lift wrote into another folder of the package keeps both lines not done
 /// (`the-crate-split-rounds-left-whether-a-lifted-file-stands-at-the-path-its-placement-names.unit.test.ts`).
 #[test]
 fn split_lifted_path_claims_typescript_sidecar_elsewhere_stays_not_done() {
@@ -172,8 +162,7 @@ fn split_lifted_path_claims_typescript_sidecar_elsewhere_stays_not_done() {
 }
 
 /// TypeScript case:
-/// a file the split rule gives the library keeps the line not done when its
-/// package lost it
+/// a file the split rule gives the library keeps the line not done when its package lost it
 /// (`the-crate-split-rounds-left-whether-a-lifted-file-stands-at-the-path-its-placement-names.unit.test.ts`).
 #[test]
 fn split_lifted_path_claims_typescript_split_rule_file_lost() {

@@ -13,8 +13,7 @@
 
 /// What:
 ///  `std::fmt` is Rust's formatting module,
-///  with `Formatter` as the destination a
-///  `Display` implementation writes into.
+///  with `Formatter` as the destination a `Display` implementation writes into.
 /// Why:
 ///  The manifest and evidence errors print the underlying operating-system message.
 ///
@@ -24,10 +23,8 @@
 /// ```
 use std::fmt;
 /// What:
-///  `std::io::Error` is the standard library's file-system error carrying the
-///  raw operating-system code;
-///  its siblings `ErrorKind` and `Option<i32>` are the
-///  portable classification and raw code reads.
+///  `std::io::Error` is the standard library's file-system error carrying the raw operating-system code;
+///  its siblings `ErrorKind` and `Option<i32>` are the portable classification and raw code reads.
 /// Why:
 ///  Every read and write this group refuses comes from `std::fs` or a file handle.
 ///
@@ -50,12 +47,10 @@ use std::io;
 const ELOOP_ERRNO: i32 = 40;
 
 /// What:
-///  `error_code_name` maps an operating-system error to the Node error code the
-///  fixtures record,
+///  `error_code_name` maps an operating-system error to the Node error code the fixtures record,
 ///  or `None` when the existing error-code helper does not name it.
 /// Why:
-///  The existing `scope_accounting_file_error_codes` module already owns the exact
-///  `ENOENT`,
+///  The existing `scope_accounting_file_error_codes` module already owns the exact `ENOENT`,
 ///  `ENOTDIR` and `EISDIR` constants and names;
 ///  ELOOP is added here from the standard `ErrorKind::FilesystemLoop` variant.
 ///
@@ -103,8 +98,7 @@ fn error_code_name(error: &io::Error) -> Option<&'static str> {
 }
 
 /// What:
-///  `GateManifestIoError` wraps one operating-system error as the Node-shaped
-///  refusal the fixtures observe.
+///  `GateManifestIoError` wraps one operating-system error as the Node-shaped refusal the fixtures observe.
 /// Why:
 ///  The manifest writer and the evidence readers report the same error name,
 ///  code and message without exposing raw `std::io::Error` handling to callers.
@@ -145,8 +139,7 @@ impl GateManifestIoError {
     ///  `new(error)` wraps one operating-system error.
     /// Why:
     ///  Every file-system step returns `io::Error`,
-    ///  and `?` converts it into this
-    ///  wrapper at the module boundary.
+    ///  and `?` converts it into this wrapper at the module boundary.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -221,8 +214,7 @@ impl GateManifestIoError {
 /// What:
 ///  `Display for GateManifestIoError` writes the operating-system message.
 /// Why:
-///  A refused path sentence appends `{error}` exactly where TypeScript appends
-///  `String(error)`.
+///  A refused path sentence appends `{error}` exactly where TypeScript appends `String(error)`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

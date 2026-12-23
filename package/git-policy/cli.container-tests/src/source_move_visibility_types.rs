@@ -1,8 +1,7 @@
 //! What:
 //!  The narrow records and refusal type the source-move visibility helpers answer with.
 //! Why:
-//!  The TypeScript module shapes are recorded in camelCase fixtures and read in
-//!  snake_case Rust code,
+//!  The TypeScript module shapes are recorded in camelCase fixtures and read in snake_case Rust code,
 //!  while the wider move report belongs to the shared source-move model.
 //!  Captured from `package/git-policy/cli/bin/native-source-folder-move-types.ts`.
 //!
@@ -234,7 +233,8 @@ pub struct LinkMovesAnswer {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LeavingFilesInput {
-    /// Each file that leaves, as its path under `src/`.
+    /// Each file that leaves,
+    /// as its path under `src/`.
     #[serde(default)]
     pub sources: Vec<String>,
     /// Whether every file of the folder leaves.

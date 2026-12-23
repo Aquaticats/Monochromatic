@@ -1,8 +1,7 @@
 //! What:
 //!  Disposable caller cases,
 //!  direct binary launch,
-//!  stand-in answer builders and expected recipe calls for the managed-Git-lock
-//!  CLI caller behavior test.
+//!  stand-in answer builders and expected recipe calls for the managed-Git-lock CLI caller behavior test.
 //! Why:
 //!  The behavior test runs the real executable with an isolated environment and
 //!  compares complete recipe calls without Node or shell programs.
@@ -43,8 +42,7 @@ use serde_json::{
 
 /// What:
 ///  The filesystem helpers that build case folders and read recorded calls.
-///  These borrow paths (sibling owned `String` paths would lose platform
-///  handling).
+///  These borrow paths (sibling owned `String` paths would lose platform handling).
 /// Why:
 ///  Each case lives in its own temporary tree under the crate's target folder.
 ///
@@ -55,8 +53,7 @@ use serde_json::{
 use std::fs;
 /// What:
 ///  The borrowed and owned path types for disposable cases.
-///  `Path` reads paths and `PathBuf` owns joined case paths (sibling `String`
-///  would lose path handling).
+///  `Path` reads paths and `PathBuf` owns joined case paths (sibling `String` would lose path handling).
 /// Why:
 ///  Every case builds its own log path and provider folder.
 ///
@@ -88,8 +85,7 @@ use std::process::{
 
 /// What:
 ///  The temporary directory helper for disposable caller cases.
-///  `TempDir` removes each case tree when the test ends (sibling a fixed
-///  folder would leave fixtures behind).
+///  `TempDir` removes each case tree when the test ends (sibling a fixed folder would leave fixtures behind).
 /// Why:
 ///  The caller tests never touch real user state.
 ///

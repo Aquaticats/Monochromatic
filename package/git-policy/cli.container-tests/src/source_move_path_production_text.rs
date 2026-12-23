@@ -1,13 +1,10 @@
 //! What:
 //!  The file-name and production-text readers the rewrite steps share:
-//!  which files only tests compile and how the production text drops
-//!  `#[cfg(test)]` items.
+//!  which files only tests compile and how the production text drops `#[cfg(test)]` items.
 //! Why:
 //!  A layout rule reads production code only,
-//!  so a test file answers no text and every gated item is skipped with its
-//!  body.
-//!  Captured from `isATestFile` and `productionTextOf` in
-//!  `native-source-folder-move-the-files-a-move-rewrites.ts`.
+//!  so a test file answers no text and every gated item is skipped with its body.
+//!  Captured from `isATestFile` and `productionTextOf` in `native-source-folder-move-the-files-a-move-rewrites.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

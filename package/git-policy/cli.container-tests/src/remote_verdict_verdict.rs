@@ -1,5 +1,7 @@
-//! What one rented gate's call answers: the whole gate's status and one line
-//! for each of the checks, read from the checks' own log marks.
+//! What one rented gate's call answers:
+//! the whole gate's status and one line
+//! for each of the checks,
+//! read from the checks' own log marks.
 
 use crate::remote_verdict_script_constants::{
     CHECK_END_MARK,
@@ -45,12 +47,14 @@ fn is_status_word(word: &str) -> bool {
     return true;
 }
 
-/// The name one check's mark carries: the task without its package prefix.
+/// The name one check's mark carries:
+/// the task without its package prefix.
 fn check_source_name_of(task: &str) -> String {
     return task.replace(CHECK_TASK_PACKAGE_PREFIX, "");
 }
 
-/// Every answer one run's checks left, in machine order.
+/// Every answer one run's checks left,
+/// in machine order.
 fn check_marks_of(checks_text: &str) -> Vec<CheckMark> {
     let mut marks: Vec<CheckMark> = Vec::new();
     for line in timed_lines_of(checks_text) {
@@ -122,13 +126,15 @@ fn answer_line_of(
 /// The answer lines of every check and whether every one passed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChecksAnswerLines {
-    /// The lines to print, in script order.
+    /// The lines to print,
+    /// in script order.
     pub lines: Vec<String>,
     /// Whether every check answered zero.
     pub every_check_passed: bool,
 }
 
-/// Every check's answer as the call prints it, in the order the script starts them.
+/// Every check's answer as the call prints it,
+/// in the order the script starts them.
 pub fn checks_answer_lines_of(
     checks_text: &str,
     checks_deadline_seconds: f64,
@@ -156,7 +162,8 @@ pub fn checks_answer_lines_of(
     };
 }
 
-/// The status one whole gate's call ends with: zero only when every part passed.
+/// The status one whole gate's call ends with:
+/// zero only when every part passed.
 pub fn gate_verdict_of(
     gate_run_status: i32,
     controls_ran: bool,

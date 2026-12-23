@@ -4,10 +4,8 @@
 //!  one kept machine,
 //!  the injected container identity and one trimmed command answer.
 //! Why:
-//!  The TypeScript types `Machine` and `RunAnswer` and the container name
-//!  derivation are read by every proof step;
-//!  keeping them free of execution
-//!  lets the machine and context modules use them without a loop.
+//!  The TypeScript types `Machine` and `RunAnswer` and the container name derivation are read by every proof step;
+//!  keeping them free of execution lets the machine and context modules use them without a loop.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -90,8 +88,7 @@ pub fn container_name_of(identity: ContainerIdentity) -> String {
 }
 
 /// What:
-///  `RunAnswer` is the trimmed standard output and numeric status of one
-///  captured command.
+///  `RunAnswer` is the trimmed standard output and numeric status of one captured command.
 /// Why:
 ///  Several proof helpers read only these two fields.
 ///

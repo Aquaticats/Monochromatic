@@ -38,8 +38,7 @@ use serde::Serialize;
 /// Import the shared judgement constants and token/name helpers.
 /// What:
 ///     `KEPT_REFERENCE_PRUNED_WHY_REACHED_BRANCH` is the accepted pruning word,
-///     `is_kept_reference_name` checks kept names and
-///     `subject_carries_one_of_attempt_tokens` checks the agent token.
+///     `is_kept_reference_name` checks kept names and `subject_carries_one_of_attempt_tokens` checks the agent token.
 /// Why:
 ///     The judge reuses the same constants and helpers as its sibling modules.
 ///
@@ -58,8 +57,7 @@ use crate::scenario_kept_evidence_names_and_tokens::{
 /// What:
 ///     `KeptReferenceRead` is one reference read,
 ///     `PrunedKeptReference` is one pruning record,
-///     `KeptReferenceVerdictInput` carries the observation and
-///     `KeptReferenceExpectation` is the result item.
+///     `KeptReferenceVerdictInput` carries the observation and `KeptReferenceExpectation` is the result item.
 /// Why:
 ///     The judge consumes and returns these shared records rather than parallel shapes.
 ///

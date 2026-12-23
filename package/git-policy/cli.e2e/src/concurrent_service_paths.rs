@@ -1,5 +1,7 @@
 //! What:
-//!  Deterministic runtime, socket, journal and instance paths of one scenario service.
+//!  Deterministic runtime,
+//!  socket,
+//!  journal and instance paths of one scenario service.
 //! Why:
 //!  The TypeScript fixture names a runtime directory from a SHA-256 digest of the root,
 //!  follows Node's POSIX `dirname` and `join` spelling,
@@ -128,7 +130,8 @@ pub const RUNTIME_NAME_HEXADECIMAL_DIGITS: usize = 8;
 /// What:
 ///  The folder under the scenario root's parent whose digest names hold runtime directories.
 /// Why:
-///  Every scenario's runtime directory sits at `dirname(root)/r/<eight hex digits>`, beside the scenario roots.
+///  Every scenario's runtime directory sits at `dirname(root)/r/<eight hex digits>`,
+///  beside the scenario roots.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -427,7 +430,8 @@ pub fn path_bytes(path: &BorrowedPath) -> &[u8] {
 /// What:
 ///  Captured-fixture controls for deterministic service paths and instance names.
 /// Why:
-///  The model fixture pins Node path spelling, FNV instance names and the non-ENOENT diagnostic.
+///  The model fixture pins Node path spelling,
+///  FNV instance names and the non-ENOENT diagnostic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,8 +1,7 @@
 //! What:
 //!  The line and lifecycle reporter the checkout boot driver writes through.
 //! Why:
-//!  Boot-answer lines and step-finished lines go to standard output in the
-//!  TypeScript driver,
+//!  Boot-answer lines and step-finished lines go to standard output in the TypeScript driver,
 //!  and tests record them instead of printing.
 
 use git_policy_cli_container_tests::guest_execution_whole_run::{

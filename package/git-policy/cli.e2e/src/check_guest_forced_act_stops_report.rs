@@ -1,12 +1,10 @@
 //! The forced-act driver's `stops-report` step.
 //!
 //! What:
-//!  Runs the stop's own arm phase on a caller-named machine and copies its log
-//!  back as evidence.
+//!  Runs the stop's own arm phase on a caller-named machine and copies its log back as evidence.
 //! Why:
 //!  The stop asks a real manager on a machine the run owns,
-//!  and the journal
-//!  entry behind the line is read with the same machine's journal.
+//!  and the journal entry behind the line is read with the same machine's journal.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

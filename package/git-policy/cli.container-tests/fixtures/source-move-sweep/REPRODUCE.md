@@ -1,7 +1,6 @@
 # Reproducing the source-move sweep fixtures
 
-The capture ran from the repository root at source commit
-`2d62fe86f14607f7458401a242d814985ab8f450`.
+The capture ran from the repository root at source commit `2d62fe86f14607f7458401a242d814985ab8f450`.
 A Node process imported the live TypeScript modules and ran the three commands
 against disposable synthetic fixtures under `${HOME}/temp/agent`.
 The same capture ran twice into two separate output directories.

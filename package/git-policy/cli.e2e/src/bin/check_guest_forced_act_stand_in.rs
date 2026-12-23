@@ -4,13 +4,11 @@
 //!  One executable that acts as `mvm`,
 //!  `podman`,
 //!  `tar`,
-//!  `node` or `cp` from
-//!  its argv[0] name,
+//!  `node` or `cp` from its argv[0] name,
 //!  records the invocation and replays a case config.
 //! Why:
 //!  The captured TypeScript cases used inert Node stand-ins;
-//!  this native helper replays the same answers without Node or shell programs and starts
-//!  no guest,
+//!  this native helper replays the same answers without Node or shell programs and starts no guest,
 //!  container,
 //!  service manager or network action.
 //!

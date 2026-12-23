@@ -4,8 +4,7 @@
 //!  Unifies the snapshot,
 //!  Cargo,
 //!  Podman command,
-//!  image listing and local file refusals
-//!  into one error with the captured TypeScript class name and sentence.
+//!  image listing and local file refusals into one error with the captured TypeScript class name and sentence.
 //! Why:
 //!  The recorded corpus compares error names and messages across every failure branch,
 //!  and the assembled path must report which step refused without losing the branch.

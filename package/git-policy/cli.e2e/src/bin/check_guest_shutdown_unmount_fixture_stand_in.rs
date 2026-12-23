@@ -2,8 +2,7 @@
 //!  The inert local stand-in for `mvm`,
 //!  `node` and `tar` used by the shutdown-unmount driver fixture controls.
 //! Why:
-//!  The Rust tests replay the committed reference corpus without Node or shell
-//!  fixture programs,
+//!  The Rust tests replay the committed reference corpus without Node or shell fixture programs,
 //!  and without any real guest,
 //!  VM,
 //!  container service,
@@ -60,8 +59,7 @@ use std::path::Path;
 /// What:
 ///     `ExitCode` reports the status each verb answers.
 /// Why:
-///     The shared supervisor reads the stand-in's exit status as the command
-///     answer.
+///     The shared supervisor reads the stand-in's exit status as the command answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,8 +69,7 @@ use std::process::ExitCode;
 
 /// Import standard I/O writing and exit status formatting.
 /// What:
-///     `io` and `Write` report a malformed stand-in invocation on standard
-///     error.
+///     `io` and `Write` report a malformed stand-in invocation on standard error.
 /// Why:
 ///     A stand-in failure must not look like a successful command.
 ///

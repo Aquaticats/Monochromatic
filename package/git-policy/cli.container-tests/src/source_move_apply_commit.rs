@@ -1,5 +1,7 @@
 //! What:
-//!  The move's one commit boundary: uncommitted-path refusal, unstaging and committing.
+//!  The move's one commit boundary:
+//!  uncommitted-path refusal,
+//!  unstaging and committing.
 //! Why:
 //!  Before its first write a real move refuses a dirty path,
 //!  a stopped move unstages only paths the starting commit holds,
@@ -50,7 +52,8 @@ pub enum GitAnswer {
 ///  `refuse_uncommitted_paths` refuses a move whose written paths hold uncommitted changes.
 ///  Its sibling `refuse_dirty_tree` checks the source root before reading the move.
 /// Why:
-///  A move reads its plan from the tree, so every path it will write must match the start commit.
+///  A move reads its plan from the tree,
+///  so every path it will write must match the start commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

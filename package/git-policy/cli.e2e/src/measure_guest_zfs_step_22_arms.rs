@@ -17,8 +17,7 @@
 //! ```
 
 /// What:
-///  `GuestFacts` carries the guest name and log folder the shared snapshot
-///  push takes.
+///  `GuestFacts` carries the guest name and log folder the shared snapshot push takes.
 /// Why:
 ///  The snapshot push helper names its guest and logs with that shared record.
 ///
@@ -31,8 +30,7 @@ use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
 /// What:
 ///  The shared bounds used by the build script and the script helpers.
 /// Why:
-///  The swap size and command timeouts are captured values owned by the shared
-///  guest bounds module.
+///  The swap size and command timeouts are captured values owned by the shared guest bounds module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -43,8 +41,7 @@ use git_policy_cli_container_tests::guest_options_bounds::SWAP_GIBIBYTES;
 /// What:
 ///  The shared backend record and script helper projections.
 /// Why:
-///  The session reads the backend's hostname and the shared snapshot push
-///  names its backend words.
+///  The session reads the backend's hostname and the shared snapshot push names its backend words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -91,8 +88,7 @@ use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 /// What:
-///  The shared preparation state that remembers the guests whose folder was
-///  already made.
+///  The shared preparation state that remembers the guests whose folder was already made.
 /// Why:
 ///  A backend without a mounted share makes its folder once per guest.
 ///
@@ -175,8 +171,7 @@ use crate::measure_guest_zfs_step_22_environment::backend_hostname_of;
 use std::path::PathBuf;
 
 /// What:
-///  The script that unpacks the pushed snapshot and builds the native test
-///  target inside the guest.
+///  The script that unpacks the pushed snapshot and builds the native test target inside the guest.
 ///  The returned `String` owns the joined script text.
 /// Why:
 ///  The detached build step writes this exact shell script to its step file.
@@ -318,8 +313,7 @@ pub fn holder_scan_script(hostname: &str) -> String {
 ///  home,
 ///  record folder,
 ///  snapshot source root and prepared-guest state.
-///  All path fields own `PathBuf` or `String` because the session outlives
-///  the call that built it.
+///  All path fields own `PathBuf` or `String` because the session outlives the call that built it.
 /// Why:
 ///  The four measurement arms share those facts across their detached steps.
 ///
@@ -390,8 +384,7 @@ impl Step22GuestSession {
     /// What:
     ///  Start one detached guest script,
     ///  wait for its status line and pull its log.
-    ///  `runner` is mutable shared state and the borrowed text arguments name
-    ///  the script and its log;
+    ///  `runner` is mutable shared state and the borrowed text arguments name the script and its log;
     ///  timeouts are milliseconds.
     /// Why:
     ///  Every arm is one detached script with its own log,
@@ -425,8 +418,7 @@ impl Step22GuestSession {
     }
 
     /// What:
-    ///  Push the wrapper snapshot into the guest and build the native test
-    ///  target there.
+    ///  Push the wrapper snapshot into the guest and build the native test target there.
     ///  `runner` is mutable shared state and `chosen` names the guest and logs.
     /// Why:
     ///  Every later arm expects the built test target to exist in the guest.

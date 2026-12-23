@@ -1,8 +1,7 @@
 //! What:
 //!  The real deferred-origin guest driver executable.
 //! Why:
-//!  This is the Rust replacement for
-//!  `package/git-policy/cli/e2e/deferred-origin-check-guest.ts`:
+//!  This is the Rust replacement for `package/git-policy/cli/e2e/deferred-origin-check-guest.ts`:
 //!  it parses the same step and flags with clap,
 //!  reads the same backend environment,
 //!  and runs the shared guest commands through the program supervisor.
@@ -28,11 +27,9 @@ use clap::Error;
 
 /// Import the process exit status type.
 /// What:
-///     `ExitCode` returns a typed status after streams flush (sibling
-///     `process::exit` skips destructors).
+///     `ExitCode` returns a typed status after streams flush (sibling `process::exit` skips destructors).
 /// Why:
-///     The binary reports the driver's refusal as status 1 and clap's status
-///     otherwise.
+///     The binary reports the driver's refusal as status 1 and clap's status otherwise.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -42,10 +39,8 @@ use std::process::ExitCode;
 
 /// Import the production program supervisor runner.
 /// What:
-///     `SupervisorProgramRunner` starts each command through the shared
-///     supervisor with captured logs,
-/// bounds and process-group stop (sibling
-///     `with_environment` replaces the child environment for fixtures).
+///     `SupervisorProgramRunner` starts each command through the shared supervisor with captured logs,
+/// bounds and process-group stop (sibling `with_environment` replaces the child environment for fixtures).
 /// Why:
 ///     A real run inherits the caller's environment and starts real programs.
 ///
@@ -60,8 +55,7 @@ use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorPr
 ///     `TerminalGuestRunReporter` writes keep-guest lines to standard output and
 ///     refusal lines to standard error (sibling custom reporters capture).
 /// Why:
-///     The shared lifecycle's messages reach a person exactly as TypeScript
-///     printed them.
+///     The shared lifecycle's messages reach a person exactly as TypeScript printed them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,8 +68,7 @@ use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunR
 /// What:
 ///     `parse_deferred_origin_command` parses clap flags;
 ///     `DeferredOriginEnvironment::from_process` reads the process variables;
-///     `default_log_dir` and `package_root_of_this_crate` resolve paths from
-///     the manifest;
+///     `default_log_dir` and `package_root_of_this_crate` resolve paths from the manifest;
 /// `run_deferred_origin_command` executes one step.
 /// Why:
 ///     The binary stays a thin entry over the tested library module.

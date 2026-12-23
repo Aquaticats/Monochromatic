@@ -1,8 +1,7 @@
 //! What:
 //!  An inert stand-in program for the guest child-home tests.
 //! Why:
-//!  The tests record the complete environment every guest driver hands its children
-//!  without starting a guest,
+//!  The tests record the complete environment every guest driver hands its children without starting a guest,
 //!  VM,
 //!  container service,
 //!  network or real command.

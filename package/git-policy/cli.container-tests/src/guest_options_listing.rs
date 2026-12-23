@@ -1,14 +1,11 @@
 //! What:
 //!  What a guest driver reads out of `mvm list`:
-//!  whether a guest name is
-//!  already held,
+//!  whether a guest name is already held,
 //!  and every distinct machine name under a round's prefix.
 //! Why:
 //!  A driver that creates a guest refuses a name `mvm list` already reports,
-//!  because `mvm create` on a name another run holds could adopt that run's
-//!  guest.
-//!  The listing pads each name to a column and follows it with the
-//!  guest's state,
+//!  because `mvm create` on a name another run holds could adopt that run's guest.
+//!  The listing pads each name to a column and follows it with the guest's state,
 //!  so the name is the line's first word.
 //!
 //! In TS you'd write (pseudocode):
@@ -19,13 +16,10 @@
 
 /// What:
 ///  Whether a guest of one name is already listed.
-///  Both texts are borrowed `&str` slices for this read only (sibling
-///  `String` would force the caller to allocate);
-///  `bool` is the yes-or-no
-///  answer.
+///  Both texts are borrowed `&str` slices for this read only (sibling `String` would force the caller to allocate);
+///  `bool` is the yes-or-no answer.
 /// Why:
-///  A driver refuses a name whose line begins with it before creating a
-///  guest,
+///  A driver refuses a name whose line begins with it before creating a guest,
 ///  so another run's guest is never adopted.
 ///
 /// In TS you'd write (pseudocode):
@@ -80,17 +74,13 @@ pub fn holds_guest_name(listing: &str, name: &str) -> bool {
 
 /// What:
 ///  Every machine one round's prefix holds in a listing,
-///  in the order the
-///  listing printed them,
+///  in the order the listing printed them,
 ///  each name once.
-///  Both inputs are borrowed `&str` slices (sibling `String` would copy the
-///  listing);
-///  the returned `Vec<String>` owns the collected names because
-///  each name is a slice of a line that is not kept.
+///  Both inputs are borrowed `&str` slices (sibling `String` would copy the listing);
+///  the returned `Vec<String>` owns the collected names because each name is a slice of a line that is not kept.
 /// Why:
 ///  A round owns exactly the machines its prefix names,
-///  and a destroy scan
-///  must see each name once in the listing's own order.
+///  and a destroy scan must see each name once in the listing's own order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

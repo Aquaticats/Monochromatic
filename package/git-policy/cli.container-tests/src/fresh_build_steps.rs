@@ -83,8 +83,7 @@ use std::collections::BTreeMap;
 ///
 /// What:
 ///     `canonicalize` resolves the package directory as Node's `realpath` does,
-///     `remove_file` removes the program at the artifact path and
-///     `metadata` checks what stands there after the build.
+///     `remove_file` removes the program at the artifact path and `metadata` checks what stands there after the build.
 /// Why:
 ///     each call corresponds to one TypeScript file system operation.
 ///
@@ -316,8 +315,7 @@ pub fn profile_of_words(words: &[String]) -> Result<Profile, FreshBuildError> {
 }
 
 /// What:
-///  `refuse_a_foreign_target_directory` refuses a target directory other than
-///  `<packageDirectory>/target`.
+///  `refuse_a_foreign_target_directory` refuses a target directory other than `<packageDirectory>/target`.
 /// Why:
 ///  a moved target directory would leave the task's path holding an earlier build's program.
 ///

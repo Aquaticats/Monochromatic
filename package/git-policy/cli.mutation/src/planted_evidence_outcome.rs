@@ -47,7 +47,8 @@ pub enum PlantedRunVerdict {
     Noticed,
     /// The run neither stopped at a compile error nor reported the named test as failed.
     NotNoticed,
-    /// Cargo stopped the build, so no test ran.
+    /// Cargo stopped the build,
+    /// so no test ran.
     BuildFailed {
         /// Up to the first eight compiler error lines,
         /// joined with newlines,

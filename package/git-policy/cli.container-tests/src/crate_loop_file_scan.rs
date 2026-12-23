@@ -1,10 +1,8 @@
 //! What:
-//!  The single linear pass over one Rust source file that reads its declared
-//!  names,
+//!  The single linear pass over one Rust source file that reads its declared names,
 //!  its `use` paths and every other crate-rooted path it writes.
 //! Why:
-//!  Uses are followed to a defining file only when that file's declarations are
-//!  known,
+//!  Uses are followed to a defining file only when that file's declarations are known,
 //!  and a use written inside a comment or literal must not count.
 //!  One forward pass keeps the walk linear and stack-constant.
 //!

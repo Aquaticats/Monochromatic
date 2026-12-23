@@ -1,8 +1,7 @@
 //! What:
 //!  The baseline amend and partially staged index commit workloads.
 //! Why:
-//!  These two single-commit baselines rewrite history or commit an index entry
-//!  without racing any other agent.
+//!  These two single-commit baselines rewrite history or commit an index entry without racing any other agent.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

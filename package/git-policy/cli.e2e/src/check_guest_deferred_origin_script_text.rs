@@ -1,12 +1,9 @@
 //! What:
 //!  The guest scripts and required arm markers of the deferred-origin guest check.
 //! Why:
-//!  The build script puts the wrapper snapshot in the guest and compiles its
-//!  library tests;
-//!  the arm script runs the ignored deferred-origin test and
-//!  proves each planned line from its log.
-//!  Both scripts are fixed text so the
-//!  Rust driver changes no word the guest expects.
+//!  The build script puts the wrapper snapshot in the guest and compiles its library tests;
+//!  the arm script runs the ignored deferred-origin test and proves each planned line from its log.
+//!  Both scripts are fixed text so the Rust driver changes no word the guest expects.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,8 +15,7 @@
 /// What:
 ///     `SWAP_GIBIBYTES` is the `6G` size every guest check gives its swap file.
 /// Why:
-///     Compiling the wrapper's library tests needs more memory than an 8 GiB
-///     guest has left.
+///     Compiling the wrapper's library tests needs more memory than an 8 GiB guest has left.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -27,12 +23,10 @@
 /// ```
 use git_policy_cli_container_tests::guest_options_bounds::SWAP_GIBIBYTES;
 
-/// Import the shared shell quotation so guest scripts quote marker lines
-/// exactly as every guest script does.
+/// Import the shared shell quotation so guest scripts quote marker lines exactly as every guest script does.
 /// What:
 ///     `shell_quote` is the ported `shellQuote` from
-///     `bin/mvm-guest-command-line.ts` (sibling helpers build guest command
-///     lines and detached scripts).
+///     `bin/mvm-guest-command-line.ts` (sibling helpers build guest command lines and detached scripts).
 /// Why:
 ///     A marker line with a space must reach the guest shell as one word.
 ///
@@ -134,8 +128,7 @@ pub const EXPECTED_MARKERS: [&str; 6] = [
 
 /// The guest script that unpacks the snapshot and builds the crate's library tests.
 ///
-/// It runs with one build job because one harness the arm starts takes the
-/// guest's whole memory on its own,
+/// It runs with one build job because one harness the arm starts takes the guest's whole memory on its own,
 /// as the TypeScript comment records.
 /// The swap file gives that one compiler room on an 8 GiB guest,
 /// as in the other guest checks.
@@ -197,12 +190,10 @@ pub fn build_script() -> String {
 }
 
 /// The guest script that runs the deferred-origin arm,
-/// proves its markers and
-/// copies its log to the shared folder.
+/// proves its markers and copies its log to the shared folder.
 ///
 /// `hostname` is the guest's expected hostname,
-/// which the virtual provider
-/// reads from its record when the backend is `local-beam-gcloud`.
+/// which the virtual provider reads from its record when the backend is `local-beam-gcloud`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

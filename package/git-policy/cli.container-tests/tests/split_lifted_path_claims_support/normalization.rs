@@ -1,10 +1,8 @@
 //! What:
-//!  Outcome envelopes and root normalization for the split lifted path claims
-//!  corpus.
+//!  Outcome envelopes and root normalization for the split lifted path claims corpus.
 //! Why:
 //!  Each case compares a normalized `{ ok, value }` or `{ ok, error }` record
-//!  while the disposable root and operating system detail stay out of the
-//!  committed oracle.
+//!  while the disposable root and operating system detail stay out of the committed oracle.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -1,9 +1,7 @@
 //! Production machine operations:
-//! real host commands through the shared
-//! supervisor,
+//! real host commands through the shared supervisor,
 //! real random tokens,
-//! and the current Rust adapters of the
-//! rented gate machine modules.
+//! and the current Rust adapters of the rented gate machine modules.
 
 use std::cell::RefCell;
 use std::path::Path;

@@ -48,8 +48,7 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 ///     and `require_markers` refuses the first missing claim marker;
 ///     the sibling `missing_markers` returns the whole missing list.
 /// Why:
-///     A returned test binary that skipped or printed fewer claims is a failed
-///     run.
+///     A returned test binary that skipped or printed fewer claims is a failed run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,8 +113,7 @@ use crate::check_guest_snapshot_schedule_constants::{
 /// // backend, packageRoot and process.env are module-level.
 /// ```
 use crate::check_guest_snapshot_schedule_context::CheckGuestSnapshotScheduleRunContext;
-/// Import the environment helpers that build provider-aware words and run one
-/// guest script.
+/// Import the environment helpers that build provider-aware words and run one guest script.
 /// What:
 ///     `backend_words_for_run` reads a virtual provider record when needed,
 ///     `facts_of_chosen` builds the host facts,
@@ -137,8 +135,7 @@ use crate::check_guest_snapshot_schedule_environment::{
 };
 /// Import the shared stdout writer used by the arm claim line.
 /// What:
-///     `CheckGuestSnapshotScheduleStdout` lets the arm step and lifecycle
-///     reporter share one ordered output stream;
+///     `CheckGuestSnapshotScheduleStdout` lets the arm step and lifecycle reporter share one ordered output stream;
 ///     the sibling `&mut dyn Write` cannot be borrowed twice.
 /// Why:
 ///     The arm prints its claim count on success.

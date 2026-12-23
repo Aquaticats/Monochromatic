@@ -1,6 +1,5 @@
 //! What:
-//!  The reusable deferred-origin guest driver behind the
-//!  `check_guest_deferred_origin` executable.
+//!  The reusable deferred-origin guest driver behind the `check_guest_deferred_origin` executable.
 //! Why:
 //!  The TypeScript driver validates its step and backend,
 //!  makes its log folder,
@@ -8,8 +7,7 @@
 //!  prepare,
 //!  run and destroy order,
 //!  and reports the first refusal after destruction.
-//!  This module keeps that
-//!  order and its messages over the shared guest operations.
+//!  This module keeps that order and its messages over the shared guest operations.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -57,8 +55,7 @@ use std::os::unix::fs::DirBuilderExt;
 ///     `FOLDER_MODE` is `0700` and `GuestChosen` holds the name and log folder
 ///     (sibling `GuestFacts` adds no extra field but is for host commands).
 /// Why:
-///     The log folder gets the same mode and the steps receive one chosen
-///     record.
+///     The log folder gets the same mode and the steps receive one chosen record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,8 +74,7 @@ use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 /// `GuestRunReporter` receives keep,
 /// no-destroy and destruction-failed lines.
 /// Why:
-///     The TypeScript `all` step delegates the same lifecycle and its
-///     destruction rules.
+///     The TypeScript `all` step delegates the same lifecycle and its destruction rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,8 +92,7 @@ use git_policy_cli_container_tests::guest_execution_whole_run::{
 ///     `ProgramRunner` runs step commands;
 /// `GuestBackend` selects `mvm` words
 ///     and hostname rule;
-/// `GuestScriptRefusal` carries the refusal name and
-///     sentence.
+/// `GuestScriptRefusal` carries the refusal name and sentence.
 /// Why:
 ///     Every step takes the injected runner and resolved backend.
 ///
@@ -187,8 +182,7 @@ impl DeferredOriginStep {
     /// What:
     ///  The known step one command word names,
     ///  or `None` for any other word;
-    ///  `Option<DeferredOriginStep>` carries absence (sibling `Result` would
-    ///  add an unused error channel).
+    ///  `Option<DeferredOriginStep>` carries absence (sibling `Result` would add an unused error channel).
     /// Why:
     ///  A command word outside the five steps is refused with the exact
     ///  TypeScript sentence before any log folder is made.
@@ -220,8 +214,7 @@ impl DeferredOriginStep {
 ///
 /// The TypeScript driver resolves `../target/deferred-origin-guest-logs`
 /// from its own `e2e` folder inside `package/git-policy/cli`,
-/// so the path is
-/// built from this crate's manifest folder beside that package.
+/// so the path is built from this crate's manifest folder beside that package.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -312,8 +305,7 @@ fn make_log_folder(path: &str) -> Result<(), GuestScriptRefusal> {
 ///  `Runner` is a type parameter so the production supervisor and a scripted
 ///  runner both fit (siblings concrete runner structs would fix one).
 /// Why:
-///  The shared lifecycle calls these four steps in order and destroys the
-///  guest after a refused preparation or arm.
+///  The shared lifecycle calls these four steps in order and destroys the guest after a refused preparation or arm.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

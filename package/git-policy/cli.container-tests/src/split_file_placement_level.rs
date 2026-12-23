@@ -13,8 +13,7 @@
 
 /// Import the shared crate-split placement data record.
 use crate::split_rust_source_paths::PlacementDataWithTheFacts;
-/// Import the existing placement data and folder target records the existing
-/// level helper reads.
+/// Import the existing placement data and folder target records the existing level helper reads.
 use crate::source_placement::{
     FolderTarget,
     PlacementData,

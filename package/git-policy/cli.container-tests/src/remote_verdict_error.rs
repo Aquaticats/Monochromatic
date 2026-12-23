@@ -1,4 +1,6 @@
-//! The refusal type the rented gate evidence, verdict, run and command port return.
+//! The refusal type the rented gate evidence,
+//! verdict,
+//! run and command port return.
 //! It keeps the TypeScript error class name beside the exact sentence a person reads.
 
 use std::fmt;
@@ -7,7 +9,8 @@ use crate::guest_options_backend_resolution::GuestBackendChoiceError;
 use crate::rented_commit_error::RentedMachineError as CommitRefusal;
 use crate::rented_options_rented_machine_error::RentedMachineError as OptionRefusal;
 
-/// One refusal of a rented gate call, with its stable class name and sentence.
+/// One refusal of a rented gate call,
+/// with its stable class name and sentence.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RemoteVerdictError {
     name: &'static str,

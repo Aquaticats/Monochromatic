@@ -2,8 +2,7 @@
 //!  The concrete source layout reader and the sweep's layout callback.
 //! Why:
 //!  The move model takes a layout seam,
-//!  and the source layout reader in the
-//!  container-tests package owns reading the manifest and planning data.
+//!  and the source layout reader in the container-tests package owns reading the manifest and planning data.
 
 /// Import path types for the layout request.
 use std::path::Path;

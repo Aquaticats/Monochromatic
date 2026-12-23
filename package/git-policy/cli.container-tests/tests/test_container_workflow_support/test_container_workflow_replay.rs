@@ -154,8 +154,7 @@ fn evidence_files_of(
     return (Value::Object(files), !remaining);
 }
 
-/// Run one captured case through the workflow binary and answer its actual
-/// normalized result object.
+/// Run one captured case through the workflow binary and answer its actual normalized result object.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

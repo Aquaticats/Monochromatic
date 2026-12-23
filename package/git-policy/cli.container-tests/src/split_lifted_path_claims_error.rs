@@ -125,8 +125,7 @@ impl LiftPathClaimsError {
     /// What:
     ///  The I/O kind when a file read or folder listing failed.
     /// Why:
-    ///  Callers can treat missing paths separately from directory errors
-    ///  without inspecting text.
+    ///  Callers can treat missing paths separately from directory errors without inspecting text.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -303,7 +303,8 @@ fn call_token_uses_only_lowercase_hexadecimal_digits() {
 /// What:
 ///  Runs two calls against one machine folder and checks each answer stays its own.
 /// Why:
-///  two actions of one machine share the log folder, so their log names must keep their lines and statuses apart.
+///  two actions of one machine share the log folder,
+///  so their log names must keep their lines and statuses apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

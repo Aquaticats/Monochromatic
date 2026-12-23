@@ -1,7 +1,8 @@
 //! What:
 //!  The crate-path scanners the allow-list proof and graph readers share.
 //! Why:
-//!  The TypeScript family reads `crate::` paths, folder uses and moved item names with regular expressions,
+//!  The TypeScript family reads `crate::` paths,
+//!  folder uses and moved item names with regular expressions,
 //!  and the Rust port keeps the same boundaries in linear scans without a regular-expression engine.
 //!
 //! In TS you'd write (pseudocode):
@@ -65,7 +66,8 @@ pub fn crate_first_paths(text: &str) -> Vec<String> {
     return names;
 }
 
-/// The second segments of `crate::` paths under two segments, ending with `::` or `;`.
+/// The second segments of `crate::` paths under two segments,
+/// ending with `::` or `;`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,7 +142,8 @@ fn starts_lower_or_underscore(
     }
 }
 
-/// The folders each target folder's moved files use, read from rewritten text.
+/// The folders each target folder's moved files use,
+/// read from rewritten text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -178,7 +181,8 @@ pub fn folders_used(
     return used;
 }
 
-/// Whether a folder's own files use one target folder, read from rewritten text.
+/// Whether a folder's own files use one target folder,
+/// read from rewritten text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

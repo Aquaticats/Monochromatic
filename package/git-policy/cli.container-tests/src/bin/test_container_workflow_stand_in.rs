@@ -3,8 +3,7 @@
 //! Why:
 //!  One executable linked under the names podman,
 //!  cargo,
-//!  rustup and node
-//!  records calls and answers from a scenario without touching real tools,
+//!  rustup and node records calls and answers from a scenario without touching real tools,
 //!  containers,
 //!  network or host services.
 //!

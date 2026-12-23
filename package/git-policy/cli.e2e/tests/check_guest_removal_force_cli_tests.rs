@@ -32,8 +32,7 @@ mod check_guest_removal_force_case_folder;
 /// `RemovalForceStep`,
 ///     `default_log_directory`,
 /// `package_root_above_crate`,
-///     `parse_removal_force_command` and `RemovalForceCommand` are the
-///     reusable CLI surface.
+///     `parse_removal_force_command` and `RemovalForceCommand` are the reusable CLI surface.
 /// Why:
 ///     The tests compare the documented grammar,
 ///     defaults and error behavior.
@@ -54,8 +53,7 @@ use git_policy_cli_e2e::check_guest_removal_force::{
 /// Import the bounded child wait from the shared program supervisor.
 /// What:
 ///     `output_of_within_bound` runs a child command with a deadline and
-///     returns its status and captured streams (sibling `Command::output`
-///     waits forever).
+///     returns its status and captured streams (sibling `Command::output` waits forever).
 /// Why:
 ///     Binary caller tests must not hang on a broken executable.
 ///
@@ -71,8 +69,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 ///     `Output` holds its status,
 ///     stdout and stderr (siblings `Child` would need manual waiting).
 /// Why:
-///     The caller tests run the real binary entry without touching process
-///     state.
+///     The caller tests run the real binary entry without touching process state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,8 +82,7 @@ use std::process::{
 
 /// Import `Duration` for the child wait ceiling.
 /// What:
-///     `Duration::from_secs` states the thirty-second bound (siblings raw
-///     integers carry no time unit).
+///     `Duration::from_secs` states the thirty-second bound (siblings raw integers carry no time unit).
 /// Why:
 ///     Every caller wait has a deadline.
 ///
@@ -128,8 +124,7 @@ use crate::check_guest_removal_force_case_folder::fresh_case;
 /// The maximum time one built-binary caller call may take.
 const ONE_CALL_CEILING: Duration = Duration::from_secs(30);
 
-/// Run the built removal-force binary with a cleared child environment and
-/// the given arguments.
+/// Run the built removal-force binary with a cleared child environment and the given arguments.
 fn run_binary(
     scratch: &Path,
     arguments: &[&str],
@@ -150,8 +145,7 @@ fn stderr_text(output: &Output) -> String {
 /// What:
 ///  Parse every documented flag into its typed field.
 /// Why:
-///  Clap owns the grammar and `--backend` remains a string for the captured
-///  unknown-backend refusal.
+///  Clap owns the grammar and `--backend` remains a string for the captured unknown-backend refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -223,8 +217,7 @@ fn check_guest_removal_force_parser_keeps_absence_and_empty_values() {
 ///  Reject unknown flags,
 ///  missing flag values and extra positional words.
 /// Why:
-///  The Rust port uses clap for its documented grammar and reports these as
-///  grammar refusals.
+///  The Rust port uses clap for its documented grammar and reports these as grammar refusals.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -290,8 +283,7 @@ fn check_guest_removal_force_steps_are_closed() {
 /// What:
 ///  Derive the default log folder and package root from this crate's manifest.
 /// Why:
-///  Both paths keep the TypeScript defaults and do not depend on the process
-///  working folder.
+///  Both paths keep the TypeScript defaults and do not depend on the process working folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -339,8 +331,7 @@ fn check_guest_removal_force_binary_refuses_no_backend() {
 }
 
 /// What:
-///  Run the built binary with an unknown step and compare its error and absent
-///  log folder.
+///  Run the built binary with an unknown step and compare its error and absent log folder.
 /// Why:
 ///  Step validation happens before the log folder is created.
 ///
@@ -372,8 +363,7 @@ fn check_guest_removal_force_binary_refuses_unknown_step_before_mkdir() {
 }
 
 /// What:
-///  Run the built binary with an unknown arm word and compare its error and
-///  absent log folder.
+///  Run the built binary with an unknown arm word and compare its error and absent log folder.
 /// Why:
 ///  Arm validation happens before step dispatch and folder creation.
 ///

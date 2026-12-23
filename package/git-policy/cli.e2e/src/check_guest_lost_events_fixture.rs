@@ -1,11 +1,9 @@
 //! What:
 //!  The names,
 //!  paths,
-//!  time bounds and expected marker lines the lost-event guest
-//!  driver and its arms share.
+//!  time bounds and expected marker lines the lost-event guest driver and its arms share.
 //! Why:
-//!  The TypeScript `zed-arms.ts` and the driver hold one answer for every
-//!  script and marker,
+//!  The TypeScript `zed-arms.ts` and the driver hold one answer for every script and marker,
 //!  and the reference capture pins every exported value.
 
 use std::path::{
@@ -82,8 +80,7 @@ pub fn expected_arm_markers() -> Vec<String> {
 ///  Normalize `..` components lexically,
 ///  as Node's `path.resolve` does.
 /// Why:
-///  The default folder and archive path match the TypeScript `resolve`
-///  answers without touching the filesystem.
+///  The default folder and archive path match the TypeScript `resolve` answers without touching the filesystem.
 pub(crate) fn resolved_against(
     base: &Path,
     relative: &str,

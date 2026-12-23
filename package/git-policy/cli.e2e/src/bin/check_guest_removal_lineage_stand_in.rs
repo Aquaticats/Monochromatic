@@ -1,7 +1,6 @@
 //! What:
 //!  A native inert stand-in for the removal-lineage capture cases.
-//!  It records each invocation and replays one configured answer for the
-//!  `node`,
+//!  It records each invocation and replays one configured answer for the `node`,
 //!  `tar` or `mvm` program name it is invoked under.
 //! Why:
 //!  The reference corpus was captured with inert local Node stand-ins;

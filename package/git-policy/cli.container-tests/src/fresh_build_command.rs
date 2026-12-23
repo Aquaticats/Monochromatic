@@ -49,8 +49,7 @@ use crate::fresh_build_error::FreshBuildError;
 /// What:
 ///     `Profile`,
 ///     `NativeBuildRequest`,
-///     `build_fresh` and `profile_of_words`
-///     are the step's public operations;
+///     `build_fresh` and `profile_of_words` are the step's public operations;
 ///     their siblings are the workspace readers that the step calls.
 /// Why:
 ///     the command parses `--release` into a profile and runs one build request.

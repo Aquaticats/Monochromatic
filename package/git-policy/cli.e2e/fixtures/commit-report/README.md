@@ -43,8 +43,7 @@ The captured files are:
 - `package/git-policy/cli/e2e/ledger-fixture.ts`
 - `package/git-policy/cli/e2e/work-record-fixture.ts`
 
-The branch-aware work-record capture was taken from `main` at
-`248356eaaeb017d7402299f82746b7c785e92131`,
+The branch-aware work-record capture was taken from `main` at `248356eaaeb017d7402299f82746b7c785e92131`,
 whose `work-record-fixture.ts` carries the issue 7161 repair.
 `work_record_old_capture.json` preserves the pre-7161 capture unchanged.
 `work_record_branch_cases.json` records the repaired branch-suffixed behavior,
@@ -116,8 +115,7 @@ No Git command was run.
 
 ## Determinism and normalization
 
-Each case was executed through the actual TypeScript code twice in separate Node
-processes,
+Each case was executed through the actual TypeScript code twice in separate Node processes,
 and the two output directories were compared recursively with `diff -r`.
 Every file matched byte for byte.
 Outputs were written as `JSON.stringify(value, null, 2)` plus one newline.
@@ -134,20 +132,15 @@ Only these fields were normalized:
 - In `ledger_cases.json` snapshots,
   the worktree map entries are sorted by path
   and the staged set is sorted by name.
-  JavaScript `Map` and `Set` insertion order is not part of the snapshot's
-  semantic value.
+  JavaScript `Map` and `Set` insertion order is not part of the snapshot's semantic value.
   Attempt and auxiliary arrays keep completion order.
   Each snapshot row records `afterOperation`,
-  the count of preceding operations
-  applied before that snapshot was taken.
+  the count of preceding operations applied before that snapshot was taken.
 - In the missing-reference case of `readBranchTip`,
-  the temporary root in the
-  error message is replaced with `<root>`.
+  the temporary root in the error message is replaced with `<root>`.
   The error name and code are stored beside it.
-- Work-record placement and listing cases create at most one matching item per
-  state directory,
-  so the fixture records state order without depending on filesystem directory
-  order.
+- Work-record placement and listing cases create at most one matching item per state directory,
+  so the fixture records state order without depending on filesystem directory order.
 
 No timestamp,
 duration,
@@ -161,25 +154,19 @@ Rust controls inject a zero deadline to exercise that branch without waiting.
 
 ## Reproduction steps
 
-The capture driver was a Node v26.15.1 TypeScript script kept outside the
-repository and is not committed.
+The capture driver was a Node v26.15.1 TypeScript script kept outside the repository and is not committed.
 To reproduce a family from the repository root:
 
-1. Import the named TypeScript module from `package/git-policy/cli/e2e` with
-   Node's type stripping,
-   or for branch cases import `work-record-fixture.ts` from `main` at
-   `248356eaaeb017d7402299f82746b7c785e92131`.
+1. Import the named TypeScript module from `package/git-policy/cli/e2e` with Node's type stripping,
+   or for branch cases import `work-record-fixture.ts` from `main` at `248356eaaeb017d7402299f82746b7c785e92131`.
 2. For each row of the fixture,
-   build the filesystem setup under a fresh disposable directory when the row
-   has `setup`,
-   with state files under
-   `<root>/git/monochromatic-git-policy-cli/work/<state>/<name>` and loose refs
+   build the filesystem setup under a fresh disposable directory when the row has `setup`,
+   with state files under `<root>/git/monochromatic-git-policy-cli/work/<state>/<name>` and loose refs
    under `<root>/common/<path>`.
 3. Call the TypeScript function with the row's `input` or `setup` fields,
    applying the normalization rules above.
 4. Serialize with `JSON.stringify(value, null, 2)` and a trailing newline.
-5. Run step 3 twice in separate processes and compare both output folders with
-   `diff -r`.
+5. Run step 3 twice in separate processes and compare both output folders with `diff -r`.
 
 ## Limitations
 
@@ -187,8 +174,7 @@ To reproduce a family from the repository root:
   and wait behavior for old ids.
   Issue 7161 intentionally supersedes that listing and wait filter.
   The branch-aware capture records the current expected behavior.
-- The fixtures cover the exported functions of the four named modules and their
-  current unit-test cases,
+- The fixtures cover the exported functions of the four named modules and their current unit-test cases,
   not the whole concurrent suite or a live service.
 - The malformed JSON parser message is intentionally not matched word for word;
   only its presence and surrounding text are controlled.

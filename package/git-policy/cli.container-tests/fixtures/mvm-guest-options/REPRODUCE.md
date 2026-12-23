@@ -2,8 +2,7 @@
 
 Run the script below from the repository root.
 It reads only repository files and this fixture directory,
-writes disposable fixtures and the inert recipe stand-in under
-`${HOME}/temp/agent` in a fresh folder,
+writes disposable fixtures and the inert recipe stand-in under `${HOME}/temp/agent` in a fresh folder,
 and removes that folder when it finishes.
 It exits zero only when every recorded case matches the TypeScript helpers,
 and prints `mvm-guest-options fixtures match`.

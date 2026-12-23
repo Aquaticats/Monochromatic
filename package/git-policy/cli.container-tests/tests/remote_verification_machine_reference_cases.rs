@@ -1,5 +1,4 @@
-//! Replays every committed TypeScript case of
-//! `fixtures/remote-verification-machine` against the production machine
+//! Replays every committed TypeScript case of `fixtures/remote-verification-machine` against the production machine
 //! binding and its disposable stand-in executables.
 
 #[path = "remote_verification_machine_support/scratch.rs"]

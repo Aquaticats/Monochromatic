@@ -1,6 +1,7 @@
 //! What:
 //!  The two names a source move must not type and the edition it formats with,
-//!  read from the planning data, the libraries file and the crate's own manifest.
+//!  read from the planning data,
+//!  the libraries file and the crate's own manifest.
 //! Why:
 //!  The program crate's name and the source root are facts of the tree and its data,
 //!  never constants a move repeats.
@@ -36,13 +37,15 @@ use crate::source_layout_source_folder::source_folder;
 use crate::source_placement_reading_the_planning_data::read_placement_data;
 /// Import path types.
 use std::path::Path;
-/// Re-export the manifest path reader, the root path helper and the tree walk.
+/// Re-export the manifest path reader,
+/// the root path helper and the tree walk.
 pub use crate::source_layout_manifest_paths::manifest_paths as manifest_paths_of;
 pub use crate::source_layout_source_tree::source_tree_files;
 pub use crate::source_placement_the_path_a_placed_file_takes::under_source_root;
 
 /// What:
-///  The program crate's name, the source root and the crate's edition.
+///  The program crate's name,
+///  the source root and the crate's edition.
 /// Why:
 ///  One read answers every name a source move must not type.
 ///
@@ -62,7 +65,8 @@ pub struct SourceLayout {
 }
 
 /// What:
-///  Read the program crate's name, the source root and the edition.
+///  Read the program crate's name,
+///  the source root and the edition.
 /// Why:
 ///  The mover reads all three from one call over the data and the manifest.
 ///

@@ -3,8 +3,7 @@
 //! Why:
 //!  The TypeScript `real-git-fixture.ts` bypasses the wrapper,
 //!  runs Git in the repository's real environment,
-//!  and writes configuration one key at a time because each write takes
-//!  `config.lock`.
+//!  and writes configuration one key at a time because each write takes `config.lock`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -13,8 +12,7 @@
 
 /// Import the sorted environment map.
 /// What:
-///     `BTreeMap` is a sorted string map whose siblings are `HashMap` and
-///     `Vec`.
+///     `BTreeMap` is a sorted string map whose siblings are `HashMap` and `Vec`.
 /// Why:
 ///     Real Git receives the repository's complete captured environment.
 ///
@@ -41,8 +39,7 @@ use std::path::{
 
 /// Import the command record and the checked runner helper.
 /// What:
-///     `RepositoryCommand` is one exact child command and `run_checked`
-///     returns stdout or the captured failure text.
+///     `RepositoryCommand` is one exact child command and `run_checked` returns stdout or the captured failure text.
 /// Why:
 ///     Both operations issue exact Git commands through the injected runner.
 ///

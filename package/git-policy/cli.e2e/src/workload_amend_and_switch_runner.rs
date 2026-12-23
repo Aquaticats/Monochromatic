@@ -66,8 +66,7 @@ use std::pin::Pin;
 /// What:
 ///  A repository command runner backed by one injected concurrent worker process.
 /// Why:
-///  The amend workload helpers accept a repository runner while the public scenario
-///  entry receives a process boundary.
+///  The amend workload helpers accept a repository runner while the public scenario entry receives a process boundary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

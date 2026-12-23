@@ -1,5 +1,6 @@
 //! What:
-//!  Repository path spelling, emptied folder ordering and staging for the move commit.
+//!  Repository path spelling,
+//!  emptied folder ordering and staging for the move commit.
 //! Why:
 //!  The commit names every touched path from the repository root,
 //!  stages both ends of each rename once in touch order,
@@ -64,7 +65,8 @@ pub fn repository_path(
 }
 
 /// What:
-///  `emptied_folders` lists the folders a move may empty, deepest first.
+///  `emptied_folders` lists the folders a move may empty,
+///  deepest first.
 ///  Its sibling a sorted set would lose the insertion order ties keep.
 /// Why:
 ///  A stop records each removed folder in this order and folds its `uses` child in too.
@@ -138,10 +140,12 @@ pub fn emptied_folders(
 }
 
 /// What:
-///  `stage_every_path` stages both ends of every rename, each written text and both lists.
+///  `stage_every_path` stages both ends of every rename,
+///  each written text and both lists.
 ///  Its sibling `git add --all` would sweep up paths the move never touched.
 /// Why:
-///  The commit includes only paths this move wrote, in the order it touched them.
+///  The commit includes only paths this move wrote,
+///  in the order it touched them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

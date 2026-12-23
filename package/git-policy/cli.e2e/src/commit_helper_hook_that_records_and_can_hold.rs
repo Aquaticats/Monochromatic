@@ -6,8 +6,7 @@
 //!  writes a `<token>.<event>` marker,
 //!  can block on a hold file until released or timed out,
 //!  appends the commit message trailer for `commit-msg`,
-//!  and emulates lint-staged's backup and hide-unstaged sequence for a
-//!  `pre-commit` hook in lint-staged mode.
+//!  and emulates lint-staged's backup and hide-unstaged sequence for a `pre-commit` hook in lint-staged mode.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -92,8 +91,7 @@ pub const LINT_STAGED_BACKUP_MESSAGE: &str = "lint-staged automatic backup";
 ///  The ceiling one Git query of the lint-staged hook carries.
 /// Why:
 ///  TypeScript's `execFileSync` sets no timeout;
-///  this Rust port uses the wrapper's recorded control-query bound of sixty
-///  seconds from
+///  this Rust port uses the wrapper's recorded control-query bound of sixty seconds from
 ///  `package/git-policy/cli/src/the_real_git_and_the_stand_ins_a_control_starts/fixture_git_query_bounds.rs:15`,
 ///  so a stuck Git child is ended and reported as a rejected hook.
 pub const GIT_QUERY_CEILING: Duration = Duration::from_secs(60);
@@ -118,8 +116,7 @@ pub struct HookInvocation {
 ///  One JSON line of the hook log.
 /// Why:
 ///  Field order matches `JSON.stringify({event, token, pid, indexFile,
-///  workTree, cwd})` so the captured lines compare byte for byte after the
-///  documented PID and root normalization.
+///  workTree, cwd})` so the captured lines compare byte for byte after the documented PID and root normalization.
 #[derive(Serialize)]
 struct HookLogRecord<'a> {
     event: &'a str,
@@ -285,8 +282,7 @@ where
 /// What:
 ///  Split a Git NUL-separated path list into non-empty entries.
 /// Why:
-///  The TypeScript splits on NUL and filters empty entries for staged and
-///  unstaged lists.
+///  The TypeScript splits on NUL and filters empty entries for staged and unstaged lists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -4,8 +4,7 @@
 //!  the body each line and declaration stands in,
 //!  and the macro and published-import records the re-export walk reads.
 //! Why:
-//!  A `mod name { ... }` body can hold a path that a re-export names inside
-//!  the same file,
+//!  A `mod name { ... }` body can hold a path that a re-export names inside the same file,
 //!  while a `mod name;` names another file,
 //!  and a macro body's text declares nothing here.
 //!  The text is expected to have comments and literals blanked already.

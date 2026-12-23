@@ -2,8 +2,7 @@
 //!  Running one bounded `podman info` security query through the shared program supervisor.
 //! Why:
 //!  The gate asks podman which seccomp profile it applies,
-//!  and a hanging podman or a broken output stream must end with the TypeScript's
-//!  own refusal names and sentences.
+//!  and a hanging podman or a broken output stream must end with the TypeScript's own refusal names and sentences.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

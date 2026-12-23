@@ -2,8 +2,7 @@
 //!  Runs plan step 8's sweep arms inside the guest against its own pool.
 //! Why:
 //!  The sweep needs root-made layouts and its refusals,
-//!  and its markers and
-//!  measurements prove every arm ran.
+//!  and its markers and measurements prove every arm ran.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
 use crate::check_guest_adoption_detached::{

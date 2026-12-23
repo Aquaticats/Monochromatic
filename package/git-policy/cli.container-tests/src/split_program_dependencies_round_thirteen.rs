@@ -7,11 +7,9 @@
 //!  a test target,
 //!  the binstall metadata and the release profile,
 //!  holds a line for every lifted library a file of the program names,
-//!  holds no line for a crate a lifted library took and no held program file
-//!  writes,
+//!  holds no line for a crate a lifted library took and no held program file writes,
 //!  and every lifted library stands as a package of its own.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-round-thirteen.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-round-thirteen.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

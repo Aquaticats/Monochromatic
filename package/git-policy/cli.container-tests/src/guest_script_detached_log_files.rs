@@ -5,11 +5,9 @@
 //!  asking whether the guest holds a log,
 //!  pulling one and discarding one.
 //! Why:
-//!  A pull that failed because the guest never wrote the log reads as empty
-//!  text with no refusal,
+//!  A pull that failed because the guest never wrote the log reads as empty text with no refusal,
 //!  while a failed copy of a log the guest holds stays a refusal.
-//!  Captured from
-//!  `package/git-policy/cli/bin/mvm-guest-detached-script-the-guest-log-files.ts`.
+//!  Captured from `package/git-policy/cli/bin/mvm-guest-detached-script-the-guest-log-files.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

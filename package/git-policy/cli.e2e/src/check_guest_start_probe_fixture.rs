@@ -2,12 +2,10 @@
 //! fixed names,
 //! paths,
 //! bounds,
-//! markers and log readers of the
-//! start-probe guest driver.
+//! markers and log readers of the start-probe guest driver.
 //! Why:
 //! the driver,
-//! arms and their tests read one declaration per value
-//! captured from `e2e/start-probe-arms/probe-fixture.ts`.
+//! arms and their tests read one declaration per value captured from `e2e/start-probe-arms/probe-fixture.ts`.
 
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
 use git_policy_cli_container_tests::guest_script_script_text::{

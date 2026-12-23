@@ -1,15 +1,12 @@
 //! What:
-//!  Every piece of text one guest driver hands a shell or reads back out of
-//!  a log:
+//!  Every piece of text one guest driver hands a shell or reads back out of a log:
 //!  whole-second conversion,
 //!  shell quoting,
 //!  the guest command line,
 //!  the two files a detached script runs from and the `DONE=` status line.
 //! Why:
-//!  The TypeScript module `mvm-guest-command-line.ts` keeps those string
-//!  answers where a unit test can hold them.
-//!  Porting them gives the eventual
-//!  Rust runner the same command and script text without starting a guest.
+//!  The TypeScript module `mvm-guest-command-line.ts` keeps those string answers where a unit test can hold them.
+//!  Porting them gives the eventual Rust runner the same command and script text without starting a guest.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,13 +18,11 @@
 /// What:
 ///     `GUEST_TIMEOUT_MARGIN_SECONDS`,
 /// `MILLISECONDS_PER_SECOND`,
-///     `STEP_START_RECORD_POLL_SECONDS` and
-///     `STEP_START_RECORD_WAIT_SECONDS` are the numeric bounds every guest
+///     `STEP_START_RECORD_POLL_SECONDS` and `STEP_START_RECORD_WAIT_SECONDS` are the numeric bounds every guest
 ///     helper reads (sibling constants are modes and the swap size).
 /// Why:
 ///     The guest timeout,
-/// the launcher's start-record wait and its poll
-///     interval all come from those one bounds.
+/// the launcher's start-record wait and its poll interval all come from those one bounds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -44,11 +39,9 @@ use crate::guest_options_bounds::{
 /// What:
 ///     `GuestBackend` carries root words,
 /// action words,
-/// hostname rule and
-///     shared folder (sibling modules resolve and tabulate backends).
+/// hostname rule and shared folder (sibling modules resolve and tabulate backends).
 /// Why:
-///     A command line names the backend's hostname and asks for root with its
-///     words.
+///     A command line names the backend's hostname and asks for root with its words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -58,8 +51,7 @@ use crate::guest_options_backend::GuestBackend;
 
 /// The first word of the line a detached guest script writes when it ends,
 /// followed by its exit status.
-/// `&'static str` is baked into the executable (sibling `String` would own
-/// an allocation for one constant).
+/// `&'static str` is baked into the executable (sibling `String` would own an allocation for one constant).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -67,10 +59,8 @@ use crate::guest_options_backend::GuestBackend;
 /// ```
 const ENDED_MARK: &str = "DONE=";
 
-/// The status a launcher exits with when the step file it started never
-/// recorded that its own shell ran.
-/// `i64` prints directly into the shell's `exit` line (sibling `u8` would
-/// need a cast before formatting).
+/// The status a launcher exits with when the step file it started never recorded that its own shell ran.
+/// `i64` prints directly into the shell's `exit` line (sibling `u8` would need a cast before formatting).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,8 +77,7 @@ pub const STEP_START_NEVER_RECORDED_STATUS: i64 = 3;
 ///  and `i32` is narrower).
 /// Why:
 ///  A shell `timeout` refuses a fractional second,
-///  so a bound is rounded down
-///  to whole seconds before it is written into the guest command.
+///  so a bound is rounded down to whole seconds before it is written into the guest command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,16 +99,13 @@ pub fn seconds_of(milliseconds: i64) -> i64 {
 }
 
 /// What:
-///  Quote one block of shell so a guest's `sh -ec` reads it as a single
-///  word;
+///  Quote one block of shell so a guest's `sh -ec` reads it as a single word;
 ///  each single quote in the script becomes `'\''`.
 ///  `script: &str` borrows the script for this formatting pass (sibling
-///  `String` would consume the caller's text) and the result is an owned
-///  `String` shell word.
+///  `String` would consume the caller's text) and the result is an owned `String` shell word.
 /// Why:
 ///  A guest script holds quotes of its own,
-///  and a bare pair of quotes around
-///  it would end at the script's first quote.
+///  and a bare pair of quotes around it would end at the script's first quote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -151,13 +137,10 @@ pub fn shell_quote(script: &str) -> String {
 
 /// What:
 ///  The whole seconds the guest's own `timeout` is given,
-///  which fires the
-///  margin before the host's bound;
-///  `timeout_milliseconds: i64` is the
-///  host's bound and the result is signed whole seconds.
+///  which fires the margin before the host's bound;
+///  `timeout_milliseconds: i64` is the host's bound and the result is signed whole seconds.
 /// Why:
-///  The guest's `timeout` stops a runaway script inside the guest before
-///  `mvm`'s kill loses the transport.
+///  The guest's `timeout` stops a runaway script inside the guest before `mvm`'s kill loses the transport.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -184,13 +167,10 @@ pub fn guest_seconds_of(timeout_milliseconds: i64) -> i64 {
 ///  then the script under the guest's `timeout`.
 ///  `name`,
 ///  `script` and `backend` are borrowed for this formatting pass
-///  (sibling owned values would copy the backend record) and the result is an
-///  owned command `String`.
+///  (sibling owned values would copy the backend record) and the result is an owned command `String`.
 /// Why:
-///  A run outside the guest it was made for reads a different hostname and
-///  stops before the script's first word,
-///  keeping it from opening the host's
-///  `/dev/zfs`.
+///  A run outside the guest it was made for reads a different hostname and stops before the script's first word,
+///  keeping it from opening the host's `/dev/zfs`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -302,13 +282,11 @@ pub fn guest_command_line(
 }
 
 /// What:
-///  The path of the file one detached script's step writes as its first line
-///  inside the guest's shared folder.
+///  The path of the file one detached script's step writes as its first line inside the guest's shared folder.
 ///  `log` is borrowed and `backend` is borrowed for its shared folder;
 ///  the result is an owned path `String`.
 /// Why:
-///  The launcher waits for this record to learn that the step file's own
-///  shell ran.
+///  The launcher waits for this record to learn that the step file's own shell ran.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -328,14 +306,11 @@ pub fn step_start_record_path_of(log: &str, backend: &GuestBackend) -> String {
 }
 
 /// What:
-///  Which of a detached script's two files carries the check that the
-///  command reached the guest it names.
-///  The enum lists only the three choices the drivers use (sibling string
-///  constants could hold a typo).
+///  Which of a detached script's two files carries the check that the command reached the guest it names.
+///  The enum lists only the three choices the drivers use (sibling string constants could hold a typo).
 /// Why:
 ///  The three helper sets disagreed on placement,
-///  and each driver's scripts
-///  stay byte-identical only with its own answer kept.
+///  and each driver's scripts stay byte-identical only with its own answer kept.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -346,8 +321,7 @@ pub enum GuestNameCheck {
     /// What:
     ///  Put `test "$(hostname)" = NAME || exit 1` first in the launcher.
     /// Why:
-    ///  A command that reached another machine refuses before the step file
-    ///  starts.
+    ///  A command that reached another machine refuses before the step file starts.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -357,8 +331,7 @@ pub enum GuestNameCheck {
     /// What:
     ///  Put the same check first in the step file.
     /// Why:
-    ///  The detached script refuses itself and writes the status line the
-    ///  host waits for.
+    ///  The detached script refuses itself and writes the status line the host waits for.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -382,8 +355,7 @@ pub enum GuestNameCheck {
 ///  Both fields are owned `String` text because each file text is built by
 ///  joining lines (sibling `&str` could not own the result).
 /// Why:
-///  The host pushes the launcher and the step file into the guest's shared
-///  folder under their own names.
+///  The host pushes the launcher and the step file into the guest's shared folder under their own names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -405,8 +377,7 @@ pub struct DetachedScriptFiles {
     pub step: String,
     /// What:
     ///  The launcher the host starts,
-    ///  which returns once the script is
-    ///  detached;
+    ///  which returns once the script is detached;
     ///  `String` owns the joined lines.
     /// Why:
     ///  `mvm exec` starts this file,
@@ -422,8 +393,7 @@ pub struct DetachedScriptFiles {
 /// What:
 ///  Whether a script's name check should be placed in the launcher,
 ///  step file or neither;
-///  `GuestNameCheck` is a small copied enum (sibling
-///  `&GuestNameCheck` would borrow for one call only).
+///  `GuestNameCheck` is a small copied enum (sibling `&GuestNameCheck` would borrow for one call only).
 /// Why:
 ///  The detached script builder branches on the placement choice.
 ///
@@ -443,12 +413,10 @@ fn name_check_is_launcher(name_check: GuestNameCheck) -> bool {
 }
 
 /// What:
-///  Whether the step file carries the name check and its refusal status
-///  line;
+///  Whether the step file carries the name check and its refusal status line;
 ///  `GuestNameCheck` is copied for the comparison.
 /// Why:
-///  Only the step placement puts the check and `DONE=1` line in the step
-///  file.
+///  Only the step placement puts the check and `DONE=1` line in the step file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -469,14 +437,11 @@ fn name_check_is_step(name_check: GuestNameCheck) -> bool {
 ///  The step and launcher files one detached guest script runs from.
 ///  `name`,
 ///  `script`,
-///  `log` and `backend` are borrowed for this formatting
-///  pass;
-///  `timeout_milliseconds` is a signed bound and `name_check` is a
-///  copied enum;
+///  `log` and `backend` are borrowed for this formatting pass;
+///  `timeout_milliseconds` is a signed bound and `name_check` is a copied enum;
 ///  the returned `DetachedScriptFiles` owns both file texts.
 /// Why:
-///  The host reads the status line out of the shared folder after the script
-///  has gone,
+///  The host reads the status line out of the shared folder after the script has gone,
 ///  so a script that outlived its command still reports what it did.
 ///
 /// In TS you'd write (pseudocode):
@@ -816,14 +781,11 @@ pub fn detached_script_files(
 }
 
 /// What:
-///  Whether a log's last line is the one a detached guest script writes when
-///  it ends.
-///  `text` borrows the log line (sibling `String` would copy the whole log)
-///  and the answer is a plain `bool`.
+///  Whether a log's last line is the one a detached guest script writes when it ends.
+///  `text` borrows the log line (sibling `String` would copy the whole log) and the answer is a plain `bool`.
 /// Why:
 ///  The host reads the last line alone while it waits,
-///  so it must tell an
-///  ended script from one still compiling.
+///  so it must tell an ended script from one still compiling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -845,14 +807,11 @@ pub fn ended_line_holds(text: &str) -> bool {
 
 /// What:
 ///  Whether one detached guest script said how it ended,
-///  and the digits that
-///  line holds.
+///  and the digits that line holds.
 ///  The enum's two variants are the TypeScript discriminated union (sibling
-///  struct with an optional status would allow a missing status on the found
-///  branch).
+///  struct with an optional status would allow a missing status on the found branch).
 /// Why:
-///  A caller reports a script that ended without a status separately from
-///  one that printed `DONE=0`.
+///  A caller reports a script that ended without a status separately from one that printed `DONE=0`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -928,13 +887,11 @@ fn holds_only_digits(word: &str) -> bool {
 
 /// What:
 ///  The status a detached guest script ended with,
-///  read from the first line
-///  of the log that is `DONE=` followed only by decimal digits.
+///  read from the first line of the log that is `DONE=` followed only by decimal digits.
 ///  `text` borrows the whole log (sibling `String` would copy the log) and
 ///  the returned `DoneStatus` owns the status digits.
 /// Why:
-///  The host reports the script's status after the script and its log are
-///  both gone.
+///  The host reports the script's status after the script and its log are both gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

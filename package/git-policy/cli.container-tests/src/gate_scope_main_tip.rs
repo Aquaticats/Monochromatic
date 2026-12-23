@@ -92,7 +92,8 @@ use crate::gate_scope_checks_start::{
 /// Import the clap option table and parser.
 ///
 /// What:
-///     `MainTipCli`, `gate_options_of` and `parse_main_tip_options` parse the flags and convert to gate options.
+///     `MainTipCli`,
+///     `gate_options_of` and `parse_main_tip_options` parse the flags and convert to gate options.
 /// Why:
 ///     main tip keeps its captured refusals while clap reads its flags.
 ///
@@ -265,7 +266,8 @@ pub const PRINTED_STATUS_CHARACTERS: usize = 800;
 /// ```
 pub const USAGE: &str = "usage: native:gate:main-tip [--repository <path>] [--worktree <name>] [--log-directory <path>] [--unit-cpu-quota <value>] [--unit-memory-max <value>] [--unit-tasks-max <count>] [--unit-io-weight <weight>] [--container-pids-limit <count>]";
 
-/// Build the Git child environment: this environment plus promptless settings.
+/// Build the Git child environment:
+/// this environment plus promptless settings.
 ///
 /// What:
 ///     copies `base` and inserts `GIT_ASKPASS` and `GIT_TERMINAL_PROMPT`.

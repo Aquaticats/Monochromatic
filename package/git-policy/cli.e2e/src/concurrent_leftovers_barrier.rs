@@ -12,7 +12,8 @@
 
 /// Import the shared marker path helpers from the helper barrier module.
 /// What:
-///     `hold_path`, `release_path` and `marker_path` build `<token>.<event>` file names.
+///     `hold_path`,
+/// `release_path` and `marker_path` build `<token>.<event>` file names.
 /// Why:
 ///     The hook and editor programs already use these paths,
 ///     so the scenario side must create the exact same files.
@@ -76,7 +77,8 @@ use std::path::{
 };
 
 /// What:
-///  Hook barrier bound for one wait, in milliseconds.
+///  Hook barrier bound for one wait,
+///  in milliseconds.
 /// Why:
 ///  The TypeScript barrier waits at most one minute for a marker or settlement.
 ///
@@ -87,7 +89,8 @@ use std::path::{
 pub const BARRIER_TIMEOUT_MILLISECONDS: u64 = 60_000;
 
 /// What:
-///  Marker path that never exists, used to wait for settlement alone.
+///  Marker path that never exists,
+///  used to wait for settlement alone.
 /// Why:
 ///  A settle window passes a missing marker so only the process ending or the timeout decides.
 ///

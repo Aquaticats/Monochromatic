@@ -2,8 +2,7 @@
 //!  Shared fixture materializer,
 //!  normalization and runner modules for the split program dependencies corpus.
 //! Why:
-//!  One integration test target declares the support modules while the cases
-//!  split by reading group.
+//!  One integration test target declares the support modules while the cases split by reading group.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

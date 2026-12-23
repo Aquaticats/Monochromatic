@@ -1,11 +1,10 @@
 //! What:
-//!  A small native driver that holds live step commands for the guest
-//!  execution signal tests.
+//!  A small native driver that holds live step commands for the guest execution signal tests.
 //!  It calls the production step executor or holds synthetic child groups,
 //!  writes the process numbers it holds and waits for a signal.
 //! Why:
-//!  Signal dispositions belong to the whole process, so a test must signal a
-//!  driver process of its own and never the test process.
+//!  Signal dispositions belong to the whole process,
+//!  so a test must signal a driver process of its own and never the test process.
 //!  This binary lets an integration test send a signal to a process group that
 //!  runs the production live-step watch and stops its step groups.
 //!
@@ -121,7 +120,8 @@ unsafe extern "C" {
 /// Whether the watch installed a handler for one signal right now.
 ///
 /// What:
-///  sets the action to ignore and restores the action the kernel answered, so this reads the current disposition.
+///  sets the action to ignore and restores the action the kernel answered,
+///  so this reads the current disposition.
 /// Why:
 ///  the kernel's answer is what a signal arriving while a step starts would run into.
 ///
@@ -169,7 +169,9 @@ fn watch_counts_line() -> String {
     return parts.join(",");
 }
 
-/// Keep the watch, start one child, and write the handler counts before and after the start.
+/// Keep the watch,
+/// start one child,
+/// and write the handler counts before and after the start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -228,7 +230,8 @@ fn watch_kept(command: &ProbeCommand) {
 /// ```
 #[derive(Parser)]
 struct ProbeCommand {
-    /// One-step, two-steps or after-step-ended.
+    /// One-step,
+    /// two-steps or after-step-ended.
     #[arg(long = "mode")]
     mode: String,
     /// The log folder for the one-step and ended modes.
@@ -237,10 +240,12 @@ struct ProbeCommand {
     /// The log file name for the one-step and ended modes.
     #[arg(long = "log")]
     log: Option<String>,
-    /// The program word for the one-step, ended and two-step modes.
+    /// The program word for the one-step,
+    /// ended and two-step modes.
     #[arg(long = "program")]
     program: Option<String>,
-    /// One argument word; repeat for each word.
+    /// One argument word;
+    /// repeat for each word.
     #[arg(long = "argument")]
     arguments: Vec<String>,
     /// The command bound in milliseconds.
@@ -280,7 +285,8 @@ fn run_one_step(command: &ProbeCommand) {
     let _outcome = run_step_command(&mut runner, &request);
 }
 
-/// Start two inert child groups, hold them and write their process numbers.
+/// Start two inert child groups,
+/// hold them and write their process numbers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -360,7 +366,8 @@ fn hold_two_steps(command: &ProbeCommand) {
     }
 }
 
-/// Run one quick step, write the ended marker and wait with nothing live.
+/// Run one quick step,
+/// write the ended marker and wait with nothing live.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

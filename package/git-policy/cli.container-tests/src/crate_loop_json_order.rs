@@ -1,9 +1,7 @@
 //! What:
-//!  A small JSON tree whose object members keep the order the document wrote
-//!  them in.
+//!  A small JSON tree whose object members keep the order the document wrote them in.
 //! Why:
-//!  The TypeScript readers walk object members with `Object.entries` in document
-//!  order,
+//!  The TypeScript readers walk object members with `Object.entries` in document order,
 //!  and the crate's locked `serde_json` map sorts keys instead.
 //!  The tree is read through serde's own deserializer so no parser is duplicated.
 //!

@@ -1,5 +1,7 @@
-//! The steps one rented gate's call makes on the machine: gate preparation,
-//! the gate or checks script, and copying one machine file onto the host.
+//! The steps one rented gate's call makes on the machine:
+//! gate preparation,
+//! the gate or checks script,
+//! and copying one machine file onto the host.
 
 use crate::guest_options_backend::GuestBackend;
 use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
@@ -170,7 +172,9 @@ pub fn pull_machine_file_once<Machine: RemoteGateMachineOperations + ?Sized>(
     return Ok(Some(String::from_utf8_lossy(bytes.as_slice()).into_owned()));
 }
 
-/// Copy one file out of the machine into a unique host path, read it, and remove the copy.
+/// Copy one file out of the machine into a unique host path,
+/// read it,
+/// and remove the copy.
 pub fn read_machine_file<Machine: RemoteGateMachineOperations + ?Sized>(
     machine: &Machine,
     chosen: &GuestFacts,
@@ -181,7 +185,8 @@ pub fn read_machine_file<Machine: RemoteGateMachineOperations + ?Sized>(
     return Ok(pulled.unwrap_or_default());
 }
 
-/// Copy one log out of the machine, trying its pull once more when the first fails.
+/// Copy one log out of the machine,
+/// trying its pull once more when the first fails.
 pub fn pull_machine_log_file<Machine: RemoteGateMachineOperations + ?Sized>(
     machine: &Machine,
     chosen: &GuestFacts,

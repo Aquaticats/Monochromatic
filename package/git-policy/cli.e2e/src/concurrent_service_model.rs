@@ -53,7 +53,9 @@ use std::collections::BTreeMap;
 /// What:
 ///     `PathBuf` is an owned OS path string (siblings `&Path` is borrowed and `String` is UTF-8 text).
 /// Why:
-///     The service keeps its root, runtime, journal and socket paths beyond the call that built them.
+///     The service keeps its root,
+/// runtime,
+/// journal and socket paths beyond the call that built them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,7 +179,8 @@ pub const POLL_MILLISECONDS: u64 = 10;
 pub struct ScenarioServiceTiming {
     /// How long `bind` or `launch` waits for the socket to accept a connection.
     pub start_deadline: Duration,
-    /// How long `stop` waits after `SIGTERM` before sending `SIGKILL`, and after `SIGKILL` before failing.
+    /// How long `stop` waits after `SIGTERM` before sending `SIGKILL`,
+    /// and after `SIGKILL` before failing.
     pub stop_deadline: Duration,
     /// The pause between two listening or exit polls.
     pub poll_interval: Duration,
@@ -186,7 +189,8 @@ pub struct ScenarioServiceTiming {
 /// What:
 ///  The default timings matching the TypeScript fixture constants.
 /// Why:
-///  Callers that do not override timing get the same 30 second start, 5 second stop and 10 ms poll.
+///  Callers that do not override timing get the same 30 second start,
+///  5 second stop and 10 ms poll.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -227,9 +231,11 @@ pub struct ScenarioServiceConfig {
     pub wrapper_binary: PathBuf,
     /// Git executable path passed to the service as `--git`.
     pub git_path: PathBuf,
-    /// Complete child environment, without inheriting any host variable.
+    /// Complete child environment,
+    /// without inheriting any host variable.
     pub environment: BTreeMap<String, String>,
-    /// Fault point armed on the first launched process, when present.
+    /// Fault point armed on the first launched process,
+    /// when present.
     pub fault: Option<String>,
     /// Bounded waits and poll pause of the lifecycle.
     pub timing: ScenarioServiceTiming,

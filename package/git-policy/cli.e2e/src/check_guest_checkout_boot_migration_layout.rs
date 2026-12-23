@@ -1,8 +1,7 @@
 //! What:
 //!  The migration layout script and its shared shell header.
 //! Why:
-//!  The page moves a real Git history with a linked worktree on a disposable
-//!  home dataset.
+//!  The page moves a real Git history with a linked worktree on a disposable home dataset.
 
 use crate::check_guest_checkout_boot_constants::{
     FIXTURE_ROOT,

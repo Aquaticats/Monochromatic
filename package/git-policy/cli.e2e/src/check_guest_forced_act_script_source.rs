@@ -6,11 +6,9 @@
 //!  drops the SKIPPED refusal
 //!  or misses a marker grep.
 //! Why:
-//!  The two arm scripts must start the pushed binary with libtest's own
-//!  filter,
+//!  The two arm scripts must start the pushed binary with libtest's own filter,
 //!  unpack the helper's archive into the helper's folder,
-//!  and keep the
-//!  refusals that make a returning arm fail.
+//!  and keep the refusals that make a returning arm fail.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -44,8 +42,7 @@ const THE_UNPACK_WORD: &str = "tar --extract --gzip --file";
 /// What:
 ///  One declared path pair read from the helper source.
 /// Why:
-///  The script assertions compare the two paths and the archive's prefix in
-///  one record.
+///  The script assertions compare the two paths and the archive's prefix in one record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -25,12 +25,10 @@ the Rust port and its test binding.
   `gateRunLineOf`,
   `gateContainerLineOf`,
   `gateContainerIdLineOf`,
-  `gateContainerNotCreatedLineOf` and
-  `gateContainerNoIdLineOf`.
+  `gateContainerNotCreatedLineOf` and `gateContainerNoIdLineOf`.
 - `package/git-policy/cli/bin/native-gate-container-id-file.ts`:
   `containerIdDeadlineMilliseconds`,
-  `containerIdWhenWritten` and
-  `announceContainerId`.
+  `containerIdWhenWritten` and `announceContainerId`.
 
 The cases cover the terms of these TypeScript test files:
 
@@ -59,22 +57,17 @@ The cases cover the terms of these TypeScript test files:
   `operation`,
   `input` and `expected`.
 
-An expected outcome is
-`{"kind":"ok","value":...}`
-or
-`{"kind":"error","name":"...","message":"..."}`.
+An expected outcome is `{"kind":"ok","value":...}`
+or `{"kind":"error","name":"...","message":"..."}`.
 
 The `image-names`,
 `unnamed-image`,
 `images-to-remove`,
-`gate-identity` and
-`container-id-file` groups are pure text,
+`gate-identity` and `container-id-file` groups are pure text,
 path and wait cases.
-`local-image-names` runs `localImageNames` against an inert stand-in `podman`
-program written into a disposable folder,
+`local-image-names` runs `localImageNames` against an inert stand-in `podman` program written into a disposable folder,
 and records the exact argument arrays it received.
-`scratch` creates and removes real disposable directories below
-`$HOME/temp/agent`,
+`scratch` creates and removes real disposable directories below `$HOME/temp/agent`,
 and records normalized entry names,
 prefix checks and absence after disposal.
 
@@ -103,16 +96,13 @@ prefix checks and absence after disposal.
   recorded as a stand-in in this document.
 - `localImageNames` in TypeScript has no deadline;
   the Rust port adds a bounded wait through the shared program supervisor.
-- The TypeScript capture limit of 64 MiB is not reproduced by the shared Rust bounded
-  runner,
+- The TypeScript capture limit of 64 MiB is not reproduced by the shared Rust bounded runner,
   which keeps the last 8 MiB;
   no oversized listing case is captured.
-- `announceContainerId` prints through `console.log` and awaits an optional
-  `onStarted` callback.
+- `announceContainerId` prints through `console.log` and awaits an optional `onStarted` callback.
   The corpus records the printed lines in order and the started IDs;
   the Rust integration point is described by its tests and report.
-- The private helpers `readContainerId` and `idsNamed` are covered through
-  `containerIdWhenWritten`,
+- The private helpers `readContainerId` and `idsNamed` are covered through `containerIdWhenWritten`,
   `announceContainerId`,
   `isUnnamedImage` and `imagesToRemove`.
 - No container removal is performed by these modules or by this corpus.
@@ -120,5 +110,4 @@ prefix checks and absence after disposal.
 ## Reproduction
 
 See `REPRODUCE.md` for the exact verification command.
-All recorded cases were captured twice into separate disposable homes and byte
-compared with no differences.
+All recorded cases were captured twice into separate disposable homes and byte compared with no differences.

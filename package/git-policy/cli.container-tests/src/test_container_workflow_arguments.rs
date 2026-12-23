@@ -3,11 +3,9 @@
 //!  read before any sidecar check,
 //!  context or image work starts.
 //! Why:
-//!  The TypeScript parses the gate's own CPU default and the person's limit and
-//!  test-filter options,
+//!  The TypeScript parses the gate's own CPU default and the person's limit and test-filter options,
 //!  refuses unknown options early,
-//!  then prints the raised
-//!  process bound and memory line that the rest of the log depends on.
+//!  then prints the raised process bound and memory line that the rest of the log depends on.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -40,8 +38,7 @@ use crate::test_container_workflow_error::TestContainerWorkflowError;
 ///  The limits,
 ///  test filter and initial printed lines of one gate invocation.
 /// Why:
-///  The workflow needs the parsed decisions before it can build any image or
-///  print the first memory lines.
+///  The workflow needs the parsed decisions before it can build any image or print the first memory lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -5,8 +5,7 @@
 //!  The binary and the fixture tests share one command core,
 //!  including the option refusals,
 //!  path resolution and the count line.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-read-from-the-tree.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-read-from-the-tree.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

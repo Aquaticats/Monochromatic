@@ -1,6 +1,7 @@
 //! What:
 //!  The one refusal of the source layout readers and the errors a full layout read
-//!  can propagate from the planning data, the libraries file or the manifest.
+//!  can propagate from the planning data,
+//!  the libraries file or the manifest.
 //! Why:
 //!  Callers branch by the TypeScript error class name,
 //!  and a layout refusal says which file and shape could not answer.
@@ -17,9 +18,11 @@ use std::fmt;
 use crate::source_placement::PlacementDataError;
 
 /// What:
-///  A layout answer the planning data, libraries file or manifest could not give.
+///  A layout answer the planning data,
+///  libraries file or manifest could not give.
 /// Why:
-///  No retry of a later step mends a wrong shape, so callers print one sentence.
+///  No retry of a later step mends a wrong shape,
+///  so callers print one sentence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,7 +107,8 @@ impl std::error::Error for SourceLayoutError {}
 pub enum SourceLayoutReadError {
     /// The planning data refused the file or its shape.
     PlacementData(PlacementDataError),
-    /// The layout reader refused the data, libraries file or manifest paths.
+    /// The layout reader refused the data,
+    /// libraries file or manifest paths.
     Layout(SourceLayoutError),
     /// The manifest file could not be read.
     ManifestRead {

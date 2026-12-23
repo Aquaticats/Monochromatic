@@ -1,10 +1,8 @@
 //! What:
 //!  The manifest one gate run leaves in its evidence directory,
-//!  and the atomic
-//!  partial-file write that publishes it.
+//!  and the atomic partial-file write that publishes it.
 //! Why:
-//!  A reader sees the manifest as it stood before or after one write and never a
-//!  half-written file,
+//!  A reader sees the manifest as it stood before or after one write and never a half-written file,
 //!  because the writer writes `manifest.json.partial` and renames it into place.
 //!  The record omits the evidence directory that holds it.
 //!
@@ -15,8 +13,7 @@
 
 /// What:
 ///  `std::fmt` is Rust's formatting module,
-///  with `Formatter` as the destination a
-///  `Display` implementation writes into.
+///  with `Formatter` as the destination a `Display` implementation writes into.
 /// Why:
 ///  The manifest write error prints the underlying JSON or operating-system failure.
 ///
@@ -40,8 +37,7 @@ use std::fs;
 ///  `std::path::Path` is Rust's borrowed file-system path type;
 ///  its sibling `PathBuf` owns its buffer.
 /// Why:
-///  The writer joins the manifest and partial names onto the evidence directory
-///  without taking ownership of that text.
+///  The writer joins the manifest and partial names onto the evidence directory without taking ownership of that text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -50,8 +46,7 @@ use std::fs;
 use std::path::Path;
 
 /// What:
-///  `Serialize` is the derive macro used above a struct whose fields become a JSON
-///  object in declaration order;
+///  `Serialize` is the derive macro used above a struct whose fields become a JSON object in declaration order;
 ///  its sibling `Deserialize` would read a record.
 /// Why:
 ///  The manifest key order is fixed by the captured fixture bytes,
@@ -63,8 +58,7 @@ use std::path::Path;
 /// ```
 use serde::Serialize;
 /// What:
-///  `SerializeMap` and `Serializer` are serde's interfaces for writing an object
-///  field by field in chosen order;
+///  `SerializeMap` and `Serializer` are serde's interfaces for writing an object field by field in chosen order;
 ///  their sibling derive `Serialize` fixes the order by struct fields.
 /// Why:
 ///  Two captured writers put the `run` and `user` fields in different orders,
@@ -80,8 +74,7 @@ use serde::ser::{
 };
 
 /// What:
-///  `GateManifestIoError` wraps an operating-system error with Node error name and
-///  code readers.
+///  `GateManifestIoError` wraps an operating-system error with Node error name and code readers.
 /// Why:
 ///  Write and rename failures report the same name and code the fixtures captured.
 ///
@@ -474,8 +467,7 @@ pub struct GateManifest {
 /// What:
 ///  The failures `writeGateManifest` can report.
 /// Why:
-///  JSON serialization and the two file-system steps are separate branches whose
-///  causes callers can inspect.
+///  JSON serialization and the two file-system steps are separate branches whose causes callers can inspect.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -523,8 +515,7 @@ pub enum GateManifestError {
 ///  code and message.
 /// Why:
 ///  Fixtures compare the Node error name and code,
-///  and a writer test reads the
-///  injected error message.
+///  and a writer test reads the injected error message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -893,8 +884,7 @@ fn write_gate_manifest_in_order(
 }
 
 /// What:
-///  `write_gate_manifest(manifest)` writes one manifest atomically into its
-///  evidence directory.
+///  `write_gate_manifest(manifest)` writes one manifest atomically into its evidence directory.
 /// Why:
 ///  A reader sees either the previous manifest or the new one,
 ///  and the written bytes match TypeScript's two-space JSON with a trailing newline.

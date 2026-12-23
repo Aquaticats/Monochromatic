@@ -12,8 +12,7 @@
 
 /// Import the scenario expectation and outcome records.
 /// What:
-///     `Expectations` is the returned expectation list and
-///     `ExpectationObservation` is one named holds record.
+///     `Expectations` is the returned expectation list and `ExpectationObservation` is one named holds record.
 /// Why:
 ///     The workload returns the two exact expectation records of the scenario.
 ///
@@ -131,8 +130,7 @@ use crate::concurrent_worker_repository::real_git_output;
 use crate::concurrent_worker_worktree::write_worktree;
 /// Import the scenario helper plans and seed byte size.
 /// What:
-///     `disjoint_plans` names one commit per worker file and
-///     `SEED_TEXT_BYTES` is the 1,200-byte rewrite target.
+///     `disjoint_plans` names one commit per worker file and `SEED_TEXT_BYTES` is the 1,200-byte rewrite target.
 /// Why:
 ///     Committing agents take disjoint files with the shared worker plan helper.
 ///

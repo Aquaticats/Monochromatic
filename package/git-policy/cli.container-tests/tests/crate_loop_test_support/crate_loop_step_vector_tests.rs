@@ -1,8 +1,7 @@
 //! What:
 //!  Direct reading-step vectors.
 //! Why:
-//!  The captured TypeScript vectors pin every branch of this part of the crate-loop
-//!  reading,
+//!  The captured TypeScript vectors pin every branch of this part of the crate-loop reading,
 //!  so a changed graph,
 //!  folder,
 //!  pair or resolution answer fails a named test.

@@ -1,8 +1,7 @@
 //! What:
 //!  The runnable Rust entry of the settling-command guest driver.
 //! Why:
-//!  This replaces `package/git-policy/cli/e2e/settling-command-guest.ts` with
-//!  clap parsing,
+//!  This replaces `package/git-policy/cli/e2e/settling-command-guest.ts` with clap parsing,
 //!  the shared program supervisor and the existing guest helpers.
 //!
 //! In TS you'd write (pseudocode):
@@ -25,8 +24,7 @@ use clap::Parser;
 
 /// Import the shared production runner and terminal reporter.
 /// What:
-///     `SupervisorProgramRunner` runs child programs through the shared
-///     supervisor;
+///     `SupervisorProgramRunner` runs child programs through the shared supervisor;
 /// `TerminalGuestRunReporter` prints the whole-run lines.
 /// Why:
 ///     Production runs real commands and prints the keep and failure lines.
@@ -40,8 +38,7 @@ use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunR
 
 /// Import the driver's command and entry modules.
 /// What:
-///     `CheckGuestSettlingCommand` parses flags and `run_check_guest_settling`
-///     dispatches the chosen step.
+///     `CheckGuestSettlingCommand` parses flags and `run_check_guest_settling` dispatches the chosen step.
 /// Why:
 ///     The binary stays a thin caller around the reusable library module.
 ///

@@ -13,7 +13,9 @@
 /// What:
 ///  `MeasureGitError` is the shared failure returned by measurement.
 /// Why:
-///  preparation, eviction, timing and report construction share one error type.
+///  preparation,
+///  eviction,
+///  timing and report construction share one error type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -46,7 +48,8 @@ use crate::measure_git_git::{
 /// ```
 use crate::measure_git_shape::evict_repository_cache;
 /// What:
-///  `RoundSample`, `paired_rounds` and the report records come from the shared pure modules.
+///  `RoundSample`,
+///  `paired_rounds` and the report records come from the shared pure modules.
 /// Why:
 ///  the measure loop feeds the existing statistics and verdict inputs without duplicate formulas.
 ///
@@ -75,7 +78,12 @@ use crate::latency_statistics::{
     paired_rounds,
 };
 /// What:
-///  `Future`, `Pin`, `Fn`, `Path`, `PathBuf`, `Arc` and `Duration` describe the callbacks and timing.
+///  `Future`,
+///  `Pin`,
+///  `Fn`,
+///  `Path`,
+///  `PathBuf`,
+///  `Arc` and `Duration` describe the callbacks and timing.
 /// Why:
 ///  the setting carries a type-erased prepare callback and a command closure.
 ///

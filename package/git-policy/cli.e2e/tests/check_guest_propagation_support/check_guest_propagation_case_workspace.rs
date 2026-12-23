@@ -73,8 +73,7 @@ const STAND_IN_PROGRAMS: [&str; 4] = ["mvm", "node", "tar", "python3"];
 /// What:
 ///  One materialized disposable case workspace.
 /// Why:
-///  The test runner starts from this record for both the binary and the
-///  library replay.
+///  The test runner starts from this record for both the binary and the library replay.
 pub struct CaseWorkspace {
     /// The owned temporary folder removed when the test ends.
     pub _temporary: TempDir,

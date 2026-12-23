@@ -3,8 +3,7 @@
 //!  underlay,
 //!  snapdir and refusal arm scripts.
 //! Why:
-//!  Each arm's environment and shell script is byte-captured from the
-//!  TypeScript arm modules.
+//!  Each arm's environment and shell script is byte-captured from the TypeScript arm modules.
 
 use crate::check_guest_checkout_boot_constants::{
     CHECKOUT_PATH,

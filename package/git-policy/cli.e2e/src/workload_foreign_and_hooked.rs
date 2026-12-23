@@ -149,8 +149,7 @@ fn hooked_seed_files(
 /// Parent runtime dispatches catalog names here while repository and process stay injected.
 ///
 /// The final `max_jitter_ms` is supplied by the parent;
-/// captured inputs record the original
-/// TypeScript `MAX_JITTER_MS` value.
+/// captured inputs record the original TypeScript `MAX_JITTER_MS` value.
 ///
 /// # Errors
 /// Returns an error for an unknown scenario,

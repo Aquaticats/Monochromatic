@@ -2,8 +2,7 @@
 //!  Placement cases for a folder index child,
 //!  a sidecar and a `#[path]` child over the captured fixture tree.
 //! Why:
-//!  The TypeScript cases assert the full row and rule each placement reading
-//!  returns,
+//!  The TypeScript cases assert the full row and rule each placement reading returns,
 //!  which the earlier tree-only Rust controls did not cover.
 //!
 //! In TS you'd write (pseudocode):
@@ -57,8 +56,7 @@ const DECLARING_FILE_PATH: &str = "native/repair/a_declaring_module.rs";
 /// What:
 ///  Materialize the declared-child fixture and read its placement data.
 /// Why:
-///  Every case uses the same captured TypeScript tree and the same reading
-///  entry point.
+///  Every case uses the same captured TypeScript tree and the same reading entry point.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -75,8 +73,7 @@ fn fixture_with_placement_data() -> (tempfile::TempDir, PlacementDataWithTheFact
 /// What:
 ///  One captured placement row as the JSON fixture records it.
 /// Why:
-///  A missing row is recorded as null and a present one carries its three
-///  fields.
+///  A missing row is recorded as null and a present one carries its three fields.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,8 +144,7 @@ fn assert_placement_matches(
 }
 
 /// TypeScript case:
-/// a file a `mod` line of the folder's index file declares still stands inside
-/// the folder's module.
+/// a file a `mod` line of the folder's index file declares still stands inside the folder's module.
 #[test]
 fn a_folder_index_file_is_not_placed_by_a_row() {
     let captured: Value = read_fixture_json("captured.json");

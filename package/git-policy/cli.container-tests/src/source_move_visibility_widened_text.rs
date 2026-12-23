@@ -1,9 +1,7 @@
 //! What:
-//!  A moved file's text with each item a user reaches from another target folder
-//!  widened to `pub(crate)`.
+//!  A moved file's text with each item a user reaches from another target folder widened to `pub(crate)`.
 //! Why:
-//!  A user that lands outside a narrow item's module subtree would be refused by
-//!  the compiler,
+//!  A user that lands outside a narrow item's module subtree would be refused by the compiler,
 //!  so the move widens the item with the user that proved it.
 //!  Captured from `native-source-folder-move-a-user-in-another-folder.ts`.
 //!

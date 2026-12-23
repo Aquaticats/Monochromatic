@@ -2,8 +2,7 @@
 //!  The exact shell scripts the holder-scan and snapdir arms run inside the guest.
 //! Why:
 //!  The unit controls hold their unmount ordering,
-//!  skip refusal and grep patterns
-//!  without starting a guest,
+//!  skip refusal and grep patterns without starting a guest,
 //!  and other guest drivers reuse these builders.
 
 use crate::check_guest_adoption_fixture::{

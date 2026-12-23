@@ -1,8 +1,7 @@
 //! What:
 //!  The marker files and bounded release waits the hook and editor programs use.
 //! Why:
-//!  Scenarios pin interleavings by creating `<token>.<point>.hold` and releasing
-//!  with `<token>.<point>.release`;
+//!  Scenarios pin interleavings by creating `<token>.<point>.hold` and releasing with `<token>.<point>.release`;
 //!  the wait must poll at ten milliseconds and reach its deadline with the same
 //!  message and exit status as the Node programs.
 //!
@@ -25,10 +24,8 @@ use std::time::{
 /// What:
 ///  The hook barrier deadline carried from the TypeScript hook program.
 /// Why:
-///  The TypeScript program uses `Date.now() + 120000` and records no measurement
-///  beside the number;
-///  this constant keeps the same deadline and leaves that
-///  missing measurement open under rule LQM.
+///  The TypeScript program uses `Date.now() + 120000` and records no measurement beside the number;
+///  this constant keeps the same deadline and leaves that missing measurement open under rule LQM.
 pub const HOOK_BARRIER_DEADLINE_MILLISECONDS: u64 = 120_000;
 
 /// What:
@@ -96,8 +93,7 @@ pub fn release_path(
 /// What:
 ///  The hold path of one named point for a token.
 /// Why:
-///  A scenario holds a program at a point by creating this file before the
-///  program reaches the point.
+///  A scenario holds a program at a point by creating this file before the program reaches the point.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,8 +128,7 @@ pub fn write_marker(
 ///  Milliseconds since a monotonic start.
 /// Why:
 ///  The helper loops compare elapsed times;
-///  a monotonic clock keeps a wall-clock
-///  jump from ending a wait early or late.
+///  a monotonic clock keeps a wall-clock jump from ending a wait early or late.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -2,10 +2,8 @@
 //!  The command execution seam,
 //!  its bounded runner and its outcome record.
 //! Why:
-//!  Production starts `podman` through the shared process supervisor under a
-//!  ceiling,
-//!  while tests inject recorded command answers without starting
-//!  any container,
+//!  Production starts `podman` through the shared process supervisor under a ceiling,
+//!  while tests inject recorded command answers without starting any container,
 //!  service manager or bus.
 //!
 //! In TS you'd write (pseudocode):
@@ -48,8 +46,7 @@ pub struct CommandOutcome {
 /// What:
 ///  `ProofCommandRunner` is the seam that starts one program and returns its outcome.
 /// Why:
-///  Production runs the shared bounded supervisor and tests return scripted
-///  command records,
+///  Production runs the shared bounded supervisor and tests return scripted command records,
 ///  so the proof code itself never starts a process.
 ///
 /// In TS you'd write (pseudocode):

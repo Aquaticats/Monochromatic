@@ -29,11 +29,9 @@
 use std::fmt;
 
 /// What:
-///  `MissingProgramRefusal` holds the fields of a build that ended successfully
-///  without a program at its path.
+///  `MissingProgramRefusal` holds the fields of a build that ended successfully without a program at its path.
 ///  Its siblings are the enum's smaller refusal fields,
-///  and boxing this record keeps every
-///  `Result` returned by the step small.
+///  and boxing this record keeps every `Result` returned by the step small.
 /// Why:
 ///  clippy refuses a large `Err` variant,
 ///  and this branch carries six pieces of text.

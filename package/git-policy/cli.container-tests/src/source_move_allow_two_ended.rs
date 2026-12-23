@@ -1,8 +1,9 @@
 //! What:
 //!  The allow-list branch whose two-ended line names a nested folder inside the moved folder.
 //! Why:
-//!  A nested folder's files move to target folders, so a `uses` or `missing-link` line becomes one line
-//!  per target folder, kept only when its proof stands.
+//!  A nested folder's files move to target folders,
+//!  so a `uses` or `missing-link` line becomes one line per target folder,
+//!  kept only when its proof stands.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

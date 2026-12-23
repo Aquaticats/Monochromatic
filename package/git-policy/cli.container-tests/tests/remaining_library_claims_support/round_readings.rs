@@ -1,8 +1,7 @@
 //! What:
 //!  Replay one captured round reading over a materialized placement tree.
 //! Why:
-//!  The remaining TypeScript assertions name round outputs that the older Rust
-//!  tests never invoked for these trees,
+//!  The remaining TypeScript assertions name round outputs that the older Rust tests never invoked for these trees,
 //!  so each case compares the real round result with its captured oracle.
 //!
 //! In TS you'd write (pseudocode):
@@ -41,8 +40,7 @@ use super::fixture_tree::materialize_case;
 /// What:
 ///  The root holding the committed captured round readings.
 /// Why:
-///  Tests resolve the oracle from the package folder rather than the host
-///  checkout.
+///  Tests resolve the oracle from the package folder rather than the host checkout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

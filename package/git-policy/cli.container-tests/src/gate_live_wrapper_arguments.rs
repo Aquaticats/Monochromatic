@@ -1,7 +1,6 @@
 //! What:
 //!  The gate task's options,
-//!  limits and test filter parsed exactly as
-//!  `test-native-container.ts` parses them.
+//!  limits and test filter parsed exactly as `test-native-container.ts` parses them.
 //! Why:
 //!  The live pair starts only after the limits and the optional filter are read,
 //!  and each refusal keeps the shared tooling or verification class and sentence.

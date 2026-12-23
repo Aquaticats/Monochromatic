@@ -1,6 +1,5 @@
 //! What:
-//!  Selection and verification of the wrapper that the concurrent suite puts
-//!  first on `PATH`.
+//!  Selection and verification of the wrapper that the concurrent suite puts first on `PATH`.
 //! Why:
 //!  The TypeScript `wrapper-selection-fixture.ts` accepts empty or `native`,
 //!  rejects every other value including the retired incumbent,
@@ -13,8 +12,7 @@
 
 /// Import the filesystem file type used by the leading-byte reader.
 /// What:
-///     `File` is an open readable file handle and its siblings are
-///     `File::open` and `std::fs::read`.
+///     `File` is an open readable file handle and its siblings are `File::open` and `std::fs::read`.
 /// Why:
 ///     Verification reads only the first bytes and closes the handle after.
 ///
@@ -117,8 +115,7 @@ pub fn wrapper_bin(kind: WrapperKind) -> &'static str {
 ///  Parse the `E2E_WRAPPER` value into a wrapper kind.
 /// Why:
 ///  Empty and `native` select native,
-///  while every other text including `incumbent` is rejected with the
-///  captured message.
+///  while every other text including `incumbent` is rejected with the captured message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -189,8 +186,7 @@ pub fn current_wrapper_kind() -> Result<WrapperKind, String> {
 /// What:
 ///  First bytes of an ELF executable.
 /// Why:
-///  A leading ELF magic proves the selected `git` is an executable image and
-///  not a stale script.
+///  A leading ELF magic proves the selected `git` is an executable image and not a stale script.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -290,8 +286,7 @@ fn read_leading_bytes(
 /// What:
 ///  Confirm that the selected wrapper's `git` is an ELF executable.
 /// Why:
-///  A run labelled native must never silently drive a script or a missing
-///  program,
+///  A run labelled native must never silently drive a script or a missing program,
 ///  and accepted calls report the kind and verified path.
 ///
 /// In TS you'd write (pseudocode):

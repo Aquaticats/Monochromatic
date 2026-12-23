@@ -1,5 +1,4 @@
-//! Whole-second conversion and typed refusal mappings shared by the
-//! production rented gate machine binding.
+//! Whole-second conversion and typed refusal mappings shared by the production rented gate machine binding.
 
 use crate::remote_machine_create::RemoteMachineCreateFailure;
 use crate::remote_machine_error::RemoteMachineFailure;
@@ -7,8 +6,7 @@ use crate::remote_prepare_snapshot_host::SnapshotPushError;
 use crate::remote_verdict_error::RemoteVerdictError;
 use crate::rented_options_javascript_text::javascript_number_to_string;
 
-/// Convert a gate's deadline into the whole seconds the shared script builder
-/// takes.
+/// Convert a gate's deadline into the whole seconds the shared script builder takes.
 pub(crate) fn whole_seconds_of(checks_deadline_seconds: f64) -> Result<u64, RemoteVerdictError> {
     if checks_deadline_seconds.is_finite()
         && checks_deadline_seconds >= 0.0

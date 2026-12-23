@@ -1,8 +1,9 @@
 //! What:
 //!  Reading one target folder's block of the target tree's file-by-file page.
 //! Why:
-//!  The mover reads each block's job sentence, its `uses/` row and its files
-//!  in the block's own order, and names the page's line and word positions safely.
+//!  The mover reads each block's job sentence,
+//!  its `uses/` row and its files in the block's own order,
+//!  and names the page's line and word positions safely.
 //!  Captured from `package/git-policy/cli/bin/native-source-folder-move-reading-the-target-blocks.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -25,7 +26,8 @@ use crate::source_placement_text_lines::lines_of;
 /// Import sorted maps for folder blocks.
 use std::collections::BTreeMap;
 
-/// The opening a block's job sentence stands behind, closed in parentheses.
+/// The opening a block's job sentence stands behind,
+/// closed in parentheses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,7 +71,8 @@ fn is_javascript_whitespace(character: char) -> bool {
 }
 
 /// What:
-///  Each index a split answered, with both path ends under the crate's root.
+///  Each index a split answered,
+///  with both path ends under the crate's root.
 /// Why:
 ///  A report names each split index by its crate-root path.
 ///
@@ -97,7 +100,8 @@ pub fn reported_indexes(split_indexes: &[SplitIndexPlacement]) -> Vec<SplitIndex
 }
 
 /// What:
-///  One line of a text the caller split, or a refusal naming the position.
+///  One line of a text the caller split,
+///  or a refusal naming the position.
 /// Why:
 ///  Every page reader takes a checked line rather than indexing unchecked.
 ///
@@ -118,7 +122,8 @@ pub fn line_of(
 }
 
 /// What:
-///  One word of a line the caller cut, or a refusal naming the line.
+///  One word of a line the caller cut,
+///  or a refusal naming the line.
 /// Why:
 ///  Both allow-list branches and the page reader check word positions.
 ///
@@ -139,7 +144,8 @@ pub fn word_of(
     };
 }
 
-/// Whether one row is a block header, and the folder name it spells.
+/// Whether one row is a block header,
+/// and the folder name it spells.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -162,7 +168,8 @@ fn header_name(line: &str) -> Option<String> {
     return Some(middle.to_string());
 }
 
-/// One file-row name when the row has the file pattern, or nothing.
+/// One file-row name when the row has the file pattern,
+/// or nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -239,8 +246,7 @@ fn block_of(rows: &[String]) -> TargetBlock {
 /// What:
 ///  Each target folder's block read from the target tree's file-by-file page.
 /// Why:
-///  A block starts at a two-space folder header and runs while lines stay
-///  indented four spaces deeper.
+///  A block starts at a two-space folder header and runs while lines stay indented four spaces deeper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

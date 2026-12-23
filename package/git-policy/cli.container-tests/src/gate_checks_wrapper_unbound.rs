@@ -1,8 +1,7 @@
 //! What:
 //!  The unbound layer record that refuses every wrapper operation.
 //! Why:
-//!  The standalone wrapper binary has no production run layers until the integration
-//!  session binds them,
+//!  The standalone wrapper binary has no production run layers until the integration session binds them,
 //!  and no fallback may accept an operation without running its layer.
 //!
 //! In TS you'd write (pseudocode):
@@ -57,8 +56,7 @@ pub const UNBOUND_LAYER_MESSAGE: &str = "no run layers are bound to check_wrappe
 /// The layer record whose every operation refuses.
 ///
 /// What:
-///  `UnboundLayers` implements every layer trait by returning
-///  `UNBOUND_LAYER_MESSAGE`;
+///  `UnboundLayers` implements every layer trait by returning `UNBOUND_LAYER_MESSAGE`;
 ///  its sibling a silent success would accept without running.
 /// Why:
 ///  the executable must fail closed until the actual layers are bound.

@@ -3,8 +3,7 @@
 //! Why:
 //!  A file read,
 //!  a JSON parse and a decided row file that holds no object keep
-//!  the TypeScript error class name while carrying the path or I/O kind a
-//!  Rust caller can branch on.
+//!  the TypeScript error class name while carrying the path or I/O kind a Rust caller can branch on.
 //!  The shared group-record refusal conversion lets callers that already name
 //!  `GroupRecordReadError` keep one error channel.
 //!
@@ -22,8 +21,7 @@ use std::fmt;
 use std::io;
 /// Import `Path` and `PathBuf` for the failing file's path.
 /// `Path` is my sibling for a borrowed path view,
-/// and `PathBuf` owns the path
-/// kept in the error when the caller drops its temporary.
+/// and `PathBuf` owns the path kept in the error when the caller drops its temporary.
 use std::path::{
     Path,
     PathBuf,
@@ -32,14 +30,11 @@ use std::path::{
 /// What:
 ///  One failure of reading a file,
 ///  listing a folder,
-///  parsing JSON or reading a
-///  decided row file that is not an object or array.
+///  parsing JSON or reading a decided row file that is not an object or array.
 /// Why:
 ///  The source readers report an operating system error,
-///  a parser error or the
-///  exact TypeScript sentence for a decided row file that holds no object;
-///  a typed enum keeps those cases apart while `name` and `message` reproduce
-///  what the TypeScript caller observes.
+///  a parser error or the exact TypeScript sentence for a decided row file that holds no object;
+///  a typed enum keeps those cases apart while `name` and `message` reproduce what the TypeScript caller observes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,8 +83,7 @@ pub enum SplitPlacementInputsError {
     /// What:
     ///  A decided row file parsed to a value that is no object or array.
     /// Why:
-    ///  The TypeScript reader throws the exact sentence naming the relative
-    ///  file path,
+    ///  The TypeScript reader throws the exact sentence naming the relative file path,
     ///  which the caller prints and fixtures compare byte for byte.
     ///
     /// In TS you'd write (pseudocode):
@@ -106,8 +100,7 @@ impl SplitPlacementInputsError {
     /// What:
     ///  Build the refusal for a failed file read or directory listing.
     /// Why:
-    ///  Captures the path and I/O kind once so every reader maps its raw
-    ///  operating system error the same way.
+    ///  Captures the path and I/O kind once so every reader maps its raw operating system error the same way.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -170,8 +163,7 @@ impl SplitPlacementInputsError {
     ///  The TypeScript error class name this refusal stands for.
     /// Why:
     ///  Captured outcomes compare the class name,
-    ///  and a JSON parse failure is
-    ///  the one variant named `SyntaxError`.
+    ///  and a JSON parse failure is the one variant named `SyntaxError`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -195,8 +187,7 @@ impl SplitPlacementInputsError {
     ///  The sentence a TypeScript reader would show for this refusal.
     /// Why:
     ///  The decided row sentence is exact,
-    ///  while an I/O or parse reason is
-    ///  kept from the Rust call for diagnostics.
+    ///  while an I/O or parse reason is kept from the Rust call for diagnostics.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -223,8 +214,7 @@ impl SplitPlacementInputsError {
     ///  The Node error code for a failed file operation,
     ///  when it has one.
     /// Why:
-    ///  The corpus records the stable Node code beside the normalized
-    ///  operating system sentence,
+    ///  The corpus records the stable Node code beside the normalized operating system sentence,
     ///  and Rust tests compare the same kind.
     ///
     /// In TS you'd write (pseudocode):
@@ -255,8 +245,7 @@ impl SplitPlacementInputsError {
 
     /// What:
     ///  The path of a failed read or parse,
-    ///  and None for a decided row shape
-    ///  refusal whose message already carries the relative path.
+    ///  and None for a decided row shape refusal whose message already carries the relative path.
     /// Why:
     ///  Callers report or compare the failing file without parsing a sentence.
     ///
@@ -323,8 +312,7 @@ impl SplitPlacementInputsError {
 /// What:
 ///  Render the refusal as its message sentence.
 /// Why:
-///  `Display` gives callers the same text as `message` without allocating a
-///  second helper name.
+///  `Display` gives callers the same text as `message` without allocating a second helper name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -373,8 +361,7 @@ impl From<SplitPlacementInputsError> for GroupRecordReadError {
     /// What:
     ///  Build the equivalent group-record failure.
     /// Why:
-    ///  Keeps the error's class name and message while fitting the callers
-    ///  already typed with `GroupRecordReadError`.
+    ///  Keeps the error's class name and message while fitting the callers already typed with `GroupRecordReadError`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

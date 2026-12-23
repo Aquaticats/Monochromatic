@@ -22,8 +22,7 @@ use crate::installation_javascript_text::javascript_trimmed;
 ///  `javascript_trim_end` returns `text` without trailing ECMAScript whitespace.
 ///  Its sibling `javascript_trimmed` also removes leading whitespace.
 /// Why:
-///  A captured lock diff and service journal answer are printed with only
-///  their trailing whitespace removed.
+///  A captured lock diff and service journal answer are printed with only their trailing whitespace removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

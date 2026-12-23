@@ -1,14 +1,12 @@
 //! What:
 //!  The adoption guest driver:
 //!  its step dispatch,
-//!  arm ordering and whole-run
-//!  create,
+//!  arm ordering and whole-run create,
 //!  prepare,
 //!  work and destroy lifecycle.
 //! Why:
 //!  The TypeScript entry creates the log folder before a step,
-//!  stops a failed
-//!  arm sequence,
+//!  stops a failed arm sequence,
 //!  and destroys a guest even when work refused.
 
 use crate::check_guest_adoption_adoption_arm::run_the_adoption;

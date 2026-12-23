@@ -1,8 +1,7 @@
 //! What:
 //!  Captured lifted library round cases replayed against the Rust port.
 //! Why:
-//!  Every round ten and round eleven case keeps its own named test over the
-//!  committed TypeScript oracle.
+//!  Every round ten and round eleven case keeps its own named test over the committed TypeScript oracle.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

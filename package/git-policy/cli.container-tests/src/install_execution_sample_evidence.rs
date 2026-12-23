@@ -1,6 +1,5 @@
 //! What:
-//!  Prints the wrapper's newest commit timing line and the service journal of
-//!  one sample commit.
+//!  Prints the wrapper's newest commit timing line and the service journal of one sample commit.
 //! Why:
 //!  An install's evidence must come from the released wrapper's own record and
 //!  the bounded journal read of the commit's service work.
@@ -97,12 +96,10 @@ use std::path::Path;
 use std::time::Duration;
 
 /// What:
-///  `print_sample_evidence_with` reads the newest timing line beside the common
-///  Git directory and prints it,
+///  `print_sample_evidence_with` reads the newest timing line beside the common Git directory and prints it,
 ///  then reads and prints the service journal since the sample commit began.
 /// Why:
-///  The released wrapper's timing record and the service journal are the
-///  evidence of a sample commit,
+///  The released wrapper's timing record and the service journal are the evidence of a sample commit,
 ///  and both are read bounded without a shell.
 ///
 /// In TS you'd write (pseudocode):

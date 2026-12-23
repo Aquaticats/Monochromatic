@@ -2,8 +2,7 @@
 //!  The runnable removal-lineage guest driver CLI.
 //! Why:
 //!  It keeps the TypeScript driver's step words and flags while binding every
-//!  command to the shared Rust guest operations and the replacement exit
-//!  status and diagnostic line.
+//!  command to the shared Rust guest operations and the replacement exit status and diagnostic line.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

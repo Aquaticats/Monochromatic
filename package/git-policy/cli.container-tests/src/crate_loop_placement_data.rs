@@ -5,8 +5,7 @@
 //!  Every move decision is data before any file moves,
 //!  and a placement row names a module's crate,
 //!  target folder and new file name.
-//!  Rows read in document order keep a fixture's first row when a file stands
-//!  twice.
+//!  Rows read in document order keep a fixture's first row when a file stands twice.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -32,8 +31,7 @@ pub const GROUPS_FILE: &str = "package/git-policy/cli/layout-placement/the-group
 const DECIDED_FOLDER: &str = "package/git-policy/cli/layout-placement/decided";
 
 /// Where each target folder stands after the move,
-/// when the group file holds
-/// both its target-folder and library maps.
+/// when the group file holds both its target-folder and library maps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

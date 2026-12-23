@@ -1,9 +1,7 @@
 //! What:
-//!  Shared reading of the committed install version order fixture and its two
-//!  captured case groups.
+//!  Shared reading of the committed install version order fixture and its two captured case groups.
 //! Why:
-//!  The floor rule and machine-global lock checks read one deterministic capture
-//!  from the live TypeScript behavior.
+//!  The floor rule and machine-global lock checks read one deterministic capture from the live TypeScript behavior.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -29,8 +27,7 @@ use std::path::{
 };
 
 /// What:
-///  `captured_cases_fixture` loads the install version order capture from the
-///  committed fixture folder.
+///  `captured_cases_fixture` loads the install version order capture from the committed fixture folder.
 /// Why:
 ///  Every assertion in this suite reads the same deterministic oracle.
 ///

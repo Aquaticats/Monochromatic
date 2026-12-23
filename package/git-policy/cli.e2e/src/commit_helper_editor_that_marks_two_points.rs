@@ -6,8 +6,7 @@
 //!  this executable removes comment lines,
 //!  trims the message,
 //!  appends the optional trailer,
-//!  and writes markers at `editor-open` and `editor-written` with hold and
-//!  release files at both points.
+//!  and writes markers at `editor-open` and `editor-written` with hold and release files at both points.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -159,8 +158,7 @@ pub fn run_scripted_editor_with_clock(
 ///  Mark one point and hold there while its hold file exists.
 /// Why:
 ///  Each point writes its marker,
-///  then waits for its release if a scenario
-///  created the hold file before the editor reached the point.
+///  then waits for its release if a scenario created the hold file before the editor reached the point.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

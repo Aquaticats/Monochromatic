@@ -3,8 +3,7 @@
 //!  one folder named after the archive holds the staged entries,
 //!  an executable keeps mode 0755 and text keeps its bytes.
 //! Why:
-//!  A release control needs a real gzip archive laid out as the packaging step
-//!  lays one out,
+//!  A release control needs a real gzip archive laid out as the packaging step lays one out,
 //!  and a tar refusal must report tar's own status and answer.
 //!
 //! In TS you'd write (pseudocode):
@@ -14,12 +13,10 @@
 
 /// What:
 ///  Imports the shared command runner and its answer summary.
-///  The sibling `std::process::Command` would have no deadline and no bounded
-///  output;
+///  The sibling `std::process::Command` would have no deadline and no bounded output;
 ///  this module packs through the existing release smoke runner.
 /// Why:
-///  The TypeScript builder packs with `runReleaseSmokeCommand` and reports its
-///  answer on failure.
+///  The TypeScript builder packs with `runReleaseSmokeCommand` and reports its answer on failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -31,8 +28,7 @@ use crate::release_smoke_running_a_command::{
 };
 /// What:
 ///  Imports formatting and error traits for the builder's refusal type.
-///  The sibling `std::io::Error` cannot carry the formatted tar refusal
-///  sentence;
+///  The sibling `std::io::Error` cannot carry the formatted tar refusal sentence;
 ///  `fmt` lets the custom error print it.
 /// Why:
 ///  Tests compare the builder's thrown sentence on a tar refusal.
@@ -43,13 +39,11 @@ use crate::release_smoke_running_a_command::{
 /// ```
 use std::fmt;
 /// What:
-///  Imports filesystem operations for staging entries and removing a stale
-///  stage folder.
+///  Imports filesystem operations for staging entries and removing a stale stage folder.
 ///  `PermissionsExt` is imported below for the executable mode;
 ///  `fs` covers plain file writes and directories.
 /// Why:
-///  Each control stages its entries in a disposable parent before tar packs
-///  them.
+///  Each control stages its entries in a disposable parent before tar packs them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -58,8 +52,7 @@ use std::fmt;
 use std::fs;
 /// What:
 ///  Imports Unix permission bits so an executable entry keeps mode 0755.
-///  The sibling `fs::Permissions` alone cannot set an exact mode without this
-///  extension trait.
+///  The sibling `fs::Permissions` alone cannot set an exact mode without this extension trait.
 /// Why:
 ///  A release executable must stay startable after extraction.
 ///
@@ -111,8 +104,7 @@ use std::time::Duration;
 const EXECUTABLE_MODE: u32 = 0o755;
 
 /// What:
-///  `ARCHIVE_SUFFIX` is the suffix removed from the archive name for the folder
-///  inside it.
+///  `ARCHIVE_SUFFIX` is the suffix removed from the archive name for the folder inside it.
 ///  `&'static str` is fixed text searched at the end of one name;
 ///  the sibling `String` would allocate a constant copy.
 /// Why:
@@ -142,8 +134,7 @@ const TAR_DEADLINE_MILLISECONDS: u64 = 60_000;
 ///  `ReleaseArchiveEntry` is one entry staged into the archive's top folder:
 ///  an executable from bytes or a text file.
 ///  An enum keeps the two staging rules exclusive;
-///  the sibling struct with both optional `bytes` and `text` could describe an
-///  entry with neither.
+///  the sibling struct with both optional `bytes` and `text` could describe an entry with neither.
 /// Why:
 ///  Controls stage a wrapper executable and README files with typed rules.
 ///
@@ -174,12 +165,10 @@ pub enum ReleaseArchiveEntry {
 /// What:
 ///  `StagedReleaseArchive` is one archive the builder made:
 ///  its absolute or caller-given path and the folder inside it.
-///  `String` owns the folder name because the caller keeps it after the builder
-///  returns;
+///  `String` owns the folder name because the caller keeps it after the builder returns;
 ///  the sibling `&str` would borrow from the temporary archive name argument.
 /// Why:
-///  A control compares the folder inside the archive and uses the archive path
-///  to extract it.
+///  A control compares the folder inside the archive and uses the archive path to extract it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -194,8 +183,7 @@ pub struct StagedReleaseArchive {
 }
 
 /// What:
-///  `ReleaseArchiveBuilderError` carries the refusal sentence when staging or
-///  tar fails.
+///  `ReleaseArchiveBuilderError` carries the refusal sentence when staging or tar fails.
 ///  `String` owns the formatted message;
 ///  the sibling `std::io::Error` cannot carry tar's status and answer sentence.
 /// Why:
@@ -229,8 +217,7 @@ impl ReleaseArchiveBuilderError {
     }
 
     /// What:
-    ///  `typescript_name` answers the error class name the TypeScript builder
-    ///  threw.
+    ///  `typescript_name` answers the error class name the TypeScript builder threw.
     /// Why:
     ///  The captured refusal fixture records `errorName: "Error"`.
     ///
@@ -258,12 +245,10 @@ impl std::error::Error for ReleaseArchiveBuilderError {}
 
 /// What:
 ///  `archive_folder_name` computes Node's `basename(archiveName, '.tar.gz')`.
-///  It returns an owned `String` because the result is stored in the staged
-///  record;
+///  It returns an owned `String` because the result is stored in the staged record;
 ///  the sibling `&str` would borrow from the passed archive name.
 /// Why:
-///  The one folder inside the archive is the archive's own base name without
-///  its suffix.
+///  The one folder inside the archive is the archive's own base name without its suffix.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -280,11 +265,9 @@ fn archive_folder_name(archive_name: &str) -> String {
 
 /// What:
 ///  `stage_one_entry` writes one entry inside the staged top folder.
-///  `entry: &ReleaseArchiveEntry` borrows the entry because staging only reads
-///  its path and content.
+///  `entry: &ReleaseArchiveEntry` borrows the entry because staging only reads its path and content.
 /// Why:
-///  Both text and executable entries share parent-folder creation before their
-///  own write rule.
+///  Both text and executable entries share parent-folder creation before their own write rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -337,8 +320,7 @@ fn stage_one_entry(
 }
 
 /// What:
-///  `create_release_archive` stages entries under one folder and packs them
-///  with GNU tar into a real gzip archive.
+///  `create_release_archive` stages entries under one folder and packs them with GNU tar into a real gzip archive.
 ///  `parent_folder: &Path` and `entries: &[ReleaseArchiveEntry]` are borrowed
 ///  because the builder only reads them;
 ///  the sibling owned parameters would copy every staged file's bytes.

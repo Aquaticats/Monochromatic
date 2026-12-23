@@ -1,7 +1,12 @@
 //! What:
-//!  The plan, option, block, path and undo records the source-folder mover shares.
+//!  The plan,
+//!  option,
+//!  block,
+//!  path and undo records the source-folder mover shares.
 //! Why:
-//!  Placement, rewriting, reporting and undoing all read these same records,
+//!  Placement,
+//!  rewriting,
+//!  reporting and undoing all read these same records,
 //!  so one module fixes their field names and wire keys.
 //!  Captured from `package/git-policy/cli/bin/native-source-folder-move-types.ts`.
 //!
@@ -47,7 +52,8 @@ pub struct PathRewrite {
     pub from: String,
     /// The new path it stands for.
     pub to: String,
-    /// Whether the old path is a folder's own path, matched only at path end.
+    /// Whether the old path is a folder's own path,
+    /// matched only at path end.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub a_whole_path: Option<bool>,
     /// Whether the new path lists every target folder for a reader's page.
@@ -90,7 +96,8 @@ pub struct CarriedFolder {
 pub struct MadeLink {
     /// The link's own path under the crate's root.
     pub path: String,
-    /// The folder it points at, as its path under `src/`.
+    /// The folder it points at,
+    /// as its path under `src/`.
     pub to: String,
 }
 
@@ -114,7 +121,8 @@ pub struct TargetBlockFile {
 /// What:
 ///  One target folder's block of the target tree's file-by-file page.
 /// Why:
-///  The mover reads the folder's job sentence, its `uses/` row and its files.
+///  The mover reads the folder's job sentence,
+///  its `uses/` row and its files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -123,10 +131,12 @@ pub struct TargetBlockFile {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TargetBlock {
-    /// The folder's job sentence, when the block writes one.
+    /// The folder's job sentence,
+    /// when the block writes one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub job_sentence: Option<String>,
-    /// The folders the block's `uses/` row names, when it writes one.
+    /// The folders the block's `uses/` row names,
+    /// when it writes one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub uses_row: Option<Vec<String>>,
     /// The files the block lists in its own order.
@@ -136,7 +146,8 @@ pub struct TargetBlock {
 /// What:
 ///  One file of a target folder after the move.
 /// Why:
-///  Index order reads the file's name, module and rewritten text.
+///  Index order reads the file's name,
+///  module and rewritten text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,7 +166,9 @@ pub struct TargetFolderFile {
 /// What:
 ///  What the move was told to do.
 /// Why:
-///  One options record carries the crate, folders, data files and commit words.
+///  One options record carries the crate,
+///  folders,
+///  data files and commit words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -166,11 +179,13 @@ pub struct TargetFolderFile {
 pub struct MoveOptions {
     /// The crate's root.
     pub crate_root: String,
-    /// The repository's root, where the commit's paths are relative.
+    /// The repository's root,
+    /// where the commit's paths are relative.
     pub repository_root: String,
     /// The source folder's path under `src/`.
     pub source_folder: String,
-    /// The files the move takes out of the folder, when it takes some.
+    /// The files the move takes out of the folder,
+    /// when it takes some.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub files: Option<Vec<String>>,
     /// The planning data's file.
@@ -181,16 +196,20 @@ pub struct MoveOptions {
     pub target_tree_files_path: String,
     /// Whether to write nothing and only report.
     pub dry_run: bool,
-    /// The command to run after writing, when one is named.
+    /// The command to run after writing,
+    /// when one is named.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub check_command: Option<String>,
-    /// The commit message, when one is named.
+    /// The commit message,
+    /// when one is named.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
-    /// The libraries file, when the caller names one.
+    /// The libraries file,
+    /// when the caller names one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lifts_path: Option<String>,
-    /// The group record file, when the caller names one.
+    /// The group record file,
+    /// when the caller names one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group_path: Option<String>,
     /// Folders beside the crate read for rewrites.
@@ -260,13 +279,15 @@ pub enum UndoStep {
     LinkRemoved {
         /// The link's path under the crate's root.
         path: String,
-        /// The target the link held, as the link spells it.
+        /// The target the link held,
+        /// as the link spells it.
         target: String,
     },
 }
 
 /// What:
-///  What Git answered for the index, or the no-git-answer sentinel.
+///  What Git answered for the index,
+///  or the no-git-answer sentinel.
 /// Why:
 ///  A stop must tell "nothing staged" apart from any string Git can print.
 ///
@@ -278,7 +299,8 @@ pub enum UndoStep {
 pub enum UndoAnswerIndex {
     /// The string Git answered.
     Answer(String),
-    /// Nothing was staged, so the no-git-answer sentinel stands here.
+    /// Nothing was staged,
+    /// so the no-git-answer sentinel stands here.
     NoGitAnswer(NoGitAnswer),
 }
 
@@ -315,9 +337,11 @@ impl Serialize for UndoAnswerIndex {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct UndoAnswer {
-    /// Every path the stop put back, in its order.
+    /// Every path the stop put back,
+    /// in its order.
     pub paths: Vec<String>,
-    /// What Git answered for the index, or the sentinel.
+    /// What Git answered for the index,
+    /// or the sentinel.
     pub index: UndoAnswerIndex,
 }
 
@@ -355,7 +379,8 @@ pub struct WritePlanItemList {
     pub renamed: usize,
 }
 
-/// The page keeping old top docs, with its new text and paragraph count.
+/// The page keeping old top docs,
+/// with its new text and paragraph count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -372,7 +397,8 @@ pub struct OldTopDocsPage {
 }
 
 /// What:
-///  Every text the move writes, worked out before anything changes on disk.
+///  Every text the move writes,
+///  worked out before anything changes on disk.
 /// Why:
 ///  Applying a move and stopping it both read one complete plan.
 ///

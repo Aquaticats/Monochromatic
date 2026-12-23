@@ -5,8 +5,7 @@
 //! Why:
 //!  A lift must write each placed file where its placement names it,
 //!  whether the placing gave it by a row or by the sidecar or split rule.
-//!  Captured from
-//!  `the-crate-split-rounds-left-the-path-a-lifted-file-stands-at.ts`.
+//!  Captured from `the-crate-split-rounds-left-the-path-a-lifted-file-stands-at.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -122,8 +121,7 @@ fn hold_path(
 /// Why:
 ///  Rows,
 ///  given files,
-///  `#[path]` sidecars and folder index declarations are all sources of a
-///  file the placing gives the library.
+///  `#[path]` sidecars and folder index declarations are all sources of a file the placing gives the library.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

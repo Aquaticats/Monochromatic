@@ -1,6 +1,5 @@
 //! What:
-//!  The crate-loop reading and command checked against the captured TypeScript
-//!  corpus.
+//!  The crate-loop reading and command checked against the captured TypeScript corpus.
 //! Why:
 //!  The committed fixtures are the durable oracle for every reading,
 //!  printed line and command outcome,

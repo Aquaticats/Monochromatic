@@ -2,8 +2,7 @@
 //!  Drives plan step 9's staging mechanics and unmount arms in the guest.
 //! Why:
 //!  The arm's markers prove every staging and kill case ran,
-//!  and its log is
-//!  pulled with the shared host command and read back before judging.
+//!  and its log is pulled with the shared host command and read back before judging.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
 use crate::check_guest_adoption_detached::detached_step;

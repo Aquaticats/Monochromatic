@@ -70,8 +70,7 @@ pub struct OrderedGroupRecord {
     pub rows: Vec<(String, TargetRow)>,
 }
 
-/// A group-record refusal and the raw read or parse failure that carries
-/// the TypeScript error's own name.
+/// A group-record refusal and the raw read or parse failure that carries the TypeScript error's own name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

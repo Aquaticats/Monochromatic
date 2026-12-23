@@ -1,9 +1,7 @@
 //! What:
-//!  Run one captured case through the Rust package contents readers and compare its
-//!  normalized outcome.
+//!  Run one captured case through the Rust package contents readers and compare its normalized outcome.
 //! Why:
-//!  The corpus stores TypeScript outcomes with only the disposable root and operating-system
-//!  error detail normalized.
+//!  The corpus stores TypeScript outcomes with only the disposable root and operating-system error detail normalized.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

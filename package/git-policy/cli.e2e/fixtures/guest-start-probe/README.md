@@ -104,11 +104,9 @@ standard error,
 returned strings and error messages.
 No other machine or time value appears in a fixture.
 
-The capture wrapper prints an uncaught top-level error as one `name: message` line
-without Node stack frames,
+The capture wrapper prints an uncaught top-level error as one `name: message` line without Node stack frames,
 and the recorded `outcome.error` holds that name and message.
-Direct arm calls record the returned value or the caught error name and message
-rather than a stack,
+Direct arm calls record the returned value or the caught error name and message rather than a stack,
 and their standard error holds only console lines the call printed.
 Each case starts from valid control files built from the captured marker arrays.
 `control_changes` records complete replacement contents for files a case changes.
@@ -168,8 +166,7 @@ The inert `mvm pull` copies the guest control file with mode `0644`.
   one arm function in a disposable case folder,
   covering every arm success,
   rejected guest commands,
-  the timed reboot poll and the detached crate build's
-  success,
+  the timed reboot poll and the detached crate build's success,
   launcher statuses,
   ended statuses,
   pull failures and archive failure.
@@ -186,8 +183,7 @@ The inert `mvm pull` copies the guest control file with mode `0644`.
 - A detached script's own shell is not executed.
   Its exact generated `.step.sh` and `.launch.sh` bytes are recorded as artifacts,
   and its waited status is supplied by control files.
-- The boot-first timeout case records the TypeScript poll sequence with an
-  immediate wait.
+- The boot-first timeout case records the TypeScript poll sequence with an immediate wait.
   The Rust reference tests inject the same immediate wait through a testable binding.
 - Real snapshots of the repository are not recorded.
   The `snapshot/` subtree is excluded and replaced by a fixed minimal tree.

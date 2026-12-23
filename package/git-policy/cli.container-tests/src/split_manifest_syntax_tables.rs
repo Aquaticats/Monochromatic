@@ -4,8 +4,7 @@
 //!  Only the three dependency tables,
 //!  their target forms and crate-owned and shared tables name dependencies.
 //!  Other sections answer no dependency table at all.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-manifest-tables.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-manifest-tables.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
