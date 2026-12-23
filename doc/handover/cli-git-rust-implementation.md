@@ -175,24 +175,6 @@ Still open:
   reviews,
   fixes and the wake),
   then task 4 (the skill and the README).
-- **No `mvm` test may reach the real image folder.**
-  On 2026-12-23 at 08:02 a test under repair loaded `mvm` before its disposable home was set.
-  `IMAGES_DIR` is computed when the module loads,
-  so the case that removes an old template deleted the real Windows image with the dev tools
-  and left a text file of 59 bytes under a newer name.
-  The image was baked again the same hour,
-  and a Windows machine started from it built and ran a Rust program;
-  the other 23 files of the folder are as they were.
-  `fix/mvm-cli-two-tests-wait-for-the-event-and-not-for-a-short-clock` and its following work repair the order in that test,
-  and one shared check for every test is being written there.
-  Until it lands,
-  run `mvm` tests that write images only with `HOME` and the `XDG_` folders set to a scratch folder.
-- **Eight tests of a forced removal depend on how they are started.**
-  The tests of `removal_completion_forced_arm` pass from a session scope
-  and fail inside a systemd service,
-  because they read the real control group of the test process.
-  The product follows `SPEC.md` there.
-  `fix/git-policy-cli-forced-removal-tests-state-the-unit-they-run-in` lets the tests state their unit.
 - **A full quota is asked once in a pass.**
   In a real run `mvm` left a region whose `C3_CPUS` quota was full and got a machine in another,
   after it had asked five times for the same quota.
