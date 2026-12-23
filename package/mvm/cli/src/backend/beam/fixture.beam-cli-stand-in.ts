@@ -20,9 +20,11 @@ import {
 import {
   appendFile,
   mkdir,
+  readdir,
   readFile,
   rename,
   rm,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -115,6 +117,16 @@ type StandInContainer = {
 };
 
 /**
+ What one `beam image build` was given.
+ */
+type StandInImageBuild = {
+  readonly dockerfile: string;
+  readonly text: string;
+  readonly mode: number;
+  readonly contextNames: readonly string[];
+};
+
+/**
  One Beam template record as the stand-in's world holds it.
  */
 type StandInTemplate = {
@@ -148,6 +160,18 @@ type StandInWorld = {
    Text `beam container create` writes on standard error before exiting 1.
    */
   readonly containerCreateFails?: string;
+  /**
+   Words of a failed `beam image build`; absent for a build that succeeds.
+   */
+  readonly imageBuildFails?: string;
+  /**
+   What a `beam image build` that exits 0 prints instead of its usual answer.
+   */
+  readonly imageBuildAnswers?: string;
+  /**
+   What each `beam image build` was given, oldest first.
+   */
+  readonly imageBuilds?: readonly StandInImageBuild[];
   /**
    Whether `beam container stop` refuses with exit status 1.
    */
@@ -1657,6 +1681,76 @@ async function containerCopy({
 
 //endregion Commands
 
+/**
+ Runs the stand-in's `image build --dockerfile`. The answer's fields are those
+ the installed `beam-client` 0.2.245 prints at `beta9/cli/image.py:43-46`, and a
+ failure's title is `image.py:42`; the values are the stand-in's own. The image
+ ID follows from the Containerfile's text, as a stand-in for Beam answering the
+ image it already holds.
+
+ @param args - words after `image build`
+ */
+async function imageBuild(args: readonly string[],): Promise<void> {
+  /**
+   Containerfile the caller named.
+   */
+  const dockerfile = args[args.indexOf('--dockerfile',) + 1] ?? '';
+  /**
+   Its text, read the way the real client reads it.
+   */
+  const text = await readFile(
+    dockerfile,
+    'utf8',
+  );
+  /**
+   Permission bits of the file, which the real client tells images apart by.
+   */
+  const { mode, } = await stat(dockerfile,);
+  /**
+   The world as it stood.
+   */
+  const world = await readWorld();
+  await writeWorld({
+    ...world,
+    imageBuilds: [
+      ...world.imageBuilds ?? [],
+      {
+        contextNames: await readdir(dirname(dockerfile,),),
+        dockerfile,
+        mode: mode & 0o777,
+        text,
+      },
+    ],
+  },);
+  /**
+   Why the build fails, when the case says it does.
+   */
+  const failure = world.imageBuildFails;
+  if (failure !== undefined) {
+    process.stderr
+      .write(`Image build failed:\n${failure}\n`,);
+    answerJson({
+      status: 1,
+      value: {
+        error: failure,
+        image_id: '',
+        success: false,
+      },
+    },);
+    return;
+  }
+  if (world.imageBuildAnswers !== undefined) {
+    process.stdout
+      .write(world.imageBuildAnswers,);
+    return;
+  }
+  answerJson({ value: {
+    error: '',
+    image_id: `image-standin-${String(text.length,)}`,
+    success: true,
+  }, },);
+}
+
 //region Main
 
 /**
@@ -1712,6 +1806,9 @@ if ((containerAt !== (-1)) && ((at === (-1)) || (containerAt < at))) {
       .write(`Error: the stand-in does not answer container ${subcommand}\n`,);
     process.exitCode = 1;
   }
+}
+else if ((at === (-1)) && argv.includes('image',)) {
+  await imageBuild(argv.slice(argv.indexOf('image',) + 2,),);
 }
 else if (at === (-1)) {
   process.stderr
