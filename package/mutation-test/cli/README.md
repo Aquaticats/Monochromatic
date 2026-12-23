@@ -14,7 +14,8 @@ in this repository run it from source as `node package/mutation-test/cli/src/cli
 The recordings use an invented repository at `~/Projects/ring-size` holding a tiny
 package with one test that misses a mutant,
 a labelled `podman` stand-in that returns sample shard results,
-and `MONOCHROMATIC_LOG_CONSOLE=off` so the shared logger writes no console lines.
+and `MONOCHROMATIC_LOG_CONSOLE=off`,
+which leaves out the shared logger's console lines about the base image chosen for the machine's processor.
 Run the mutation test on one package:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli/asset/readme/run-a-package.cast">
