@@ -291,6 +291,10 @@ export type ContainerServiceUnitRequest = ContainerServicePropertiesRequest & {
  ```
  */
 export function containerServiceUnitWordsOf(request: ContainerServiceUnitRequest,): readonly string[] {
+  /**
+   The program's first word, when the program takes one.
+   */
+  const firstProgramWord = request.programWords[0];
   return unitWordsOf({
     unitName: request.unitName,
     optionOrder: [
@@ -314,7 +318,7 @@ export function containerServiceUnitWordsOf(request: ContainerServiceUnitRequest
     pathOfSession: request.environment.PATH ?? '',
     home: request.environment.HOME ?? '',
     node: request.podman,
-    entry: request.programWords[0],
+    ...((firstProgramWord === undefined) ? {} : { entry: firstProgramWord, }),
     arguments: request.programWords.slice(1,),
   },);
 }
