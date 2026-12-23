@@ -125,7 +125,7 @@ fn command_input_screens_match_the_file() {
     );
     assert_screen_matches_section(
         &other_rules_empty_screen("vpn tunnel"),
-        "No rule on this PC has the words in its name",
+        "No rule on this PC has the words in its name or the program it is about",
     );
     assert_screen_matches_section(&empty_word_screen(), "An empty word was typed");
 }

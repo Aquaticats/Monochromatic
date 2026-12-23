@@ -34,16 +34,19 @@ use crate::change_flow::{
 /// ```
 use crate::cmd_own_duration::change_duration;
 /// What:
-///     `crate::deletion_facts::{ other_incoming_allow_on_port, programs_with_own_decision, readable_outbound_default }`
-///     find another rule still letting visitors in,
+///     `crate::deletion_facts::{ other_incoming_allow_on_port, programs_with_own_decision,
+///     readable_outbound_default }`,
+///     and `crate::other_rule_decisions::{ other_folder_decisions, other_program_decision }`
+///     find rules of Windows or another program still deciding,
 ///     count folder programs with their own decision and read Windows' outbound default.
 /// Why:
-///     An own port deletion names the rule that still lets visitors in,
+///     An own program or folder deletion names the rule that still decides,
+///     an own port deletion names the rule that still lets visitors in,
 ///     and a folder deletion counts programs keeping their own decision.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { otherIncomingAllowOnPort, programsWithOwnDecision, readableOutboundDefault } from './deletion_facts.ts';
+/// import { otherFolderDecisions, otherIncomingAllowOnPort, otherProgramDecision, programsWithOwnDecision, readableOutboundDefault } from './deletion_facts.ts';
 /// ```
 use crate::deletion_facts::{
     other_incoming_allow_on_port,
@@ -62,6 +65,19 @@ use crate::deletion_facts::{
 use crate::environment::{
     ConfirmedChange,
     Environment,
+};
+/// What:
+///     `crate::other_rule_decisions::{ other_folder_decisions, other_program_decision }` find deciding rules.
+/// Why:
+///     Deleting an own program or folder decision names a rule of Windows or another program that still decides.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { otherFolderDecisions, otherProgramDecision } from './other_rule_decisions.ts';
+/// ```
+use crate::other_rule_decisions::{
+    other_folder_decisions,
+    other_program_decision,
 };
 /// What:
 ///     `crate::output::{ ask_question, confirm_screen, show_screen }` print and ask through the environment.
@@ -228,10 +244,29 @@ fn deletion_value(
             path,
             ..
         } => {
+            // `Option<Action>` holds the folder answer that decides when this program answer is forgotten.
+            let wider: Option<Action> = wider_folder_action(answers, path);
+            // `match` turns the rule read result into a deciding rule and a failed-read flag.
+            let (deciding_rule, other_rules_read_failed) = match other_rules {
+                Ok(rules) => {
+                    // `other_program_decision` picks the rule of Windows or another program for this path.
+                    let found = other_program_decision(rules.as_slice(), path);
+                    // A block wins over a folder allow; a folder block still wins over another rule's allow.
+                    let chosen = match found {
+                        Some(decision) if decision.action == Action::Block => Some(decision),
+                        Some(decision) if wider.is_none() => Some(decision),
+                        _ => None,
+                    };
+                    (chosen, false)
+                }
+                Err(_) => (None, true),
+            };
             return OwnAnswerDeletion::Program {
                 path: path.clone(),
                 programs_without_answer_may_use_internet: outbound_allows_without_rule,
-                wider_folder_action: wider_folder_action(answers, path),
+                wider_folder_action: wider,
+                deciding_rule,
+                other_rules_read_failed,
             };
         }
         Target::Folder {
@@ -243,11 +278,21 @@ fn deletion_value(
                     count = usize::try_from(view.folder_program_count.unwrap_or(0)).unwrap_or(0);
                 }
             }
+            // `match` lists deciding rules for uncovered programs or reports that reading failed.
+            let (decisions, other_rules_read_failed) = match other_rules {
+                Ok(rules) => (
+                    other_folder_decisions(answers, rules.as_slice(), path),
+                    false,
+                ),
+                Err(_) => (Vec::new(), true),
+            };
             return OwnAnswerDeletion::Folder {
                 path: path.clone(),
                 program_count: count,
                 programs_without_answer_may_use_internet: outbound_allows_without_rule,
                 programs_with_own_decision: programs_with_own_decision(answers, path),
+                other_rule_decisions: decisions,
+                other_rules_read_failed,
             };
         }
         Target::Port {
@@ -384,12 +429,7 @@ pub fn run_own_rule(
         AnswerMeaning::Delete => {
             let outbound_allows: Option<bool> = readable_outbound_default(env);
             let other_rules: Result<Vec<wfwc_service_messages::OtherRule>, String> =
-                match &rule.target {
-                    Target::Port {
-                        ..
-                    } => env.all_other_rules(),
-                    _ => Ok(Vec::new()),
-                };
+                env.all_other_rules();
             let deletion: OwnAnswerDeletion =
                 deletion_value(answers, rule, outbound_allows, &other_rules);
             let screen: Screen = delete_own_answer_confirmation_screen(&deletion);

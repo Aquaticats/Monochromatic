@@ -242,9 +242,10 @@ pub fn yes_required_screen() -> Screen {
 }
 
 /// What:
-///     `other_rules_empty_screen` says no rule on this PC has the typed words in its name.
+///     `other_rules_empty_screen` says no rule on this PC has the typed words in its name or program.
 /// Why:
-///     Searching Windows' and other programs' rules reports a miss without failing.
+///     Searching Windows' and other programs' rules reports a miss without failing
+///     and names both places it looked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -254,7 +255,7 @@ pub fn other_rules_empty_screen(words: &str) -> Screen {
     let safe_words: String = sanitize_external(words);
     let lines: Vec<Line> = Vec::from([
         Line::plain(&format!(
-            "  No rule on this PC has \"{safe_words}\" in its name."
+            "  No rule on this PC has \"{safe_words}\" in its name or in the program it is about."
         )),
         command_line("  See what you have decided:  ", "wfwc rules", ""),
     ]);

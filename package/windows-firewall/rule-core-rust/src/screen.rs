@@ -76,6 +76,16 @@ mod left_alone;
 /// ```
 mod open_port_values;
 /// What:
+///     `screen::other_rule_decisions` holds the values naming a rule of Windows or another program that decides.
+/// Why:
+///     The main values file stays under the repository line limit with these types in a sibling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as other_rule_decisions from './other_rule_decisions.ts';
+/// ```
+mod other_rule_decisions;
+/// What:
 ///     `screen::outcomes` builds screens after an answer:
 ///     permission,
 ///     done and failure.
@@ -237,6 +247,16 @@ mod unanswered_group;
 /// Why:
 ///     Undo names the earlier change and says what returns.
 mod undo_confirmation;
+/// What:
+///     `screen::undo_rule_outcome` builds restored-rule sentences and their durations.
+/// Why:
+///     The undo screen stays under the line limit with these sentence builders in a sibling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as undo_rule_outcome from './undo_rule_outcome.ts';
+/// ```
+mod undo_rule_outcome;
 /// What:
 ///     `screen::uninstall_effects` counts decisions by kind and writes what removing each kind does.
 /// Why:

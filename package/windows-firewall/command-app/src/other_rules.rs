@@ -64,16 +64,53 @@ use wfwc_rule_core::{
 use wfwc_service_messages::OtherRule;
 
 /// What:
-///     `matching_other_rules` returns every other rule whose name contains every typed word.
+///     `compare_matched_other_rules` orders matched rules with name matches first,
+///     then other programs' rules before Windows' own and by lower-case name and description.
 /// Why:
-///     `wfwc rules file sharing` finds rules by their Windows display name;
-///     words in any order all have to appear.
+///     A rule whose own name fits the words is listed before one found only by its program path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function compareMatchedOtherRules(left: [OtherRule, boolean],
+///   right: [OtherRule, boolean]): number
+/// ```
+fn compare_matched_other_rules(
+    left: &(OtherRule, bool),
+    right: &(OtherRule, bool),
+) -> std::cmp::Ordering {
+    // `left_key` puts name matches first, then other programs before Windows and lower-case names.
+    let left_key: (bool, bool, String, String) = (
+        !left.1,
+        is_windows_builtin_other(&left.0),
+        left.0.name.to_lowercase(),
+        left.0.description.to_lowercase(),
+    );
+    // `right_key` uses the same keys for the other matched rule.
+    let right_key: (bool, bool, String, String) = (
+        !right.1,
+        is_windows_builtin_other(&right.0),
+        right.0.name.to_lowercase(),
+        right.0.description.to_lowercase(),
+    );
+    return left_key.cmp(&right_key);
+}
+
+/// What:
+///     `matching_other_rules` returns every other rule whose name or program path contains every typed word.
+/// Why:
+///     `wfwc rules file sharing` finds rules by their Windows display name
+///     and `wfwc rules winprog` finds a rule of Windows by the program it is about;
+///     words in any order all have to appear and name matches come first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function matchingOtherRules(rules: OtherRule[], words: string): OtherRule[] {
 ///   const needles = words.toLowerCase().split(/\s+/).filter(Boolean);
-///   return rules.filter((r) => needles.every((n) => r.name.toLowerCase().includes(n)));
+///   return rules
+///     .map((r) => ({ r, byName: needles.every((n) => r.name.toLowerCase().includes(n)) }))
+///     .filter(({ r, byName }) => byName || needles.every((n) => r.application_name.toLowerCase().includes(n)))
+///     .sort((a, b) => Number(b.byName) - Number(a.byName) || compareNames(a.r, b.r))
+///     .map(({ r }) => r);
 /// }
 /// ```
 pub fn matching_other_rules(
@@ -85,61 +122,37 @@ pub fn matching_other_rules(
     for word in words.split_whitespace() {
         needles.push(word.to_lowercase());
     }
-    // `Vec::new()` starts the matching rules list empty.
-    let mut matches: Vec<OtherRule> = Vec::new();
+    // Each entry pairs a matching rule with whether its own name fits every word.
+    let mut matches: Vec<(OtherRule, bool)> = Vec::new();
     for rule in rules {
         let name: String = rule.name.to_lowercase();
-        let mut all_present: bool = true;
+        let program: String = rule.application_name.to_lowercase();
+        let mut name_fits: bool = true;
         for needle in &needles {
             if !name.contains(needle.as_str()) {
-                all_present = false;
+                name_fits = false;
                 break;
             }
         }
-        if all_present {
-            matches.push(rule.clone());
+        let mut program_fits: bool = true;
+        for needle in &needles {
+            if !program.contains(needle.as_str()) {
+                program_fits = false;
+                break;
+            }
+        }
+        if name_fits || program_fits {
+            matches.push((rule.clone(), name_fits));
         }
     }
-    sort_other_rules(&mut matches);
-    return matches;
-}
-
-/// What:
-///     `sort_other_rules` orders rules by name,
-///     with rules other programs made before Windows' own.
-/// Why:
-///     Two rules with the same name stay in one stable order,
-///     and a person's own rules are listed before Windows' hundreds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function sortOtherRules(rules: OtherRule[]): void
-/// ```
-fn sort_other_rules(rules: &mut [OtherRule]) {
-    // What:     `rules.sort_by(...)` sorts the borrowed slice in place using the closure's ordering.
-    //           `(bool, String, String)` is a tuple compared field by field:
-    //           Windows-builtin flag, then lower-case name, then lower-case description.
-    //           `.cmp(&right_key)` returns the ordering of the two tuples.
-    // Why:      A stable sort keeps same-named rules in their original order,
-    //           and the first tuple field puts other programs' rules before Windows' own.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // rules.sort((left, right) => compareTuples([isWindowsBuiltinOther(left), left.name.toLowerCase(), left.description.toLowerCase()], [isWindowsBuiltinOther(right), right.name.toLowerCase(), right.description.toLowerCase()]));
-    // ```
-    rules.sort_by(|left, right| {
-        let left_key: (bool, String, String) = (
-            is_windows_builtin_other(left),
-            left.name.to_lowercase(),
-            left.description.to_lowercase(),
-        );
-        let right_key: (bool, String, String) = (
-            is_windows_builtin_other(right),
-            right.name.to_lowercase(),
-            right.description.to_lowercase(),
-        );
-        return left_key.cmp(&right_key);
-    });
+    // `sort_by` orders the borrowed pairs in place with the key function below.
+    matches.sort_by(compare_matched_other_rules);
+    // `Vec::new()` starts the returned rules list empty.
+    let mut found: Vec<OtherRule> = Vec::new();
+    for (rule, _) in matches {
+        found.push(rule);
+    }
+    return found;
 }
 
 /// What:

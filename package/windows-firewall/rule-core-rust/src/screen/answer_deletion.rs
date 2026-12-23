@@ -84,7 +84,11 @@ use crate::screen::text::format_plural;
 /// ```ts
 /// import { OwnAnswerDeletion } from './values.ts';
 /// ```
-use crate::screen::values::OwnAnswerDeletion;
+use crate::screen::values::{
+    OtherRuleDecision,
+    OtherRuleProgramDecision,
+    OwnAnswerDeletion,
+};
 /// What:
 ///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores letter case,
 ///     where a plain `String` would treat `C:\Games` and `c:\games` as different.
@@ -131,7 +135,31 @@ fn program_forget_line(
     file_name: &str,
     programs_without_answer_may_use_internet: Option<bool>,
     wider_folder_action: Option<Action>,
+    deciding_rule: Option<&OtherRuleDecision>,
+    other_rules_read_failed: bool,
 ) -> Line {
+    // `if let Some(decision)` names the rule of Windows or another program that decides after deletion.
+    if let Some(decision) = deciding_rule {
+        // `sanitize_external` strips control characters from the stored rule name.
+        let safe_name: String = crate::screen::text::sanitize_external(&decision.rule_name);
+        // An allowing rule still lets the program use the internet.
+        if decision.action == Action::Allow {
+            return Line::plain(&format!(
+                "  This forgets what you decided about {file_name}. The rule \"{safe_name}\" still lets it use the internet."
+            ));
+        }
+        // A blocking rule still keeps the program off the internet.
+        return Line::plain(&format!(
+            "  This forgets what you decided about {file_name}. The rule \"{safe_name}\" still keeps it off the internet."
+        ));
+    }
+    // A folder block cannot be overridden by another rule's allow, so only uncertain cases speak of unread rules.
+    if other_rules_read_failed && wider_folder_action != Some(Action::Block) {
+        // `could not be read` says the deciding rules are unknown rather than absent.
+        return Line::plain(&format!(
+            "  This forgets what you decided about {file_name}. What other rules do with it then could not be read."
+        ));
+    }
     // What: `if let Some(action)` runs only when a wider folder answer exists;
     //       `Option<Action>` is Rust's "value or nothing" wrapper.
     // Why: A program covered by a folder decision falls back to that folder answer.
@@ -192,21 +220,46 @@ fn folder_forget_line(
 }
 
 /// What:
+///     `folder_other_rule_sentence` names one rule of Windows or another program deciding about a folder program.
+/// Why:
+///     Deleting a folder decision names the rule that still blocks or lets that program out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function folderOtherRuleSentence(decision: OtherRuleProgramDecision): string
+/// ```
+fn folder_other_rule_sentence(decision: &OtherRuleProgramDecision) -> String {
+    // `program_file_name` shows only the last part of the program path.
+    let program: String = program_file_name(&decision.path);
+    // `sanitize_external` strips control characters from the stored rule name.
+    let safe_name: String = crate::screen::text::sanitize_external(&decision.rule_name);
+    // An allowing rule lets the program use the internet.
+    if decision.action == Action::Allow {
+        return format!("The rule \"{safe_name}\" lets {program} use the internet.");
+    }
+    // A blocking rule keeps the program off the internet.
+    return format!("The rule \"{safe_name}\" keeps {program} off the internet.");
+}
+
+/// What:
 ///     `folder_after_line` writes what folder programs do once their folder decision is forgotten.
 /// Why:
 ///     The same deletion says how many keep their own decision,
-///     whether uncovered programs are stopped again,
-///     or what Windows does when the decision is unknown.
+///     names rules of Windows deciding about some programs,
+///     and says whether the rest are stopped again or what Windows does when the decision is unknown.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function folderAfterLine(programCount: number, programsWithoutAnswerMayUseInternet: boolean | null,
-///   programsWithOwnDecision: number): Line
+///   programsWithOwnDecision: number, otherRuleDecisions: OtherRuleProgramDecision[],
+///   otherRulesReadFailed: boolean): Line
 /// ```
 fn folder_after_line(
     program_count: usize,
     programs_without_answer_may_use_internet: Option<bool>,
     programs_with_own_decision: usize,
+    other_rule_decisions: &[OtherRuleProgramDecision],
+    other_rules_read_failed: bool,
 ) -> Line {
     if program_count == 0 {
         return Line::plain("  There are no programs in it now.");
@@ -229,22 +282,57 @@ fn folder_after_line(
         };
         sentences.push(own_word);
     }
-    if without > 0 {
-        let pronoun: &str = if without == 1 { "it" } else { "them" };
-        let subject: String = if own == 0 {
+    if without == 0 {
+        sentences.push("None of them follows this folder decision.".to_string());
+        // `.join(" ")` puts one space between the sentences.
+        return Line::plain(&format!("  {}", sentences.join(" ")));
+    }
+    // `affected` counts uncovered programs with a named rule of Windows or another program.
+    let affected: usize = other_rule_decisions.len().min(without);
+    // Each listed deciding rule adds its sentence about that program.
+    for decision in other_rule_decisions.iter().take(affected) {
+        sentences.push(folder_other_rule_sentence(decision));
+    }
+    // `saturating_sub` counts programs left for the folder deletion to decide without going below zero.
+    let remaining: usize = without.saturating_sub(affected);
+    // Unread rules leave every remaining program's future unknown.
+    if other_rules_read_failed && affected == 0 {
+        // `if` picks the pronoun for one remaining program or several.
+        let pronoun: &str = if remaining == 1 { "it" } else { "them" };
+        sentences.push(format!(
+            "What other rules do with {pronoun} then could not be read."
+        ));
+        return Line::plain(&format!("  {}", sentences.join(" ")));
+    }
+    if remaining > 0 {
+        // `if` picks the pronoun for one remaining program or several.
+        let pronoun: &str = if remaining == 1 { "it" } else { "them" };
+        // `bool` says whether the rest starts a new sentence with no earlier subject.
+        let no_subject: bool = own == 0 && affected == 0;
+        // `if` picks the subject naming the programs left after own decisions and named rules.
+        let subject: String = if no_subject {
             // `String::new()` is the empty owned text, the same as `""` but growable.
             String::new()
-        } else if without == 1 {
+        } else if affected > 0 {
+            // Named rules already took the earlier programs, so the rest are the remaining ones.
+            if remaining == 1 {
+                "The remaining program ".to_string()
+            } else {
+                format!("The remaining {remaining} programs ")
+            }
+        } else if remaining == 1 {
             "The other program ".to_string()
         } else {
-            format!("The other {without} programs ")
+            format!("The other {remaining} programs ")
         };
         // `match` on `Option<bool>` gives three arms: Windows allows, stops, or could not be read.
         let rest: String = match programs_without_answer_may_use_internet {
             Some(true) => {
-                if own == 0 && without == 1 {
+                // One program without an earlier subject speaks of "It".
+                if no_subject && remaining == 1 {
                     "It can use the internet, like any program you did not decide on.".to_string()
-                } else if own == 0 {
+                } else if no_subject {
+                    // Several programs without an earlier subject speak of "They".
                     "They can use the internet, like any program you did not decide on.".to_string()
                 } else {
                     format!(
@@ -252,17 +340,20 @@ fn folder_after_line(
                     )
                 }
             }
-            // A tuple pattern matches both conditions at once; `_` accepts either value.
-            Some(false) => match (own == 0, without == 1) {
-                (true, false) => "They will be stopped again until you decide.".to_string(),
-                (true, true) => "It will be stopped again until you decide.".to_string(),
-                (false, _) => format!("{subject}will be stopped again until you decide."),
-            },
+            Some(false) => {
+                // One program without an earlier subject speaks of "It".
+                if no_subject && remaining == 1 {
+                    "It will be stopped again until you decide.".to_string()
+                } else if no_subject {
+                    // Several programs without an earlier subject speak of "They".
+                    "They will be stopped again until you decide.".to_string()
+                } else {
+                    format!("{subject}will be stopped again until you decide.")
+                }
+            }
             None => format!("What Windows does with {pronoun} then could not be read."),
         };
         sentences.push(rest);
-    } else {
-        sentences.push("None of them follows this folder decision.".to_string());
     }
     // `.join(" ")` joins the owned sentences with one space between them.
     return Line::plain(&format!("  {}", sentences.join(" ")));
@@ -289,6 +380,8 @@ pub fn delete_own_answer_confirmation_screen(deletion: &OwnAnswerDeletion) -> Sc
             path,
             programs_without_answer_may_use_internet,
             wider_folder_action,
+            deciding_rule,
+            other_rules_read_failed,
         } => {
             let file_name: String = program_file_name(path);
             // `*` reads the `bool` and `Option<Action>` out of the borrowed record;
@@ -297,6 +390,8 @@ pub fn delete_own_answer_confirmation_screen(deletion: &OwnAnswerDeletion) -> Sc
                 &file_name,
                 *programs_without_answer_may_use_internet,
                 *wider_folder_action,
+                deciding_rule.as_ref(),
+                *other_rules_read_failed,
             ));
             // `Vec::from([...])` makes the path line's spans from a fixed array.
             let path_spans: Vec<Span> =
@@ -308,12 +403,16 @@ pub fn delete_own_answer_confirmation_screen(deletion: &OwnAnswerDeletion) -> Sc
             program_count,
             programs_without_answer_may_use_internet,
             programs_with_own_decision,
+            other_rule_decisions,
+            other_rules_read_failed,
         } => {
             lines.push(folder_forget_line(path, *program_count));
             lines.push(folder_after_line(
                 *program_count,
                 *programs_without_answer_may_use_internet,
                 *programs_with_own_decision,
+                other_rule_decisions.as_slice(),
+                *other_rules_read_failed,
             ));
         }
         OwnAnswerDeletion::Port {

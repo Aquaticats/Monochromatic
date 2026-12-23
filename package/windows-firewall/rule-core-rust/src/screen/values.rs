@@ -473,7 +473,7 @@ pub struct LeftAloneList {
 ///   home_still_reaches: boolean;
 ///   other_visitors_rule?: string;
 ///   other_allows_program?: string;
-///   other_blocks_program: boolean;
+///   other_blocks_program?: string;
 ///   windows_allows_programs_out?: boolean;
 /// };
 /// ```
@@ -489,12 +489,27 @@ pub struct RuleDeletion {
     /// Another rule that still lets the deleted program use the internet,
     /// when one exists.
     pub other_allows_program: Option<String>,
-    /// Whether another rule still stops the deleted program.
-    pub other_blocks_program: bool,
+    /// Another rule that still stops the deleted program,
+    /// when one exists.
+    pub other_blocks_program: Option<String>,
     /// Whether Windows lets programs out with no rule,
     /// or `None` when the Windows firewall state could not be read.
     pub windows_allows_programs_out: Option<bool>,
 }
+
+/// What:
+///     The deciding-rule values re-exported through the values module.
+/// Why:
+///     Callers still import every screen value from the values module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { OtherRuleDecision, OtherRuleProgramDecision } from './other_rule_decisions.ts';
+/// ```
+pub use super::other_rule_decisions::{
+    OtherRuleDecision,
+    OtherRuleProgramDecision,
+};
 
 /// What:
 ///     `BlockedFolder` names the blocked folder a program sits in and how many others stay blocked.
@@ -803,6 +818,7 @@ pub enum UndoneChange {
 /// type UndoAfter =
 ///   | { kind: 'earlier_decision'; action: Action; expiry: Expiry | null }
 ///   | { kind: 'nobody_decided'; windows_allows: boolean }
+///   | { kind: 'other_rule_decides'; decisions: OtherRuleProgramDecision[] }
 ///   | { kind: 'port_visitors'; other_rule_name: string | null; rules_read_failed: boolean }
 ///   | { kind: 'not_recorded' };
 /// ```
@@ -865,6 +881,20 @@ pub enum UndoAfter {
         /// windows_allows: boolean
         /// ```
         windows_allows: bool,
+    },
+    /// What:
+    ///     `OtherRuleDecides` says a rule of Windows or another program decides about the changed program
+    ///     or about programs in the changed folder after undo.
+    /// Why:
+    ///     Undo names the rule that still blocks or lets the program out instead of claiming nobody decided or Windows' default.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'other_rule_decides'; decisions: OtherRuleProgramDecision[] }
+    /// ```
+    OtherRuleDecides {
+        /// Each deciding rule with the program file it decides about.
+        decisions: Vec<OtherRuleProgramDecision>,
     },
     /// What:
     ///     `PortVisitors` says what the command found about other rules that let visitors in on an undone port.
@@ -981,9 +1011,10 @@ pub struct AnswerAlreadyHolds {
 /// ```ts
 /// type OwnAnswerDeletion =
 ///   | { kind: 'program'; path: WindowsPath; programs_without_answer_may_use_internet: boolean | null;
-///       wider_folder_action?: Action }
+///       wider_folder_action?: Action; deciding_rule?: OtherRuleDecision; other_rules_read_failed: boolean }
 ///   | { kind: 'folder'; path: WindowsPath; program_count: number;
-///       programs_without_answer_may_use_internet: boolean | null; programs_with_own_decision: number }
+///       programs_without_answer_may_use_internet: boolean | null; programs_with_own_decision: number;
+///       other_rule_decisions: OtherRuleProgramDecision[]; other_rules_read_failed: boolean }
 ///   | { kind: 'port'; port: number; other_rule_name?: string; other_rules_read_failed: boolean };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -998,6 +1029,11 @@ pub enum OwnAnswerDeletion {
         /// The folder decision that counts again,
         /// when a wider folder decision takes over.
         wider_folder_action: Option<Action>,
+        /// The rule of Windows or another program that decides after the deletion,
+        /// when one does.
+        deciding_rule: Option<OtherRuleDecision>,
+        /// Whether reading other rules failed.
+        other_rules_read_failed: bool,
     },
     /// Forgetting one folder's decision.
     Folder {
@@ -1010,6 +1046,10 @@ pub enum OwnAnswerDeletion {
         programs_without_answer_may_use_internet: Option<bool>,
         /// How many programs in the folder have a decision of their own.
         programs_with_own_decision: usize,
+        /// Other rules that decide about programs in the folder without their own decision.
+        other_rule_decisions: Vec<OtherRuleProgramDecision>,
+        /// Whether reading other rules failed.
+        other_rules_read_failed: bool,
     },
     /// Forgetting one port decision.
     Port {

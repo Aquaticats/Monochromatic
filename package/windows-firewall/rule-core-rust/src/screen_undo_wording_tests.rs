@@ -114,7 +114,7 @@ fn every_undo_change_renders_full_sentences() {
                 rule: rule_choice(Action::Allow, Direction::Outgoing, public, 2177, Some(ace)),
             },
             vec![
-                "  9 seconds ago you deleted the rule \"Cast to Device\", which lets ace.exe use the internet on port 2177. It comes back."
+                "  9 seconds ago you deleted the rule \"Cast to Device\", which lets ace.exe use the internet on port 2177. ace.exe can use the internet again."
                     .to_string(),
             ],
         ),
@@ -124,7 +124,7 @@ fn every_undo_change_renders_full_sentences() {
                 rule: rule_choice(Action::Allow, Direction::Incoming, public, 445, None),
             },
             vec![
-                "  9 seconds ago you deleted a rule that lets in any public network on port 445. It comes back."
+                "  9 seconds ago you deleted a rule that lets in any public network on port 445. People on any public network can reach port 445 again."
                     .to_string(),
             ],
         ),
@@ -134,7 +134,7 @@ fn every_undo_change_renders_full_sentences() {
                 rule: rule_choice(Action::Block, Direction::Outgoing, home, 443, Some(ace)),
             },
             vec![
-                "  9 seconds ago you changed the rule \"File sharing\", which keeps ace.exe off the internet on port 443. It goes back to what it did before."
+                "  9 seconds ago you changed the rule \"File sharing\", which keeps ace.exe off the internet on port 443. ace.exe is stopped again."
                     .to_string(),
             ],
         ),
@@ -144,7 +144,7 @@ fn every_undo_change_renders_full_sentences() {
                 rule: rule_choice(Action::Allow, Direction::Incoming, home, 445, None),
             },
             vec![
-                "  9 seconds ago you changed a rule that lets in your home network on port 445. It goes back to what it did before."
+                "  9 seconds ago you changed a rule that lets in your home network on port 445. People on your home network can reach port 445 again."
                     .to_string(),
             ],
         ),
@@ -236,7 +236,7 @@ fn undo_names_restored_decision_or_windows_default() {
                 action: Action::Block,
                 expiry: Some(Expiry::Forever),
             },
-            "  9 seconds ago you allowed the folder C:\\Apps. It will be blocked again.",
+            "  9 seconds ago you allowed the folder C:\\Apps. Its programs will be blocked again.",
         ),
         (
             UndoneChange::FolderBlocked {
@@ -245,7 +245,7 @@ fn undo_names_restored_decision_or_windows_default() {
             UndoAfter::NobodyDecided {
                 windows_allows: false,
             },
-            "  9 seconds ago you blocked the folder C:\\Apps. Nobody has decided about it then, and Windows goes on stopping it.",
+            "  9 seconds ago you blocked the folder C:\\Apps. Nobody has decided about its programs then, and Windows goes on stopping them.",
         ),
     ];
     for (change, after, expected) in cases {
@@ -286,7 +286,7 @@ fn undo_of_own_rule_names_restored_duration() {
     };
     assert_eq!(
         normalized(&changed_undo),
-        "9 seconds ago you changed a rule that lets ace.exe use the internet on port 443. It goes back to what it did before for 12 more minutes. Type y to do it, or press Enter to leave it:",
+        "9 seconds ago you changed a rule that lets ace.exe use the internet on port 443. ace.exe can use the internet again for 12 more minutes. Type y to do it, or press Enter to leave it:",
     );
     let deleted: UndoneChange = UndoneChange::RuleDeleted {
         name: None,
@@ -302,7 +302,7 @@ fn undo_of_own_rule_names_restored_duration() {
     };
     assert_eq!(
         normalized(&deleted_undo),
-        "9 seconds ago you deleted a rule that lets ace.exe use the internet on port 443. It comes back. Type y to do it, or press Enter to leave it:",
+        "9 seconds ago you deleted a rule that lets ace.exe use the internet on port 443. ace.exe can use the internet again. Type y to do it, or press Enter to leave it:",
     );
 }
 
@@ -384,6 +384,106 @@ fn undo_sentences_match_further_sections() {
                 },
             },
             "Undo a changed answer with its restored duration",
+        ),
+        (
+            UndoConfirmation {
+                changed_at_unix_seconds: NOW - 9,
+                change: UndoneChange::RuleChanged {
+                    name: Some("trial-win-allow".to_string()),
+                    rule: RuleChoice {
+                        action: Action::Allow,
+                        direction: Direction::Outgoing,
+                        networks: Networks::ALL,
+                        address: None,
+                        local_port: None,
+                        remote_port: None,
+                        program_path: Some(path(r"C:\trial-undo\winprog.exe")),
+                        came_with_windows: true,
+                    },
+                },
+                after: UndoAfter::NotRecorded,
+            },
+            "Undo a changed rule of Windows that lets the program use the internet again",
+        ),
+        (
+            UndoConfirmation {
+                changed_at_unix_seconds: NOW - 9,
+                change: UndoneChange::RuleDeleted {
+                    name: Some("trial-win-block".to_string()),
+                    rule: RuleChoice {
+                        action: Action::Block,
+                        direction: Direction::Outgoing,
+                        networks: Networks::ALL,
+                        address: None,
+                        local_port: None,
+                        remote_port: None,
+                        program_path: Some(path(r"C:\trial-allow\win2.exe")),
+                        came_with_windows: true,
+                    },
+                },
+                after: UndoAfter::NotRecorded,
+            },
+            "Undo a deleted rule of Windows that keeps the program off the internet",
+        ),
+        (
+            UndoConfirmation {
+                changed_at_unix_seconds: NOW - 9,
+                change: UndoneChange::FolderBlocked {
+                    path: path(r"C:\trial-allow\fold"),
+                },
+                after: UndoAfter::NobodyDecided {
+                    windows_allows: true,
+                },
+            },
+            "Undo a blocked folder where nobody decided and Windows allows",
+        ),
+        (
+            UndoConfirmation {
+                changed_at_unix_seconds: NOW - 9,
+                change: UndoneChange::ProgramBlocked {
+                    path: path(r"C:\trial-allow\win2.exe"),
+                },
+                after: UndoAfter::OtherRuleDecides {
+                    decisions: vec![OtherRuleProgramDecision {
+                        path: path(r"C:\trial-allow\win2.exe"),
+                        rule_name: "trial-win-block".to_string(),
+                        action: Action::Block,
+                    }],
+                },
+            },
+            "Undo a blocked program when a rule of Windows still blocks it",
+        ),
+        (
+            UndoConfirmation {
+                changed_at_unix_seconds: NOW - 9,
+                change: UndoneChange::FolderBlocked {
+                    path: path(r"C:\trial-allow"),
+                },
+                after: UndoAfter::OtherRuleDecides {
+                    decisions: vec![OtherRuleProgramDecision {
+                        path: path(r"C:\trial-allow\win2.exe"),
+                        rule_name: "trial-win-block".to_string(),
+                        action: Action::Block,
+                    }],
+                },
+            },
+            "Undo a blocked folder when a rule of Windows decides about a program in it",
+        ),
+        (
+            UndoConfirmation {
+                changed_at_unix_seconds: NOW - 9,
+                change: UndoneChange::ProgramBlocked {
+                    path: path(r"C:\trial-allow\win2.exe"),
+                },
+                after: UndoAfter::OtherRuleDecides {
+                    decisions: vec![OtherRuleProgramDecision {
+                        path: path(r"C:\trial-allow\win2.exe"),
+                        rule_name: "trial-win-allow".to_string(),
+                        action: Action::Allow,
+                    }],
+                },
+            },
+            "Undo a blocked program when a rule of Windows lets it out",
         ),
     ];
     for (undo, section_name) in cases {
@@ -504,12 +604,12 @@ fn rule_return_sentence_speaks_until_restart_and_forever() {
             Some(Expiry::UntilRestart {
                 boot_id: 4,
             }),
-            "9 seconds ago you deleted a rule that lets ace.exe use the internet on port 443. It comes back until the PC restarts.",
+            "9 seconds ago you deleted a rule that lets ace.exe use the internet on port 443. ace.exe can use the internet again until the PC restarts.",
         ),
         (
             deleted,
             Some(Expiry::Forever),
-            "9 seconds ago you deleted a rule that lets ace.exe use the internet on port 443. It comes back.",
+            "9 seconds ago you deleted a rule that lets ace.exe use the internet on port 443. ace.exe can use the internet again.",
         ),
         (
             UndoneChange::RuleChanged {
@@ -519,7 +619,7 @@ fn rule_return_sentence_speaks_until_restart_and_forever() {
             Some(Expiry::UntilRestart {
                 boot_id: 4,
             }),
-            "9 seconds ago you changed a rule that lets ace.exe use the internet on port 443. It goes back to what it did before until the PC restarts.",
+            "9 seconds ago you changed a rule that lets ace.exe use the internet on port 443. ace.exe can use the internet again until the PC restarts.",
         ),
         (
             UndoneChange::RuleChanged {
@@ -527,7 +627,7 @@ fn rule_return_sentence_speaks_until_restart_and_forever() {
                 rule: rule_choice(Action::Allow, Direction::Outgoing, home, 443, Some(ace)),
             },
             None,
-            "9 seconds ago you changed a rule that lets ace.exe use the internet on port 443. It goes back to what it did before.",
+            "9 seconds ago you changed a rule that lets ace.exe use the internet on port 443. ace.exe can use the internet again.",
         ),
     ];
     for (change, expiry, expected) in cases {
@@ -543,4 +643,126 @@ fn rule_return_sentence_speaks_until_restart_and_forever() {
             format!("{expected} Type y to do it, or press Enter to leave it:");
         assert_eq!(normalized(&undo), full_expected);
     }
+}
+
+/// A folder undo speaks of its programs for both earlier decisions and Windows' default.
+#[test]
+fn undo_of_folder_speaks_of_its_programs() {
+    let cases: Vec<(UndoneChange, UndoAfter, &str)> = vec![
+        (
+            UndoneChange::FolderBlocked {
+                path: path(r"C:\Apps"),
+            },
+            UndoAfter::NobodyDecided {
+                windows_allows: true,
+            },
+            "9 seconds ago you blocked the folder C:\\Apps. Its programs can use the internet again.",
+        ),
+        (
+            UndoneChange::FolderAllowed {
+                path: path(r"C:\Apps"),
+            },
+            UndoAfter::NobodyDecided {
+                windows_allows: false,
+            },
+            "9 seconds ago you allowed the folder C:\\Apps. Its programs will be stopped again until you decide.",
+        ),
+        (
+            UndoneChange::FolderAllowed {
+                path: path(r"C:\Apps"),
+            },
+            UndoAfter::NobodyDecided {
+                windows_allows: true,
+            },
+            "9 seconds ago you allowed the folder C:\\Apps. Nobody has decided about its programs then, and they can still use the internet.",
+        ),
+        (
+            UndoneChange::FolderBlocked {
+                path: path(r"C:\Apps"),
+            },
+            UndoAfter::EarlierDecision {
+                action: Action::Allow,
+                expiry: Some(Expiry::At {
+                    unix_seconds: NOW + 720,
+                }),
+            },
+            "9 seconds ago you blocked the folder C:\\Apps. Its programs will be allowed again for 12 more minutes.",
+        ),
+    ];
+    for (change, after, expected) in cases {
+        let undo: UndoConfirmation = UndoConfirmation {
+            changed_at_unix_seconds: NOW - 9,
+            change,
+            after,
+        };
+        let full_expected: String =
+            format!("{expected} Type y to do it, or press Enter to leave it:");
+        assert_eq!(normalized(&undo), full_expected);
+    }
+}
+
+/// Undoing a changed or deleted rule of Windows says what will be so for its program or visitors.
+#[test]
+fn undo_of_rule_of_windows_says_what_will_be_so() {
+    let winprog: RuleChoice = RuleChoice {
+        action: Action::Allow,
+        direction: Direction::Outgoing,
+        networks: Networks::ALL,
+        address: None,
+        local_port: None,
+        remote_port: None,
+        program_path: Some(path(r"C:\trial-undo\winprog.exe")),
+        came_with_windows: true,
+    };
+    let changed: UndoneChange = UndoneChange::RuleChanged {
+        name: Some("trial-win-allow".to_string()),
+        rule: winprog.clone(),
+    };
+    let undo: UndoConfirmation = UndoConfirmation {
+        changed_at_unix_seconds: NOW - 9,
+        change: changed,
+        after: UndoAfter::NotRecorded,
+    };
+    assert_eq!(
+        normalized(&undo),
+        "9 seconds ago you changed the rule \"trial-win-allow\", which lets winprog.exe use the internet. winprog.exe can use the internet again. Type y to do it, or press Enter to leave it:",
+    );
+    let deleted_block: UndoneChange = UndoneChange::RuleDeleted {
+        name: Some("trial-win-block".to_string()),
+        rule: RuleChoice {
+            action: Action::Block,
+            ..winprog
+        },
+    };
+    let block_undo: UndoConfirmation = UndoConfirmation {
+        changed_at_unix_seconds: NOW - 9,
+        change: deleted_block,
+        after: UndoAfter::NotRecorded,
+    };
+    assert_eq!(
+        normalized(&block_undo),
+        "9 seconds ago you deleted the rule \"trial-win-block\", which keeps winprog.exe off the internet. winprog.exe is stopped again. Type y to do it, or press Enter to leave it:",
+    );
+    let deleted_incoming_block: UndoneChange = UndoneChange::RuleDeleted {
+        name: Some("Block web".to_string()),
+        rule: RuleChoice {
+            action: Action::Block,
+            direction: Direction::Incoming,
+            networks: Networks::HOME,
+            address: None,
+            local_port: Some(443),
+            remote_port: None,
+            program_path: None,
+            came_with_windows: true,
+        },
+    };
+    let web_undo: UndoConfirmation = UndoConfirmation {
+        changed_at_unix_seconds: NOW - 9,
+        change: deleted_incoming_block,
+        after: UndoAfter::NotRecorded,
+    };
+    assert_eq!(
+        normalized(&web_undo),
+        "9 seconds ago you deleted the rule \"Block web\", which keeps out your home network on port 443. People on your home network are kept out on port 443 again. Type y to do it, or press Enter to leave it:",
+    );
 }
