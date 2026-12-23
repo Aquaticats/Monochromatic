@@ -44,6 +44,57 @@ pub const MOUNT_WAIT: Duration =
     crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::PROVISIONAL_MOUNT_REQUEST_DEADLINE;
 
 /// What:
+///  The mount wait in force for this thread:
+///  the shipped bound,
+///  or one a control asked for on this thread.
+/// Why:
+///  A control of a proof that gets no mount answer needs the bound to pass in a moment,
+///  without waiting thirty seconds or changing the process environment.
+pub(crate) fn the_mount_wait() -> Duration {
+    #[cfg(test)]
+    if let Some(asked) = MOUNT_WAIT_FOR_THIS_THREAD.with(std::cell::Cell::get) {
+        return asked;
+    }
+    return MOUNT_WAIT;
+}
+
+/// A control's own mount wait for this thread.
+#[cfg(test)]
+thread_local! {
+    /// The shortened bound this thread's mount waits use;
+    /// nothing outside a control.
+    static MOUNT_WAIT_FOR_THIS_THREAD: std::cell::Cell<Option<Duration>> = const { std::cell::Cell::new(None) };
+}
+
+/// What:
+///  A shortened mount wait for this thread,
+///  cleared when the value is dropped.
+#[cfg(test)]
+pub(crate) struct TheMountWaitForTheControl;
+
+/// Clear the shortened mount wait this thread was given.
+#[cfg(test)]
+impl Drop for TheMountWaitForTheControl {
+    fn drop(&mut self) {
+        MOUNT_WAIT_FOR_THIS_THREAD.with(|cell| {
+            cell.set(None);
+        });
+    }
+}
+
+/// What:
+///  Shorten this thread's mount wait to `within` until the returned value is dropped.
+#[cfg(test)]
+pub(crate) fn a_control_shortens_the_mount_wait_to(
+    within: Duration
+) -> TheMountWaitForTheControl {
+    MOUNT_WAIT_FOR_THIS_THREAD.with(|cell| {
+        cell.set(Some(within));
+    });
+    return TheMountWaitForTheControl;
+}
+
+/// What:
 ///  The slot's own mount,
 ///  once it shows the clone's root.
 /// Why:
@@ -82,9 +133,10 @@ pub fn wait_for_the_mount(
     clone: &str,
     mut still_waiting: impl FnMut(Duration),
 ) -> Result<MountedHere, String> {
+    let bound: Duration = the_mount_wait();
     let started: Instant = Instant::now();
     let mut last: String = String::from("the slot could not be examined");
-    while started.elapsed() < MOUNT_WAIT {
+    while started.elapsed() < bound {
         match one_look(slot, clone) {
             Ok(Some(mount)) => {
                 return Ok(MountedHere {
@@ -96,12 +148,12 @@ pub fn wait_for_the_mount(
             Err(reason) => last = reason,
         }
         let elapsed = started.elapsed();
-        if elapsed < MOUNT_WAIT {
+        if elapsed < bound {
             still_waiting(elapsed);
         }
-        std::thread::sleep(POLL_INTERVAL.min(MOUNT_WAIT.saturating_sub(started.elapsed())));
+        std::thread::sleep(POLL_INTERVAL.min(bound.saturating_sub(started.elapsed())));
     }
-    return Err(the_missing_mount_at_the_deadline(slot, clone, &last));
+    return Err(the_missing_mount_at_the_deadline(slot, clone, &last, bound));
 }
 
 /// What:
@@ -119,11 +171,12 @@ fn the_missing_mount_at_the_deadline(
     slot: &Path,
     clone: &str,
     last: &str,
+    bound: Duration,
 ) -> String {
     return format!(
         "the clone {clone} was not mounted at {} within {} milliseconds, so the fill cannot see the clone in this command's namespace; {last}. The durable mount request stays on the clone and a later sweep may still act on it.{NEXT_RETRY_AFTER_A_DEADLINE} Keep the slot unused because a later mount does not finish the add. The clone can still contain the checkout's copied `.git` directory. From the original checkout, inspect the mount and run `git monochromatic-git-policy-cli doctor`. Its `zfs: unresolved-requests:` check compares the requests it can read with this boot's receipts. {MOUNT_EVENT_JOURNAL} For startup check `journalctl --boot --unit=reconcile-git-worktree-clone-mounts.service` where installed. Once the requested clone is mounted at this slot and its request is answered, repeat the same `git worktree add` from the original checkout to finish preparing it. Check that command succeeds before using the slot.",
         slot.display(),
-        MOUNT_WAIT.as_millis()
+        bound.as_millis()
     );
 }
 

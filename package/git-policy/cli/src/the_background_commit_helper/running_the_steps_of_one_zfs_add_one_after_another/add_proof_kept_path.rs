@@ -18,6 +18,12 @@
 //! ```
 
 use super::add_proof_origin_tree_walk::entry_of_path;
+use super::add_proof_unanswered::{
+    receipts_for_this_thread,
+    remove_unanswered_proof,
+    unanswered_proof_shortcut,
+};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
@@ -66,6 +72,7 @@ pub(crate) fn publish_kept_path(
         nonce.as_str(),
         bytes_as_hexadecimal(kept.path.as_slice())
     );
+    remove_unanswered_proof(home, slot);
     let path: PathBuf = home.join(kept_path_name(slot));
     if let Err(error) = replace_private_file(path.as_path(), text.as_bytes()) {
         return Err(format!(
@@ -115,13 +122,14 @@ pub(crate) fn read_kept_path(
     });
 }
 
-/// Remove one slot's kept-path record.
+/// Remove one slot's kept-path record and any unanswered-proof record beside it.
 pub(crate) fn remove_kept_path(
     home: &Path,
     slot: &str,
 ) {
     let path: PathBuf = home.join(kept_path_name(slot));
     let _removed: std::io::Result<()> = std::fs::remove_file(path.as_path());
+    remove_unanswered_proof(home, slot);
 }
 
 /// Whether the kept path still differs in the same way in the clone now.
@@ -152,6 +160,35 @@ pub(crate) fn kept_tree_shortcut(
     slot: &str,
     nonce: &RequestNonce,
 ) -> Option<String> {
+    return kept_tree_shortcut_with_receipts(
+        clone_root,
+        home,
+        slot,
+        nonce,
+        &receipts_for_this_thread(),
+    );
+}
+
+/// What:
+///  Keep the tree at once from either record the proof left,
+///  reading the receipts a caller names.
+/// Why:
+///  A control hands in a fixture receipt folder without touching `/run`,
+///  and an unanswered proof answers until a receipt shows the handler works again,
+///  also when the fill record is missing and the comparison would always run.
+pub(crate) fn kept_tree_shortcut_with_receipts(
+    clone_root: &Path,
+    home: &Path,
+    slot: &str,
+    nonce: &RequestNonce,
+    receipts: &ReceiptsFolder,
+) -> Option<String> {
+    if let Some(reason) = unanswered_proof_shortcut(home, slot, nonce, clone_root, receipts) {
+        return Some(reason);
+    }
+    if read_unanswered_proof_exists(home, slot, nonce) {
+        return None;
+    }
     let kept: KeptPathFact = read_kept_path(home, slot, nonce)?;
     let differs: bool = kept_path_still_differs(clone_root, &kept).ok()?;
     if !differs {
@@ -161,6 +198,16 @@ pub(crate) fn kept_tree_shortcut(
         "the tree is kept at once because {} still differs from the tree the add started from",
         String::from_utf8_lossy(kept.path.as_slice())
     ));
+}
+
+/// Whether an unanswered-proof record belongs to this add,
+/// even when its receipts show the proof must run again.
+fn read_unanswered_proof_exists(
+    home: &Path,
+    slot: &str,
+    nonce: &RequestNonce,
+) -> bool {
+    return super::add_proof_unanswered::read_unanswered_proof(home, slot, nonce).is_some();
 }
 
 /// Controls stay out of the release executable.
