@@ -41,15 +41,21 @@ function standInLines(trees: ScenarioTrees, scenario: Scenario,): readonly strin
   const sumsLine = scenario.kernelDigestLine
     ? `${KERNEL_TARBALL_SHA256}  linux-${KERNEL_RELEASE}.tar.xz`
     : `0000000000000000000000000000000000000000000000000000000000000000  linux-6.17.0.tar.xz`;
+  const dpkgInstalled = scenario.dpkgInstalled === true;
+  const dpkgMissing = (scenario.dpkgMissing ?? []).join(' ',);
   return [
+    `dpkg-query() { printf 'dpkg-query %s\\n' "$*" >> '${trees.calls}'; case "$2" in linux-headers-*) printf 'un  %s not installed\\n' "$2" ;; *) if test '${dpkgInstalled ? 'yes' : 'no'}' = yes; then case " ${dpkgMissing} " in *" $2 "*) printf 'un  %s not installed\\n' "$2" ;; *) printf 'ii  %s installed\\n' "$2" ;; esac; else printf 'un  %s not installed\\n' "$2"; fi ;; esac; return 0; }`,
+    ...(scenario.acceptAnyChecksum === true
+      ? [`sha256sum() { printf 'sha256sum %s\\n' "$*" >> '${trees.calls}'; cat > /dev/null; return 0; }`]
+      : []),
     `uname() { printf '%s\\n' '${KERNEL_RELEASE}'; }`,
     `nproc() { printf '4\\n'; }`,
     `systemctl() { printf 'systemctl %s\\n' "$*" >> '${trees.calls}'; return 0; }`,
     `timeout() { printf 'timeout %s\\n' "$*" >> '${trees.calls}'; return 0; }`,
     `apt-cache() { printf 'apt-cache %s\\n' "$*" >> '${trees.calls}'; ${scenario.headersAvailable ? "printf 'Package: linux-headers-6.18.64\\n'; return 0" : 'return 100'}; }`,
     `apt-get() { printf 'apt-get %s\\n' "$*" >> '${trees.calls}'; case "$*" in *linux-headers-*) if test '${scenario.headersAvailable ? 'yes' : 'no'}' = yes; then mkdir --parents '${trees.modules}/${KERNEL_RELEASE}/build'; return 0; fi; return 100 ;; esac; return 0; }`,
-    `curl() { printf 'curl %s\\n' "$*" >> '${trees.calls}'; out=; prev=; for a in "$@"; do if test "$prev" = --output; then out=$a; fi; prev=$a; done; case "$*" in *linux-zfs.tar.xz*) printf '%s' '${scenario.writesKernelTarball ? KERNEL_TARBALL_BYTES : 'other-kernel-bytes'}' > "$out" ;; *sha256sums.asc*) printf '%s\\n' '${sumsLine}' > "$out" ;; *zfs-2.4.4.tar.gz*) printf '%s' '${OPENZFS_TARBALL_BYTES}' > "$out" ;; esac; return 0; }`,
-    `tar() { file=; dir=; prev=; for a in "$@"; do if test "$prev" = --file; then file=$a; fi; if test "$prev" = --directory; then dir=$a; fi; prev=$a; done; printf 'tar %s\\n' "$*" >> '${trees.calls}'; case "$file" in *zfs-2.4.4*) mkdir --parents "$dir/zfs-2.4.4"; cp --archive '${trees.openZfsTemplate}/.' "$dir/zfs-2.4.4/" ;; *linux-zfs.tar.xz*) cp --archive '${trees.kernelTemplate}/.' "$dir/" ;; esac; }`,
+    `curl() { printf 'curl %s\\n' "$*" >> '${trees.calls}'; out=; prev=; for a in "$@"; do if test "$prev" = --output; then out=$a; fi; prev=$a; done; case "$*" in *rustup-init*) printf '%s\\n' '#!/bin/sh' 'mkdir --parents ${trees.root}/.cargo/bin' 'printf "#!/bin/sh\\nexit 0\\n" > ${trees.root}/.cargo/bin/cargo' 'chmod +x ${trees.root}/.cargo/bin/cargo' > "$out" ;; *cargo-nextest*) printf 'nextest-archive' > "$out" ;; *linux-zfs.tar.xz*) printf '%s' '${scenario.writesKernelTarball ? KERNEL_TARBALL_BYTES : 'other-kernel-bytes'}' > "$out" ;; *sha256sums.asc*) printf '%s\\n' '${sumsLine}' > "$out" ;; *zfs-2.4.4.tar.gz*) printf '%s' '${OPENZFS_TARBALL_BYTES}' > "$out" ;; esac; return 0; }`,
+    `tar() { file=; dir=; prev=; for a in "$@"; do if test "$prev" = --file; then file=$a; fi; if test "$prev" = --directory; then dir=$a; fi; prev=$a; done; printf 'tar %s\\n' "$*" >> '${trees.calls}'; case "$file" in *cargo-nextest*) printf '%s\\n' '#!/bin/sh' 'exit 0' ;; *zfs-2.4.4*) mkdir --parents "$dir/zfs-2.4.4"; cp --archive '${trees.openZfsTemplate}/.' "$dir/zfs-2.4.4/" ;; *linux-zfs.tar.xz*) cp --archive '${trees.kernelTemplate}/.' "$dir/" ;; esac; }`,
     `zcat() { cat "$1"; }`,
     `make() { printf 'make cwd=%s %s\\n' "$PWD" "$*" >> '${trees.calls}'; case "$*" in *install*) if test "$PWD" = '${trees.openZfsSource}'; then mkdir --parents '${trees.modules}/${KERNEL_RELEASE}/extra'; printf 'FAKE-SPL-KO\\n' > '${trees.modules}/${KERNEL_RELEASE}/extra/spl.ko'; printf 'FAKE-ZFS-KO\\n' > '${trees.modules}/${KERNEL_RELEASE}/extra/zfs.ko'; fi ;; esac; return 0; }`,
     `depmod() { printf 'depmod %s\\n' "$*" >> '${trees.calls}'; return 0; }`,

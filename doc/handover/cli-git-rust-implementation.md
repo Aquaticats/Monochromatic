@@ -82,23 +82,37 @@ Still open:
 - **The repository linter at zero** ([issue 6267](https://github.com/Aquaticats/Monochromatic/issues/6267),
   rule `LN0`,
   [answers](../decision/owner-answers-of-2026-12-23-on-the-repository-linter.md)).
-  Everything outside `package/git-policy` is on `main` without an error,
-  except the three packages in `package/windows-firewall`:
-  `rust/avoidable-closure` cannot compile them on Linux,
-  because the linter has no prerequisite that names a Windows target
-  (`feat/monochromatic-lint-the-closure-check-compiles-windows-only-packages`).
-  The wrapper's packages have no error on `docs/git-policy-describe-every-item-of-the-test-packages`.
-  Left there:
-  the tests and Clippy of the three test packages after `main` was merged in,
-  and `monochromatic-lint` in their lint tasks.
-- **A commit sets missing line breaks** on `feat/git-policy-cli-the-commit-sets-missing-line-breaks`.
-  It is built.
-  Left as tasks of their own:
-  a test that proves the working copy of a partly staged file is kept,
-  `SPEC.md` and `README.md`,
-  the time of a commit with a large Rust file and with many files,
-  the release,
-  and then the rule in `monochromatic-git-policy-cli.config.jsonc`.
+  The lint step of GitHub's check of `main` passes.
+  Left:
+  the release of the linter with the two repairs named under the next point,
+  its update here,
+  and then a run over the whole tree.
+- **A commit sets missing line breaks.**
+  An independent review (Claude Sonnet,
+  2026-12-23) found that the rule itself could change what a document says:
+  it split `::: warning` and `!!! note` markers,
+  joined short lines such as `$$` or `{% endif %}` with their neighbours,
+  and put spaces into Chinese text.
+  The rule stays off for commits until the repair is released.
+  - `fix/monochromatic-lint-the-line-break-rule-takes-linear-time`
+    (its name is older than its content) makes the rule only add breaks,
+    and has the speed repair of
+    `fix/monochromatic-lint-line-breaks-cost-by-size-not-by-findings` merged in.
+    Each branch passed the linter's whole suite by itself on 2026-12-23;
+    the merged state has not been tested yet.
+    Two runs over every Markdown and Rust file of the repository decide whether it goes to `main`:
+    no line may hold more than its original held,
+    and the fast version must report and fix the same as the released one.
+  - `feat/git-policy-cli-the-commit-sets-missing-line-breaks` is the wrapper's side.
+    Open there:
+    the replacement of the file in the worktree must keep attributes and newer edits
+    (measured on that branch in
+    `package/git-policy/cli/doc/what-the-line-break-fix-adds-to-a-commit-2026-12-23.md`).
+  - After both:
+    the release,
+    the rule in `monochromatic-git-policy-cli.config.jsonc`,
+    and one sentence in `README.md` that a commit with `-p`,
+    `-i` or `--include` can be refused when a rule has the severity `error`.
 - **[Issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138)**
   on `fix/git-policy-cli-compare-an-interrupted-add-with-a-fresh-copy`
   ([plan](../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md)).
@@ -127,13 +141,17 @@ Still open:
   can it delete,
   overwrite or hide something a person wrote?
   No release before the first four are repaired:
-  - a file saved after its entry was compared and before the clone is unmounted is destroyed with the clone;
-    the cleanup of the comparison clone in between can take a minute;
+  - repaired on the branch:
+    a file saved after its entry was compared and before the clone is unmounted was destroyed with the clone.
+    A watch on every folder now lasts from before the comparison until after the unmount,
+    and any change keeps the tree;
   - a file or link named `.claude` or `.claude/cli-git-trash` is accepted without a look;
   - the mode,
     the owner and the attributes of a folder are not compared;
-  - mounting an unmounted clone hides files a person put into the empty slot,
-    and the message does not name them.
+  - repaired on the branch:
+    mounting an unmounted clone hid files a person had put into the empty slot.
+    The root handler's own sweep does the same;
+    its repair stands on `fix/git-policy-cli-a-mount-never-covers-files-in-the-slot` and comes with a later handler.
 
   After them,
   because they leave things behind and lose nothing:
@@ -148,7 +166,19 @@ Still open:
     so a kill there blocks every later comparison;
   - an add whose restore made or removed a folder is always kept;
   - when the root handler does not answer,
-    each Git command may wait again.
+    every Git command the wrapper forwards waits another 30 seconds,
+    `git status` too:
+    measured twice in a row on 2026-12-23 through the production seams.
+    The mount that times out leaves no record of a kept tree,
+    so nothing stops the next command.
+    This one is repaired before the release as well,
+    after the present writer of `add_proof_fresh_clone.rs`:
+    the unanswered proof is remembered beside `<slot>.kept-tree`,
+    the shortcut for a kept tree answers from it,
+    it goes with the add's other records
+    (also in the explicit removal,
+    which leaves four of them behind today),
+    and the handler is asked again once it has answered anything since.
 
   The review found no way for a destruction plan to reach a clone a person works in,
   and none for a killed command to make a later one destroy another worktree's clone.
@@ -159,15 +189,24 @@ Still open:
   Every image is on `main`:
   the Ubuntu template and the Podman image,
   Windows,
-  Google Cloud and Beam.
+  Google Cloud and Beam;
+  one function starts all five bakes.
+  Google Cloud holds its first image since 2026-12-23
+  (its bake took 807 seconds;
+  the one before it had started in a region without a way to the internet).
+  The rented jobs,
+  the ZFS guest recipe and `run-commit` use the tools an image brings,
+  on `main` since 2026-12-23.
+  A rented check on Google Cloud without an image took 955 seconds,
+  209 of them for the preparation;
+  the second one,
+  with the image,
+  prepared its machine in 96 seconds.
   Left:
-  `feat/packages-use-the-dev-tools-an-mvm-image-brings` holds `main` and runs its last tests;
-  then a rented check is timed with both images against the 565 seconds before its first check;
-  the daily update renews the local images and removes expired ones in the cloud
-  (`feat/monorepo-task-core-exec-the-daily-update-renews-the-mvm-images`);
-  one function starts every bake instead of five
-  (`refactor/mvm-cli-one-function-starts-every-image-bake`);
-  no Beam template has reached 24 hours yet.
+  `feat/monorepo-task-core-exec-the-daily-update-renews-the-mvm-images` lets the daily update renew the images;
+  it waits for `mvm update --only-what-changed`,
+  because `mvm update` downloads over 7 GiB and installs Windows anew each time.
+  No Beam template has reached 24 hours yet.
 - **One start path for Pi agents.**
   The owner,
   2026-12-23:

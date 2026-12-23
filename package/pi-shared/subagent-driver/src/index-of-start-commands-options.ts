@@ -44,3 +44,11 @@ export {
   optionSpecsWithOptionsInsertedAfter,
   turnCapSizedAbove,
 } from './run-settings-of-one-run.ts';
+export {
+  type CheckedRunSettings,
+  type RunOptionNames,
+  type RunSettingKey,
+  type RunSettingsToCheck,
+  type TaskLimitCheck,
+} from './run-settings-to-check.ts';
+export { checkRunSettings, } from './checking-the-values-of-a-run.ts';
