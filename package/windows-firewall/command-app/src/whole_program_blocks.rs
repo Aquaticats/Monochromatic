@@ -73,12 +73,14 @@ pub(crate) fn whole_program_blocks_for_allow(
     program: &ProgramMatch,
 ) -> (Vec<String>, Vec<OtherRule>) {
     // What: `whole_blocking` lists every whole-program blocking rule the allow question must name.
-    // Why: Only an allow looks at blocking rules.
+    // Why: Only an allow looks at blocking rules,
+    // and Windows stores them under the program's real path.
     let mut whole_blocking: Vec<OtherRule> = Vec::new();
-    if action == Action::Allow
-        && let Ok(rules) = env.all_other_rules()
-    {
-        whole_blocking = whole_program_blocking_rules(rules.as_slice(), program);
+    if action == Action::Allow {
+        let real_path: wfwc_rule_core::WindowsPath = env.program_real_path(&program.path);
+        if let Ok(rules) = env.all_other_rules() {
+            whole_blocking = whole_program_blocking_rules(rules.as_slice(), program, &real_path);
+        }
     }
     // `Vec::new()` starts the owned lists of policy names and removable rules.
     let mut managed_names: Vec<String> = Vec::new();

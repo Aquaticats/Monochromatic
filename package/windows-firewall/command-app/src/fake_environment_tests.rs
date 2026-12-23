@@ -158,6 +158,7 @@ pub struct FakeEnvironment {
     pub resolved_last_shown: Vec<RefusedProgram>,
     pub rules_list: Option<SavedRulesList>,
     pub descriptions: BTreeMap<String, ProgramDescription>,
+    pub real_paths: BTreeMap<String, WindowsPath>,
     pub folder_count: Result<usize, String>,
     pub programs_in_folder: Option<Result<Vec<crate::environment::FolderProgram>, String>>,
     pub listening: ReadAnswer<wfwc_rule_core::screen::WaitingProgram>,
@@ -269,6 +270,7 @@ impl FakeEnvironment {
             resolved_last_shown: Vec::new(),
             rules_list: None,
             descriptions: BTreeMap::new(),
+            real_paths: BTreeMap::new(),
             folder_count: Ok(0),
             programs_in_folder: None,
             listening: ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Nothing),
@@ -508,6 +510,16 @@ impl Environment for FakeEnvironment {
             .get(path.as_str())
             .cloned()
             .unwrap_or_default();
+    }
+    fn program_real_path(
+        &mut self,
+        path: &WindowsPath,
+    ) -> WindowsPath {
+        return self
+            .real_paths
+            .get(path.as_str())
+            .cloned()
+            .unwrap_or_else(|| return path.clone());
     }
     fn folder_programs(
         &mut self,

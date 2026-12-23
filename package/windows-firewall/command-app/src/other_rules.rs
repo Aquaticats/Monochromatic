@@ -234,8 +234,28 @@ pub fn blocking_incoming_rule_on_port(
 }
 
 /// What:
+///     `rule_names_program` says whether one rule names a program by the path as found or by its real path.
+/// Why:
+///     Windows firewall rules name a program's real path,
+///     while `mise` and `scoop` run programs through link paths the person typed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ruleNamesProgram(rule: OtherRule, found: WindowsPath, real: WindowsPath): boolean
+/// ```
+fn rule_names_program(
+    rule: &OtherRule,
+    found: &WindowsPath,
+    real: &WindowsPath,
+) -> bool {
+    let name: &str = rule.application_name.as_str();
+    return name.eq_ignore_ascii_case(found.as_str()) || name.eq_ignore_ascii_case(real.as_str());
+}
+
+/// What:
 ///     `whole_program_blocking_rules` lists every rule of Windows or another program
-///     that keeps one program off the internet as a whole.
+///     that keeps one program off the internet as a whole,
+///     matching its found path or its real path.
 /// Why:
 ///     Allowing a program deletes these rules with undo,
 ///     and a rule limited to a port,
@@ -243,11 +263,13 @@ pub fn blocking_incoming_rule_on_port(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function wholeProgramBlockingRules(rules: OtherRule[], program: ProgramMatch): OtherRule[]
+/// function wholeProgramBlockingRules(rules: OtherRule[], program: ProgramMatch,
+///   realPath: WindowsPath): OtherRule[]
 /// ```
 pub fn whole_program_blocking_rules(
     rules: &[OtherRule],
     program: &ProgramMatch,
+    real_path: &WindowsPath,
 ) -> Vec<OtherRule> {
     // What: `Vec::new()` starts the empty owned list of matching whole-program block rules.
     // Why: The confirmation and the combined change send every one of them.
@@ -259,10 +281,7 @@ pub fn whole_program_blocking_rules(
         {
             continue;
         }
-        if rule
-            .application_name
-            .eq_ignore_ascii_case(program.path.as_str())
-        {
+        if rule_names_program(rule, &program.path, real_path) {
             found.push(rule.clone());
         }
     }
@@ -273,18 +292,21 @@ pub fn whole_program_blocking_rules(
 ///     `remaining_blocking_rule_for` finds any enabled outgoing block rule that still matches one program,
 ///     including one limited to a port,
 ///     address,
-///     service or adapter.
+///     service or adapter,
+///     matching its found path or its real path.
 /// Why:
 ///     A limited rule is not deleted by allowing the whole program,
 ///     and it is named after the change when it still stops something.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function remainingBlockingRuleFor(rules: OtherRule[], program: ProgramMatch): OtherRule | null
+/// function remainingBlockingRuleFor(rules: OtherRule[], program: ProgramMatch,
+///   realPath: WindowsPath): OtherRule | null
 /// ```
 pub fn remaining_blocking_rule_for(
     rules: &[OtherRule],
     program: &ProgramMatch,
+    real_path: &WindowsPath,
 ) -> Option<OtherRule> {
     for rule in rules {
         if !rule.enabled || rule.action != Action::Block || rule.direction != Direction::Outgoing {
@@ -293,10 +315,7 @@ pub fn remaining_blocking_rule_for(
         if rule_is_wfwc_own(rule.grouping.as_str()) {
             continue;
         }
-        if rule
-            .application_name
-            .eq_ignore_ascii_case(program.path.as_str())
-        {
+        if rule_names_program(rule, &program.path, real_path) {
             // `Some(rule.clone())` returns the first remaining rule that can still stop the program.
             return Some(rule.clone());
         }
@@ -353,18 +372,17 @@ fn lowercase_path_key(path: &WindowsPath) -> String {
 ///     and picks one blocked program path for a follow-up command.
 /// Why:
 ///     Allowing a folder deletes none of those rules,
-///     and a rule may outlive its program,
-///     so only programs found in the folder now are counted,
+///     a rule may outlive its program,
+///     and rules name real paths behind folder links,
+///     so only programs found in the folder now are counted by found or real path,
 ///     which says how many stay blocked and how to go on for one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function folderBlockingSummary(rules: OtherRule[], folder: WindowsPath,
-///   programsNow: FolderProgram[]): FolderBlockingSummary
+/// function folderBlockingSummary(rules: OtherRule[], programsNow: FolderProgram[]): FolderBlockingSummary
 /// ```
 pub fn folder_blocking_summary(
     rules: &[OtherRule],
-    folder: &WindowsPath,
     programs_now: &[crate::environment::FolderProgram],
 ) -> FolderBlockingSummary {
     // What: `Vec::new()` starts the empty owned lists of distinct program paths and blocking rules.
@@ -385,14 +403,12 @@ pub fn folder_blocking_summary(
             continue;
         }
         let program: WindowsPath = WindowsPath::new(rule.application_name.as_str());
-        if !program.is_in_folder(folder) {
-            continue;
-        }
         // What: `present` is the folder program this rule names when the program is still there.
-        // Why: A rule outlives a deleted program and must not count or name that gone program.
+        // Why: A rule outlives a deleted program and must not count or name that gone program,
+        // and a rule may name the real path of a program found through a folder link.
         let present: Option<&crate::environment::FolderProgram> = programs_now
             .iter()
-            .find(|found| return found.path == program);
+            .find(|found| return found.path == program || found.real_path == program);
         let Some(found) = present else {
             continue;
         };

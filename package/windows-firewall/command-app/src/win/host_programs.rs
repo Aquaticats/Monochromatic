@@ -131,6 +131,22 @@ pub(super) fn describe_program(path: &WindowsPath) -> ProgramDescription {
 }
 
 /// What:
+///     `program_real_path` resolves links in one program path to the real path Windows firewall rules name.
+/// Why:
+///     `mise` and `scoop` run programs through links,
+///     so a rule of Windows names the target path while the person typed the link path.
+pub(super) fn program_real_path(path: &WindowsPath) -> WindowsPath {
+    let verbatim: String = wfwc_windows_access::path_text::verbatim_path_text(path.as_str());
+    let io: std::path::PathBuf = std::path::PathBuf::from(verbatim);
+    let Ok(real) = std::fs::canonicalize(io.as_path()) else {
+        return path.clone();
+    };
+    let real_text: String = real.to_string_lossy().into_owned();
+    let plain: String = wfwc_windows_access::path_text::plain_path_text(real_text.as_str());
+    return WindowsPath::new(plain.as_str());
+}
+
+/// What:
 ///     `folder_programs` lists `.exe` programs under a folder with their found and real paths
 ///     and prints still searching when the walk is slow.
 /// Why:

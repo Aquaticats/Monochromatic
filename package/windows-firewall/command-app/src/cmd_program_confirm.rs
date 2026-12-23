@@ -475,7 +475,7 @@ pub(crate) fn confirm_folder_change(
         // Why: Allowing the folder deletes none of those rules,
         // so the question says how many stay blocked and how to go on for one.
         let summary: FolderBlockingSummary = match env.all_other_rules() {
-            Ok(rules) => folder_blocking_summary(rules.as_slice(), &path, programs.as_slice()),
+            Ok(rules) => folder_blocking_summary(rules.as_slice(), programs.as_slice()),
             Err(_) => FolderBlockingSummary::default(),
         };
         let request: FolderAllowRequest = FolderAllowRequest {

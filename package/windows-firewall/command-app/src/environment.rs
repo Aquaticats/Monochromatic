@@ -563,6 +563,12 @@ pub trait Environment {
         &mut self,
         path: &WindowsPath,
     ) -> ProgramDescription;
+    /// Resolves the links of one program path to the real path Windows firewall rules name,
+    /// falling back to the same path when it cannot be resolved.
+    fn program_real_path(
+        &mut self,
+        path: &WindowsPath,
+    ) -> WindowsPath;
     /// Lists the `.exe` programs under one folder with their real paths,
     /// saying it is still searching when the walk takes long.
     fn folder_programs(

@@ -1158,3 +1158,61 @@ fn allow_folder_says_how_many_more_rules_exist() {
         "output: {output}"
     );
 }
+
+// Allowing a program through a link finds the Windows rule stored under its real path.
+#[test]
+fn allow_program_through_link_matches_rule_on_real_path() {
+    let link = r"C:\Users\me\AppData\Local\mise\bin\chrome.exe";
+    let real = r"C:\Program Files\Google\Chrome\Application\chrome.exe";
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.real_paths
+        .insert(link.to_string(), WindowsPath::new(real));
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(link, None, None, 4),
+    });
+    let mut blocker = FakeEnvironment::other_rule("Block Chrome", Action::Block, "");
+    blocker.direction = wfwc_rule_core::Direction::Outgoing;
+    blocker.application_name = real.to_string();
+    blocker.grouping = "Other program".to_string();
+    env.all_other_rules = Ok(vec![blocker]);
+    let (code, output) = run_words(&mut env, &["allow", "chrome"]);
+    assert_eq!(code, 1);
+    assert!(
+        output.contains("A rule named \"Block Chrome\" keeps it off the internet."),
+        "output: {output}"
+    );
+    assert!(
+        output.contains("This deletes that rule."),
+        "output: {output}"
+    );
+    assert_eq!(env.change_calls, 0);
+}
+
+// A folder allow matches a rule stored under a present program's real path.
+#[test]
+fn allow_folder_matches_rule_on_program_real_path() {
+    let folder = r"C:\Links";
+    let link = r"C:\Links\chrome.exe";
+    let real = r"C:\Program Files\Google\Chrome\Application\chrome.exe";
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.folder_count = Ok(1);
+    env.programs_in_folder = Some(Ok(vec![crate::environment::FolderProgram {
+        path: WindowsPath::new(link),
+        real_path: WindowsPath::new(real),
+    }]));
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
+        path: WindowsPath::new(folder),
+    });
+    let mut blocker = FakeEnvironment::other_rule("Block Chrome", Action::Block, "");
+    blocker.direction = wfwc_rule_core::Direction::Outgoing;
+    blocker.application_name = real.to_string();
+    blocker.grouping = "Other program".to_string();
+    env.all_other_rules = Ok(vec![blocker]);
+    let (code, output) = run_words(&mut env, &["allow", folder]);
+    assert_eq!(code, 1);
+    assert!(
+        output.contains("1 of them stays blocked, because a rule keeps it off the internet:"),
+        "output: {output}"
+    );
+    assert!(output.contains("Block Chrome"), "output: {output}");
+}

@@ -35,15 +35,20 @@ use crate::saved::{
 /// ```
 use wfwc_service_messages::OtherRule;
 /// What:
-///     `wfwc_windows_access::FirewallRule` is one Windows firewall rule.
+///     `wfwc_windows_access::FirewallRule` is one Windows firewall rule,
+///     and `firewall_rules_with_policy` reads every local rule and policy rule with its flag.
 /// Why:
-///     Windows access returns rules in this shape before copying.
+///     Windows access returns rules in this shape before copying,
+///     and commands need policy rules beside local rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FirewallRule } from 'wfwc_windows_access';
+/// import { FirewallRule, firewallRulesWithPolicy } from 'wfwc_windows_access';
 /// ```
-use wfwc_windows_access::FirewallRule;
+use wfwc_windows_access::{
+    FirewallRule,
+    firewall_rules_with_policy,
+};
 
 /// What:
 ///     `person_file` returns `%LOCALAPPDATA%\wfwc\person.json`.
@@ -150,4 +155,24 @@ pub(super) fn other_rule_from_firewall(
         remote_machines_authorized: rule.remote_machines_authorized.clone(),
         secure_flags: rule.secure_flags,
     };
+}
+
+/// What:
+///     `all_other_rules` reads every local and policy rule and copies it into the message shape.
+/// Why:
+///     Commands see policy rules with their managed flag
+///     while the host trait method stays one line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function allOtherRules(): OtherRule[]
+/// ```
+pub(super) fn all_other_rules() -> Result<Vec<OtherRule>, String> {
+    let rules: Vec<(FirewallRule, bool)> =
+        firewall_rules_with_policy().map_err(|error| return error.to_string())?;
+    let mut converted: Vec<OtherRule> = Vec::new();
+    for (rule, managed) in &rules {
+        converted.push(other_rule_from_firewall(rule, *managed));
+    }
+    return Ok(converted);
 }

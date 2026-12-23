@@ -174,7 +174,8 @@ fn allowed_program_still_blocked(
         Ok(list) => list,
         Err(_) => return None,
     };
-    return remaining_blocking_rule_for(rules.as_slice(), &program);
+    let real_path: wfwc_rule_core::WindowsPath = env.program_real_path(&program.path);
+    return remaining_blocking_rule_for(rules.as_slice(), &program, &real_path);
 }
 
 /// What:
