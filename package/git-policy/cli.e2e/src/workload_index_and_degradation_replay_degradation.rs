@@ -154,7 +154,15 @@ use crate::concurrent_worker_attempt_launch::start_attempt;
 /// import type { ConcurrentWorkerProcess } from './worker-process';
 /// ```
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
+/// What:
+///     `real_git_output` runs a real-Git command through the injected process boundary and returns its standard output.
+/// Why:
+///     the degraded replay checks read `HEAD` before and after the winner's commit.
 use crate::concurrent_worker_repository::real_git_output;
+/// What:
+///     `write_worktree` writes one file's replacement bytes into the worktree and records them in the ledger.
+/// Why:
+///     the fails-fast scenario writes its synthesized bytes into both held files.
 use crate::concurrent_worker_worktree::write_worktree;
 /// Import worker plan and disjoint run helpers.
 /// What:
@@ -182,6 +190,11 @@ use crate::scenario_worker_plans::{
 /// import type { SeededRandom } from './seeded-random-fixture';
 /// ```
 use crate::seeded_random::SeededRandom;
+/// What:
+///     `javascript_number_to_string` prints a number the way JavaScript does,
+/// and `trim_javascript_whitespace` trims the whitespace JavaScript's trim() trims.
+/// Why:
+///     the degradation expectations report exit codes and stderr text exactly as the captured JavaScript run did.
 use crate::seeded_random_number_text::{
     javascript_number_to_string,
     trim_javascript_whitespace,
@@ -208,6 +221,11 @@ use crate::trace_replay_content::synthesize_text;
 /// const env = { GIT_EDITOR: repository.editorProgram };
 /// ```
 use std::collections::BTreeMap;
+/// What:
+///     `Duration` is a span of time used here for the marker wait bound;
+///     its sibling a bare millisecond integer would lose the unit.
+/// Why:
+///     the held attempt waits for its marker with a bounded duration.
 use std::time::Duration;
 
 /// What:

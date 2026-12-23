@@ -10,7 +10,23 @@
 //! JSON.parse(readFileSync('fixtures/workload-service-death/repository_options.json', 'utf8'))
 //! ```
 
+/// What:
+/// `HookEvent` is the enum of hook events a captured `hookEvents` word converts to;
+/// its sibling `RepositoryHookMode` picks the mode rather than one event.
+/// Why:
+/// the option parser converts each captured hook event word through it.
 use crate::commit_helper_hook_program::HookEvent;
+/// What:
+/// `RepositoryOptions`,
+/// `RepositoryHookMode`,
+/// `RepositoryHooks`,
+/// `RepositoryWorktree` and `SeedFile`
+/// are the live repository option record and its hook mode,
+/// hook words,
+/// worktree words and seed files;
+/// their sibling the captured raw JSON stays untyped.
+/// Why:
+/// the fixture parser turns the captured options JSON into this live model.
 use crate::concurrent_repository_model::{
     RepositoryHookMode,
     RepositoryHooks,
@@ -18,8 +34,27 @@ use crate::concurrent_repository_model::{
     RepositoryWorktree,
     SeedFile,
 };
+/// What:
+/// `CapturedBytes` is the newtype that reads the Node Buffer wire shape (a list of byte numbers);
+/// its sibling `Vec<u8>` would not read the captured JSON shape.
+/// Why:
+/// each captured seed file carries its bytes in that shape.
 use crate::concurrent_report_ledger_model::CapturedBytes;
+/// What:
+/// `ExpectedSnapshot` is the normalized ledger snapshot comparison record;
+/// its sibling a raw snapshot would keep absolute roots and timing fields.
+/// Why:
+/// the fixture normalizer turns captured and actual ledgers into this record to compare.
 use crate::concurrent_worker_test_support::ExpectedSnapshot;
+/// What:
+/// `Value` is an owned JSON tree (null,
+/// bool,
+/// number,
+/// string,
+/// array or object);
+/// its sibling a typed record would need one structure per fixture shape.
+/// Why:
+/// the committed fixture files are read field by field from this JSON tree.
 use serde_json::Value;
 
 /// Read the committed repository-options fixture.
