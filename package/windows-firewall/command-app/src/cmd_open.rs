@@ -262,6 +262,8 @@ pub fn run_open(
         blocking_rule,
         blocked_program_rule: None,
         other_rule_letting_visitors_in,
+        // A state that cannot be read counts as a home network, so nothing is claimed that nobody knows.
+        this_network: env.firewall_report().unwrap_or_default().this_network,
     };
     let screen: Screen = open_port_confirmation_screen(&request);
     if !confirm_screen(env, &screen, yes) {

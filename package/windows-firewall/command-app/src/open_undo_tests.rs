@@ -643,6 +643,45 @@ fn undo_port_names_another_rule_that_still_lets_visitors_in() {
     ));
 }
 
+/// Opening a port lets in people on a home network.
+/// When Windows takes this one for another kind,
+/// that is said before the change and after it.
+#[test]
+fn opening_a_port_says_when_this_network_is_not_a_home_network() {
+    use wfwc_rule_core::screen::ThisNetwork;
+    for (network, before, after) in [
+        (ThisNetwork::Home, "", "also needs your router"),
+        (
+            ThisNetwork::Public,
+            "takes the network this PC is on for a public one, so people there stay out",
+            "so nobody there gets in yet",
+        ),
+        (
+            ThisNetwork::Work,
+            "on a work network now, and people there stay out",
+            "so nobody there gets in",
+        ),
+    ] {
+        let mut env = FakeEnvironment::new()
+            .with_input("y")
+            .with_change(ChangeAnswer::Changed {
+                undo_remaining_seconds: 60,
+                conflicts: Vec::new(),
+            });
+        env.firewall.this_network = network;
+        let (code, output) = run_words(&mut env, &["open", "25565"]);
+        assert_eq!(code, 0, "{output}");
+        let words: String = flat_text(&output);
+        assert!(words.contains(before), "{network:?}: {words}");
+        assert!(words.contains(after), "{network:?}: {words}");
+        assert_eq!(
+            words.contains("stay out"),
+            network != ThisNetwork::Home,
+            "{network:?}: {words}"
+        );
+    }
+}
+
 /// A rule of Windows for one port,
 /// address,
 /// service or account is never said to keep the program off the internet,

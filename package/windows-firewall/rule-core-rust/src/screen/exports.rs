@@ -32,15 +32,13 @@ pub use super::answer_deletion::delete_own_answer_confirmation_screen;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export { alreadyHoldsScreen, blockConflictScreen, folderAllowConfirmationScreen,
-///   folderBlockConfirmationScreen, openPortConfirmationScreen,
-///   programChangeConfirmationScreen, undoConfirmationScreen } from './changes.ts';
+///   folderBlockConfirmationScreen, programChangeConfirmationScreen } from './changes.ts';
 /// ```
 pub use super::changes::{
     already_holds_screen,
     block_conflict_screen,
     folder_allow_confirmation_screen,
     folder_block_confirmation_screen,
-    open_port_confirmation_screen,
     program_change_confirmation_screen,
 };
 /// What:
@@ -149,6 +147,17 @@ pub use super::left_alone::{
     left_alone_screen,
     left_alone_shown_indices,
 };
+/// What:
+///     `super::open_port_confirmation` with the question before a port is opened.
+/// Why:
+///     `wfwc open` asks it like the other commands ask theirs,
+///     through the `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { openPortConfirmationScreen } from './open_port_confirmation.ts';
+/// ```
+pub use super::open_port_confirmation::open_port_confirmation_screen;
 /// What:
 ///     `super::outcomes` builders for permission,
 ///     done,
@@ -630,6 +639,7 @@ pub use super::values::{
     StatusNotices,
     StoppedEntry,
     StoppedList,
+    ThisNetwork,
     UndoAfter,
     UndoConfirmation,
     UndoneChange,

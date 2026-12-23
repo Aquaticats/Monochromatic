@@ -249,6 +249,7 @@ impl FakeEnvironment {
                 kept_off_by_policy: false,
                 outbound_allows_without_rule: false,
                 local_rules_overruled: false,
+                this_network: wfwc_rule_core::screen::ThisNetwork::Home,
             },
             path_programs: BTreeMap::new(),
             firewall_error: None,

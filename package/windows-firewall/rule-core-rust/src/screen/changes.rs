@@ -2,7 +2,6 @@
 //!     Confirmation screens before a change:
 //!     allowing or blocking a program,
 //!     blocking or allowing a folder,
-//!     opening a port,
 //!     undoing the last change,
 //!     and conflicts or answers that already hold.
 //! Why:
@@ -12,7 +11,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function programChangeConfirmationScreen(change: ProgramChange): Screen
-//! export function openPortConfirmationScreen(request: OpenPortRequest): Screen
+//! export function folderBlockConfirmationScreen(request: FolderBlockRequest): Screen
 //! ```
 
 /// What:
@@ -71,20 +70,18 @@ use crate::screen::question::{
 /// What:
 ///     `crate::screen::rows` helpers:
 ///     `program_display_name` and `program_file_name` name a program,
-///     `sanitized_path` escapes a path and `waiting_program_display_name` names a waiting program.
+///     and `sanitized_path` escapes a path.
 /// Why:
-///     Confirmation screens name the program and show its full path safely,
-///     and the conflict screens name the waiting program the same way the lists do.
+///     Confirmation screens name the program and show its full path safely.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { programDisplayName, programFileName, sanitizedPath, waitingProgramDisplayName } from './rows.ts';
+/// import { programDisplayName, programFileName, sanitizedPath } from './rows.ts';
 /// ```
 use crate::screen::rows::{
     program_display_name,
     program_file_name,
     sanitized_path,
-    waiting_program_display_name,
 };
 /// What:
 ///     `crate::screen::rule_rows::{ blocked_where_text, rule_limit_conflict_text }`
@@ -130,16 +127,14 @@ use crate::screen::text::sanitize_external;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { AnswerAlreadyHolds, BlockConflict, FolderAllowRequest, FolderBlockRequest,
-///   OpenPortRequest, ProgramChange, UndoConfirmation, UndoneChange } from './values.ts';
+///   ProgramChange } from './values.ts';
 /// ```
 use crate::screen::values::{
     AnswerAlreadyHolds,
     BlockConflict,
     FolderAllowRequest,
     FolderBlockRequest,
-    OpenPortRequest,
     ProgramChange,
-    WaitingProgram,
 };
 
 /// What:
@@ -374,100 +369,6 @@ pub fn folder_allow_confirmation_screen(request: &FolderAllowRequest) -> Screen 
         lines.push(indented_line(
             "Programs that appear in this folder later are allowed too, by themselves.",
         ));
-    }
-    lines.push(Line::empty());
-    return Screen::new(lines, Some(confirmation_question()));
-}
-
-/// What:
-///     `open_port_confirmation_screen` says who waits on a port,
-///     which rule turns visitors away and what opening it lets in.
-/// Why:
-///     `wfwc open` shows the waiting program and the deleted rule before asking `y`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function openPortConfirmationScreen(request: OpenPortRequest): Screen
-/// ```
-pub fn open_port_confirmation_screen(request: &OpenPortRequest) -> Screen {
-    let mut lines: Vec<Line> = Vec::new();
-    let port: u16 = request.port;
-    // `Option<&BlockingRule>` borrows a matching rule when one turns visitors away.
-    // `.as_ref()` lends the optional blocking rule without moving it out of the request.
-    let blocking: Option<&crate::screen::values::BlockingRule> = request.blocking_rule.as_ref();
-    // `&request.waiting_program` borrows the waiting program enum read-only;
-    // `match` on it below reads each case without cloning.
-    let waiting: &WaitingProgram = &request.waiting_program;
-    if let WaitingProgram::Named {
-        program,
-        services,
-    } = waiting
-    {
-        let name: String = waiting_program_display_name(program, services.as_slice());
-        lines.push(indented_line(&format!(
-            "{name} is waiting for visitors on port {port}."
-        )));
-        let path_spans: Vec<Span> =
-            Vec::from([Span::plain("  "), Span::unbreakable(program.path.as_str())]);
-        lines.push(Line::new(path_spans));
-        if let Some(rule) = blocking {
-            let rule_name: String = sanitize_external(&rule.name);
-            if rule.came_with_windows {
-                lines.push(indented_line(&format!(
-                    "A rule named \"{rule_name}\" turns them away. Windows made it when its pop-up was closed."
-                )));
-            } else {
-                lines.push(indented_line(&format!(
-                    "A rule named \"{rule_name}\" turns them away."
-                )));
-            }
-        }
-        lines.push(Line::empty());
-    // `matches!` checks one variant without reading its fields.
-    } else if matches!(waiting, WaitingProgram::Unnamed) {
-        lines.push(indented_line(&format!(
-            "A program is waiting for visitors on port {port}, but Windows does not tell its name."
-        )));
-        lines.push(indented_line(
-            "Something is on this port, so opening it lets people in.",
-        ));
-        if let Some(rule) = blocking {
-            let rule_name: String = sanitize_external(&rule.name);
-            if rule.came_with_windows {
-                lines.push(indented_line(&format!(
-                    "A rule named \"{rule_name}\" turns them away. Windows made it when its pop-up was closed."
-                )));
-            } else {
-                lines.push(indented_line(&format!(
-                    "A rule named \"{rule_name}\" turns them away."
-                )));
-            }
-        }
-        lines.push(Line::empty());
-    } else {
-        lines.push(indented_line(&format!(
-            "Nothing on this PC is waiting for visitors on port {port} right now."
-        )));
-        lines.push(indented_line("Start the server first if you expected one."));
-        lines.push(Line::empty());
-    }
-    // `.is_some()` is true when an optional blocking rule is present.
-    if blocking.is_some() {
-        lines.push(indented_line(
-            "This deletes that rule, and lets in people on your home network.",
-        ));
-    } else if matches!(waiting, WaitingProgram::Nothing) {
-        lines.push(indented_line(
-            "This lets in people on your home network as soon as something does.",
-        ));
-    } else {
-        lines.push(indented_line("This lets in people on your home network."));
-    }
-    if let Some(other_name) = &request.other_rule_letting_visitors_in {
-        let safe_name: String = sanitize_external(other_name);
-        lines.push(indented_line(&format!(
-            "The rule \"{safe_name}\" also lets visitors in on port {port}."
-        )));
     }
     lines.push(Line::empty());
     return Screen::new(lines, Some(confirmation_question()));

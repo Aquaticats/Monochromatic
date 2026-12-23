@@ -353,7 +353,7 @@ pub enum FolderPresence {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FirewallReport = { off_networks: string[]; all_networks_off: boolean; active_network_off: boolean; kept_off_by_policy: boolean; outbound_allows_without_rule: boolean; local_rules_overruled: boolean };
+/// type FirewallReport = { off_networks: string[]; all_networks_off: boolean; active_network_off: boolean; kept_off_by_policy: boolean; outbound_allows_without_rule: boolean; local_rules_overruled: boolean; this_network: ThisNetwork };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FirewallReport {
@@ -371,6 +371,8 @@ pub struct FirewallReport {
     pub outbound_allows_without_rule: bool,
     /// Whether a policy of whoever manages this PC overrules local rules.
     pub local_rules_overruled: bool,
+    /// What Windows takes the network for that this PC is on now.
+    pub this_network: wfwc_rule_core::screen::ThisNetwork,
 }
 
 /// Building the healthy default report used by tests and before reading.
@@ -384,6 +386,7 @@ impl Default for FirewallReport {
             kept_off_by_policy: false,
             outbound_allows_without_rule: true,
             local_rules_overruled: false,
+            this_network: wfwc_rule_core::screen::ThisNetwork::Home,
         };
     }
 }

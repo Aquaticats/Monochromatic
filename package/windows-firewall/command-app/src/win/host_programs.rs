@@ -290,6 +290,11 @@ pub(super) fn firewall_report() -> Result<crate::environment::FirewallReport, St
         kept_off_by_policy: state.local_rules_overruled,
         outbound_allows_without_rule: state.outbound_allows_without_rule,
         local_rules_overruled: state.local_rules_overruled,
+        this_network: crate::firewall_network_text::this_network(
+            state.active_domain,
+            state.active_private,
+            state.active_public,
+        ),
     });
 }
 

@@ -37,6 +37,7 @@ fn questions_carry_answers_and_enter_never_changes() {
         blocking_rule: None,
         blocked_program_rule: None,
         other_rule_letting_visitors_in: None,
+        this_network: crate::screen::ThisNetwork::Home,
     };
     let confirmation: Screen = open_port_confirmation_screen(&request);
     let question: &Question = confirmation.question.as_ref().expect("confirmation asks");

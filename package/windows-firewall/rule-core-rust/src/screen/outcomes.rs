@@ -89,6 +89,17 @@ use crate::screen::text::{
     strip_exe_extension,
 };
 /// What:
+///     `crate::screen::values::ThisNetwork` is the kind of network this PC is on.
+/// Why:
+///     An opened port lets in people on a home network only,
+///     and the last sentence says so when this is another one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ThisNetwork } from './values.ts';
+/// ```
+use crate::screen::values::ThisNetwork;
+/// What:
 ///     `crate::word_lookup_types::ProgramMatch` is the program a finished change applied to.
 /// Why:
 ///     The done screen needs its file name and refusal count to decide whether to say to try again.
@@ -276,21 +287,31 @@ pub fn done_after_folder_change_screen() -> Screen {
 }
 
 /// What:
-///     `done_after_open_port_screen` says the home network can now reach the port and adds the router note.
+///     `done_after_open_port_screen` says the home network can now reach the port and adds the router note,
+///     or says who still stays out when this PC is not on a home network.
 /// Why:
 ///     Opening a port lets in people at home,
 ///     while a friend elsewhere also needs the router to let them in.
+///     On another network the first try would fail right after "Done.",
+///     and the person would look for the fault in the wrong place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function doneAfterOpenPortScreen(): Screen
+/// function doneAfterOpenPortScreen(thisNetwork: ThisNetwork): Screen
 /// ```
-pub fn done_after_open_port_screen() -> Screen {
+pub fn done_after_open_port_screen(this_network: ThisNetwork) -> Screen {
     let mut first_spans: Vec<Span> = done_word_spans();
     first_spans.push(Span::plain(" The firewall lets your home network in."));
+    let who_else_line: &str = match this_network {
+        ThisNetwork::Home => "  A friend somewhere else also needs your router to let them in.",
+        ThisNetwork::Public => {
+            "  Windows takes the network this PC is on for a public one, so nobody there gets in yet."
+        }
+        ThisNetwork::Work => "  This PC is on a work network now, so nobody there gets in.",
+    };
     let lines: Vec<Line> = Vec::from([
         Line::new(first_spans),
-        Line::plain("  A friend somewhere else also needs your router to let them in."),
+        Line::plain(who_else_line),
         undo_hint_line(),
     ]);
     return Screen::new(lines, None);

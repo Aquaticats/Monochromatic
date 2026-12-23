@@ -192,6 +192,7 @@ fn further_already_holds_conflict_and_open_port_match_the_file() {
         blocking_rule: None,
         blocked_program_rule: None,
         other_rule_letting_visitors_in: None,
+        this_network: crate::screen::ThisNetwork::Home,
     };
     assert_screen_matches_section(
         &open_port_confirmation_screen(&request),
@@ -209,6 +210,7 @@ fn further_open_port_unnamed_and_svchost_screens_match_the_file() {
         blocking_rule: None,
         blocked_program_rule: None,
         other_rule_letting_visitors_in: None,
+        this_network: crate::screen::ThisNetwork::Home,
     };
     assert_screen_matches_section(
         &open_port_confirmation_screen(&unnamed),
@@ -224,6 +226,7 @@ fn further_open_port_unnamed_and_svchost_screens_match_the_file() {
         blocking_rule: None,
         blocked_program_rule: None,
         other_rule_letting_visitors_in: None,
+        this_network: crate::screen::ThisNetwork::Home,
     };
     assert_screen_matches_section(
         &open_port_confirmation_screen(&one_service),
@@ -241,6 +244,7 @@ fn further_open_port_unnamed_and_svchost_screens_match_the_file() {
         blocking_rule: None,
         blocked_program_rule: None,
         other_rule_letting_visitors_in: None,
+        this_network: crate::screen::ThisNetwork::Home,
     };
     assert_screen_matches_section(
         &open_port_confirmation_screen(&several_services),
@@ -255,6 +259,7 @@ fn further_open_port_unnamed_and_svchost_screens_match_the_file() {
         blocking_rule: None,
         blocked_program_rule: None,
         other_rule_letting_visitors_in: None,
+        this_network: crate::screen::ThisNetwork::Home,
     };
     assert_screen_matches_section(
         &open_port_confirmation_screen(&unnamed_service),

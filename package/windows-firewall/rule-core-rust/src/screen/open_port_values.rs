@@ -1,13 +1,14 @@
 //! What:
 //!     Values for opening a port:
 //!     the blocking rule,
-//!     what waits on the port and the request values.
+//!     what waits on the port,
+//!     the kind of network and the request values.
 //! Why:
 //!     Keeping these beside the other screen values lets the main values file stay under the line limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export type { BlockingRule, OpenPortRequest, WaitingProgram } from './open_port_values.ts';
+//! export type { BlockingRule, OpenPortRequest, ThisNetwork, WaitingProgram } from './open_port_values.ts';
 //! ```
 
 /// What:
@@ -78,6 +79,32 @@ pub enum WaitingProgram {
 }
 
 /// What:
+///     `ThisNetwork` is what Windows takes the network for that this PC is on now.
+///     `Copy` lets it be handed on like a number.
+/// Why:
+///     An opened port lets in people on a home network only.
+///     Windows takes every new network for a public one until somebody changes that,
+///     so "your home network" may be one that nobody gets in from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ThisNetwork = 'home' | 'public' | 'work';
+/// ```
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum ThisNetwork {
+    /// A home network,
+    /// or none at all,
+    /// where there is nothing to warn about.
+    #[default]
+    Home,
+    /// A network Windows treats as a public one.
+    Public,
+    /// The network of a company,
+    /// which Windows calls a domain.
+    Work,
+}
+
+/// What:
 ///     `OpenPortRequest` is everything the `wfwc open <port>` screen needs:
 ///     the port,
 ///     any waiting program and any rule that turns visitors away.
@@ -111,4 +138,6 @@ pub struct OpenPortRequest {
     /// Another rule that still lets visitors in on this port,
     /// when one exists.
     pub other_rule_letting_visitors_in: Option<String>,
+    /// The kind of network this PC is on now.
+    pub this_network: ThisNetwork,
 }

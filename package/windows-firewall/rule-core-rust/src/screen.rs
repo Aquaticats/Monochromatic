@@ -66,6 +66,13 @@ mod layout;
 ///     The person finds those rules in the rules list and search screens in one voice.
 mod left_alone;
 /// What:
+///     `screen::open_port_confirmation` builds the question before a port is opened to visitors.
+/// Why:
+///     It speaks about programs,
+///     rules and networks at once,
+///     which is enough for a file of its own.
+mod open_port_confirmation;
+/// What:
 ///     `open_port_values` holds the blocking rule and waiting-program values for opening a port.
 /// Why:
 ///     The main values file stays under the repository line limit with these types in a sibling.

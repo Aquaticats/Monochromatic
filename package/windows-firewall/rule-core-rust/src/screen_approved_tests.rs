@@ -111,11 +111,12 @@ fn approved_open_port_matches_the_file() {
         }),
         blocked_program_rule: None,
         other_rule_letting_visitors_in: None,
+        this_network: crate::screen::ThisNetwork::Home,
     };
     let screens: Vec<Screen> = vec![
         open_port_confirmation_screen(&request),
         permission_window_screen(),
-        done_after_open_port_screen(),
+        done_after_open_port_screen(crate::screen::ThisNetwork::Home),
     ];
     assert_steps_match(&screens, &approved_steps("3"));
 }

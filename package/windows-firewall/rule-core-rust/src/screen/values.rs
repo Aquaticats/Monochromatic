@@ -91,11 +91,12 @@ use serde::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { BlockingRule, OpenPortRequest, WaitingProgram } from './open_port_values.ts';
+/// export { BlockingRule, OpenPortRequest, ThisNetwork, WaitingProgram } from './open_port_values.ts';
 /// ```
 pub use super::open_port_values::{
     BlockingRule,
     OpenPortRequest,
+    ThisNetwork,
     WaitingProgram,
 };
 

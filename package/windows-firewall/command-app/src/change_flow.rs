@@ -239,7 +239,9 @@ pub fn show_change_answer(
                 ChangeKind::Folder | ChangeKind::OwnAnswerDelete | ChangeKind::RuleChange => {
                     done_after_folder_change_screen()
                 }
-                ChangeKind::OpenPort => done_after_open_port_screen(),
+                ChangeKind::OpenPort => done_after_open_port_screen(
+                    env.firewall_report().unwrap_or_default().this_network,
+                ),
                 ChangeKind::RuleDelete => done_after_rule_delete_screen(),
                 ChangeKind::Undo => done_after_undo_screen(),
             };

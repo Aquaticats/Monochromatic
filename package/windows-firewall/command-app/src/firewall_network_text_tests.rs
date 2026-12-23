@@ -79,3 +79,15 @@ fn firewall_holds_fields_report_on_profiles_and_policy_kept_ones() {
     assert!(!kept3);
     assert!(kept_text3.is_empty());
 }
+
+/// A home network counts first,
+/// since an opened port already lets people in there,
+/// and a PC on no network has nothing to be warned about.
+#[test]
+fn this_network_prefers_a_home_network() {
+    use wfwc_rule_core::screen::ThisNetwork;
+    assert_eq!(super::this_network(false, true, true), ThisNetwork::Home);
+    assert_eq!(super::this_network(false, false, true), ThisNetwork::Public);
+    assert_eq!(super::this_network(true, false, false), ThisNetwork::Work);
+    assert_eq!(super::this_network(false, false, false), ThisNetwork::Home);
+}

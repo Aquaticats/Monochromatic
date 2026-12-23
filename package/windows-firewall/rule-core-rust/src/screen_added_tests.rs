@@ -360,6 +360,7 @@ fn open_port_names_other_rule_letting_visitors_in() {
         blocking_rule: None,
         blocked_program_rule: None,
         other_rule_letting_visitors_in: Some("Java".to_string()),
+        this_network: crate::screen::ThisNetwork::Home,
     };
     let words: String = rendered_block(&open_port_confirmation_screen(&request))
         .split_whitespace()

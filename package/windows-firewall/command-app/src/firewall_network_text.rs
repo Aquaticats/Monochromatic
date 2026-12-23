@@ -52,6 +52,35 @@ pub fn all_networks_off(
 }
 
 /// What:
+///     `this_network` says what kind of network this PC is on.
+///     With several at once a home network counts first,
+///     because an opened port already lets people in there.
+/// Why:
+///     Opening a port promises something about the home network,
+///     and Windows may take the one at home for a public one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thisNetwork(activeDomain: boolean, activePrivate: boolean, activePublic: boolean): ThisNetwork
+/// ```
+pub fn this_network(
+    active_domain: bool,
+    active_private: bool,
+    active_public: bool,
+) -> wfwc_rule_core::screen::ThisNetwork {
+    if active_private {
+        return wfwc_rule_core::screen::ThisNetwork::Home;
+    }
+    if active_public {
+        return wfwc_rule_core::screen::ThisNetwork::Public;
+    }
+    if active_domain {
+        return wfwc_rule_core::screen::ThisNetwork::Work;
+    }
+    return wfwc_rule_core::screen::ThisNetwork::Home;
+}
+
+/// What:
 ///     `any_active_off` says whether a network this PC is on now has its firewall off.
 /// Why:
 ///     A network the PC is not on yet still needs a warning,
