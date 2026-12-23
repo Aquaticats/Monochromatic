@@ -6901,7 +6901,11 @@ owner @{HOME}/.local/share/monochromatic-dev/toolchain-global/exposure/ r,
 Checked after the reload:
 `git init` in a new `build-of-` folder,
 `rg --search-zip` in a packed file,
-and `pkill -KILL` in an `ubuntu:26.04` container.
+`pkill -KILL` in an `ubuntu:26.04` container,
+and `umount` started without its setuid right (`setpriv --no-new-privs`),
+the only way in which it was refused:
+under the same profile without the rule the read of `/run/mount/utab` was refused,
+with it no longer.
 The state of `/etc/apparmor.d` from before the full system policy (2026-11-17) moved from the scratch folder
 to `/var/lib/apparmor-profile-backups/before-the-full-system-policy-2026-11-17`,
 because a folder of root there failed every clean of `~/temp`.
