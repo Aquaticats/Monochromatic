@@ -383,22 +383,22 @@ fn lowering_and_raising_the_cap_with_a_filled_preload_evicts_then_refills() {
 
 /// Lowering the cap also shrinks an `ids` cache that holds more than its new fair share.
 /// What:
-///     `lowering_the_cap_reduces_an_open_ids_cache_share_too` saves name-only rows,
-///     caches their `ids` chunks through small lookups,
-///     lowers the cap below the cached `ids` room,
+///     `lowering_the_cap_reduces_an_open_ids_cache_share_too` caches `ids` chunks and measurement pages
+///     for rows whose saved timestamps changed so their stat records miss,
+///     lowers the cap so the old measurement need exceeds the new measurement budget,
 ///     and checks the `ids` budget and held chunks shrank into the new split.
 /// Why:
 ///     The preload movement and a cap change must not leave the `ids` store with room from the old cap.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// cacheNamesOnlyRows(); fillIdsCache(); const held = heldBytes(); setCap(low);
+/// seedRows(); shiftTimestamps(); lookupEachRow(); setCap(low);
 /// expect(idsBudget).toBeLessThanOrEqual(split(low).idsCache + split(low).sortFloor);
 /// ```
 #[test]
 fn lowering_the_cap_reduces_an_open_ids_cache_share_too() {
-    // What:     Create rows and open a fresh library at the larger cap.
-    // Why:      These rows keep Name records in the ids store and no Stat records.
+    // What:     Create rows and seed saved records and locks at the larger cap.
+    // Why:      The saved stat records make the lowered measurement need exceed its new budget.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -411,55 +411,44 @@ fn lowering_the_cap_reduces_an_open_ids_cache_share_too() {
     let cap_low: usize = 32 << 10;
     let transient_low: usize = 8 << 10;
     let secret: Key = [0x17_u8; 32];
-    // What:     Open and unlock the library, then save Name records for every row.
-    // Why:      Only the ids store gets records, so its chunks are the ones held and resized.
+    seed_generation(scratch.path(), &view, cap_old, transient_old, secret);
+    // What:     Reopen with a cold cache and shift every row's timestamp.
+    // Why:      Each stat record then misses while its name and measurement hit, caching both stores' chunks.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const library = Library::open(...); library.unlock(view, Answer::Opened(secret), ...);
-    // for (const [index, row] of view.entries()) library.resolve(view, clusters, index, index + 1); library.save();
+    // const cold = Library::open(...); cold.unlock(view, Answer::Opened(secret), ...);
+    // const shifted = view.map((row) => ({ ...row, mtimeNs: row.mtimeNs + 1 }));
     // ```
-    let mut library: Library =
-        Library::open(scratch.path(), TEST_ID, cap_old, transient_old).expect("ids library opens");
-    let unlocked = library
-        .unlock(&view, Answer::Opened(secret), &mut |_| return None)
-        .expect("ids library unlocks");
-    assert_eq!(unlocked.opened, Opened::Keystore);
-    let clusters: Vec<u64> = library.clusters(&view);
-    for index in 0..view.len() {
-        let content: u128 = (index + 1) as u128;
-        library
-            .resolve(&view, &clusters, index, content)
-            .expect("resolve name-only row");
-    }
-    library.save().expect("save name-only rows");
-    // What:     Reopen with a cold cache and look up each row alone to cache ids chunks.
-    // Why:      One-row batch lookups load and cache the Name chunks in the ids store.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // drop(library); const cold = Library::open(...); cold.unlock(...);
-    // for (let index = 0; index < view.length; index++) { const slice = view.slice(index, index + 1); cold.lookup(slice, cold.clusters(slice)); }
-    // ```
-    drop(library);
     let mut cold: Library =
         Library::open(scratch.path(), TEST_ID, cap_old, transient_old).expect("ids library reopens");
     let cold_unlocked = cold
         .unlock(&view, Answer::Opened(secret), &mut |_| return None)
-        .expect("ids library unlocks again");
-    assert_eq!(cold_unlocked.opened, Opened::Keystore);
-    for index in 0..view.len() {
-        let slice: &[Listed] = &view[index..index + 1];
+        .expect("ids library unlocks");
+    assert_eq!(cold_unlocked.opened, Opened::TimeLock);
+    let mut shifted: Vec<Listed> = view.clone();
+    for file in &mut shifted {
+        file.mtime_ns += 1;
+    }
+    // What:     Look up each shifted row alone so both stores' chunks are cached.
+    // Why:      One-row lookups load and keep the Name and Measure chunks in their stores.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let index = 0; index < shifted.length; index++) { const slice = shifted.slice(index, index + 1); cold.lookup(slice, cold.clusters(slice)); }
+    // ```
+    for index in 0..shifted.len() {
+        let slice: &[Listed] = &shifted[index..index + 1];
         let one_clusters: Vec<u64> = cold.clusters(slice);
         let found: Vec<Option<crate::cache_flow::Track>> = cold
             .lookup(slice, &one_clusters)
             .expect("name lookup row");
         assert!(
-            found[0].is_some_and(|track| return track.measured.is_none()),
-            "name-only row resolves without a measurement"
+            found[0].is_some_and(|track| return track.measured.is_some()),
+            "shifted row resolves its measurement"
         );
     }
-    // What:     Check the held ids chunks exceed the lowered cap's fair ids share.
+    // What:     Check the held chunks exceed the lowered cap's fair ids share.
     // Why:      This makes the fair-share clamp on a lower cap observable.
     //
     // In TS you'd write (pseudocode):
