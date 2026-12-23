@@ -1,17 +1,15 @@
 /**
- The two package preparations that run external tools: the terminal's locked Zig and Ghostty offline inputs, and a
- Windows-only package's Rust target.
+ The two package preparations that run external tools: the terminal's Ghostty offline inputs with the locked Zig on
+ PATH, and a Windows-only package's Rust target.
 
  @module
  */
 
-import { appendFile, } from 'node:fs/promises';
-import {
-  delimiter,
-  join,
-} from 'node:path';
+import { join, } from 'node:path';
 
+import { COMMAND_NOT_FOUND_STATUS, } from './github-actions-step-support-program.ts';
 import {
+  PreparationCommandError,
   requirePreparationCommand,
   type PreparationCommandRunner,
 } from './rust-closure-preparation-command.ts';
@@ -19,29 +17,20 @@ import {
   readRepositoryPins,
   requireRustTargetInLock,
 } from './rust-closure-preparation-repository.ts';
-import {
-  ensureLockedZig,
-  pathWithDirectory,
-} from './rust-closure-preparation-zig.ts';
 
-//region The environment the package preparations read
+//region Where a missing Zig is installed from
 
 /**
- Environment variables these package preparations read.
+ How to put the locked Zig on `PATH`, for a runner or a developer machine.
  */
-export type PackagePreparationEnvironment = {
-  /**
-   Runner file that later workflow steps read `PATH` additions from.
-   */
-  readonly GITHUB_PATH?: string;
-};
+const INSTALL_ZIG_HINT = 'On a GitHub runner run ./.github/actions/repo-tools-setup with zig in its tools input; on a developer machine run `pants --no-pantsd run //:chromapm.install`, which installs the Zig chromapm.lock.json pins.';
 
-//endregion The environment the package preparations read
+//endregion Where a missing Zig is installed from
 
 //region Preparing the terminal and Windows packages
 
 /**
- Installs the locked Zig and fetches the terminal's offline Ghostty inputs.
+ Checks the locked Zig is on `PATH` and fetches the terminal's offline Ghostty inputs.
 
  The package's fetch task reads `cargo metadata --locked --offline`, which fails with status 101 on an empty Cargo
  cache, so `cargo fetch --locked` runs first.
@@ -52,93 +41,73 @@ export type PackagePreparationEnvironment = {
 
  @param repoRoot - Repository root
 
- @param home - User's home directory
-
- @param pathValue - Current `PATH` value
-
- @param platformId - Lock platform id, overridden only by a test
+ @param pathValue - Current `PATH` value passed to the commands that run Zig
 
  @param run - Command runner
 
- @param download - Downloads the archive address to bytes
-
- @param environment - Environment read for the runner path file
-
  @returns A sentence naming the Zig version and the fetched inputs
 
- @throws When Zig install, cargo fetch or the package's fetch script fails
+ @throws When Zig is missing or has another version, or cargo fetch or the package's fetch script fails
 
  @example
  ```ts
- await prepareGhosttyOfflineInputs({ folder: 'package/terminal/app', packageFolder, repoRoot, home, pathValue, run, download, environment, });
+ await prepareGhosttyOfflineInputs({ folder: 'package/terminal/app', packageFolder, repoRoot, pathValue, run, });
  ```
  */
 export async function prepareGhosttyOfflineInputs({
   folder,
   packageFolder,
   repoRoot,
-  home,
   pathValue,
-  platformId,
   run,
-  download,
-  environment,
 }: {
   readonly folder: string;
   readonly packageFolder: string;
   readonly repoRoot: string;
-  readonly home: string;
   readonly pathValue: string;
-  readonly platformId?: string;
   readonly run: PreparationCommandRunner;
-  readonly download: (url: string,) => Promise<Uint8Array>;
-  readonly environment: PackagePreparationEnvironment;
 },): Promise<string> {
   /**
-   The lock's Zig pin and Rust row.
+   The lock's Zig version and Rust row.
    */
-  const pins = await readRepositoryPins({
-    repoRoot,
-    ...(platformId === undefined ? {} : { platformId, }),
-  },);
+  const pins = await readRepositoryPins({ repoRoot, },);
   /**
    The locked Zig version.
    */
-  const { version: zigVersion, } = pins.zig;
+  const { zigVersion, } = pins;
   /**
-   Where Zig was installed and linked.
+   Environment the commands taking Zig read, when a `PATH` was given.
    */
-  const zig = await ensureLockedZig({
-    folder,
-    pin: pins.zig,
-    home,
-    pathValue,
-    run,
-    download,
-  },);
+  const pathEnvironment = pathValue === '' ? {} : { env: { PATH: pathValue, }, };
   /**
-   The `PATH` value carrying the installed Zig directory first.
+   The command that checks `zig` on `PATH` and prints its version.
    */
-  const pathWithZig = pathWithDirectory({
-    pathValue,
-    directory: zig.linkDirectory,
-  },);
+  const zigCommand = {
+    file: 'zig',
+    args: ['version',],
+    cwd: repoRoot,
+    ...pathEnvironment,
+  };
   /**
-   Every directory currently named on `PATH`.
+   What `zig version` answered.
    */
-  const pathDirectories = pathValue.split(delimiter,);
-  if (!pathDirectories.includes(zig.linkDirectory,)) {
-    /**
-     Runner path file that adds the link directory for later steps, when the runner provides one.
-     */
-    const runnerPath = environment.GITHUB_PATH;
-    if ((runnerPath !== undefined) && (runnerPath !== '')) {
-      await appendFile(
-        runnerPath,
-        `${zig.linkDirectory}\n`,
-        'utf8',
-      );
+  const zigAnswer = await run(zigCommand,);
+  if (zigAnswer.status !== 0) {
+    if (zigAnswer.status === COMMAND_NOT_FOUND_STATUS) {
+      throw new Error(`Preparing ${folder}: zig is not on PATH, so the Ghostty offline inputs cannot be prepared. ${INSTALL_ZIG_HINT}`,);
     }
+    throw new PreparationCommandError({
+      folder,
+      command: zigCommand,
+      answer: zigAnswer,
+    },);
+  }
+  /**
+   The Zig version `zig` on `PATH` printed.
+   */
+  const printedVersion = zigAnswer.stdout.trim();
+  if (printedVersion !== zigVersion) {
+    throw new Error(`Preparing ${folder}: zig on PATH reports ${printedVersion === '' ? '(nothing)' : printedVersion}, but chromapm.lock.json pins ${zigVersion}. ${INSTALL_ZIG_HINT}`,);
   }
   await requirePreparationCommand({
     folder,
@@ -164,10 +133,10 @@ export async function prepareGhosttyOfflineInputs({
       file: 'node',
       args: ['bin/fetch-ghostty-offline-inputs.ts',],
       cwd: packageFolder,
-      env: { PATH: pathWithZig, },
+      ...pathEnvironment,
     },
   },);
-  return `installed Zig ${zigVersion} at ${zig.linkPath} and fetched the Ghostty offline inputs`;
+  return `found Zig ${zigVersion} on PATH and fetched the Ghostty offline inputs`;
 }
 
 /**
@@ -178,8 +147,6 @@ export async function prepareGhosttyOfflineInputs({
  @param target - Rust target triple from the package manifest
 
  @param repoRoot - Repository root
-
- @param platformId - Lock platform id, overridden only by a test
 
  @param run - Command runner
 
@@ -196,22 +163,17 @@ export async function prepareRustTarget({
   folder,
   target,
   repoRoot,
-  platformId,
   run,
 }: {
   readonly folder: string;
   readonly target: string;
   readonly repoRoot: string;
-  readonly platformId?: string;
   readonly run: PreparationCommandRunner;
 },): Promise<string> {
   /**
-   The lock's Zig pin and Rust row.
+   The lock's Zig version and Rust row.
    */
-  const pins = await readRepositoryPins({
-    repoRoot,
-    ...(platformId === undefined ? {} : { platformId, }),
-  },);
+  const pins = await readRepositoryPins({ repoRoot, },);
   requireRustTargetInLock({
     pins,
     folder,

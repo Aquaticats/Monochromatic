@@ -3,9 +3,9 @@
  names, and leaves every other folder alone with a sentence saying so.
 
  - `package/ide/app`: writes the placeholder runtime and crate-license artifacts its `build.rs` embeds for `cargo check`.
- - `package/terminal/app`: installs the locked Zig, fetches the package's Cargo dependencies, then runs the package's
-   Ghostty offline-input fetch task. The fetch reads `cargo metadata --locked --offline`, which fails with status 101 on
-   an empty Cargo cache, so the fetch runs after `cargo fetch --locked`.
+ - `package/terminal/app`: checks the locked Zig is on `PATH`, fetches the package's Cargo dependencies, then runs the
+   package's Ghostty offline-input fetch task. The fetch reads `cargo metadata --locked --offline`, which fails with
+   status 101 on an empty Cargo cache, so the fetch runs after `cargo fetch --locked`.
  - `package/windows-firewall/*`: adds the package's Rust target from its prerequisite manifest to the locked toolchain.
 
  The behavior of a folder is chosen from its `monochromatic-lint.prerequisites.jsonc`, not from a list of package names.
@@ -13,7 +13,6 @@
  @module
  */
 
-import { homedir, } from 'node:os';
 import {
   join,
   relative,
@@ -54,13 +53,9 @@ export type {
  */
 export type PreparationEnvironment = {
   /**
-   Search path used to find `zig` and to choose where its link goes.
+   Search path passed to the commands that run Zig.
    */
   readonly PATH?: string;
-  /**
-   Runner file that later workflow steps read `PATH` additions from.
-   */
-  readonly GITHUB_PATH?: string;
 };
 
 /**
@@ -81,25 +76,13 @@ export type PreparePackagesOptions = {
    */
   readonly repoRoot?: string;
   /**
-   User's home directory that receives installed tools, defaulting to the OS home directory.
-   */
-  readonly home?: string;
-  /**
-   Environment read for `PATH` and the lock platform, defaulting to this process's environment.
+   Environment read for `PATH`, defaulting to this process's environment.
    */
   readonly environment?: PreparationEnvironment;
-  /**
-   Lock platform id, overridden only by a test.
-   */
-  readonly platformId?: string;
   /**
    Runs every external command, defaulting to the real program runner.
    */
   readonly run?: PreparationCommandRunner;
-  /**
-   Downloads the Zig archive, defaulting to Node's `fetch`.
-   */
-  readonly download?: (url: string,) => Promise<Uint8Array>;
   /**
    Returns the current time in milliseconds, used to report each folder's preparation seconds.
    */
@@ -158,15 +141,6 @@ const SECONDS_FRACTION_DIGITS = 2;
  */
 const PROGRAM_LABEL = 'prepare-rust-closure-packages';
 
-/**
- Timeout for downloading a locked large archive, in milliseconds.
-
- Measured 2026-12-23 on a rented Google Cloud Ubuntu machine: ziglang.org sent 1,048,576 bytes in 7.69 seconds
- (136,346 bytes per second), so the 57,411,036-byte Zig archive takes about 421 seconds; 1,800,000 milliseconds leaves
- room for a slower link than that measurement.
- */
-const ARCHIVE_DOWNLOAD_TIMEOUT_MS = 1_800_000;
-
 //endregion Shared names and options
 
 //region Package folder paths and printer defaults
@@ -212,34 +186,7 @@ function defaultEnvironment(): PreparationEnvironment {
   const current = process.env;
   return {
     ...(current.PATH === undefined ? {} : { PATH: current.PATH, }),
-    ...(current.GITHUB_PATH === undefined ? {} : { GITHUB_PATH: current.GITHUB_PATH, }),
   };
-}
-
-/**
- Downloads a locked archive address into bytes, with a timeout sized for a large archive on a slow link.
-
- @param url - Archive address
-
- @returns The archive bytes
-
- @throws When the request fails or the response is not successful
- */
-async function downloadLockedArchive(url: string,): Promise<Uint8Array> {
-  /**
-   HTTP response for the archive address.
-   */
-  const response = await fetch(
-    url,
-    {
-      redirect: 'follow',
-      signal: AbortSignal.timeout(ARCHIVE_DOWNLOAD_TIMEOUT_MS,),
-    },
-  );
-  if (!response.ok) {
-    throw new Error(`downloading ${url} answered HTTP ${String(response.status,)}`,);
-  }
-  return new Uint8Array(await response.arrayBuffer(),);
 }
 
 /**
@@ -311,15 +258,9 @@ async function preparationNeedsOf({
 
  @param repoRoot - Repository root, defaulting to the current working directory
 
- @param home - User's home directory, defaulting to the OS home directory
-
- @param environment - Environment read for `PATH` and the runner path file
-
- @param platformId - Lock platform id, overridden only by a test
+ @param environment - Environment read for `PATH`
 
  @param run - Runs every external command
-
- @param download - Downloads the Zig archive
 
  @param now - Returns the current time in milliseconds
 
@@ -338,11 +279,8 @@ async function preparationNeedsOf({
 export async function prepareRustClosurePackages({
   folders,
   repoRoot = process.cwd(),
-  home = homedir(),
   environment = defaultEnvironment(),
-  platformId,
   run = runPreparationCommand,
-  download = downloadLockedArchive,
   now = defaultNow,
   say = defaultSay,
 }: PreparePackagesOptions,): Promise<readonly FolderPreparationResult[]> {
@@ -351,7 +289,7 @@ export async function prepareRustClosurePackages({
    */
   const results: FolderPreparationResult[] = [];
   /**
-   Current `PATH` value the preparation reads and extends for Zig.
+   Current `PATH` value the preparation passes to the commands that run Zig.
    */
   const pathValue = environment.PATH ?? '';
   for (const argument of folders) {
@@ -394,17 +332,13 @@ export async function prepareRustClosurePackages({
       },),);
     }
     if (needs.ghosttyOfflineInputs) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- Zig must be installed before the fetch script runs, and one folder finishes before the next starts
+      // oxlint-disable-next-line eslint/no-await-in-loop -- one folder finishes before the next starts, keeping the log ordered
       actions.push(await prepareGhosttyOfflineInputs({
         folder,
         packageFolder,
         repoRoot,
-        home,
         pathValue,
-        ...(platformId === undefined ? {} : { platformId, }),
         run,
-        download,
-        environment,
       },),);
     }
     if (needs.rustTarget !== undefined) {
@@ -413,7 +347,6 @@ export async function prepareRustClosurePackages({
         folder,
         target: needs.rustTarget,
         repoRoot,
-        ...(platformId === undefined ? {} : { platformId, }),
         run,
       },),);
     }

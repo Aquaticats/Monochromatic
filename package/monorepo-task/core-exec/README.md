@@ -107,15 +107,11 @@ It reads each folder's `monochromatic-lint.prerequisites.jsonc` and acts only on
 `ide-runtime-artifacts` writes the placeholder runtime and crate-license artifacts that the IDE's `build.rs` embeds for
 `cargo check`;
 the placeholder files say so in their notices and never replace artifacts that are already present.
-`libghostty-offline-inputs` installs the Zig version `chromapm.lock.json` pins,
-puts a `zig` link in a writable `PATH`
-directory,
+`libghostty-offline-inputs` checks the Zig version `chromapm.lock.json` pins is on `PATH`
+(`repo-tools-setup` installs that archive on a GitHub runner and `chromapm` installs it on a developer machine),
+says how to install it when it is missing,
 runs `cargo fetch --locked` for the package,
 then runs the package's Ghostty offline-input fetch task.
-The Zig archive download allows up to 1,800 seconds:
-on 2026-12-23 a rented Google Cloud Ubuntu machine measured 136,346 bytes per second from ziglang.org,
-about 421 seconds for the 57,411,036-byte archive,
-so the shared 300-second download timeout expired there.
 The fetch task reads `cargo metadata --locked --offline`,
 which exits 101 on an empty Cargo cache,
 so the fetch task
@@ -128,8 +124,8 @@ Each successful folder prints its preparation seconds;
 a failed command stops the program
 with that command's status.
 
-The test `src/prepare-rust-closure-packages.unit.test.ts` injects the command runner,
-downloader and checkout,
+The test `src/prepare-rust-closure-packages.unit.test.ts` injects the command runner and environment,
+and uses a disposable checkout,
 showing
 the commands each folder receives and that a failed command ends the program red.
 

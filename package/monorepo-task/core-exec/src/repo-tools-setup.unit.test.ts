@@ -320,6 +320,24 @@ const AGENT_BROWSER_VERSION = '0.45.0';
 const AGENT_BROWSER_PACKAGE = 'agent-browser';
 
 /**
+ Version the lock records for Zig in these tests.
+ */
+const ZIG_VERSION = '0.17.1';
+
+/**
+ Stand-in for the Zig program: real Zig 0.17.1 prints its version for the `version` subcommand and rejects `--version`,
+ as the installed binary showed on 2026-12-23.
+ */
+const ZIG_STAND_IN_SOURCE = `
+if (process.argv.slice(2).join(' ') === 'version') {
+  console.log('${ZIG_VERSION}');
+  process.exit(0);
+}
+console.error('error: unknown command: ' + process.argv.slice(2).join(' '));
+process.exit(1);
+`;
+
+/**
  The lines the stand-in installer recorded, one parsed record each.
 
  @param fixture - Runner that holds them
@@ -653,7 +671,7 @@ await describe({
         const run = await runSetup({ fixture, tools: 'file-enforcer bogus', platform: 'Linux-X64', },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toBe(
-          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, nextest, caddy, pagefind, agent-browser, uv.\n`,
+          `::error::repo-tools-setup: unknown tool 'bogus'. The tools input takes names separated by blanks, from: chromapm, file-enforcer, cargo-shadow, git-policy-cli, monochromatic-lint, nextest, caddy, pagefind, agent-browser, uv, zig.\n`,
         );
         expect(run.stdout,).toContain('file-enforcer 1.2.3-fake\n',);
         expect(run.githubPath,).toBe('',);
@@ -1057,6 +1075,98 @@ await describe({
     },),
 
     //endregion uv, whose archive holds its program inside a folder
+
+    //region Zig, whose archive holds its program beside lib
+
+    it({
+      name: 'installs zig from its xz archive row, keeping its lib beside the program',
+      fn: async function installsZig() {
+        await using fixture = await createStepFixture();
+        /**
+         The Zig archive as Zig publishes it: the program and its library folder inside one top folder.
+         */
+        const archive = await fixture.makeArchive({
+          name: 'zig-x64.tar.xz',
+          top: `zig-x86_64-linux-${ZIG_VERSION}`,
+          members: {
+            'zig': ZIG_STAND_IN_SOURCE,
+            'lib/std/std.zig': '// stand-in for the Zig standard library beside the program\n',
+          },
+          compression: 'xz',
+        },);
+        await writeLock({
+          fixture,
+          lock: {
+            tools: {
+              zig: {
+                version: ZIG_VERSION,
+                bins: ['zig',],
+                artifacts: {
+                  'linux-x64': { url: 'https://example.invalid/zig-x64.tar.xz', sha256: archive.sha256, },
+                },
+              },
+            },
+          },
+        },);
+        await fixture.answerCurl([
+          { urlIncludes: 'https://example.invalid/zig-x64.tar.xz', status: 200, bodyFile: archive.path, },
+        ],);
+        const run = await runSetup({ fixture, tools: 'zig', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain('/zig.tar.xz: OK\n',);
+        expect(run.stdout,).toContain(`${ZIG_VERSION}\n`,);
+        expect(run.stderr,).toBe('',);
+        /**
+         Folder the archive tools land in, which is also the folder put on PATH.
+         */
+        const binDirectory = join(fixture.runnerTemp, 'repo-tools-bin',);
+        expect(await readdir(binDirectory,),).toContain('zig',);
+        expect(await readdir(binDirectory,),).toContain('lib',);
+        expect(
+          await readFile(join(binDirectory, 'lib/std/std.zig',), 'utf8',),
+        ).toContain('stand-in for the Zig standard library',);
+        expect(run.githubPath,).toBe(`${binDirectory}\n`,);
+        expectNoSecret(run,);
+      },
+    },),
+    it({
+      name: 'fails the SHA-256 check of a zig archive that differs from the lock',
+      fn: async function zigMismatch() {
+        await using fixture = await createStepFixture();
+        /**
+         A stand-in Zig archive other than the one the lock describes.
+         */
+        const archive = await fixture.makeArchive({
+          name: 'zig-x64.tar.xz',
+          top: `zig-x86_64-linux-${ZIG_VERSION}`,
+          members: { 'zig': ZIG_STAND_IN_SOURCE, },
+          compression: 'xz',
+        },);
+        await writeLock({
+          fixture,
+          lock: {
+            tools: {
+              zig: {
+                version: ZIG_VERSION,
+                bins: ['zig',],
+                artifacts: {
+                  'linux-x64': { url: 'https://example.invalid/zig-x64.tar.xz', sha256: '1'.repeat(64,), },
+                },
+              },
+            },
+          },
+        },);
+        await fixture.answerCurl([
+          { urlIncludes: 'https://example.invalid/zig-x64.tar.xz', status: 200, bodyFile: archive.path, },
+        ],);
+        const run = await runSetup({ fixture, tools: 'zig', platform: 'Linux-X64', },);
+        expect(run.status,).toBe(1,);
+        expect(run.stdout,).toContain('zig.tar.xz: FAILED\n',);
+        expect(run.githubPath,).toBe('',);
+      },
+    },),
+
+    //endregion Zig, whose archive holds its program beside lib
 
     //region The npm route
 

@@ -14,7 +14,6 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { createHash, } from 'node:crypto';
 import {
   copyFile,
   mkdir,
@@ -50,32 +49,20 @@ const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url,),)
 const repositoryPins = await readRepositoryPins({ repoRoot: repositoryRoot, },);
 
 /**
- Stand-in archive bytes, not a real Zig archive: the injected download returns them and the fixture lock pins their
- SHA-256 so the digest check can pass without a network transfer.
- */
-const STAND_IN_ARCHIVE = new TextEncoder()
-  .encode('stand-in Zig archive bytes',);
-
-/**
- SHA-256 of {@link STAND_IN_ARCHIVE}, written into the fixture lock.
- */
-const STAND_IN_ARCHIVE_SHA256 = createHash('sha256',)
-  .update(STAND_IN_ARCHIVE,)
-  .digest('hex',);
-
-/**
  Outcome a stand-in command returns when it does nothing.
  */
 const SUCCESS: PreparationCommandAnswer = { status: 0, stdout: '', stderr: '', };
 
 /**
- Fixture checkout with a home folder, a writable first `PATH` directory and the package manifests copied from the
- repository.
+ Exit status a shell reports for a program it cannot find.
+ */
+const COMMAND_NOT_FOUND_STATUS = 127;
+
+/**
+ Fixture checkout with the package manifests copied from the repository.
  */
 type Fixture = {
   readonly root: string;
-  readonly home: string;
-  readonly bin: string;
   readonly pathValue: string;
 };
 
@@ -92,8 +79,7 @@ const FIXTURE_FOLDERS = [
 ] as const;
 
 /**
- Builds a disposable checkout holding the lock, the package prerequisite manifests, the IDE manifest and a writable
- home `bin` directory first on `PATH`.
+ Builds a disposable checkout holding the lock and the package prerequisite manifests.
 
  @param root - Existing disposable directory
 
@@ -105,24 +91,6 @@ const FIXTURE_FOLDERS = [
  ```
  */
 async function buildFixture(root: string,): Promise<Fixture> {
-  /**
-   Fixture home directory.
-   */
-  const home = join(
-    root,
-    'home',
-  );
-  /**
-   Writable directory first on `PATH`.
-   */
-  const bin = join(
-    home,
-    'bin',
-  );
-  await mkdir(
-    bin,
-    { recursive: true, },
-  );
   /**
    This repository's lock text.
    */
@@ -138,8 +106,7 @@ async function buildFixture(root: string,): Promise<Fixture> {
       root,
       'chromapm.lock.json',
     ),
-    lockText.split(repositoryPins.zig.sha256,)
-      .join(STAND_IN_ARCHIVE_SHA256,),
+    lockText,
     'utf8',
   );
   for (const folder of FIXTURE_FOLDERS) {
@@ -187,10 +154,7 @@ async function buildFixture(root: string,): Promise<Fixture> {
   );
   return {
     root,
-    home,
-    bin,
     pathValue: [
-      bin,
       '/usr/bin',
       '/bin',
     ].join(delimiter,),
@@ -198,29 +162,34 @@ async function buildFixture(root: string,): Promise<Fixture> {
 }
 
 /**
- Creates a runner that records every command, writes a placeholder file for `cc`, and reports the locked Zig version
- for a `version` command.
+ Creates a runner that records every command, writes a placeholder file for `cc`, reports the locked Zig version for a
+ `zig version` command and reports `zig` missing when asked to.
 
- @param request - The command list to fill, the Zig version to print and an optional failure rule
+ @param request - The command list to fill, the Zig version to print and optional overrides
 
  @returns The injected runner
 
  @example
  ```ts
- const run = recordingRunner({ commands, zigVersion: repositoryPins.zig.version, });
+ const run = recordingRunner({ commands, zigVersion: repositoryPins.zigVersion, });
  ```
  */
 function recordingRunner({
   commands,
   zigVersion,
   failsWhen,
+  zigMissing = false,
 }: {
   readonly commands: PreparationCommand[];
   readonly zigVersion: string;
   readonly failsWhen?: (command: PreparationCommand,) => boolean;
+  readonly zigMissing?: boolean;
 }): PreparationCommandRunner {
   return async function run(command: PreparationCommand,): Promise<PreparationCommandAnswer> {
     commands.push(command,);
+    if ((command.file === 'zig') && zigMissing) {
+      return { status: COMMAND_NOT_FOUND_STATUS, stdout: '', stderr: '', };
+    }
     if (failsWhen?.(command,) === true) {
       return { status: 9, stdout: '', stderr: 'stand-in command failure', };
     }
@@ -240,7 +209,7 @@ function recordingRunner({
       );
       return SUCCESS;
     }
-    if (command.args[0] === 'version') {
+    if ((command.file === 'zig') && (command.args[0] === 'version')) {
       return { status: 0, stdout: `${zigVersion}\n`, stderr: '', };
     }
     return SUCCESS;
@@ -295,13 +264,11 @@ async function prepareOne({
   folder,
   run,
   now,
-  download,
 }: {
   readonly fixture: Fixture;
   readonly folder: string;
   readonly run: PreparationCommandRunner;
   readonly now?: () => number;
-  readonly download?: (url: string,) => Promise<Uint8Array>;
 }): Promise<{
   readonly status: number;
   readonly lines: readonly string[];
@@ -321,12 +288,8 @@ async function prepareOne({
   const status = await runPreparationProgram({
     folders: [folder,],
     repoRoot: fixture.root,
-    home: fixture.home,
     environment: { PATH: fixture.pathValue, },
     run,
-    download: download ?? async function downloadStandIn(): Promise<Uint8Array> {
-      return STAND_IN_ARCHIVE;
-    },
     ...(now === undefined ? {} : { now, }),
     say: function recordLine(line: string,) {
       lines.push(line,);
@@ -363,7 +326,7 @@ await describe({
         const prepared = await prepareOne({
           fixture,
           folder: 'package/ide/app',
-          run: recordingRunner({ commands, zigVersion: repositoryPins.zig.version, },),
+          run: recordingRunner({ commands, zigVersion: repositoryPins.zigVersion, },),
           now: function fixedNow(): number {
             return 1_000;
           },
@@ -416,7 +379,7 @@ await describe({
       },
     },),
     it({
-      name: 'installs the locked Zig, fetches the terminal package Cargo dependencies first, then runs its Ghostty fetch',
+      name: 'checks the locked Zig on PATH, fetches the terminal package Cargo dependencies first, then runs its Ghostty fetch',
       fn: async function preparesTerminal() {
         await using directory = await usingTempDirectory({ prefix: 'rust-closure-terminal-', },);
         /**
@@ -433,41 +396,14 @@ await describe({
         const prepared = await prepareOne({
           fixture,
           folder: 'package/terminal/app',
-          run: recordingRunner({ commands, zigVersion: repositoryPins.zig.version, },),
+          run: recordingRunner({ commands, zigVersion: repositoryPins.zigVersion, },),
         },);
         expect(prepared.status,).toBe(0,);
-        /**
-         Locked Zig archive file name.
-         */
-        const archiveName = repositoryPins.zig.url
-          .split('/',)
-          .at(-1,);
-        if (archiveName === undefined) throw new Error('locked Zig url names no archive',);
-        /**
-         Install directory of the pinned Zig.
-         */
-        const installDirectory = join(
-          fixture.home,
-          '.local',
-          'share',
-          'monochromatic-closure-preparation',
-          `zig-${repositoryPins.zig.version}`,
-        );
         expect(commands.map(function commandWords(command,) {
           return [command.file, ...command.args,];
         },),).toEqual([
           [
-            'tar',
-            '--extract',
-            '--xz',
-            '--strip-components=1',
-            '--file',
-            join(installDirectory, archiveName,),
-            '--directory',
-            installDirectory,
-          ],
-          [
-            join(fixture.bin, 'zig',),
+            'zig',
             'version',
           ],
           [
@@ -482,10 +418,12 @@ await describe({
             'bin/fetch-ghostty-offline-inputs.ts',
           ],
         ],);
-        expect(commands[1]?.cwd,).toBe(fixture.home,);
-        expect(commands[2]?.cwd,).toBe(fixture.root,);
-        expect(commands[3]?.cwd,).toBe(join(fixture.root, 'package/terminal/app',),);
-        expect(commands[3]?.env?.PATH,).toBe(`${fixture.bin}${delimiter}${fixture.pathValue}`,);
+        expect(commands[0]?.cwd,).toBe(fixture.root,);
+        expect(commands[0]?.env?.PATH,).toBe(fixture.pathValue,);
+        expect(commands[1]?.cwd,).toBe(fixture.root,);
+        expect(commands[2]?.cwd,).toBe(join(fixture.root, 'package/terminal/app',),);
+        expect(commands[2]?.env?.PATH,).toBe(fixture.pathValue,);
+        expect(prepared.lines[0],).toContain('found Zig',);
         expect(prepared.lines[0],).toContain('package/terminal/app');
       },
     },),
@@ -514,7 +452,7 @@ await describe({
             const prepared = await prepareOne({
               fixture,
               folder,
-              run: recordingRunner({ commands, zigVersion: repositoryPins.zig.version, },),
+              run: recordingRunner({ commands, zigVersion: repositoryPins.zigVersion, },),
             },);
             expect(prepared.status,).toBe(0,);
             expect(commands,).toHaveLength(1,);
@@ -559,7 +497,7 @@ await describe({
         const prepared = await prepareOne({
           fixture,
           folder: 'package/file-manager/app',
-          run: recordingRunner({ commands, zigVersion: repositoryPins.zig.version, },),
+          run: recordingRunner({ commands, zigVersion: repositoryPins.zigVersion, },),
         },);
         expect(prepared.status,).toBe(0,);
         expect(commands,).toEqual([],);
@@ -568,9 +506,9 @@ await describe({
       },
     },),
     it({
-      name: 'refuses a Zig archive whose digest disagrees with the lock and runs no command',
-      fn: async function refusesWrongDigest() {
-        await using directory = await usingTempDirectory({ prefix: 'rust-closure-digest-', },);
+      name: 'says how to install Zig and runs no later command when zig is not on PATH',
+      fn: async function refusesMissingZig() {
+        await using directory = await usingTempDirectory({ prefix: 'rust-closure-zig-missing-', },);
         /**
          Fixture checkout.
          */
@@ -585,16 +523,48 @@ await describe({
         const prepared = await prepareOne({
           fixture,
           folder: 'package/terminal/app',
-          run: recordingRunner({ commands, zigVersion: repositoryPins.zig.version, },),
-          download: async function downloadOtherBytes(): Promise<Uint8Array> {
-            return new TextEncoder()
-              .encode('different stand-in Zig archive bytes',);
-          },
+          run: recordingRunner({ commands, zigVersion: repositoryPins.zigVersion, zigMissing: true, },),
         },);
         expect(prepared.status,).toBe(1,);
-        expect(commands,).toEqual([],);
-        expect(prepared.errors[0],).toContain('sha256');
-        expect(prepared.errors[0],).toContain('chromapm.lock.json');
+        expect(commands.map(function commandFile(command,) {
+          return command.file;
+        },),).toEqual(['zig',],);
+        expect(prepared.errors[0],).toContain('zig is not on PATH');
+        expect(prepared.errors[0],).toContain('repo-tools-setup');
+        expect(prepared.errors[0],).toContain('//:chromapm.install');
+        expect(prepared.lines,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'refuses a zig on PATH whose version differs from the lock and runs no later command',
+      fn: async function refusesWrongZigVersion() {
+        await using directory = await usingTempDirectory({ prefix: 'rust-closure-zig-version-', },);
+        /**
+         Fixture checkout.
+         */
+        const fixture = await buildFixture(directory.path,);
+        /**
+         Recorded commands.
+         */
+        const commands: PreparationCommand[] = [];
+        /**
+         A version other than the one the lock pins, used as the boundary input.
+         */
+        const otherVersion = '0.0.0-not-locked';
+        /**
+         Failure outcome of the program entry.
+         */
+        const prepared = await prepareOne({
+          fixture,
+          folder: 'package/terminal/app',
+          run: recordingRunner({ commands, zigVersion: otherVersion, },),
+        },);
+        expect(prepared.status,).toBe(1,);
+        expect(commands.map(function commandFile(command,) {
+          return command.file;
+        },),).toEqual(['zig',],);
+        expect(prepared.errors[0],).toContain(otherVersion);
+        expect(prepared.errors[0],).toContain(repositoryPins.zigVersion);
         expect(prepared.lines,).toEqual([],);
       },
     },),
@@ -625,7 +595,7 @@ await describe({
         const prepared = await prepareOne({
           fixture,
           folder: 'package/windows-firewall/cli',
-          run: recordingRunner({ commands, zigVersion: repositoryPins.zig.version, },),
+          run: recordingRunner({ commands, zigVersion: repositoryPins.zigVersion, },),
         },);
         expect(prepared.status,).toBe(1,);
         expect(commands,).toEqual([],);
@@ -653,7 +623,7 @@ await describe({
           folder: 'package/terminal/app',
           run: recordingRunner({
             commands,
-            zigVersion: repositoryPins.zig.version,
+            zigVersion: repositoryPins.zigVersion,
             failsWhen: function failsOnCargoFetch(command,) {
               return command.file === 'cargo';
             },
@@ -663,8 +633,7 @@ await describe({
         expect(commands.map(function commandFile(command,) {
           return command.file;
         },),).toEqual([
-          'tar',
-          join(fixture.bin, 'zig',),
+          'zig',
           'cargo',
         ],);
         expect(prepared.errors,).toHaveLength(1,);

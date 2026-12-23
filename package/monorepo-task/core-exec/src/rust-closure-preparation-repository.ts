@@ -1,5 +1,5 @@
 /**
- What the preparation program reads from the checkout: a package's prerequisite manifest, the lock's Zig archive and
+ What the preparation program reads from the checkout: a package's prerequisite manifest, the lock's Zig version and
  Rust toolchain, and the pinned Helix revision the IDE build embeds.
 
  Every version, address and digest comes from these repository files, never from a value typed in this program.
@@ -11,7 +11,6 @@ import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { isNotFound, } from './chromapm-lock-fetch.ts';
-import { hostLockPlatformId, } from './chromapm-lock-read.ts';
 import {
   NOTHING_FOUND,
   present,
@@ -294,30 +293,7 @@ export async function readPreparationNeeds(packageFolder: string,): Promise<Prep
 //region Lock pins
 
 /**
- The locked Zig archive and version one platform installs.
-
- @example
- ```ts
- const pin: ZigPin = { version: '0.17.1', url: 'https://example.invalid/zig.tar.xz', sha256: digest, };
- ```
- */
-export type ZigPin = {
-  /**
-   Version the lock records for Zig.
-   */
-  readonly version: string;
-  /**
-   Archive address for this machine's lock platform.
-   */
-  readonly url: string;
-  /**
-   Lower-case hex SHA-256 the archive must have.
-   */
-  readonly sha256: string;
-};
-
-/**
- The toolchain and archive pins the closure preparation reads from `chromapm.lock.json`.
+ The toolchain versions the closure preparation reads from `chromapm.lock.json`.
 
  @example
  ```ts
@@ -326,9 +302,9 @@ export type ZigPin = {
  */
 export type RepositoryPins = {
   /**
-   The Zig version, archive address and digest for this machine.
+   Version the lock records for Zig.
    */
-  readonly zig: ZigPin;
+  readonly zigVersion: string;
   /**
    The dated nightly toolchain the lock installs.
    */
@@ -377,15 +353,13 @@ function requiredString({
 }
 
 /**
- Reads the Zig archive pin and Rust toolchain row from the lock at the repository root.
+ Reads the Zig version and Rust toolchain row from the lock at the repository root.
 
  @param repoRoot - Repository root holding `chromapm.lock.json`
 
- @param platformId - Lock platform id, overridden only by a test
+ @returns The Zig version, Rust toolchain and Rust targets
 
- @returns The Zig pin, Rust toolchain and Rust targets
-
- @throws When the lock lacks a row field or the Zig row has no archive for this platform
+ @throws When the lock lacks a row or a field the pins need
 
  @example
  ```ts
@@ -394,10 +368,8 @@ function requiredString({
  */
 export async function readRepositoryPins({
   repoRoot,
-  platformId,
 }: {
   readonly repoRoot: string;
-  readonly platformId?: string;
 },): Promise<RepositoryPins> {
   /**
    Path of the repository lock.
@@ -431,24 +403,6 @@ export async function readRepositoryPins({
     throw new Error(`${lockPath} must hold a tools.zig row, which pins the Zig the terminal build runs.`,);
   }
   /**
-   The platform id whose archive row is selected.
-   */
-  const resolvedPlatform = platformId ?? await hostLockPlatformId();
-  /**
-   The Zig row's archive table.
-   */
-  const { artifacts, } = zigRow;
-  if (!isRecord(artifacts,)) {
-    throw new Error(`${lockPath} tools.zig must hold an artifacts object.`,);
-  }
-  /**
-   The Zig archive row for this machine.
-   */
-  const artifact = artifacts[resolvedPlatform];
-  if (!isRecord(artifact,)) {
-    throw new Error(`${lockPath} tools.zig.artifacts has no ${resolvedPlatform} row for the Zig archive.`,);
-  }
-  /**
    The lock's Rust row.
    */
   const rustRow = tools.rust;
@@ -480,23 +434,11 @@ export async function readRepositoryPins({
     rustTargets.push(entry,);
   }
   return {
-    zig: {
-      version: requiredString({
-        record: zigRow,
-        key: 'version',
-        context: `${lockPath} tools.zig`,
-      },),
-      url: requiredString({
-        record: artifact,
-        key: 'url',
-        context: `${lockPath} tools.zig.artifacts.${resolvedPlatform}`,
-      },),
-      sha256: requiredString({
-        record: artifact,
-        key: 'sha256',
-        context: `${lockPath} tools.zig.artifacts.${resolvedPlatform}`,
-      },),
-    },
+    zigVersion: requiredString({
+      record: zigRow,
+      key: 'version',
+      context: `${lockPath} tools.zig`,
+    },),
     rustToolchain: requiredString({
       record: rustRow,
       key: 'version',
