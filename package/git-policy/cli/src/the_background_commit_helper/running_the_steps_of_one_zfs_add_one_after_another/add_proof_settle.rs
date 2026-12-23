@@ -28,6 +28,10 @@ use super::add_proof_fallback::{
     finish_with_gits_own_checkout,
 };
 use super::add_proof_objects::keep_a_tree_the_add_did_not_write;
+use super::add_proof_untouched_clone::{
+    AsItWasMade,
+    unmount_the_added_clone_if_nobody_wrote_into_it,
+};
 use super::add_proof_unmount::{
     AddedCloneUnmount,
     unmount_the_added_clone,
@@ -201,8 +205,23 @@ fn run_the_retry_settle(
         )?;
         return Ok(RetrySettleEnd::Filled(Box::new(trash)));
     }
-    let writes = keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
-    if let AddedCloneUnmount::HeldByAnotherNamespace = unmount_the_added_clone(steps, record)? {
+    let made: AsItWasMade = unmount_the_added_clone_if_nobody_wrote_into_it(steps, record)?;
+    if made == AsItWasMade::ProveIt {
+        let writes = keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
+        if let AddedCloneUnmount::HeldByAnotherNamespace = unmount_the_added_clone(steps, record)? {
+            let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
+                steps,
+                record,
+                reason,
+                attempt,
+                tree.as_deref(),
+            )?;
+            return Ok(RetrySettleEnd::Filled(Box::new(trash)));
+        }
+        keep_the_tree_if_written_after_the_comparison_at_slot(writes, steps, record)
+            .map_err(StepRefusal::refused)?;
+    }
+    if made == AsItWasMade::HeldByAnotherNamespace {
         let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
             steps,
             record,
@@ -212,8 +231,6 @@ fn run_the_retry_settle(
         )?;
         return Ok(RetrySettleEnd::Filled(Box::new(trash)));
     }
-    keep_the_tree_if_written_after_the_comparison_at_slot(writes, steps, record)
-        .map_err(StepRefusal::refused)?;
     if let (Some(guid), Some(txg)) = (record.clone_guid, record.clone_createtxg) {
         steps
             .device

@@ -20,6 +20,11 @@
 
 use super::add_proof_kept_path::remove_kept_path;
 use super::add_proof_retry::remove_settle_marker;
+use super::add_proof_objects::TheProofPlace;
+use super::add_proof_untouched_clone::{
+    AsItWasMade,
+    unmount_a_clone_nobody_wrote_into,
+};
 use super::add_proof_unmount::{
     AddedCloneUnmount,
     cancel_a_pending_mount,
@@ -65,6 +70,17 @@ use std::path::{
 /// which the steps here never read because no plan is removed.
 fn placeholder_guid() -> DatasetGuid {
     return DatasetGuid::parse("0").expect("zero is a canonical decimal GUID");
+}
+
+/// What:
+///  The rollback's refusal for a clone another mount namespace keeps mounted.
+/// Why:
+///  Both places that unmount the clone refuse in the same words.
+fn held_by_another_namespace(record: &BindingRecord) -> String {
+    return format!(
+        "another mount namespace holds the clone `{}` so it cannot be unmounted without waiting",
+        record.clone_dataset
+    );
 }
 
 /// What:
@@ -130,6 +146,30 @@ pub(super) fn roll_back_the_unfinished_add(
     let mut tree_proved: bool = false;
     let mut writes: Option<WritesAfterTheComparison> = None;
     let mut late_checked: bool = false;
+    // A clone nobody wrote into since it was made needs no proof of its tree and no check for a late write.
+    if live_clone.is_some() {
+        let place: TheProofPlace<'_> = TheProofPlace {
+            common_dir,
+            home: home_path,
+            slot: slot.as_str(),
+            destination: slot_path.as_path(),
+            device: &device,
+        };
+        let (made, _lines) = match unmount_a_clone_nobody_wrote_into(place, &record) {
+            Ok(made) => made,
+            Err(refusal) => return Err(refusal.message),
+        };
+        match made {
+            AsItWasMade::Untouched => {
+                tree_proved = true;
+                late_checked = true;
+            }
+            AsItWasMade::ProveIt => {}
+            AsItWasMade::HeldByAnotherNamespace => {
+                return Err(held_by_another_namespace(&record));
+            }
+        }
+    }
     let clone_guid_for_proof: Option<DatasetGuid> = loop {
         if live_clone.is_some() && !tree_proved {
             writes = keep_the_adds_tree(
@@ -156,10 +196,7 @@ pub(super) fn roll_back_the_unfinished_add(
                     Err(refusal) => return Err(refusal.message),
                 };
             if answer == AddedCloneUnmount::HeldByAnotherNamespace {
-                return Err(format!(
-                    "another mount namespace holds the clone `{}` so it cannot be unmounted without waiting",
-                    record.clone_dataset
-                ));
+                return Err(held_by_another_namespace(&record));
             }
         }
         if live_clone.is_some() && !late_checked {

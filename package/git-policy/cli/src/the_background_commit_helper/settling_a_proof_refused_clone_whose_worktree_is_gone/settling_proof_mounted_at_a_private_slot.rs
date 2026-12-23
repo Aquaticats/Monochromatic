@@ -26,6 +26,7 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_fresh_clone_cleanup::prepare_the_recovery_slot;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_objects::check_the_tree_against_digest;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_tree::the_tree_is_kept_line;
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_untouched_clone::an_unmounted_clone_is_as_it_was_made;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_unmount::{
     AddedCloneUnmount,
     unmount_a_recorded_clone,
@@ -171,9 +172,20 @@ pub(crate) fn prove_the_gone_clones_tree(
         Some(path) => path,
         None => return Err(String::from("the record names no slot path")),
     };
+    let private_slot: String = private_slot_name(request.slot);
+    let private_at: PathBuf = slot_path.with_file_name(private_slot.as_str());
+    // A clone nobody wrote into since it was made is proved without a mount.
+    if an_unmounted_clone_is_as_it_was_made(
+        device,
+        request.home,
+        request.slot,
+        record,
+        [slot_path.as_path(), private_at.as_path()],
+    )? {
+        return Ok(());
+    }
     let fills = fill_proof_for_settle(request.home, request.slot, record)?;
     proof_names_the_adds_origin(&fills.proof, record)?;
-    let private_slot: String = private_slot_name(request.slot);
     let (private_path, _identity) =
         prepare_the_recovery_slot(record, slot_path.as_path(), private_slot.as_str())?;
     if let Err(reason) = mount_the_clone_at_the_private_slot(

@@ -34,6 +34,10 @@ use super::add_proof_objects::{
     destroy_the_added_objects,
     keep_a_tree_the_add_did_not_write,
 };
+use super::add_proof_untouched_clone::{
+    AsItWasMade,
+    unmount_the_added_clone_if_nobody_wrote_into_it,
+};
 use super::add_proof_unmount::{
     AddedCloneUnmount,
     unmount_the_added_clone,
@@ -50,6 +54,7 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_finish_git_checkout::checkout_like_git_with;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
     capture_name,
+    clone_written_name,
     marker_name,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_git::RouteGit;
@@ -230,6 +235,10 @@ fn remove_the_adds_records(steps: &Steps<'_>) -> Result<(), StepRefusal> {
         steps.home_path,
         capture_name(steps.route.slot.as_str()).as_str(),
     )?;
+    remove_a_record(
+        steps.home_path,
+        clone_written_name(steps.route.slot.as_str()).as_str(),
+    )?;
     remove_settle_marker(steps.home_path, steps.route.slot.as_str())
         .map_err(StepRefusal::refused)?;
     remove_a_record(
@@ -314,8 +323,25 @@ pub(crate) fn finish_with_gits_own_checkout(
             )?;
             return Ok(FallbackEnd::Filled(trash));
         }
-        let writes = keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
-        if let AddedCloneUnmount::HeldByAnotherNamespace = unmount_the_added_clone(steps, record)? {
+        let made: AsItWasMade = unmount_the_added_clone_if_nobody_wrote_into_it(steps, record)?;
+        if made == AsItWasMade::ProveIt {
+            let writes = keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
+            if let AddedCloneUnmount::HeldByAnotherNamespace =
+                unmount_the_added_clone(steps, record)?
+            {
+                let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
+                    steps,
+                    record,
+                    reason,
+                    PROOF_ATTEMPT_BOUND,
+                    tree.as_deref(),
+                )?;
+                return Ok(FallbackEnd::Filled(trash));
+            }
+            keep_the_tree_if_written_after_the_comparison_at_slot(writes, steps, record)
+                .map_err(StepRefusal::refused)?;
+        }
+        if made == AsItWasMade::HeldByAnotherNamespace {
             let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
                 steps,
                 record,
@@ -325,8 +351,6 @@ pub(crate) fn finish_with_gits_own_checkout(
             )?;
             return Ok(FallbackEnd::Filled(trash));
         }
-        keep_the_tree_if_written_after_the_comparison_at_slot(writes, steps, record)
-            .map_err(StepRefusal::refused)?;
         destroy_the_added_objects(steps, record)?;
         let lines: Vec<String> = release_and_checkout_with_git(steps, record)?;
         remove_the_adds_records(steps)?;

@@ -65,6 +65,8 @@
 //!   putting the clone's durable request back to `mount` after a refused unmount.
 //! - `add_proof_unmount.rs`:
 //!   unmounting the clone an add recorded through the handler and its receipt.
+//! - `add_proof_untouched_clone.rs`:
+//!   telling a copy nobody wrote into from its written space when it was made.
 //! - `add_proof_origin_trash_folder.rs`:
 //!   letting the add's own trash folders pass the fresh-copy comparison when the record names them.
 //! - `add_proof_origin_folder_entries.rs`:
@@ -226,6 +228,9 @@ pub(crate) mod add_proof_writes_after_the_comparison;
 /// Keeping a clone changed after the comparison and before its unmount,
 /// mounted again with its kept-tree sentence.
 pub(crate) mod add_proof_keep_tree_after_a_late_write;
+
+/// Telling a copy nobody wrote into by the written space it was made with.
+pub(crate) mod add_proof_untouched_clone;
 
 /// Letting the add's own trash folders pass the fresh-copy comparison.
 pub(crate) mod add_proof_origin_trash_folder;
