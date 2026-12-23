@@ -36,6 +36,10 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Import interior mutability and the map that records each file's size and time as the disk read it.
+use std::cell::RefCell;
+/// Import the hash map that stores the observed file stamps by path.
+use std::collections::HashMap;
 
 /// What:
 /// `use crate::playback::is_audio_file;` imports the audio-extension test from `src/playback.rs`.
@@ -299,19 +303,51 @@ fn entry_kind_for(
     };
 }
 
+/// `pub(crate) struct RealDisk` is the file-system implementation of the disk questions.
 /// What:
-/// `pub(crate) struct RealDisk;` declares a struct with no fields (a unit struct).
-/// It holds no data;
-/// it exists only to carry the `Disk` methods for the real file system.
+///     It records each audio file's size and time as it reads them.
 /// Why:
-/// the running player asks the real disk,
-/// with the folder walk's own rules.
+///     the refresh's one look also supplies the facts record without a second stat.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class RealDisk implements Disk {} // no fields
+/// class RealDisk { observed = new Map<string, [bigint, bigint]>(); }
 /// ```
-pub(crate) struct RealDisk;
+pub(crate) struct RealDisk {
+    /// Each audio file's size and modification time as this disk read them.
+    observed: RefCell<HashMap<PathBuf, (u64, i128)>>,
+}
+
+/// Methods of the real disk.
+impl RealDisk {
+    /// Build a real disk with an empty observed-file record.
+    /// Why:
+    /// one look fills the record and the controller reads it after planning.
+    pub(crate) fn new() -> RealDisk {
+        return RealDisk {
+            observed: RefCell::new(HashMap::new()),
+        };
+    }
+
+    /// Record one audio file's size and time from metadata already read.
+    /// Why:
+    /// the refresh's look and the facts share one stat.
+    fn record(&self, path: &Path, metadata: &std::fs::Metadata) {
+        let Ok(modified) = metadata.modified() else {
+            return;
+        };
+        if let Ok(mut entries) = self.observed.try_borrow_mut() {
+            entries.insert(path.to_path_buf(), (metadata.len(), crate::peakcache::system_time_ns(modified)));
+        }
+    }
+
+    /// Clone the observed file stamps collected during this look.
+    /// Why:
+    /// the controller turns them into facts records without touching the disk.
+    pub(crate) fn observed(&self) -> HashMap<PathBuf, (u64, i128)> {
+        return self.observed.borrow().clone();
+    }
+}
 
 /// What:
 /// `fn kind_of(path: &Path, file_type: std::fs::FileType) -> EntryKind` classifies one entry by its type,
@@ -417,7 +453,16 @@ impl Disk for RealDisk {
             // ```ts
             // return kindOf(path, metadata.fileType());
             // ```
-            Ok(metadata) => kind_of(path, metadata.file_type()),
+            Ok(metadata) => {
+                let kind = kind_of(path, metadata.file_type());
+                if kind == EntryKind::Track {
+                    match std::fs::metadata(path) {
+                        Ok(target) => self.record(path, &target),
+                        Err(_) => self.record(path, &metadata),
+                    }
+                }
+                kind
+            }
             // What:     `Err(error) if error.kind() == std::io::ErrorKind::NotFound => EntryKind::Missing,` is a failure arm
             //           with a guard: it matches only when the `if` condition also holds. `error.kind()` is the category of
             //           the failure and `std::io::ErrorKind::NotFound` is the category "no such file".
@@ -519,7 +564,15 @@ impl Disk for RealDisk {
         // ```ts
         // return collectEntries(listing, folder, this);
         // ```
-        return collect_entries(listing, folder, self);
+        let found = collect_entries(listing, folder, self);
+        for (path, kind) in &found {
+            if *kind == EntryKind::Track
+                && let Ok(metadata) = std::fs::metadata(path)
+            {
+                self.record(path, &metadata);
+            }
+        }
+        return found;
     }
 
     /// What:
@@ -547,11 +600,32 @@ impl Disk for RealDisk {
         // ```ts
         // return scanStreaming(folder, Number.MAX_SAFE_INTEGER, () => {});
         // ```
-        return crate::scan_stream::scan_streaming(
-            folder,
-            usize::MAX,
-            &mut crate::scan_stream::ignore_batch,
-        );
+        /// Walk listener that records each folder entry's size and time.
+        struct WalkRecorder<'a> {
+            /// Observed file metadata by path.
+            observed: &'a RefCell<HashMap<PathBuf, (u64, i128)>>,
+        }
+        /// Batch listener recording every complete folder's entry metadata.
+        impl crate::scan_stream::BatchListener for WalkRecorder<'_> {
+            /// Accept one batch without recording files it only names.
+            fn on_batch(&mut self, _batch: &[PathBuf]) {}
+            /// Record each entry's size and time once its folder is complete.
+            fn on_folder_complete(
+                &mut self,
+                _folder: &Path,
+                entries: &[crate::scan_stream::FolderEntry],
+            ) {
+                if let Ok(mut observed) = self.observed.try_borrow_mut() {
+                    for entry in entries {
+                        observed.insert(entry.path.clone(), (entry.size, entry.mtime_ns));
+                    }
+                }
+            }
+        }
+        let mut recorder = WalkRecorder {
+            observed: &self.observed,
+        };
+        return crate::scan_stream::scan_streaming(folder, usize::MAX, &mut recorder);
     }
 }
 

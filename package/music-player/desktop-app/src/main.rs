@@ -966,12 +966,13 @@ fn main() -> Result<()> {
     let unplayable_notifier = start_unplayable_notifier();
     let unplayable_engine_notifier = unplayable_notifier.clone();
     let folder_write_notifier = start_folder_write_notifier();
+    let engine_folder_write_notifier = folder_write_notifier.clone();
     // The Search service answers on its own thread and takes scan batches from the engine thread (D111, D112).
     let search_service = ui_search::start_service(&app);
     // Joins the service's threads when `main` ends, before the thread-local handle is dropped during process exit.
     let _search_shutdown = ui_search::ServiceShutdown;
     let scan_service = search_service.clone();
-    let engine = Rc::new(Engine::spawn(move |update| {
+    let engine = Rc::new(Engine::spawn(engine_folder_write_notifier, move |update| {
         // What:     post the sweep's progress to the system indicator before the window sees the update.
         // Why:      D107: the indicator runs on its own thread, so this only queues a message; the window draws no
         //           analysis indicator at all.

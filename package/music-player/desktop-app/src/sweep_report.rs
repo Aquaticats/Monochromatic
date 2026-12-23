@@ -12,6 +12,8 @@
 
 /// Imports the set type that holds the paths already claimed.
 use std::collections::HashSet;
+/// Import the map type that carries known facts into the sweep.
+use std::collections::HashMap;
 /// Imports the path types that name a track.
 use std::path::{
     Path,
@@ -21,6 +23,7 @@ use std::path::{
 use std::sync::{
     Arc,
     Mutex,
+    atomic::AtomicBool,
 };
 
 /// Imports the cache handle that a sweep job carries.
@@ -31,6 +34,30 @@ use crate::sweep_gate::SweepGate;
 use crate::track_measure::TrackMeasure;
 /// Import the decision type the measured callback carries.
 use truepeak_core::Decision;
+/// Import the level type a known fact carries.
+use truepeak_core::facts_of_a_library::Level;
+
+/// One track's length and level as the library's own file holds them.
+/// Why:
+/// the sweep and visible lookup show them without asking the private cache or opening the file.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct KnownFact {
+    /// Decoded length in seconds when the file holds one.
+    pub(crate) duration_secs: Option<f64>,
+    /// Saved level when the file holds one.
+    pub(crate) level: Option<Level>,
+}
+
+/// The file's size and modification time as the measuring thread read it.
+/// Why:
+/// the facts record the file as it was when measured,
+/// without the controller touching the disk.
+pub(crate) struct FileStamp {
+    /// File length in bytes at read time.
+    pub(crate) size: u64,
+    /// Modification time in nanoseconds since the Unix epoch at read time.
+    pub(crate) time_nanos: i128,
+}
 
 /// Callback telling the controller that one track got a decision.
 /// What:
@@ -42,7 +69,7 @@ use truepeak_core::Decision;
 /// ```ts
 /// type MeasureNotify = (path: string, decision: Decision) => void;
 /// ```
-pub(crate) type MeasureNotify = Arc<dyn Fn(&Path, &Decision) + Send + Sync>;
+pub(crate) type MeasureNotify = Arc<dyn Fn(&Path, FileStamp, &Decision) + Send + Sync>;
 
 /// What:
 ///      `pub enum SweepReport { Measures { .. }, Progress { .. }, Unreadable { .. }, RefreshDone { .. } }`.
@@ -215,4 +242,9 @@ pub(crate) struct SweepJob {
     /// Called with each track the sweep newly measured,
     /// so its level goes into the library facts.
     pub(crate) on_measured: Option<MeasureNotify>,
+    /// Whether the private cache holds levels for this folder because the music folder cannot be written.
+    pub(crate) private_levels: Arc<AtomicBool>,
+    /// Known tracks from the library file,
+    /// by absolute path.
+    pub(crate) known_facts: Arc<Mutex<HashMap<PathBuf, KnownFact>>>,
 }

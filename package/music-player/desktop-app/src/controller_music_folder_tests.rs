@@ -80,6 +80,17 @@ fn seed_cache(
     home: &Path,
     relative: &[(&str, Option<f32>)],
 ) {
+    seed_cache_with_duration(root, app, home, relative, 1.0);
+}
+
+/// Seed the cache folder with a chosen measured duration for each level.
+fn seed_cache_with_duration(
+    root: &Path,
+    app: &Path,
+    home: &Path,
+    relative: &[(&str, Option<f32>)],
+    duration_secs: f64,
+) {
     let request = OpenRequest {
         opened_folder: root.to_path_buf(),
         app_folder: app.to_path_buf(),
@@ -121,7 +132,7 @@ fn seed_cache(
                     gain: *gain,
                     kind: DecisionKind::FullScanExact,
                     measured_peak: 0.8,
-                    duration_secs: 1.0,
+                    duration_secs,
                 },
                 None,
             )
@@ -1140,8 +1151,10 @@ fn a_measured_batch_goes_to_the_facts_with_one_write() {
         let mut measured = controller.music_folder_start.measured.lock().expect("measured");
         let decision_a = Decision { gain: 0.5, kind: DecisionKind::FullScanExact, measured_peak: 0.5, duration_secs: 1.0 };
         let decision_b = Decision { gain: 0.4, kind: DecisionKind::FullScanExact, measured_peak: 0.4, duration_secs: 1.0 };
-        measured.push((root.join("a.flac"), decision_a));
-        measured.push((root.join("b.flac"), decision_b));
+        let file_a = observed_of(&root, "a.flac");
+        let file_b = observed_of(&root, "b.flac");
+        measured.push((root.join("a.flac"), crate::sweep_report::FileStamp { size: file_a.size, time_nanos: file_a.time_nanos }, decision_a));
+        measured.push((root.join("b.flac"), crate::sweep_report::FileStamp { size: file_b.size, time_nanos: file_b.time_nanos }, decision_b));
     }
     controller.poll_music_folder_events();
     controller.request_facts_flush();
@@ -1156,4 +1169,153 @@ fn a_measured_batch_goes_to_the_facts_with_one_write() {
         .filter(|(name, bytes, _)| return !before.iter().any(|(old, old_bytes, _)| return old == name && old_bytes == bytes))
         .count();
     assert_eq!(changed, 1, "the two measured levels went out in one facts write");
+}
+
+#[test]
+fn a_restart_reports_known_rows_without_private_cache_or_duration_probes() {
+    let tree = TempTree::new("mf-known-rows-restart");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5))]);
+    let (mut controller, _updates) = test_controller(&app, &home);
+    let reports = Arc::new(Mutex::new(Vec::new()));
+    let report_sink = Arc::clone(&reports);
+    controller.sweep_sink = Arc::new(move |report| report_sink.lock().expect("reports").push(report));
+    open_cached_folder(&mut controller, &root);
+    crate::duration_probe::reset_duration_probes();
+    wait_look_done(&mut controller, 0);
+    wait_until(
+        &mut controller,
+        |_state| {
+            let seen = reports.lock().expect("reports");
+            return seen.iter().any(|report| return matches!(report, crate::sweep_report::SweepReport::Peeked { measures, .. } if measures.iter().any(|(path, measure)| return path == &root.join("a.flac") && measure.duration_secs == Some(1.0) && measure.peak_dbtp.is_some())));
+        },
+        "the known row from the library file",
+    );
+    assert_eq!(
+        crate::duration_probe::duration_probes(),
+        0,
+        "a known row does not open the music file"
+    );
+}
+
+#[test]
+fn a_level_without_a_length_is_probed_once_and_stored_in_the_file() {
+    let tree = TempTree::new("mf-level-no-length");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    seed_cache_with_duration(&root, &app, &home, &[("a.flac", Some(0.5))], 0.0);
+    let (mut controller, _updates) = test_controller(&app, &home);
+    let reports = Arc::new(Mutex::new(Vec::new()));
+    let report_sink = Arc::clone(&reports);
+    controller.sweep_sink = Arc::new(move |report| report_sink.lock().expect("reports").push(report));
+    open_cached_folder(&mut controller, &root);
+    crate::duration_probe::reset_duration_probes();
+    wait_look_done(&mut controller, 0);
+    wait_until(
+        &mut controller,
+        |_state| {
+            let seen = reports.lock().expect("reports");
+            return seen.iter().any(|report| return matches!(report, crate::sweep_report::SweepReport::Peeked { measures, .. } if measures.iter().any(|(path, measure)| return path == &root.join("a.flac") && measure.duration_secs.is_some())));
+        },
+        "the probed length",
+    );
+    assert_eq!(crate::duration_probe::duration_probes(), 1, "the missing length opened the file once");
+    wait_until(
+        &mut controller,
+        |state| return state.music_folder_start.known_facts.lock().map(|facts| return facts.get(&root.join("a.flac")).and_then(|fact| return fact.duration_secs).is_some()).unwrap_or(false),
+        "the probed length kept in known facts",
+    );
+    controller.request_facts_flush();
+    wait_until(
+        &mut controller,
+        |state| return state.music_folder_start.last_flush_failure.is_none() && state.music_folder_start.folder_writable == Some(true),
+        "the flush of the probed length",
+    );
+    drop(controller);
+    crate::duration_probe::reset_duration_probes();
+    let (mut again, _updates_again) = test_controller(&app, &home);
+    let reports_again = Arc::new(Mutex::new(Vec::new()));
+    let report_sink_again = Arc::clone(&reports_again);
+    again.sweep_sink = Arc::new(move |report| report_sink_again.lock().expect("reports").push(report));
+    open_cached_folder(&mut again, &root);
+    wait_look_done(&mut again, 0);
+    wait_until(
+        &mut again,
+        |_state| {
+            let seen = reports_again.lock().expect("reports");
+            return seen.iter().any(|report| return matches!(report, crate::sweep_report::SweepReport::Peeked { measures, .. } if measures.iter().any(|(path, measure)| return path == &root.join("a.flac") && measure.duration_secs.is_some())));
+        },
+        "the stored length on the next start",
+    );
+    assert_eq!(crate::duration_probe::duration_probes(), 0, "the stored length was not probed again");
+}
+
+#[test]
+fn a_second_device_measures_nothing_before_the_first_write_and_after_takeover() {
+    let tree = TempTree::new("mf-second-device-file");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let other_app = tree.path("other-app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    put_fixture(&root.join("b.wav"), "tone.wav");
+    seed_cache(&root, &other_app, &home, &[("a.flac", Some(0.42)), ("b.wav", Some(0.43))]);
+    crate::duration_probe::reset_duration_probes();
+    crate::decode::reset_audio_opens();
+    let (mut controller, _updates) = test_controller(&app, &home);
+    let reports = Arc::new(Mutex::new(Vec::new()));
+    let report_sink = Arc::clone(&reports);
+    controller.sweep_sink = Arc::new(move |report| report_sink.lock().expect("reports").push(report));
+    controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: false });
+    wait_until(&mut controller, |state| return state.music_folder_start.folder_writable == Some(true), "the first write to the new device file");
+    wait_look_done(&mut controller, 0);
+    wait_until(
+        &mut controller,
+        |_state| {
+            let seen = reports.lock().expect("reports");
+            return seen.iter().any(|report| return matches!(report, crate::sweep_report::SweepReport::Peeked { measures, .. } if measures.len() >= 2));
+        },
+        "the taken-over rows",
+    );
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(crate::duration_probe::duration_probes(), 0, "the taken-over levels opened no file");
+    assert_eq!(crate::decode::audio_opens(), 0, "no sweep measured before the first write or after takeover");
+    assert_eq!(controller.peaks.gain_of_path(&root.join("a.flac")), Some(0.42));
+}
+
+#[test]
+fn a_visible_lookup_of_known_rows_reads_the_file_facts_not_the_private_cache() {
+    let tree = TempTree::new("mf-visible-known");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5))]);
+    let (mut controller, updates) = test_controller(&app, &home);
+    open_cached_folder(&mut controller, &root);
+    crate::duration_probe::reset_duration_probes();
+    controller.lookup_visible_tracks(&[0]);
+    wait_until(
+        &mut controller,
+        |_state| {
+            let seen = updates.lock().expect("updates");
+            return seen.iter().any(|update| return matches!(update, Update::CachedMeasures(list) if list.iter().any(|(path, measure)| return path == &root.join("a.flac") && measure.duration_secs == Some(1.0) && measure.peak_dbtp.is_some())));
+        },
+        "the visible known row",
+    );
+    assert_eq!(crate::duration_probe::duration_probes(), 0, "the visible lookup opened no music file");
+    assert_eq!(controller.peaks.upsert_calls(), 0, "the visible lookup wrote nothing to the private cache");
 }

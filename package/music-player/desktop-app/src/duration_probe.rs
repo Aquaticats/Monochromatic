@@ -48,7 +48,26 @@ use symphonia::core::meta::MetadataOptions;
 ///   return frames != null && track.sampleRate ? frames / track.sampleRate : null;
 /// }
 /// ```
+#[cfg(test)]
+static DURATION_PROBES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Reset the test counter of duration header probes.
+#[cfg(test)]
+pub(crate) fn reset_duration_probes() {
+    DURATION_PROBES.store(0, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Count duration header probes since the last reset.
+#[cfg(test)]
+pub(crate) fn duration_probes() -> usize {
+    return DURATION_PROBES.load(std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Read just the container header for the length in seconds;
+/// tests count each probe.
 pub fn probe_duration_secs(path: &Path) -> Option<f64> {
+    #[cfg(test)]
+    DURATION_PROBES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     // A missing header and a missing frame count both leave the length unknown.
     return probe_audio_header(path)?.duration_secs;
 }

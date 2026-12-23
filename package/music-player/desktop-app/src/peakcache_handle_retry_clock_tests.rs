@@ -45,6 +45,7 @@ impl super::CacheHandle {
             read_tx,
             write_tx,
             gains,
+            #[cfg(test)]
             retry_clock: clock,
         };
     }

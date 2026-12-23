@@ -28,8 +28,7 @@ use truepeak_core::GainsOfTracksReader;
 /// Import the key derivation the controller's thread uses for a table read.
 use truepeak_core::track_gain_key_from_bytes;
 /// Import the quiet keystore answer type that the test constructors carry.
-#[cfg(test)]
-use truepeak_core::KeystoreAnswer;
+#[cfg(test)] use truepeak_core::KeystoreAnswer;
 
 /// Import the sibling actor module.
 use super::service::{
@@ -41,8 +40,7 @@ use super::service::{
     WriteSender,
 };
 /// Import the retry clock the test constructors use.
-#[cfg(test)]
-use super::service::keystore_retry::RetryClock;
+#[cfg(test)] use super::service::keystore_retry::RetryClock;
 
 /// Shareable handle holding only channel senders to the peak-cache actor thread.
 #[derive(Clone)]
@@ -115,6 +113,7 @@ impl CacheHandle {
             read_tx,
             write_tx,
             gains,
+            #[cfg(test)]
             retry_clock: clock,
         };
         // What:     Ask the worker for the constant test answer and wait for it to settle.
@@ -154,6 +153,7 @@ impl CacheHandle {
             read_tx,
             write_tx,
             gains,
+            #[cfg(test)]
             retry_clock: clock,
         };
     }
@@ -167,6 +167,7 @@ impl CacheHandle {
             read_tx,
             write_tx,
             gains,
+            #[cfg(test)]
             retry_clock: clock,
         };
     }

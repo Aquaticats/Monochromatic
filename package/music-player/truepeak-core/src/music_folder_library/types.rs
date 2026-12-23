@@ -1,9 +1,5 @@
 //! Public data shapes of the music-folder library.
 
-/// Import the decision type stored in a measurement.
-use crate::decision::Decision;
-/// Import the observed-file type measurements are keyed by.
-use crate::facts_of_a_library::ObservedFile;
 /// Import the launch-entry,
 /// level,
 /// and listening-state types the answer carries.
@@ -37,26 +33,6 @@ pub struct CacheFileEntry {
     pub size: u64,
     /// Modification time in nanoseconds since the Unix epoch.
     pub modified_nanos: i128,
-}
-
-/// What:
-/// `Measurement` is one measured track level ready to be recorded in the facts.
-/// Why:
-/// the app's own sweep and the private cache carry-over both supply a file,
-/// its decision and its content ID in this one shape.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Measurement = { file: ObservedFile; decision: Decision; contentId?: bigint };
-/// ```
-#[derive(Clone, Debug, PartialEq)]
-pub struct Measurement {
-    /// The file this measurement describes.
-    pub file: ObservedFile,
-    /// The gain decision and kind that were measured.
-    pub decision: Decision,
-    /// The file's content ID when reading it revealed one.
-    pub content_id: Option<u128>,
 }
 
 /// What:

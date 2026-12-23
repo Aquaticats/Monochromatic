@@ -85,7 +85,7 @@ impl World {
         &mut self,
         dirty: &DirtyPaths,
     ) -> Plan {
-        let plan = plan_changes(&self.queue, &self.tree.root, dirty, &RealDisk);
+        let plan = plan_changes(&self.queue, &self.tree.root, dirty, &RealDisk::new());
         self.queue = apply_plan(std::mem::take(&mut self.queue), &self.tree.root, &plan);
         return plan;
     }

@@ -300,6 +300,7 @@ impl Controller {
             forget.push(path_from_below_root(&root, path));
         }
         self.peaks.forget_gains(&forget);
+        self.remember_launch_facts(&root, &integration.launch_list);
         self.remember_levels(&root, &integration.levels);
         if let Some(flush) = integration.flush.as_ref() {
             self.note_flush_outcome(flush);
@@ -310,19 +311,5 @@ impl Controller {
         self.music_folder_start.integrated_looks = self.music_folder_start.integrated_looks.wrapping_add(1);
     }
 
-    /// Put the cache levels into the gain table before a track can start.
-    pub(crate) fn remember_levels(
-        &mut self,
-        root: &Path,
-        levels: &[(Vec<u8>, Level)],
-    ) {
-        let gains = absolute_gains(root, levels);
-        self.peaks.record_gains(&gains);
-        let mut known: HashSet<PathBuf> = HashSet::new();
-        for (path, _level) in levels {
-            known.insert(path_from_below_root(root, path));
-        }
-        self.music_folder_start.known_level_paths = known;
-    }
 
 }

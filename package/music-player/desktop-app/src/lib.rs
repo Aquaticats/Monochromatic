@@ -1259,6 +1259,8 @@ pub mod music_folder_library_service;
 
 /// The controller methods for the music folder cache.
 pub(crate) mod controller_music_folder;
+/// Queue sweep start method kept beside the controller modules.
+pub(crate) mod controller_queue_measurement;
 
 /// The controller methods that write the last track and position.
 pub(crate) mod controller_listening_state;

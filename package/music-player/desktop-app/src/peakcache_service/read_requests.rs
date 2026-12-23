@@ -39,19 +39,6 @@ pub(crate) enum Read {
         /// or `None` when the caller waits on the reply channel itself.
         wake: Option<Thread>,
     },
-    /// Say whether a secret has opened the private cache in this process.
-    IsUnlocked {
-        /// One-shot channel carrying the unlocked flag.
-        reply: SyncSender<bool>,
-    },
-    /// Look up the cached decision of each path in one page-grouped read.
-    Decisions {
-        /// Paths whose decisions are requested,
-        /// in order.
-        paths: Vec<PathBuf>,
-        /// One-shot channel carrying one option per requested path.
-        reply: SyncSender<Vec<Option<Decision>>>,
-    },
     /// Check which of `paths` already carry an exact cached decision.
     KnownPaths {
         /// Paths checked against the saved cache and dirty overlay.

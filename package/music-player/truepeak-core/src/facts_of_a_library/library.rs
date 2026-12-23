@@ -392,8 +392,26 @@ impl LibraryFacts {
         // ```ts
         // for (const path of removed) { const f = facts.get(path); if (!f) continue; f.goneSinceDay = day; store(f); report.gone.push(path); }
         // ```
+        // What:     Expand each removed path to the fact paths it names.
+        // Why:      a removed folder marks every fact that lies in it, as the refresh does.
+        let mut gone_paths: Vec<Vec<u8>> = Vec::new();
         for path in removed {
-            let existing: Option<TrackFact> = self.facts.get(path).cloned();
+            if self.facts.contains_key(path) {
+                gone_paths.push(path.clone());
+                continue;
+            }
+            let mut prefix: Vec<u8> = path.clone();
+            prefix.push(b'/');
+            for known in self.facts.keys() {
+                if known.starts_with(&prefix) {
+                    gone_paths.push(known.clone());
+                }
+            }
+        }
+        gone_paths.sort();
+        gone_paths.dedup();
+        for path in gone_paths {
+            let existing: Option<TrackFact> = self.facts.get(&path).cloned();
             let Some(mut fact) = existing else {
                 continue;
             };
@@ -403,7 +421,7 @@ impl LibraryFacts {
                     report.records_to_add.push(fact);
                 }
             }
-            report.gone.push(path.clone());
+            report.gone.push(path);
         }
         report.gone.sort();
         report

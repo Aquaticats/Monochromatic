@@ -379,7 +379,6 @@ impl Controller {
         // logger.debug({ named: dirty.size }, "the watcher named changed paths");
         // ```
         tracing::debug!(named = dirty.len(), "the watcher named changed paths");
-        self.submit_watcher_changes(&root, &dirty);
         // What:     `if !root.is_dir() { self.rescan_everything(); return; }` asks the file system whether the root is still a
         //           folder. The leading `!` is "not", as in TypeScript.
         // Why:      A root that is gone or replaced by a file cannot be planned against, so the full rescan decides what
@@ -414,7 +413,8 @@ impl Controller {
         // ```ts
         // const plan: Plan = planChanges(this.queue.tracks(), root, dirty, new RealDisk());
         // ```
-        let plan: Plan = plan_changes(self.queue.tracks(), &root, &dirty, &RealDisk);
+        let disk = RealDisk::new();
+        let plan: Plan = plan_changes(self.queue.tracks(), &root, &dirty, &disk);
         // What:     `let planned: std::time::Duration = started.elapsed();` measures the time since `started`. `Duration` is a
         //           span of time (siblings: `Instant` is a point, not a span).
         // Why:      It is the planning time for the log line.
@@ -424,6 +424,9 @@ impl Controller {
         // const planned: number = performance.now() - started;
         // ```
         let planned: std::time::Duration = started.elapsed();
+        // What:     Build the facts changes from the same refresh plan and observed metadata.
+        // Why:      one look serves both the queue edit and the facts, off the disk and only for audio files.
+        self.submit_plan_facts(&root, &plan, &disk);
         // What:     `let selected_path: Option<PathBuf> = self.queue.current_path().cloned();` reads the selected track's path as
         //           an owned copy. `current_path()` answers `Option<&PathBuf>` (an optional borrow), and `.cloned()` turns it
         //           into `Option<PathBuf>` by copying the path when there is one.
@@ -1230,6 +1233,8 @@ impl Controller {
                 refresh_id: Some(current.id),
                 known_level_paths: self.music_folder_start.known_level_paths.clone(),
                 on_measured: self.music_folder_start.measure_notify.clone(),
+                private_levels: Arc::clone(&self.music_folder_start.private_levels),
+                known_facts: Arc::clone(&self.music_folder_start.known_facts),
             });
         }
     }

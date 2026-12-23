@@ -180,13 +180,6 @@ pub enum MusicFolderEvent {
         /// The listening-state flush result.
         ListeningFlushResult,
     ),
-    /// Private-cache levels were carried over and flushed.
-    CarriedOver {
-        /// The desktop flush result when anything was written or failed.
-        result: Option<FlushResult>,
-        /// The levels after the carry-over.
-        levels: Vec<(Vec<u8>, Level)>,
-    },
     /// The launch list read from memory.
     LaunchList(
         /// The saved launch entries read from memory.
