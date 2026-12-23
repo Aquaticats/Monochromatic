@@ -12,7 +12,10 @@ fn further_status_notices_match_the_file() {
         &service_not_running_screen(),
         "The service is not installed or not running (first lines of wfwc, before anything else)",
     );
-    assert_screen_matches_section(&refusals_not_recorded_screen(), "Refusals are not recorded");
+    assert_screen_matches_section(
+        &refusals_not_recorded_screen(true),
+        "Refusals are not recorded",
+    );
 }
 
 /// The empty stopped and empty rules screens match their further fixture sections.
@@ -153,6 +156,7 @@ fn further_already_holds_conflict_and_open_port_match_the_file() {
         port: 25565,
         waiting_program: None,
         blocking_rule: None,
+        blocked_program_rule: None,
     };
     assert_screen_matches_section(
         &open_port_confirmation_screen(&request),

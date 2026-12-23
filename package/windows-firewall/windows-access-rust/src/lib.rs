@@ -54,6 +54,8 @@
 //!   reading,
 //!   adding,
 //!   deleting and batch-changing Windows Firewall rules through COM.
+//! - `firewall_policy_windows.rs`:
+//!   reading whether Windows Firewall is on for each network and switching it on.
 //! - `file_versions_windows.rs`:
 //!   reading a file's product name from its version resource.
 //! - `signature_windows.rs`:
@@ -577,6 +579,13 @@ mod firewall_interfaces_com;
 #[cfg(windows)]
 mod firewall_netsh_windows;
 /// What:
+///     `mod firewall_policy_windows` declares the file `src/firewall_policy_windows.rs`,
+///     which reads firewall profile state and switches the firewall on.
+/// Why:
+///     Commands say when the firewall is off and setup offers switching it on after consent.
+#[cfg(windows)]
+mod firewall_policy_windows;
+/// What:
 ///     `mod firewall_properties_com` declares the file `src/firewall_properties_com.rs`,
 ///     which reads and writes every property of one COM firewall rule object.
 /// Why:
@@ -776,6 +785,17 @@ pub use event_log_windows::{
 /// ```
 #[cfg(windows)]
 pub use file_versions_windows::product_name;
+/// What:
+///     `pub use firewall_policy_windows::{ FirewallPolicyState, firewall_policy_state, switch_firewall_on }`
+///     passes the firewall profile state and switch-on call at the crate root.
+/// Why:
+///     Commands and setup call these names directly.
+#[cfg(windows)]
+pub use firewall_policy_windows::{
+    FirewallPolicyState,
+    firewall_policy_state,
+    switch_firewall_on,
+};
 /// What:
 ///     `pub use firewall_windows::{ ... }` passes the Windows firewall functions to the crate root.
 /// Why:

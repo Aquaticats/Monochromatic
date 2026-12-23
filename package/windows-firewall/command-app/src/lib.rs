@@ -1,0 +1,284 @@
+//! What:
+//!     The wfwc commands a person types,
+//!     with everything that decides kept apart from everything that touches Windows.
+//! Why:
+//!     Every command and every service reply is tested on Linux through the `Environment` trait.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `iso_time.rs`:
+//!   Windows event time text as Unix seconds.
+//! - `setup_plan.rs`:
+//!   what setup found and which steps remain.
+//! - `rule_shapes.rs`:
+//!   plain rule choices and changed other-rule values.
+//! - `environment.rs`:
+//!   the trait every command uses to reach the machine.
+//! - `other_rules.rs`:
+//!   searching and blocking detection over other programs' rules.
+//! - `confirmed_check.rs`:
+//!   the data the raised part receives and checks again.
+//! - `stopped_build.rs`:
+//!   grouping refused rows into the stopped list.
+//! - `cli.rs`:
+//!   clap's command tree and nearest-command spelling.
+//! - `output.rs`:
+//!   rendering screens and asking their questions.
+//! - `change_flow.rs`:
+//!   the shared confirmed-change path and outcome screens.
+//! - `cmd_stopped.rs`:
+//!   plain `wfwc`.
+//! - `cmd_program_confirm.rs`:
+//!   confirming and applying allow or block.
+//! - `cmd_allow_block.rs`:
+//!   `wfwc allow` and `wfwc block`.
+//! - `cmd_open.rs`:
+//!   `wfwc open`.
+//! - `cmd_own_duration.rs`:
+//!   choosing and confirming a new duration for an own answer.
+//! - `cmd_own_rule.rs`:
+//!   deleting or changing one of the person's own answers.
+//! - `cmd_rules_list.rs`:
+//!   `wfwc rules` with no words.
+//! - `cmd_other_change.rs`:
+//!   changing or deleting another program's rule.
+//! - `cmd_rules_search.rs`:
+//!   `wfwc rules <words>`.
+//! - `cmd_undo.rs`:
+//!   `wfwc undo`.
+//! - `cmd_setup.rs`:
+//!   `wfwc setup`.
+//! - `app.rs`:
+//!   dispatching the parsed command line.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export { runCommandLine } from './app.ts';
+//! export type { Environment } from './environment.ts';
+//! ```
+
+/// What:
+///     `mod app` declares the command dispatcher.
+/// Why:
+///     The library entry point runs the same dispatcher the binary uses.
+pub mod app;
+/// What:
+///     `mod change_flow` declares the shared confirmed-change path.
+/// Why:
+///     Every changing command saves undo and shows its outcome through one place.
+pub mod change_flow;
+/// What:
+///     `mod cli` declares the clap command tree and its error handling.
+/// Why:
+///     Tests parse command lines directly through this module.
+pub mod cli;
+/// What:
+///     `mod cmd_allow_block` declares allow and block.
+/// Why:
+///     The dispatcher calls one function for both commands.
+pub mod cmd_allow_block;
+/// What:
+///     `mod cmd_doctor` declares `wfwc doctor`.
+/// Why:
+///     Doctor reports every check and changes nothing.
+pub mod cmd_doctor;
+/// What:
+///     `mod cmd_doctor_rules` declares doctor checks over stored answers and rules.
+/// Why:
+///     These checks live in a sibling file under the line limit.
+pub mod cmd_doctor_rules;
+/// What:
+///     `mod cmd_open` declares `wfwc open`.
+/// Why:
+///     Opening a port has its own waiting-program and blocking-rule lookup.
+pub mod cmd_open;
+/// What:
+///     `mod cmd_other_change` declares changing or deleting another rule.
+/// Why:
+///     The search hands a chosen rule to this flow.
+pub mod cmd_other_change;
+/// What:
+///     `mod cmd_own_duration` declares changing an own answer's duration.
+/// Why:
+///     Duration choice and confirmation live beside the own-rule actions.
+pub mod cmd_own_duration;
+/// What:
+///     `mod cmd_own_rule` declares deleting or changing an own answer.
+/// Why:
+///     The rules list hands a chosen stored answer to this flow.
+pub mod cmd_own_rule;
+/// What:
+///     `mod cmd_program_confirm` declares program and folder confirmation.
+/// Why:
+///     Allow and block share the full-path confirmation and structured request.
+pub mod cmd_program_confirm;
+/// What:
+///     `mod cmd_rules_list` declares `wfwc rules` with no words.
+/// Why:
+///     Listing the person's own answers reads only the service.
+pub mod cmd_rules_list;
+/// What:
+///     `mod cmd_rules_search` declares `wfwc rules <words>`.
+/// Why:
+///     Searching other rules reads and lists them as choices.
+pub mod cmd_rules_search;
+/// What:
+///     `mod cmd_setup` declares `wfwc setup`.
+/// Why:
+///     Setup plans repairs and reports what holds.
+pub mod cmd_setup;
+/// What:
+///     `mod cmd_stopped` declares plain `wfwc`.
+/// Why:
+///     Plain `wfwc` shows today's stopped list.
+pub mod cmd_stopped;
+/// What:
+///     `mod cmd_undo` declares `wfwc undo`.
+/// Why:
+///     Undo reads the saved last change and confirms it.
+pub mod cmd_undo;
+/// What:
+///     `mod confirmed_check` declares the elevated data shapes and their rechecks.
+/// Why:
+///     The raised part validates every confirmed change before acting.
+pub mod confirmed_check;
+/// What:
+///     `mod environment` declares the trait every command works through.
+/// Why:
+///     The fake and the Windows host both implement this one trait.
+pub mod environment;
+/// What:
+///     `mod iso_time` declares Windows event time parsing.
+/// Why:
+///     The stopped list speaks elapsed time from Windows' ISO text.
+pub mod iso_time;
+/// What:
+///     `mod other_rules` declares searching and blocking checks over other rules.
+/// Why:
+///     Both the rule search and the allowed-but-refused check use these filters.
+pub mod other_rules;
+/// What:
+///     `mod output` declares screen printing and question asking.
+/// Why:
+///     No command repeats the non-terminal `--yes` rule.
+pub mod output;
+/// What:
+///     `mod rule_shapes` declares plain rule choice and changed-rule values.
+/// Why:
+///     Screens and service changes share these conversions.
+pub mod rule_shapes;
+/// What:
+///     `mod saved` declares the per-person saved state records.
+/// Why:
+///     The Windows host stores and loads them as one JSON file.
+pub mod saved;
+/// What:
+///     `mod setup_plan` declares the setup planner.
+/// Why:
+///     The steps setup plans are pure and tested on Linux.
+pub mod setup_plan;
+/// What:
+///     `mod stopped_build` declares grouping refused rows into the stopped list.
+/// Why:
+///     The service counts per port and `wfwc` shows one line per program.
+pub mod stopped_build;
+
+/// What:
+///     `mod allow_block_tests` declares Allow and block command controls.
+/// Why:
+///     These controls cover the branch these tests reach.
+#[cfg(test)]
+#[path = "allow_block_tests.rs"]
+mod allow_block_tests;
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+#[cfg(test)]
+#[path = "cli_tests.rs"]
+mod cli_tests;
+/// What:
+///     `mod cli_tests` declares Command line parsing,
+///     help and confirmation controls.
+/// Why:
+///     These controls cover the branch these tests reach.
+#[cfg(test)]
+#[path = "doctor_tests.rs"]
+mod doctor_tests;
+/// What:
+///     `mod fake_environment_tests` declares the scripted fake and its helpers.
+/// Why:
+///     Every command test runs against one fake environment.
+#[cfg(test)]
+#[path = "fake_environment_tests.rs"]
+mod fake_environment_tests;
+/// What:
+///     `mod open_undo_tests` declares Open port and undo command controls.
+/// Why:
+///     These controls cover the branch these tests reach.
+#[cfg(test)]
+#[path = "open_undo_tests.rs"]
+mod open_undo_tests;
+/// What:
+///     `mod pure_tests` declares Saved state,
+///     time and elevated data controls.
+/// Why:
+///     These controls cover the branch these tests reach.
+#[cfg(test)]
+#[path = "pure_tests.rs"]
+mod pure_tests;
+/// What:
+///     `mod rules_setup_tests` declares Rules list,
+///     rule changes and setup controls.
+/// Why:
+///     These controls cover the branch these tests reach.
+#[cfg(test)]
+#[path = "rules_setup_tests.rs"]
+mod rules_setup_tests;
+/// What:
+///     `mod stopped_tests` declares Stopped list and service state controls.
+/// Why:
+///     These controls cover the branch these tests reach.
+#[cfg(test)]
+#[path = "stopped_tests.rs"]
+mod stopped_tests;
+/// What:
+///     `mod timing_tests` declares timing controls with 2000 rules.
+/// Why:
+///     Commands must answer within a second when nothing has to be searched.
+#[cfg(test)]
+#[path = "timing_tests.rs"]
+mod timing_tests;
+/// What:
+///     `pub mod win` declares the Windows-only driver folder.
+/// Why:
+///     The crate root compiles on Linux while every Windows call lives behind this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as win from './win';
+/// ```
+#[cfg(windows)]
+pub mod win;
+
+/// What:
+///     `pub use app::run_command_line` passes the command runner at the crate root.
+/// Why:
+///     The binary and tests call one function to run a command line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { runCommandLine } from './app.ts';
+/// ```
+pub use app::run_command_line;
+/// What:
+///     `pub use environment::Environment` passes the environment trait at the crate root.
+/// Why:
+///     The Windows host and Linux test fake implement this one trait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { Environment } from './environment.ts';
+/// ```
+pub use environment::Environment;

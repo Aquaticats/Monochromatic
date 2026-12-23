@@ -137,7 +137,7 @@ fn folder_block_makes_two_rules_per_program() {
         desired
             .rules
             .iter()
-            .filter(|rule| rule.direction == Direction::Incoming)
+            .filter(|rule| return rule.direction == Direction::Incoming)
             .count(),
         2
     );

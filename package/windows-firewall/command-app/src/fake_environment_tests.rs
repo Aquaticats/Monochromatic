@@ -1,0 +1,489 @@
+//! What:
+//!     A scripted fake environment for every command and service reply test.
+//! Why:
+//!     The commands are tested on Linux without Windows or a running service.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export class FakeEnvironment implements Environment { ... }
+//! ```
+
+use std::collections::{
+    BTreeMap,
+    VecDeque,
+};
+
+use wfwc_rule_core::screen::{
+    SetupHolds,
+    SetupStep,
+};
+use wfwc_rule_core::{
+    ProgramMatch,
+    RefusedProgram,
+    ResolvedWord,
+    WindowsPath,
+};
+use wfwc_service_messages::{
+    AnswersView,
+    OtherRule,
+    ServiceStateView,
+    StoppedView,
+};
+
+use crate::environment::{
+    ChangeAnswer,
+    ConfirmedChange,
+    Environment,
+    ProgramDescription,
+    ReadAnswer,
+    SetupOutcome,
+};
+use crate::saved::{
+    SavedLastChange,
+    SavedRulesList,
+};
+use crate::setup_plan::SetupState;
+
+/// A scripted environment that records output and replays scripted answers.
+pub struct FakeEnvironment {
+    pub output: String,
+    pub inputs: VecDeque<String>,
+    pub terminal: bool,
+    pub width: usize,
+    pub color: bool,
+    pub elevated: bool,
+    pub now: i64,
+    pub boot_id: u32,
+    pub last_shown: Vec<RefusedProgram>,
+    pub rules_list: Option<SavedRulesList>,
+    pub last_change: Option<SavedLastChange>,
+    pub descriptions: BTreeMap<String, ProgramDescription>,
+    pub folder_count: Result<usize, String>,
+    pub listening: Option<ProgramMatch>,
+    pub all_other_rules: Result<Vec<OtherRule>, String>,
+    pub change_answers: VecDeque<ChangeAnswer>,
+    pub service_state_answer: ReadAnswer<ServiceStateView>,
+    pub service_stopped_answer: ReadAnswer<StoppedView>,
+    /// The firewall report this fake returns.
+    pub firewall: crate::environment::FirewallReport,
+    /// Programs this fake finds on PATH by word.
+    pub path_programs: BTreeMap<String, ProgramMatch>,
+    /// When set,
+    /// reading the firewall state fails with this message.
+    pub firewall_error: Option<String>,
+    /// Folder presence answers by path text.
+    pub folder_presences: BTreeMap<String, crate::environment::FolderPresence>,
+    /// Answer of the install folder protection check.
+    pub install_folder_protected: Result<bool, String>,
+    pub service_answers_answer: ReadAnswer<AnswersView>,
+    pub service_resolve_answer: ReadAnswer<ResolvedWord>,
+    pub setup_state: Result<SetupState, String>,
+    pub setup_outcome: SetupOutcome,
+    pub setup_steps_seen: Vec<Vec<SetupStep>>,
+    pub cleared_last_change: bool,
+    pub new_ids: u64,
+    /// How many Windows permission windows a non-raised run opened.
+    pub permission_windows: usize,
+    /// Whether a raised setup part is waiting for the next confirmed change.
+    pub setup_session_open: bool,
+    /// How many times a command asked the environment to perform a change.
+    pub change_calls: usize,
+}
+
+impl FakeEnvironment {
+    /// Builds a healthy fake with an empty stopped list and no other rules.
+    pub fn new() -> Self {
+        let state = ServiceStateView {
+            service_running: true,
+            protocol_version: 1,
+            recording: true,
+            boot_id: 7,
+            now_unix_seconds: 1_000_000,
+            answer_count: 0,
+            folder_count: 0,
+            older_rule_count: 0,
+            wanted_rule_count: 0,
+            watched_folder_count: 0,
+        };
+        let stopped = StoppedView {
+            recording: true,
+            today: "2026-12-22".to_string(),
+            entries: Vec::new(),
+            left_out_count: 0,
+        };
+        let answers = AnswersView {
+            now_unix_seconds: 1_000_000,
+            current_boot_id: 7,
+            answers: Vec::new(),
+        };
+        return Self {
+            firewall: crate::environment::FirewallReport {
+                off_networks: Vec::new(),
+                kept_off_by_policy: false,
+                outbound_allows_without_rule: false,
+                local_rules_overruled: false,
+            },
+            path_programs: BTreeMap::new(),
+            firewall_error: None,
+            folder_presences: BTreeMap::new(),
+            install_folder_protected: Ok(true),
+            output: String::new(),
+            inputs: VecDeque::new(),
+            terminal: true,
+            width: 80,
+            color: false,
+            elevated: false,
+            now: 1_000_000,
+            boot_id: 7,
+            last_shown: Vec::new(),
+            rules_list: None,
+            last_change: None,
+            descriptions: BTreeMap::new(),
+            folder_count: Ok(0),
+            listening: None,
+            all_other_rules: Ok(Vec::new()),
+            change_answers: VecDeque::new(),
+            service_state_answer: ReadAnswer::Value(state),
+            service_stopped_answer: ReadAnswer::Value(stopped),
+            service_answers_answer: ReadAnswer::Value(answers),
+            service_resolve_answer: ReadAnswer::Value(ResolvedWord::NoMatch),
+            setup_state: Ok(SetupState {
+                older_version: false,
+                programs_present: true,
+                service_installed: true,
+                service_running: true,
+                recording: true,
+                on_path: true,
+                firewall_off: false,
+                firewall_kept_off_by_policy: false,
+            }),
+            setup_outcome: SetupOutcome::Done(SetupHolds {
+                folder: WindowsPath::new(r"C:\Program Files\wfwc"),
+                programs_present: true,
+                service_installed: true,
+                service_running: true,
+                recording: true,
+                on_path: true,
+                firewall_on: true,
+                firewall_kept_off_by_policy: false,
+            }),
+            setup_steps_seen: Vec::new(),
+            cleared_last_change: false,
+            new_ids: 0,
+            permission_windows: 0,
+            setup_session_open: false,
+            change_calls: 0,
+        };
+    }
+
+    /// Adds one scripted answer line.
+    pub fn with_input(
+        mut self,
+        line: &str,
+    ) -> Self {
+        self.inputs.push_back(line.to_string());
+        return self;
+    }
+
+    /// Adds several scripted answer lines in order.
+    pub fn with_inputs(
+        mut self,
+        lines: &[&str],
+    ) -> Self {
+        for line in lines {
+            self.inputs.push_back((*line).to_string());
+        }
+        return self;
+    }
+
+    /// Adds one scripted change answer.
+    pub fn with_change(
+        mut self,
+        answer: ChangeAnswer,
+    ) -> Self {
+        self.change_answers.push_back(answer);
+        return self;
+    }
+
+    /// Builds a healthy state view with chosen values.
+    pub fn state(
+        recording: bool,
+        now: i64,
+    ) -> ServiceStateView {
+        return ServiceStateView {
+            service_running: true,
+            protocol_version: 1,
+            recording,
+            boot_id: 7,
+            now_unix_seconds: now,
+            answer_count: 0,
+            folder_count: 0,
+            older_rule_count: 0,
+            wanted_rule_count: 0,
+            watched_folder_count: 0,
+        };
+    }
+
+    /// Builds a program match for tests.
+    pub fn program(
+        path: &str,
+        product: Option<&str>,
+        signer: Option<&str>,
+        count: u32,
+    ) -> ProgramMatch {
+        return ProgramMatch {
+            path: WindowsPath::new(path),
+            product_name: product.map(|text| return text.to_string()),
+            signer: signer.map(|text| return text.to_string()),
+            source: wfwc_rule_core::ProgramSource::Refused,
+            refused_count: count,
+            runs_many_services: path.to_lowercase().ends_with("svchost.exe"),
+        };
+    }
+
+    /// Builds one refusal row for a stopped view.
+    pub fn stopped_row(
+        path: &str,
+        count: u32,
+        last_time: &str,
+    ) -> wfwc_service_messages::StoppedEntry {
+        return wfwc_service_messages::StoppedEntry {
+            program: WindowsPath::new(path),
+            direction: wfwc_rule_core::Direction::Outgoing,
+            port: 443,
+            protocol: wfwc_service_messages::RefusalProtocol::Tcp,
+            ports: Vec::from([443]),
+            ports_truncated: false,
+            refused_count: count,
+            last_time: last_time.to_string(),
+            remote_address: "203.0.113.7".to_string(),
+        };
+    }
+
+    /// Builds one other rule of Windows with a name,
+    /// action and port.
+    pub fn other_rule(
+        name: &str,
+        action: wfwc_rule_core::Action,
+        port: &str,
+    ) -> OtherRule {
+        return OtherRule {
+            name: name.to_string(),
+            description: String::new(),
+            grouping: "@FirewallAPI.dll,-28752".to_string(),
+            application_name: String::new(),
+            service_name: String::new(),
+            protocol: 6,
+            local_ports: port.to_string(),
+            remote_ports: String::new(),
+            local_addresses: "*".to_string(),
+            remote_addresses: "*".to_string(),
+            icmp_types_and_codes: String::new(),
+            interface_types: "All".to_string(),
+            interfaces: Vec::new(),
+            direction: wfwc_rule_core::Direction::Incoming,
+            action,
+            networks: wfwc_rule_core::Networks::HOME,
+            enabled: true,
+            edge_traversal: false,
+            edge_traversal_options: 0,
+            package_id: String::new(),
+            user_owner: String::new(),
+            user_authorized: String::new(),
+            remote_users_authorized: String::new(),
+            remote_machines_authorized: String::new(),
+            secure_flags: 0,
+        };
+    }
+}
+
+impl Environment for FakeEnvironment {
+    fn is_terminal(&self) -> bool {
+        return self.terminal;
+    }
+    fn width(&self) -> usize {
+        return self.width;
+    }
+    fn color(&self) -> bool {
+        return self.color;
+    }
+    fn is_elevated(&self) -> bool {
+        return self.elevated;
+    }
+    fn now_unix_seconds(&mut self) -> i64 {
+        return self.now;
+    }
+    fn write_text(
+        &mut self,
+        text: &str,
+    ) {
+        self.output.push_str(text);
+    }
+    fn read_answer(&mut self) -> Option<String> {
+        return self.inputs.pop_front();
+    }
+    fn load_last_shown(&mut self) -> Vec<RefusedProgram> {
+        return self.last_shown.clone();
+    }
+    fn save_last_shown(
+        &mut self,
+        list: &[RefusedProgram],
+    ) {
+        self.last_shown = list.to_vec();
+    }
+    fn load_rules_list(&mut self) -> Option<SavedRulesList> {
+        return self.rules_list.clone();
+    }
+    fn save_rules_list(
+        &mut self,
+        list: &SavedRulesList,
+    ) {
+        self.rules_list = Some(list.clone());
+    }
+    fn load_last_change(&mut self) -> Option<SavedLastChange> {
+        return self.last_change.clone();
+    }
+    fn save_last_change(
+        &mut self,
+        change: &SavedLastChange,
+    ) {
+        self.last_change = Some(change.clone());
+    }
+    fn clear_last_change(&mut self) {
+        self.last_change = None;
+        self.cleared_last_change = true;
+    }
+    fn describe_program(
+        &mut self,
+        path: &WindowsPath,
+    ) -> ProgramDescription {
+        return self
+            .descriptions
+            .get(path.as_str())
+            .cloned()
+            .unwrap_or_default();
+    }
+    fn folder_program_count(
+        &mut self,
+        _path: &WindowsPath,
+    ) -> Result<usize, String> {
+        return self.folder_count.clone();
+    }
+    fn listening_program(
+        &mut self,
+        _port: u16,
+    ) -> Option<ProgramMatch> {
+        return self.listening.clone();
+    }
+    fn all_other_rules(&mut self) -> Result<Vec<OtherRule>, String> {
+        return self.all_other_rules.clone();
+    }
+    fn new_rule_id(&mut self) -> String {
+        self.new_ids += 1;
+        return format!("r{}", self.new_ids);
+    }
+    fn current_boot_id(&mut self) -> u32 {
+        return self.boot_id;
+    }
+    fn firewall_report(&mut self) -> Result<crate::environment::FirewallReport, String> {
+        if let Some(message) = &self.firewall_error {
+            return Err(message.clone());
+        }
+        return Ok(self.firewall.clone());
+    }
+    fn find_program_on_path(
+        &mut self,
+        word: &str,
+    ) -> Option<ProgramMatch> {
+        return self.path_programs.get(word).cloned();
+    }
+    fn folder_presence(
+        &mut self,
+        path: &WindowsPath,
+    ) -> crate::environment::FolderPresence {
+        return self
+            .folder_presences
+            .get(path.as_str())
+            .copied()
+            .unwrap_or(crate::environment::FolderPresence::Present);
+    }
+    fn install_folder_protected(&mut self) -> Result<bool, String> {
+        return self.install_folder_protected.clone();
+    }
+    fn show_still_searching(
+        &mut self,
+        found: u32,
+    ) {
+        let screen = wfwc_rule_core::screen::still_searching_found_screen(found);
+        crate::output::show_screen(self, &screen);
+    }
+    fn perform_change(
+        &mut self,
+        _change: &ConfirmedChange,
+    ) -> ChangeAnswer {
+        self.change_calls += 1;
+        if !self.elevated && !self.setup_session_open {
+            self.permission_windows += 1;
+        }
+        self.setup_session_open = false;
+        return self
+            .change_answers
+            .pop_front()
+            .unwrap_or(ChangeAnswer::NoAnswer);
+    }
+    fn install_folder(&mut self) -> WindowsPath {
+        return WindowsPath::new(r"C:\Program Files\wfwc");
+    }
+    fn inspect_setup(&mut self) -> Result<SetupState, String> {
+        return self.setup_state.clone();
+    }
+    fn perform_setup(
+        &mut self,
+        steps: &[SetupStep],
+    ) -> SetupOutcome {
+        self.setup_steps_seen.push(steps.to_vec());
+        if !self.elevated && !steps.is_empty() {
+            self.permission_windows += 1;
+            if matches!(self.setup_outcome, SetupOutcome::Done(_)) {
+                self.setup_session_open = true;
+            }
+        }
+        return self.setup_outcome.clone();
+    }
+    fn service_state(&mut self) -> ReadAnswer<ServiceStateView> {
+        return self.service_state_answer.clone();
+    }
+    fn service_stopped(&mut self) -> ReadAnswer<StoppedView> {
+        return self.service_stopped_answer.clone();
+    }
+    fn service_answers(&mut self) -> ReadAnswer<AnswersView> {
+        return self.service_answers_answer.clone();
+    }
+    fn service_resolve(
+        &mut self,
+        _word: &str,
+        _last_shown: Vec<RefusedProgram>,
+    ) -> ReadAnswer<ResolvedWord> {
+        return self.service_resolve_answer.clone();
+    }
+    fn finish_setup(&mut self) {
+        self.setup_session_open = false;
+    }
+    fn raised_change_ready(&self) -> bool {
+        return !self.elevated && self.setup_session_open;
+    }
+}
+
+/// Runs one command line against a fake and returns its exit code and output.
+pub fn run_words(
+    env: &mut FakeEnvironment,
+    words: &[&str],
+) -> (i32, String) {
+    let mut args: Vec<String> = Vec::from(["wfwc".to_string()]);
+    for word in words {
+        args.push((*word).to_string());
+    }
+    let color: bool = env.color;
+    let code: i32 = crate::run_command_line(args.as_slice(), color, env);
+    return (code, env.output.clone());
+}

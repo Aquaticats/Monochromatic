@@ -27,6 +27,27 @@ mod answer_deletion;
 ///     Every question about a change uses one place for its wording and answers.
 mod changes;
 /// What:
+///     `screen::command_states` builds the command-state screens the recording does not show.
+/// Why:
+///     Long searches,
+///     changed facts and unanswered services need one shared voice too.
+mod command_states;
+/// What:
+///     `screen::command_values` holds the plain setup and duration-change screen values.
+/// Why:
+///     Setup and duration screens take plain records like every other screen.
+mod command_values;
+/// What:
+///     `screen::doctor_screen` builds the doctor report screen.
+/// Why:
+///     Doctor's words come from the one screen place like every other word.
+mod doctor_screen;
+/// What:
+///     `screen::duration_confirmation` builds the screen that confirms a new rule duration.
+/// Why:
+///     Changing how long an answer lasts asks once with both durations named.
+mod duration_confirmation;
+/// What:
 ///     `screen::layout` holds spans,
 ///     lines,
 ///     wrapping and colouring.
@@ -81,6 +102,11 @@ mod rule_rows;
 ///     `wfwc rules` and deleting one of Windows' rules live together.
 mod rules;
 /// What:
+///     `screen::setup_screens` builds the setup plan and outcome screens.
+/// Why:
+///     `wfwc setup` says what it will do and what holds at the end.
+mod setup_screens;
+/// What:
 ///     `screen::stopped` builds the stopped list and the first notices and errors around a word.
 /// Why:
 ///     Plain `wfwc` and typing a missing name share the stopped and lookup wording.
@@ -92,6 +118,11 @@ mod stopped;
 ///     Every screen needs the same singular,
 ///     plural and sanitizing rules.
 mod text;
+/// What:
+///     `screen::undo_confirmation` builds the confirmation screen before undo.
+/// Why:
+///     Undo names the earlier change and says what returns.
+mod undo_confirmation;
 /// What:
 ///     `screen::values` holds the plain values every screen builder receives.
 /// Why:
@@ -131,8 +162,65 @@ pub use changes::{
     folder_block_confirmation_screen,
     open_port_confirmation_screen,
     program_change_confirmation_screen,
-    undo_confirmation_screen,
 };
+/// What:
+///     The command-state screen builders re-exported here.
+/// Why:
+///     Callers import every screen builder from the one `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { allowedButRefusedScreen, emptyWordScreen, notAsSeenScreen, otherRulesEmptyScreen, serviceNotAnsweringScreen, stillSearchingScreen, yesRequiredScreen } from './command_states.ts';
+/// ```
+pub use command_states::{
+    allowed_but_refused_screen,
+    empty_word_screen,
+    firewall_off_screen,
+    firewall_policy_screen,
+    no_setup_command_screen,
+    not_as_seen_screen,
+    open_port_blocked_program_screen,
+    open_port_conflict_screen,
+    other_rules_empty_screen,
+    service_not_answering_screen,
+    still_searching_found_screen,
+    still_searching_screen,
+    terminal_word_missing_screen,
+    yes_required_screen,
+};
+/// What:
+///     The command screen values re-exported here.
+/// Why:
+///     Setup and duration screens take these plain values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { OwnDurationChange, SetupHolds, SetupPlan, SetupStep } from './command_values.ts';
+/// ```
+pub use command_values::{
+    DoctorCheck,
+    DoctorReport,
+    DoctorResult,
+    OwnDurationChange,
+    SetupHolds,
+    SetupPlan,
+    SetupStep,
+};
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
+pub use doctor_screen::doctor_screen;
+/// What:
+///     The duration confirmation builder re-exported here.
+/// Why:
+///     Callers import every screen builder from the one `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ownDurationConfirmationScreen } from './duration_confirmation.ts';
+/// ```
+pub use duration_confirmation::own_duration_confirmation_screen;
 /// What:
 ///     The layout types re-exported for callers that build or inspect screens.
 /// Why:
@@ -254,6 +342,33 @@ pub use rules::{
 ///   programSuggestionsScreen, refusalsNotRecordedScreen, serviceNotRunningScreen,
 ///   stoppedEmptyScreen, stoppedListScreen, unknownCommandScreen } from './stopped.ts';
 /// ```
+/// What:
+///     The setup screen builders re-exported here.
+/// Why:
+///     Callers import every screen builder from the one `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { setupHoldsScreen, setupOlderVersionScreen, setupPlanScreen } from './setup_screens.ts';
+/// ```
+pub use setup_screens::{
+    blank_line_screen,
+    firewall_kept_off_screen,
+    setup_declined_again_screen,
+    setup_failed_screen,
+    setup_holds_screen,
+    setup_needs_administrator_screen,
+    setup_nonterminal_screen,
+    setup_offer_screen,
+    setup_older_version_screen,
+    setup_plan_screen,
+    setup_step_label,
+    switch_firewall_confirmation_screen,
+};
+/// What:
+///     This item carries the names and behaviour this file uses.
+/// Why:
+///     This file keeps its documentation beside the code.
 pub use stopped::{
     missing_path_screen,
     no_match_screen,
@@ -292,6 +407,11 @@ pub use text::{
     parent_text,
     sanitize_external,
 };
+/// What:
+///     The undo confirmation screen builder re-exported here.
+/// Why:
+///     Callers import every screen builder from the one `screen` module.
+pub use undo_confirmation::undo_confirmation_screen;
 /// What:
 ///     The plain screen value types re-exported for callers and tests.
 /// Why:
@@ -461,6 +581,15 @@ mod answer_deletion_tests;
 #[cfg(test)]
 #[path = "screen_approved_tests.rs"]
 mod approved_tests;
+/// Command and setup screen controls,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "screen_command_states_tests.rs"]
+mod command_states_tests;
+/// Extra later screen controls.
+#[cfg(test)]
+#[path = "screen_extra_tests.rs"]
+mod extra_tests;
 /// Shared helpers for the screen test files,
 /// compiled only for a test run.
 #[cfg(test)]

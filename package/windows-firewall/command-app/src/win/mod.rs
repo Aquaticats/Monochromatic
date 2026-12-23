@@ -1,0 +1,151 @@
+//! What:
+//!     The Windows-only driver of the wfwc commands:
+//!     console,
+//!     named-pipe client,
+//!     elevation,
+//!     setup and the `Environment` implementation.
+//! Why:
+//!     Everything that calls Windows lives in this folder,
+//!     while every decision lives in the crate's sibling modules and is tested on Linux.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function runProgram(args: string[]): number;
+//! ```
+
+/// What:
+///     `pub mod console` declares terminal size,
+///     colour and reading.
+/// Why:
+///     The commands need the real terminal width and whether colour works.
+pub mod console;
+/// What:
+///     `pub mod elevation` declares the raised part and the permission window launch.
+/// Why:
+///     Every change is confirmed as data and sent by a raised copy of wfwc.
+pub mod elevation;
+/// What:
+///     `pub mod elevation_apply` declares turning a confirmed change into service requests.
+/// Why:
+///     The raised part and an already raised prompt share one sender.
+pub mod elevation_apply;
+/// What:
+///     `pub mod elevation_launch` declares opening the permission window for the raised copy.
+/// Why:
+///     The launch call lives in its own file under the line limit.
+pub mod elevation_launch;
+/// What:
+///     `pub mod elevation_pipe` declares the private named pipe between the console and its raised copy.
+/// Why:
+///     No confirmed action or result sits in a folder another program can write.
+pub mod elevation_pipe;
+/// What:
+///     `pub mod elevation_pipe_io` declares the overlapped pipe stream both ends use.
+/// Why:
+///     The shared frame reader and writer need ordinary Read and Write over the pipe.
+pub mod elevation_pipe_io;
+/// What:
+///     `pub mod elevation_raised` declares the raised copy's own work.
+/// Why:
+///     The raised part reads and checks data and waits for the next confirmed change.
+pub mod elevation_raised;
+/// What:
+///     `pub mod host` declares the Windows `Environment` implementation.
+/// Why:
+///     The same command dispatcher runs against this host on Windows.
+pub mod host;
+/// What:
+///     `pub mod host_programs` declares program names,
+///     folder counts and listeners.
+/// Why:
+///     The host delegates these Windows reads to keep each file small.
+pub mod host_programs;
+/// What:
+///     `pub mod host_setup` declares the raised half of the Windows host.
+/// Why:
+///     Setup and the change after it share one waiting raised part.
+pub mod host_setup;
+/// What:
+///     `pub mod host_state` declares loading and saving this person's state.
+/// Why:
+///     State and rule copying live beside the host that uses them.
+pub mod host_state;
+/// What:
+///     `pub mod pipe_client` declares the two local named-pipe calls.
+/// Why:
+///     Looking reads the read channel and changes go to the change channel.
+pub mod pipe_client;
+/// What:
+///     `pub mod setup` declares the install folder,
+///     service,
+///     recording and PATH repair.
+/// Why:
+///     Setup observes and repairs the five setup items on Windows.
+pub mod setup;
+/// What:
+///     `pub mod setup_registry` declares reading and writing the machine PATH.
+/// Why:
+///     Setup adds its folder to PATH without dropping other folders.
+pub mod setup_registry;
+/// What:
+///     `pub mod setup_steps` declares running the setup steps.
+/// Why:
+///     The steps live in a sibling file under the line limit.
+pub mod setup_steps;
+/// What:
+///     `pub mod setup_system` declares the SCM,
+///     registry and permission calls.
+/// Why:
+///     Setup decisions stay in `setup` while Windows calls live here.
+pub mod setup_system;
+
+/// What:
+///     `INSTALL_FOLDER` is the fixed folder under Program Files the programs go into.
+/// Why:
+///     Both the host and the validation of raised setup data use this one path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const INSTALL_FOLDER = 'C:\\Program Files\\wfwc';
+/// ```
+pub const INSTALL_FOLDER: &str = r"C:\Program Files\wfwc";
+
+/// What:
+///     `APPLY_CONFIRMED_FLAG` is the fixed internal option the raised copy is started with.
+///     Its sibling is the user commands,
+///     which the help page lists;
+///     this option is not a command and carries only a data file path we made.
+/// Why:
+///     The raised part receives what was confirmed as data,
+///     never a command line built from words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const APPLY_CONFIRMED_FLAG = '--apply-confirmed';
+/// ```
+pub const APPLY_CONFIRMED_FLAG: &str = "--apply-confirmed";
+
+/// What:
+///     `run_program` handles the raised data file start or runs the normal commands.
+/// Why:
+///     `main.rs` calls this one Windows entry point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runProgram(args: string[]): number {
+///   if (args[1] === APPLY_CONFIRMED_FLAG) {
+///     return runElevatedFile(args[2] ?? '', args[3] ? Number(args[3]) : undefined);
+///   }
+///   let host = new WindowsHost(); let color = console.color();
+///   return runCommandLine(args, color, host);
+/// }
+/// ```
+pub fn run_program(args: &[String]) -> i32 {
+    if args.len() >= 3 && args[1] == APPLY_CONFIRMED_FLAG {
+        let parent: Option<u32> = args.get(3).and_then(|text| return text.parse().ok());
+        return elevation_raised::run_elevated_file(args[2].as_str(), parent);
+    }
+    let color: bool = console::color_enabled();
+    let mut windows_host: host::WindowsHost = host::WindowsHost::new();
+    return crate::run_command_line(args, color, &mut windows_host);
+}

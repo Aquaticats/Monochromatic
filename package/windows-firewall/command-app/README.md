@@ -1,0 +1,152 @@
+# windows-firewall command app
+
+The commands a person types,
+`wfwc`,
+of piece 5
+([the build plan](../../../doc/planning/windows-firewall-wfwc-build-of-design-g.md)),
+with their decisions kept apart from everything that touches Windows.
+
+## The commands
+
+- `wfwc` shows what was stopped today,
+  most refused first,
+  and is most often the first command.
+- `wfwc allow <what>` lets a program,
+  a folder or a numbered line of the last shown list use the internet.
+- `wfwc block <what>` keeps a program,
+  a folder or a numbered line of the last shown list off the internet.
+- `wfwc open <port>` lets friends at home reach a server on this PC and names the rule that still blocks it.
+- `wfwc rules [words]` shows your own answers,
+  or finds a rule of Windows or another program to change or delete.
+- `wfwc undo` takes back your last change,
+  for one minute.
+- `wfwc doctor` checks that everything works and says what to do if not;
+  it changes nothing and needs no raised rights.
+
+`<what>` is a number from the list last shown,
+a file name,
+a full path or a folder.
+Programs and folders go through the same commands and the same list.
+
+## Setting up on first run
+
+There is no `setup` command.
+When the background service is missing,
+stopped,
+or another version than this `wfwc`,
+any command offers to set it up first:
+one sentence why,
+the steps,
+and one question.
+After `y` and success it goes on with what was typed.
+Enter leaves everything unchanged and says `wfwc` will offer this again,
+with exit code 1.
+`wfwc doctor` never offers setup.
+
+Setup puts the programs into `C:\Program Files\wfwc`,
+which ordinary users cannot write to,
+installs and starts the service,
+remembers what Windows stops,
+puts `wfwc` on the path,
+and offers to switch Windows Firewall on when it is off.
+Switching the firewall on is one step the person may decline while the rest still happens.
+A policy of whoever manages the PC that keeps the firewall off is never offered.
+When the service works and something else is missing,
+every command says so in its first line,
+and only bare `wfwc` offers to mend it after its list.
+
+An older `wfwc` on the PC shares the service name,
+folder,
+file names and data folder,
+so setup stops before changing anything and says that the older one goes on working.
+Taking it over comes in a later piece.
+
+## What the person can rely on
+
+- Enter alone never changes anything;
+  a change needs `y`.
+- The full path is always shown before a change.
+- A number means the line the person last saw,
+  even when the list changed since;
+  the last list is kept per person.
+- Looking needs no permission window.
+- A change opens Windows' own permission window once,
+  for the confirmed change only.
+- On a new PC the first command opens that window once:
+  the raised part sets up first and then waits while the console asks the change's own question,
+  and performs only what was confirmed there.
+- The raised part receives what was confirmed as framed data over a private local named pipe,
+  never a command line built from text,
+  and checks every message again.
+- The console makes that pipe before it asks Windows,
+  as first instance,
+  with a random name on the raised command line,
+  refusing remote clients and accounts other than system and administrators.
+- The console checks the connected client is the process ShellExecuteEx returned,
+  and the raised part checks the pipe's server is the process that started it,
+  so another program of the same person cannot feed or read the exchange.
+- A "no" in that window means nothing was changed.
+- In an already raised prompt no window opens.
+- Rules of Windows and other programs can be found,
+  changed and deleted;
+  it asks first and names whose rule it is.
+- Names and paths from other programs' files are escaped so no control character or direction mark reaches the terminal.
+- A mistyped command or word gets the nearest real one.
+- When Windows Firewall is off for the network the PC is on,
+  or a policy overrules local rules,
+  every command says so first because nothing decided here has any effect.
+- Doctor reports every check in the same order with its name and result,
+  puts what trouble means and the command that mends it under that line,
+  and ends with one sentence on how the PC stands.
+
+## When output is not a terminal
+
+- No colours and no questions.
+- A change needs `--yes`,
+  and without it the command says so and exits 1.
+- `--yes` never switches Windows Firewall on by itself;
+  it says how.
+- Exit codes:
+  0 for done or nothing to change,
+  1 for nothing changed,
+  a failure,
+  or doctor finding trouble,
+  2 for a mistyped command line or doctor unable to check.
+
+## Limits
+
+- It runs on Windows only,
+  as a signed-in person;
+  the background service is installed by the offered setup.
+- The stopped list reads only today's refusals that Windows recorded while refusal recording was on.
+- Undo works for one minute after a change.
+- A rule owned by a company policy cannot be changed here;
+  the command says so.
+- Setup does not take over an older wfwc version;
+  it only says one is installed.
+- Doctor does not write or fix anything;
+  it only prints the commands that mend what it finds.
+- The raised permission window comes from Windows and is shown on its own screen.
+  It asks `Do you want to allow this app from an unknown publisher to make changes to your device?`
+  on a yellow band at the top of the window.
+  Under it are `wfwc.exe`,
+  `Publisher: Unknown`,
+  `File origin: Hard drive on this computer`,
+  the `Yes` and `No` buttons and `Show more details`.
+  The yellow band and `Unknown` are Windows saying this build is not code-signed
+  and it cannot prove who made the program;
+  it does not mean Windows found a virus.
+  It asks once before the first setup and the first change together,
+  and once for each later change.
+
+## Building and testing
+
+The decisions are tested on Linux without Windows or a running service:
+
+```sh
+# package/windows-firewall/command-app/
+cargo nextest run
+```
+
+The Windows-only driver is built and checked for `x86_64-pc-windows-gnu`,
+for example in the CachyOS container described in the windows-access crate's README.

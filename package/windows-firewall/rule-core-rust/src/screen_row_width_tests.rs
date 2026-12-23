@@ -51,22 +51,23 @@ fn first_stopped_and_rules_rows_match_as_whole_text_at_60_70_and_90() {
     let stopped: StoppedList = StoppedList {
         entries: stopped_entries,
         notices: StatusNotices::all_good(),
+        left_out_count: 0,
+        outbound_allows_by_default: false,
     };
     let stopped_screen: Screen = stopped_list_screen(&stopped, NOW);
     let stopped_60: String = [
-        "    1  cargo.exe                   655 times, last 2 minutes",
-        "                                   ago",
-        r"       C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin",
+        "    1  cargo.exe  655 times, 2 minutes ago",
+        r"       C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe",
     ]
     .join("\n");
     let stopped_70: String = [
-        "    1  cargo.exe                   655 times, last 2 minutes ago",
-        r"       C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin",
+        "    1  cargo.exe  655 times, 2 minutes ago",
+        r"       C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe",
     ]
     .join("\n");
     let stopped_90: String = [
-        "    1  cargo.exe                   655 times, last 2 minutes ago",
-        r"       C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin",
+        "    1  cargo.exe  655 times, 2 minutes ago",
+        r"       C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe",
     ]
     .join("\n");
     assert_eq!(first_row_block(&stopped_screen, 60), stopped_60);
@@ -104,13 +105,9 @@ fn first_stopped_and_rules_rows_match_as_whole_text_at_60_70_and_90() {
         "                 267 programs, 1 new today",
     ]
     .join("\n");
-    let rules_70: String = [
-        r"    1  blocked   C:\Program Files\Adobe        267 programs, 1 new",
-        "                                               today",
-    ]
-    .join("\n");
-    let rules_90: String =
-        [r"    1  blocked   C:\Program Files\Adobe        267 programs, 1 new today"].join("\n");
+    let rules_70: String =
+        [r"    1  blocked   C:\Program Files\Adobe  267 programs, 1 new today"].join("\n");
+    let rules_90: String = rules_70.clone();
     assert_eq!(first_row_block(&rules_screen, 60), rules_60);
     assert_eq!(first_row_block(&rules_screen, 70), rules_70);
     assert_eq!(first_row_block(&rules_screen, 90), rules_90);

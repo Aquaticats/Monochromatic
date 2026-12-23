@@ -22,6 +22,7 @@ use crate::rule::{
     Action,
     Direction,
     Networks,
+    Target,
 };
 /// What:
 ///     `crate::screen::layout::{ Line, Span }` build the choice rows.
@@ -227,4 +228,33 @@ pub(crate) fn rule_choice_rows(choices: &[RuleChoice]) -> Vec<Line> {
         lines.push(row_line);
     }
     return lines;
+}
+
+/// What:
+///     `rule_target_text` writes the target column of one rule row.
+/// Why:
+///     A rule row shows the file name first,
+///     the product name when it adds something,
+///     or the folder or port.
+pub(crate) fn rule_target_text(entry: &crate::screen::values::RuleEntry) -> String {
+    // `match` on a borrow of the target extracts its fields without moving the rule.
+    match &entry.rule.target {
+        Target::Program {
+            path,
+            ..
+        } => {
+            return program_file_name(path);
+        }
+        Target::Folder {
+            path,
+        } => {
+            return sanitized_path(path);
+        }
+        Target::Port {
+            port,
+            ..
+        } => {
+            return format!("port {port}, your home network");
+        }
+    }
 }

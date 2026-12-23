@@ -55,6 +55,19 @@ use crate::windows_path::WindowsPath;
 /// import { ProgramMatch } from '../word_lookup_types.ts';
 /// ```
 use crate::word_lookup_types::ProgramMatch;
+/// What:
+///     `serde::{ Deserialize, Serialize }` turn a rule choice and an undone change into saved data.
+/// Why:
+///     The command keeps the last change per person so undo works in a later command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `JSON.stringify` and `JSON.parse` with a schema such as zod.
+/// ```
+use serde::{
+    Deserialize,
+    Serialize,
+};
 
 /// What:
 ///     `StatusNotices` says whether the background service is running
@@ -114,7 +127,7 @@ impl Default for StatusNotices {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StoppedEntry = { program: ProgramMatch; last_refused_at_unix_seconds?: number };
+/// type StoppedEntry = { program: ProgramMatch; last_refused_at_unix_seconds?: number; ports: number[]; ports_truncated: boolean; blocked_by_rule?: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct StoppedEntry {
@@ -126,6 +139,14 @@ pub struct StoppedEntry {
     /// `i64` matches stored rule times and can name times before 1970,
     /// where `u32` could not.
     pub last_refused_at_unix_seconds: Option<i64>,
+    /// The distinct ports this entry covers;
+    /// one incoming entry names the ports a visitor was refused on.
+    pub ports: Vec<u16>,
+    /// Whether more distinct ports were refused than `ports` holds.
+    pub ports_truncated: bool,
+    /// The name of the rule that stopped this program,
+    /// when one rule is known.
+    pub blocked_by_rule: Option<String>,
 }
 
 /// What:
@@ -137,7 +158,7 @@ pub struct StoppedEntry {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StoppedList = { entries: StoppedEntry[]; notices: StatusNotices };
+/// type StoppedList = { entries: StoppedEntry[]; notices: StatusNotices; left_out_count: number; outbound_allows_by_default: boolean };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct StoppedList {
@@ -146,6 +167,10 @@ pub struct StoppedList {
     pub entries: Vec<StoppedEntry>,
     /// Notices shown before the list when the service or log is missing.
     pub notices: StatusNotices,
+    /// How many refused programs were left out because the list is full.
+    pub left_out_count: u32,
+    /// Whether Windows lets a program out when no rule speaks against it.
+    pub outbound_allows_by_default: bool,
 }
 
 /// Default stopped list has no entries and healthy notices.
@@ -155,6 +180,8 @@ impl Default for StoppedList {
         return Self {
             entries: Vec::new(),
             notices: StatusNotices::all_good(),
+            left_out_count: 0,
+            outbound_allows_by_default: false,
         };
     }
 }
@@ -286,7 +313,7 @@ impl Default for RulesList {
 ///   came_with_windows: boolean;
 /// };
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct RuleChoice {
     /// Whether the rule allows or blocks traffic.
     pub action: Action,
@@ -320,7 +347,7 @@ pub struct RuleChoice {
 /// ```ts
 /// type RuleChoiceList = { name: string; choices: RuleChoice[] };
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct RuleChoiceList {
     /// The rule name Windows gives,
     /// such as `File sharing`.
@@ -393,6 +420,9 @@ pub struct OpenPortRequest {
     /// The rule blocking visitors on that port,
     /// when one exists.
     pub blocking_rule: Option<BlockingRule>,
+    /// The rule that blocks the waiting program itself,
+    /// when one exists.
+    pub blocked_program_rule: Option<BlockingRule>,
 }
 
 /// What:
@@ -624,9 +654,10 @@ impl AudienceChoice {
 ///   | { kind: 'folder_allowed'; path: WindowsPath }
 ///   | { kind: 'folder_blocked'; path: WindowsPath }
 ///   | { kind: 'port_opened'; port: number; restored_rule_name?: string }
-///   | { kind: 'rule_deleted'; rule: RuleChoice };
+///   | { kind: 'rule_deleted'; name?: string; rule: RuleChoice }
+///   | { kind: 'rule_changed'; name?: string; rule: RuleChoice };
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum UndoneChange {
     /// The last change allowed one program.
     ProgramAllowed {
@@ -658,7 +689,20 @@ pub enum UndoneChange {
     },
     /// The last change deleted one existing firewall rule.
     RuleDeleted {
+        /// The rule's name in Windows,
+        /// or `None` for one of the person's own answers.
+        #[serde(default)]
+        name: Option<String>,
         /// The rule that comes back when the deletion is undone.
+        rule: RuleChoice,
+    },
+    /// The last change changed one existing firewall rule.
+    RuleChanged {
+        /// The rule's name in Windows,
+        /// or `None` for one of the person's own answers.
+        #[serde(default)]
+        name: Option<String>,
+        /// The rule as it was before the change.
         rule: RuleChoice,
     },
 }

@@ -35,6 +35,8 @@ fn approved_stopped_list_matches_the_file() {
     let list: StoppedList = StoppedList {
         entries,
         notices: StatusNotices::all_good(),
+        left_out_count: 0,
+        outbound_allows_by_default: false,
     };
     let screen: Screen = stopped_list_screen(&list, NOW);
     assert_steps_match(&[screen], &approved_steps("1"));
@@ -72,6 +74,7 @@ fn approved_open_port_matches_the_file() {
             name: "Java".to_string(),
             came_with_windows: true,
         }),
+        blocked_program_rule: None,
     };
     let screens: Vec<Screen> = vec![
         open_port_confirmation_screen(&request),

@@ -23,13 +23,13 @@ fn numbers_and_times_read_like_speech() {
     assert_eq!(format_plural(266, "program", "programs"), "266 programs");
 }
 
-/// Widths wrap prose inside sixty to ninety columns and never cut a long path.
+/// Widths wrap prose inside forty to ninety columns and never cut a long path.
 #[test]
 fn widths_wrap_prose_and_keep_long_paths_whole() {
     assert_eq!(RenderOptions::new(20, false).width, MIN_SCREEN_WIDTH);
     assert_eq!(RenderOptions::new(200, false).width, MAX_SCREEN_WIDTH);
     let spans: Vec<Span> = vec![Span::plain(
-        "  This is a long sentence that has to wrap across several lines so every line fits inside sixty columns.",
+        "  This is a long sentence that has to wrap across several lines so every line fits inside forty columns.",
     )];
     let prose: Screen = Screen::new(vec![Line::new(spans)], None);
     let wrapped: String = prose.render(RenderOptions::plain(MIN_SCREEN_WIDTH));
@@ -52,11 +52,12 @@ fn widths_wrap_prose_and_keep_long_paths_whole() {
     let list: StoppedList = StoppedList {
         entries,
         notices: StatusNotices::all_good(),
+        left_out_count: 0,
+        outbound_allows_by_default: false,
     };
     let stopped: Screen = stopped_list_screen(&list, NOW);
     let narrow: String = stopped.render(RenderOptions::plain(MIN_SCREEN_WIDTH));
-    let folder: String = parent_text(long_path);
-    let expected_folder_line: String = format!("       {folder}");
+    let expected_folder_line: String = format!("       {long_path}");
     let mut folder_line_found: bool = false;
     for line in narrow.split('\n') {
         if line == expected_folder_line {
@@ -100,7 +101,7 @@ fn widths_wrap_prose_and_keep_long_paths_whole() {
 
 /// Non-ASCII names pad by display columns so value columns still line up.
 #[test]
-fn non_ascii_names_keep_columns_aligned() {
+fn non_ascii_names_are_written_on_their_own_line() {
     let entries: Vec<StoppedEntry> = vec![
         stopped_entry(
             program_match(r"C:\Games\Café.exe", Some("Café"), None, 655, false),
@@ -114,26 +115,16 @@ fn non_ascii_names_keep_columns_aligned() {
     let list: StoppedList = StoppedList {
         entries,
         notices: StatusNotices::all_good(),
+        left_out_count: 0,
+        outbound_allows_by_default: false,
     };
     let screen: Screen = stopped_list_screen(&list, NOW);
     let text: String = rendered(&screen);
-    let mut value_columns: Vec<usize> = Vec::new();
-    for line in text.split('\n') {
-        if let Some(byte_index) = line.find("655 times") {
-            value_columns.push(display_width(&line[..byte_index]));
-        }
-        if let Some(byte_index) = line.find("48 times") {
-            value_columns.push(display_width(&line[..byte_index]));
-        }
-    }
-    assert_eq!(value_columns.len(), 2);
-    assert_eq!(
-        value_columns[0], value_columns[1],
-        "the two value columns align despite non-ASCII letters"
-    );
+    assert!(text.contains("    1  Café.exe  655 times"));
+    assert!(text.contains("    2  Cafééé.exe  48 times"));
+    assert!(text.contains("       C:\\Games\\Café.exe"));
 }
 
-/// Hostile names and messages cannot add lines or emit control characters.
 #[test]
 fn hostile_names_cannot_change_the_screen() {
     let hostile_name: &str = "Evil\n  Fake line\u{1b}[31m";
@@ -149,6 +140,8 @@ fn hostile_names_cannot_change_the_screen() {
     let list: StoppedList = StoppedList {
         entries,
         notices: StatusNotices::all_good(),
+        left_out_count: 0,
+        outbound_allows_by_default: false,
     };
     let text: String = rendered(&stopped_list_screen(&list, NOW));
     assert!(!text.contains('\u{1b}'), "no raw escape reaches the screen");

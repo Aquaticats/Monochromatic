@@ -54,7 +54,6 @@ use crate::screen::layout::{
 use crate::screen::rows::{
     max_index_digits,
     numbered_prefix,
-    program_file_name,
     sanitized_path,
 };
 /// What:
@@ -92,10 +91,6 @@ use crate::screen::values::{
 /// The narrowest action column in a rule row;
 /// `visitors` plus two spaces fills it.
 const ACTION_COLUMN_MIN_WIDTH: usize = 10;
-/// The extra spaces after the widest rule target in a numbered list.
-const NUMBERED_TARGET_GAP: usize = 8;
-/// The extra spaces after the widest rule target in an unnumbered row block.
-const UNNUMBERED_TARGET_GAP: usize = 4;
 
 /// What:
 ///     `folder_summary_text` writes a folder rule's program count and any new programs today.
@@ -202,48 +197,6 @@ pub(crate) fn blocked_where_text(target: &Target) -> String {
 }
 
 /// What:
-///     `rule_target_text` writes the target column of one rule row:
-///     product or file name for a program,
-///     folder path for a folder,
-///     or `port N, your home network` for visitors.
-/// Why:
-///     The rules list shows a readable target for every kind of stored rule.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function ruleTargetText(entry: RuleEntry): string
-/// ```
-fn rule_target_text(entry: &RuleEntry) -> String {
-    // `match` on a borrow of the target extracts its fields without moving the rule.
-    match &entry.rule.target {
-        Target::Program {
-            path,
-            ..
-        } => {
-            // `.as_deref()` lends the optional product name as borrowed text.
-            let product: Option<&str> = entry.product_name.as_deref();
-            if let Some(name) = product
-                && !name.trim().is_empty()
-            {
-                return sanitize_external(name);
-            }
-            return program_file_name(path);
-        }
-        Target::Folder {
-            path,
-        } => {
-            return sanitized_path(path);
-        }
-        Target::Port {
-            port,
-            ..
-        } => {
-            return format!("port {port}, your home network");
-        }
-    }
-}
-
-/// What:
 ///     `rule_action_text` writes `allowed`,
 ///     `blocked` or `visitors` for one rule row.
 /// Why:
@@ -317,7 +270,6 @@ fn rule_detail_text(
     // `match` on the target adds the detail its kind carries.
     match &entry.rule.target {
         Target::Program {
-            signer,
             limit,
             ..
         } => {
@@ -326,23 +278,10 @@ fn rule_detail_text(
             if let Some(chosen_limit) = limit_value {
                 parts.push(rule_limit_text(chosen_limit));
             }
-            let signer_text: Option<&str> = signer.as_deref();
-            if let Some(company) = signer_text
-                && !company.trim().is_empty()
-            {
-                let company_text: String = sanitize_external(company);
-                parts.push(format!("signed by {company_text}"));
-            }
         }
         Target::Folder {
             ..
-        } => {
-            // `Option<&FolderSummary>` borrows the summary when this folder row has one.
-            let summary: Option<&FolderSummary> = entry.folder_summary.as_ref();
-            if let Some(counts) = summary {
-                parts.push(folder_summary_text(counts));
-            }
-        }
+        } => {}
         Target::Port {
             ..
         } => {
@@ -407,6 +346,12 @@ struct RowParts {
     /// The detail column text,
     /// such as a signer or remaining time.
     detail: String,
+    /// The full program path shown on its own line under the row.
+    location: Option<String>,
+    /// The product and signer line under a program path.
+    product_signer: Option<String>,
+    /// The folder program summary shown on the folder's first line when it fits.
+    folder_summary: Option<String>,
     /// The second line under the row when the rule followed an update.
     update: Option<String>,
 }
@@ -425,38 +370,73 @@ pub(crate) fn rule_rows(
     now_unix_seconds: i64,
     numbered: bool,
 ) -> Vec<Line> {
-    // An owned list starts empty; `Vec::new()` is its constructor.
     let mut parts: Vec<RowParts> = Vec::new();
     for entry in entries {
+        let location: Option<String> = match &entry.rule.target {
+            Target::Program {
+                path,
+                ..
+            } => Some(sanitized_path(path)),
+            _ => None,
+        };
+        let mut product_signer: Option<String> = None;
+        let mut folder_summary: Option<String> = None;
+        match &entry.rule.target {
+            Target::Program {
+                path,
+                signer,
+                ..
+            } => {
+                let file_name: String = crate::screen::rows::program_file_name(path);
+                let product: Option<String> = crate::screen::rows::product_note(
+                    file_name.as_str(),
+                    entry.product_name.as_deref(),
+                );
+                let mut product_parts: Vec<String> = Vec::new();
+                if let Some(note) = &product {
+                    product_parts.push(note.clone());
+                }
+                if let Some(company) = signer
+                    && !company.trim().is_empty()
+                {
+                    let company_text: String = sanitize_external(company);
+                    product_parts.push(format!("signed by {company_text}"));
+                }
+                if !product_parts.is_empty() {
+                    product_signer = Some(product_parts.join(", "));
+                }
+            }
+            Target::Folder {
+                ..
+            } => {
+                folder_summary = entry.folder_summary.as_ref().map(folder_summary_text);
+            }
+            Target::Port {
+                ..
+            } => {}
+        }
         parts.push(RowParts {
             action: rule_action_text(entry),
-            target: rule_target_text(entry),
+            target: crate::screen::rule_choices::rule_target_text(entry),
             detail: rule_detail_text(entry, now_unix_seconds),
+            location,
+            product_signer,
+            folder_summary,
             update: rule_update_text(entry),
         });
     }
     let max_digits: usize = max_index_digits(entries.len());
     let prefix_width: usize = if numbered { 4 + max_digits + 2 } else { 4 };
     let mut max_action_width: usize = 0;
-    let mut max_target_width: usize = 0;
     for row in &parts {
         let action_width: usize = display_width(&row.action);
         if action_width > max_action_width {
             max_action_width = action_width;
         }
-        let target_width: usize = display_width(&row.target);
-        if target_width > max_target_width {
-            max_target_width = target_width;
-        }
     }
     let action_width: usize = max_action_width.max(ACTION_COLUMN_MIN_WIDTH);
     let target_start: usize = prefix_width + action_width;
-    let gap: usize = if numbered {
-        NUMBERED_TARGET_GAP
-    } else {
-        UNNUMBERED_TARGET_GAP
-    };
-    let detail_column: usize = target_start + max_target_width + gap;
+    let indent: String = " ".repeat(target_start);
     let mut lines: Vec<Line> = Vec::new();
     for (zero_based, row) in parts.iter().enumerate() {
         let prefix: String = if numbered {
@@ -473,27 +453,30 @@ pub(crate) fn rule_rows(
             spans.push(Span::plain(&spaces));
         }
         spans.push(Span::plain(&row.target));
-        let mut detail_span: usize = 0;
-        if !row.detail.is_empty() {
-            let target_end: usize = target_start + display_width(&row.target);
-            let detail_padding: usize = detail_column.saturating_sub(target_end);
-            if detail_padding > 0 {
-                let spaces: String = " ".repeat(detail_padding);
-                spans.push(Span::plain(&spaces));
-            }
-            detail_span = spans.len();
-            spans.push(Span::plain(&row.detail));
+        if let Some(summary) = &row.folder_summary {
+            spans.push(Span::plain("  "));
+            spans.push(Span::unbreakable(summary.as_str()));
         }
-        let mut row_line: Line = Line::new(spans);
-        if !row.detail.is_empty() {
-            row_line = row_line.with_detail_hang(detail_span, detail_column, target_start);
+        lines.push(Line::new(spans).with_continuation(target_start));
+        if let Some(location) = &row.location {
+            let location_spans: Vec<Span> =
+                Vec::from([Span::plain(&indent), Span::unbreakable(location.as_str())]);
+            lines.push(Line::new(location_spans));
         }
-        lines.push(row_line);
+        if let Some(product_signer) = &row.product_signer {
+            lines.push(
+                Line::plain(&format!("{indent}{product_signer}")).with_continuation(target_start),
+            );
+        }
+        if !row.detail.is_empty() {
+            lines.push(
+                Line::plain(&format!("{indent}{}", row.detail)).with_continuation(target_start),
+            );
+        }
         if let Some(update_line) = &row.update {
-            let indent: String = " ".repeat(target_start);
-            let update_spans: Vec<Span> =
-                Vec::from([Span::plain(&indent), Span::plain(update_line)]);
-            lines.push(Line::new(update_spans));
+            lines.push(
+                Line::plain(&format!("{indent}{update_line}")).with_continuation(target_start),
+            );
         }
     }
     return lines;

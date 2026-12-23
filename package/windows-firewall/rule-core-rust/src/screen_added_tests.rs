@@ -167,6 +167,25 @@ fn added_rule_change_confirmation_and_managed_refusal_match_the_file() {
     );
 }
 
+/// Undoing a changed rule names what the rule did and says it goes back.
+#[test]
+fn undo_confirmation_of_a_changed_rule_names_it() {
+    let undo: UndoConfirmation = UndoConfirmation {
+        changed_at_unix_seconds: NOW - 10,
+        change: UndoneChange::RuleChanged {
+            name: Some("File sharing".to_string()),
+            rule: file_sharing_public(),
+        },
+    };
+    let screen: Screen = undo_confirmation_screen(&undo, NOW);
+    let rendered: String = rendered_block(&screen);
+    assert!(rendered.contains("you changed the rule \"File sharing\""));
+    assert!(rendered.contains("public network"));
+    assert!(rendered.contains("port 445"), "output: {rendered}");
+    assert!(rendered.contains("\"File sharing\""), "output: {rendered}");
+    assert!(rendered.contains("Type y"));
+}
+
 /// A rule with a protocol but no ports offers no change-port choice and no port clause.
 #[test]
 fn protocol_without_ports_has_no_change_port_option() {
@@ -232,6 +251,9 @@ fn lasting_answer_in_rules_list_shows_no_duration() {
         "  What you decided:",
         "",
         "    1  allowed   cargo.exe",
+        "                 C:\\Games\\cargo.exe",
+        "",
+        "  To find one in the list:  wfwc rules <words from its path>",
         "",
         "  Type a number to change or delete one, or press Enter to leave: ",
     ]

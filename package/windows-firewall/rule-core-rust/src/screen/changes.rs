@@ -82,16 +82,6 @@ use crate::screen::rows::{
     sanitized_path,
 };
 /// What:
-///     `crate::screen::rule_choices::rule_choice_description` writes what a rule choice does.
-/// Why:
-///     Undoing a deletion names the rule that comes back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ruleChoiceDescription } from './rule_choices.ts';
-/// ```
-use crate::screen::rule_choices::rule_choice_description;
-/// What:
 ///     `crate::screen::rule_rows::{ blocked_where_text, rule_limit_conflict_text }`
 ///     write the blocked path and limited port of a conflict.
 /// Why:
@@ -116,20 +106,10 @@ use crate::screen::rule_rows::{
 /// ```
 use crate::screen::stopped::command_line;
 /// What:
-///     `crate::screen::text::{ format_ago, sanitize_external }` speak elapsed time
-///     and escape external text.
+///     `crate::screen::text::sanitize_external` escapes external text.
 /// Why:
-///     Undo says how long ago the change happened,
-///     and rule names come from Windows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { formatAgo, sanitizeExternal } from './text.ts';
-/// ```
-use crate::screen::text::{
-    format_ago,
-    sanitize_external,
-};
+///     Rule names come from Windows and must stay safe on screen.
+use crate::screen::text::sanitize_external;
 /// What:
 ///     `crate::screen::values` holds every change value these screens take.
 /// Why:
@@ -147,8 +127,6 @@ use crate::screen::values::{
     FolderBlockRequest,
     OpenPortRequest,
     ProgramChange,
-    UndoConfirmation,
-    UndoneChange,
 };
 
 /// What:
@@ -214,9 +192,13 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
     if let Some(folder) = folder_note {
         let folder_text: String = sanitized_path(&folder.path);
         let other: usize = folder.other_programs_blocked;
-        if other == 1 {
+        if other == 0 {
             lines.push(indented_line(&format!(
-                "You blocked its folder, {folder_text}. The other 1 stays blocked."
+                "You blocked its folder, {folder_text}."
+            )));
+        } else if other == 1 {
+            lines.push(indented_line(&format!(
+                "You blocked its folder, {folder_text}. The other program stays blocked."
             )));
         } else {
             lines.push(indented_line(&format!(
@@ -341,6 +323,9 @@ pub fn open_port_confirmation_screen(request: &OpenPortRequest) -> Screen {
         lines.push(indented_line(&format!(
             "{name} is waiting for visitors on port {port}."
         )));
+        let path_spans: Vec<Span> =
+            Vec::from([Span::plain("  "), Span::unbreakable(program.path.as_str())]);
+        lines.push(Line::new(path_spans));
         if let Some(rule) = blocking {
             let rule_name: String = sanitize_external(&rule.name);
             if rule.came_with_windows {
@@ -421,90 +406,4 @@ pub fn block_conflict_screen(value: &BlockConflict) -> Screen {
     )));
     lines.push(command_line("  To change that:  ", "wfwc rules", ""));
     return Screen::new(lines, None);
-}
-
-/// What:
-///     `undo_confirmation_screen` says how long ago the last change happened and what undo will do.
-/// Why:
-///     `wfwc undo` confirms what returns to the firewall,
-///     including a deleted rule's name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function undoConfirmationScreen(undo: UndoConfirmation, now: number): Screen
-/// ```
-pub fn undo_confirmation_screen(
-    undo: &UndoConfirmation,
-    now_unix_seconds: i64,
-) -> Screen {
-    let mut lines: Vec<Line> = Vec::new();
-    let seconds_ago: i64 = now_unix_seconds.saturating_sub(undo.changed_at_unix_seconds);
-    let ago: String = format_ago(seconds_ago);
-    // `match` picks the earlier change's kind without moving the borrowed value.
-    match &undo.change {
-        UndoneChange::ProgramAllowed {
-            path,
-        } => {
-            let file_name: String = program_file_name(path);
-            lines.push(indented_line(&format!(
-                "{ago} you allowed {file_name}. It will be blocked again."
-            )));
-            let path_spans: Vec<Span> =
-                Vec::from([Span::plain("  "), Span::unbreakable(path.as_str())]);
-            lines.push(Line::new(path_spans));
-        }
-        UndoneChange::ProgramBlocked {
-            path,
-        } => {
-            let file_name: String = program_file_name(path);
-            lines.push(indented_line(&format!(
-                "{ago} you blocked {file_name}. It will be allowed again."
-            )));
-            let path_spans: Vec<Span> =
-                Vec::from([Span::plain("  "), Span::unbreakable(path.as_str())]);
-            lines.push(Line::new(path_spans));
-        }
-        UndoneChange::FolderAllowed {
-            path,
-        } => {
-            let folder_text: String = sanitized_path(path);
-            lines.push(indented_line(&format!(
-                "{ago} you allowed the folder {folder_text}. It will be blocked again."
-            )));
-        }
-        UndoneChange::FolderBlocked {
-            path,
-        } => {
-            let folder_text: String = sanitized_path(path);
-            lines.push(indented_line(&format!(
-                "{ago} you blocked the folder {folder_text}. It will be allowed again."
-            )));
-        }
-        UndoneChange::PortOpened {
-            port,
-            restored_rule_name,
-        } => {
-            lines.push(indented_line(&format!(
-                "{ago} you let in visitors on port {port}. They will be turned away again."
-            )));
-            // `Option<&String>` is either the rule name that returns or nothing.
-            let restored: Option<&String> = restored_rule_name.as_ref();
-            if let Some(rule_name) = restored {
-                let safe_name: String = sanitize_external(rule_name);
-                lines.push(indented_line(&format!(
-                    "The rule \"{safe_name}\" comes back."
-                )));
-            }
-        }
-        UndoneChange::RuleDeleted {
-            rule,
-        } => {
-            let description: String = rule_choice_description(rule);
-            lines.push(indented_line(&format!(
-                "{ago} you deleted a rule that {description}. It comes back."
-            )));
-        }
-    }
-    lines.push(Line::empty());
-    return Screen::new(lines, Some(confirmation_question()));
 }

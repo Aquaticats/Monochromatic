@@ -168,7 +168,7 @@ pub fn rules_list_screen(
     now_unix_seconds: i64,
 ) -> Screen {
     let mut lines: Vec<Line> = Vec::new();
-    let notices: Vec<Line> = notice_lines(&list.notices);
+    let notices: Vec<Line> = notice_lines(&list.notices, true);
     if !notices.is_empty() {
         for notice_line in notices {
             lines.push(notice_line);
@@ -190,6 +190,12 @@ pub fn rules_list_screen(
     for row_line in rule_rows(&list.entries, now_unix_seconds, true) {
         lines.push(row_line);
     }
+    lines.push(Line::empty());
+    lines.push(command_line(
+        "  To find one in the list:  ",
+        "wfwc rules <words from its path>",
+        "",
+    ));
     lines.push(Line::empty());
     return Screen::new(lines, Some(rule_choice_question(list.entries.len())));
 }

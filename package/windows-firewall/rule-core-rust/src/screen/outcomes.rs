@@ -202,22 +202,20 @@ pub fn permission_denied_screen() -> Screen {
 }
 
 /// What:
-///     `change_failed_screen` says the change did not work and quotes Windows' message.
+///     `change_failed_screen` says the change did not work and quotes the reason.
 /// Why:
-///     A failed change leaves everything unchanged and shows what Windows said,
-///     with any line break escaped.
+///     The reason may come from Windows or from wfwc,
+///     so the screen names neither and claims no state it cannot prove.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function changeFailedScreen(message: string): Screen
 /// ```
 pub fn change_failed_screen(message: &str) -> Screen {
-    let warning_spans: Vec<Span> = Vec::from([Span::styled(
-        "  That did not work, and nothing was changed.",
-        Emphasis::Warning,
-    )]);
+    let warning_spans: Vec<Span> =
+        Vec::from([Span::styled("  That did not work.", Emphasis::Warning)]);
     let safe_message: String = sanitize_external(message);
-    let second: String = format!("  Windows said: {safe_message}");
+    let second: String = format!("  {safe_message}");
     let lines: Vec<Line> = Vec::from([Line::new(warning_spans), Line::plain(&second)]);
     return Screen::new(lines, None);
 }

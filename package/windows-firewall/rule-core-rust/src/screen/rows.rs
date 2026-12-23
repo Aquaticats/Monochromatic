@@ -34,10 +34,8 @@ use crate::screen::layout::{
 /// import { displayWidth, formatAgo, formatCount, parentText, sanitizeExternal } from './text.ts';
 /// ```
 use crate::screen::text::{
-    display_width,
     format_ago,
     format_count,
-    parent_text,
     sanitize_external,
 };
 /// What:
@@ -71,9 +69,6 @@ use crate::windows_path::WindowsPath;
 /// import { ProgramMatch } from '../word_lookup_types.ts';
 /// ```
 use crate::word_lookup_types::ProgramMatch;
-
-/// The number of spaces between the widest stopped name and its value column.
-const STOPPED_COLUMN_GAP: usize = 4;
 
 /// What:
 ///     `program_file_name` returns a program path's sanitized last part,
@@ -110,30 +105,96 @@ pub(crate) fn sanitized_path(path: &WindowsPath) -> String {
 }
 
 /// What:
-///     `program_display_name` chooses the name a screen shows for a program:
-///     `a Windows service` for a shared host,
-///     its product name when it has one,
-///     otherwise its file name.
+///     `program_display_name` writes the name a screen shows for a program:
+///     its file name first,
+///     then its product name in parentheses when that adds something.
 /// Why:
-///     People know programs by product names,
-///     while `svchost.exe` needs the shared-service name because its path does not say which service it hosts.
+///     A product name is written by the maker of the file and may say anything,
+///     so the file name always comes first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function programDisplayName(program: ProgramMatch): string
 /// ```
 pub(crate) fn program_display_name(program: &ProgramMatch) -> String {
+    let file_name: String = program_file_name(&program.path);
     if program.runs_many_services {
-        return "a Windows service".to_string();
+        return format!("{file_name} (a Windows service)");
     }
     // `.as_deref()` lends the owned product name as `Option<&str>`, which does not move it.
     let product: Option<&str> = program.product_name.as_deref();
-    if let Some(name) = product
-        && !name.trim().is_empty()
-    {
-        return sanitize_external(name);
+    let label: String = name_with_product(&file_name, product);
+    if label != file_name {
+        return label;
     }
-    return program_file_name(&program.path);
+    return file_name;
+}
+
+/// What:
+///     `name_with_product` writes a file name and adds its product name in parentheses when that adds something.
+/// Why:
+///     A product name is written by the file's maker and never replaces the file name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nameWithProduct(fileName: string, product: string | undefined): string
+/// ```
+pub(crate) fn name_with_product(
+    file_name: &str,
+    product: Option<&str>,
+) -> String {
+    let Some(name) = product else {
+        return file_name.to_string();
+    };
+    let clean: String = sanitize_external(name);
+    let trimmed: &str = clean.trim();
+    let stem: &str = match file_name.rsplit_once('.') {
+        Some((before, _)) => before,
+        None => file_name,
+    };
+    if trimmed.is_empty()
+        || trimmed.eq_ignore_ascii_case(stem)
+        || trimmed.eq_ignore_ascii_case(file_name)
+    {
+        return file_name.to_string();
+    }
+    return format!("{file_name} ({trimmed})");
+}
+
+/// What:
+///     `product_note` returns the product name text when it adds something to a file name.
+/// Why:
+///     The product name follows the file name on its own line in lists.
+pub(crate) fn product_note(
+    file_name: &str,
+    product: Option<&str>,
+) -> Option<String> {
+    let name = product?;
+    let clean: String = sanitize_external(name);
+    let trimmed: &str = clean.trim();
+    let stem: &str = match file_name.rsplit_once('.') {
+        Some((before, _)) => before,
+        None => file_name,
+    };
+    if trimmed.is_empty()
+        || trimmed.eq_ignore_ascii_case(stem)
+        || trimmed.eq_ignore_ascii_case(file_name)
+    {
+        return None;
+    }
+    return Some(trimmed.to_string());
+}
+
+/// What:
+///     `program_product_note` returns the product note a program row shows under its path.
+/// Why:
+///     Shared hosts say a Windows service and other programs show their product name when it adds something.
+pub(crate) fn program_product_note(program: &ProgramMatch) -> Option<String> {
+    if program.runs_many_services {
+        return Some("a Windows service".to_string());
+    }
+    let file_name: String = program_file_name(&program.path);
+    return product_note(&file_name, program.product_name.as_deref());
 }
 
 /// What:
@@ -191,69 +252,62 @@ pub(crate) fn stopped_rows(
     entries: &[StoppedEntry],
     now_unix_seconds: i64,
 ) -> Vec<Line> {
-    // An owned list starts empty; `Vec::new()` is its constructor.
     let mut lines: Vec<Line> = Vec::new();
     let max_digits: usize = max_index_digits(entries.len());
     let prefix_width: usize = 4 + max_digits + 2;
-    let mut max_name_width: usize = 0;
-    for entry in entries {
-        let name: String = program_display_name(&entry.program);
-        let name_width: usize = display_width(&name);
-        if name_width > max_name_width {
-            max_name_width = name_width;
-        }
-    }
-    let value_column: usize = prefix_width + max_name_width + STOPPED_COLUMN_GAP;
     for (zero_based, entry) in entries.iter().enumerate() {
         let row_number: usize = zero_based + 1;
         let prefix: String = numbered_prefix(row_number, max_digits);
-        let name: String = program_display_name(&entry.program);
-        let mut value_parts: Vec<String> = Vec::new();
-        let count_phrase: String = format_count(entry.program.refused_count);
-        value_parts.push(count_phrase);
-        if entry.program.runs_many_services {
-            value_parts.push("Windows does not say which one".to_string());
-        } else {
-            // `.as_deref()` lends the signer text without taking the owned field.
-            let signer: Option<&str> = entry.program.signer.as_deref();
-            if let Some(company) = signer
-                && !company.trim().is_empty()
-            {
-                let company_text: String = sanitize_external(company);
-                value_parts.push(format!("signed by {company_text}"));
-            }
-        }
+        let file_name: String = program_file_name(&entry.program.path);
+        let mut summary: String = format_count(entry.program.refused_count);
         if let Some(last_time) = entry.last_refused_at_unix_seconds {
             let seconds_ago: i64 = now_unix_seconds.saturating_sub(last_time);
             let ago: String = format_ago(seconds_ago);
-            if ago == "just now" {
-                value_parts.push(ago);
-            } else {
-                value_parts.push(format!("last {ago}"));
-            }
+            summary.push_str(", ");
+            summary.push_str(ago.as_str());
         }
-        // `.join(", ")` puts a comma and space between each part.
-        let value: String = value_parts.join(", ");
-        let mut spans: Vec<Span> = Vec::new();
-        spans.push(Span::plain(&prefix));
-        spans.push(Span::styled(&name, Emphasis::Name));
-        let used_width: usize = prefix_width + display_width(&name);
-        let padding: usize = value_column.saturating_sub(used_width);
-        if padding > 0 {
-            let spaces: String = " ".repeat(padding);
-            spans.push(Span::plain(&spaces));
-        }
-        let detail_span: usize = spans.len();
-        spans.push(Span::plain(&value));
-        lines.push(Line::new(spans).with_detail_hang(detail_span, value_column, prefix_width));
-        let location: String = if entry.program.runs_many_services {
-            sanitized_path(&entry.program.path)
-        } else {
-            sanitize_external(&parent_text(entry.program.path.as_str()))
-        };
+        let first_spans: Vec<Span> = Vec::from([
+            Span::plain(&prefix),
+            Span::styled(&file_name, Emphasis::Name),
+            Span::plain("  "),
+            Span::unbreakable(&summary),
+        ]);
+        lines.push(Line::new(first_spans));
         let indent: String = " ".repeat(prefix_width);
-        let path_spans: Vec<Span> = Vec::from([Span::plain(&indent), Span::unbreakable(&location)]);
+        let path_spans: Vec<Span> = Vec::from([
+            Span::plain(&indent),
+            Span::unbreakable(entry.program.path.as_str()),
+        ]);
         lines.push(Line::new(path_spans));
+        if let Some(note) = program_product_note(&entry.program) {
+            lines.push(Line::plain(&format!("{indent}{note}")));
+        }
+        if !entry.ports.is_empty() {
+            let mut parts: Vec<String> = Vec::new();
+            for port in &entry.ports {
+                parts.push(port.to_string());
+            }
+            let list: String = parts.join(", ");
+            let suffix: &str = if entry.ports_truncated {
+                " and more"
+            } else {
+                ""
+            };
+            let word: &str = if entry.ports.len() == 1 && !entry.ports_truncated {
+                "port"
+            } else {
+                "ports"
+            };
+            let mut text: String = format!("{indent}on {word} {list}{suffix}");
+            if let Some(first) = entry.ports.first() {
+                text.push_str(format!(", open it with wfwc open {first}").as_str());
+            }
+            lines.push(Line::plain(&text));
+        }
+        if let Some(rule_name) = &entry.blocked_by_rule {
+            let clean_rule: String = sanitize_external(rule_name);
+            lines.push(Line::plain(&format!("{indent}blocked by \"{clean_rule}\"")));
+        }
     }
     return lines;
 }

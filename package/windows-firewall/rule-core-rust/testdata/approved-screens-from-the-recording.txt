@@ -7,14 +7,15 @@ One kind of rule, for a program or a whole folder. Enter never changes anything.
 
   Stopped today, because nothing allows them yet:
 
-    1  cargo.exe                   655 times, last 2 minutes ago
-       C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin
-    2  LenovoVantageService.exe    48 times, signed by Lenovo
-       C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78
-    3  ShareX                      12 times
-       C:\Program Files\ShareX
-    4  a Windows service           91 times, Windows does not say which one
+    1  cargo.exe  655 times, 2 minutes ago
+       C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
+    2  LenovoVantageService.exe  48 times
+       C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78\LenovoVantageService.exe
+    3  ShareX.exe  12 times
+       C:\Program Files\ShareX\ShareX.exe
+    4  svchost.exe  91 times
        C:\Windows\System32\svchost.exe
+       a Windows service
 
   Let one use the internet:   wfwc allow 1
   See what you have decided:  wfwc rules
@@ -36,6 +37,7 @@ One kind of rule, for a program or a whole folder. Enter never changes anything.
 > wfwc open 25565
 
   java.exe is waiting for visitors on port 25565.
+  C:\Program Files\Java\bin\java.exe
   A rule named "Java" turns them away. Windows made it when its pop-up was closed.
 
   This deletes that rule, and lets in people on your home network.
@@ -85,11 +87,17 @@ One kind of rule, for a program or a whole folder. Enter never changes anything.
 
   What you decided:
 
-    1  blocked   C:\Program Files\Adobe               267 programs, 1 new today
+    1  blocked   C:\Program Files\Adobe  267 programs, 1 new today
     2  allowed   cargo.exe
-    3  allowed   junie.exe                            signed by JetBrains s.r.o.
+                 C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
+    3  allowed   junie.exe
+                 C:\Users\user\.local\share\junie\versions\4327.10\junie\junie.exe
+                 signed by JetBrains s.r.o.
                  followed an update from 4231.2 to 4327.10
-    4  visitors  port 25565, your home network        java.exe
+    4  visitors  port 25565, your home network
+                 java.exe
+
+  To find one in the list:  wfwc rules <words from its path>
 
   Type a number to change or delete one, or press Enter to leave: [Enter]
   To find any other rule on this PC:  wfwc rules file sharing
@@ -118,7 +126,7 @@ One kind of rule, for a program or a whole folder. Enter never changes anything.
 > wfwc allow blender
 
   No program called blender was stopped, is running, or is known to Windows.
-  Start it once and look again with  wfwc , or give its full path.
+  Start it once and look again with wfwc, or give its full path.
 
 > wfwc alow 2
 

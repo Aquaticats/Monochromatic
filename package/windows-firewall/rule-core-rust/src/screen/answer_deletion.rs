@@ -176,9 +176,23 @@ fn folder_forget_line(
 /// ```ts
 /// function folderAfterLine(programsWithoutAnswerMayUseInternet: boolean): Line
 /// ```
-fn folder_after_line(programs_without_answer_may_use_internet: bool) -> Line {
+fn folder_after_line(
+    program_count: usize,
+    programs_without_answer_may_use_internet: bool,
+) -> Line {
+    if program_count == 0 {
+        return Line::plain("  There are no programs in it now.");
+    }
     if programs_without_answer_may_use_internet {
+        if program_count == 1 {
+            return Line::plain(
+                "  It can use the internet, like any program you did not decide on.",
+            );
+        }
         return Line::plain("  They can use the internet, like any program you did not decide on.");
+    }
+    if program_count == 1 {
+        return Line::plain("  It will be stopped again until you decide.");
     }
     return Line::plain("  They will be stopped again until you decide.");
 }
@@ -218,7 +232,10 @@ pub fn delete_own_answer_confirmation_screen(deletion: &OwnAnswerDeletion) -> Sc
             programs_without_answer_may_use_internet,
         } => {
             lines.push(folder_forget_line(path, *program_count));
-            lines.push(folder_after_line(*programs_without_answer_may_use_internet));
+            lines.push(folder_after_line(
+                *program_count,
+                *programs_without_answer_may_use_internet,
+            ));
         }
         OwnAnswerDeletion::Port {
             port,
