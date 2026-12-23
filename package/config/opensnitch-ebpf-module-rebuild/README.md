@@ -9,6 +9,40 @@ The install steps for the host are in `doc/runbook/rebuild-opensnitch-ebpf-modul
 
 ## What it does
 
+Run the same program by hand with `sudo opensnitch-ebpf-module-rebuild --release <release>`.
+The recordings type `opensnitch-ebpf-module-rebuild` for the installed `/usr/bin/node /usr/lib/opensnitch-ebpf-module-rebuild/rebuild.mjs`,
+and use invented kernel releases with a stand-in recipe,
+an invented headers tree and installed objects prepared in the throwaway recording.
+
+The manual run builds and installs all three objects for the new headers release,
+and a second run with the same release builds nothing:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/config/opensnitch-ebpf-module-rebuild/asset/readme/rebuild-for-new-kernel.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rebuild-for-new-kernel-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rebuild-for-new-kernel-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rebuild-for-new-kernel-still-light.svg">
+<img src="asset/readme/rebuild-for-new-kernel-animated-light.svg" width="1024" height="420" alt="Terminal recording: the manual rebuild builds the OpenSnitch kernel programs against invented kernel 42.0.0-1-cachyos, installs them, and a second run builds nothing.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+When `bc` is missing,
+the run prints how to install it,
+exits 1,
+and leaves the installed objects as they were:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/config/opensnitch-ebpf-module-rebuild/asset/readme/missing-bc-keeps-old-program.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/missing-bc-keeps-old-program-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/missing-bc-keeps-old-program-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/missing-bc-keeps-old-program-still-light.svg">
+<img src="asset/readme/missing-bc-keeps-old-program-animated-light.svg" width="1024" height="376" alt="Terminal recording: the manual rebuild stops because bc is missing, exits 1, and leaves the installed objects naming invented kernel 41.0.0-1-cachyos.">
+</picture>
+</a>
+
 The hook runs in `PostTransaction` for paths matching `usr/lib/modules/*-cachyos/build/Makefile`,
 with `NeedsTargets` so pacman writes the matched paths on standard input.
 The `-cachyos` suffix deliberately excludes the fallback kernel's `-cachyos-lts` tree.

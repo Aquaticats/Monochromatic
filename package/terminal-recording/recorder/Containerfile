@@ -132,11 +132,14 @@ RUN printf '%s\n' 'recorder:x:1000:1000:recorder:/home/recorder:/bin/bash' >> /e
 # pam_systemd is left out of sudo's session stack: with a terminal it writes
 # an OSC 3008 session sequence that carries the kernel boot id, which the
 # container shares with the host and no recording may show.
+# Staged commands run through sudo too, with secure_path including their folder;
+# the OpenSnitch eBPF rebuild's /etc link points into a writable folder its scenario fills.
 RUN sed --in-place '/pam_systemd\.so/d' /etc/pam.d/sudo \
     && ! grep --quiet pam_systemd /etc/pam.d/sudo \
-    && printf '%s\n' 'recorder ALL=(root) NOPASSWD: /opt/node/bin/node /recording/input/bin/wg-quicker *' > /etc/sudoers.d/recorder \
+    && { printf '%s\n' 'Defaults secure_path="/recording/input/bin:/usr/local/sbin:/usr/local/bin:/usr/bin"'; printf '%s\n' 'recorder ALL=(root) NOPASSWD: /opt/node/bin/node /recording/input/bin/wg-quicker *'; printf '%s\n' 'recorder ALL=(root) NOPASSWD: /recording/input/bin/* *'; } > /etc/sudoers.d/recorder \
     && chmod 0440 /etc/sudoers.d/recorder \
-    && visudo --check --file /etc/sudoers.d/recorder
+    && visudo --check --file /etc/sudoers.d/recorder \
+    && ln --symbolic /var/lib/opensnitch-ebpf-module-rebuild/opensnitch-ebpf-module-rebuild.conf /etc/opensnitch-ebpf-module-rebuild.conf
 
 ENV HOME=/home/recorder
 ENV USER=recorder

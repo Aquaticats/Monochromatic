@@ -229,12 +229,15 @@ await describe({
                 sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
                 packages: ['wireguard-tools',],
                 kernelModules: ['wireguard',],
+                writableFolders: ['/usr/lib/modules',],
               },
             },);
             expect(args,).toContain('--cap-add=NET_ADMIN',);
             expect(valueAfter(args, '--sysctl',),).toBe(
               'net.ipv4.conf.all.src_valid_mark=1',
             );
+            expect(args,).toContain('--tmpfs',);
+            expect(args,).toContain('/usr/lib/modules:rw,mode=1777',);
             expect(args,).toContain('--network=none',);
             expect(args,).toContain('--read-only',);
             expect(args,).not.toContain('--privileged',);
