@@ -207,11 +207,11 @@ Keep system services running.
 - `0.1.0-alpha.10` is installed (2026-12-23),
   with every accepted finding of the `0.1.0-alpha.8` review fixed
   ([record](../planning/resolving-the-review-of-async-prompt-0.1.0-alpha.8.md)).
-  It draws correctly in OdyTTY in a headless nested session;
-  the owner's check by hand is still open.
-- How async-prompt reaches `PATH` on Windows waits off the priority path in
-  [questions for the owner](questions-for-the-owner.md).
-- The owner checks the prompt by hand in OdyTTY (piece 6).
+  The owner used it in OdyTTY on 2026-12-23 and answered "Looks right".
+- Releases are to carry Windows archives that a person places by hand
+  ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+  section "How async-prompt reaches Windows, and the check by hand"):
+  in progress on branch `feat/async-prompt-cli-windows-downloads`.
 - No routine check runs the package's tests on Windows; only its lint compiles them there.
   Run them natively in an `mvm` Windows guest before relying on a Windows change:
   [what a bare guest needs](../troubleshooting/rust-tests-on-a-bare-windows-guest-need-dlltool-and-the-visual-cpp-runtime.md).
