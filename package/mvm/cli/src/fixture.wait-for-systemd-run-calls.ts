@@ -11,10 +11,9 @@
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
-import {
-  systemdRunCalls,
-  type Sandbox,
-  type SystemdRunCall,
+import type {
+  Sandbox,
+  SystemdRunCall,
 } from './fixture.cli-harness.ts';
 
 //region Bounds
@@ -46,6 +45,22 @@ export const WAIT_CASE_TIMEOUT_MS: number = WAIT_LAST_RESORT_MS * 2;
  Reads the calls one test's stand-in `systemd-run` recorded.
  */
 type ReadSystemdRunCalls = () => Promise<readonly SystemdRunCall[]>;
+
+/**
+ Reads a sandbox's recorded stand-in calls through the CLI harness, loading
+ the harness only when a wait runs so a test that sets its home before loading
+ mvm still loads mvm after that home is set.
+
+ @param sandbox - sandbox whose stand-in recorded calls
+
+ @returns reader for that sandbox's calls
+ */
+async function sandboxCallReader(sandbox: Sandbox,): Promise<ReadSystemdRunCalls> {
+  const { systemdRunCalls, } = await import('./fixture.cli-harness.ts');
+  return function readSandboxCalls() {
+    return systemdRunCalls(sandbox,);
+  };
+}
 
 //endregion Reading calls
 
@@ -119,9 +134,7 @@ export async function waitForSystemdRunCalls({
    */
   const read = readCalls ?? (sandbox === undefined
     ? undefined
-    : function readSandboxCalls() {
-      return systemdRunCalls(sandbox,);
-    });
+    : await sandboxCallReader(sandbox,));
   if (read === undefined)
     throw new Error('the wait for the stand-in systemd-run needs a sandbox or a call reader',);
   /**
