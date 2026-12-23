@@ -1238,11 +1238,22 @@ controls (host runs through the shadow;
 - The account's twenty-four-hour timer cleanup of the build folder never ran and remains suspended
   (`~/.config/user-tmpfiles.d/cargo-build.conf` holds only the owner's suspension answer);
   removal by age is now this step and the units pass's access-time rule.
-- The toolchain pin read is unchanged:
+- Which pin files keep a nightly is unchanged:
   dated nightlies still retire only when no checkout lock,
   environment record,
   `rust-toolchain` file or rustup setting pins them,
   and a pin file that cannot be read keeps every dated nightly and names the file.
+- What outlives a folder:
+  before the step takes any folder it writes each ledger's workspace into `lean-remembered-workspaces`
+  in the state directory,
+  one file for each workspace,
+  and the pin read reads those workspaces beside the ledgers
+  (`src/lean_remembered_workspaces.rs`).
+  A workspace confirmed gone is forgotten;
+  one that may be on a file system that is not mounted is not.
+  A folder whose ledger cannot be read,
+  or whose workspace cannot be written down,
+  stays.
 - Frees here:
   every old host folder once not built for a day,
   and the least-recently-built folders while the drive is below the free-room bound;

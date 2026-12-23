@@ -2264,6 +2264,18 @@ fn a_nightly_stays_after_the_folder_went_in_an_earlier_run_until_the_workspace_i
     assert!(nightly.is_dir());
     std::fs::remove_dir_all(&workspace).expect("the workspace goes");
     std::fs::write(world.root().join("elsewhere").join("kept"), b"").expect("a neighbour");
+    // Before the entry is forgotten, a run that only reads pins takes nothing from a workspace that is gone,
+    // not even from a pin file above where it stood.
+    pin_the_nightly(&world.root().join("elsewhere"));
+    let reading: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains"],
+    );
+    let read: String = everything(&reading);
+    assert!(read.contains("would retire 1"), "{read}");
+    std::fs::remove_file(world.root().join("elsewhere").join("rust-toolchain.toml"))
+        .expect("the pin above goes");
     let last: String = run_the_steps(&world, "trees,toolchains");
     assert_eq!(remembered_workspaces(&world), Vec::<String>::new(), "{last}");
     assert!(
@@ -2328,6 +2340,15 @@ fn an_entry_that_names_nothing_keeps_every_nightly_and_a_leftover_of_a_killed_wr
     std::fs::create_dir_all(&folder).expect("the list");
     let leftover: PathBuf = folder.join("cut.1-0.new");
     std::fs::write(&leftover, b"").expect("a write that was never renamed");
+    // A dry run removes nothing, and reads no entry from a write that was never renamed.
+    let dry: Output = run(
+        &world,
+        &world.repository,
+        &["lean", "run", "--dry-run", "--only", "toolchains"],
+    );
+    let read: String = everything(&dry);
+    assert!(read.contains("would retire 1"), "{read}");
+    assert!(leftover.exists());
     std::fs::write(folder.join("broken"), b"").expect("an entry that names nothing");
     let printed: String = run_the_steps(&world, "trees,toolchains");
     assert!(!leftover.exists(), "{printed}");
