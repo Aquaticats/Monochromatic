@@ -382,8 +382,11 @@ which logs `play request superseded while waiting for the cached selection`;
 A newer request that starts no playback also logs `newer request starts no playback; removing the waiting notice`
 and removes the media-button `Resuming playback` foreground notice;
 a newer Play that is waiting or about to play keeps that notice in place while media3 replaces it.
-While a media-button start waits,
-`MediaButtonForeground` promotes the service to a media-playback foreground with the notice `Resuming playback`.
+Only a media-button start that finds nothing loaded in the player waits for the cache:
+`MediaButtonForeground` promotes that service to a media-playback foreground with the notice `Resuming playback`.
+A start with a track already loaded posts no waiting notice and leaves media3's own play handling and media
+notification in place,
+and other start commands post none.
 
 `LibraryLoadSession` resolves the saved selection without waiting for the keystore,
 so the library load finishes and `sessionRestored` flips even when the cache stays locked for the retry window or
@@ -1207,13 +1210,15 @@ and on API 31 and later the platform session has no other receiver).
 The receiver starts the service as a media-playback foreground service
 and hands it the key event,
 so the key press runs the same resumption path.
-A media-button start promotes `PlaybackService` to the foreground before media3 handles the key,
+A media-button start with nothing loaded in the player promotes `PlaybackService` to the foreground before
+media3 handles the key,
 through `promoteMediaButtonStart` in `MediaButtonForeground.kt`,
 so waiting off the main thread for a locked saved selection still meets Android's foreground-service rule;
 `SavedSessionResume` removes that waiting notice when nothing resumes.
+A start with a loaded track posts no waiting notice and media3 handles its own play,
+and other start commands post none.
 A saved selection that is locked waits off the main thread as described under
-[Early cache start and locked selections](#early-cache-start-and-locked-selections),
-and the media-button start posts no notice for other start commands.
+[Early cache start and locked selections](#early-cache-start-and-locked-selections).
 `PlaybackResumptionTest`,
 `PlayerControllerResumeTest`,
 `PlayerControllerResumeEndTest`,
