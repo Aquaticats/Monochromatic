@@ -269,6 +269,27 @@ class MusicFolderOwnerTest {
     }
 
     @Test(timeout = 10_000L)
+    fun aLibraryThatThrowsIsReportedAndItsListIsEmpty() {
+        /** Failures reported. */
+        val reported: MutableList<Exception> = mutableListOf()
+        val owner = MusicFolderOwner(
+            facadeFor = { _ ->
+                object : MusicFolderFacade by StandInFacade() {
+                    override fun start() = throw SecurityException("invented revoked grant")
+                }
+            },
+            gains = recorder,
+            writes = recorder,
+            control = { task -> task.run() },
+            reportFailure = reported::add,
+            startAnswerThread = { task -> task.run() },
+        )
+        val list = owner.listOf("music")
+        assertEquals(1, reported.size)
+        assertEquals(emptyList<Pair<String, String>>(), list.getCompleted())
+    }
+
+    @Test(timeout = 10_000L)
     fun nothingWaitsForAFolderThatHangs() {
         val owner = owner(hang = true)
         owner.follow { "music" }

@@ -27,6 +27,15 @@ import dev.monochromatic.musicplayer.core.FolderWalkResult
 // ```
 import java.util.concurrent.Executor
 
+// What:     `Log` writes to the system log.
+// Why:      a library that threw must leave a trace.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// console.warn(tag, message);
+// ```
+import android.util.Log
+
 // What:     `CompletableDeferred<T>` is a promise that other code resolves.
 // Why:      a launch can wait for the list of the folder without blocking a thread.
 //
@@ -60,6 +69,9 @@ internal interface MusicFolderGains {
     /** Takes out levels that no longer count and returns at once. */
     fun forget(uris: List<String>)
 }
+
+/** Log source of the owner. */
+private const val OWNER_LOG_TAG: String = "MusicFolderOwner"
 
 /** Who is told how writing into the open folder goes. */
 internal interface MusicFolderWrites {
@@ -102,6 +114,10 @@ internal class MusicFolderOwner(
     private val writes: MusicFolderWrites,
     /** Single thread that switches folders and hands walks over, so no caller waits for either. */
     private val control: Executor,
+    /** Told when a folder's library threw, which must not end the process. */
+    private val reportFailure: (Exception) -> Unit = { failure ->
+        Log.w(OWNER_LOG_TAG, "the music folder's library stopped with an error", failure)
+    },
     /** Starts the thread that reads one folder's answers. */
     private val startAnswerThread: (Runnable) -> Unit = { task ->
         Thread(task, "music-folder-answers").also { thread -> thread.isDaemon = true }.start()
@@ -193,6 +209,9 @@ internal class MusicFolderOwner(
                 val answer: MusicFolderAnswer = current.facade.nextEvent() ?: break
                 apply(current, answer)
             }
+        } catch (expectedFailure: Exception) {
+            // The player goes on without the folder's library.
+            reportFailure(expectedFailure)
         } finally {
             current.list.complete(emptyList())
         }
