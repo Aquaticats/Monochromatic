@@ -628,10 +628,11 @@ class PlaybackService : MediaSessionService() {
                 analyzeNewTracks()
                 Log.i(LOG_TAG, "the unseen folder walk finished; the library was reconciled")
             } else {
-                // What:     `TruePeakGain.walkEnded(treeUri.toString())` tells the peak cache that no more folders come.
-                // Why:      The cache starts anew only after the walk it waits for. A finished walk says so by registering
-                //           what it found, a failed one here. A cancelled one says nothing: a newer listing takes its
-                //           place, and the old cache must still get the times that one brings.
+                // What:     `TruePeakGain.walkEnded(treeUri.toString())` tells the peak cache that no more
+                //           folders come.
+                // Why:      The cache starts anew only after the walk it waits for. A finished walk says so by
+                //           registering what it found, a failed one here. A cancelled one says nothing: a newer
+                //           listing takes its place, and the old cache must still get the times that one brings.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
@@ -1902,9 +1903,9 @@ class PlaybackService : MediaSessionService() {
                     startBackgroundWalk(heldTree, rawIndexed)
                 } else {
                     Log.i(LOG_TAG, "the media index and the granted folder are unchanged; the folder walk is left out")
-                    // What:     `TruePeakGain.walkEnded(heldTree.toString())` ends the wait this rescan's listing began.
-                    // Why:      The listing was registered as one a walk follows, and an earlier walk of this process has
-                    //           already brought every time the folder has.
+                    // What:     `TruePeakGain.walkEnded(heldTree.toString())` ends the wait this listing began.
+                    // Why:      The listing was registered as one a walk follows, and an earlier walk of this
+                    //           process has already brought every time the folder has.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
