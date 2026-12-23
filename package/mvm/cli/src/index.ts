@@ -448,6 +448,13 @@ export { userCacheHome, } from './user-cache-home.ts';
  */
 export * from './path-exists.ts';
 export * from './registry.ts';
+/**
+ The image registry's own resolver, exposed under a distinct name because the
+ OVHcloud backend exports a `resolveImage` too.
+
+ @internal
+ */
+export { resolveImage as resolveRegistryImage, } from './registry.ts';
 export * from './run.ts';
 /**
  Credential names read from the encrypted store, exposed for built-artifact

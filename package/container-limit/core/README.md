@@ -61,6 +61,12 @@ the file imports only Node built-ins for that reason.
   `podman build` has no `--cpus`,
   no `--pids-limit` and no weight option (probed on `podman` 6.1.3 with `podman build --help`),
   so an image build cannot be put at the lowest disk weight.
+- `detectCachyosLevel(loaderOutput)`,
+  `readLoaderOutput()` and `LoaderUnavailableError`:
+  the glibc loader report chooses the x86-64 level (`v4`,
+  `v3` or `plain`) that picks
+  a CachyOS image,
+  shared by the container base image resolver and mvm's plain CachyOS Server Edition guest.
 
 - `DISK_WEIGHT_SWITCH` (`CONTAINER_LIMIT_DISK_WEIGHT`) and `DISK_WEIGHT_OFF` (`off`):
   when the variable has that value `diskWeightArguments()` and `containerLimitArguments()` leave the weight out

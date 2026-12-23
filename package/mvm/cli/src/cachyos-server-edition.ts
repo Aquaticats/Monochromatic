@@ -22,6 +22,14 @@ import {
 } from '@monochromatic-dev/container-limit-core/ts/cachyos-level.ts';
 import type { LinuxImageSpec, } from './registry.ts';
 
+/**
+ The loader-unavailable error the shared CPU level detector throws, exposed so
+ callers and built-artifact tests catch the same class without a second copy.
+
+ @internal
+ */
+export { LoaderUnavailableError, } from '@monochromatic-dev/container-limit-core/ts/cachyos-level.ts';
+
 //region Constants
 
 /**
