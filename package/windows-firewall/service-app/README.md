@@ -85,6 +85,14 @@ A trusted folder is left alone at every later install.
   Incoming scans of many ports of one program are one entry with a port count,
   and the list stops at a fixed limit and reports how many rows were left out.
   Our own blocking answer that covers the port or address hides a refusal.
+  A refusal matched against a cached Windows or policy rule by the event's `FilterOrigin` or a rule search keeps that rule's name and policy flag on the row and opens no question,
+  checking the rule's port,
+  address,
+  network and service limits;
+  when a limit cannot be checked it asks.
+  Cached rules refresh at reconciliation and after a new rule origin,
+  and when Windows lets unknown programs out a refusal is always a rule cause.
+  A rule added while a pop-up is open is checked again before an answer or the countdown stores anything.
   An allow answer takes the refusals from before it off the list,
   because the list says that nothing allows them yet;
   one that happens after it is listed,

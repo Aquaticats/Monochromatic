@@ -37,6 +37,7 @@ use crate::screen::question::program_choice_question;
 use crate::screen::rows::{
     choice_rows_with_names,
     choice_rows_with_status,
+    max_index_digits,
     stopped_rows,
 };
 /// What:
@@ -295,6 +296,8 @@ pub fn stopped_empty_screen() -> Screen {
 ///     Plain `wfwc` shows what Windows stopped,
 ///     how often and when,
 ///     and where each program sits.
+///     The rows keep the order of `list`,
+///     because a number a person types later is looked up in that order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -319,19 +322,36 @@ pub fn stopped_list_screen(
         }
         return Screen::new(lines, None);
     }
-    let heading_text: &str = if list.outbound_allows_by_default {
-        "Stopped today, because a rule blocks them:"
-    } else {
-        "Stopped today, because nothing allows them yet:"
-    };
-    let heading_spans: Vec<Span> = Vec::from([
-        Span::plain("  "),
-        Span::styled(heading_text, Emphasis::Heading),
-    ]);
-    lines.push(Line::new(heading_spans));
-    lines.push(Line::empty());
-    for row_line in stopped_rows(&list.entries, now_unix_seconds) {
-        lines.push(row_line);
+    let max_digits: usize = max_index_digits(list.entries.len());
+    // One count goes through all groups, so that every row has a number of its own.
+    let mut next_row_number: usize = 1;
+    // `chunk_by` cuts the list where the closure says no: at each change between the two reasons.
+    for group in list.entries.chunk_by(|left, right| {
+        return left.blocked_by_rule.is_some() == right.blocked_by_rule.is_some();
+    }) {
+        let by_rule: bool = group
+            .iter()
+            .any(|entry| return entry.blocked_by_rule.is_some());
+        let heading: &str = if by_rule {
+            "Stopped today, because a rule blocks them:"
+        } else {
+            "Stopped today, because nothing allows them yet:"
+        };
+        if next_row_number > 1 {
+            lines.push(Line::empty());
+        }
+        lines.push(Line::new(Vec::from([
+            Span::plain("  "),
+            Span::styled(heading, Emphasis::Heading),
+        ])));
+        lines.push(Line::empty());
+        lines.extend(stopped_rows(
+            group,
+            now_unix_seconds,
+            next_row_number,
+            max_digits,
+        ));
+        next_row_number += group.len();
     }
     if list.left_out_count > 0 {
         // What: `usize::try_from` converts the stored count into the index width `usize`,
@@ -352,11 +372,18 @@ pub fn stopped_list_screen(
         )));
     }
     lines.push(Line::empty());
-    lines.push(command_line(
-        "  Let one use the internet:   ",
-        "wfwc allow 1",
-        "",
-    ));
+    // Allowing does not help a program that a rule blocks, so 1 is no example then.
+    let allowing_helps: bool = list
+        .entries
+        .first()
+        .is_some_and(|entry| return entry.blocked_by_rule.is_none());
+    if allowing_helps {
+        lines.push(command_line(
+            "  Let one use the internet:   ",
+            "wfwc allow 1",
+            "",
+        ));
+    }
     lines.push(command_line(
         "  See what you have decided:  ",
         "wfwc rules",

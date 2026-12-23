@@ -2,32 +2,35 @@
 //! their questions and every service reply.
 
 /// What:
-///     `wfwc_rule_core::screen::{ UndoAfter, UndoneChange }` are what a last change was and
-///     what holds after it is undone.
+///     `wfwc_rule_core::screen::{ RuleChoice, UndoAfter, UndoneChange }` are one rule's description,
+///     what a last change was and what holds after it is undone.
 /// Why:
-///     The undo controls build a last change and its after state for the service state.
+///     The undo controls build own-answer deletions and their after state for the service state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { UndoAfter, UndoneChange } from 'wfwc_rule_core';
+/// import { RuleChoice, UndoAfter, UndoneChange } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
+    RuleChoice,
     UndoAfter,
     UndoneChange,
 };
 /// What:
-///     `wfwc_rule_core::{ Action, Expiry, WindowsPath }` are an allow or block action,
-///     a time limit and Windows path text.
+///     `wfwc_rule_core::{ Action, Expiry, Networks, WindowsPath }` are an allow or block action,
+///     a time limit,
+///     network profiles and Windows path text.
 /// Why:
-///     The after-state helpers name an earlier action and expiry and a program path.
+///     The after-state helpers name an earlier action and expiry and a rule choice's networks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Expiry, WindowsPath } from 'wfwc_rule_core';
+/// import { Action, Expiry, Networks, WindowsPath } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     Action,
     Expiry,
+    Networks,
     WindowsPath,
 };
 /// What:
@@ -638,6 +641,232 @@ fn undo_port_names_another_rule_that_still_lets_visitors_in() {
     assert!(flat_text(&output2).contains(
         "30 seconds ago you let in visitors on port 25565. Other rules could not be read, so what happens to visitors now is unknown."
     ));
+}
+
+/// A rule of Windows for one port,
+/// address,
+/// service or account is never said to keep the program off the internet,
+/// because every other way stays open.
+#[test]
+fn a_limited_rule_of_windows_does_not_decide_whether_a_program_gets_out() {
+    let mut whole = FakeEnvironment::other_rule("whole", Action::Block, "");
+    whole.direction = wfwc_rule_core::Direction::Outgoing;
+    whole.application_name = r"C:\Apps\ace.exe".to_string();
+    let decides = crate::other_rule_decisions::decides_whether_its_program_gets_out;
+    assert!(decides(&whole));
+    let limits: [(&str, fn(&mut wfwc_service_messages::OtherRule)); 8] = [
+        ("port", |rule| rule.remote_ports = "25".to_string()),
+        ("address", |rule| {
+            rule.remote_addresses = "192.0.2.1/32".to_string()
+        }),
+        ("service", |rule| rule.service_name = "Dnscache".to_string()),
+        ("adapter", |rule| {
+            rule.interfaces = vec!["Wi-Fi".to_string()]
+        }),
+        ("adapter kind", |rule| {
+            rule.interface_types = "Wireless".to_string()
+        }),
+        ("Store app", |rule| {
+            rule.package_id = "S-1-15-2-1".to_string()
+        }),
+        ("account", |rule| {
+            rule.user_authorized = "D:(A;;CC;;;BU)".to_string()
+        }),
+        ("switched off", |rule| rule.enabled = false),
+    ];
+    for (name, limit) in limits {
+        let mut limited = whole.clone();
+        limit(&mut limited);
+        assert!(!decides(&limited), "{name}");
+    }
+}
+
+/// Undoing a program block or allow names a rule of Windows that decides afterwards.
+#[test]
+fn undo_of_program_allow_or_block_names_rule_of_windows_deciding_afterwards() {
+    let path = r"C:\trial-allow\win2.exe";
+    let mut blocked = FakeEnvironment::new().with_input("n");
+    blocked.now = 1_000_036;
+    let mut win_block = FakeEnvironment::other_rule("trial-win-block", Action::Block, "");
+    win_block.direction = wfwc_rule_core::Direction::Outgoing;
+    win_block.application_name = path.to_string();
+    blocked.all_other_rules = Ok(vec![win_block]);
+    blocked.service_state_answer = ReadAnswer::Value(state_with_last_change(
+        UndoneChange::ProgramBlocked {
+            path: WindowsPath::new(path),
+        },
+        UndoAfter::NobodyDecided {
+            windows_allows: false,
+        },
+        1_000_000,
+        true,
+        1_000_036,
+    ));
+    let (code, output) = run_words(&mut blocked, &["undo"]);
+    assert_eq!(code, 1);
+    assert!(
+        flat_text(&output).contains(
+            "36 seconds ago you blocked win2.exe. The rule \"trial-win-block\" keeps win2.exe off the internet."
+        ),
+        "output: {output}"
+    );
+    assert!(
+        !flat_text(&output).contains("Nobody has decided"),
+        "output: {output}"
+    );
+
+    let mut allowed = FakeEnvironment::new().with_input("n");
+    allowed.now = 1_000_036;
+    let mut win_allow = FakeEnvironment::other_rule("trial-win-allow", Action::Allow, "");
+    win_allow.direction = wfwc_rule_core::Direction::Outgoing;
+    win_allow.application_name = path.to_string();
+    allowed.all_other_rules = Ok(vec![win_allow]);
+    allowed.service_state_answer = ReadAnswer::Value(state_with_last_change(
+        UndoneChange::ProgramBlocked {
+            path: WindowsPath::new(path),
+        },
+        UndoAfter::NobodyDecided {
+            windows_allows: false,
+        },
+        1_000_000,
+        true,
+        1_000_036,
+    ));
+    let (code2, output2) = run_words(&mut allowed, &["undo"]);
+    assert_eq!(code2, 1);
+    assert!(
+        flat_text(&output2).contains(
+            "36 seconds ago you blocked win2.exe. The rule \"trial-win-allow\" lets win2.exe use the internet."
+        ),
+        "output: {output2}"
+    );
+}
+
+/// A Windows block still wins over an earlier allowed decision restored by undo.
+#[test]
+fn undo_of_program_with_earlier_allow_names_windows_block_over_it() {
+    let path = r"C:\Apps\win2.exe";
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.now = 1_000_036;
+    let mut win_block = FakeEnvironment::other_rule("trial-win-block", Action::Block, "");
+    win_block.direction = wfwc_rule_core::Direction::Outgoing;
+    win_block.application_name = path.to_string();
+    env.all_other_rules = Ok(vec![win_block]);
+    env.service_state_answer = ReadAnswer::Value(state_with_last_change(
+        UndoneChange::ProgramBlocked {
+            path: WindowsPath::new(path),
+        },
+        UndoAfter::EarlierDecision {
+            action: Action::Allow,
+            expiry: Some(Expiry::Forever),
+        },
+        1_000_000,
+        true,
+        1_000_036,
+    ));
+    let (code, output) = run_words(&mut env, &["undo"]);
+    assert_eq!(code, 1);
+    assert!(
+        flat_text(&output).contains(
+            "36 seconds ago you blocked win2.exe. The rule \"trial-win-block\" keeps win2.exe off the internet."
+        ),
+        "output: {output}"
+    );
+    assert!(
+        !flat_text(&output).contains("It will be allowed again"),
+        "output: {output}"
+    );
+}
+
+/// Undoing a deleted own answer names a Windows block over the restored allow.
+#[test]
+fn undo_of_deleted_own_answer_names_windows_block_over_it() {
+    let path = r"C:\trial-own\winprog.exe";
+    let deleted: UndoneChange = UndoneChange::RuleDeleted {
+        name: None,
+        rule: RuleChoice {
+            action: Action::Allow,
+            direction: wfwc_rule_core::Direction::Outgoing,
+            networks: Networks::ALL,
+            address: None,
+            local_port: None,
+            remote_port: None,
+            program_path: Some(WindowsPath::new(path)),
+            came_with_windows: false,
+        },
+    };
+    let mut blocked = FakeEnvironment::new().with_input("n");
+    blocked.now = 1_000_036;
+    let mut win_block = FakeEnvironment::other_rule("trial-win-block", Action::Block, "");
+    win_block.direction = wfwc_rule_core::Direction::Outgoing;
+    win_block.application_name = path.to_string();
+    blocked.all_other_rules = Ok(vec![win_block]);
+    blocked.service_state_answer = ReadAnswer::Value(state_with_last_change(
+        deleted.clone(),
+        UndoAfter::NotRecorded,
+        1_000_000,
+        true,
+        1_000_036,
+    ));
+    let (code, output) = run_words(&mut blocked, &["undo"]);
+    assert_eq!(code, 1);
+    assert!(
+        flat_text(&output).contains(
+            "36 seconds ago you deleted a rule that lets winprog.exe use the internet. The rule \"trial-win-block\" keeps winprog.exe off the internet."
+        ),
+        "output: {output}"
+    );
+    assert!(
+        !flat_text(&output).contains("can use the internet again"),
+        "output: {output}"
+    );
+
+    let mut open = FakeEnvironment::new().with_input("n");
+    open.now = 1_000_036;
+    open.all_other_rules = Ok(Vec::new());
+    open.service_state_answer = ReadAnswer::Value(state_with_last_change(
+        deleted,
+        UndoAfter::NotRecorded,
+        1_000_000,
+        true,
+        1_000_036,
+    ));
+    let (code2, output2) = run_words(&mut open, &["undo"]);
+    assert_eq!(code2, 1);
+    assert!(
+        flat_text(&output2).contains("winprog.exe can use the internet again."),
+        "output: {output2}"
+    );
+}
+
+/// Undoing a folder decision names a rule of Windows that still decides about a program inside it.
+#[test]
+fn undo_of_folder_names_rule_of_windows_deciding_about_its_program() {
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.now = 1_000_036;
+    let mut win_block = FakeEnvironment::other_rule("trial-win-block", Action::Block, "");
+    win_block.direction = wfwc_rule_core::Direction::Outgoing;
+    win_block.application_name = r"C:\trial-allow\win2.exe".to_string();
+    env.all_other_rules = Ok(vec![win_block]);
+    env.service_state_answer = ReadAnswer::Value(state_with_last_change(
+        UndoneChange::FolderBlocked {
+            path: WindowsPath::new(r"C:\trial-allow"),
+        },
+        UndoAfter::NobodyDecided {
+            windows_allows: true,
+        },
+        1_000_000,
+        true,
+        1_000_036,
+    ));
+    let (code, output) = run_words(&mut env, &["undo"]);
+    assert_eq!(code, 1);
+    assert!(
+        flat_text(&output).contains(
+            "36 seconds ago you blocked the folder C:\\trial-allow. The rule \"trial-win-block\" keeps win2.exe off the internet."
+        ),
+        "output: {output}"
+    );
 }
 
 /// Opening a port names another rule that also lets visitors in.

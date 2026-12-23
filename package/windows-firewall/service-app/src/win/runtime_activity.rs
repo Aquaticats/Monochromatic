@@ -309,6 +309,11 @@ impl Runtime {
         };
         let mut present_changed: bool = false;
         let mut list_changed: bool = false;
+        // `refresh_before_refusals` refreshes rules for an unseen origin and reads the firewall state.
+        let trouble: Option<String> = self.refresh_before_refusals(connections.as_slice());
+        if let Some(message) = trouble {
+            self.report_trouble("firewall-state", Some(message.as_str()));
+        }
         for connection in &connections {
             if let Some(present) =
                 runtime_files::refusal_present_file(&mut self.core, connection.program.as_str())
@@ -348,6 +353,7 @@ impl Runtime {
         if self.core.data.stopped.day == day && !self.core.data.stopped.entries.is_empty() {
             return Ok(());
         }
+        self.refresh_refusal_context();
         let within: Duration =
             Duration::from_secs(runtime_files::seconds_since_local_midnight().max(60));
         let recent = recent_refused_connections(within, RECENT_REFUSAL_LIMIT)

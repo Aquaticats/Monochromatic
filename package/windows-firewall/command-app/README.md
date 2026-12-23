@@ -11,6 +11,9 @@ with their decisions kept apart from everything that touches Windows.
 - `wfwc` shows what was stopped today,
   most refused first,
   and is most often the first command.
+  It groups programs nothing allows yet apart from programs a rule blocks,
+  names the blocking rule with `wfwc rules <rule>`,
+  and says when a policy of whoever manages the PC set that rule.
 - `wfwc allow <what>` lets a program,
   a folder or a numbered line of the last shown list use the internet.
 - `wfwc block <what>` keeps a program,
@@ -23,12 +26,16 @@ with their decisions kept apart from everything that touches Windows.
 - `wfwc rules [words]` shows your own answers first,
   then the newest blocked answers nobody gave in one compact group with one sentence that says they end when the PC restarts.
   A row names how many older ones exist,
-  and `wfwc rules <words>` finds both kinds;
+  and `wfwc rules <words>` finds both kinds,
+  and finds rules of Windows and other programs by their name or by the program they are about,
+  with rules whose name fits first;
   without answers nobody gave,
   the screen is unchanged.
   A visitors rule names its waiting program through the service,
   including a Windows service for `svchost.exe` when Windows tells it,
   and says when Windows does not name the waiting program.
+  Deleting one of your own program or folder decisions names a rule of Windows or another program
+  that still keeps a program off the internet or lets it out.
   A rule or folder this wfwc left as it was shows one short line with the reason,
   and the end of `wfwc rules` says how many folders and how many rules there are apart and names `wfwc rules left alone`.
   `wfwc rules left alone` groups the kept rules by reason with counts,
@@ -41,6 +48,10 @@ with their decisions kept apart from everything that touches Windows.
   Its confirmation says what truly follows:
   the earlier decision with its action and how long it lasts again,
   what Windows does when nobody has decided after removing an allow or a block,
+  what a rule of Windows or another program still decides afterwards,
+  what a changed or deleted decision or rule of Windows lets its program or visitors do again and for how long,
+  or the rule of Windows that still blocks a restored allow,
+  what its programs do when a folder is undone,
   what another rule still lets visitors in on an undone port,
   while an older record says a sentence true in every case.
 - `wfwc doctor` checks that everything works and says what to do if not;

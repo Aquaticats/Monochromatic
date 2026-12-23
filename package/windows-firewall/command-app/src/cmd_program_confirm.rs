@@ -25,15 +25,21 @@ use crate::change_flow::{
     perform_confirmed_change,
 };
 /// What:
-///     `crate::deletion_facts::programs_with_own_decision` counts folder programs with their own decision.
+///     `crate::deletion_facts::{ programs_with_own_allow_decision, program_in_own_allow_decision,
+///     programs_with_own_decision }` count folder programs with a closer decision of their own.
 /// Why:
-///     A folder confirmation says how many programs keep what the person decided about them.
+///     A folder confirmation says how many programs keep what the person decided about them,
+///     and allowing one program in a blocked folder leaves closer allowed programs allowed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { programsWithOwnDecision } from './deletion_facts.ts';
+/// import { programsWithOwnAllowDecision, programInOwnAllowDecision, programsWithOwnDecision } from './deletion_facts.ts';
 /// ```
-use crate::deletion_facts::programs_with_own_decision;
+use crate::deletion_facts::{
+    program_in_own_allow_decision,
+    programs_with_own_allow_decision,
+    programs_with_own_decision,
+};
 /// What:
 ///     `crate::environment::{ ConfirmedChange, Environment, ReadAnswer }` are the change request,
 ///     the machine boundary and the service's three-way reply.
@@ -242,9 +248,17 @@ fn blocked_folder_for(
     // const path: WindowsPath = bestPath!; // after checking bestPath !== undefined
     // ```
     let path: WindowsPath = best_path?;
-    // `.saturating_sub(1)` subtracts without going below zero, so the count
+    // Programs under a closer allow decision do not stay blocked,
+    // and closer block decisions still do.
+    let allowed: usize = programs_with_own_allow_decision(answers, &path);
+    // `program_in_own_allow_decision` says whether the allowed program was already out of the blocked count.
+    let already_allowed: bool = program_in_own_allow_decision(answers, &path, &program.path);
+    // `.saturating_sub` subtracts without going below zero, so the count
     // of other blocked programs never wraps around.
-    let other: usize = best_count.saturating_sub(1);
+    let mut other: usize = best_count.saturating_sub(allowed);
+    if !already_allowed {
+        other = other.saturating_sub(1);
+    }
     // `Some(...)` wraps the blocked folder note before the confirmation screen.
     return Some(wfwc_rule_core::screen::BlockedFolder {
         path,

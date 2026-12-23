@@ -286,6 +286,42 @@ fn delete_own_program_folder_and_port_answers_confirm_and_change() {
     }
 }
 
+/// After forgetting an allow the screen says that it is done and that undo works,
+/// also when a rule of Windows blocks the program.
+/// That the allow did not help is no news any more.
+#[test]
+fn forgetting_an_allow_never_says_that_the_program_is_still_refused() {
+    let mut env = FakeEnvironment::new()
+        .with_inputs(&["1", "d", "y"])
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        });
+    let allowed: Rule = cargo_rule();
+    assert_eq!(allowed.action, Action::Allow);
+    let Target::Program {
+        path,
+        ..
+    } = &allowed.target
+    else {
+        panic!("the rule is about a program");
+    };
+    let mut blocking = FakeEnvironment::other_rule("File sharing", Action::Block, "*");
+    blocking.direction = wfwc_rule_core::Direction::Outgoing;
+    blocking.application_name = path.as_str().to_string();
+    env.all_other_rules = Ok(vec![blocking]);
+    env.service_answers_answer = ReadAnswer::Value(answers(vec![AnswerView {
+        rule: allowed.clone(),
+        remaining: Remaining::Forever,
+        folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    }]));
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 0, "{output}");
+    assert!(!output.contains("was allowed, but"), "{output}");
+    assert!(output.contains("wfwc undo"), "{output}");
+}
+
 #[test]
 fn change_own_rule_action_and_duration_confirm_and_change() {
     let rule = adobe_folder_rule();
@@ -453,7 +489,9 @@ fn search_other_rules_reports_empty_leave_and_errors() {
     let mut empty = FakeEnvironment::new();
     let (code, output) = run_words(&mut empty, &["rules", "vpn", "tunnel"]);
     assert_eq!(code, 0);
-    assert!(output.contains("No rule on this PC has \"vpn tunnel\" in its name."));
+    assert!(output.contains(
+        "No rule on this PC has \"vpn tunnel\" in its name or in the program it is about."
+    ));
 
     let mut rule = FakeEnvironment::other_rule("File sharing", Action::Allow, "445");
     rule.networks = Networks {
@@ -472,6 +510,26 @@ fn search_other_rules_reports_empty_leave_and_errors() {
     let (code3, output3) = run_words(&mut error, &["rules", "file"]);
     assert_eq!(code3, 1);
     assert!(output3.contains("cannot read the firewall"));
+}
+
+#[test]
+fn search_finds_a_windows_rule_by_the_program_it_is_about() {
+    let mut rule = FakeEnvironment::other_rule("trial-win-allow", Action::Allow, "");
+    rule.direction = wfwc_rule_core::Direction::Outgoing;
+    rule.application_name = r"C:\trial-undo\winprog.exe".to_string();
+    let mut env = FakeEnvironment::new().with_input("");
+    env.all_other_rules = Ok(vec![rule]);
+    let (code, output) = run_words(&mut env, &["rules", "winprog"]);
+    assert_eq!(code, 1);
+    assert!(
+        output.contains("winprog.exe may use the internet"),
+        "output: {output}"
+    );
+    assert!(
+        output.contains(r"C:\trial-undo\winprog.exe"),
+        "output: {output}"
+    );
+    assert!(!output.contains("No rule on this PC"), "output: {output}");
 }
 
 #[test]
@@ -1303,6 +1361,118 @@ fn delete_own_folder_counts_programs_with_own_decisions() {
     assert!(flat_text(&output).contains(
         "1 program keeps what you decided about it. The other program can use the internet, like any program you did not decide on."
     ));
+}
+
+/// Deleting an own program decision names a rule of Windows that decides after it.
+#[test]
+fn delete_own_program_names_other_rule_that_still_blocks_or_allows_it() {
+    let mut blocked = FakeEnvironment::new().with_inputs(&["1", "d", "n"]);
+    blocked.firewall.outbound_allows_without_rule = true;
+    blocked.service_answers_answer = ReadAnswer::Value(answers(vec![AnswerView {
+        rule: cargo_rule(),
+        remaining: Remaining::Forever,
+        folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    }]));
+    let mut win_block = FakeEnvironment::other_rule("trial-win-block", Action::Block, "");
+    win_block.direction = wfwc_rule_core::Direction::Outgoing;
+    win_block.application_name = r"C:\Games\cargo.exe".to_string();
+    blocked.all_other_rules = Ok(vec![win_block]);
+    let (code, output) = run_words(&mut blocked, &["rules"]);
+    assert_eq!(code, 1);
+    let flat: String = flat_text(&output);
+    assert!(
+        flat.contains(
+            "This forgets what you decided about cargo.exe. The rule \"trial-win-block\" still keeps it off the internet."
+        ),
+        "output: {flat}"
+    );
+    assert!(!flat.contains("can use the internet"), "output: {flat}");
+
+    let mut allowed = FakeEnvironment::new().with_inputs(&["1", "d", "n"]);
+    allowed.firewall.outbound_allows_without_rule = false;
+    allowed.service_answers_answer = ReadAnswer::Value(answers(vec![AnswerView {
+        rule: cargo_rule(),
+        remaining: Remaining::Forever,
+        folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    }]));
+    let mut win_allow = FakeEnvironment::other_rule("trial-win-allow", Action::Allow, "");
+    win_allow.direction = wfwc_rule_core::Direction::Outgoing;
+    win_allow.application_name = r"C:\Games\cargo.exe".to_string();
+    allowed.all_other_rules = Ok(vec![win_allow]);
+    let (code2, output2) = run_words(&mut allowed, &["rules"]);
+    assert_eq!(code2, 1);
+    let flat2: String = flat_text(&output2);
+    assert!(
+        flat2.contains(
+            "This forgets what you decided about cargo.exe. The rule \"trial-win-allow\" still lets it use the internet."
+        ),
+        "output: {flat2}"
+    );
+}
+
+#[test]
+fn delete_own_program_without_other_rule_keeps_the_windows_default_sentence() {
+    let mut env = FakeEnvironment::new().with_inputs(&["1", "d", "n"]);
+    env.firewall.outbound_allows_without_rule = true;
+    env.service_answers_answer = ReadAnswer::Value(answers(vec![AnswerView {
+        rule: cargo_rule(),
+        remaining: Remaining::Forever,
+        folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    }]));
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 1);
+    assert!(flat_text(&output).contains(
+        "This forgets what you decided about cargo.exe. It can use the internet, like any program you did not decide on."
+    ));
+}
+
+/// Deleting an own folder decision names a rule of Windows that still decides about a program in it.
+#[test]
+fn delete_own_folder_names_other_rule_that_still_decides_about_a_program() {
+    let mut env = FakeEnvironment::new().with_inputs(&["1", "d", "n"]);
+    env.firewall.outbound_allows_without_rule = true;
+    env.service_answers_answer = ReadAnswer::Value(answers(vec![AnswerView {
+        rule: adobe_folder_rule(),
+        remaining: Remaining::Forever,
+        folder_program_count: Some(2),
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    }]));
+    let mut win_block = FakeEnvironment::other_rule("trial-win-block", Action::Block, "");
+    win_block.direction = wfwc_rule_core::Direction::Outgoing;
+    win_block.application_name = r"C:\Program Files\Adobe\Acrobat.exe".to_string();
+    env.all_other_rules = Ok(vec![win_block]);
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 1);
+    let flat: String = flat_text(&output);
+    assert!(
+        flat.contains(
+            "The rule \"trial-win-block\" keeps Acrobat.exe off the internet. The remaining program can use the internet, like any program you did not decide on."
+        ),
+        "output: {flat}"
+    );
+}
+
+#[test]
+fn delete_own_folder_with_no_other_rule_keeps_the_windows_default_sentence() {
+    let mut env = FakeEnvironment::new().with_inputs(&["1", "d", "n"]);
+    env.firewall.outbound_allows_without_rule = true;
+    env.service_answers_answer = ReadAnswer::Value(answers(vec![AnswerView {
+        rule: adobe_folder_rule(),
+        remaining: Remaining::Forever,
+        folder_program_count: Some(2),
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    }]));
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 1);
+    assert!(
+        flat_text(&output).contains(
+            "This forgets what you decided about C:\\Program Files\\Adobe and the 2 programs in it. They can use the internet, like any program you did not decide on."
+        ),
+        "output: {output}"
+    );
 }
 
 /// Deleting a rule names another rule that still lets the same visitors in or the program out.

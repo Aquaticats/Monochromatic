@@ -325,27 +325,30 @@ pub(crate) fn max_index_digits(count: usize) -> usize {
 
 /// What:
 ///     `stopped_rows` builds the numbered name,
-///     value and folder lines of the stopped list.
+///     value and folder lines of one stopped-list group,
+///     starting its numbering at `first_row_number`.
 /// Why:
 ///     The `wfwc` screen shows each refused program's name and times first,
-///     then its folder on the next line.
+///     then its folder on the next line,
+///     and two groups keep one continuous numbering.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function stoppedRows(entries: StoppedEntry[], now: number): Line[]
+/// function stoppedRows(entries: StoppedEntry[], now: number, firstRowNumber: number, maxDigits: number): Line[]
 /// ```
 pub(crate) fn stopped_rows(
     entries: &[StoppedEntry],
     now_unix_seconds: i64,
+    first_row_number: usize,
+    max_digits: usize,
 ) -> Vec<Line> {
     let mut lines: Vec<Line> = Vec::new();
     // What: `.iter().enumerate()` pairs each entry with its zero-based index;
-    //       `zero_based + 1` makes the displayed row number one-based.
+    //       `first_row_number + zero_based` makes the displayed row number continuous across groups.
     // Why: Every stopped program gets a numbered row, a full path line and optional notes.
-    let max_digits: usize = max_index_digits(entries.len());
     let prefix_width: usize = 4 + max_digits + 2;
     for (zero_based, entry) in entries.iter().enumerate() {
-        let row_number: usize = zero_based + 1;
+        let row_number: usize = first_row_number + zero_based;
         let prefix: String = numbered_prefix(row_number, max_digits);
         let file_name: String = program_file_name(&entry.program.path);
         let mut summary: String = format_count(entry.program.refused_count);
@@ -405,7 +408,27 @@ pub(crate) fn stopped_rows(
         }
         if let Some(rule_name) = &entry.blocked_by_rule {
             let clean_rule: String = sanitize_external(rule_name);
-            lines.push(Line::plain(&format!("{indent}blocked by \"{clean_rule}\"")));
+            if clean_rule.trim().is_empty() {
+                lines.push(Line::plain(&format!(
+                    "{indent}blocked by a rule Windows does not name"
+                )));
+            } else {
+                lines.push(Line::plain(&format!("{indent}blocked by \"{clean_rule}\"")));
+                if entry.blocked_by_managed_rule {
+                    lines.push(Line::plain(&format!(
+                        "{indent}Whoever manages this PC set that rule, so it cannot be changed here."
+                    )));
+                } else {
+                    // What: `command` is the words a person types to find and change that rule.
+                    // Why: The blocked line must tell the person what to type next.
+                    let command: String = format!("wfwc rules {clean_rule}");
+                    let hint_spans: Vec<Span> = Vec::from([
+                        Span::plain(&format!("{indent}To change that rule:  ")),
+                        Span::styled(&command, Emphasis::Command),
+                    ]);
+                    lines.push(Line::new(hint_spans));
+                }
+            }
         }
     }
     return lines;

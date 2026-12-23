@@ -305,7 +305,7 @@ fn approved_two_same_named_rules_and_delete_match_the_file() {
         home_still_reaches: true,
         other_visitors_rule: None,
         other_allows_program: None,
-        other_blocks_program: false,
+        other_blocks_program: None,
         windows_allows_programs_out: Some(false),
     };
     let screens: Vec<Screen> = vec![

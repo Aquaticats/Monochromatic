@@ -28,16 +28,6 @@
 use std::collections::BTreeSet;
 
 /// What:
-///     `crate::core_cache::present_file_still_needed` checks whether any rule keeps one present file.
-/// Why:
-///     Plan finishing keeps only present files that answers still cover.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { presentFileStillNeeded } from './core_cache';
-/// ```
-use crate::core_cache::present_file_still_needed;
-/// What:
 ///     `crate::data::{ FolderCheckTime, ServiceData }` are the persisted state and check-time records.
 /// Why:
 ///     The core owns one `ServiceData` and prunes its folder check times after a plan.
@@ -73,8 +63,9 @@ use crate::reconcile::{
     FirewallPlan,
     plan_reconcile,
 };
+
 /// What:
-///     `wfwc_rule_core::{ Expiry, LookupInput, PresentFile, ResolvedWord, Rule, Target, WindowsPath, resolve_word }`
+///     `wfwc_rule_core::{ Expiry, LookupInput, ResolvedWord, Rule, Target, WindowsPath, resolve_word }`
 ///     are the stored answer values and the word lookup.
 /// Why:
 ///     Read replies report answers,
@@ -82,12 +73,11 @@ use crate::reconcile::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Expiry, LookupInput, PresentFile, ResolvedWord, Rule, Target, WindowsPath, resolveWord } from 'wfwc_rule_core';
+/// import { Expiry, LookupInput, ResolvedWord, Rule, Target, WindowsPath, resolveWord } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     Expiry,
     LookupInput,
-    PresentFile,
     ResolvedWord,
     Rule,
     Target,
@@ -162,6 +152,9 @@ pub struct ServiceCore {
     /// The rules and folders the take-over left alone,
     /// as the read channel hands their reasons to the signed-in person.
     pub takeover_kept: TakeoverKeptView,
+    /// The cached Windows rules,
+    /// registry names and outbound state for refusal decisions.
+    pub refusal: crate::refusal_cause::RefusalCache,
 }
 
 /// Building and reading the core's state.
@@ -185,6 +178,7 @@ impl ServiceCore {
             quiet_questions: Vec::new(),
             notice_checks: Vec::new(),
             takeover_kept: TakeoverKeptView::default(),
+            refusal: crate::refusal_cause::RefusalCache::default(),
         };
     }
 
@@ -260,14 +254,7 @@ impl ServiceCore {
             self.data.managed_rule_names = plan.managed_rule_names_after.clone();
         }
         self.data.older_rule_count = plan.older_rule_count;
-        let rules: Vec<Rule> = self.data.rules.clone();
-        let mut kept_present: Vec<PresentFile> = Vec::new();
-        for file in self.data.present.drain(..) {
-            if present_file_still_needed(&file, rules.as_slice()) {
-                kept_present.push(file);
-            }
-        }
-        self.data.present = kept_present;
+        self.forget_programs_nobody_needs();
         let roots: Vec<WindowsPath> = all_watch_roots(self.data.rules.as_slice());
         let mut kept_checks: Vec<FolderCheckTime> = Vec::new();
         for entry in self.data.last_folder_checks.drain(..) {

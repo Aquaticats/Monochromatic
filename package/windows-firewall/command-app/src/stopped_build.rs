@@ -98,8 +98,9 @@ struct StoppedRow {
     ports: Vec<u16>,
     /// Whether more ports were covered than the list holds.
     ports_truncated: bool,
-    /// The name of one rule that blocks this program.
-    blocked_by_rule: Option<String>,
+    /// The rule that stopped every connection counted here,
+    /// or `None` when at least one was stopped because nothing allows it.
+    blocked_by_rule: Option<wfwc_service_messages::StoppingRule>,
     /// The newest refusal time in Unix seconds,
     /// when known.
     last_seconds: Option<i64>,
@@ -141,7 +142,7 @@ fn add_refused_row(
     count: u32,
     ports: &[u16],
     ports_truncated: bool,
-    blocked_by_rule: Option<String>,
+    blocked_by_rule: Option<&wfwc_service_messages::StoppingRule>,
     last_time: &str,
 ) {
     let parsed: Option<i64> = parse_iso8601_to_unix_seconds(last_time);
@@ -155,8 +156,9 @@ fn add_refused_row(
             }
         }
         row.ports_truncated = row.ports_truncated || ports_truncated;
-        if row.blocked_by_rule.is_none() {
-            row.blocked_by_rule = blocked_by_rule;
+        // One connection that nothing allows is enough: allowing the program helps with that one.
+        if blocked_by_rule.is_none() {
+            row.blocked_by_rule = None;
         }
         if let (Some(new_time), Some(old_time)) = (parsed, row.last_seconds)
             && new_time > old_time
@@ -173,16 +175,21 @@ fn add_refused_row(
         count,
         ports: ports.to_vec(),
         ports_truncated,
-        blocked_by_rule,
+        // `.cloned()` copies the borrowed rule, because the row outlives the entry it came with.
+        blocked_by_rule: blocked_by_rule.cloned(),
         last_seconds: parsed,
     });
 }
 
 /// What:
-///     `sort_stopped_rows` orders grouped rows most-refused first,
+///     `sort_stopped_rows` puts the programs that nothing allows first and those a rule blocks last,
+///     each with the most refused on top,
 ///     then by path text.
 /// Why:
-///     The stopped list is shown most often first and typed numbers use that order.
+///     The screen shows the rows in this order and numbers them,
+///     and the numbers a person types later are looked up in the same order.
+///     Nothing else may sort them,
+///     or `wfwc allow 2` would allow another program than the one shown as 2.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -193,8 +200,9 @@ fn sort_stopped_rows(rows: &mut [StoppedRow]) {
 }
 
 /// What:
-///     `compare_stopped_rows` orders two grouped rows most-refused first,
-///     then by path text.
+///     `compare_stopped_rows` orders two grouped rows as `sort_stopped_rows` says.
+///     `false` comes before `true`,
+///     so a row with a blocking rule goes to the end.
 /// Why:
 ///     `sort_by` takes one named comparison function.
 ///
@@ -206,11 +214,13 @@ fn compare_stopped_rows(
     left: &StoppedRow,
     right: &StoppedRow,
 ) -> std::cmp::Ordering {
-    let left_key: (std::cmp::Reverse<u32>, String) = (
+    let left_key: (bool, std::cmp::Reverse<u32>, String) = (
+        left.blocked_by_rule.is_some(),
         std::cmp::Reverse(left.count),
         left.path.as_str().to_lowercase(),
     );
-    let right_key: (std::cmp::Reverse<u32>, String) = (
+    let right_key: (bool, std::cmp::Reverse<u32>, String) = (
+        right.blocked_by_rule.is_some(),
         std::cmp::Reverse(right.count),
         right.path.as_str().to_lowercase(),
     );
@@ -235,27 +245,6 @@ pub fn build_stopped_list(
 ) -> (StoppedList, Vec<RefusedProgram>) {
     // `Vec::new()` starts the grouped rows empty.
     let report: crate::environment::FirewallReport = env.firewall_report().unwrap_or_default();
-    let other_rules: Vec<wfwc_service_messages::OtherRule> =
-        env.all_other_rules().unwrap_or_default();
-    let mut rules_by_program: std::collections::HashMap<String, String> =
-        std::collections::HashMap::new();
-    let mut rules_by_port: std::collections::HashMap<String, String> =
-        std::collections::HashMap::new();
-    for rule in &other_rules {
-        if rule.action != wfwc_rule_core::Action::Block || !rule.enabled {
-            continue;
-        }
-        let program_key: String = rule.application_name.trim().to_lowercase();
-        if !program_key.is_empty() && !rules_by_program.contains_key(program_key.as_str()) {
-            rules_by_program.insert(program_key, rule.name.clone());
-        }
-        for port in rule.local_ports.split(',') {
-            let key: String = port.trim().to_string();
-            if !key.is_empty() && !rules_by_port.contains_key(key.as_str()) {
-                rules_by_port.insert(key, rule.name.clone());
-            }
-        }
-    }
     let mut rows: Vec<StoppedRow> = Vec::new();
     let mut index_by_path: std::collections::HashMap<String, usize> =
         std::collections::HashMap::new();
@@ -263,13 +252,6 @@ pub fn build_stopped_list(
         // `disk_case_path` spells the refused program path as Windows writes it on disk.
         let disk_text: String = crate::path_case::disk_case_path(entry.program.as_str());
         let disk_path: WindowsPath = WindowsPath::new(disk_text.as_str());
-        let program_key: String = disk_text.to_lowercase();
-        let port_key: String = entry.port.to_string();
-        // `or` finds the rule blocking this program or, failing that, its port.
-        let block_rule: Option<String> = rules_by_program
-            .get(program_key.as_str())
-            .or(rules_by_port.get(port_key.as_str()))
-            .cloned();
         let (ports, ports_truncated): (&[u16], bool) =
             if entry.direction == wfwc_rule_core::Direction::Incoming {
                 (entry.ports.as_slice(), entry.ports_truncated)
@@ -283,7 +265,7 @@ pub fn build_stopped_list(
             entry.refused_count,
             ports,
             ports_truncated,
-            block_rule,
+            entry.blocked_by_rule.as_ref(),
             entry.last_time.as_str(),
         );
     }
@@ -294,7 +276,6 @@ pub fn build_stopped_list(
     let mut refused: Vec<RefusedProgram> = Vec::new();
     for row in rows {
         let description: ProgramDescription = env.describe_program(&row.path);
-        let blocked_by_rule: Option<String> = row.blocked_by_rule.clone();
         let program: ProgramMatch = ProgramMatch {
             path: row.path.clone(),
             product_name: description.product_name.clone(),
@@ -308,7 +289,11 @@ pub fn build_stopped_list(
             last_refused_at_unix_seconds: row.last_seconds,
             ports: row.ports.clone(),
             ports_truncated: row.ports_truncated,
-            blocked_by_rule,
+            blocked_by_managed_rule: row
+                .blocked_by_rule
+                .as_ref()
+                .is_some_and(|rule| return rule.managed),
+            blocked_by_rule: row.blocked_by_rule.map(|rule| return rule.name),
         });
         refused.push(RefusedProgram {
             path: row.path,

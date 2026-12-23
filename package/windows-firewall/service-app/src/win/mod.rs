@@ -315,6 +315,16 @@ mod runtime_popup_check;
 /// ```
 mod runtime_reads;
 /// What:
+///     `mod runtime_refusal_rules` declares the cached Windows rules and network state refresh.
+/// Why:
+///     Refusal handling reads the cache instead of enumerating rules on every refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as runtime_refusal_rules from './runtime_refusal_rules';
+/// ```
+mod runtime_refusal_rules;
+/// What:
 ///     `pub mod runtime_requests` declares request handling on the runtime thread.
 /// Why:
 ///     The runtime calls one entry for every decoded pipe request.

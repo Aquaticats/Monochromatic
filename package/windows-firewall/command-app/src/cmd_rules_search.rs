@@ -66,9 +66,10 @@ use crate::kept_reasons::{
     read_takeover_kept,
 };
 /// What:
-///     `crate::other_rules::matching_other_rules` filters rules by words in their names.
+///     `crate::other_rules::matching_other_rules` filters rules by words in their names or program paths.
 /// Why:
-///     The same words find rules regardless of order and letter case.
+///     The same words find rules regardless of order and letter case,
+///     with rules named by the words listed before those about a matching program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

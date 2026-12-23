@@ -32,6 +32,16 @@ use crate::core::ServiceCore;
 /// ```
 use crate::data::StoppedState;
 /// What:
+///     `crate::refusal_cause::classify_connection` decides whether a Windows rule or nothing allows stopped a refusal.
+/// Why:
+///     A rule of Windows or another program means no question is asked and the rule is stored on the row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { classifyConnection } from './refusal_cause.ts';
+/// ```
+use crate::refusal_cause::classify_connection;
+/// What:
 ///     `crate::refusals_questions::{ entry_is_explained, question_allowed }` decide hiding and questions.
 /// Why:
 ///     The refusal recorder uses these pure rules.
@@ -80,6 +90,7 @@ use wfwc_service_messages::{
 /// import { ConnectionProtocol, RefusedConnection } from 'wfwc_windows_access';
 /// ```
 use wfwc_windows_access::{
+    BlockCause,
     ConnectionProtocol,
     RefusedConnection,
 };
@@ -190,6 +201,7 @@ pub fn stopped_entry_from_connection(connection: &RefusedConnection) -> StoppedE
         refused_count: 1,
         last_time: connection.time.clone(),
         remote_address: connection.remote_address.clone(),
+        blocked_by_rule: None,
     };
 }
 
@@ -306,7 +318,7 @@ impl ServiceCore {
         from_log: bool,
     ) -> RefusalOutcome {
         self.reset_day_if_needed(day);
-        let entry: StoppedEntry = stopped_entry_from_connection(connection);
+        let mut entry: StoppedEntry = stopped_entry_from_connection(connection);
         if entry_is_explained(self, &entry, now_unix_seconds, current_boot_id)
             || self.is_refusal_from_before_an_allow(
                 &entry,
@@ -316,6 +328,26 @@ impl ServiceCore {
             )
         {
             return RefusalOutcome::Explained;
+        }
+        // `classify_connection` names a Windows, other-program or policy rule that stopped this refusal.
+        let cause: BlockCause = classify_connection(
+            connection,
+            &self.refusal.context,
+            self.refusal.rules.as_slice(),
+            self.refusal.names.as_slice(),
+        );
+        // `match` stores the blocking rule name and policy flag on the stopped row.
+        match &cause {
+            BlockCause::Rule {
+                name,
+                managed,
+            } => {
+                entry.blocked_by_rule = Some(wfwc_service_messages::StoppingRule {
+                    name: name.clone(),
+                    managed: *managed,
+                });
+            }
+            BlockCause::NothingAllows => {}
         }
         let mut found: bool = false;
         for existing in &mut self.data.stopped.entries {
@@ -329,6 +361,7 @@ impl ServiceCore {
                 if entry.last_time >= existing.last_time {
                     existing.last_time = entry.last_time.clone();
                     existing.remote_address = entry.remote_address.clone();
+                    existing.blocked_by_rule = entry.blocked_by_rule.clone();
                 }
                 if entry.direction == wfwc_rule_core::Direction::Incoming
                     && !existing.ports.contains(&entry.port)
@@ -354,6 +387,9 @@ impl ServiceCore {
         if from_log {
             return RefusalOutcome::Known;
         }
+        if matches!(cause, BlockCause::Rule { .. }) {
+            return RefusalOutcome::Known;
+        }
         if !question_allowed(self, &entry, now_unix_seconds, current_boot_id) {
             return RefusalOutcome::Known;
         }
@@ -363,6 +399,10 @@ impl ServiceCore {
             port: entry.port,
             protocol: entry.protocol,
             remote_address: entry.remote_address.clone(),
+            local: wfwc_service_messages::ConnectionEnd {
+                address: connection.local_address.clone(),
+                port: connection.local_port,
+            },
             time: entry.last_time.clone(),
         };
         if question_is_quiet(self, &undecided, now_unix_seconds) {
@@ -464,6 +504,7 @@ impl ServiceCore {
                     refused_count: 1,
                     last_time: event.time.clone(),
                     remote_address: event.remote_address.clone(),
+                    blocked_by_rule: None,
                 };
                 entry_is_explained(self, &entry, now_unix_seconds, current_boot_id)
             }

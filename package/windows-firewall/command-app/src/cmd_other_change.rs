@@ -310,7 +310,7 @@ fn delete_other_rule(
     // `Option<String>` is the other visitors rule's name when one still lets visitors in,
     // or `None` when none does.
     let visitors: Option<String> = other_visitors_rule(group, other, &choice);
-    // `let (allows, blocks) = ...` unpacks the pair of booleans the helper returns.
+    // `let (allows, blocks) = ...` unpacks the allowing and blocking rule names the helper returns.
     let (allows, blocks) = other_program_rules(group, other, &choice);
     let deletion: RuleDeletion = RuleDeletion {
         rule: choice.clone(),

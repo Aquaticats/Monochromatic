@@ -195,6 +195,152 @@ fn allow_inside_blocked_folder_names_the_folder_and_remaining_count() {
 }
 
 #[test]
+fn allow_inside_blocked_folder_counts_inner_allowed_folder_as_not_still_blocked() {
+    let path = r"C:\trial-folder\fa.exe";
+    let folder = r"C:\trial-folder";
+    let outer = Rule::new(
+        "outer",
+        Action::Block,
+        Target::Folder {
+            path: WindowsPath::new(folder),
+        },
+        Expiry::Forever,
+    );
+    let inner = Rule::new(
+        "inner",
+        Action::Allow,
+        Target::Folder {
+            path: WindowsPath::new(r"C:\trial-folder\sub"),
+        },
+        Expiry::Forever,
+    );
+    let inner_answer = AnswerView {
+        rule: inner,
+        remaining: Remaining::Forever,
+        folder_program_count: Some(1),
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    };
+    let outer_answer = AnswerView {
+        rule: outer,
+        remaining: Remaining::Forever,
+        folder_program_count: Some(5),
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    };
+    let mut env = FakeEnvironment::new()
+        .with_input("n")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        });
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 0),
+    });
+    env.service_answers_answer = ReadAnswer::Value(answers_view(vec![outer_answer, inner_answer]));
+    let (code, output) = run_words(&mut env, &["allow", "fa"]);
+    assert_eq!(code, 1);
+    assert!(
+        output.contains("You blocked its folder, C:\\trial-folder. The other 3 stay blocked."),
+        "output: {output}"
+    );
+}
+
+#[test]
+fn allow_inside_blocked_folder_keeps_counting_a_program_block_decision_as_blocked() {
+    let path = r"C:\trial-folder\fa.exe";
+    let outer = Rule::new(
+        "outer",
+        Action::Block,
+        Target::Folder {
+            path: WindowsPath::new(r"C:\trial-folder"),
+        },
+        Expiry::Forever,
+    );
+    let own_block = program_rule(r"C:\trial-folder\other.exe", Action::Block);
+    let outer_answer = AnswerView {
+        rule: outer,
+        remaining: Remaining::Forever,
+        folder_program_count: Some(5),
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    };
+    let own_block_answer = AnswerView {
+        rule: own_block,
+        remaining: Remaining::Forever,
+        folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    };
+    let mut env = FakeEnvironment::new()
+        .with_input("n")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        });
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 0),
+    });
+    env.service_answers_answer =
+        ReadAnswer::Value(answers_view(vec![outer_answer, own_block_answer]));
+    let (code, output) = run_words(&mut env, &["allow", "fa"]);
+    assert_eq!(code, 1);
+    assert!(
+        output.contains("You blocked its folder, C:\\trial-folder. The other 4 stay blocked."),
+        "output: {output}"
+    );
+}
+
+#[test]
+fn allow_inside_blocked_folder_says_no_other_program_stays_when_none_does() {
+    let path = r"C:\trial-folder\fa.exe";
+    let outer = Rule::new(
+        "outer",
+        Action::Block,
+        Target::Folder {
+            path: WindowsPath::new(r"C:\trial-folder"),
+        },
+        Expiry::Forever,
+    );
+    let inner = Rule::new(
+        "inner",
+        Action::Allow,
+        Target::Folder {
+            path: WindowsPath::new(r"C:\trial-folder\sub"),
+        },
+        Expiry::Forever,
+    );
+    let outer_answer = AnswerView {
+        rule: outer,
+        remaining: Remaining::Forever,
+        folder_program_count: Some(2),
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    };
+    let inner_answer = AnswerView {
+        rule: inner,
+        remaining: Remaining::Forever,
+        folder_program_count: Some(1),
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    };
+    let mut env = FakeEnvironment::new()
+        .with_input("n")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        });
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 0),
+    });
+    env.service_answers_answer = ReadAnswer::Value(answers_view(vec![outer_answer, inner_answer]));
+    let (code, output) = run_words(&mut env, &["allow", "fa"]);
+    assert_eq!(code, 1);
+    assert!(
+        output.contains("You blocked its folder, C:\\trial-folder."),
+        "output: {output}"
+    );
+    assert!(
+        !output.contains("stay blocked"),
+        "no other program stays blocked: {output}"
+    );
+}
+
+#[test]
 fn signed_and_shared_host_programs_get_their_extra_warning() {
     let path = r"C:\Windows\System32\svchost.exe";
     let mut env = FakeEnvironment::new();

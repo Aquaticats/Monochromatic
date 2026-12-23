@@ -36,6 +36,8 @@ fn added_own_answer_deletion_screens_match_the_file() {
         path: path(cargo_path),
         programs_without_answer_may_use_internet: Some(false),
         wider_folder_action: None,
+        deciding_rule: None,
+        other_rules_read_failed: false,
     };
     assert_wrapped_screen_matches_section(
         &delete_own_answer_confirmation_screen(&stopped_program),
@@ -45,6 +47,8 @@ fn added_own_answer_deletion_screens_match_the_file() {
         path: path(cargo_path),
         programs_without_answer_may_use_internet: Some(true),
         wider_folder_action: None,
+        deciding_rule: None,
+        other_rules_read_failed: false,
     };
     assert_wrapped_screen_matches_section(
         &delete_own_answer_confirmation_screen(&default_allow_program),
@@ -55,6 +59,8 @@ fn added_own_answer_deletion_screens_match_the_file() {
         program_count: 267,
         programs_without_answer_may_use_internet: Some(false),
         programs_with_own_decision: 0,
+        other_rule_decisions: Vec::new(),
+        other_rules_read_failed: false,
     };
     assert_wrapped_screen_matches_section(
         &delete_own_answer_confirmation_screen(&folder),
@@ -73,6 +79,8 @@ fn added_own_answer_deletion_screens_match_the_file() {
         path: path(acrobat_path),
         programs_without_answer_may_use_internet: Some(false),
         wider_folder_action: Some(Action::Block),
+        deciding_rule: None,
+        other_rules_read_failed: false,
     };
     assert_wrapped_screen_matches_section(
         &delete_own_answer_confirmation_screen(&wider),
@@ -83,6 +91,8 @@ fn added_own_answer_deletion_screens_match_the_file() {
         program_count: 1,
         programs_without_answer_may_use_internet: Some(false),
         programs_with_own_decision: 0,
+        other_rule_decisions: Vec::new(),
+        other_rules_read_failed: false,
     };
     assert_wrapped_screen_matches_section(
         &delete_own_answer_confirmation_screen(&one_stopped),
@@ -93,10 +103,121 @@ fn added_own_answer_deletion_screens_match_the_file() {
         program_count: 1,
         programs_without_answer_may_use_internet: Some(true),
         programs_with_own_decision: 0,
+        other_rule_decisions: Vec::new(),
+        other_rules_read_failed: false,
     };
     assert_wrapped_screen_matches_section(
         &delete_own_answer_confirmation_screen(&one_allowed),
         "Delete your own answer for a folder with one program (programs without an answer may use the internet)",
+    );
+}
+
+/// Deleting an own program or folder names a rule of Windows that still decides about it.
+#[test]
+fn deletion_names_rule_of_windows_deciding_afterward() {
+    let blocked: OwnAnswerDeletion = OwnAnswerDeletion::Program {
+        path: path(r"C:\trial-allow\win2.exe"),
+        programs_without_answer_may_use_internet: Some(true),
+        wider_folder_action: None,
+        deciding_rule: Some(OtherRuleDecision {
+            rule_name: "trial-win-block".to_string(),
+            action: Action::Block,
+        }),
+        other_rules_read_failed: false,
+    };
+    assert_wrapped_screen_matches_section(
+        &delete_own_answer_confirmation_screen(&blocked),
+        "Delete your own answer for a program when a rule of Windows still blocks it",
+    );
+    let allowed: OwnAnswerDeletion = OwnAnswerDeletion::Program {
+        path: path(r"C:\Games\cargo.exe"),
+        programs_without_answer_may_use_internet: Some(false),
+        wider_folder_action: None,
+        deciding_rule: Some(OtherRuleDecision {
+            rule_name: "trial-win-allow".to_string(),
+            action: Action::Allow,
+        }),
+        other_rules_read_failed: false,
+    };
+    assert_wrapped_screen_matches_section(
+        &delete_own_answer_confirmation_screen(&allowed),
+        "Delete your own answer for a program when a rule of Windows still lets it out",
+    );
+    let folder: OwnAnswerDeletion = OwnAnswerDeletion::Folder {
+        path: path(r"C:\Program Files\Adobe"),
+        program_count: 2,
+        programs_without_answer_may_use_internet: Some(true),
+        programs_with_own_decision: 0,
+        other_rule_decisions: vec![OtherRuleProgramDecision {
+            path: path(r"C:\Program Files\Adobe\Acrobat.exe"),
+            rule_name: "trial-win-block".to_string(),
+            action: Action::Block,
+        }],
+        other_rules_read_failed: false,
+    };
+    assert_wrapped_screen_matches_section(
+        &delete_own_answer_confirmation_screen(&folder),
+        "Delete your own answer for a folder when a rule of Windows decides about a program in it",
+    );
+    let folder_without_other_rule: OwnAnswerDeletion = OwnAnswerDeletion::Folder {
+        path: path(r"C:\Program Files\Adobe"),
+        program_count: 2,
+        programs_without_answer_may_use_internet: Some(true),
+        programs_with_own_decision: 0,
+        other_rule_decisions: Vec::new(),
+        other_rules_read_failed: false,
+    };
+    let plain_text: String = rendered_block(&delete_own_answer_confirmation_screen(
+        &folder_without_other_rule,
+    ))
+    .split_whitespace()
+    .collect::<Vec<&str>>()
+    .join(" ");
+    assert!(plain_text.contains(
+        "This forgets what you decided about C:\\Program Files\\Adobe and the 2 programs in it. They can use the internet, like any program you did not decide on."
+    ));
+    let folder_allowed: OwnAnswerDeletion = OwnAnswerDeletion::Folder {
+        path: path(r"C:\Program Files\Adobe"),
+        program_count: 1,
+        programs_without_answer_may_use_internet: Some(false),
+        programs_with_own_decision: 0,
+        other_rule_decisions: vec![OtherRuleProgramDecision {
+            path: path(r"C:\Program Files\Adobe\Acrobat.exe"),
+            rule_name: "trial-win-allow".to_string(),
+            action: Action::Allow,
+        }],
+        other_rules_read_failed: false,
+    };
+    let allowed_text: String =
+        rendered_block(&delete_own_answer_confirmation_screen(&folder_allowed))
+            .split_whitespace()
+            .collect::<Vec<&str>>()
+            .join(" ");
+    assert!(
+        allowed_text.contains("The rule \"trial-win-allow\" lets Acrobat.exe use the internet.")
+    );
+    let unread_program: OwnAnswerDeletion = OwnAnswerDeletion::Program {
+        path: path(r"C:\Games\cargo.exe"),
+        programs_without_answer_may_use_internet: Some(true),
+        wider_folder_action: None,
+        deciding_rule: None,
+        other_rules_read_failed: true,
+    };
+    assert_wrapped_screen_matches_section(
+        &delete_own_answer_confirmation_screen(&unread_program),
+        "Delete your own answer for a program when other rules could not be read",
+    );
+    let unread_folder: OwnAnswerDeletion = OwnAnswerDeletion::Folder {
+        path: path(r"C:\Apps"),
+        program_count: 2,
+        programs_without_answer_may_use_internet: Some(true),
+        programs_with_own_decision: 0,
+        other_rule_decisions: Vec::new(),
+        other_rules_read_failed: true,
+    };
+    assert_wrapped_screen_matches_section(
+        &delete_own_answer_confirmation_screen(&unread_folder),
+        "Delete your own answer for a folder when other rules could not be read",
     );
 }
 
@@ -108,6 +229,8 @@ fn folder_deletion_uses_the_second_wording_where_unanswered_programs_may_use_the
         program_count: 267,
         programs_without_answer_may_use_internet: Some(true),
         programs_with_own_decision: 0,
+        other_rule_decisions: Vec::new(),
+        other_rules_read_failed: false,
     };
     let expected: String = [
         "  This forgets what you decided about C:\\Program Files\\Adobe and the 267 programs in it.",
@@ -129,6 +252,8 @@ fn wider_folder_allow_says_allowed_again() {
         path: path(r"C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe"),
         programs_without_answer_may_use_internet: Some(false),
         wider_folder_action: Some(Action::Allow),
+        deciding_rule: None,
+        other_rules_read_failed: false,
     };
     let expected: String = [
         "  This forgets what you decided about Acrobat.exe. What you decided about its folder",
@@ -151,6 +276,8 @@ fn deletion_covers_unknown_default_and_own_decisions_in_folder() {
         path: path(r"C:\Apps\cargo.exe"),
         programs_without_answer_may_use_internet: None,
         wider_folder_action: None,
+        deciding_rule: None,
+        other_rules_read_failed: false,
     };
     let unknown_program_text: String =
         rendered_block(&delete_own_answer_confirmation_screen(&unknown_program))
@@ -163,6 +290,8 @@ fn deletion_covers_unknown_default_and_own_decisions_in_folder() {
         program_count: 2,
         programs_without_answer_may_use_internet: Some(false),
         programs_with_own_decision: 1,
+        other_rule_decisions: Vec::new(),
+        other_rules_read_failed: false,
     };
     let stopped_text: String =
         rendered_block(&delete_own_answer_confirmation_screen(&mixed_stopped))
@@ -177,6 +306,8 @@ fn deletion_covers_unknown_default_and_own_decisions_in_folder() {
         program_count: 2,
         programs_without_answer_may_use_internet: Some(true),
         programs_with_own_decision: 2,
+        other_rule_decisions: Vec::new(),
+        other_rules_read_failed: false,
     };
     let own_text: String = rendered_block(&delete_own_answer_confirmation_screen(&all_own))
         .split_whitespace()
@@ -190,6 +321,8 @@ fn deletion_covers_unknown_default_and_own_decisions_in_folder() {
         program_count: 3,
         programs_without_answer_may_use_internet: None,
         programs_with_own_decision: 1,
+        other_rule_decisions: Vec::new(),
+        other_rules_read_failed: false,
     };
     let unknown_text: String =
         rendered_block(&delete_own_answer_confirmation_screen(&mixed_unknown))

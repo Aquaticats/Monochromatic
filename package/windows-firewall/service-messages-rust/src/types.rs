@@ -400,6 +400,10 @@ pub struct StoppedEntry {
     pub last_time: String,
     /// The other side's address of the newest refusal.
     pub remote_address: String,
+    /// The rule that stopped it,
+    /// or `None` when nothing allows it.
+    #[serde(default)]
+    pub blocked_by_rule: Option<crate::stopped_connection::StoppingRule>,
 }
 
 /// What:
@@ -547,6 +551,10 @@ pub struct UndecidedEvent {
     pub protocol: RefusalProtocol,
     /// The other side's address.
     pub remote_address: String,
+    /// This PC's address and port of the refused connection,
+    /// so a rule limited to this side can be checked against it.
+    #[serde(default)]
+    pub local: crate::stopped_connection::ConnectionEnd,
     /// When the refusal happened,
     /// as Windows' ISO 8601 text.
     pub time: String,

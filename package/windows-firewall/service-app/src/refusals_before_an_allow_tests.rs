@@ -66,6 +66,8 @@ fn refused(
         remote_port: port,
         protocol: ConnectionProtocol::Tcp,
         remote_address: "203.0.113.5".to_string(),
+        local_address: "10.0.2.15".to_string(),
+        filter_origin: None,
     };
 }
 

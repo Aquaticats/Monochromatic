@@ -662,6 +662,24 @@ fn other_rule_search_matches_words_in_any_order_and_sorts_other_programs_first()
 }
 
 #[test]
+fn other_rule_search_finds_rules_by_program_and_puts_name_matches_first() {
+    let mut by_program = simple_other("Trial allow");
+    by_program.grouping = "My program".to_string();
+    by_program.application_name = r"C:\trial-undo\winprog.exe".to_string();
+    let mut by_name = simple_other("winprog");
+    by_name.grouping = "@FirewallAPI.dll,-1".to_string();
+    let rules = vec![by_program, by_name];
+    let found = matching_other_rules(rules.as_slice(), "WINPROG");
+    assert_eq!(found.len(), 2);
+    assert_eq!(found[0].name, "winprog");
+    assert_eq!(found[1].name, "Trial allow");
+    let path_only = matching_other_rules(rules.as_slice(), "trial-undo");
+    assert_eq!(path_only.len(), 1);
+    assert_eq!(path_only[0].name, "Trial allow");
+    assert!(matching_other_rules(rules.as_slice(), "not there").is_empty());
+}
+
+#[test]
 fn rule_shape_helpers_map_choices_and_actions() {
     assert_eq!(action_flipped(Action::Allow), Action::Block);
     assert_eq!(action_flipped(Action::Block), Action::Allow);

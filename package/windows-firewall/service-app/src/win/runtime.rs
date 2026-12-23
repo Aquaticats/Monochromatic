@@ -117,6 +117,7 @@ use crate::refusals::remove_ended_rules;
 use crate::win::{
     eventlog,
     runtime_files,
+    runtime_refusal_rules,
     runtime_requests,
 };
 
@@ -398,6 +399,12 @@ impl Runtime {
         let existing = firewall_rules().map_err(|error| {
             return format!("cannot read the Windows firewall rules: {error}");
         })?;
+        // `refresh_known_rules` rebuilds the matcher cache from these local rules and the policy store.
+        if let Err(error) =
+            runtime_refusal_rules::refresh_known_rules(&mut self.core, existing.as_slice())
+        {
+            eventlog::error(&format!("cannot read the policy firewall rules: {error}"));
+        }
         let plan: FirewallPlan = self.core.reconcile_plan(&existing, now, self.boot_id);
         if plan.additions.is_empty() && plan.removals.is_empty() {
             let before: ServiceData = self.core.data.clone();

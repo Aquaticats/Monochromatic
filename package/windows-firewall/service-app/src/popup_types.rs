@@ -201,4 +201,7 @@ pub struct PopupApplyOutcome {
     pub change: ChangeOutcome,
     /// Whether the answer waits for Windows' permission window instead of applying now.
     pub needs_permission: bool,
+    /// Whether a rule of Windows or another program was found blocking the asked connection,
+    /// so no decision is stored and the question closes without trouble.
+    pub superseded_by_rule: bool,
 }

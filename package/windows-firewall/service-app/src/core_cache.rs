@@ -39,17 +39,22 @@ use wfwc_rule_core::{
 /// ```
 use crate::core::ServiceCore;
 /// What:
-///     `crate::data::SignatureCacheEntry` is the stored path,
+///     `crate::data::{ SignatureCacheEntry, UndoAction }` are the stored path,
 ///     size,
-///     change time and signer row.
+///     change time and signer row,
+///     and what undoing the last change does.
 /// Why:
-///     A new signature read stores one entry for the same stamp.
+///     A new signature read stores one entry for the same stamp,
+///     and the decisions undo can bring back keep their programs known.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SignatureCacheEntry } from './data';
+/// import { SignatureCacheEntry, UndoAction } from './data';
 /// ```
-use crate::data::SignatureCacheEntry;
+use crate::data::{
+    SignatureCacheEntry,
+    UndoAction,
+};
 
 /// What:
 ///     `present_file_still_needed` says whether any stored answer covers one known present file.
@@ -60,7 +65,7 @@ use crate::data::SignatureCacheEntry;
 /// ```ts
 /// function presentFileStillNeeded(file: PresentFile, rules: Rule[]): boolean
 /// ```
-pub(crate) fn present_file_still_needed(
+fn present_file_still_needed(
     file: &PresentFile,
     rules: &[Rule],
 ) -> bool {
@@ -91,6 +96,66 @@ pub(crate) fn present_file_still_needed(
 /// The present-file,
 /// signature-cache and recording methods of `ServiceCore`.
 impl ServiceCore {
+    /// What:
+    ///     `forget_programs_nobody_needs` drops the known programs that no decision is about
+    ///     and that undoing the last change could not bring back either.
+    /// Why:
+    ///     The list of known programs is saved with every change,
+    ///     and it must not grow with everything that was ever decided on.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// forgetProgramsNobodyNeeds(): void
+    /// ```
+    pub(crate) fn forget_programs_nobody_needs(&mut self) {
+        let mut needed_by: Vec<Rule> = self.data.rules.clone();
+        needed_by.extend(self.rules_undo_may_restore());
+        // `retain` keeps the entries the closure says yes to, in their order.
+        self.data
+            .present
+            .retain(|file| return present_file_still_needed(file, needed_by.as_slice()));
+    }
+
+    /// What:
+    ///     `rules_undo_may_restore` lists the decisions the last change took away,
+    ///     as long as that change can be undone.
+    /// Why:
+    ///     The programs they are about stay known until then.
+    ///     Without that,
+    ///     undoing would bring a decision back and leave its Windows rules to the next look at the disk,
+    ///     and a blocked program could go out in between.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// rulesUndoMayRestore(): Rule[]
+    /// ```
+    fn rules_undo_may_restore(&self) -> Vec<Rule> {
+        // `let ... else` takes the record out of the `Option`, or leaves when there is nothing to undo.
+        let Some(record) = &self.data.undo else {
+            return Vec::new();
+        };
+        return match &record.action {
+            UndoAction::RulesEdit {
+                removed,
+                ..
+            }
+            | UndoAction::OpenPort {
+                removed,
+                ..
+            } => removed
+                .iter()
+                .map(|placed| return placed.rule.clone())
+                .collect(),
+            // The other two change rules of Windows, which name their program themselves.
+            UndoAction::RestoreOtherRule {
+                ..
+            }
+            | UndoAction::RevertOtherRule {
+                ..
+            } => Vec::new(),
+        };
+    }
+
     /// What:
     ///     `prune_countdown_rule_ids` keeps only ids that a stored rule still has.
     /// Why:

@@ -468,6 +468,13 @@ impl Runtime {
                 return;
             }
         };
+        // `refresh_known_rules` rechecks the fresh rules against a question that stood while a rule was added.
+        if let Err(error) = crate::win::runtime_refusal_rules::refresh_known_rules(
+            &mut self.core,
+            existing.as_slice(),
+        ) {
+            eventlog::error(&format!("cannot read the policy firewall rules: {error}"));
+        }
         let before: ServiceCore = self.core.clone();
         let outcome = self.core.apply_popup_answer(
             pending.number,
@@ -480,6 +487,10 @@ impl Runtime {
             now,
             self.boot_id,
         );
+        if outcome.superseded_by_rule {
+            self.report_trouble("popup", None);
+            return;
+        }
         if outcome.needs_permission {
             self.dirty = true;
             if let Err(error_text) = self.save_state_now() {
