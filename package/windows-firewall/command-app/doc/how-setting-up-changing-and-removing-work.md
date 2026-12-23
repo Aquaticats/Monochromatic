@@ -85,6 +85,15 @@ and its record makes every step repeatable
   Ctrl+C or a restart of the PC leaves the record as it is.
   While Windows is shutting down nothing is put back,
   and the next `wfwc` goes on after one question.
+  It sees that from `wfwc.layout`,
+  which says so meanwhile and which everybody can read.
+  The record itself is only for administrators,
+  so this question names no numbers,
+  and the last screen takes them from the finished record.
+- Another build of `wfwc` can go on as well.
+  Then the programs of the build that began are in place,
+  the end says so,
+  and starting the other one again replaces them.
 - When a step fails the older version is put back.
   The screen names the step and why it failed,
   for example which file is open in which program.

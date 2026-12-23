@@ -110,11 +110,6 @@ and each round's faults were mended before the next.
 
 ## What is left
 
-- After a restart near the end of taking over,
-  `wfwc` without raised rights does not see that the taking over is unfinished.
-  Blocked programs stay blocked meanwhile,
-  but the words on the screen and in `wfwc doctor` are wrong.
-  Branch `fix/windows-firewall-a-cut-off-take-over-is-recognised`.
 - The program on the owner's PC is still the first `wfwc`.
   The owner says when it is replaced.
   Windows 11 is looked at then,
