@@ -200,6 +200,13 @@ async function sandboxUnder({
       { recursive: true, },
     ),
     mkdir(state,),
+    mkdir(
+      join(
+        home,
+        '.fake-podman',
+      ),
+      { recursive: true, },
+    ),
     writeFixturePriceLists({ dir: join(
       home,
       '.cache',
@@ -580,7 +587,19 @@ export async function runCli({
         ...(cwd === undefined ? {} : { cwd, }),
         env: {
           HOME: sandbox.home,
+          MVM_DEV_TOOLS_LOCK_ROOT: sandbox.home,
+          MVM_FAKE_PODMAN_DIR: join(
+            sandbox.home,
+            '.fake-podman',
+          ),
           MVM_QEMU_IMG_COMMAND: '',
+          MVM_PODMAN_COMMAND: JSON.stringify([
+            process.execPath,
+            join(
+              import.meta.dirname,
+              'fixture.fake-podman.ts',
+            ),
+          ],),
           MVM_VIRSH_COMMAND: '',
           PATH: sandbox.bin,
           XDG_RUNTIME_DIR: sandbox.home,

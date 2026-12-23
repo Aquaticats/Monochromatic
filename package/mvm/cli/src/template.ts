@@ -1,3 +1,4 @@
+import { basename, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
@@ -5,14 +6,33 @@ import {
   IMAGES_DIR,
 } from './config.ts';
 import {
+  devToolsImageChoiceOf,
+  devToolsLockRoot,
+  isDevToolsImage,
+  NO_LOCK_PLAIN_TEMPLATE_NOTE,
+} from './dev-tools-image.ts';
+import {
+  devToolsPlainFallbackLine,
+  startDevToolsTemplateBake,
+} from './dev-tools-template-bake-start.ts';
+import {
+  devToolsReleaseDiffLineOf,
+  devToolsReleaseRowsFromLock,
+  readDevToolsTemplateReleases,
+} from './dev-tools-template-releases.ts';
+import {
+  devToolsDigestOfTemplateName,
   newestFixedImageTemplate,
+  NO_DEV_TOOLS_DIGEST,
   NO_FIXED_IMAGE_TEMPLATE,
-  removeOldFixedImageTemplates,
 } from './fixed-image-templates.ts';
+import { removeOldFixedImageTemplates, } from './fixed-image-template-removal.ts';
 import { moveImagesIntoTheCacheFolder, } from './move-images-into-the-cache-folder.ts';
 import { reactosTemplateForCreate, } from './reactos-templates.ts';
+import { NO_LOCK_ROOT, } from './backend/run-commit/run-commit-work-needs.ts';
 import type {
   FixedImageSpec,
+  LinuxImageSpec,
   ResolvedImage,
 } from './registry.ts';
 import { ensureLinuxTemplate, } from './template-linux.ts';
@@ -78,8 +98,63 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
     dataImagesFolder: DATA_IMAGES_DIR,
   },);
 
+  if ((spec.osFamily === 'linux') && isDevToolsImage(spec,)) {
+    /**
+     Folder holding the caller's lock, or the sentinel when none is found.
+     */
+    const root = await devToolsLockRoot();
+    if (root === NO_LOCK_ROOT) {
+      rl.info(NO_LOCK_PLAIN_TEMPLATE_NOTE,);
+      return await plainTemplateFor({
+        rl,
+        spec,
+      },);
+    }
+    /**
+     Newest dev-tools template of this image, whatever digest it carries.
+     */
+    const newest = await newestFixedImageTemplate(spec,);
+    if (newest !== NO_FIXED_IMAGE_TEMPLATE) {
+      /**
+       Release rows the caller's lock and the chosen template name.
+       */
+      const [currentReleases, templateReleases,] = await Promise.all([
+        devToolsReleaseRowsFromLock({ root, },),
+        readDevToolsTemplateReleases({ templatePath: newest, },),
+      ],);
+      rl.info(devToolsReleaseDiffLineOf({
+        currentReleases,
+        lockRoot: root,
+        templatePath: newest,
+        templateReleases,
+      },),);
+      return newest;
+    }
+    /**
+     Plain template the create boots at once while the dev-tools bake runs beside it.
+     */
+    const plainPath = await plainTemplateFor({
+      rl,
+      spec,
+    },);
+    /**
+     Whether the background dev-tools bake unit started.
+     */
+    const started = await startDevToolsTemplateBake({
+      rl,
+      root,
+    },);
+    rl.info(devToolsPlainFallbackLine({
+      plainTemplatePath: plainPath,
+      root,
+      started,
+    },),);
+    return plainPath;
+  }
+
   /**
-   Newest cached template of this image, reused when present.
+   Newest cached template of this image, reused when present even when its
+   digest is older than the lock's, so a create never waits for a newer bake.
    */
   const templatePath = await newestFixedImageTemplate(spec,);
 
@@ -89,6 +164,43 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
   }
 
   return await bakeTemplate(spec,);
+}
+
+/**
+ The plain template of a dev-tools Ubuntu spec: the newest plain template when
+ one stands, or a fresh plain bake.
+
+ @param rl - logger the bake reports through
+
+ @param spec - dev-tools Ubuntu image specification
+
+ @returns path of the plain template
+
+ @throws Error when the plain template must be baked and the bake fails
+ */
+async function plainTemplateFor({
+  rl,
+  spec,
+}: {
+  readonly rl: { readonly info: (message: string,) => void };
+  readonly spec: LinuxImageSpec;
+},): Promise<string> {
+  /**
+   Plain Ubuntu spec sharing the dev-tools spec's source and digest.
+   */
+  const plainSpec: LinuxImageSpec = {
+    ...spec,
+    devTools: false,
+  };
+  /**
+   Newest plain template already here.
+   */
+  const cached = await newestFixedImageTemplate(plainSpec,);
+  if (cached !== NO_FIXED_IMAGE_TEMPLATE) {
+    rl.info(`using plain template ${cached}`,);
+    return cached;
+  }
+  return await bakeTemplate(plainSpec,);
 }
 
 /**
@@ -120,6 +232,60 @@ export async function refreshTemplate(spec: FixedImageSpec,): Promise<string> {
     cacheImagesFolder: IMAGES_DIR,
     dataImagesFolder: DATA_IMAGES_DIR,
   },);
+
+  if ((spec.osFamily === 'linux') && isDevToolsImage(spec,)) {
+    /**
+     Recipe or the plain fallback for this update.
+     */
+    const choice = await devToolsImageChoiceOf({ spec, },);
+    if (choice.kind === 'plain') {
+      rl.info(choice.note,);
+      /**
+       Plain template this fallback bake published.
+       */
+      const templatePath = await bakeTemplate(choice.spec,);
+      await removeOldFixedImageTemplates({
+        keepPath: templatePath,
+        spec: choice.spec,
+      },);
+      return templatePath;
+    }
+    /**
+     Newest template already here, which a same-digest refresh keeps as it is.
+     */
+    const newest = await newestFixedImageTemplate(spec,);
+    if (newest !== NO_FIXED_IMAGE_TEMPLATE) {
+      /**
+       Digest the newest template's name carries.
+       */
+      const newestDigest = devToolsDigestOfTemplateName({
+        name: basename(newest,),
+        spec,
+      },);
+      if ((newestDigest !== NO_DEV_TOOLS_DIGEST) && (newestDigest
+        === choice.recipe
+          .digest)) {
+        rl.info(`template ${newest} already holds dev-tools digest ${choice.recipe
+          .digest}, so update leaves it`,);
+        await removeOldFixedImageTemplates({
+          keepPath: newest,
+          spec,
+        },);
+        return newest;
+      }
+    }
+    rl.info(`rebuilding dev-tools template ${spec.templateFileName} for digest ${choice.recipe
+      .digest}`,);
+    /**
+     Path of the new dated template bake just published.
+     */
+    const templatePath = await ensureLinuxTemplate(spec,);
+    await removeOldFixedImageTemplates({
+      keepPath: templatePath,
+      spec,
+    },);
+    return templatePath;
+  }
 
   rl.info(`rebuilding template ${spec.templateFileName} under a new dated name`,);
   /**

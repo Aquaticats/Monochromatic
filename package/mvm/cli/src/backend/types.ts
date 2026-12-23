@@ -426,6 +426,17 @@ export type Backend = {
   readonly removeTemplate?: (args: { readonly name: string; },) => Promise<void>;
 
   /**
+   Bakes one local dev-tools template in a backend that bakes one, run in a
+   unit of its own by a create that found no template standing.
+   */
+  readonly bakeDevToolsTemplate?: () => Promise<void>;
+
+  /**
+   Bakes one local Podman dev-tools image in a backend that builds one.
+   */
+  readonly bakeDevToolsImage?: () => Promise<void>;
+
+  /**
    Removes one kept Cloud Router and Cloud NAT pair mvm made, on backends that
    keep one.
 
