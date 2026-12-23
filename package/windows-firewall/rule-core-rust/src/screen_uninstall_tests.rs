@@ -38,11 +38,30 @@ fn uninstall_question_shows_count_warning_and_answers() {
     };
     let text: String = rendered_block(&uninstall_question_screen(&counts));
     assert!(text.contains("You have 3 decisions in Windows Firewall."));
-    assert!(text.contains("1 decision ends by itself and always goes"));
+    assert!(
+        text.contains(
+            "1 of them ends by itself. It goes in any case, because without wfwc nothing ends it."
+        ),
+        "text: {text}"
+    );
     assert!(text.contains("blocks programs from going out by default here"));
     assert!(text.contains(
         "Type k to keep them, d to delete them too, or press Enter to leave wfwc installed:"
     ));
+
+    let many: UninstallDecisions = UninstallDecisions {
+        total: 4,
+        ending: 3,
+        outbound_blocked: false,
+    };
+    let many_text: String = rendered_block(&uninstall_question_screen(&many));
+    let many_joined: String = many_text
+        .split_whitespace()
+        .collect::<Vec<&str>>()
+        .join(" ");
+    assert!(many_joined.contains(
+        "3 of them end by themselves. They go in any case, because without wfwc nothing ends them."
+    ), "text: {many_text}");
 }
 
 /// What:
@@ -84,7 +103,9 @@ fn uninstall_done_with_kept_decisions_names_the_lost_folder_watch() {
     assert!(joined.contains(
         "Your 2 decisions stay in Windows Firewall and work on without wfwc, but nobody covers new programs in a folder any more."
     ), "text: {text}");
-    assert!(text.contains("1 decision that ended by itself was removed"));
+    assert!(joined.contains(
+        "1 decision that would have ended by itself was removed too, because without wfwc nothing ends it."
+    ));
     assert!(text.contains("An older wfwc rule stays in Windows Firewall."));
     assert!(text.contains("The running wfwc program goes when the PC next starts."));
 }
@@ -123,6 +144,29 @@ fn uninstall_done_line_has_one_space_after_done() {
     let text: String = rendered_block(&uninstall_done_screen(&summary));
     assert!(text.contains("Done. wfwc is removed."), "text: {text}");
     assert!(!text.contains("Done.  wfwc"));
+}
+
+/// What:
+///     The done screen words plural ending decisions as decisions and says without wfwc nothing ends them.
+/// Why:
+///     One and them do not fit, and an ending answer is removed before it ends.
+#[test]
+fn uninstall_done_with_many_ending_decisions_words_it_as_decisions() {
+    let summary: UninstallSummary = UninstallSummary {
+        kept: 1,
+        kept_folders: 0,
+        deleted: 0,
+        ending_removed: 3,
+        had_decisions: true,
+        restart_pending: false,
+        leftovers: Vec::new(),
+    };
+    let text: String = rendered_block(&uninstall_done_screen(&summary));
+    let joined: String = text.split_whitespace().collect::<Vec<&str>>().join(" ");
+    assert!(joined.contains(
+        "3 decisions that would have ended by themselves were removed too, because without wfwc nothing ends them."
+    ), "text: {text}");
+    assert!(!text.contains("ended by itself was removed"));
 }
 
 /// What:

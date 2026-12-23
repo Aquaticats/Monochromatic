@@ -152,13 +152,44 @@ pub struct UninstallSummary {
 /// ```
 fn ending_sentence(count: usize) -> String {
     if count == 1 {
-        return "  1 decision ends by itself and always goes, because nothing would end it later."
+        return "  1 of them ends by itself. It goes in any case, because without wfwc nothing ends it."
             .to_string();
     }
-    let ending_word: String = format_plural(count, "decision ends", "decisions end");
     return format!(
-        "  {ending_word} by themselves and always go, because nothing would end them later."
+        "  {count} of them end by themselves. They go in any case, because without wfwc nothing ends them."
     );
+}
+
+/// What:
+///     `ending_removed_sentence` states how many ending answers removal deleted in the right number.
+/// Why:
+///     The done screen names them as removed before they ended, singular or plural.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function endingRemovedSentence(count: number, too: boolean): string
+/// ```
+fn ending_removed_sentence(
+    count: usize,
+    too: bool,
+) -> String {
+    let noun: String = if count == 1 {
+        "1 decision that would have ended by itself".to_string()
+    } else {
+        format_plural(
+            count,
+            "decision that would have ended by itself",
+            "decisions that would have ended by themselves",
+        )
+    };
+    let verb: &str = if count == 1 {
+        "was removed"
+    } else {
+        "were removed"
+    };
+    let pronoun: &str = if count == 1 { "it" } else { "them" };
+    let too_word: &str = if too { " too" } else { "" };
+    return format!("  Your {noun} {verb}{too_word}, because without wfwc nothing ends {pronoun}.");
 }
 
 /// What:
@@ -364,23 +395,15 @@ pub fn uninstall_done_screen(summary: &UninstallSummary) -> Screen {
             "  Your {deleted_word} from Windows Firewall."
         )));
     } else if summary.ending_removed > 0 {
-        let ending_word: String = format_plural(
+        lines.push(Line::plain(&ending_removed_sentence(
             summary.ending_removed,
-            "decision that ended by itself was removed",
-            "decisions that ended by themselves were removed",
-        );
-        lines.push(Line::plain(&format!(
-            "  Your {ending_word}, because nothing would end them later."
+            false,
         )));
     }
     if summary.kept > 0 && summary.ending_removed > 0 {
-        let ending_word: String = format_plural(
+        lines.push(Line::plain(&ending_removed_sentence(
             summary.ending_removed,
-            "decision that ended by itself was removed",
-            "decisions that ended by themselves were removed",
-        );
-        lines.push(Line::plain(&format!(
-            "  Your {ending_word} too, because nothing would end them later."
+            true,
         )));
     }
     for leftover in &summary.leftovers {
