@@ -46,7 +46,6 @@ export {
   type ClosureRunJudgement,
 } from './ci-push-checks-closure-packages.ts';
 export {
-  PACKAGE_SYSTEM_LIBRARIES,
   systemLibrariesFor,
 } from './ci-push-checks-closure-system-libraries.ts';
 export {

@@ -12,6 +12,7 @@ import {
   type Absence,
   NOTHING_FOUND,
 } from './ci-push-checks-types.ts';
+import { RUST_CLOSURE_PACKAGES_NOT_CHECKED_ON_LINUX, } from './rust-closure-ubuntu-packages.ts';
 
 //region The check this state belongs to
 
@@ -42,9 +43,10 @@ const CLOSURE_FOLDER_MIN_PARTS = 3;
 /**
  Whether one folder is a Rust package folder the closure check can run over.
 
- A Cargo package sits anywhere under `package/`, including nested ones such as `package/music-player/android-app/rust`.
+ A Cargo package sits anywhere under `package/`, also deeper than `package/<category>/<name>`.
  Fuzz and bench sidecars and fixture crates are left out because the linter skips them or they are no package of the
- repository.
+ repository. A package Linux cannot build is left out by its name in
+ {@link RUST_CLOSURE_PACKAGES_NOT_CHECKED_ON_LINUX}, which gives the reason for each.
 
  @param folder - the candidate folder
 
@@ -54,6 +56,7 @@ const CLOSURE_FOLDER_MIN_PARTS = 3;
  ```ts
  isClosurePackageFolder('package/music-player/desktop-app'); // true
  isClosurePackageFolder('package/git-policy/cli.fuzz'); // false
+ isClosurePackageFolder('package/music-player/android-app/rust'); // false, it needs the Android NDK
  ```
  */
 export function isClosurePackageFolder(folder: string,): boolean {
@@ -62,6 +65,10 @@ export function isClosurePackageFolder(folder: string,): boolean {
    */
   const parts = folder.split('/',);
   if ((parts.length < CLOSURE_FOLDER_MIN_PARTS) || (parts[0] !== 'package')) return false;
+  if (Object.hasOwn(
+    RUST_CLOSURE_PACKAGES_NOT_CHECKED_ON_LINUX,
+    folder,
+  )) return false;
   if (parts.some(function isEmpty(part: string,): boolean {
     return part === '';
   },)) return false;

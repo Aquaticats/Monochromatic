@@ -1,32 +1,13 @@
 /**
- The Ubuntu packages the Rust packages need before the closure check can compile them.
+ The Ubuntu packages the Rust packages a run selected need before the closure check can compile them.
 
- The map is the one place that names a package folder's system libraries, so a job step that installs them reads the
- same names the check uses. The other branch that writes the full map replaces {@link PACKAGE_SYSTEM_LIBRARIES}; this
- module keeps the known entry until it lands.
+ Which package needs what stands in {@link RUST_CLOSURE_UBUNTU_PACKAGES} alone, so the step that installs the names and
+ the list a person edits cannot disagree.
 
  @module
  */
 
-//region The packages each package folder needs
-
-/**
- The Ubuntu package names each package folder needs installed before the closure rule can compile it.
-
- `package/music-player/desktop-app` is the one entry measured by the owner's round of 2026-12-23: it failed on the
- runner for want of `cmake`, and its desktop build links fontconfig, ALSA, PipeWire and clang.
- */
-export const PACKAGE_SYSTEM_LIBRARIES: Readonly<Record<string, readonly string[]>> = {
-  'package/music-player/desktop-app': [
-    'cmake',
-    'libfontconfig-dev',
-    'libasound2-dev',
-    'libpipewire-0.3-dev',
-    'libclang-dev',
-  ],
-};
-
-//endregion The packages each package folder needs
+import { RUST_CLOSURE_UBUNTU_PACKAGES, } from './rust-closure-ubuntu-packages.ts';
 
 //region The packages a selection needs
 
@@ -41,12 +22,12 @@ export const PACKAGE_SYSTEM_LIBRARIES: Readonly<Record<string, readonly string[]
 
  @example
  ```ts
- systemLibrariesFor({ packages: ['package/music-player/desktop-app'], packageLibraries: PACKAGE_SYSTEM_LIBRARIES });
+ systemLibrariesFor({ packages: ['package/music-player/desktop-app'], packageLibraries: RUST_CLOSURE_UBUNTU_PACKAGES });
  ```
  */
 export function systemLibrariesFor({
   packages,
-  packageLibraries = PACKAGE_SYSTEM_LIBRARIES,
+  packageLibraries = RUST_CLOSURE_UBUNTU_PACKAGES,
 }: {
   readonly packages: readonly string[];
   readonly packageLibraries?: Readonly<Record<string, readonly string[]>>;

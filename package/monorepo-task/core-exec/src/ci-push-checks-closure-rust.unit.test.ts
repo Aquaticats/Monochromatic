@@ -29,11 +29,15 @@ import {
   closureShardCountOf,
   CLOSURE_RULE_CODE,
   encodeClosureRecordState,
-  PACKAGE_SYSTEM_LIBRARIES,
+  isClosurePackageFolder,
   systemLibrariesFor,
   type ClosureProgramAnswer,
   type ClosureProgramRunner,
 } from '../dist/final/node/ci-push-checks-closure-testing.mjs';
+import {
+  RUST_CLOSURE_PACKAGES_NOT_CHECKED_ON_LINUX,
+  RUST_CLOSURE_UBUNTU_PACKAGES,
+} from '../dist/final/node/rust-closure-ubuntu-packages.mjs';
 import {
   CLOSURE_ERROR_FINDING,
   CLOSURE_WARNING_FINDING,
@@ -715,6 +719,22 @@ await describe({
     //endregion The lint step's judgement
     //region The system libraries
     describe({
+      name: isClosurePackageFolder.name,
+      children: [
+        it({
+          name: 'leaves out every package Linux cannot build and keeps the ones that need libraries',
+          fn: async () => {
+            for (const folder of Object.keys(RUST_CLOSURE_PACKAGES_NOT_CHECKED_ON_LINUX,)) {
+              expect([folder, isClosurePackageFolder(folder,),],).toStrictEqual([folder, false,],);
+            }
+            for (const folder of Object.keys(RUST_CLOSURE_UBUNTU_PACKAGES,)) {
+              expect([folder, isClosurePackageFolder(folder,),],).toStrictEqual([folder, true,],);
+            }
+          },
+        },),
+      ],
+    },),
+    describe({
       name: systemLibrariesFor.name,
       children: [
         it({
@@ -723,17 +743,11 @@ await describe({
             /**
              The Ubuntu packages for the music player's desktop app.
              */
-            const names = systemLibrariesFor({
-              packages: ['package/music-player/desktop-app',],
-              packageLibraries: PACKAGE_SYSTEM_LIBRARIES,
-            },);
-            expect(names,).toStrictEqual([
-              'cmake',
-              'libasound2-dev',
-              'libclang-dev',
-              'libfontconfig-dev',
-              'libpipewire-0.3-dev',
-            ],);
+            const names = systemLibrariesFor({ packages: ['package/music-player/desktop-app',], },);
+            expect(names,).toStrictEqual(
+              (RUST_CLOSURE_UBUNTU_PACKAGES['package/music-player/desktop-app'] ?? []).toSorted(),
+            );
+            expect(names,).toContain('cmake',);
           },
         },),
         it({
@@ -751,7 +765,6 @@ await describe({
             },),).toStrictEqual(['cmake', 'zlib1g-dev',],);
             expect(systemLibrariesFor({
               packages: ['package/unknown/core',],
-              packageLibraries: PACKAGE_SYSTEM_LIBRARIES,
             },),).toStrictEqual([],);
           },
         },),

@@ -158,8 +158,8 @@ export function allClosurePackages({ cargoFolders, }: {
 
  @example
  ```ts
- closureFolderOfPath({ path: 'package/music-player/android-app/rust/src/lib.rs', cargoFolders });
- // 'package/music-player/android-app/rust'
+ closureFolderOfPath({ path: 'package/music-player/desktop-app/src/main.rs', cargoFolders });
+ // 'package/music-player/desktop-app'
  ```
  */
 function closureFolderOfPath({
