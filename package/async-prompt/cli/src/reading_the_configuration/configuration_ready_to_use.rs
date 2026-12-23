@@ -645,7 +645,29 @@ impl Configuration {
                 if !rewrite.replace.is_match(account) {
                     return stars_like_the_earlier_default(account);
                 }
-                return rewrite.apply(account);
+                // What:
+                // `rewrite.apply(account)` returns the owned text after every match was replaced.
+                // Why:
+                // The result is checked before it is shown, so a rewrite that changes nothing cannot expose the address.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const masked = rewrite.apply(account);
+                // ```
+                let masked: String = rewrite.apply(account);
+                // What:
+                // `.as_str()` lends the owned masked text as a borrowed `&str` for the comparison.
+                // Why:
+                // Equal text means the rewrite matched but changed nothing, which must fail closed.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (masked === account) return starsToLength(account);
+                // ```
+                if masked.as_str() == account {
+                    return stars_to_length(account);
+                }
+                return masked;
             }
             AccountMasking::FailClosed => return stars_to_length(account),
             // What:
