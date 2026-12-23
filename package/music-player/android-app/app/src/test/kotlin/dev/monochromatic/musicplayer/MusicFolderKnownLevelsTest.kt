@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -43,6 +44,8 @@ class MusicFolderKnownLevelsTest {
             /** A measurer waiting for the answer. */
             val waiting: Deferred<MusicFolderPlace> = async(start = CoroutineStart.UNDISPATCHED) { known.await(FOLDER) }
             known.opened(FOLDER, emptyMap(), failed = false)
+            // Lets a resumed waiter finish, so that a wrong early answer shows.
+            yield()
             assertFalse("opening is not the look's answer", waiting.isCompleted)
             answerLook()
             assertEquals(MusicFolderPlace.FILE, waiting.await())
