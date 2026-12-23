@@ -30,13 +30,13 @@ const POLL_INTERVAL_MS = 20;
  cases assert against: the stand-in records after its claim delay, and a
  whole-suite run can take several seconds to start that child.
  */
-export const WAIT_LAST_RESORT_MS = 60_000;
+export const WAIT_LAST_RESORT_MS: number = 60_000;
 
 /**
  Milliseconds the harness gives such a case, leaving room for the wait's own
  error to name the missing record before the harness ends the case.
  */
-export const WAIT_CASE_TIMEOUT_MS = WAIT_LAST_RESORT_MS * 2;
+export const WAIT_CASE_TIMEOUT_MS: number = WAIT_LAST_RESORT_MS * 2;
 
 //endregion Bounds
 
