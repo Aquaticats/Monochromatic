@@ -300,6 +300,7 @@ pub fn firewall_off_screen(
         ))]);
         return Screen::new(lines, None);
     }
+    // `mut` allows pushing the optional repair line onto the owned list.
     let mut lines: Vec<Line> = Vec::from([Line::plain(&format!(
         "  Windows Firewall is off for {safe}, so nothing decided here has any effect."
     ))]);
@@ -376,6 +377,8 @@ pub fn open_port_blocked_program_screen(
 ) -> Screen {
     let name: String = program_display_name(program);
     let rule_text: String = sanitize_external(rule_name);
+    // `&program.path` borrows the program's `WindowsPath` field read-only;
+    // the call is fully qualified so the file needs no separate import of the row helper.
     let file_name: String = crate::screen::rows::program_file_name(&program.path);
     let lines: Vec<Line> = Vec::from([
         Line::plain(&format!(

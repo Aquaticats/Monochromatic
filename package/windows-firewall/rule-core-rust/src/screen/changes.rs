@@ -152,6 +152,8 @@ use crate::screen::values::{
 /// function indentedLine(text: string): Line { return Line.plain(`  ${text}`); }
 /// ```
 fn indented_line(text: &str) -> Line {
+    // What: `format!` builds an owned `String`; `&full` borrows it for `Line::plain`.
+    // Why: Every confirmation sentence starts with the same two-space margin.
     let full: String = format!("  {text}");
     return Line::plain(&full);
 }
@@ -169,10 +171,16 @@ fn indented_line(text: &str) -> Line {
 /// function programChangeConfirmationScreen(change: ProgramChange): Screen
 /// ```
 pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
+    // What: `Vec::new()` starts an empty owned list of `Line`.
+    // Why: The screen grows a line at a time as each consequence is added.
     let mut lines: Vec<Line> = Vec::new();
+    // `.as_str()` lends the path text and `.to_string()` copies it into owned text;
+    // `&str` would only borrow the path from the change record.
     let path_text: String = change.program.path.as_str().to_string();
     let is_allow: bool = change.action == Action::Allow;
+    // `&&` joins two conditions: this allows and the program runs many services.
     if is_allow && change.program.runs_many_services {
+        // `Vec::from([...])` builds an owned list of spans from a fixed array.
         let first_spans: Vec<Span> = Vec::from([
             Span::plain("  "),
             Span::unbreakable(&path_text),
@@ -183,6 +191,9 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
             "Allowing it would let all of them use the internet, not just the one that was stopped.",
         ));
         lines.push(Line::empty());
+        // What: `Some(confirmation_anyway_question())` wraps the present variant of `Option`
+        //       as the screen's question; `None` would mean no question.
+        // Why: Risky shared-host changes ask `y anyway` before changing anything.
         return Screen::new(lines, Some(confirmation_anyway_question()));
     }
     let file_name: String = program_file_name(&change.program.path);
@@ -201,7 +212,9 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
     ]);
     lines.push(Line::new(path_spans));
     // `Option<&BlockedFolder>` borrows the folder note when this program sits in a blocked folder.
+    // `.as_ref()` lends the optional blocked folder as `Option<&BlockedFolder>` without moving it.
     let folder_note: Option<&crate::screen::values::BlockedFolder> = change.blocked_folder.as_ref();
+    // `if let Some(folder)` runs only when the program sits inside a blocked folder.
     if let Some(folder) = folder_note {
         let folder_text: String = sanitized_path(&folder.path);
         let other: usize = folder.other_programs_blocked;
@@ -219,6 +232,7 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
             )));
         }
     }
+    // `.as_deref()` lends `Option<String>` as `Option<&str>` without copying the signer text.
     let signer: Option<&str> = change.program.signer.as_deref();
     if let Some(company) = signer
         && !company.trim().is_empty()
@@ -247,6 +261,9 @@ fn folder_looking_line(
     program_count: usize,
 ) -> Line {
     let mut spans: Vec<Span> = Vec::new();
+    // What: `mut` allows pushing runs onto the one owned `Vec<Span>`;
+    //       `Span::unbreakable` marks the folder path as never wrapped.
+    // Why: The lead stays plain while the path and the found count follow it.
     spans.push(Span::plain("  Looking for programs in "));
     spans.push(Span::unbreakable(path.as_str()));
     if program_count == 0 {
@@ -267,6 +284,8 @@ fn folder_looking_line(
 /// function folderBlockConfirmationScreen(request: FolderBlockRequest): Screen
 /// ```
 pub fn folder_block_confirmation_screen(request: &FolderBlockRequest) -> Screen {
+    // What: `Vec::new()` starts an empty owned list of `Line`.
+    // Why: The folder block confirmation adds its warning and count sentences in order.
     let mut lines: Vec<Line> = Vec::new();
     lines.push(folder_looking_line(&request.path, request.program_count));
     lines.push(Line::empty());
@@ -275,6 +294,7 @@ pub fn folder_block_confirmation_screen(request: &FolderBlockRequest) -> Screen 
             "Programs that appear in this folder later will be blocked, by themselves.",
         ));
     } else {
+        // `.min` picks the smaller value so the own count never exceeds the folder count.
         let own: usize = request
             .programs_with_own_decision
             .min(request.program_count);
@@ -284,10 +304,12 @@ pub fn folder_block_confirmation_screen(request: &FolderBlockRequest) -> Screen 
             ));
         } else {
             let keep: String = if own == 1 {
+                // `.to_string()` copies the literal into owned text so both branches have one type.
                 "1 of them keeps what you decided about it.".to_string()
             } else {
                 format!("{own} of them keep what you decided about them.")
             };
+            // `.saturating_sub` subtracts without going below zero when all keep their own answer.
             let rest: usize = request.program_count.saturating_sub(own);
             if rest == 0 {
                 lines.push(indented_line(&format!(
@@ -371,7 +393,10 @@ pub fn open_port_confirmation_screen(request: &OpenPortRequest) -> Screen {
     let mut lines: Vec<Line> = Vec::new();
     let port: u16 = request.port;
     // `Option<&BlockingRule>` borrows a matching rule when one turns visitors away.
+    // `.as_ref()` lends the optional blocking rule without moving it out of the request.
     let blocking: Option<&crate::screen::values::BlockingRule> = request.blocking_rule.as_ref();
+    // `&request.waiting_program` borrows the waiting program enum read-only;
+    // `match` on it below reads each case without cloning.
     let waiting: &WaitingProgram = &request.waiting_program;
     if let WaitingProgram::Named {
         program,
@@ -398,6 +423,7 @@ pub fn open_port_confirmation_screen(request: &OpenPortRequest) -> Screen {
             }
         }
         lines.push(Line::empty());
+    // `matches!` checks one variant without reading its fields.
     } else if matches!(waiting, WaitingProgram::Unnamed) {
         lines.push(indented_line(&format!(
             "A program is waiting for visitors on port {port}, but Windows does not tell its name."
@@ -425,6 +451,7 @@ pub fn open_port_confirmation_screen(request: &OpenPortRequest) -> Screen {
         lines.push(indented_line("Start the server first if you expected one."));
         lines.push(Line::empty());
     }
+    // `.is_some()` is true when an optional blocking rule is present.
     if blocking.is_some() {
         lines.push(indented_line(
             "This deletes that rule, and lets in people on your home network.",
@@ -456,6 +483,8 @@ pub fn open_port_confirmation_screen(request: &OpenPortRequest) -> Screen {
 /// function alreadyHoldsScreen(value: AnswerAlreadyHolds): Screen
 /// ```
 pub fn already_holds_screen(value: &AnswerAlreadyHolds) -> Screen {
+    // What: `Vec::new()` starts an empty owned list of `Line`.
+    // Why: The already-holds screen adds its sentence and the nothing-changed line.
     let mut lines: Vec<Line> = Vec::new();
     let name: String = program_display_name(&value.program);
     let first: String = if value.action == Action::Allow {
