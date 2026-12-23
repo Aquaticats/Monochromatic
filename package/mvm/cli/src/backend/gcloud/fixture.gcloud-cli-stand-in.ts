@@ -136,6 +136,17 @@ type StandInRouter = {
 };
 
 /**
+ One family-and-region quota the stand-in refuses, with an optional refusal
+ count so a case can clear it after a stated number of tries.
+ */
+type StandInFamilyQuotaRefusal = {
+  readonly metric: string;
+  readonly region: string;
+  readonly limit?: number;
+  readonly times?: number;
+};
+
+/**
  One scenario the stand-in answers from.
  */
 type StandInWorld = {
@@ -180,6 +191,7 @@ type StandInWorld = {
   readonly spotCapacityZones?: readonly string[];
   readonly standardCapacityZones?: readonly string[];
   readonly createQuotaRefusals?: number;
+  readonly familyQuotaRefusals?: readonly StandInFamilyQuotaRefusal[];
   readonly createFails?: string;
   readonly createLeavesInstanceOnFailure?: boolean;
   readonly createUnreadable?: boolean;
@@ -1198,6 +1210,24 @@ function labelsFromArgs(argv: readonly string[],): Record<string, string> {
 }
 
 /**
+ Derives a zone's region name by dropping its last hyphen segment.
+
+ @param zone - zone name such as `us-central1-a`
+
+ @returns region name such as `us-central1`
+ */
+function regionOfZone(zone: string,): string {
+  /**
+   Where the last hyphen stands, or absent.
+   */
+  const at = zone.lastIndexOf('-',);
+  return (at === (-1)) ? zone : zone.slice(
+    0,
+    at,
+  );
+}
+
+/**
  Answers `gcloud compute instances create`.
 
  @param argv - words of this invocation
@@ -1361,6 +1391,40 @@ async function createInstance({
       createQuotaRefusals: (world.createQuotaRefusals ?? 0) - 1,
     },);
     fail("(gcloud.compute.instances.create) Could not fetch resource: - Quota 'CPUS_ALL_REGIONS' exceeded. Limit: 32.0",);
+    return;
+  }
+  /**
+   Family quota metric this machine type consumes, such as `C3_CPUS` for
+   `c3-highcpu-4`.
+   */
+  const familyMetric = `${(machineType.split('-',)[0] ?? '').toUpperCase()}_CPUS`;
+  /**
+   Family-quota entry this attempt matches, when one is still refusing.
+   */
+  const familyRefusal = (world.familyQuotaRefusals ?? [])
+    .find(function sameQuota(entry,) {
+      return (entry.metric.toUpperCase() === familyMetric)
+        && (entry.region === regionOfZone(zone,))
+        && ((entry.times === undefined) || (entry.times > 0));
+    },);
+  if (familyRefusal !== undefined) {
+    if (familyRefusal.times !== undefined) {
+      await writeWorld({
+        ...world,
+        familyQuotaRefusals: (world.familyQuotaRefusals ?? [])
+          .map(function oneFewer(entry,) {
+            return (entry === familyRefusal)
+              ? {
+                ...entry,
+                times: (entry.times ?? 0) - 1,
+              }
+              : entry;
+          },),
+      },);
+    }
+    // Measured Google Cloud answer of 2026-12-23 quoted in this round's brief:
+    // Quota 'C3_CPUS' exceeded. Limit: 24.0 in region asia-south2
+    fail(`(gcloud.compute.instances.create) Could not fetch resource: - Quota '${familyRefusal.metric}' exceeded. Limit: ${String(familyRefusal.limit ?? 24,)}.0 in region ${familyRefusal.region}`,);
     return;
   }
   if (

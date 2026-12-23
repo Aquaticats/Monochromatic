@@ -2499,6 +2499,48 @@ await describe({
           timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
+          name: 'tries the next priced option when one family and region quota is full in run-commit',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                familyQuotaRefusals: [{ limit: 24, metric: 'C3_CPUS', region: 'us-central1', },],
+                machineTypes: [
+                  { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
+                  { guestCpus: 4, memoryMb: 16_384, name: 'e2-standard-4', zone: 'northamerica-northeast1-a', },
+                ],
+                zones: [
+                  { name: 'us-central1-a', region: 'us-central1', status: 'UP', },
+                  { name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },
+                ],
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stdout,).toContain("Quota 'C3_CPUS' is full in region us-central1",);
+            expect(result.stdout,).not.toContain('waiting for room on Google Cloud',);
+            const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+            expect(creates,).toHaveLength(2,);
+            expect(creates.at(0,)?.join(' ',),).toContain('--machine-type=c3-highcpu-4',);
+            expect(creates.at(0,)?.join(' ',),).toContain('--zone=us-central1-a',);
+            expect(creates.at(1,)?.join(' ',),).toContain('--machine-type=e2-standard-4',);
+            expect(creates.at(1,)?.join(' ',),).toContain('--zone=northamerica-northeast1-a',);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toHaveLength(1,);
+            expect(world.disks?.at(0,)?.zone,).toBe('northamerica-northeast1-a',);
+          },
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
+        },),
+        it({
           name: 'keeps the command status, pulls a named result, and saves the template disk after a failed command',
           fn: async () => {
             await using sandbox = await createSandbox({},);

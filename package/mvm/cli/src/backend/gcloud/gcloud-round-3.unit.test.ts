@@ -769,6 +769,174 @@ await describe({
       timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
+      name: 'tries the next priced option at once when one family and region quota is full and logs one line naming the quota and where it went on',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose cheapest option uses C3 in us-central1, whose
+         C3_CPUS quota is full, and whose next priced option is E2 in Montreal.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            familyQuotaRefusals: [{ limit: 24, metric: 'C3_CPUS', region: 'us-central1', },],
+            machineTypes: [
+              { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
+              { guestCpus: 4, memoryMb: 16_384, name: 'e2-standard-4', zone: 'northamerica-northeast1-a', },
+            ],
+            project: 'blue-example-project',
+            zones: [
+              { name: 'us-central1-a', region: 'us-central1', status: 'UP', },
+              { name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },
+            ],
+          },
+        },);
+        const result = await runGcloudCli({
+          args: ['create', 'dev', '--location', 'us-central1-a,northamerica-northeast1-a', '--quota-wait-seconds', '5',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain("Quota 'C3_CPUS' is full in region us-central1",);
+        expect(result.stdout,).toContain('trying the next priced option e2-standard-4 in northamerica-northeast1-a on SPOT',);
+        expect(result.stdout,).not.toContain('waiting for room on Google Cloud',);
+        const creates = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+        },);
+        expect(creates,).toHaveLength(2,);
+        expect(creates.at(0,),).toContain('--machine-type=c3-highcpu-4',);
+        expect(creates.at(0,),).toContain('--zone=us-central1-a',);
+        expect(creates.at(1,),).toContain('--machine-type=e2-standard-4',);
+        expect(creates.at(1,),).toContain('--zone=northamerica-northeast1-a',);
+        expect((await readGcloudWorld({ state, },)).instances?.at(0,)?.zone,).toBe('northamerica-northeast1-a',);
+      },
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'waits and retries every option when every option is refused by one family and region quota',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose one machine type has spot and standard options
+         both refused by C3_CPUS in us-central1 before the retry succeeds.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            familyQuotaRefusals: [{ limit: 24, metric: 'C3_CPUS', region: 'us-central1', times: 2, },],
+            machineTypes: [
+              { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
+            ],
+            project: 'blue-example-project',
+            zones: [{ name: 'us-central1-a', region: 'us-central1', status: 'UP', },],
+          },
+        },);
+        const result = await runGcloudCli({
+          args: ['create', 'dev', '--server-type', 'c3-highcpu-4', '--location', 'us-central1-a', '--quota-wait-seconds', '5',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('waiting for room on Google Cloud',);
+        expect(result.stdout,).toContain('Google Cloud accepted mvm-dev',);
+        const creates = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+        },);
+        expect(creates,).toHaveLength(3,);
+        expect(creates.at(0,),).toContain('--provisioning-model=SPOT',);
+        expect(creates.at(1,),).toContain('--provisioning-model=STANDARD',);
+        expect(creates.at(2,),).toContain('--provisioning-model=SPOT',);
+        expect((await readGcloudWorld({ state, },)).instances,).toHaveLength(1,);
+      },
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'refuses at once on every option refused by one family and region quota at zero, with the present message',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose every option is refused by C3_CPUS in us-central1.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            familyQuotaRefusals: [{ limit: 24, metric: 'C3_CPUS', region: 'us-central1', },],
+            machineTypes: [
+              { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
+            ],
+            project: 'blue-example-project',
+            zones: [{ name: 'us-central1-a', region: 'us-central1', status: 'UP', },],
+          },
+        },);
+        const result = await runGcloudCli({
+          args: ['create', 'dev', '--server-type', 'c3-highcpu-4', '--location', 'us-central1-a', '--quota-wait-seconds', '0',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain("Google Cloud's project quota refused the request",);
+        expect(result.stderr,).toContain("Quota 'C3_CPUS' exceeded",);
+        expect(result.stderr,).toContain('The wait was zero seconds',);
+        expect(result.stderr,).toContain('quota read:',);
+        const creates = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+        },);
+        expect(creates,).toHaveLength(2,);
+        expect((await readGcloudWorld({ state, },)).instances,).toEqual([],);
+      },
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'stops at once without walking the list on a whole-project all-processors quota refusal',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory with two priced options whose first create answers the
+         whole-project CPUS_ALL_REGIONS refusal.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            createQuotaRefusals: 1,
+            machineTypes: [
+              { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
+              { guestCpus: 4, memoryMb: 16_384, name: 'e2-standard-4', zone: 'northamerica-northeast1-a', },
+            ],
+            project: 'blue-example-project',
+            zones: [
+              { name: 'us-central1-a', region: 'us-central1', status: 'UP', },
+              { name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },
+            ],
+          },
+        },);
+        const result = await runGcloudCli({
+          args: ['create', 'dev', '--location', 'us-central1-a,northamerica-northeast1-a', '--quota-wait-seconds', '0',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain("Google Cloud's project quota refused the request",);
+        expect(result.stderr,).toContain("Quota 'CPUS_ALL_REGIONS' exceeded",);
+        const creates = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+        },);
+        expect(creates,).toHaveLength(1,);
+      },
+      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
+    },),
+    it({
       name: 'leaves another caller\'s machine alone on a name conflict and names both commands',
       fn: async () => {
         await using sandbox = await createSandbox({},);
