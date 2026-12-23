@@ -32,6 +32,8 @@ import {
 } from 'node:fs';
 import { join, } from 'node:path';
 
+import { diskWeightArguments, } from '../../../container-limit/core/src/index.ts';
+
 //region Where the build and the guest copies live
 
 /**
@@ -346,8 +348,8 @@ export function zfsAddTestsBuildContainerArguments({
     ZFS_ADD_TESTS_BUILD_MEMORY,
     '--pids-limit',
     ZFS_ADD_TESTS_BUILD_PIDS_LIMIT,
-    '--blkio-weight',
-    '10',
+    // Both block-layer weight files, or neither on a machine whose control groups offer no disk weight.
+    ...diskWeightArguments(),
     `--volume=${repositoryRoot}:/source:ro`,
     `--volume=${buildDirectory}:/add-tests-build`,
     `--volume=${rustSysroot}:/opt/rust-toolchain:ro`,

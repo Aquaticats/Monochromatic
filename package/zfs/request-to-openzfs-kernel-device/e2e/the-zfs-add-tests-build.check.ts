@@ -28,6 +28,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { diskWeightArguments, } from '../../../container-limit/core/src/index.ts';
 import {
   cargoNextestOnPath,
   sha256OfFile,
@@ -176,6 +177,13 @@ hold({
     && containerArguments.includes('6g',)
     && containerArguments.includes('--cpus',)
     && containerArguments.includes('4',),
+},);
+// Every option the shared helper answers on this machine, because podman's `--blkio-weight` alone leaves the cgroup file
+// `io.weight` at its default. A machine with no disk weight answers none, and this claim then holds by itself.
+hold({
+  claim: 'the container takes the shared lowest disk weight in both of its forms',
+  holds: diskWeightArguments()
+    .every((option: string,): boolean => containerArguments.includes(option,)),
 },);
 const prebuiltRunner = zfsAddTestsNextestRunCommand({},);
 const prebuiltRunnerWithFilter = zfsAddTestsNextestRunCommand({ filterset: 'test(zfs_add_guest::)', },);
