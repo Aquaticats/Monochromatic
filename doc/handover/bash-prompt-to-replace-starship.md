@@ -215,9 +215,12 @@ Keep system services running.
 - How async-prompt reaches `PATH` on Windows waits off the priority path in
   [questions for the owner](questions-for-the-owner.md).
 - The owner checks the prompt by hand in OdyTTY (piece 6).
-- Fix every finding of the `0.1.0-alpha.8` review in one release, as
-  [accepted](../planning/resolving-the-review-of-async-prompt-0.1.0-alpha.8.md),
-  on branch `fix/async-prompt-cli-alpha-8-review`.
+- Every finding the owner accepted from the `0.1.0-alpha.8` review is fixed on `main`
+  and releasing as `0.1.0-alpha.9`
+  ([what it holds](../planning/resolving-the-review-of-async-prompt-0.1.0-alpha.8.md)).
+  Check the installed version by hand in OdyTTY.
+  [Issue 7186](https://github.com/Aquaticats/Monochromatic/issues/7186) stays open:
+  its own screen was not reproduced.
 - One full test run of the git-status branch failed once in fixture commit-service stops and passed on rerun;
   if it recurs,
   find its measured cause.

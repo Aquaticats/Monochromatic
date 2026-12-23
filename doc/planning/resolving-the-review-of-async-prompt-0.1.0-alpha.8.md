@@ -6,16 +6,16 @@ The owner accepted one release holding every fix, and the four parts turned on
 section "How the fixes from the alpha.8 review ship").
 The review was done on 2026-12-22 at commit `69ffa0b0`;
 its file is outside this repository.
-No commit under `package/async-prompt` followed that one when this was written.
-
-One further finding is held back from this public record until its fix is released.
+Every fix listed under "What the release holds" was merged on 2026-12-22 for `0.1.0-alpha.9`.
+The finding held back from this record at first:
+entering a folder could run a program that folder's repository named,
+through `git status`.
+The prompt now sets `core.fsmonitor=false` and `safe.bareRepository=explicit`.
+A content filter named by a folder's own `.git` settings still runs, as under `git status`.
 
 ## What the release holds
 
-Every fix ships together,
-each with a test shown to fail without it.
-The held finding is committed last,
-so it is public for as short a time as possible before the release.
+Every fix ships together, each with a test.
 
 - A Git mark or tool version stays after its fresh result is empty.
   Read in code: the worker writes no result for an empty text,
