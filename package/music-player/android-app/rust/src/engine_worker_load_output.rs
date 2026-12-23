@@ -9,8 +9,10 @@
 ///  Imports the memory-ordering enum for atomic stores,
 ///  with variants from `Relaxed` through `Acquire`/`Release` to `SeqCst`.
 /// Why:
-///       Publishing the new track's sample rate, channels and length to Kotlin and the realtime callback uses
-///           `Release`, and the normalization-gain slot uses `Relaxed`.
+///       Publishing the new track's sample rate,
+///      channels and length to Kotlin and the realtime callback uses
+///           `Release`,
+///      and the normalization-gain slot uses `Relaxed`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -20,9 +22,12 @@ use std::sync::atomic::Ordering;
 
 /// What:
 ///      `use crate::decode::{self, AudioSpec, Source};`.
-///  Imports the decoder module, its stream descriptor `AudioSpec`, and its `Source` trait.
+///  Imports the decoder module,
+///      its stream descriptor `AudioSpec`,
+///      and its `Source` trait.
 /// Why:
-///       `prepare_new_source` opens a decoder and reads its spec, and `start_new_output` stores the decoder
+///       `prepare_new_source` opens a decoder and reads its spec,
+///      and `start_new_output` stores the decoder
 ///           behind the trait.
 ///
 /// In TS you'd write (pseudocode):
@@ -68,7 +73,9 @@ use crate::engine_worker_gain_order::{
 
 /// What:
 ///      `use super::{fail_load, reconfigure_output, WorkerState};`.
-///  Imports the parent worker's state type, its output builder, and its failed-load reset.
+///  Imports the parent worker's state type,
+///      its output builder,
+///      and its failed-load reset.
 /// Why:
 ///       The load steps use the worker's own state and output path rather than a second copy.
 ///
@@ -113,11 +120,14 @@ use symphonia::core::formats::probe::Hint;
 /// }
 /// ```
 pub(super) struct NativeLoadOutput<'worker> {
-    /// Exclusive borrow of the worker's owned decoder, output stream, ring producer and carryover.
+    /// Exclusive borrow of the worker's owned decoder,
+    /// output stream,
+    /// ring producer and carryover.
     pub(super) state: &'worker mut WorkerState,
     /// Shared borrow of the atomic control block read by Kotlin and the realtime callback.
     pub(super) control: &'worker std::sync::Arc<Control>,
-    /// The open file waiting for the decoder-open step, or `None` after that step took it.
+    /// The open file waiting for the decoder-open step,
+    /// or `None` after that step took it.
     pub(super) file: Option<std::fs::File>,
     /// Whether playback should start when the new output is built.
     pub(super) play: bool,
@@ -137,15 +147,18 @@ pub(super) struct NativeLoadOutput<'worker> {
 pub(crate) struct PreparedNativeSource {
     /// The opened decoder that will supply samples after the output starts.
     source: Box<dyn Source>,
-    /// Sample rate, channels and duration read before the output is built.
+    /// Sample rate,
+    /// channels and duration read before the output is built.
     spec: AudioSpec,
 }
 
 /// What:
 ///      `impl LoadOutput for NativeLoadOutput<'_> { ... }`.
-///  Implements each load step over the real worker state, decoder and AAudio output.
+///  Implements each load step over the real worker state,
+///      decoder and AAudio output.
 /// Why:
-///       `perform_load` calls these methods in the shared order, and the host test checks that order with a fake.
+///       `perform_load` calls these methods in the shared order,
+///      and the host test checks that order with a fake.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -166,7 +179,8 @@ impl LoadOutput for NativeLoadOutput<'_> {
     /// What:
     ///      `type Failure = ();` the empty unit type stands for every load refusal.
     /// Why:
-    ///       Kotlin learns of a failed load through `failed_load`, not through the error value.
+    ///       Kotlin learns of a failed load through `failed_load`,
+    ///      not through the error value.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -175,7 +189,9 @@ impl LoadOutput for NativeLoadOutput<'_> {
     type Failure = ();
 
     /// What:
-    ///      `fn close_old_output(&mut self)` drops the old output stream, ring producer, decoder and carryover.
+    ///      `fn close_old_output(&mut self)` drops the old output stream,
+    ///      ring producer,
+    ///      decoder and carryover.
     /// Why:
     ///       Closing the old stream stops its callback before the new starting gain replaces the old track's gain.
     ///
@@ -256,8 +272,9 @@ impl LoadOutput for NativeLoadOutput<'_> {
     }
 
     /// What:
-    ///      `fn prepare_new_source(&mut self) -> Result<PreparedNativeSource, ()>` opens the decoder, reads its
-    ///           spec, and refuses a zero rate or zero channels.
+    ///      `fn prepare_new_source(&mut self) -> Result<PreparedNativeSource, ()>` opens the decoder,
+    ///      reads its spec,
+    ///      and refuses a zero rate or zero channels.
     /// Why:
     ///       A file that does not open is abandoned before any output starts.
     ///
@@ -360,9 +377,12 @@ impl LoadOutput for NativeLoadOutput<'_> {
 
     /// What:
     ///      `fn start_new_output(&mut self, prepared: PreparedNativeSource) -> Result<(), ()>` publishes the new
-    ///           track's facts, stores the decoder, and builds and starts the AAudio output.
+    ///           track's facts,
+    ///      stores the decoder,
+    ///      and builds and starts the AAudio output.
     /// Why:
-    ///       The starting gain is already stored when this step runs, so the first new callback plays at it.
+    ///       The starting gain is already stored when this step runs,
+    ///      so the first new callback plays at it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -200,7 +200,8 @@ use crate::error::PlayerError;
 ///  Its sibling constants are the dB helpers `DBTP_SCALE` and `DB_BASE` inside that crate's gain module;
 ///  only the ceiling gain is needed here.
 /// Why:
-///       A new load without a saved gain starts at this ceiling instead of full level, and the control block
+///       A new load without a saved gain starts at this ceiling instead of full level,
+///      and the control block
 ///           initializes its gain slot to the same value.
 ///
 /// In TS you'd write (pseudocode):
@@ -664,7 +665,8 @@ pub(crate) enum Command {
     /// Why:
     ///       Opening and building the output needs the worker's owned state,
     ///  so loading is a command,
-    ///  not an atomic write; the starting gain travels with it so the worker stores it at the ordered step.
+    ///  not an atomic write;
+    ///      the starting gain travels with it so the worker stores it at the ordered step.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -703,7 +705,8 @@ pub(crate) enum Command {
         bool,
         /// What:
         ///      Third field `.2` of the `Load` variant:
-        ///  an `f32` starting gain (32-bit float; sibling `f64` would need needless precision for a
+        ///  an `f32` starting gain (32-bit float;
+        ///      sibling `f64` would need needless precision for a
         ///           normalization gain).
         /// Why:
         ///       The new track's first sample must already be scaled by the gain given with this load.
@@ -719,8 +722,10 @@ pub(crate) enum Command {
     ///  A tuple variant wrapping one `f32` gain,
     ///  sent when a measurement resolves after its track already started.
     /// Why:
-    ///       The late gain goes through the same command queue as the load, so the load is handled first and
-    ///           cannot overwrite it, while queue order keeps it behind the load it belongs to.
+    ///       The late gain goes through the same command queue as the load,
+    ///      so the load is handled first and
+    ///           cannot overwrite it,
+    ///      while queue order keeps it behind the load it belongs to.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -989,7 +994,8 @@ impl Engine {
     ///  here `play_intent`).
     ///  `fd: RawFd` is the raw OS file-descriptor integer Kotlin passed over JNI;
     ///  `play: bool` says whether to start playing;
-    ///  `starting_gain: f32` is the gain the new track begins at (32-bit float, matching Kotlin's `Float`
+    ///  `starting_gain: f32` is the gain the new track begins at (32-bit float,
+    ///      matching Kotlin's `Float`
     ///           and the realtime callback's `norm_gain`).
     ///           Returns `Result<(), PlayerError>`:
     ///  `Ok(())` (success carrying the unit value,
@@ -997,7 +1003,8 @@ impl Engine {
     /// Why:
     ///       Receive Kotlin's fd,
     ///  duplicate it so the worker can own a copy,
-    ///  and hand the file, play intent and starting gain to the worker to open and (optionally) play.
+    ///  and hand the file,
+    ///      play intent and starting gain to the worker to open and (optionally) play.
     ///  The caller guarantees `fd >= 0` and that the fd is alive for this synchronous call (Kotlin is
     ///           inside the file descriptor's `use {}`).
     ///
@@ -1230,11 +1237,14 @@ impl Engine {
     /// What:
     ///      `pub fn set_normalization_gain(&self, gain: f32)`.
     ///  A read-only-borrow method taking an `f32` linear gain.
-    ///  Unlike `set_volume`, which writes its atomic at once,
+    ///  Unlike `set_volume`,
+    ///      which writes its atomic at once,
     ///  this sends `Command::SetNormalizationGain(gain)` down the worker's command queue.
     /// Why:
-    ///       A gain that arrives after its load goes through the same queue as the load, so the load is
-    ///           handled first and cannot overwrite it, while queue order keeps it behind the load it belongs to
+    ///       A gain that arrives after its load goes through the same queue as the load,
+    ///      so the load is
+    ///           handled first and cannot overwrite it,
+    ///      while queue order keeps it behind the load it belongs to
     ///           and before any later load.
     ///
     /// In TS you'd write (pseudocode):

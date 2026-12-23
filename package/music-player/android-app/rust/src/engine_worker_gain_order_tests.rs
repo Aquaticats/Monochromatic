@@ -1,9 +1,12 @@
-//! Host tests of the worker's starting-gain order, driven by a fake output.
+//! Host tests of the worker's starting-gain order,
+//! driven by a fake output.
 
 /// What:
 ///      `use super::*;`.
-///  Brings the parent module's traits and functions (`LoadOutput`, `NormalizationGainTarget`,
-///  `perform_load`, `apply_late_gain`) into this test module.
+///  Brings the parent module's traits and functions (`LoadOutput`,
+///      `NormalizationGainTarget`,
+///  `perform_load`,
+///      `apply_late_gain`) into this test module.
 /// Why:
 ///       The tests call the same ordering functions the Android worker calls.
 ///
@@ -15,11 +18,14 @@ use super::*;
 
 /// What:
 ///      `use std::cell::Cell;`.
-///  Imports `Cell`, a container whose value can be read and written through a shared reference.
+///  Imports `Cell`,
+///      a container whose value can be read and written through a shared reference.
 ///  Its sibling `RefCell` adds runtime borrow checks and returns references;
-///  `Cell` copies the `f32` in and out, which is all the fake gain slot needs.
+///  `Cell` copies the `f32` in and out,
+///      which is all the fake gain slot needs.
 /// Why:
-///       `NormalizationGainTarget::store_normalization_gain` takes `&self`, as the shared atomic `Control` does,
+///       `NormalizationGainTarget::store_normalization_gain` takes `&self`,
+///      as the shared atomic `Control` does,
 ///           so the fake stores its gain in a `Cell`.
 ///
 /// In TS you'd write (pseudocode):
@@ -28,7 +34,8 @@ use super::*;
 /// ```
 use std::cell::Cell;
 
-/// The gain in force before the first load, invented for the fake loaded track.
+/// The gain in force before the first load,
+/// invented for the fake loaded track.
 const OLD_GAIN: f32 = 0.25;
 
 /// The starting gain of the first invented load.
@@ -44,8 +51,10 @@ const LATE_GAIN: f32 = 0.5;
 ///      `struct FakeLoadOutput { ... }`.
 ///  A fake `LoadOutput` and `NormalizationGainTarget` that records the event order and the gain each event saw.
 /// Why:
-///       AAudio does not exist on the host, so this fake output stands in for it and lets the test see whether the
-///           old close, the starting-gain store and the new output start happen in order.
+///       AAudio does not exist on the host,
+///      so this fake output stands in for it and lets the test see whether the
+///           old close,
+///      the starting-gain store and the new output start happen in order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -63,9 +72,11 @@ struct FakeLoadOutput {
     current_gain: Cell<f32>,
     /// Event names in the order `perform_load` called them.
     events: Vec<&'static str>,
-    /// Gain observed when `close_old_output` ran, or `None` before any close.
+    /// Gain observed when `close_old_output` ran,
+    /// or `None` before any close.
     gain_at_close: Option<f32>,
-    /// Gain observed when `start_new_output` ran, or `None` before any start.
+    /// Gain observed when `start_new_output` ran,
+    /// or `None` before any start.
     gain_at_start: Option<f32>,
     /// Whether `prepare_new_source` refuses the load.
     fail_prepare: bool,
@@ -129,7 +140,8 @@ impl LoadOutput for FakeLoadOutput {
     /// What:
     ///      `type Prepared = ();` the empty unit type stands in for the prepared decoder.
     /// Why:
-    ///       The host fake never opens a file, so it needs to carry no decoder between steps.
+    ///       The host fake never opens a file,
+    ///      so it needs to carry no decoder between steps.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -216,9 +228,11 @@ impl LoadOutput for FakeLoadOutput {
 
     /// What:
     ///      `fn prepare_new_source(&mut self) -> Result<(), ()>` records the prepare event and fails when asked.
-    ///  `Ok(())` is the success case carrying no decoder, `Err(())` the configured refusal.
+    ///  `Ok(())` is the success case carrying no decoder,
+    ///      `Err(())` the configured refusal.
     /// Why:
-    ///       Covers both a file that opens and one that cannot, without a real decoder.
+    ///       Covers both a file that opens and one that cannot,
+    ///      without a real decoder.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -256,8 +270,10 @@ impl LoadOutput for FakeLoadOutput {
 
     /// What:
     ///      `fn start_new_output(&mut self, _prepared: ()) -> Result<(), ()>` records the start event and the gain
-    ///           then in force, failing when asked.
-    ///  `_prepared` is the empty unit value, unused by the fake.
+    ///           then in force,
+    ///      failing when asked.
+    ///  `_prepared` is the empty unit value,
+    ///      unused by the fake.
     /// Why:
     ///       The gain seen here is the level the first new sample would play at.
     ///
@@ -368,7 +384,9 @@ impl NormalizationGainTarget for FakeLoadOutput {
     }
 }
 
-/// A load closes the old output first, stores its starting gain second, and starts the new output last.
+/// A load closes the old output first,
+/// stores its starting gain second,
+/// and starts the new output last.
 #[test]
 fn a_starting_gain_is_stored_after_the_old_output_closes_and_before_the_new_one_starts() {
     // What:     `let mut output = FakeLoadOutput::new(OLD_GAIN);` builds the fake holding the old track's gain.
@@ -453,7 +471,8 @@ fn a_gain_sent_after_the_load_wins() {
     assert_eq!(output.current_gain.get(), LATE_GAIN);
 }
 
-/// A later load starts at its own gain, not at the previous track's late gain.
+/// A later load starts at its own gain,
+/// not at the previous track's late gain.
 #[test]
 fn a_later_load_starts_at_its_own_gain_not_the_previous_tracks_late_gain() {
     // What:     `let mut output = FakeLoadOutput::new(OLD_GAIN);` builds the fake output.

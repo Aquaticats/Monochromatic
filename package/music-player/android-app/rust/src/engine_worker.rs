@@ -315,7 +315,8 @@ use engine_worker_failures::{
 
 /// What:
 ///  `use crate::engine_worker_gain_order::{apply_late_gain, perform_load};` brings in the
-///  host-testable order functions: one runs a load's starting-gain order and one applies a late gain.
+///  host-testable order functions:
+///  one runs a load's starting-gain order and one applies a late gain.
 /// Why:
 ///  The worker calls both so the order the host tests check is the order Android runs.
 ///
@@ -331,7 +332,8 @@ use crate::engine_worker_gain_order::{
 /// What:
 ///  The real decoder and AAudio implementation of the host-testable load steps lives in a sibling module.
 /// Why:
-///  Keeping the output implementation here leaves the worker's own file smaller, while `handle_load` only
+///  Keeping the output implementation here leaves the worker's own file smaller,
+///  while `handle_load` only
 ///  drives the shared order.
 ///
 /// In TS you'd write (pseudocode):
@@ -793,7 +795,8 @@ pub(crate) fn worker_run(
 ///  `play: bool` says whether to start playing once loaded.
 ///  `starting_gain: f32` is the gain the new track begins at.
 /// Why:
-///       Count this load and hand its file, play intent and starting gain to the shared load order,
+///       Count this load and hand its file,
+///      play intent and starting gain to the shared load order,
 ///  which closes the old output,
 ///  stores the starting gain,
 ///  opens the new decoder and starts its output.

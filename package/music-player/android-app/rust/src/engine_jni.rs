@@ -225,7 +225,8 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 ///      JNI entry declaration with FOUR extra params:
 ///  `handle: jlong` (the opaque engine handle from create),
 ///  `fd: jint` (the file descriptor),
-///  `play: jboolean` (a Rust `bool`, whether to start playing),
+///  `play: jboolean` (a Rust `bool`,
+///      whether to start playing),
 ///  and `starting_gain: jfloat` (the 32-bit float gain the new track begins at).
 ///           Returns `jint` (0 ok,
 ///  or a negative error code).

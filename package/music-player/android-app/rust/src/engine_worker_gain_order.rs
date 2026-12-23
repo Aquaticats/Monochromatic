@@ -1,4 +1,5 @@
-//! The worker's gain ordering: a load's starting gain and a late gain from the command queue.
+//! The worker's gain ordering:
+//!  a load's starting gain and a late gain from the command queue.
 //!  This module has no Android output types,
 //!  so the host tests drive the same order with a fake output.
 //!  The real worker implements [`LoadOutput`] over its decoder and AAudio output,
@@ -89,7 +90,8 @@ pub(crate) trait LoadOutput {
     ///      `fn close_old_output(&mut self)`.
     ///  `&mut self` is an exclusive borrow because closing changes the worker's output state.
     /// Why:
-    ///       The old track must stop before the new starting gain is stored, so its gain stays untouched while it
+    ///       The old track must stop before the new starting gain is stored,
+    ///      so its gain stays untouched while it
     ///           still sounds.
     ///
     /// In TS you'd write (pseudocode):
@@ -101,7 +103,9 @@ pub(crate) trait LoadOutput {
     /// What:
     ///      `fn store_starting_gain(&mut self, gain: f32)`.
     ///  Stores the gain the new track begins at.
-    ///  `gain: f32` is the starting gain chosen by Kotlin from the table, an opening answer, or the ceiling.
+    ///  `gain: f32` is the starting gain chosen by Kotlin from the table,
+    ///      an opening answer,
+    ///      or the ceiling.
     /// Why:
     ///       The new track's first sample must already be scaled by its starting gain.
     ///
@@ -117,7 +121,8 @@ pub(crate) trait LoadOutput {
     ///  returning the prepared value or the failure to abandon the load with.
     ///  `Result` is Rust's success-or-failure container.
     /// Why:
-    ///       A file that cannot be opened or has no usable format never reaches the output start, and the worker
+    ///       A file that cannot be opened or has no usable format never reaches the output start,
+    ///      and the worker
     ///           reports the failed load instead.
     ///
     /// In TS you'd write (pseudocode):
@@ -131,7 +136,8 @@ pub(crate) trait LoadOutput {
     ///  Builds the new output from the prepared decoder,
     ///  returning success with the empty unit type `()` or the failure to abandon the load with.
     /// Why:
-    ///       Starting the output is the step whose first callback reads the starting gain, so it comes after the
+    ///       Starting the output is the step whose first callback reads the starting gain,
+    ///      so it comes after the
     ///           gain store.
     ///
     /// In TS you'd write (pseudocode):
@@ -148,7 +154,8 @@ pub(crate) trait LoadOutput {
     ///  Resets the worker's track facts and drops any prepared decoder after a failed step.
     ///  `failure: Self::Failure` is the value the failed step returned.
     /// Why:
-    ///       Kotlin learns the queued load failed, and no stale track facts or decoder stay behind.
+    ///       Kotlin learns the queued load failed,
+    ///      and no stale track facts or decoder stay behind.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -277,7 +284,8 @@ pub(crate) fn perform_load<O: LoadOutput>(
 ///  `target: &T` is the gain slot of the loaded track,
 ///  and `gain: f32` is the late normalization gain.
 /// Why:
-///       The gain command runs on the worker's command queue, so it lands after the load it belongs to and never
+///       The gain command runs on the worker's command queue,
+///      so it lands after the load it belongs to and never
 ///           before that load's starting gain.
 ///
 /// In TS you'd write (pseudocode):
