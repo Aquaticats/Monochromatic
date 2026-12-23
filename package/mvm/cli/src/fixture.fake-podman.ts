@@ -13,24 +13,26 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import type { ReadonlyDeep, } from 'type-fest';
+
 //region Shapes
 
 /**
  One image row in the stand-in's state.
  */
 type FakeImage = {
-  Created: number;
-  RepoTags: string[];
+  readonly Created: number;
+  readonly RepoTags: readonly string[];
 };
 
 /**
  One container row in the stand-in's state.
  */
 type FakeContainer = {
-  Image: string;
-  Labels: Record<string, string>;
-  Names: string[];
-  State: string;
+  readonly Image: string;
+  readonly Labels: Readonly<Record<string, string>>;
+  readonly Names: readonly string[];
+  readonly State: string;
 };
 
 /**
@@ -87,8 +89,9 @@ async function readState(): Promise<FakeState> {
     if (isState(parsed,))
       return parsed;
   }
-  catch {
+  catch (error: unknown) {
     // The first command of a test makes the state file.
+    if (!(Error.isError(error,))) throw error;
   }
   return {
     builds: [],
@@ -105,7 +108,7 @@ async function readState(): Promise<FakeState> {
  @returns whether it is a state
  */
 function isState(value: unknown,): value is FakeState {
-  if ((typeof value) !== 'object' || value === null)
+  if (((typeof value) !== 'object') || (value === null))
     return false;
   return Array.isArray((value as { builds?: unknown; }).builds,)
     && Array.isArray((value as { containers?: unknown; }).containers,)
@@ -183,7 +186,7 @@ async function run(args: readonly string[],): Promise<number> {
      Reference inspected.
      */
     const reference = args[2] ?? '';
-    if (imageIndex(state, reference) >= 0) {
+    if (imageIndex({ reference, state, },) >= 0) {
       print('[{}]',);
       return 0;
     }
@@ -198,7 +201,7 @@ async function run(args: readonly string[],): Promise<number> {
     /**
      Index of the image in the state.
      */
-    const index = imageIndex(state, reference,);
+    const index = imageIndex({ reference, state, },);
     if (index < 0) {
       process.stderr.write(`Error: image ${reference} not known\n`,);
       return 1;
@@ -262,7 +265,13 @@ function imagesOf(state: FakeState,): number {
 
  @returns its index, or -1
  */
-function imageIndex(state: FakeState, reference: string,): number {
+function imageIndex({
+  reference,
+  state,
+}: {
+  readonly reference: string;
+  readonly state: ReadonlyDeep<FakeState>;
+},): number {
   return state.images.findIndex(function named(image,) {
     return image.RepoTags.includes(reference,);
   },);
@@ -293,7 +302,7 @@ async function buildOf({
    */
   const reference = (tagAt >= 0) ? (args[tagAt + 1] ?? '') : '';
   state.builds.push(args.join(' ',),);
-  if ((reference !== '') && (imageIndex(state, reference,) < 0)) {
+  if ((reference !== '') && (imageIndex({ reference, state, },) < 0)) {
     state.images.push({
       Created: state.images.length + 1,
       RepoTags: [reference,],
@@ -319,7 +328,7 @@ function psOf({
   state,
 }: {
   readonly args: readonly string[];
-  readonly state: FakeState;
+  readonly state: ReadonlyDeep<FakeState>;
 },): number {
   /**
    Filter values given as `--filter <value>`.

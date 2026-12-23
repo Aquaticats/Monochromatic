@@ -111,6 +111,15 @@ type StandInContainer = {
 };
 
 /**
+ One Beam template record as the stand-in's world holds it.
+ */
+type StandInTemplate = {
+  readonly description?: string;
+  readonly createdAtMs?: number;
+  readonly created_at?: string | number;
+};
+
+/**
  One scenario a case writes into the world.
  */
 type StandInWorld = {
@@ -148,7 +157,15 @@ type StandInWorld = {
    malformed or foreign row without changing the typed machine records.
    */
   readonly extraListRows?: readonly unknown[];
-  readonly templates?: Readonly<Record<string, boolean>>;
+  readonly templates?: Readonly<Record<string, boolean | StandInTemplate>>;
+  /**
+   Text `beam vm template list` writes on standard error before exiting 1.
+   */
+  readonly templateListFails?: string;
+  /**
+   Templates `beam vm new --template` refuses as not found.
+   */
+  readonly refuseTemplates?: readonly string[];
   readonly fileContents?: Readonly<Record<string, string>>;
   readonly unavailableTiers?: readonly string[];
   readonly tierFailures?: Readonly<Record<string, string>>;
@@ -175,6 +192,10 @@ type StandInWorld = {
    */
   readonly execFailsOn?: string;
   readonly execDelayMs?: number;
+  /**
+   Text `beam vm template create` writes on standard error before exiting 1.
+   */
+  readonly templateCreateFails?: string;
 };
 
 //endregion State
@@ -702,6 +723,13 @@ async function vmNew(args: readonly string[],): Promise<void> {
     process.exitCode = 1;
     return;
   }
+  if ((words.template !== '')
+    && (world.refuseTemplates?.includes(words.template,) === true)) {
+    process.stderr
+      .write(`Error: template ${words.template} was not found\n`,);
+    process.exitCode = 1;
+    return;
+  }
   if (world.unavailableTiers
     ?.includes(words.tier,)
     === true) {
@@ -799,10 +827,33 @@ async function vmTemplate({
    */
   const subcommand = args[0] ?? '';
   if (subcommand === 'list') {
+    if (world.templateListFails !== undefined) {
+      process.stderr
+        .write(`Error: ${world.templateListFails}\n`,);
+      process.exitCode = 1;
+      return;
+    }
     answerJson({
       value: Object.keys(world.templates ?? {},)
         .map(function templateRecord(name: string,) {
-          return { name, };
+          /**
+           Stored value describing this template, a boolean for a planted
+           record or an object with its metadata.
+           */
+          const held = world.templates?.[name];
+          /**
+           Metadata object describing this template, empty for a boolean planted
+           record.
+           */
+          const metadata: StandInTemplate = ((typeof held) === 'object') ? held : {};
+          return {
+            name,
+            ...((metadata.description === undefined) ? {} : { description: metadata.description, }),
+            ...((metadata.createdAtMs === undefined)
+              ? {}
+              : { created_at: new Date(metadata.createdAtMs,).toISOString(), }),
+            ...((metadata.created_at === undefined) ? {} : { created_at: metadata.created_at, }),
+          };
         },),
     },);
     return;
@@ -815,7 +866,7 @@ async function vmTemplate({
     /**
      Templates left after removal.
      */
-    const templates: Record<string, boolean> = { ...world.templates, };
+    const templates: Record<string, boolean | StandInTemplate> = { ...world.templates, };
     Reflect.deleteProperty(
       templates,
       name,
@@ -832,11 +883,28 @@ async function vmTemplate({
      Template name to save.
      */
     const name = args[2] ?? '';
+    if (world.templateCreateFails !== undefined) {
+      process.stderr
+        .write(`Error: ${world.templateCreateFails}\n`,);
+      process.exitCode = 1;
+      return;
+    }
+    /**
+     Index of the description option, or -1 when none was passed.
+     */
+    const descriptionAt = args.indexOf('--description',);
+    /**
+     Description text passed after the option, empty when none was.
+     */
+    const description = (descriptionAt === -1) ? '' : (args[descriptionAt + 1] ?? '');
     await writeWorld({
       ...world,
       templates: {
         ...world.templates,
-        [name]: true,
+        [name]: {
+          createdAtMs: Date.now(),
+          ...((description === '') ? {} : { description, }),
+        },
       },
     },);
     answerJson({ value: { name, }, },);
