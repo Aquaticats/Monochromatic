@@ -1321,6 +1321,16 @@ impl SymphoniaSource {
                 // if (e.kind === "DecodeError") continue;
                 // ```
                 Err(Error::DecodeError(_)) => continue,
+                // What:     `Err(Error::IoError(_)) => continue`. Skip a packet whose bytes end too early.
+                // Why:      The packet is already in memory, so this says nothing about the drive:
+                //           symphonia's `AudioDecoder::decode` asks for both errors to be skipped.
+                //           A drive that fails answers through `next_packet`, which ends the track.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (e.kind === "IoError") continue;
+                // ```
+                Err(Error::IoError(_)) => continue,
                 // What:     `Err(e) => return Err(e.into())`. Fatal: convert+propagate.
                 // Why:      Surface genuine decoder failures.
                 //

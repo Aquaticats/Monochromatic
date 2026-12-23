@@ -1579,10 +1579,20 @@ impl SymphoniaSource {
                 // if (e.kind === "DecodeError") continue;
                 // ```
                 Err(Error::DecodeError(_)) => continue,
-                // What:     `Err(e) => return Err(e.into())`. Every other decoder error,
-                //           including `IoError`, propagates as a `PlayerError`.
-                // Why:      A persistent I/O failure must end the decode loop instead of
-                //           being skipped as if it were one bad packet; pump then marks
+                // What:     `Err(Error::IoError(_)) => continue`. Skip a packet whose bytes end too early.
+                // Why:      The packet is already in memory, so this says nothing about the card or the grant:
+                //           symphonia's `AudioDecoder::decode` asks for both errors to be skipped.
+                //           A card that is gone or a grant that was taken away answers through `next_packet`,
+                //           which ends the track with its error.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (e.kind === "IoError") continue;
+                // ```
+                Err(Error::IoError(_)) => continue,
+                // What:     `Err(e) => return Err(e.into())`. Every other decoder error
+                //           propagates as a `PlayerError`.
+                // Why:      Those are not about one packet; pump then marks
                 //           the track done and the failure reaches the UI.
                 //
                 // In TS you'd write (pseudocode):
