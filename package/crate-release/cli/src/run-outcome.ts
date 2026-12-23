@@ -44,6 +44,11 @@ export type RunStep = {
  One job of a run, as `gh run view --json jobs` prints it.
  */
 export type RunJob = {
+  /**
+   Identifier of the job, which is also the identifier of its check run and so names its annotations; absent when the
+   answer held none.
+   */
+  readonly databaseId?: number;
   readonly name: string;
   readonly status: string;
   readonly conclusion: string;
@@ -63,6 +68,11 @@ export type RunOutcome = {
   readonly createdAt: string;
   readonly status: string;
   readonly conclusion: string;
+  /**
+   Which attempt of the run this answer describes, from one; a run whose failed jobs were started again has a higher
+   one. Absent when the answer held none.
+   */
+  readonly attempt?: number;
   readonly jobs: readonly RunJob[];
 };
 
@@ -133,6 +143,7 @@ function parseJobs(jobs: unknown): readonly RunJob[] {
         && ((typeof job.name) === 'string')
         && ((typeof job.status) === 'string')
         ? [{
+          ...(((typeof job.databaseId) === 'number') ? { databaseId: job.databaseId as number } : {}),
           name: job.name as string,
           status: job.status as string,
           conclusion: conclusionOf(job.conclusion),
@@ -145,7 +156,7 @@ function parseJobs(jobs: unknown): readonly RunJob[] {
 /**
  Read what a run says about itself from the answer of `gh run view`.
 
- @param body - JSON text printed by `gh run view --json createdAt,status,conclusion,jobs,workflowName`
+ @param body - JSON text printed by `gh run view --json attempt,createdAt,status,conclusion,jobs,workflowName`
 
  @returns the outcome, or a miss that says what the answer lacks
 
@@ -173,6 +184,7 @@ export function parseRunOutcome(body: string): Lookup<RunOutcome> {
    How the run stands, as its own answer reports it.
    */
   const {
+    attempt,
     workflowName,
     status,
     conclusion,
@@ -187,6 +199,7 @@ export function parseRunOutcome(body: string): Lookup<RunOutcome> {
     createdAt: createdAt.value,
     status,
     conclusion: conclusionOf(conclusion),
+    ...(((typeof attempt) === 'number') ? { attempt: attempt as number } : {}),
     jobs: parseJobs(jobs),
   });
 }
@@ -282,6 +295,25 @@ export function describeRunOutcome({
 }
 
 /**
+ List the jobs of a run that ended without passing.
+
+ @param outcome - what the run says about itself
+
+ @returns the jobs whose conclusion is neither empty nor one a passing run may hold
+
+ @example
+ ```ts
+ jobsThatDidNotPass(outcome);
+ ```
+ */
+export function jobsThatDidNotPass(outcome: RunOutcome): readonly RunJob[] {
+  return outcome.jobs
+    .filter(function didNotPass(job) {
+      return (job.conclusion !== '') && (!passingConclusions.includes(job.conclusion));
+    });
+}
+
+/**
  List the jobs of a run that did not pass, each with the step that did not pass.
 
  @param outcome - what the run says about itself
@@ -294,10 +326,7 @@ export function describeRunOutcome({
  ```
  */
 export function describeRunFailures(outcome: RunOutcome): readonly string[] {
-  return outcome.jobs
-    .filter(function didNotPass(job) {
-      return (job.conclusion !== '') && (!passingConclusions.includes(job.conclusion));
-    })
+  return jobsThatDidNotPass(outcome)
     .map(function describe(job) {
       /**
        First step of the job that did not pass, in the order the answer lists them.

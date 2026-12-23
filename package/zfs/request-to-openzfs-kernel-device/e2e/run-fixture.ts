@@ -1781,6 +1781,7 @@ function buildZfsAddTestsOutsideTheGuest(options: Options,): void {
   host({
     options,
     command: 'podman',
+    // The container's memory, CPU, process and disk-weight limits are in the argument list the sibling fixture builds.
     args: zfsAddTestsBuildContainerArguments({
       buildDirectory,
       repositoryRoot,

@@ -1,6 +1,7 @@
 /**
- The plain CachyOS Server Edition image `cachyos-plain` boots: the release's
- `.qcow2` for the x86-64 level this computer's processor runs.
+ The CachyOS Server Edition images: `cachyos-plain` boots the release's `.qcow2`
+ for the x86-64 level this computer's processor runs, and `cachyos` bakes the
+ repository's dev tools into a template of that same image.
 
  The level comes from the repository's CachyOS base image choice
  (`package/cachyos-image/core/src/cachyos-image.ts`), the same one container
@@ -141,6 +142,40 @@ export const CACHYOS_PLAIN_IMAGES: Readonly<Record<CachyosLevel, LinuxImageSpec>
 };
 
 /**
+ Build one level's CachyOS dev-tools image specification: the same release
+ qcow2 and template name as its plain sibling, with the repository's dev tools
+ baked into a dated template whose name carries the recipe digest.
+
+ @param level - x86-64 microarchitecture level the image is built for
+
+ @returns the registry image specification for that level
+ */
+function cachyosDevToolsImageOf(level: CachyosLevel,): LinuxImageSpec {
+  return {
+    ...cachyosPlainImageOf(level,),
+    devTools: true,
+    devToolsSystem: 'cachyos',
+  };
+}
+
+/**
+ The CachyOS dev-tools image for every x86-64 level. Its template name shares
+ the plain image's stem, so a dated dev-tools template carries the recipe
+ digest after its bake stamp while a plain template carries none.
+
+ @example
+ ```ts
+ const v4 = CACHYOS_DEV_TOOLS_IMAGES.v4;
+ v4.devTools; // => true
+ ```
+ */
+export const CACHYOS_DEV_TOOLS_IMAGES: Readonly<Record<CachyosLevel, LinuxImageSpec>> = {
+  plain: cachyosDevToolsImageOf('plain',),
+  v3: cachyosDevToolsImageOf('v3',),
+  v4: cachyosDevToolsImageOf('v4',),
+};
+
+/**
  The image a host runs and the reason its level was chosen.
 
  @example
@@ -149,7 +184,7 @@ export const CACHYOS_PLAIN_IMAGES: Readonly<Record<CachyosLevel, LinuxImageSpec>
  choice.spec.fileName; // => the qcow2 for this computer's level
  ```
  */
-export type CachyosPlainImageChoice = {
+export type CachyosImageChoice = {
   /**
    Chosen x86-64 microarchitecture level.
    */
@@ -184,6 +219,53 @@ function cachyosLevelOfKind(kind: BaseImageKind,): CachyosLevel {
 }
 
 /**
+ Picks one set of CachyOS Server Edition images for this computer's processor.
+
+ The level is the one the repository's CachyOS base image resolver chooses, falling
+ back to the baseline image when no loader ran or reported no level.
+
+ @param arch - Host architecture in `process.arch` spelling; defaults to this process's
+
+ @param images - Image specifications keyed by x86-64 level
+
+ @param readLoader - Loader report reader; defaults to the glibc loader probe
+
+ @returns the chosen level, why, and the image specification
+
+ @throws CachyosServerEditionUnsupportedHostError on a host that is not x86-64
+ */
+async function cachyosImageChoiceForHost({
+  arch = process.arch,
+  images,
+  readLoader = readLoaderOutput,
+}: {
+  readonly arch?: string;
+  readonly images: Readonly<Record<CachyosLevel, LinuxImageSpec>>;
+  readonly readLoader?: () => Promise<string>;
+},): Promise<CachyosImageChoice> {
+  if (arch !== 'x64')
+    throw new CachyosServerEditionUnsupportedHostError({ arch, },);
+  /**
+   Base image choice the repository's CachyOS resolver makes for this host.
+   */
+  const resolution = await resolveBaseImage({
+    alpineVariant: false,
+    arch,
+    imageName: PLAIN_CACHYOS_IMAGE_NAME,
+    readLoader,
+  },);
+  /**
+   x86-64 level named by the resolved CachyOS base image.
+   */
+  const level = cachyosLevelOfKind(resolution.kind,);
+  return {
+    level,
+    reason: resolution.reason,
+    spec: images[level],
+  };
+}
+
+/**
  Picks the plain CachyOS Server Edition image for this computer's processor.
 
  The level is the one the repository's CachyOS base image resolver chooses, falling
@@ -209,27 +291,43 @@ export async function cachyosPlainImageForHost({
 }: {
   readonly arch?: string;
   readonly readLoader?: () => Promise<string>;
-} = {},): Promise<CachyosPlainImageChoice> {
-  if (arch !== 'x64')
-    throw new CachyosServerEditionUnsupportedHostError({ arch, },);
-  /**
-   Base image choice the repository's CachyOS resolver makes for this host.
-   */
-  const resolution = await resolveBaseImage({
-    alpineVariant: false,
+} = {},): Promise<CachyosImageChoice> {
+  return await cachyosImageChoiceForHost({
     arch,
-    imageName: PLAIN_CACHYOS_IMAGE_NAME,
+    images: CACHYOS_PLAIN_IMAGES,
     readLoader,
   },);
-  /**
-   x86-64 level named by the resolved CachyOS base image.
-   */
-  const level = cachyosLevelOfKind(resolution.kind,);
-  return {
-    level,
-    reason: resolution.reason,
-    spec: CACHYOS_PLAIN_IMAGES[level],
-  };
+}
+
+/**
+ Picks the CachyOS dev-tools image for this computer's processor.
+
+ @param arch - Host architecture in `process.arch` spelling; defaults to this process's
+
+ @param readLoader - Loader report reader; defaults to the glibc loader probe
+
+ @returns the chosen level, why, and the image specification
+
+ @throws CachyosServerEditionUnsupportedHostError on a host that is not x86-64
+
+ @example
+ ```ts
+ const choice = await cachyosDevToolsImageForHost({ readLoader: async () => report });
+ choice.spec.devTools; // => true
+ ```
+ */
+export async function cachyosDevToolsImageForHost({
+  arch = process.arch,
+  readLoader = readLoaderOutput,
+}: {
+  readonly arch?: string;
+  readonly readLoader?: () => Promise<string>;
+} = {},): Promise<CachyosImageChoice> {
+  return await cachyosImageChoiceForHost({
+    arch,
+    images: CACHYOS_DEV_TOOLS_IMAGES,
+    readLoader,
+  },);
 }
 
 //endregion Choosing this computer's image

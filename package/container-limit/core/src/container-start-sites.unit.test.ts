@@ -119,6 +119,25 @@ const UNBOUNDED_SITE_DECISIONS: readonly { readonly path: string; readonly reaso
 ];
 
 /**
+ Argument lists that read as a start and are sample data a test hands to the code it tests, so nothing runs them and
+ there is nothing to bound.
+
+ An entry excuses one argument list of one file, not the file: any other start there is still found, and the paired test
+ below fails unless exactly one start reads as the entry says, so a copy of it is found too.
+ */
+const SAMPLE_COMMAND_LINES: readonly {
+  readonly path: string;
+  readonly argvText: string;
+  readonly reason: string;
+}[] = [
+  {
+    path: 'package/cargo-shadow/cli/src/lean_podman_cleanup_tests.rs',
+    argvText: ', "build", "--file", "Containerfile"',
+    reason: 'the command line of a made-up process, which the test writes under a scratch folder that stands for /proc',
+  },
+];
+
+/**
  Absolute path of the repository root, four folders above this file.
  */
 const repositoryRoot = join(
@@ -269,6 +288,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/vm-builder/cli/src/container-arguments.ts',
     'package/zfs/request-to-openzfs-kernel-device/e2e/the-gate-image-serves-an-offline-check.check.ts',
     'package/zfs/request-to-openzfs-kernel-device.fuzz/bin/container.ts',
+    // The `podman run` arguments of the ZFS add tests build, which spell their memory, CPU and process bounds.
+    'package/zfs/request-to-openzfs-kernel-device/e2e/fixture.build-the-zfs-add-tests-outside-the-guest.ts',
   ].map((path,) => ({ path, role: 'starts' as const, }),),
   // Files whose container commands are image builds, which have no weight option.
   ...[
@@ -297,6 +318,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-run.ts',
     'package/vm-builder/cli/src/build-and-import.ts',
     'package/vm-builder/cli/src/dev-vm-image.ts',
+    // The ZFS recipe hands podman the run its sibling fixture builds.
+    'package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts',
   ].map((path,) => ({ path, role: 'passes-limits' as const, }),),
   // Files that name the tool without starting a container: allow-lists, version, inspect, tag, login, pull, copy, exec
   // and push calls, image names, stand-ins for tests, the generic runner whose callers build the arguments, and the gate's
@@ -361,7 +384,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/test-harness/core-matrix/src/bin/locked-rust-toolchain.ts',
     'package/test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts',
     'package/test-harness/core-matrix/src/cachyos-image-cli.ts',
-    'package/test-harness/core-matrix/src/cachyos-image.ts',
+    // Names images and writes the `--build-arg` that hands one to a build; the only program it runs is the dynamic loader.
+    'package/cachyos-image/core/src/cachyos-image.ts',
     'package/test-harness/core-matrix/src/pnpm-store-mount.ts',
     'package/test-harness/core-matrix/src/locked-tool-build-arguments.ts',
     'package/vm-builder/cli/src/image-signing.ts',
@@ -422,6 +446,19 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/pi-shared/subagent-driver/src/unit-request-of-a-start.ts',
     // This module imports the `podman` folder name and names the run's `podman` in a comment only.
     'package/pi-shared/subagent-driver/src/write-summary.ts',
+    // The daily update's backend list and probes look for the `podman` executable without running it.
+    'package/monorepo-task/core-exec/src/daily-update-image-backends.ts',
+    'package/monorepo-task/core-exec/src/daily-update-image-machine-probe.ts',
+    // The update unit runs `mvm update`, whose own files are listed here; it names `podman` in a doc example.
+    'package/monorepo-task/core-exec/src/daily-update-image-unit.ts',
+    // This module reads and writes failure records, and names `podman` in doc examples only.
+    'package/monorepo-task/core-exec/src/daily-update-image-update-failures.ts',
+    // This fixture writes a stand-in `podman` that only exits.
+    'package/monorepo-task/core-exec/src/daily-update-whole-path-mvm-fixture.ts',
+    // This launcher names the run's `podman` in a comment while putting it on the run's `PATH`.
+    'package/pi-shared/subagent-driver/src/starting-a-pi-run-in-a-worktree.ts',
+    // This check runs the ZFS recipe with a stand-in `podman`; no container starts.
+    'package/zfs/request-to-openzfs-kernel-device/e2e/the-zfs-add-tests-build.check.ts',
     // The generic cell command runner takes the program and arguments from its caller, which bounds them.
     'package/test-harness/core-matrix/src/running-one-cell-command.ts',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
@@ -429,8 +466,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   // `images`, `ps`, `rmi`, `volume ls` and `volume rm` through `Command::new("podman").args(...)`, whose arguments its
   // callers build, and starts nothing. The reader's own tests write a stand-in program named `podman` in a scratch folder
   // under the build directory and run `podman image inspect` through it, so they start nothing either. The step that
-  // reaches `lean_podman_real.rs` names the tool in prose, the cleanup's tests drive a fake Podman and hold a sample
-  // source line whose `podman build` is text, and the gate's process-look control names a `podman run` line only in a doc
+  // reaches `lean_podman_real.rs` names the tool in prose, the cleanup's tests drive a fake Podman, hold a sample
+  // source line whose `podman build` is text and write a made-up `podman build` process (`SAMPLE_COMMAND_LINES`), and the gate's process-look control names a `podman run` line only in a doc
   // comment, as the length an ordinary command line reaches. The run summary's mechanism labels carry the word
   // `podman` a line opens with, and the two forced-removal tests quote the shape of the gate's `podman run` and the line
   // it printed, each in a doc comment.
@@ -440,6 +477,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/cargo-shadow/cli/src/lean_podman_real_tests.rs',
     'package/cargo-shadow/cli/src/lean_run_steps.rs',
     'package/cargo-shadow/cli/src/lean_run/mechanisms_and_options.rs',
+    // Reads `/proc` to find builds that are running, `podman build` among them; it runs no program.
+    'package/cargo-shadow/cli/src/lean_podman_cleanup/running_builds.rs',
+    // The tests of the run's order, over stand-in steps; they run no program.
+    'package/cargo-shadow/cli/src/lean_run_tests.rs',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
   // The container tools that moved from TypeScript to Rust, `cargo-shadow`'s container test run and mvm's Podman route.
   // These build a `run` or `create` line and take the shared limits themselves.
@@ -1043,6 +1084,27 @@ function describeUncoveredStart({ path, line, argvText, }: UncoveredStart,): str
 }
 
 /**
+ Whether a start is the one a sample command line entry names.
+
+ @param start - the start the scan found
+
+ @param sample - the entry to hold it against
+
+ @returns true when both the file and the argument list are the entry's
+
+ @example
+ ```ts
+ const excused = SAMPLE_COMMAND_LINES.some((sample,) => isSampleCommandLine({ start, sample, },),);
+ ```
+ */
+function isSampleCommandLine({ start, sample, }: {
+  readonly start: UncoveredStart;
+  readonly sample: { readonly path: string; readonly argvText: string; };
+},): boolean {
+  return (start.path === sample.path) && (start.argvText.trim() === sample.argvText);
+}
+
+/**
  Package task files the ledger lists that pass a cargo clippy argument to a container program.
 
  @returns repository-relative paths
@@ -1120,6 +1182,7 @@ await describe({
         expect(
           uncoveredStarts()
             .filter((start,) => !waitingOnADecision.has(start.path,),)
+            .filter((start,) => !SAMPLE_COMMAND_LINES.some((sample,) => isSampleCommandLine({ start, sample, },),),)
             .map(describeUncoveredStart,),
         ).toEqual([],);
       },
@@ -1133,6 +1196,17 @@ await describe({
         const uncovered = uncoveredStarts();
         for (const { path, } of UNBOUNDED_SITE_DECISIONS)
           expect(uncovered.some((start,) => start.path === path,),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'keeps a sample command line entry only while exactly one start reads as it says',
+      fn: async () => {
+        /**
+         Starts whose own argument list holds no word that shows where their limits come from.
+         */
+        const uncovered = uncoveredStarts();
+        for (const sample of SAMPLE_COMMAND_LINES)
+          expect(uncovered.filter((start,) => isSampleCommandLine({ start, sample, },),).length,).toBe(1,);
       },
     },),
     it({
