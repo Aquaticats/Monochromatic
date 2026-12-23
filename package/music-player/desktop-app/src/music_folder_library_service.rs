@@ -225,14 +225,7 @@ impl MusicFolderLibrary {
                 cache_folder: worker.cache_folder.clone(),
                 launch_list: worker.opened_entries(shared_answer.launch_list),
                 levels: worker.opened_levels(shared_answer.levels),
-                last_listening_state: match shared_answer.last_listening_state {
-                    Some(state) => Some(ListeningState {
-                        path: worker.to_opened_path(&state.path).unwrap_or_default(),
-                        position_secs: state.position_secs,
-                        written_at_nanos: state.written_at_nanos,
-                    }),
-                    None => None,
-                },
+                last_listening_state: worker.opened_listening_state(shared_answer.last_listening_state),
                 writer_number: shared_answer.writer_number,
                 damaged_start: shared_answer.damaged_start,
                 newer_format: shared_answer.newer_format,

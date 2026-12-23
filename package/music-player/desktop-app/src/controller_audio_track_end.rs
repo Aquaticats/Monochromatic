@@ -366,6 +366,7 @@ impl Controller {
         tracing::info!(path = %staged.path.display(), "the next track is audible now");
         self.clock.cross_boundary();
         self.emit_now_playing(&staged.path, staged.spec.duration_secs);
+        self.note_loaded_track(&staged.path);
         // What:     Tell the actor which tracks can now start next after the hand-over moved the current track.
         // Why:      The table keeps the newly playing folder and page ahead of the rest of the library.
         //

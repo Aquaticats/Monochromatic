@@ -49,17 +49,17 @@ impl Controller {
         return MusicFolderLibrary::open(request, wake);
     }
 
-    /// Replace any old worker without making the controller wait for it.
-    fn replace_worker(
+    /// Stop the old worker bounded before the next one opens so its writer lock is free.
+    /// Why:
+    /// opening another library must use the same installation number and its own facts file.
+    fn release_worker(
         &mut self,
-        library: MusicFolderLibrary,
     ) {
         self.music_folder_start.look = None;
         self.music_folder_start.known_level_paths.clear();
         if let Some(old) = self.music_folder_start.library.take() {
-            let _detached = thread::spawn(move || drop(old));
+            drop(old);
         }
-        self.music_folder_start.library = Some(library);
     }
 
     /// Start the restore worker;
@@ -75,6 +75,9 @@ impl Controller {
         let Some(request) = self.open_request(&root) else {
             return false;
         };
+        self.flush_listening_state_now();
+        self.reset_listening_for_library();
+        let place: SessionPlace = SessionPlace::load();
         self.volume = volume;
         self.restore_run = None;
         self.restore_notice_wait = None;
@@ -91,8 +94,9 @@ impl Controller {
         self.queue.set_playback_mode(playback_mode);
         self.rewatch_source_root();
         let _ = id;
+        self.release_worker();
         let library = self.start_worker(request, thread::current());
-        self.replace_worker(library);
+        self.music_folder_start.library = Some(library);
         self.music_folder_start.pending_open = Some(PendingOpen {
             root,
             kind: PendingOpenKind::Restore {
@@ -100,6 +104,7 @@ impl Controller {
                 position,
                 volume,
                 playback_mode,
+                place,
             },
         });
         return true;
@@ -116,6 +121,9 @@ impl Controller {
         let Some(request) = self.open_request(root) else {
             return false;
         };
+        self.flush_listening_state_now();
+        self.reset_listening_for_library();
+        let place: SessionPlace = SessionPlace::load();
         self.restore_run = None;
         self.restore_generation = self.restore_generation.wrapping_add(1);
         self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FolderOpened));
@@ -127,13 +135,15 @@ impl Controller {
         }
         self.queue.set_display_root(Some(root.to_path_buf()));
         self.rewatch_source_root();
+        self.release_worker();
         let library = self.start_worker(request, thread::current());
-        self.replace_worker(library);
+        self.music_folder_start.library = Some(library);
         self.music_folder_start.pending_open = Some(PendingOpen {
             root: root.to_path_buf(),
             kind: PendingOpenKind::OpenRoot {
                 select,
                 play,
+                place,
             },
         });
         return true;
@@ -189,6 +199,7 @@ impl Controller {
         for event in events {
             self.handle_music_folder_event(event);
         }
+        let listening_due: bool = self.poll_listening_state_write();
         let mut look_events: Vec<LookEvent> = Vec::new();
         if let Some(look) = self.music_folder_start.look.as_ref() {
             loop {
@@ -202,7 +213,7 @@ impl Controller {
         for event in look_events {
             self.handle_look_event(event);
         }
-        return handled_events || handled_look;
+        return handled_events || handled_look || listening_due;
     }
 
     /// Route one worker message.
@@ -240,7 +251,7 @@ impl Controller {
                     self.remember_levels(&flush_root, &levels);
                 }
             }
-            MusicFolderEvent::ListeningWritten(_) => {}
+            MusicFolderEvent::ListeningWritten(result) => self.on_listening_written(result),
             MusicFolderEvent::CarriedOver {
                 ..
             } => {}
@@ -264,24 +275,33 @@ impl Controller {
             self.finish_pending_open_fallback();
             return;
         }
+        let music_state = answer.last_listening_state.clone();
+        if let Some(state) = music_state.as_ref() {
+            self.listening_last_sent = Some((state.path.clone(), state.position_secs.floor().to_bits()));
+        }
         match pending.kind {
             PendingOpenKind::Restore {
                 selected,
                 position,
                 volume,
                 playback_mode,
+                place,
             } => {
                 self.restore_run = None;
-                self.install_cached_restore(&pending.root, &answer, selected.clone(), position, volume, playback_mode);
-                if selected.is_none() {
-                    self.start_cached_restore_wait(&pending.root, None, position);
+                let (chosen_selected, chosen_position): (Option<PathBuf>, f64) =
+                    self.choose_restored_place(&pending.root, &answer, selected, position, &place);
+                let music_has_state: bool = music_state.is_some();
+                self.install_cached_restore(&pending.root, &answer, chosen_selected.clone(), chosen_position, volume, playback_mode);
+                if chosen_selected.is_none() && !music_has_state {
+                    self.start_cached_restore_wait(&pending.root, None, chosen_position);
                 }
             }
             PendingOpenKind::OpenRoot {
                 select,
                 play,
+                place,
             } => {
-                self.install_cached_open(&pending.root, &answer, select, play);
+                self.install_cached_open(&pending.root, &answer, select, play, &place);
             }
         }
         self.begin_look(&pending.root);
@@ -298,10 +318,12 @@ impl Controller {
                 position,
                 volume,
                 playback_mode,
+                ..
             } => self.begin_restore_now(pending.root, selected, position, volume, playback_mode),
             PendingOpenKind::OpenRoot {
                 select,
                 play,
+                ..
             } => self.open_root_plain(pending.root, select, play),
         }
     }

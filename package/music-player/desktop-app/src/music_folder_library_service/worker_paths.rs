@@ -213,4 +213,18 @@ impl Worker {
         return self.opened_levels(self.library.levels());
     }
 
+    /// Translate one shared listening state into the opened folder's path.
+    pub(crate) fn opened_listening_state(
+        &self,
+        state: Option<truepeak_core::appended_records::ListeningState>,
+    ) -> Option<truepeak_core::appended_records::ListeningState> {
+        let raw = state?;
+        let path = self.to_opened_path(&raw.path)?;
+        return Some(truepeak_core::appended_records::ListeningState {
+            path,
+            position_secs: raw.position_secs,
+            written_at_nanos: raw.written_at_nanos,
+        });
+    }
+
 }

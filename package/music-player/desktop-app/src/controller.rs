@@ -555,6 +555,19 @@ pub(crate) struct Controller {
     /// Why:
     /// the controller sends requests and handles answers without waiting for a slow folder.
     pub(crate) music_folder_start: crate::controller_music_folder::MusicFolderStart,
+    /// Listening state waiting for the debounce to end.
+    pub(crate) listening_pending: Option<truepeak_core::appended_records::ListeningState>,
+    /// Nanosecond time when the waiting listening state is due.
+    pub(crate) listening_due_nanos: Option<u64>,
+    /// Last listening state sent,
+    /// as its relative path bytes and position bits.
+    pub(crate) listening_last_sent: Option<(Vec<u8>, u64)>,
+    /// Path of the track last loaded,
+    /// so a different one counts as a track change.
+    pub(crate) listening_loaded_path: Option<PathBuf>,
+    /// Test-only clock the tests move instead of waiting.
+    #[cfg(test)]
+    pub(crate) listening_test_now_ns: Option<u64>,
     /// Test-only app and home folders for the music-folder cache.
     #[cfg(test)]
     pub(crate) music_folder_test_paths: Option<(PathBuf, PathBuf)>,
@@ -642,6 +655,12 @@ impl Controller {
             restore_notice_wait: None,
             restore_generation: 0,
             music_folder_start: crate::controller_music_folder::MusicFolderStart::new(),
+            listening_pending: None,
+            listening_due_nanos: None,
+            listening_last_sent: None,
+            listening_loaded_path: None,
+            #[cfg(test)]
+            listening_test_now_ns: None,
             #[cfg(test)]
             music_folder_test_paths: None,
             #[cfg(test)]
@@ -954,7 +973,11 @@ impl Controller {
         // ```ts
         // this.playing = on;
         // ```
+        let was_playing: bool = self.playing;
         self.playing = on;
+        if was_playing && !on {
+            self.flush_listening_state_now();
+        }
         // What:     `if let Some(output) = self.output.as_ref() { output.set_playing(on); }`.
         //           Tell the audio output (no-op in silent mode). `.as_ref()` borrows the
         //           `Option<Output>` as `Option<&Output>`.

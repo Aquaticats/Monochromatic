@@ -213,8 +213,13 @@ impl Worker {
             Request::WriteListening {
                 state,
             } => {
+                let cache_state = ListeningState {
+                    path: self.to_cache_path(state.path),
+                    position_secs: state.position_secs,
+                    written_at_nanos: state.written_at_nanos,
+                };
                 let shared_result: shared::ListeningFlushResult =
-                    self.library.write_listening_state(state);
+                    self.library.write_listening_state(cache_state);
                 let result = ListeningFlushResult {
                     written: shared_result.written,
                     failure: self.notice_option(shared_result.failure),
@@ -242,14 +247,7 @@ impl Worker {
                 let _ = self.events.send(MusicFolderEvent::Levels(self.current_levels()));
             }
             Request::LastListening => {
-                let state = match self.library.last_listening_state().cloned() {
-                    Some(state) => Some(ListeningState {
-                        path: self.to_opened_path(&state.path).unwrap_or_default(),
-                        position_secs: state.position_secs,
-                        written_at_nanos: state.written_at_nanos,
-                    }),
-                    None => None,
-                };
+                let state = self.opened_listening_state(self.library.last_listening_state().cloned());
                 let _ = self.events.send(MusicFolderEvent::LastListening(state));
             }
             Request::WriterNumber => {

@@ -732,7 +732,17 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    `flush_facts` writes held fact changes in one go when measuring pauses or ends,
    and `write_listening_state` writes the last track and position only when playback pauses or
    stops,
-   the track changes or the app loses the front.
+   the track changes,
+   the window loses the front,
+   another library opens,
+   or the app quits,
+   after a short debounce for that track and never when the place equals the last one written.
+   `src/controller_listening_state.rs` turns those events into the record,
+   keeps one write per row of skips,
+   compares the session position against the music folder's newer one for the same track,
+   and restores the session's saved place from `position_written_at_nanos`,
+   which the session file stores with its library and track;
+   a position past the end starts the track at its beginning.
    A failed write returns the design's `FolderWriteFailureNotice` from `folder_write_failure` and
    keeps the records;
    `FlushResult.kept` is the call that gives them back for the private cache,
@@ -2153,7 +2163,9 @@ and it stands open until the owner has checked it against the running app.
 On exit the engine saves the Source Root path,
 the selected track as a sealed relative path in `selected_sealed` when a cache secret is open,
 with legacy plaintext `selected` still read,
-the playback position,
+the playback position and `position_written_at_nanos`,
+which pairs that position with the library and track it belongs to and lets a start take whichever of the session and the music folder's listening state is newer for the same track,
+with a clock set back still ordering the later write after the earlier one;
 the playback mode,
 and the two saved template texts to a JSON file under the platform config directory (`$XDG_CONFIG_HOME/musicplayer`
 on Linux,
@@ -2177,6 +2189,11 @@ persisting naturally across runs.
 On launch,
 when no path argument is given,
 the saved Source Root is walked while the keystore and the finished folders' time locks are tried.
+When the music folder holds this device's listening state,
+its track and its newer position are used and the start does not wait for the keystore;
+without it the session file counts as before,
+sealed or plain,
+and a folder that cannot be written keeps the place there until a write succeeds.
 The cache opens from the keystore or a lock,
 the sealed saved track is resolved,
 and it loads paused at its saved position while the rest of the folder fills in.

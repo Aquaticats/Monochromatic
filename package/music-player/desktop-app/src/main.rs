@@ -137,6 +137,9 @@ mod ui_search_apply;
 /// each user action becomes engine commands.
 mod ui_wire;
 
+/// Window focus callback that reports a lost front.
+mod ui_window_focus;
+
 /// Platform file actions behind the track menu:
 /// show in the file manager,
 /// copy the file name,
@@ -1093,6 +1096,7 @@ fn main() -> Result<()> {
         });
     }));
     ui_wire::wire(&app, &engine);
+    ui_window_focus::wire_lost_front(&app, &engine);
 
     // What:     `match cli.path { Some(path) => ..., None => ... }`. The single optional
     //           positional path was parsed into `cli` at the top of `main`. A CLI path

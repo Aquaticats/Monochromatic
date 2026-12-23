@@ -308,6 +308,7 @@ impl Controller {
             Command::NoLibrary => self.emit_source_root(),
             Command::RetryKeystoreUnlock => self.peaks.retry_unlock(),
             Command::Quit => {}
+            Command::WindowLostFront => self.flush_listening_state_now(),
         }
     }
 }

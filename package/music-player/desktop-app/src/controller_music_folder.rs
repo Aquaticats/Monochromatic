@@ -93,6 +93,64 @@ use crate::walk_order::{
 /// Seconds in one day for the gone-day rule.
 const SECONDS_PER_DAY: u64 = 86_400;
 
+/// The session file's saved place and the library and track it belongs to.
+#[derive(Clone)]
+pub(crate) struct SessionPlace {
+    /// Library the saved place belongs to.
+    pub source_root: Option<PathBuf>,
+    /// Plain saved track path when one was stored.
+    pub selected: Option<PathBuf>,
+    /// Saved position in seconds.
+    pub position_secs: f64,
+    /// Writing time of the saved position.
+    pub written_at_nanos: Option<u64>,
+}
+
+/// Methods of the session place.
+impl SessionPlace {
+    /// Read the place and the library and track it belongs to.
+    pub(crate) fn load() -> SessionPlace {
+        let session = crate::session::Session::load();
+        return SessionPlace {
+            source_root: session.source_root,
+            selected: session.selected,
+            position_secs: session.position_secs,
+            written_at_nanos: session.position_written_at_nanos,
+        };
+    }
+
+    /// Whether the saved library is this opened library.
+    fn same_library(
+        &self,
+        root: &Path,
+    ) -> bool {
+        let Some(saved) = self.source_root.as_ref() else {
+            return false;
+        };
+        let saved_real: PathBuf = match std::fs::canonicalize(saved) {
+            Ok(path) => path,
+            Err(_) => saved.clone(),
+        };
+        let root_real: PathBuf = match std::fs::canonicalize(root) {
+            Ok(path) => path,
+            Err(_) => root.to_path_buf(),
+        };
+        return saved_real == root_real;
+    }
+
+    /// The saved track made absolute below `root`.
+    fn saved_track(
+        &self,
+        root: &Path,
+    ) -> Option<PathBuf> {
+        let selected = self.selected.as_ref()?;
+        if selected.is_relative() {
+            return Some(root.join(selected));
+        }
+        return Some(selected.clone());
+    }
+}
+
 /// One pending open that waits for the device's own cache answer.
 pub(crate) enum PendingOpenKind {
     /// A session restore with its saved place and settings.
@@ -105,6 +163,8 @@ pub(crate) enum PendingOpenKind {
         volume: f32,
         /// Saved playback mode.
         playback_mode: PlaybackMode,
+        /// Session place that may be newer for the same track.
+        place: SessionPlace,
     },
     /// A folder open with its preselect and play flags.
     OpenRoot {
@@ -112,6 +172,8 @@ pub(crate) enum PendingOpenKind {
         select: Option<PathBuf>,
         /// Whether to start playing.
         play: bool,
+        /// Session place that may be newer for the same track.
+        place: SessionPlace,
     },
 }
 

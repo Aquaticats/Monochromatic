@@ -370,8 +370,9 @@ impl Controller {
             Some(current) => current == &path,
             None => false,
         };
-        if loaded && position > 0.0 && still_selected {
-            self.seek(position);
+        let safe_position: f64 = self.restore_position(position);
+        if loaded && safe_position > 0.0 && still_selected {
+            self.seek(safe_position);
         }
         if let Some(run) = self.restore_run.as_mut() {
             run.loaded = loaded;

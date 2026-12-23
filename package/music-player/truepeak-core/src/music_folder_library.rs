@@ -362,8 +362,59 @@ impl MusicFolderLibrary {
         &mut self,
         state: ListeningState,
     ) -> ListeningFlushResult {
-        self.last_state = Some(state.clone());
-        self.pending_listening.push(state);
+        // What:     Whole-second position used by the equality check and the record.
+        // Why:      one-second writing times that differ only below a second are one state.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const wholeSeconds = Math.max(0, Math.floor(state.positionSecs));
+        // ```
+        let whole_seconds: f64 = state.position_secs.max(0.0).floor();
+        // What:     Normalized state before writing.
+        // Why:      the file and the last-state comparison see the same value.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let normalized = { ...state, positionSecs: wholeSeconds };
+        // ```
+        let mut normalized: ListeningState = ListeningState {
+            path: state.path,
+            position_secs: whole_seconds,
+            written_at_nanos: state.written_at_nanos,
+        };
+        // What:     Skip a state equal to the last one written or read,
+        //           when no earlier failed write waits.
+        // Why:      the folder is written only when the place really changed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (pending.length === 0 && last && samePlace(last, normalized)) return { written: [], kept: [] };
+        // ```
+        if self.pending_listening.is_empty()
+            && let Some(last) = self.last_state.as_ref()
+            && last.path == normalized.path
+            && last.position_secs == normalized.position_secs
+        {
+            return ListeningFlushResult {
+                written: Vec::new(),
+                failure: None,
+                kept: Vec::new(),
+            };
+        }
+        // What:     Keep the writing time after the previous state's time.
+        // Why:      a clock set back cannot make a newer place rank older than the one it replaced.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (last && normalized.writtenAtNanos <= last.writtenAtNanos) normalized.writtenAtNanos = last.writtenAtNanos + 1;
+        // ```
+        if let Some(last) = self.last_state.as_ref()
+            && normalized.written_at_nanos <= last.written_at_nanos
+        {
+            normalized.written_at_nanos = last.written_at_nanos + 1;
+        }
+        self.last_state = Some(normalized.clone());
+        self.pending_listening = vec![normalized];
         let append: Vec<Record> = self
             .pending_listening
             .iter()
