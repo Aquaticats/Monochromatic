@@ -1465,11 +1465,7 @@ await describe({
         await plantStaleCreating(world, 'ending-01', 'libvirt',);
         world.gcloud.scenario.duringList = async function anotherCallerCreates(): Promise<void> {
           await world.backend.create({ name: 'new-01', needs: ['own-kernel'], },);
-          /**
-           The record of a create that ended while the listing ran, in a process that is gone by now.
-           */
-          const ending = recordOf(await world.records.read('ending-01',),);
-          await world.records.writeReplacing({ ...ending, state: 'ready', },);
+          await world.backend.create({ name: 'ending-01', needs: ['own-kernel'], },);
         };
         await world.backend.list();
         expect(recordOf(await world.records.read('new-01',),).state,).toBe('ready',);
