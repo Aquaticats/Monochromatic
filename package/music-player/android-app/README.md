@@ -463,6 +463,35 @@ nothing waits on the main thread to avoid that.
 production code never calls it on the main thread.
 `SessionStoreBackgroundSaveTest` pins these cases.
 
+## When Android refuses a foreground start
+
+Android 12 and later throw `ForegroundServiceStartNotAllowedException` when a background app asks for a foreground
+service through `startForegroundService` or promotes a started service through `startForeground`.
+Neither refusal escapes the app any more.
+`PeakSweepService.startIfNeeded` catches the refused start through `isForegroundServiceStartNotAllowed` in
+[`ForegroundServiceStartRefusal.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/ForegroundServiceStartRefusal.kt),
+logs it with its cause and remembers the sweep as waiting.
+A refused promotion inside `PeakSweepService.onStartCommand` removes the analysis notification,
+stops the service and
+remembers the sweep the same way,
+so no notification is left behind.
+`PlaybackService` retries a waiting sweep when the app comes to the front in `rescanOnForeground`,
+and after a media3
+notification update while `isPlaybackOngoing` holds.
+A retry starts the service once and clears the waiting state,
+and the existing ledger and cache keep a retry from
+measuring a track twice;
+the charging sweep of `PeakSweepWorker` remains the scheduled fallback.
+A media-button promotion refused by `startForeground` logs its cause and leaves media3 to handle the key.
+`PlaybackService` installs media3's `MediaSessionService.Listener.onForegroundServiceStartNotAllowedException`,
+which logs the refusal,
+removes a waiting resume notice and stops the started service.
+While music plays the service goes on for as long as Android lets it.
+`PeakSweepStartRefusalTest`,
+`PeakSweepServiceStartTest`,
+`MediaButtonForegroundTest` and
+`PlaybackServiceForegroundStartTest` pin these cases.
+
 ## Starting gain of a track
 
 A start reads its gain from memory and never waits for the cache.

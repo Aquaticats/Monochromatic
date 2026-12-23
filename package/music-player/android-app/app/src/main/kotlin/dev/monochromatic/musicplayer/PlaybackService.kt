@@ -138,6 +138,25 @@ import androidx.media3.session.MediaSession
 // ```
 import androidx.media3.session.MediaSessionService
 
+// What:     `import androidx.core.content.ContextCompat` gives the main-thread executor for the notification future.
+// Why:      the deferred-sweep retry must run on the service's main thread after media3's update completes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ContextCompat } from "androidx/core/content";
+// ```
+import androidx.core.content.ContextCompat
+
+// What:     `import com.google.common.util.concurrent.ListenableFuture` is media3's promise of the notification
+//           update.
+// Why:      attaching a listener to its completion is how the service knows whether playback reached the foreground.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { ListenableFuture } from "guava";
+// ```
+import com.google.common.util.concurrent.ListenableFuture
+
 // What:     `import android.view.ViewConfiguration` holds the device's own touch and key timings.
 // Why:      media3 waits this device's double-tap time before it handles a play/pause key.
 //
@@ -655,6 +674,7 @@ class PlaybackService : MediaSessionService() {
      * Defines on create behavior for this music-player component; the TypeScript-oriented notes above explain
      * its call shape and effects.
      */
+    @OptIn(UnstableApi::class)
     override fun onCreate() {
         // What:     `super.onCreate()` calls the BASE class's `onCreate` first.
         //           `super` refers to `MediaSessionService`; this runs its setup before
@@ -666,6 +686,33 @@ class PlaybackService : MediaSessionService() {
         // super.onCreate();
         // ```
         super.onCreate()
+        // What:     `setListener(object : MediaSessionService.Listener { ... })` installs the callback media3 invokes
+        //           after it catches a refused foreground start.
+        // Why:      media3 catches `ForegroundServiceStartNotAllowedException`, and the default listener swallows it;
+        //           this app logs it, clears any waiting notice, and stops the started service so Android's deadline
+        //           cannot end the app.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.setListener({
+        //   onForegroundServiceStartNotAllowedException() {
+        //     if (this.mediaButtonForegroundPromoted) { ...removePlaybackResumeNotice(this); }
+        //     stopPlaybackServiceAfterForegroundRefusal(this);
+        //   },
+        // });
+        // ```
+        setListener(
+            object : MediaSessionService.Listener {
+                /** Handles media3's caught foreground-start refusal on the main thread. */
+                override fun onForegroundServiceStartNotAllowedException() {
+                    if (mediaButtonForegroundPromoted) {
+                        mediaButtonForegroundPromoted = false
+                        removePlaybackResumeNotice(this@PlaybackService)
+                    }
+                    stopPlaybackServiceAfterForegroundRefusal(this@PlaybackService)
+                }
+            },
+        )
         // What:     `Log.i(LOG_TAG, "PlaybackService.onCreate")` logs an info line. `LOG_TAG`
         //           is the shared tag declared in `MainActivity.kt`. There is no variant suffix:
         //           the current build has one engine and no `BuildConfig.FLAVOR` constant.
@@ -900,6 +947,50 @@ class PlaybackService : MediaSessionService() {
     //   return answer;
     // }
     // ```
+    // What:     `override fun onUpdateNotificationAsync(session, startInForegroundRequired)` runs media3's
+    //           notification update and then retries a sweep that waited for an allowed moment while playback runs.
+    // Why:      a sweep refused during a background library load may start once playback holds the foreground, and
+    //           the notification update's completion says whether that foreground state was reached.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // override onUpdateNotificationAsync(session, startInForegroundRequired) {
+    //   const update = super.onUpdateNotificationAsync(session, startInForegroundRequired);
+    //   update.addListener(() => { if (this.isPlaybackOngoing()) this.retryDeferredAnalysis(); }, mainExecutor);
+    //   return update;
+    // }
+    // ```
+    /** Lets media3 update its notification, then retries a deferred sweep once playback is ongoing. */
+    @OptIn(UnstableApi::class)
+    override fun onUpdateNotificationAsync(
+        session: MediaSession,
+        startInForegroundRequired: Boolean,
+    ): ListenableFuture<Void?> {
+        /** Media3's notification update, after which the foreground state is settled. */
+        val update: ListenableFuture<Void?> = super.onUpdateNotificationAsync(session, startInForegroundRequired)
+        // What:     `update.addListener({ if (isPlaybackOngoing()) retryDeferredAnalysis() }, mainExecutor)` runs the
+        //           retry when media3's update finishes.
+        // Why:      the foreground state is only known after media3's update completes, and playback in the
+        //           foreground is an allowed moment to start the measuring service.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // update.addListener(
+        //   () => { if (this.isPlaybackOngoing()) this.retryDeferredAnalysis(); },
+        //   ContextCompat.getMainExecutor(this),
+        // );
+        // ```
+        update.addListener(
+            {
+                if (isPlaybackOngoing()) {
+                    retryDeferredAnalysis()
+                }
+            },
+            ContextCompat.getMainExecutor(this),
+        )
+        return update
+    }
+
     /** Brings a media-button start into the foreground, then lets media3 handle the start command. */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         /** Whether this start is a play key for a loaded track that does not play. */
@@ -1559,6 +1650,14 @@ class PlaybackService : MediaSessionService() {
 
     /** Asks for a rescan because the app returned to the front or the activity bound again (D113). */
     fun rescanOnForeground() {
+        // What:     `retryDeferredAnalysis()` retries a sweep refused while the app was in the background.
+        // Why:      the app coming to the front is an allowed moment to start the measuring foreground service.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.retryDeferredAnalysis();
+        // ```
+        retryDeferredAnalysis()
         if (rescanPlan.foreground(libraryLoaded = libraryLoaded)) {
             Log.i(LOG_TAG, "the app is in front; a rescan follows")
             rescan()
@@ -1639,6 +1738,27 @@ class PlaybackService : MediaSessionService() {
         val uris: List<String> = controller.urisSnapshot()
         scope.launch(Dispatchers.Default) {
             PeakSweepService.startIfNeeded(this@PlaybackService, uris)
+        }
+    }
+
+    /** Retries a sweep that stayed waiting after Android refused its background start. */
+    private fun retryDeferredAnalysis() {
+        // What:     `if (!PeakSweepService.hasDeferredRetry()) return` skips the snapshot and disk check when no
+        //           sweep is waiting.
+        // Why:      this runs on every foreground return and notification update, and most such moments have
+        //           nothing waiting.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!PeakSweepService.hasDeferredRetry()) return;
+        // ```
+        if (!PeakSweepService.hasDeferredRetry()) {
+            return
+        }
+        /** URIs of the library as the controller holds it now. */
+        val uris: List<String> = controller.urisSnapshot()
+        scope.launch(Dispatchers.Default) {
+            PeakSweepService.retryDeferredIfAny(this@PlaybackService, uris)
         }
     }
 
