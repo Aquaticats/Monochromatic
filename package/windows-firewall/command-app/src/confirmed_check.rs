@@ -82,7 +82,8 @@ use wfwc_service_messages::SeenTarget;
 /// ```ts
 /// type ElevatedAction =
 ///   | { kind: 'change'; change: ConfirmedChange }
-///   | { kind: 'setup'; steps: SetupStep[] };
+///   | { kind: 'setup'; steps: SetupStep[] }
+///   | { kind: 'stop' };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -97,6 +98,8 @@ pub enum ElevatedAction {
         /// The steps setup will do.
         steps: Vec<SetupStep>,
     },
+    /// No further change follows the setup that just ran.
+    Stop,
 }
 
 /// What:
@@ -265,6 +268,7 @@ pub fn validate_elevated_action(
                 ConfirmedChange::Undo => return None,
             }
         }
+        ElevatedAction::Stop => return None,
         ElevatedAction::Setup {
             steps,
         } => {

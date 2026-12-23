@@ -30,6 +30,11 @@ pub mod elevation;
 ///     The raised part and an already raised prompt share one sender.
 pub mod elevation_apply;
 /// What:
+///     `pub mod elevation_raised` declares the raised copy's own work.
+/// Why:
+///     The raised part reads and checks data and waits for the next confirmed change.
+pub mod elevation_raised;
+/// What:
 ///     `pub mod host` declares the Windows `Environment` implementation.
 /// Why:
 ///     The same command dispatcher runs against this host on Windows.
@@ -40,6 +45,11 @@ pub mod host;
 /// Why:
 ///     The host delegates these Windows reads to keep each file small.
 pub mod host_programs;
+/// What:
+///     `pub mod host_setup` declares the raised half of the Windows host.
+/// Why:
+///     Setup and the change after it share one waiting raised part.
+pub mod host_setup;
 /// What:
 ///     `pub mod host_state` declares loading and saving this person's state.
 /// Why:
@@ -113,14 +123,15 @@ pub const APPLY_CONFIRMED_FLAG: &str = "--apply-confirmed";
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function runProgram(args: string[]): number {
-///   if (args[1] === APPLY_CONFIRMED_FLAG) return runElevatedFile(args[2] ?? '');
+///   if (args[1] === APPLY_CONFIRMED_FLAG) return runElevatedFile(args[2] ?? '', args[3]);
 ///   let host = new WindowsHost(); let color = console.color();
 ///   return runCommandLine(args, color, host);
 /// }
 /// ```
 pub fn run_program(args: &[String]) -> i32 {
     if args.len() >= 3 && args[1] == APPLY_CONFIRMED_FLAG {
-        return elevation::run_elevated_file(args[2].as_str());
+        let parent: Option<u32> = args.get(3).and_then(|text| return text.parse().ok());
+        return elevation_raised::run_elevated_file(args[2].as_str(), parent);
     }
     let color: bool = console::color_enabled();
     let mut windows_host: host::WindowsHost = host::WindowsHost::new();

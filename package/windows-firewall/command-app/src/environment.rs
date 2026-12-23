@@ -488,6 +488,9 @@ pub trait Environment {
         &mut self,
         steps: &[SetupStep],
     ) -> SetupOutcome;
+    /// Closes a raised part left waiting after setup,
+    /// with no further change.
+    fn finish_setup(&mut self);
     /// Reads the service state and recording state.
     fn service_state(&mut self) -> ReadAnswer<ServiceStateView>;
     /// Reads today's stopped list.

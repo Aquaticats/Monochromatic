@@ -4,6 +4,7 @@
 //!     the confirmed change handed over as data in a file we made,
 //!     the raised part checking it again,
 //!     and its answer returned as data.
+//!     After setup the same raised part waits for the change confirmed next.
 //! Why:
 //!     A change opens Windows' permission window once for that change and nothing else,
 //!     and no text the person typed becomes a command line.
@@ -11,44 +12,33 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function isElevated(): boolean
-//! export function launchElevated(action: ElevatedAction): ElevatedResult | { cancelled: true } | { failed: string }
-//! export function runElevatedFile(path: string): number
+//! export function launchElevated(action: ElevatedAction): Result<ElevatedResult, string>
+//! export function launchSetupSession(steps: SetupStep[]): SetupSessionStart
+//! export class RaisedSetup { sendChange(change: ConfirmedChange): Result<ElevatedResult, string>; stop(): void }
+//! export function launchForChange(change: ConfirmedChange): ChangeAnswer
 //! ```
 
 /// What:
-///     `crate::confirmed_check::{ ElevatedAction, ElevatedResult, decode_elevated_action, decode_elevated_result, encode_elevated_action, encode_elevated_result, validate_elevated_action }`
+///     `crate::confirmed_check::{ ElevatedAction, ElevatedResult, decode_elevated_result, encode_elevated_action }`
 ///     are the data file shapes and rechecks.
 /// Why:
 ///     The raised part receives and validates only these structured values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ... } from '../confirmed_check.ts';
-/// ```
 use crate::confirmed_check::{
     ElevatedAction,
     ElevatedResult,
-    decode_elevated_action,
     decode_elevated_result,
     encode_elevated_action,
-    encode_elevated_result,
-    validate_elevated_action,
 };
 /// What:
 ///     `crate::environment::{ ChangeAnswer, ConfirmedChange }` are the command-side change values.
 /// Why:
 ///     The raised part converts the confirmed change into service requests and back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ChangeAnswer, ConfirmedChange } from '../environment.ts';
-/// ```
 use crate::environment::{
     ChangeAnswer,
     ConfirmedChange,
 };
 /// What:
-///     `crate::win::elevation_apply::{ apply_confirmed_change, confirmed_changes }` turn a change into service requests.
+///     `crate::win::elevation_apply::apply_confirmed_change` turns a change into service requests.
 /// Why:
 ///     The raised part and an already raised prompt share one request sender.
 pub use crate::win::elevation_apply::apply_confirmed_change;
@@ -61,40 +51,21 @@ use crate::win::pending_data::{
     pending_folder,
 };
 /// What:
-///     `wfwc_rule_core::WindowsPath` is this crate's case-insensitive Windows path text.
-/// Why:
-///     Validation checks setup steps against the fixed install folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { WindowsPath } from 'wfwc_rule_core';
-/// ```
-use wfwc_rule_core::WindowsPath;
-/// What:
-///     `windows::Win32::Foundation::{ CloseHandle, ERROR_CANCELLED, HANDLE }` release the raised process handle
-///     and name the cancelled permission window.
+///     `windows::Win32::Foundation::{ CloseHandle, ERROR_CANCELLED, HANDLE, WAIT_TIMEOUT }`
+///     release handles and name the cancelled permission window.
 /// Why:
 ///     The parent waits for the raised process and turns cancellation into permission denied.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 handle and error constants.
-/// ```
 use windows::Win32::Foundation::{
     CloseHandle,
     ERROR_CANCELLED,
     HANDLE,
+    WAIT_TIMEOUT,
 };
 /// What:
 ///     `windows::Win32::Security::{ GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation }`
 ///     read whether this process already has raised rights.
 /// Why:
 ///     In a prompt that is already raised no permission window opens.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 token calls.
-/// ```
 use windows::Win32::Security::{
     GetTokenInformation,
     TOKEN_ELEVATION,
@@ -102,15 +73,10 @@ use windows::Win32::Security::{
     TokenElevation,
 };
 /// What:
-///     `windows::Win32::System::Threading::{ GetCurrentProcess, OpenProcessToken, WaitForSingleObject, INFINITE }`
-///     open this process token and wait for the raised process to end.
+///     `windows::Win32::System::Threading::{ GetCurrentProcess, INFINITE, OpenProcessToken, WaitForSingleObject }`
+///     open this process token and wait for the raised process.
 /// Why:
-///     Elevation is checked from the token and the parent waits for the data file result.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 process and wait calls.
-/// ```
+///     Elevation is checked from the token and the parent waits for the raised answer.
 use windows::Win32::System::Threading::{
     GetCurrentProcess,
     INFINITE,
@@ -121,12 +87,7 @@ use windows::Win32::System::Threading::{
 ///     `windows::Win32::UI::Shell::{ SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW }`
 ///     start the raised copy of wfwc through Windows' own permission window.
 /// Why:
-///     This opens the UAC window once for the confirmed change.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 ShellExecuteEx with the runas verb.
-/// ```
+///     This opens the UAC window once for the confirmed work.
 use windows::Win32::UI::Shell::{
     SEE_MASK_FLAG_NO_UI,
     SEE_MASK_NOCLOSEPROCESS,
@@ -138,11 +99,6 @@ use windows::Win32::UI::Shell::{
 /// Why:
 ///     ShellExecuteEx takes wide verb,
 ///     file and parameter text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native UTF-16 string helpers.
-/// ```
 use windows::core::{
     HSTRING,
     PCWSTR,
@@ -184,84 +140,143 @@ pub fn is_elevated() -> bool {
 }
 
 /// What:
-///     `run_elevated_file` reads one data file,
-///     checks it again,
-///     performs it and writes the result beside it.
+///     `RaisedSetup` is the raised part still running after setup,
+///     waiting for the change the person confirms next.
 /// Why:
-///     The raised copy has no command line built from text and checks the data itself.
+///     The first command on a new PC opens one window for setup and its own change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runElevatedFile(path: string): number
+/// class RaisedSetup { dataPath: string; process: HANDLE }
 /// ```
-pub fn run_elevated_file(path: &str) -> i32 {
-    let folder: WindowsPath = WindowsPath::new(crate::win::INSTALL_FOLDER);
-    let text: String = std::fs::read_to_string(path).unwrap_or_default();
-    let action: Option<ElevatedAction> = decode_elevated_action(text.as_str());
-    let result: ElevatedResult = match action {
-        None => ElevatedResult::Change {
-            answer: ChangeAnswer::Refused {
-                reason: "the confirmed change could not be read".to_string(),
-            },
-        },
-        Some(parsed) => match validate_elevated_action(&parsed, &folder) {
-            Some(reason) => ElevatedResult::Change {
-                answer: ChangeAnswer::Refused {
-                    reason,
-                },
-            },
-            None => {
-                // `match` runs the confirmed change or the confirmed setup steps.
-                match parsed {
-                    ElevatedAction::Change {
-                        change,
-                    } => ElevatedResult::Change {
-                        answer: apply_confirmed_change(change.as_ref(), &mut |found| {
-                            if crate::win::console::is_terminal() {
-                                crate::win::console::write_progress(found);
-                            }
-                        }),
-                    },
-                    ElevatedAction::Setup {
-                        steps,
-                    } => {
-                        let outcome: Result<wfwc_rule_core::screen::SetupHolds, String> =
-                            crate::win::setup::perform_setup_steps(steps.as_slice());
-                        match outcome {
-                            Ok(holds) => ElevatedResult::Setup {
-                                holds: Some(holds),
-                                error: None,
-                            },
-                            Err(message) => ElevatedResult::Setup {
-                                holds: None,
-                                error: Some(message),
-                            },
-                        }
-                    }
-                }
-            }
-        },
-    };
-    let result_text: String = encode_elevated_result(&result).unwrap_or_default();
-    let result_path: String = format!("{path}.result");
-    let _ = std::fs::write(result_path, result_text);
-    return 0;
+pub struct RaisedSetup {
+    /// The data file this raised part reads its next request from.
+    data_path: std::path::PathBuf,
+    /// The raised process handle,
+    /// waited on when the session ends.
+    process: HANDLE,
 }
 
 /// What:
-///     `launch_elevated` writes the confirmed data file and opens one permission window.
-///     Its result is the raised answer,
-///     cancellation,
-///     or a plain launch error.
+///     `send_change` hands one confirmed change to the waiting raised part and waits for its answer.
 /// Why:
-///     Every change from an ordinary prompt goes through this one launch.
+///     The person confirmed this change in the console,
+///     and the raised part checks it again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type LaunchOutcome = { kind: 'result'; result: ElevatedResult } | { kind: 'cancelled' } | { kind: 'failed'; message: string };
-/// function launchElevated(action: ElevatedAction): LaunchOutcome
+/// async sendChange(change: ConfirmedChange): Promise<Result<ElevatedResult, string>>
 /// ```
-pub fn launch_elevated(action: &ElevatedAction) -> Result<ElevatedResult, String> {
+pub fn send_change(
+    session: RaisedSetup,
+    change: &ConfirmedChange,
+) -> Result<ElevatedResult, String> {
+    let action: ElevatedAction = ElevatedAction::Change {
+        change: Box::new(change.clone()),
+    };
+    let next_path: String = format!("{}.next", session.data_path.to_string_lossy());
+    let change_result_path: String =
+        format!("{}.change-result", session.data_path.to_string_lossy());
+    let text: String = encode_elevated_action(&action)?;
+    std::fs::write(next_path.as_str(), text)
+        .map_err(|error| return format!("cannot hand the change to the raised part: {error}"))?;
+    let answer: Result<ElevatedResult, String> =
+        wait_for_answer(change_result_path.as_str(), session.process);
+    finish_session(session);
+    return answer;
+}
+
+/// What:
+///     `stop` closes a waiting raised part with no further change.
+/// Why:
+///     A command that ends without a change leaves no raised process behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stop(session: RaisedSetup): void
+/// ```
+pub fn stop(session: RaisedSetup) {
+    let action: ElevatedAction = ElevatedAction::Stop;
+    let next_path: String = format!("{}.next", session.data_path.to_string_lossy());
+    let text: String = encode_elevated_action(&action).unwrap_or_default();
+    let _ = std::fs::write(next_path.as_str(), text);
+    if !session.process.is_invalid() {
+        // SAFETY: The process handle came from ShellExecuteEx and is waited on once.
+        unsafe {
+            let _ = WaitForSingleObject(session.process, INFINITE);
+        }
+    }
+    finish_session(session);
+}
+
+/// What:
+///     `finish_session` closes the process handle and removes the session's data files.
+/// Why:
+///     No raised handle or pending file stays after the command ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function finishSession(session: RaisedSetup): void
+/// ```
+fn finish_session(session: RaisedSetup) {
+    if !session.process.is_invalid() {
+        // SAFETY: The process handle came from ShellExecuteEx and is closed once.
+        unsafe {
+            let _ = CloseHandle(session.process);
+        }
+    }
+    let base: String = session.data_path.to_string_lossy().to_string();
+    let _ = std::fs::remove_file(base.as_str());
+    let _ = std::fs::remove_file(format!("{base}.result"));
+    let _ = std::fs::remove_file(format!("{base}.next"));
+    let _ = std::fs::remove_file(format!("{base}.change-result"));
+}
+
+/// What:
+///     `wait_for_answer` reads one raised result file and checks it,
+///     or reports a missing answer when the raised process ended first.
+/// Why:
+///     Every raised step answers through one result file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitForAnswer(path: string, process: HANDLE): Result<ElevatedResult, string>
+/// ```
+fn wait_for_answer(
+    path: &str,
+    process: HANDLE,
+) -> Result<ElevatedResult, String> {
+    loop {
+        if let Ok(text) = std::fs::read_to_string(path) {
+            // `match` turns the read answer into the result or a readability error.
+            match decode_elevated_result(text.as_str()) {
+                Some(value) => return Ok(value),
+                None => {
+                    return Err(
+                        "the raised part sent an answer this command cannot read".to_string()
+                    );
+                }
+            }
+        }
+        let ended =
+            !process.is_invalid() && unsafe { WaitForSingleObject(process, 0) } != WAIT_TIMEOUT;
+        if ended {
+            return Err("the raised part did not answer".to_string());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+}
+
+/// What:
+///     `shell_launch` writes the confirmed data and opens one permission window for it.
+/// Why:
+///     Every raised start shares the one launch call and its cancellation meanings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function shellLaunch(action: ElevatedAction): Result<{ dataPath: string; process: HANDLE }, string>
+/// ```
+fn shell_launch(action: &ElevatedAction) -> Result<(std::path::PathBuf, HANDLE), String> {
     let folder: std::path::PathBuf = pending_folder()?;
     std::fs::create_dir_all(folder.as_path())
         .map_err(|error| return format!("cannot create the pending folder: {error}"))?;
@@ -269,16 +284,15 @@ pub fn launch_elevated(action: &ElevatedAction) -> Result<ElevatedResult, String
     let data_text: String = encode_elevated_action(action)?;
     std::fs::write(data_path.as_path(), data_text)
         .map_err(|error| return format!("cannot write the confirmed change: {error}"))?;
-    let result_path: std::path::PathBuf = data_path.with_extension("json.result");
-    let data_result_path: String = format!("{}.result", data_path.to_string_lossy());
     let exe: std::path::PathBuf = std::env::current_exe()
         .map_err(|error| return format!("cannot find the program path: {error}"))?;
     let verb: HSTRING = HSTRING::from("runas");
     let file: HSTRING = HSTRING::from(exe.to_string_lossy().as_ref());
     let parameters: HSTRING = HSTRING::from(format!(
-        "{} \"{}\"",
+        "{} \"{}\" {}",
         crate::win::APPLY_CONFIRMED_FLAG,
-        data_path.to_string_lossy()
+        data_path.to_string_lossy(),
+        std::process::id()
     ));
     let mut info: SHELLEXECUTEINFOW = SHELLEXECUTEINFOW {
         cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
@@ -289,7 +303,7 @@ pub fn launch_elevated(action: &ElevatedAction) -> Result<ElevatedResult, String
         nShow: 0,
         ..Default::default()
     };
-    // SAFETY: Every string and field lives through the call; the process handle is closed below.
+    // SAFETY: Every string and field lives through the call; the process handle closes below.
     let launched = unsafe { ShellExecuteExW(&mut info) };
     if let Err(error) = launched {
         let code: i32 = error.code().0;
@@ -301,31 +315,114 @@ pub fn launch_elevated(action: &ElevatedAction) -> Result<ElevatedResult, String
             "Windows did not open its permission window: {error}"
         ));
     }
-    if !info.hProcess.is_invalid() {
+    return Ok((data_path, info.hProcess));
+}
+
+/// What:
+///     `launch_elevated` starts one raised part for a change,
+///     waits for its whole answer and removes its files.
+/// Why:
+///     Changes after setup open one permission window for that change alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function launchElevated(action: ElevatedAction): Result<ElevatedResult, string>
+/// ```
+pub fn launch_elevated(action: &ElevatedAction) -> Result<ElevatedResult, String> {
+    let (data_path, process) = shell_launch(action)?;
+    let result_path: String = format!("{}.result", data_path.to_string_lossy());
+    let answer: Result<ElevatedResult, String> = wait_for_answer(result_path.as_str(), process);
+    if !process.is_invalid() {
         // SAFETY: The process handle came from ShellExecuteEx and is waited on and closed once.
         unsafe {
-            let _ = WaitForSingleObject(info.hProcess, INFINITE);
-            let _ = CloseHandle(info.hProcess);
+            let _ = WaitForSingleObject(process, INFINITE);
+            let _ = CloseHandle(process);
         }
     }
-    let text_result = std::fs::read_to_string(data_result_path.as_str());
-    let _ = std::fs::remove_file(data_path.as_path());
-    let _ = std::fs::remove_file(data_result_path.as_str());
-    let _ = std::fs::remove_file(result_path.as_path());
-    // `match` returns the parsed result or a plain missing-answer error.
-    match text_result {
-        Ok(text) => {
-            // `match` parses the result JSON or reports it as unreadable.
-            match decode_elevated_result(text.as_str()) {
-                Some(value) => return Ok(value),
-                None => {
-                    return Err(
-                        "the raised part sent an answer this command cannot read".to_string()
-                    );
+    let base: String = data_path.to_string_lossy().to_string();
+    let _ = std::fs::remove_file(base.as_str());
+    let _ = std::fs::remove_file(result_path.as_str());
+    return answer;
+}
+
+/// What:
+///     `SetupSessionStart` is what starting setup through the permission window produced:
+///     the raised part waiting after setup,
+///     the permission window answered No,
+///     or a plain launch error.
+/// Why:
+///     Setup reports a refused window separately from a step that failed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SetupSessionStart =
+///   | { kind: 'started'; session: RaisedSetup; result: ElevatedResult }
+///   | { kind: 'cancelled' } | { kind: 'failed'; message: string };
+/// ```
+pub enum SetupSessionStart {
+    /// The raised part ran setup and waits for the next confirmed change.
+    Started {
+        /// The raised part waiting after setup.
+        session: RaisedSetup,
+        /// What setup reported.
+        result: ElevatedResult,
+    },
+    /// Windows' permission window was answered No.
+    Cancelled,
+    /// Windows did not open the window or the raised part did not answer.
+    Failed(
+        /// What failed.
+        String,
+    ),
+}
+
+/// What:
+///     `launch_setup_session` opens the one window for the confirmed setup steps,
+///     reads what setup reported and keeps the raised part for the next change.
+/// Why:
+///     A first command on a new PC sets up and then changes in one raised part.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function launchSetupSession(steps: SetupStep[]): SetupSessionStart
+/// ```
+pub fn launch_setup_session(steps: &[wfwc_rule_core::screen::SetupStep]) -> SetupSessionStart {
+    let action: ElevatedAction = ElevatedAction::Setup {
+        steps: steps.to_vec(),
+    };
+    let (data_path, process) = match shell_launch(&action) {
+        Ok((path, handle)) => (path, handle),
+        Err(message) => {
+            if message == "cancelled" {
+                return SetupSessionStart::Cancelled;
+            }
+            return SetupSessionStart::Failed(message);
+        }
+    };
+    let result_path: String = format!("{}.result", data_path.to_string_lossy());
+    let answer: Result<ElevatedResult, String> = wait_for_answer(result_path.as_str(), process);
+    // `match` turns the read answer into the live session or a failed start.
+    match answer {
+        Ok(result) => {
+            return SetupSessionStart::Started {
+                session: RaisedSetup {
+                    data_path,
+                    process,
+                },
+                result,
+            };
+        }
+        Err(message) => {
+            if !process.is_invalid() {
+                // SAFETY: The process handle came from ShellExecuteEx and is closed once.
+                unsafe {
+                    let _ = CloseHandle(process);
                 }
             }
+            let _ = std::fs::remove_file(data_path.as_path());
+            let _ = std::fs::remove_file(result_path.as_str());
+            return SetupSessionStart::Failed(message);
         }
-        Err(_) => return Err("the raised part did not answer".to_string()),
     }
 }
 

@@ -127,6 +127,9 @@ pub struct WindowsHost {
     state: PersonState,
     /// A counter that keeps fresh answer ids unique within this process.
     rule_counter: u64,
+    /// The raised part still running after setup,
+    /// waiting for the change confirmed next.
+    setup_session: Option<elevation::RaisedSetup>,
 }
 
 /// What:
@@ -152,6 +155,7 @@ impl WindowsHost {
         return Self {
             state: load_person_state(),
             rule_counter: 0,
+            setup_session: None,
         };
     }
 }
@@ -334,7 +338,10 @@ impl Environment for WindowsHost {
                 self.show_still_searching(found)
             });
         }
-        return elevation::launch_for_change(change);
+        let (answer, session) =
+            crate::win::host_setup::perform_raised_change(change, self.setup_session.take());
+        self.setup_session = session;
+        return answer;
     }
     /// The folder under Program Files the programs belong in.
     fn install_folder(&mut self) -> WindowsPath {
@@ -356,34 +363,14 @@ impl Environment for WindowsHost {
                 Err(message) => SetupOutcome::Failed(message),
             };
         }
-        let action = crate::confirmed_check::ElevatedAction::Setup {
-            steps: steps.to_vec(),
-        };
-        // `match` maps the raised setup launch into the outcome kinds.
-        return match elevation::launch_elevated(&action) {
-            Ok(crate::confirmed_check::ElevatedResult::Setup {
-                holds,
-                error,
-            }) => {
-                if let Some(value) = holds {
-                    SetupOutcome::Done(value)
-                } else {
-                    SetupOutcome::Failed(error.unwrap_or_else(|| {
-                        return "setup did not report what holds".to_string();
-                    }))
-                }
-            }
-            Ok(_) => SetupOutcome::Failed(
-                "the raised part gave an answer for another action".to_string(),
-            ),
-            Err(message) => {
-                if message == "cancelled" {
-                    SetupOutcome::PermissionDenied
-                } else {
-                    SetupOutcome::Failed(message)
-                }
-            }
-        };
+        let (outcome, session) =
+            crate::win::host_setup::perform_raised_setup(steps, self.setup_session.take());
+        self.setup_session = session;
+        return outcome;
+    }
+    /// Closes a raised part left waiting after setup.
+    fn finish_setup(&mut self) {
+        crate::win::host_setup::finish_raised_setup(self.setup_session.take());
     }
     /// Reads the service and recording state.
     fn service_state(&mut self) -> ReadAnswer<ServiceStateView> {

@@ -322,6 +322,10 @@ fn elevated_setup_checks_its_folder_and_step_count() {
     assert_eq!(decode_elevated_result(text2.as_str()), Some(result));
     assert_eq!(decode_elevated_result("nope"), None);
     assert_eq!(decode_elevated_result("{}"), None);
+    let stop = ElevatedAction::Stop;
+    assert_eq!(validate_elevated_action(&stop, &folder), None);
+    let stop_text = encode_elevated_action(&stop).expect("encodes");
+    assert_eq!(decode_elevated_action(stop_text.as_str()), Some(stop));
 }
 
 #[test]

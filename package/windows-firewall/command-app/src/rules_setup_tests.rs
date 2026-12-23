@@ -494,6 +494,83 @@ fn first_run_with_a_command_goes_on_after_setup() {
 }
 
 #[test]
+fn first_run_with_a_block_opens_one_permission_window() {
+    let path = r"C:\Windows\System32\curl.exe";
+    let mut env = FakeEnvironment::new().with_inputs(&["y", "y"]);
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: false,
+        service_installed: false,
+        service_running: false,
+        recording: false,
+        on_path: false,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
+    });
+    env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
+        folder: WindowsPath::new(r"C:\Program Files\wfwc"),
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_on: true,
+        firewall_kept_off_by_policy: false,
+    });
+    env.service_resolve_answer = ReadAnswer::Value(wfwc_rule_core::ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 0),
+    });
+    env.change_answers.push_back(ChangeAnswer::Changed {
+        undo_remaining_seconds: 60,
+        conflicts: Vec::new(),
+    });
+    let (code, output) = run_words(&mut env, &["block", "curl.exe"]);
+    assert_eq!(code, 0, "output: {output}");
+    assert_eq!(
+        env.permission_windows, 1,
+        "setup and the block share one window: {output}"
+    );
+    assert!(
+        !env.setup_session_open,
+        "the raised part is closed at the end"
+    );
+}
+
+#[test]
+fn first_run_declining_the_block_closes_the_raised_part() {
+    let path = r"C:\Windows\System32\curl.exe";
+    let mut env = FakeEnvironment::new().with_inputs(&["y", ""]);
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: false,
+        service_installed: false,
+        service_running: false,
+        recording: false,
+        on_path: false,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
+    });
+    env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
+        folder: WindowsPath::new(r"C:\Program Files\wfwc"),
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_on: true,
+        firewall_kept_off_by_policy: false,
+    });
+    env.service_resolve_answer = ReadAnswer::Value(wfwc_rule_core::ResolvedWord::Program {
+        program: FakeEnvironment::program(path, None, None, 0),
+    });
+    let (code, _output) = run_words(&mut env, &["block", "curl.exe"]);
+    assert_eq!(code, 1);
+    assert_eq!(env.permission_windows, 1);
+    assert!(!env.setup_session_open);
+    assert!(env.change_answers.is_empty());
+}
+
+#[test]
 fn first_run_declined_says_nothing_changed_and_will_offer_again() {
     let mut env = FakeEnvironment::new().with_input("");
     env.setup_state = Ok(crate::setup_plan::SetupState {

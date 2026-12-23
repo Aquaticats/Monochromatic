@@ -72,6 +72,9 @@ Taking it over comes in a later piece.
 - Looking needs no permission window.
 - A change opens Windows' own permission window once,
   for the confirmed change only.
+- On a new PC the first command opens that window once:
+  the raised part sets up first and then waits while the console asks the change's own question,
+  and performs only what was confirmed there.
 - The raised part receives what was confirmed as data in a file this command made,
   never a command line built from text,
   and checks it again.
@@ -117,6 +120,12 @@ Taking it over comes in a later piece.
 - Doctor does not write or fix anything;
   it only prints the commands that mend what it finds.
 - The raised permission window comes from Windows and is shown on its own screen.
+  It shows the program name `wfwc.exe` and,
+  because this build is not code-signed,
+  `Publisher: Unknown publisher` on a yellow band at the top of the window.
+  That yellow band is Windows saying it cannot prove who made this program;
+  it does not mean Windows found a virus.
+  It asks before the first setup and before each later change.
 
 ## Building and testing
 

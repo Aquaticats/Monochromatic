@@ -224,7 +224,9 @@ pub fn run_command_line(
                     }
                 }
             }
-            return dispatch_command(cli, env);
+            let code: i32 = dispatch_command(cli, env);
+            env.finish_setup();
+            return code;
         }
     }
 }

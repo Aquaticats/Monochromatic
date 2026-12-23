@@ -244,6 +244,7 @@ fn perform_and_report(
         show_screen(env, &blank);
         return SetupOffer::Continue;
     }
+    env.finish_setup();
     return SetupOffer::Exit {
         code: 1,
     };

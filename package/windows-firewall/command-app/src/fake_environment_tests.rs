@@ -82,6 +82,10 @@ pub struct FakeEnvironment {
     pub setup_steps_seen: Vec<Vec<SetupStep>>,
     pub cleared_last_change: bool,
     pub new_ids: u64,
+    /// How many Windows permission windows a non-raised run opened.
+    pub permission_windows: usize,
+    /// Whether a raised setup part is waiting for the next confirmed change.
+    pub setup_session_open: bool,
 }
 
 impl FakeEnvironment {
@@ -164,6 +168,8 @@ impl FakeEnvironment {
             setup_steps_seen: Vec::new(),
             cleared_last_change: false,
             new_ids: 0,
+            permission_windows: 0,
+            setup_session_open: false,
         };
     }
 
@@ -412,6 +418,10 @@ impl Environment for FakeEnvironment {
         &mut self,
         _change: &ConfirmedChange,
     ) -> ChangeAnswer {
+        if !self.elevated && !self.setup_session_open {
+            self.permission_windows += 1;
+        }
+        self.setup_session_open = false;
         return self
             .change_answers
             .pop_front()
@@ -428,6 +438,12 @@ impl Environment for FakeEnvironment {
         steps: &[SetupStep],
     ) -> SetupOutcome {
         self.setup_steps_seen.push(steps.to_vec());
+        if !self.elevated && !steps.is_empty() {
+            self.permission_windows += 1;
+            if matches!(self.setup_outcome, SetupOutcome::Done(_)) {
+                self.setup_session_open = true;
+            }
+        }
         return self.setup_outcome.clone();
     }
     fn service_state(&mut self) -> ReadAnswer<ServiceStateView> {
@@ -445,6 +461,9 @@ impl Environment for FakeEnvironment {
         _last_shown: Vec<RefusedProgram>,
     ) -> ReadAnswer<ResolvedWord> {
         return self.service_resolve_answer.clone();
+    }
+    fn finish_setup(&mut self) {
+        self.setup_session_open = false;
     }
 }
 
