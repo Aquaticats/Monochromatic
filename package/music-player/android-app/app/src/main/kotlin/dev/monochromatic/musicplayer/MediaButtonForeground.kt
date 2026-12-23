@@ -1,5 +1,6 @@
-// Promotes a media-button start of PlaybackService to the foreground at once, so a Play request waiting for the cache
-// to unlock still meets Android's rule that a service started with startForegroundService enters the foreground.
+// Promotes a media-button start of PlaybackService to the foreground at once when the player holds no track, so a Play
+// request waiting for the cache to unlock still meets Android's rule that a service started with startForegroundService
+// enters the foreground; a start with a loaded track leaves media3's own notification and handling untouched.
 
 // What:     `package dev.monochromatic.musicplayer` places this helper beside `PlaybackService`, which calls it.
 // Why:      the notification channel, builder and `startForeground` call belong to the Android service layer.
@@ -251,20 +252,51 @@ internal fun promoteMediaButtonStartToForeground(service: Service) {
     )
 }
 
-// What:     `internal fun promoteMediaButtonStart(service, intent, onPromoted)` promotes the service only when
-//           [intent] is a media-button start and then calls [onPromoted].
-// Why:      one rule keeps the promotion and the remembered notice flag tied to the same start command.
+// What:     `internal fun removePlaybackResumeNotice(service)` removes the waiting foreground notice.
+// Why:      a media-button Play that resumed nothing leaves no media3 notification to replace the notice.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function promoteMediaButtonStart(service, intent, onPromoted) {
+// function removePlaybackResumeNotice(service) {
+//   ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE);
+// }
+// ```
+/** Removes the waiting foreground notice from [service]. */
+internal fun removePlaybackResumeNotice(service: Service) {
+    // What:     `ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE)` stops the foreground
+    //           state and removes the notice on every supported release.
+    // Why:      no media3 playback replaces the notice after an empty resumption.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE);
+    // ```
+    ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE)
+}
+
+// What:     `internal fun promoteMediaButtonStart(service, intent, hasLoadedTrack, onPromoted)` promotes the service
+//           only when [intent] is a media-button start and the player holds no loaded track, then calls [onPromoted].
+//           `hasLoadedTrack: () -> Boolean` is a function the caller evaluates to ask media3's player whether a current
+//           media item exists.
+// Why:      a start with a loaded track is handled by media3's own play path and keeps its notification and controls;
+//           only a start that finds nothing loaded may wait for the cache and needs the waiting notice.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function promoteMediaButtonStart(service, intent, hasLoadedTrack, onPromoted) {
 //   if (intent?.action !== Intent.ACTION_MEDIA_BUTTON) return;
+//   if (hasLoadedTrack()) return;
 //   promoteMediaButtonStartToForeground(service);
 //   onPromoted();
 // }
 // ```
-/** Promotes [service] when [intent] is a media-button start, then runs [onPromoted]. */
-internal fun promoteMediaButtonStart(service: Service, intent: Intent?, onPromoted: () -> Unit) {
+/** Promotes [service] when [intent] is a media-button start and [hasLoadedTrack] is false, then runs [onPromoted]. */
+internal fun promoteMediaButtonStart(
+    service: Service,
+    intent: Intent?,
+    hasLoadedTrack: () -> Boolean,
+    onPromoted: () -> Unit,
+) {
     // What:     `if (intent?.action != Intent.ACTION_MEDIA_BUTTON) return` ignores every other start command.
     // Why:      an ordinary bind or start has no system foreground deadline and must not post a notice.
     //
@@ -273,6 +305,18 @@ internal fun promoteMediaButtonStart(service: Service, intent: Intent?, onPromot
     // if (intent?.action !== Intent.ACTION_MEDIA_BUTTON) return;
     // ```
     if (intent?.action != Intent.ACTION_MEDIA_BUTTON) {
+        return
+    }
+    // What:     `if (hasLoadedTrack()) return` leaves a start whose player already holds a current item to media3.
+    // Why:      media3's own play path handles that loaded track and updates its media notification, while posting the
+    //           waiting notice here would replace the player's notification and controls until the player's next
+    //           change.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (hasLoadedTrack()) return;
+    // ```
+    if (hasLoadedTrack()) {
         return
     }
     promoteMediaButtonStartToForeground(service)

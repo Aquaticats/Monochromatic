@@ -116,15 +116,6 @@ import android.provider.MediaStore
 // ```
 import android.util.Log
 
-// What:     `import androidx.core.app.ServiceCompat` removes the waiting foreground notice with one compat call.
-// Why:      a Play request that resumed nothing leaves no media3 notification to replace it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { ServiceCompat } from "androidx/core/app";
-// ```
-import androidx.core.app.ServiceCompat
-
 // What:     `import androidx.media3.session.MediaSession` pulls in `MediaSession`, the
 //           media3 object that exposes a player to the system (notification,
 //           lockscreen, external controllers).
@@ -720,11 +711,14 @@ class PlaybackService : MediaSessionService() {
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (this.mediaButtonForegroundPromoted) ServiceCompat.stopForeground(this, STOP_FOREGROUND_REMOVE);
+                // if (this.mediaButtonForegroundPromoted) {
+                //   this.mediaButtonForegroundPromoted = false;
+                //   removePlaybackResumeNotice(this);
+                // }
                 // ```
                 if (mediaButtonForegroundPromoted) {
                     mediaButtonForegroundPromoted = false
-                    ServiceCompat.stopForeground(this@PlaybackService, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                    removePlaybackResumeNotice(this@PlaybackService)
                 }
             },
         )
@@ -853,27 +847,38 @@ class PlaybackService : MediaSessionService() {
         if (intent?.action == ACTION_LOCAL_BIND) localBinder else super.onBind(intent)
 
     // What:     `override fun onStartCommand(intent, flags, startId)` promotes a media-button start to the foreground
-    //           before media3 handles the key.
+    //           before media3 handles the key when the player holds no track.
     // Why:      its Play request may wait for the cache to unlock, and a service started through
-    //           `startForegroundService` must enter the foreground within the platform's window.
+    //           `startForegroundService` must enter the foreground within the platform's window; a loaded track lets
+    //           media3's own play path start playback and its media notification replace no waiting notice.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // override onStartCommand(intent, flags, startId): number {
-    //   if (intent?.action === Intent.ACTION_MEDIA_BUTTON) promoteMediaButtonStartToForeground(this);
+    //   promoteMediaButtonStart(this, intent, () => brainPlayer.currentMediaItem !== null) {
+    //     mediaButtonForegroundPromoted = true;
+    //   };
     //   return super.onStartCommand(intent, flags, startId);
     // }
     // ```
-    /** Promotes a media-button start to the foreground, then lets media3 handle the start command. */
+    /** Promotes an empty-player media-button start to the foreground, then lets media3 handle the start command. */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // What:     `if (intent?.action == Intent.ACTION_MEDIA_BUTTON)` tests whether a media key started the service.
-        // Why:      only that path comes through `startForegroundService` on a media button and may wait for the cache.
+        // What:     `promoteMediaButtonStart(service = this, intent = intent, hasLoadedTrack = { ... }) { ... }` asks
+        //           whether the player's media3 state has a current item and promotes only when it has none.
+        // Why:      only an empty player can wait for the cache in playback resumption; a loaded track is handled by
+        //           media3's play path with its own notification.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (intent?.action === Intent.ACTION_MEDIA_BUTTON) promoteMediaButtonStartToForeground(this);
+        // promoteMediaButtonStart(this, intent, () => brainPlayer.currentMediaItem !== null) {
+        //   mediaButtonForegroundPromoted = true;
+        // }
         // ```
-        promoteMediaButtonStart(service = this, intent = intent) {
+        promoteMediaButtonStart(
+            service = this,
+            intent = intent,
+            hasLoadedTrack = { brainPlayer.currentMediaItem != null },
+        ) {
             mediaButtonForegroundPromoted = true
         }
         // What:     `return super.onStartCommand(intent, flags, startId)` lets media3 handle the key event.
