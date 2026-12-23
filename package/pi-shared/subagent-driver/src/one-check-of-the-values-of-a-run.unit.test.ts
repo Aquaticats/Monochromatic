@@ -198,6 +198,28 @@ function optionNameOf(key: keyof typeof VALID,): string {
 }
 
 /**
+ Reads one setting's option name as the driver writes it.
+
+ @param key - the setting
+
+ @returns the name without leading dashes
+
+ @example
+ ```ts
+ const name = optionNameOfDriver('promptFile');
+ ```
+ */
+function optionNameOfDriver(key: keyof typeof VALID,): string {
+  if (key === 'promptFile') {
+    return 'prompt-file';
+  }
+  if (key === 'wallSeconds') {
+    return 'wall-seconds';
+  }
+  return optionNameOf(key,);
+}
+
+/**
  Says the shared words a refused setting must be refused with.
 
  @param key - the setting
@@ -353,18 +375,8 @@ const COMMANDS: readonly CommandUnderTest[] = [
       'retryBaseSeconds',
       'startPauseSeconds',
     ],
-    optionOf: function optionOfDriver(key,) {
-      const names: Partial<Record<keyof typeof VALID, string>> = {
-        promptFile: 'prompt-file',
-        wallSeconds: 'wall-seconds',
-      };
-      return names[key] ?? optionNameOf(key,);
-    },
+    optionOf: optionNameOfDriver,
     parse: function parseDriver(key, value) {
-      const optionNames: Partial<Record<keyof typeof VALID, string>> = {
-        promptFile: 'prompt-file',
-        wallSeconds: 'wall-seconds',
-      };
       return parseDriverOptions(wordsOf({
         base: {
           '--run-folder': '/run',
@@ -376,7 +388,7 @@ const COMMANDS: readonly CommandUnderTest[] = [
           '--turn-cap': '8',
         },
         changed: {
-          option: `--${optionNames[key] ?? optionNameOf(key,)}`,
+          option: `--${optionNameOfDriver(key,)}`,
           value: String(value,),
         },
       },),);
@@ -577,8 +589,8 @@ const COMMANDS: readonly CommandUnderTest[] = [
         '--name': 'a',
         '--run': '1',
         ...((key === 'briefFile') ? {} : { '--turn-cap-continue': '', }),
+        [`--${optionNameOf(key,)}`]: String(value,),
       };
-      entries[`--${optionNameOf(key,)}`] = String(value,);
       return parseSendBackOptions(Object.entries(entries,)
         .map(function wordOf([option, optionValue,],) {
           return (option === '--turn-cap-continue') ? option : `${option}=${optionValue}`;

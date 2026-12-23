@@ -14,7 +14,6 @@ import {
 } from 'node:path';
 import {
   checkABatchEntry,
-  checkARetryEntry,
 } from './checking-a-batch-entry.ts';
 import {
   BATCH_DEFAULT_CPU_PERCENT,
@@ -332,13 +331,6 @@ export function retryWordsOf({
   readonly runsFolder: string;
   readonly deadlineSeconds: number;
 }): readonly string[] {
-  checkARetryEntry({
-    entry,
-    runsFolder,
-    deadlineSeconds,
-    periodSeconds: BATCH_RETRY_PERIOD_SECONDS,
-    errorOf: Error,
-  },);
   return [
     `--deadline-seconds=${String(deadlineSeconds,)}`,
     `--period-seconds=${String(BATCH_RETRY_PERIOD_SECONDS,)}`,
@@ -550,27 +542,16 @@ export async function startBatch({
     readonly failed: boolean;
   }> {
     /**
-     What the entry's start answered, or the refusal of the entry's values before any start was spawned.
+     What the entry's start answered.
      */
-    let answered: StartedEntry;
-    try {
-      answered = await start({
-        name,
-        words: retryWordsOf({
-          entry,
-          runsFolder,
-          deadlineSeconds,
-        },),
-      },);
-    }
-    catch (error) {
-      // A refused entry answers as a failed start whose output is the refusal, so the batch keeps its one line per entry and the
-      // whole refusal beside the runs rather than ending with an uncaught error before the other entries answer.
-      answered = {
-        status: 1,
-        output: `${String(error,)}\n`,
-      };
-    }
+    const answered = await start({
+      name,
+      words: retryWordsOf({
+        entry,
+        runsFolder,
+        deadlineSeconds,
+      },),
+    },);
     /**
      Whether the entry started.
      */
