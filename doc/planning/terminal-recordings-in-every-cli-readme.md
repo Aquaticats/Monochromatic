@@ -390,6 +390,32 @@ its readme can embed true video."
   whose screens stand in its source as exact text.
   A changed layout,
   an added line or another look of a window is not noticed.
+- **What the video of `wfwc` needs**:
+  - The three programs `wfwc.exe`,
+    `wfwc-svc.exe` and `wfwc-popup.exe` in one folder of the guest,
+    built as [its README](../../package/windows-firewall/command-app/README.md) says.
+  - The firewall on and set to stop what goes out,
+    and a pretend network card,
+    because Windows refuses nothing in a guest without any.
+    Both stand under
+    ["A machine to try it on"](../../package/windows-firewall/service-app/doc/what-was-measured-on-windows.md#a-machine-to-try-it-on).
+  - A program that wants to go out.
+    A copy of `C:\Windows\System32\curl.exe` under an invented name,
+    such as `photo-backup.exe`,
+    does.
+- **What the video of `wfwc` shows**,
+  in this order:
+  1.  `wfwc` typed for the first time,
+      its question and the permission window of Windows.
+  2.  The program is stopped,
+      and the window in the corner asks about it.
+      It is left alone until its time is over.
+  3.  `wfwc` lists what was stopped.
+      `wfwc allow <number>`,
+      `y`,
+      the permission window and "Done."
+  4.  `wfwc rules` shows the decision,
+      and `wfwc undo` takes it back.
 
 ## Limits
 

@@ -1,0 +1,136 @@
+# What was measured on Windows and how to measure it again
+
+Numbers and behaviors of Windows that `wfwc` relies on,
+each shown on a throwaway Windows Server 2025 machine on 2026-12-22 and 2026-12-23.
+
+## A machine to try it on
+
+The firewall of a PC in use is no place for trials.
+[`mvm`](../../../mvm/cli/README.md) starts a throwaway Windows in about ten seconds:
+
+```sh
+# repository root; mvm stands for node package/mvm/cli/src/cli.ts
+mvm --backend libvirt create --memory 4 --image windows <name>
+mvm --backend libvirt push <name> <file here> 'C:\<file there>'
+mvm --backend libvirt exec <name> '<PowerShell>'
+mvm --backend libvirt destroy <name>
+```
+
+The image `windows-desktop` has a signed-in desktop,
+with the window of `wfwc` and the permission window of Windows,
+and `mvm screenshot` takes a picture of it.
+
+- The firewall is off at first:
+  `Set-NetFirewallProfile -All -Enabled True`.
+- Programs may go out,
+  as on every PC:
+  `Set-NetFirewallProfile -All -DefaultOutboundAction Block` stops them.
+- Windows takes the network for a public one,
+  and an opened port is for a home network:
+  `Set-NetConnectionProfile -NetworkCategory Private`.
+- A visitor from outside comes through QEMU,
+  with `hostfwd_add tcp:127.0.0.1:<port>-10.0.2.15:<port>` in the monitor of the guest.
+
+### A guest without a network card
+
+Without one a program fails before Windows asks its firewall,
+so nothing is refused and `wfwc` has nothing to show.
+Windows brings a pretend card,
+which this script adds.
+The first five seconds afterwards still fail with "Host unreachable".
+Then every attempt is refused and reported as on a real network,
+and an allowed program gets out and waits for an answer that never comes.
+
+```powershell
+# run in the guest as an administrator
+$ErrorActionPreference = 'Stop'
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class PretendCard {
+  [StructLayout(LayoutKind.Sequential)] public struct Info { public int Size; public Guid Class; public uint Instance; public IntPtr Reserved; }
+  [DllImport("setupapi.dll", SetLastError = true)] static extern IntPtr SetupDiCreateDeviceInfoList(ref Guid c, IntPtr w);
+  [DllImport("setupapi.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool SetupDiCreateDeviceInfoW(IntPtr s, string n, ref Guid c, string d, IntPtr w, int f, ref Info i);
+  [DllImport("setupapi.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool SetupDiSetDeviceRegistryPropertyW(IntPtr s, ref Info i, int p, byte[] b, int l);
+  [DllImport("setupapi.dll", SetLastError = true)] static extern bool SetupDiCallClassInstaller(int f, IntPtr s, ref Info i);
+  [DllImport("newdev.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool UpdateDriverForPlugAndPlayDevicesW(IntPtr w, string h, string inf, int f, out bool r);
+  static void Must(bool ok, string what) { if (!ok) throw new Exception(what + ": " + new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()).Message); }
+  public static void Add() {
+    Guid net = new Guid("4d36e972-e325-11ce-bfc1-08002be10318");
+    IntPtr set = SetupDiCreateDeviceInfoList(ref net, IntPtr.Zero);
+    Info info = new Info(); info.Size = Marshal.SizeOf(typeof(Info));
+    Must(SetupDiCreateDeviceInfoW(set, "Net", ref net, null, IntPtr.Zero, 1, ref info), "create");
+    byte[] id = System.Text.Encoding.Unicode.GetBytes("*msloop\0\0");
+    Must(SetupDiSetDeviceRegistryPropertyW(set, ref info, 1, id, id.Length), "id");
+    Must(SetupDiCallClassInstaller(0x19, set, ref info), "register");
+    bool restart;
+    Must(UpdateDriverForPlugAndPlayDevicesW(IntPtr.Zero, "*msloop", Environment.ExpandEnvironmentVariables("%WINDIR%\\INF\\netloop.inf"), 1, out restart), "driver");
+  }
+}
+'@
+[PretendCard]::Add()
+$t = Get-Date
+do { Start-Sleep -Milliseconds 300; $card = Get-NetAdapter -IncludeHidden -ErrorAction SilentlyContinue | Where-Object InterfaceDescription -match 'KM-TEST' } until ($card -or ((Get-Date) - $t).TotalSeconds -gt 30)
+New-NetIPAddress -InterfaceIndex $card.ifIndex -IPAddress 192.168.1.20 -PrefixLength 24 -DefaultGateway 192.168.1.1 | Out-Null
+New-NetNeighbor -InterfaceIndex $card.ifIndex -IPAddress 192.168.1.1 -LinkLayerAddress 02-00-00-00-00-01 -State Permanent | Out-Null
+```
+
+### What not to change
+
+Changing the rights on `C:\` to get past a refusal hides a fault.
+Three trials did,
+and the service then refused to start on an ordinary PC,
+where two rights that Windows itself sets on `C:\` looked like a danger.
+
+## Speed
+
+With about 2000 rules in Windows Firewall:
+
+- Reading all rules takes 61 ms and adding one about 3 ms.
+- Removing one through the interface takes 100 ms,
+  while `netsh advfirewall firewall delete rule name=<name>` removes 266 of one name in 0.6 s.
+  So all rules of one decision share a name.
+- Blocking a folder with 266 programs takes 1.2 s,
+  and undoing it 1.7 s.
+- Searching `C:\Windows` for programs takes about 0.5 s.
+- A new or deleted rule counts for the next connection:
+  72 of 72 tries.
+
+The service:
+
+- With 49 folders holding 2009 programs it uses 0.25 percent of one processor core while idle.
+- A program of 500 MB seen for the first time takes about 12 s to check.
+  Others are answered within 0.12 s meanwhile.
+
+The window that asks:
+
+- It opens in under 0.1 s and uses 19 MB.
+- Windows reports a refused connection between 1005 and 1364 ms after the attempt,
+  in twelve tries,
+  so the window appears a little more than a second after a program was stopped.
+
+Taking over an older `wfwc` with 49 folders and 2013 rules:
+
+- The numbers for the offer take under a second,
+  taking over 80 to 95 s,
+  and going back 10 to 25 s.
+- A program the older version blocked never got out meanwhile,
+  in 1933 tries during three take-overs and three ways back.
+
+## What Windows does
+
+- `BootId` under
+  `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters`
+  grows by one with each start and does not change when the clock is moved.
+  "Until the PC restarts" is recognised by it.
+- A refusal names the program by its real path,
+  also when it was started through a link.
+- Microsoft Defender raised no alarm about the three programs in any trial.
+
+## What nobody has tried
+
+- A shutdown with fast startup,
+  which Windows does not treat as a full restart.
+- A real finger on a touch screen.
+- Signing out of Windows while an older `wfwc` is being taken over.
+- A service that needs longer than 20 s to start.

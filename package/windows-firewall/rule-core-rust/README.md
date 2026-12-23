@@ -2,11 +2,12 @@
 
 The rule decisions of `wfwc`,
 with no Windows dependency,
-so they are tested on Linux before the Windows piece uses them.
-
-This crate holds pieces one,
-two and three of the design G build:
-[the build plan](../../../doc/planning/windows-firewall-wfwc-build-of-design-g.md).
+so they are tested on Linux.
+It holds one kind of rule for programs,
+folders and ports,
+finds what a typed word means,
+and writes every sentence a person reads.
+[The commands](../command-app/README.md) and [the service](../service-app/README.md) use it.
 
 ## One kind of rule
 
