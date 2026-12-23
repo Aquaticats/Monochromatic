@@ -52,6 +52,8 @@ pub struct FakeEnvironment {
     pub now: i64,
     pub boot_id: u32,
     pub last_shown: Vec<RefusedProgram>,
+    /// The stopped list the last word lookup received.
+    pub resolved_last_shown: Vec<RefusedProgram>,
     pub rules_list: Option<SavedRulesList>,
     pub descriptions: BTreeMap<String, ProgramDescription>,
     pub folder_count: Result<usize, String>,
@@ -134,6 +136,7 @@ impl FakeEnvironment {
             now: 1_000_000,
             boot_id: 7,
             last_shown: Vec::new(),
+            resolved_last_shown: Vec::new(),
             rules_list: None,
             descriptions: BTreeMap::new(),
             folder_count: Ok(0),
@@ -448,8 +451,9 @@ impl Environment for FakeEnvironment {
     fn service_resolve(
         &mut self,
         _word: &str,
-        _last_shown: Vec<RefusedProgram>,
+        last_shown: Vec<RefusedProgram>,
     ) -> ReadAnswer<ResolvedWord> {
+        self.resolved_last_shown = last_shown;
         return self.service_resolve_answer.clone();
     }
     fn finish_setup(&mut self) {

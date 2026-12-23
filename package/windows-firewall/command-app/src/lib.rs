@@ -247,6 +247,13 @@ mod pure_tests;
 #[path = "rules_setup_tests.rs"]
 mod rules_setup_tests;
 /// What:
+///     `mod rules_unanswered_tests` declares the own-first rules list controls.
+/// Why:
+///     These controls prove grouped unanswered answers keep the shown numbers and reachable rest.
+#[cfg(test)]
+#[path = "rules_unanswered_tests.rs"]
+mod rules_unanswered_tests;
+/// What:
 ///     `mod stopped_tests` declares Stopped list and service state controls.
 /// Why:
 ///     These controls cover the branch these tests reach.
