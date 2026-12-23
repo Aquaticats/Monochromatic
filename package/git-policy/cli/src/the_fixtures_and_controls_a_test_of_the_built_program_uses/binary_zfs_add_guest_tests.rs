@@ -636,7 +636,40 @@ impl Fixture {
         let _removed: std::io::Result<()> = std::fs::remove_file(Self::cache_pin_path());
     }
 
-    /// Run one pass of the built root handler's default sweep.
+    /// The clone made last,
+    /// or nothing when the container holds none.
+    /// While an add or a recovery is served,
+    /// that is the clone whose request a real history event would name.
+    fn clone_made_last(&self) -> Option<String> {
+        let container: String = self.container();
+        let listed: Output = self.zfs(&[
+            "list",
+            "-H",
+            "-o",
+            "name",
+            "-s",
+            "createtxg",
+            "-d",
+            "1",
+            "-t",
+            "filesystem",
+            container.as_str(),
+        ]);
+        if !listed.status.success() {
+            return None;
+        }
+        return String::from_utf8_lossy(listed.stdout.as_slice())
+            .lines()
+            .rfind(|name| return *name != container)
+            .map(String::from);
+    }
+
+    /// Run one pass of the built root handler's default sweep,
+    /// started the way ZFS starts it:
+    /// a real history event names its pool and its dataset.
+    /// Without the dataset the handler cannot see that the event's clone waits for an answer,
+    /// and once its budget of one second per minute is spent it holds the sweep,
+    /// so the request waits until its bound.
     fn run_the_real_handler(&self) {
         let binary: PathBuf = super::support_installed_name::installed_name_for("add-handler", &self.wrapper);
         let mut command: Command = Command::new(binary);
@@ -652,6 +685,11 @@ impl Fixture {
                 "LD_LIBRARY_PATH",
                 format!("{}/lib", self.sbin.trim_end_matches("/sbin")),
             );
+        if let Some(clone) = self.clone_made_last() {
+            command
+                .env("ZEVENT_POOL", self.pool.as_str())
+                .env("ZEVENT_HISTORY_DSNAME", clone);
+        }
         let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
             .expect("the root handler's sweep runs within the arm's ceiling");
         if !output.status.success()
@@ -4520,6 +4558,10 @@ fn log_draft_power_after(fixture: &Fixture) {
         std::fs::read(slot.join(LOG_DRAFT_NAME).as_path()).expect("the draft survives"),
         expected,
         "the flushed draft in the log survived the cut and the next command"
+    );
+    println!(
+        "MEASUREMENT log-draft-after slot={LOG_DRAFT_SLOT} bytes={} bytes-match=yes boot-id={now}",
+        expected.len()
     );
     assert!(fixture.dataset_stands(fixture.clone(LOG_DRAFT_SLOT).as_str()));
     fixture.clear_one_slot(LOG_DRAFT_SLOT);
