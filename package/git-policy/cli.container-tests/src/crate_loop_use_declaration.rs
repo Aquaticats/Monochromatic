@@ -21,15 +21,60 @@ use crate::crate_loop_source_characters::{
     starts_a_separator_chars,
 };
 
-// The code point of an opening brace.
+/// What:
+///  `OPENING_BRACE` is the code point of `{` (123),
+///  which opens a brace list of entries.
+/// Why:
+///  `use_tree_at_chars` reads the entries inside a brace group with the prefix written before it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// '{'.charCodeAt(0);
+/// ```
 const OPENING_BRACE: u32 = 123;
-// The code point of a closing brace.
+/// What:
+///  `CLOSING_BRACE` is the code point of `}` (125),
+///  which ends a brace list.
+/// Why:
+///  `brace_group_at` stops reading entries at it and answers the index after it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// '}'.charCodeAt(0);
+/// ```
 const CLOSING_BRACE: u32 = 125;
-// The code point of a comma.
+/// What:
+///  `COMMA` is the code point of `,` (44),
+///  which separates entries of one brace list.
+/// Why:
+///  `brace_group_at` reads another entry after each comma and ends the list at anything else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// ','.charCodeAt(0);
+/// ```
 const COMMA: u32 = 44;
-// The code point of an asterisk.
+/// What:
+///  `ASTERISK` is the code point of `*` (42),
+///  which makes one entry a glob of its module.
+/// Why:
+///  `use_tree_at_chars` answers an entry marked `glob` when it meets it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// '*'.charCodeAt(0);
+/// ```
 const ASTERISK: u32 = 42;
-// How deep inside brace groups the reader goes before it stops.
+/// What:
+///  `DEEPEST` is how many brace groups deep the reader goes before it stops reading entries (8).
+/// Why:
+///  the reader recurses through brace groups,
+///  so a fixed bound keeps a hostile source text from running out of stack.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DEEPEST = 8;
+/// ```
 const DEEPEST: usize = 8;
 
 /// One entry a use declaration writes.
@@ -40,11 +85,14 @@ const DEEPEST: usize = 8;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct UseEntry {
-    // The path segments before any glob marker.
+    /// The path segments before any glob marker,
+    /// including the prefix written before a brace group.
     pub segments: Vec<String>,
-    // Whether this entry is the glob of the module its segments name.
+    /// Whether this entry is the glob of the module its segments name,
+    /// as in `use a::b::*`.
     pub glob: bool,
-    // The name bound after `as`, absent when none is written.
+    /// The name bound after `as`,
+    /// absent when the declaration writes no alias.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub alias: Option<String>,
 }
@@ -57,13 +105,28 @@ pub struct UseEntry {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct UseTree {
-    // The entries in the order the declaration writes them.
+    /// The entries in the order the declaration writes them.
     pub entries: Vec<UseEntry>,
-    // The place after the tree.
+    /// The index after the tree:
+    /// after the last name,
+    /// the alias,
+    /// or the closing brace.
     pub after: usize,
 }
 
-// The entries of one brace group, each inheriting the prefix before the group.
+/// What:
+///  read every entry of one brace group starting just after its `{`,
+///  each entry inheriting the prefix written before the group,
+///  and answer the entries with the index after the closing brace.
+/// Why:
+///  `use a::{b, c::d}` writes two entries that share `a`,
+///  and the reader reports one entry per bound name.
+/// An unclosed or too-deep group also answers what it read so far.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// while (cursor < text.length && text[cursor] !== '}') { entries.push(...useTreeAt(cursor, prefix)); if (text[cursor] === ',') cursor++; }
+/// ```
 fn brace_group_at(
     chars: &[char],
     at: usize,
@@ -95,7 +158,17 @@ fn brace_group_at(
     }
 }
 
-// The entry a path or glob writes, with its alias after `as` when written.
+/// What:
+///  build the single entry a path or glob writes,
+///  reading an `as` alias name after it when one is written.
+/// Why:
+///  `use a::b as c` binds the name `c` not `b`,
+///  and the folded walk needs the name the file actually binds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return text.startsWith('as ', at) ? [{ segments, glob, alias: readName(at + 3) }] : [{ segments, glob }];
+/// ```
 fn alias_after(
     chars: &[char],
     at: usize,
@@ -142,7 +215,19 @@ fn alias_after(
     };
 }
 
-// One use tree at a character index.
+/// What:
+///  read one use tree starting at `at` with `prefix` already inherited,
+///  following `::` segments into A brace group,
+///  a glob or an alias,
+///  and answer its entries with the index after them;
+///  nothing when the tree is nested deeper than `DEEPEST`.
+/// Why:
+///  `read_use_at` turns one `use` declaration into entries in a single forward pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// while (segments.length) { if (text[cursor] === '{') return braceGroupAt(...); if (text[cursor] === '*') return aliasAfter(...); push(name); if (!text.startsWith('::')) break; }
+/// ```
 pub(crate) fn use_tree_at_chars(
     chars: &[char],
     at: usize,
