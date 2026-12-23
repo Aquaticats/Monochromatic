@@ -14,7 +14,6 @@ import { Focus } from "focus.slint";
 import { TrackListPane, TrackListRow } from "tracks.slint";
 import { SearchPage, SearchRow } from "search.slint";
 import { FeedbackOverlay, FeedbackItem } from "overlays.slint";
-import { FolderWriteNotice } from "folder_write_failure_notice.slint";
 import { FileDetails, FileDetailsDialog } from "file_details.slint";
 import { FirstRunPane } from "first_run.slint";
 import { TrackMenu, TrackMenuItem } from "menu.slint";
@@ -172,17 +171,10 @@ export component AppWindow inherits Window {
     // Feedback view model.
     in property <[FeedbackItem]> feedback-items: [];
 
-    // Folder write notice view model. Placement 0 draws nothing, 1 takes room from the list under the top bar, and 2
-    // floats over the end of the list above the player's controls. Nothing in the app sets these yet beyond the
-    // preview entry; the Settings line is separate so it stays while the notice is closed.
-    in property <string> folder-write-notice-title: "";
-    in property <string> folder-write-notice-body: "";
+    // Folder write Settings line view model (D147): the notification itself is posted by the system, never drawn in
+    // the window. Settings keeps this one line and its link while the folder cannot be written.
     in property <string> folder-write-notice-help-url: "";
-    in property <bool> folder-write-notice-prominent: false;
-    in property <int> folder-write-notice-placement: 0;
     in property <string> folder-write-notice-settings-line: "";
-    // Height of the floating notice, reported by the card so the track list can keep scroll room beneath its last row.
-    property <length> overlay-notice-height: 0px;
 
     // Settings and template editor view models; the Rust side fills them while either route is open.
     in property <[SettingsTemplateRow]> settings-rows: [];
@@ -344,9 +336,7 @@ export component AppWindow inherits Window {
     // visible time and starts the whole time again once both focus and the pointer have left (D8 as amended on
     // 2026-12-04).
     callback feedback-pill-in-use(string, bool);
-    // The folder write notice's OK action closes the notice.
-    callback folder-write-notice-dismiss();
-    // The folder write notice's Learn more action hands the help address to the host; it opens nothing itself.
+    // The Settings line's Learn more action hands the help address to the host; it opens nothing itself.
     callback folder-write-notice-learn-more(string);
     in property <FileDetails> file-details;
     in-out property <bool> details-open;
@@ -502,22 +492,6 @@ export component AppWindow inherits Window {
             toggle-picker => { root.toggle-picker(); }
             open => { root.open-files(); }
         }
-        // Placement 1 takes its room from the list: under the top bar, and the list moves down.
-        if root.folder-write-notice-title != "" && root.folder-write-notice-placement == 1 : HorizontalLayout {
-            padding-left: 12px;
-            padding-right: 12px;
-            padding-top: 8px;
-            padding-bottom: 8px;
-            room-notice := FolderWriteNotice {
-                horizontal-stretch: 1;
-                title: root.folder-write-notice-title;
-                body: root.folder-write-notice-body;
-                help-url: root.folder-write-notice-help-url;
-                prominent: root.folder-write-notice-prominent;
-                dismiss => { root.folder-write-notice-dismiss(); }
-                learn-more(url) => { root.folder-write-notice-learn-more(url); }
-            }
-        }
         if root.first-run-state != 0 : FirstRunPane {
             vertical-stretch: 1;
             state: root.first-run-state;
@@ -559,7 +533,6 @@ export component AppWindow inherits Window {
             menu-tick: root.track-menu-tick;
             menu-index: root.track-menu-index;
             menu-offset: root.track-menu-offset;
-            bottom-inset: root.folder-write-notice-title != "" && root.folder-write-notice-placement == 2 ? root.overlay-notice-height + Theme.feedback-owner-separation : 0px;
             active: !root.unfolded;
             wants-focus: root.focus-request == 2;
             focus-tick: root.focus-tick;
@@ -646,31 +619,11 @@ export component AppWindow inherits Window {
             primary => { root.first-run-primary(); }
             secondary(i) => { root.first-run-secondary(i); }
         }
-        // Placement 1 in the unfolded layout takes its room from the track list under the right header.
-        unfolded-room-notice := HorizontalLayout {
-            visible: root.folder-write-notice-title != "" && root.folder-write-notice-placement == 1;
+        if root.first-run-state == 0 : TrackListPane {
             x: root.width / 2;
             y: 56px;
             width: root.width / 2;
-            padding-left: 12px;
-            padding-right: 12px;
-            padding-top: 8px;
-            padding-bottom: 8px;
-            if root.folder-write-notice-title != "" && root.folder-write-notice-placement == 1 : FolderWriteNotice {
-                horizontal-stretch: 1;
-                title: root.folder-write-notice-title;
-                body: root.folder-write-notice-body;
-                help-url: root.folder-write-notice-help-url;
-                prominent: root.folder-write-notice-prominent;
-                dismiss => { root.folder-write-notice-dismiss(); }
-                learn-more(url) => { root.folder-write-notice-learn-more(url); }
-            }
-        }
-        if root.first-run-state == 0 : TrackListPane {
-            x: root.width / 2;
-            y: 56px + (root.folder-write-notice-title != "" && root.folder-write-notice-placement == 1 ? unfolded-room-notice.preferred-height : 0px);
-            width: root.width / 2;
-            height: max(0px, root.height - 56px - (root.folder-write-notice-title != "" && root.folder-write-notice-placement == 1 ? unfolded-room-notice.preferred-height : 0px));
+            height: max(0px, root.height - 56px);
             rows: root.track-rows;
             scroll-offset: root.scroll-offset;
             scroll-tick: root.scroll-tick;
@@ -681,7 +634,6 @@ export component AppWindow inherits Window {
             menu-tick: root.track-menu-tick;
             menu-index: root.track-menu-index;
             menu-offset: root.track-menu-offset;
-            bottom-inset: root.folder-write-notice-title != "" && root.folder-write-notice-placement == 2 ? root.overlay-notice-height + Theme.feedback-owner-separation : 0px;
             active: root.unfolded;
             wants-focus: root.focus-request == 2;
             focus-tick: root.focus-tick;
@@ -930,23 +882,6 @@ export component AppWindow inherits Window {
         insert-field(i) => { root.editor-insert-field(i); }
         reset => { root.editor-reset(); }
         back => { root.editor-back(); }
-    }
-
-    // Placement 2 lies over the end of the list, above the player's controls: on the folded layout its bottom edge clears
-    // the deck by the same 16 px as a feedback message; on the unfolded layout it sits at the bottom of the track pane.
-    // It joins neither layout, so the list and the deck stay where they were and remain usable.
-    if root.folder-write-notice-title != "" && root.folder-write-notice-placement == 2 : overlay-notice := FolderWriteNotice {
-        x: root.unfolded ? root.width / 2 + 12px : 12px;
-        y: (root.unfolded ? root.height : deck.y) - self.height - Theme.feedback-owner-separation;
-        width: (root.unfolded ? root.width / 2 : root.width) - 24px;
-        title: root.folder-write-notice-title;
-        body: root.folder-write-notice-body;
-        help-url: root.folder-write-notice-help-url;
-        prominent: root.folder-write-notice-prominent;
-        dismiss => { root.folder-write-notice-dismiss(); }
-        learn-more(url) => { root.folder-write-notice-learn-more(url); }
-        init => { root.overlay-notice-height = self.height; }
-        changed height => { root.overlay-notice-height = self.height; }
     }
 
     // Feedback messages float over the list, their bottom edge D29's owner separation above the list area's bottom edge (D29,

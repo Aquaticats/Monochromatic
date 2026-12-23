@@ -134,9 +134,14 @@ fn answer_notify_calls(
     incoming: MessageStream,
     calls: &Calls,
     behavior: Behavior,
+    capabilities: Vec<String>,
 ) {
     zbus::block_on(answer_notify_calls_async(
-        connection, incoming, calls, behavior,
+        connection,
+        incoming,
+        calls,
+        behavior,
+        capabilities,
     ));
 }
 
@@ -149,6 +154,7 @@ async fn answer_notify_calls_async(
     mut incoming: MessageStream,
     calls: &Calls,
     behavior: Behavior,
+    capabilities: Vec<String>,
 ) {
     let mut refused = 0;
     while let Some(received) = incoming.next().await {
@@ -156,7 +162,20 @@ async fn answer_notify_calls_async(
             return;
         };
         let header = message.header();
-        if header.member().map(ToString::to_string).as_deref() != Some("Notify") {
+        let member = header.member().map(ToString::to_string);
+        // `GetCapabilities` is the freedesktop method through which a caller asks whether the server offers
+        // action buttons ("actions") and other features. The recording service answers with the configured list.
+        if member.as_deref() == Some("GetCapabilities") {
+            if connection
+                .reply(&header, &(capabilities.clone(),))
+                .await
+                .is_err()
+            {
+                return;
+            }
+            continue;
+        }
+        if member.as_deref() != Some("Notify") {
             continue;
         }
         let Ok(body) = message.body().deserialize::<NotifyBody>() else {
@@ -286,6 +305,15 @@ impl PrivateBus {
         &self,
         behavior: Behavior,
     ) -> (Connection, Calls) {
+        return self.serve_notifications_with_capabilities(behavior, &["actions"]);
+    }
+
+    /// Starts a recording notification service that also answers `GetCapabilities` with the given entries.
+    pub(crate) fn serve_notifications_with_capabilities(
+        &self,
+        behavior: Behavior,
+        capabilities: &[&str],
+    ) -> (Connection, Calls) {
         let calls: Calls = Arc::new(Mutex::new(Vec::new()));
         let connection = crate::dbus_step_bound::connect(
             zbus::connection::Builder::address(self.address.as_str())
@@ -298,7 +326,13 @@ impl PrivateBus {
         // delivered to it, and a loaded host delayed the thread past the first call, which then timed out.
         let incoming = MessageStream::from(&connection);
         let recorded = Arc::clone(&calls);
-        std::thread::spawn(move || answer_notify_calls(&serving, incoming, &recorded, behavior));
+        let answered: Vec<String> = capabilities
+            .iter()
+            .map(|capability| return (*capability).to_string())
+            .collect();
+        std::thread::spawn(move || {
+            answer_notify_calls(&serving, incoming, &recorded, behavior, answered)
+        });
         return (connection, calls);
     }
 }
