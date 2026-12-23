@@ -1,6 +1,6 @@
 /**
- Records commits that name their files succeeding while a commit without a
- pathspec is refused and `--no-only` commits the whole index.
+ Records two staged edits where a commit without a pathspec is refused, the
+ same commit naming one file succeeds, and the other file stays staged.
 
  The recorder checks every field when it loads this file, see
  `package/terminal-recording/recorder/README.md`.
@@ -14,6 +14,18 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
  Prompt of the recorded shell inside the prepared sample repository.
  */
 const REPO_PROMPT = 'recorder@recording:~/Projects/example-repo$ ';
+
+/**
+ Repository configuration that allows staging both edited notes with `git add .`.
+ */
+const POLICY_CONFIGURATION = [
+  '{',
+  '  "policies": {',
+  '    "add-explicit": "off"',
+  '  }',
+  '}',
+  '',
+].join('\n',);
 
 /**
  Shell startup that prepares the sample repository before the first prompt.
@@ -32,8 +44,8 @@ function sampleRepositoryBashrc(): string {
     'git config core.pager cat',
     String.raw`printf 'first note\n' > notes.txt`,
     String.raw`printf 'second note\n' > todo.txt`,
-    'git add notes.txt todo.txt',
-    'git commit --quiet --message "Start the notes" -- notes.txt todo.txt',
+    'git add notes.txt todo.txt monochromatic-git-policy-cli.config.jsonc',
+    'git commit --quiet --message "Start the notes" -- notes.txt todo.txt monochromatic-git-policy-cli.config.jsonc',
     String.raw`printf 'first note edited\n' > notes.txt`,
     String.raw`printf 'second note edited\n' > todo.txt`,
     '',
@@ -45,13 +57,17 @@ function sampleRepositoryBashrc(): string {
  */
 const scenario: Scenario = {
   name: 'commit-named-files',
-  title: 'Named commits succeed and a commit without a pathspec is refused',
+  title: 'A refused commit helps a named commit leave the other file uncommitted',
   columns: 100,
-  rows: 28,
+  rows: 29,
   sampleFiles: [
     {
       path: '.bashrc',
       content: sampleRepositoryBashrc(),
+    },
+    {
+      path: 'Projects/example-repo/monochromatic-git-policy-cli.config.jsonc',
+      content: POLICY_CONFIGURATION,
     },
   ],
   steps: [
@@ -60,6 +76,16 @@ const scenario: Scenario = {
       text: REPO_PROMPT,
       label: 'first prompt in the prepared repository',
       timeoutMs: 60_000,
+    },
+    {
+      kind: 'type',
+      text: 'cat monochromatic-git-policy-cli.config.jsonc',
+    },
+    {
+      kind: 'waitFor',
+      text: REPO_PROMPT,
+      label: 'prompt after showing the policy configuration',
+      readingPauseMs: 1_500,
     },
     {
       kind: 'type',
@@ -83,7 +109,7 @@ const scenario: Scenario = {
     {
       kind: 'waitFor',
       text: 'second note edited',
-      label: 'edited todo shown before committing it',
+      label: 'edited todo shown before committing the note',
     },
     {
       kind: 'waitFor',
@@ -93,12 +119,28 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'git add notes.txt',
+      text: 'git add .',
     },
     {
       kind: 'waitFor',
       text: REPO_PROMPT,
-      label: 'prompt after staging one named path',
+      label: 'prompt after staging both edits',
+      readingPauseMs: 500,
+    },
+    {
+      kind: 'type',
+      text: 'git commit --message "Tidy notes"',
+    },
+    {
+      kind: 'waitFor',
+      text: 'pass --no-enforce-only to bypass for this invocation."}',
+      label: 'refusal of a commit without a pathspec',
+      readingPauseMs: 2_500,
+    },
+    {
+      kind: 'waitFor',
+      text: REPO_PROMPT,
+      label: 'prompt after the refused commit',
     },
     {
       kind: 'type',
@@ -122,6 +164,12 @@ const scenario: Scenario = {
     },
     {
       kind: 'waitFor',
+      text: '1 file changed, 1 insertion(+), 1 deletion(-)',
+      label: 'named commit holds only notes.txt',
+      readingPauseMs: 1_500,
+    },
+    {
+      kind: 'waitFor',
       text: REPO_PROMPT,
       label: 'prompt after showing the named commit',
       readingPauseMs: 300,
@@ -132,8 +180,8 @@ const scenario: Scenario = {
     },
     {
       kind: 'waitFor',
-      text: ' M todo.txt',
-      label: 'todo left uncommitted beside the named file',
+      text: 'M  todo.txt',
+      label: 'todo left staged beside the named commit',
       readingPauseMs: 1_500,
     },
     {
@@ -144,63 +192,19 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'git add todo.txt',
+      text: 'cat todo.txt',
     },
     {
       kind: 'waitFor',
-      text: REPO_PROMPT,
-      label: 'prompt after staging the todo',
-    },
-    {
-      kind: 'type',
-      text: 'git commit --message "Update todo"',
-    },
-    {
-      kind: 'waitFor',
-      text: 'pass --no-enforce-only to bypass for this invocation."}',
-      label: 'refusal of a commit without a pathspec',
-      readingPauseMs: 2_500,
-    },
-    {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
-      label: 'prompt after the refused commit',
-    },
-    {
-      kind: 'type',
-      text: 'git commit --quiet --message "Update todo" --no-only',
-    },
-    {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
-      label: 'prompt after committing the whole index',
-      readingPauseMs: 500,
-    },
-    {
-      kind: 'type',
-      text: 'git show --stat --format=%s HEAD',
-    },
-    {
-      kind: 'waitFor',
-      text: 'Update todo',
-      label: 'subject of the whole-index commit',
+      text: 'second note edited',
+      label: 'todo still holding its edited text',
       readingPauseMs: 1_500,
     },
     {
       kind: 'waitFor',
       text: REPO_PROMPT,
-      label: 'prompt after showing the whole-index commit',
-      readingPauseMs: 300,
-    },
-    {
-      kind: 'type',
-      text: 'git status --short',
-    },
-    {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
-      label: 'prompt after the clean status',
-      readingPauseMs: 1_000,
+      label: 'prompt after showing the todo still there',
+      readingPauseMs: 500,
     },
     {
       kind: 'type',

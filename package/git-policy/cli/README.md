@@ -140,16 +140,20 @@ in a fresh repository at `~/Projects/example-repo`.
 Before the first prompt,
 each recording prepares that repository and makes its initial commit.
 
-A commit that names its files succeeds and leaves another edited note uncommitted.
-A commit without a pathspec is refused,
-and `--no-only` commits the whole index:
+Both notes are edited and staged with `git add .`,
+which the repository configuration allows by turning `add-explicit` off.
+A commit without a pathspec is refused;
+the same commit with `-- notes.txt` succeeds,
+`git show --stat` lists only `notes.txt`,
+and `git status --short` and `cat todo.txt` show `todo.txt` still staged.
+`--no-only` commits the whole index instead.
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/commit-named-files.cast">
 <picture>
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/commit-named-files-still-light.svg">
-<img src="asset/readme/commit-named-files-animated-light.svg" width="1024" height="640" alt="Terminal recording: git commits notes.txt by name and leaves todo.txt uncommitted, then refuses a commit without a pathspec and commits the whole index with --no-only.">
+<img src="asset/readme/commit-named-files-animated-light.svg" width="1024" height="662" alt="Terminal recording: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
 </picture>
 </a>
 
@@ -159,16 +163,18 @@ Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
 With `linked-worktree-only` listed in `monochromatic-git-policy-cli.config.jsonc`,
-`git restore notes.txt` is refused,
-the edited note is still there,
-and the named opt-out `git restore --no-enforce-worktree -- notes.txt` restores the committed text:
+`git restore notes.txt` is refused.
+Following the refusal's advice,
+`git diff -- notes.txt > backup.patch` saves the edit,
+`git restore --no-enforce-worktree -- notes.txt` discards it,
+and `git apply backup.patch` brings the edit back:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/refuse-discarding-edit.cast">
 <picture>
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-discarding-edit-still-light.svg">
-<img src="asset/readme/refuse-discarding-edit-animated-light.svg" width="1024" height="618" alt="Terminal recording: git restore notes.txt is refused in the main worktree, the edited note is still there, and git restore --no-enforce-worktree -- notes.txt restores the committed text.">
+<img src="asset/readme/refuse-discarding-edit-animated-light.svg" width="1024" height="816" alt="Terminal recording: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
 </picture>
 </a>
 

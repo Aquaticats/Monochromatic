@@ -1,6 +1,7 @@
 /**
- Records `git restore` refusing to discard an uncommitted edit, the edit
- remaining in the file, and the named opt-out restoring it.
+ Records `git restore` refusing to discard an uncommitted edit, saving the edit
+ as a patch, restoring the file with the named opt-out, and applying the patch
+ to bring the edit back.
 
  The recorder checks every field when it loads this file, see
  `package/terminal-recording/recorder/README.md`.
@@ -55,9 +56,9 @@ function sampleRepositoryBashrc(): string {
  */
 const scenario: Scenario = {
   name: 'refuse-discarding-edit',
-  title: 'git restore refuses to discard an uncommitted edit',
+  title: 'git restore refuses an edit that the saved patch brings back',
   columns: 100,
-  rows: 27,
+  rows: 36,
   sampleFiles: [
     {
       path: '.bashrc',
@@ -118,18 +119,28 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'cat notes.txt',
+      text: 'git diff -- notes.txt > backup.patch',
     },
     {
       kind: 'waitFor',
-      text: 'first note edited',
-      label: 'edit still present after the refused restore',
+      text: REPO_PROMPT,
+      label: 'prompt after saving the edit as a patch',
+      readingPauseMs: 500,
+    },
+    {
+      kind: 'type',
+      text: 'cat backup.patch',
+    },
+    {
+      kind: 'waitFor',
+      text: '+first note edited',
+      label: 'saved patch shown before applying it',
       readingPauseMs: 1_500,
     },
     {
       kind: 'waitFor',
       text: REPO_PROMPT,
-      label: 'prompt after showing the surviving edit',
+      label: 'prompt after showing the saved patch',
       readingPauseMs: 300,
     },
     {
@@ -156,6 +167,32 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: REPO_PROMPT,
       label: 'prompt after showing the restored file',
+      readingPauseMs: 300,
+    },
+    {
+      kind: 'type',
+      text: 'git apply backup.patch',
+    },
+    {
+      kind: 'waitFor',
+      text: REPO_PROMPT,
+      label: 'prompt after applying the saved patch',
+      readingPauseMs: 500,
+    },
+    {
+      kind: 'type',
+      text: 'cat notes.txt',
+    },
+    {
+      kind: 'waitFor',
+      text: 'first note edited',
+      label: 'edit brought back by the saved patch',
+      readingPauseMs: 1_500,
+    },
+    {
+      kind: 'waitFor',
+      text: REPO_PROMPT,
+      label: 'prompt after showing the restored edit',
       readingPauseMs: 500,
     },
     {
