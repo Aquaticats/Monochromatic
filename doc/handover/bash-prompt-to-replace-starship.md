@@ -216,11 +216,14 @@ Keep system services running.
   [questions for the owner](questions-for-the-owner.md).
 - The owner checks the prompt by hand in OdyTTY (piece 6).
 - Every finding the owner accepted from the `0.1.0-alpha.8` review is fixed on `main`
-  and releasing as `0.1.0-alpha.9`
+  released as `0.1.0-alpha.9` and installed
   ([what it holds](../planning/resolving-the-review-of-async-prompt-0.1.0-alpha.8.md)).
-  Check the installed version by hand in OdyTTY.
+  The owner has not yet checked it by hand in OdyTTY.
   [Issue 7186](https://github.com/Aquaticats/Monochromatic/issues/7186) stays open:
   its own screen was not reproduced.
+- The package's screen tests leave fixture commit services of the Git policy wrapper running,
+  which then keep their worktree from being removed.
+  Retire them in the screen fixtures, as `finish_fixture_commit` does for the Git status fixtures.
 - One full test run of the git-status branch failed once in fixture commit-service stops and passed on rerun;
   if it recurs,
   find its measured cause.
