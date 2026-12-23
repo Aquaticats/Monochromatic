@@ -57,6 +57,8 @@
 //!   putting the clone's durable request back to `mount` after a refused unmount.
 //! - `add_proof_unmount.rs`:
 //!   unmounting the clone an add recorded through the handler and its receipt.
+//! - `add_proof_origin_trash_folder.rs`:
+//!   letting the add's own trash folders pass the fresh-copy comparison when the record names them.
 //! - `add_proof_origin_changes.rs`:
 //!   the comparison of a mounted clone with a fresh copy of its origin snapshot.
 //! - `add_proof_recovery_slot_cleanup.rs`:
@@ -191,6 +193,9 @@ pub(crate) mod add_proof_kept_path;
 
 /// Proving an unmounted clone before its rollback.
 pub(crate) mod add_proof_unmounted_clone;
+
+/// Letting the add's own trash folders pass the fresh-copy comparison.
+pub(crate) mod add_proof_origin_trash_folder;
 
 /// The fresh-copy comparison of a mounted clone.
 pub(crate) mod add_proof_origin_changes;

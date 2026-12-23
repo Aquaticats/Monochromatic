@@ -10,6 +10,7 @@ use super::super::add_proof_origin_changes::{
 };
 use super::super::add_proof_kept_path::kept_path_still_differs;
 use super::super::add_proof_origin_records::{
+    left_out_changes_name,
     publish_left_out_changes,
     read_left_out_changes,
 };
@@ -21,6 +22,10 @@ use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_s
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::{
+    bytes_as_hexadecimal,
+    hexadecimal_as_bytes,
+};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::fields_of;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
@@ -28,13 +33,29 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     fixture,
     remove,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+use std::ffi::CString;
+use std::os::unix::ffi::OsStrExt as _;
+use std::os::unix::fs::{
+    MetadataExt as _,
+    PermissionsExt as _,
+};
 use std::path::{
     Path,
     PathBuf,
 };
+use std::time::{
+    Duration,
+    SystemTime,
+};
 
 /// Copy a small fixture tree without following links.
-fn copy_tree(from: &Path, to: &Path) {
+fn copy_tree(
+    from: &Path,
+    to: &Path,
+) {
     std::fs::create_dir_all(to).expect("the copy folder");
     for listed in std::fs::read_dir(from).expect("the source lists") {
         let entry = listed.expect("one entry");
@@ -52,7 +73,10 @@ fn copy_tree(from: &Path, to: &Path) {
 }
 
 /// Replace a path with new bytes without writing through a hard link.
-fn replace_file(path: &Path, bytes: &[u8]) {
+fn replace_file(
+    path: &Path,
+    bytes: &[u8],
+) {
     let _ = std::fs::remove_file(path);
     std::fs::write(path, bytes).expect("replacement file");
 }
@@ -73,8 +97,94 @@ fn pair(name: &str) -> (PathBuf, PathBuf, PathBuf) {
     return (root, fresh, clone);
 }
 
+/// A path as the system calls that carry a name in bytes want it.
+fn bytes_path(path: &Path) -> CString {
+    return CString::new(path.as_os_str().as_bytes()).expect("a path without a NUL byte");
+}
+
+/// State the mode of one folder so a control does not rest on the process's file creation mask.
+fn give_mode(
+    path: &Path,
+    mode: u32,
+) {
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).expect("the stated mode");
+}
+
+/// Give one path the user attribute the control planted;
+/// false where the filesystem keeps no user attribute.
+fn give_user_attribute(path: &Path) -> bool {
+    let name: CString = CString::new("user.cli-git-control").expect("a name without NUL");
+    let value: &[u8] = b"planted";
+    // SAFETY: every name is NUL-terminated and outlives the call, and `value` holds its own length of readable bytes.
+    let result: libc::c_int = unsafe {
+        libc::lsetxattr(
+            bytes_path(path).as_ptr(),
+            name.as_ptr(),
+            value.as_ptr().cast(),
+            value.len(),
+            0,
+        )
+    };
+    return result == 0;
+}
+
+/// Change the owner and group of `path` through a user namespace of the helper's own;
+/// false where this machine lets no unprivileged process make one.
+fn change_owner(
+    path: &Path,
+    owner: &str,
+) -> bool {
+    let mut command: std::process::Command = std::process::Command::new("unshare");
+    command
+        .args(["--user", "--map-root-user", "--map-auto", "--", "chown"])
+        .arg(owner)
+        .arg(path)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    let child: std::process::Child = match spawn_owned(&mut command) {
+        Ok(child) => child,
+        Err(_error) => return false,
+    };
+    return match wait_within(child, CHILD_TEST_DEADLINE) {
+        Ok(status) => status.success(),
+        Err(_error) => false,
+    };
+}
+
+/// A group the account belongs to beside the one its files already carry;
+/// nothing where it belongs to no second group.
+fn another_group() -> Option<libc::gid_t> {
+    // SAFETY: `getgid` takes no arguments and cannot fail.
+    let current: libc::gid_t = unsafe { libc::getgid() };
+    // SAFETY: a zero size asks how many groups the call lists.
+    let count: libc::c_int = unsafe { libc::getgroups(0, std::ptr::null_mut()) };
+    let mut groups: Vec<libc::gid_t> = vec![0; usize::try_from(count).unwrap_or(0)];
+    // SAFETY: `groups` has room for `count` entries.
+    let filled: libc::c_int = unsafe { libc::getgroups(count, groups.as_mut_ptr()) };
+    groups.truncate(usize::try_from(filled).unwrap_or(0));
+    return groups
+        .into_iter()
+        .find(|group: &libc::gid_t| return *group != current);
+}
+
+/// The left-out record with `.claude` as the add left it and no trash parent yet.
+fn record_the_adds_claude_folder(
+    home: &Path,
+    clone: &Path,
+    nonce: &RequestNonce,
+) {
+    std::fs::create_dir(clone.join(".claude")).expect("the add's .claude folder");
+    give_mode(clone.join(".claude").as_path(), 0o750);
+    publish_left_out_changes(home, "topic", nonce, clone, None).expect("left-out record");
+}
+
 /// Compare with one nonce.
-fn compared(fresh: &Path, clone: &Path, home: &Path, nonce: &RequestNonce) -> Result<(), String> {
+fn compared(
+    fresh: &Path,
+    clone: &Path,
+    home: &Path,
+    nonce: &RequestNonce,
+) -> Result<(), String> {
     return compare_a_clone_with_a_fresh_copy(clone, fresh, home, "topic", nonce);
 }
 
@@ -85,8 +195,13 @@ fn a_draft_written_before_the_mount_record_is_kept() {
     let nonce = RequestNonce::fresh().expect("nonce");
     std::thread::sleep(std::time::Duration::from_millis(10));
     replace_file(clone.join("plain.txt").as_path(), b"draft changed\n");
-    let refused = compared(fresh.as_path(), clone.as_path(), root.join("home").as_path(), &nonce)
-        .expect_err("the draft differs from the fresh copy");
+    let refused = compared(
+        fresh.as_path(),
+        clone.as_path(),
+        root.join("home").as_path(),
+        &nonce,
+    )
+    .expect_err("the draft differs from the fresh copy");
     assert!(refused.contains("plain.txt"), "{refused}");
     remove(root.as_path());
 }
@@ -153,7 +268,10 @@ fn a_refusal_names_the_path_and_facts_that_kept_the_tree() {
         &mut missing_kept,
     )
     .expect_err("the missing path differs");
-    assert!(missing_refused.contains("dir/inner.txt"), "{missing_refused}");
+    assert!(
+        missing_refused.contains("dir/inner.txt"),
+        "{missing_refused}"
+    );
     let missing_fact = missing_kept.expect("the missing path names the kept path");
     assert_eq!(missing_fact.path, b"dir/inner.txt");
     assert_eq!(missing_fact.facts, None);
@@ -166,8 +284,13 @@ fn a_refusal_names_the_path_and_facts_that_kept_the_tree() {
 fn a_clone_equal_to_the_fresh_copy_is_accepted() {
     let (root, fresh, clone) = pair("origin-unchanged");
     let nonce = RequestNonce::fresh().expect("nonce");
-    compared(fresh.as_path(), clone.as_path(), root.join("home").as_path(), &nonce)
-        .expect("nothing differs");
+    compared(
+        fresh.as_path(),
+        clone.as_path(),
+        root.join("home").as_path(),
+        &nonce,
+    )
+    .expect("nothing differs");
     remove(root.as_path());
 }
 
@@ -177,8 +300,13 @@ fn a_draft_in_the_copied_git_folder_is_kept() {
     let (root, fresh, clone) = pair("origin-git-draft");
     let nonce = RequestNonce::fresh().expect("nonce");
     replace_file(clone.join(".git/COMMIT_EDITMSG").as_path(), b"draft\n");
-    let refused = compared(fresh.as_path(), clone.as_path(), root.join("home").as_path(), &nonce)
-        .expect_err("the copied administration differs");
+    let refused = compared(
+        fresh.as_path(),
+        clone.as_path(),
+        root.join("home").as_path(),
+        &nonce,
+    )
+    .expect_err("the copied administration differs");
     assert!(refused.contains(".git/COMMIT_EDITMSG"), "{refused}");
     remove(root.as_path());
 }
@@ -189,16 +317,28 @@ fn a_same_size_rewrite_with_the_old_time_is_kept() {
     let (root, fresh, clone) = pair("origin-same-size-rewrite");
     let nonce = RequestNonce::fresh().expect("nonce");
     let path = clone.join("plain.txt");
-    let old_time = std::fs::metadata(path.as_path()).expect("metadata").modified().expect("mtime");
+    let old_time = std::fs::metadata(path.as_path())
+        .expect("metadata")
+        .modified()
+        .expect("mtime");
     std::thread::sleep(std::time::Duration::from_millis(10));
     std::fs::remove_file(path.as_path()).expect("unlink the clone link");
     std::thread::sleep(std::time::Duration::from_millis(10));
     std::fs::write(path.as_path(), b"PLAIN\n").expect("same length rewrite");
-    let file = std::fs::OpenOptions::new().write(true).open(path.as_path()).expect("open");
+    let file = std::fs::OpenOptions::new()
+        .write(true)
+        .open(path.as_path())
+        .expect("open");
     file.set_modified(old_time).expect("old time");
     drop(file);
-    assert_eq!(std::fs::read(fresh.join("plain.txt")).expect("fresh stays"), b"plain\n");
-    assert_eq!(std::fs::read(path.as_path()).expect("clone changed"), b"PLAIN\n");
+    assert_eq!(
+        std::fs::read(fresh.join("plain.txt")).expect("fresh stays"),
+        b"plain\n"
+    );
+    assert_eq!(
+        std::fs::read(path.as_path()).expect("clone changed"),
+        b"PLAIN\n"
+    );
     use std::os::unix::fs::MetadataExt as _;
     let fresh_meta = std::fs::metadata(fresh.join("plain.txt")).expect("fresh meta");
     let clone_meta = std::fs::metadata(path.as_path()).expect("clone meta");
@@ -211,8 +351,13 @@ fn a_same_size_rewrite_with_the_old_time_is_kept() {
         fresh.display(),
         path.display()
     );
-    let refused = compared(fresh.as_path(), clone.as_path(), root.join("home").as_path(), &nonce)
-        .expect_err("the change time still differs");
+    let refused = compared(
+        fresh.as_path(),
+        clone.as_path(),
+        root.join("home").as_path(),
+        &nonce,
+    )
+    .expect_err("the change time still differs");
     assert!(refused.contains("plain.txt"), "{refused}");
     remove(root.as_path());
 }
@@ -225,8 +370,11 @@ fn a_damaged_or_missing_record_explains_nothing() {
     let home = root.join("home");
     let store = crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name("topic");
     let _ = store;
-    std::fs::write(home.join("topic.left-out-changes"), b"nonce=bad\nformat=v2\ntrash=-\nmanifest=-\n")
-        .expect("another add's record");
+    std::fs::write(
+        home.join("topic.left-out-changes"),
+        b"nonce=bad\nformat=v2\ntrash=-\nmanifest=-\n",
+    )
+    .expect("another add's record");
     std::fs::write(clone.join("extra.txt"), b"x\n").expect("extra");
     let refused = compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
         .expect_err("another add's record explains nothing");
@@ -245,7 +393,9 @@ fn a_moved_directory_matching_the_manifest_is_accepted_and_its_edits_keep_the_tr
     let nonce = RequestNonce::fresh().expect("nonce");
     let home = root.join("home");
     let trash_name = String::from("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
-    let trash_path = clone.join(".claude/cli-git-trash").join(trash_name.as_str());
+    let trash_path = clone
+        .join(".claude/cli-git-trash")
+        .join(trash_name.as_str());
     std::fs::create_dir_all(trash_path.as_path()).expect("trash");
     let moved_path = clone.join("dir");
     let fresh_identity = identity_at(
@@ -267,8 +417,14 @@ fn a_moved_directory_matching_the_manifest_is_accepted_and_its_edits_keep_the_tr
         inherited: 0,
     };
     worktree_trash_own_manifest::write(clone.as_path(), &manifest).expect("manifest");
-    publish_left_out_changes(home.as_path(), "topic", &nonce, clone.as_path(), Some(&manifest))
-        .expect("left-out record");
+    publish_left_out_changes(
+        home.as_path(),
+        "topic",
+        &nonce,
+        clone.as_path(),
+        Some(&manifest),
+    )
+    .expect("left-out record");
     let read_back = read_left_out_changes(home.as_path(), "topic", &nonce)
         .expect("record reads")
         .expect("record stands");
@@ -278,7 +434,10 @@ fn a_moved_directory_matching_the_manifest_is_accepted_and_its_edits_keep_the_tr
     replace_file(trash_path.join("d0/inner.txt").as_path(), b"edited\n");
     let refused = compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
         .expect_err("an edit inside the trash is kept");
-    assert!(refused.contains("differs") || refused.contains("differs from"), "{refused}");
+    assert!(
+        refused.contains("differs") || refused.contains("differs from"),
+        "{refused}"
+    );
     std::fs::remove_file(trash_path.join("d0/inner.txt")).expect("remove edited inner");
     std::fs::hard_link(fresh.join("dir/inner.txt"), trash_path.join("d0/inner.txt"))
         .expect("restore the fresh inner file");
@@ -314,8 +473,11 @@ fn a_restore_record_accepts_only_the_recorded_path_and_stat() {
         stored.gid,
         stored.size
     );
-    replace_private_file(home.join(restore_changes_name("topic")).as_path(), text.as_bytes())
-        .expect("record");
+    replace_private_file(
+        home.join(restore_changes_name("topic")).as_path(),
+        text.as_bytes(),
+    )
+    .expect("record");
     let _ = read_restore_changes(home.as_path(), "topic", &nonce)
         .expect("record reads")
         .expect("record stands");
@@ -325,5 +487,488 @@ fn a_restore_record_accepts_only_the_recorded_path_and_stat() {
     let refused = compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
         .expect_err("the rewrite changed the recorded stat");
     assert!(refused.contains("changed since the restore"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A regular file a person put at `.claude` is not the folder the leave-out made.
+#[test]
+fn a_regular_file_at_claude_is_not_taken_for_the_adds_trash() {
+    let (root, fresh, clone) = pair("origin-claude-file");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let home = root.join("home");
+    publish_left_out_changes(home.as_path(), "topic", &nonce, clone.as_path(), None)
+        .expect("left-out record");
+    std::fs::write(clone.join(".claude"), b"a person's file\n").expect("the person's file");
+    let refused = compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
+        .expect_err("a file at .claude is not the add's folder");
+    assert!(refused.contains(".claude"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A symbolic link a person put at `.claude` is not the folder the leave-out made.
+#[test]
+fn a_link_at_claude_is_not_taken_for_the_adds_trash() {
+    let (root, fresh, clone) = pair("origin-claude-link");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let home = root.join("home");
+    publish_left_out_changes(home.as_path(), "topic", &nonce, clone.as_path(), None)
+        .expect("left-out record");
+    std::os::unix::fs::symlink(fresh.join("plain.txt"), clone.join(".claude")).expect("the link");
+    let refused = compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
+        .expect_err("a link at .claude is not the add's folder");
+    assert!(refused.contains(".claude"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A named pipe a person put at `.claude` is not the folder the leave-out made.
+#[test]
+fn a_pipe_at_claude_is_not_taken_for_the_adds_trash() {
+    let (root, fresh, clone) = pair("origin-claude-pipe");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let home = root.join("home");
+    publish_left_out_changes(home.as_path(), "topic", &nonce, clone.as_path(), None)
+        .expect("left-out record");
+    let path: CString = bytes_path(clone.join(".claude").as_path());
+    // SAFETY: `path` is NUL-terminated and outlives the call.
+    let made: libc::c_int = unsafe { libc::mkfifo(path.as_ptr(), 0o600) };
+    assert_eq!(made, 0, "the control makes a pipe at .claude");
+    let refused = compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
+        .expect_err("a pipe at .claude is not the add's folder");
+    assert!(refused.contains(".claude"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A folder at `.claude` the leave-out did not make keeps the tree.
+#[test]
+fn a_folder_at_claude_the_leave_out_did_not_make_keeps_the_tree() {
+    let (root, fresh, clone) = pair("origin-claude-person-folder");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let home = root.join("home");
+    publish_left_out_changes(home.as_path(), "topic", &nonce, clone.as_path(), None)
+        .expect("left-out record");
+    std::fs::create_dir(clone.join(".claude")).expect("a folder a person made");
+    let refused = compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
+        .expect_err("a folder the leave-out did not make is kept");
+    assert!(refused.contains(".claude"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A regular file a person put at the trash parent is not the folder the leave-out made.
+#[test]
+fn a_regular_file_at_the_trash_parent_is_not_taken_for_the_adds_trash() {
+    let (root, fresh, clone) = pair("origin-trash-parent-file");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let home = root.join("home");
+    record_the_adds_claude_folder(home.as_path(), clone.as_path(), &nonce);
+    std::fs::write(clone.join(".claude/cli-git-trash"), b"a person's file\n")
+        .expect("the person's file");
+    let refused = compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
+        .expect_err("a file at the trash parent is not the add's folder");
+    assert!(refused.contains(".claude/cli-git-trash"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A symbolic link a person put at the trash parent is not the folder the leave-out made.
+#[test]
+fn a_link_at_the_trash_parent_is_not_taken_for_the_adds_trash() {
+    let (root, fresh, clone) = pair("origin-trash-parent-link");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let home = root.join("home");
+    record_the_adds_claude_folder(home.as_path(), clone.as_path(), &nonce);
+    std::os::unix::fs::symlink(fresh.join("plain.txt"), clone.join(".claude/cli-git-trash"))
+        .expect("the link");
+    let refused = compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
+        .expect_err("a link at the trash parent is not the add's folder");
+    assert!(refused.contains(".claude/cli-git-trash"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A named pipe a person put at the trash parent is not the folder the leave-out made.
+#[test]
+fn a_pipe_at_the_trash_parent_is_not_taken_for_the_adds_trash() {
+    let (root, fresh, clone) = pair("origin-trash-parent-pipe");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let home = root.join("home");
+    record_the_adds_claude_folder(home.as_path(), clone.as_path(), &nonce);
+    let path: CString = bytes_path(clone.join(".claude/cli-git-trash").as_path());
+    // SAFETY: `path` is NUL-terminated and outlives the call.
+    let made: libc::c_int = unsafe { libc::mkfifo(path.as_ptr(), 0o600) };
+    assert_eq!(made, 0, "the control makes a pipe at the trash parent");
+    let refused = compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
+        .expect_err("a pipe at the trash parent is not the add's folder");
+    assert!(refused.contains(".claude/cli-git-trash"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A folder at the trash parent the leave-out did not make keeps the tree.
+#[test]
+fn a_folder_at_the_trash_parent_the_leave_out_did_not_make_keeps_the_tree() {
+    let (root, fresh, clone) = pair("origin-trash-parent-person-folder");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let home = root.join("home");
+    record_the_adds_claude_folder(home.as_path(), clone.as_path(), &nonce);
+    std::fs::create_dir(clone.join(".claude/cli-git-trash")).expect("a folder a person made");
+    let refused = compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
+        .expect_err("a folder the leave-out did not make is kept");
+    assert!(refused.contains(".claude/cli-git-trash"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A record of the add's `.claude` folder that names another owner keeps the tree,
+/// showing the recorded folder facts bind the owner even where this process may not change one.
+#[test]
+fn a_changed_recorded_owner_of_the_adds_folder_keeps_the_tree() {
+    let (root, fresh, clone) = pair("origin-claude-recorded-owner");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let home = root.join("home");
+    record_the_adds_claude_folder(home.as_path(), clone.as_path(), &nonce);
+    let record_path: PathBuf = home.join(left_out_changes_name("topic"));
+    let text: String = std::fs::read_to_string(record_path.as_path()).expect("record text");
+    let mut replaced: String = String::new();
+    let mut found: bool = false;
+    for line in text.lines() {
+        let Some(value) = line.strip_prefix("claude=") else {
+            replaced.push_str(line);
+            replaced.push('\n');
+            continue;
+        };
+        let mut facts: Vec<u8> = hexadecimal_as_bytes(value).expect("recorded facts read");
+        // The facts begin with the kind byte and the four-byte mode, then the four-byte owner.
+        let owner: u32 = u32::from_le_bytes([facts[5], facts[6], facts[7], facts[8]]);
+        facts[5..9].copy_from_slice(&owner.wrapping_add(1).to_le_bytes());
+        replaced.push_str(format!("claude={}\n", bytes_as_hexadecimal(facts.as_slice())).as_str());
+        found = true;
+    }
+    assert!(found, "the record names the .claude folder facts");
+    replace_private_file(record_path.as_path(), replaced.as_bytes()).expect("the tampered record");
+    let refused = compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
+        .expect_err("a different recorded owner keeps the tree");
+    assert!(refused.contains(".claude"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A record of the add's `.claude` folder that names another group keeps the tree,
+/// showing the recorded folder facts bind the group even where this process belongs to no second group.
+#[test]
+fn a_changed_recorded_group_of_the_adds_folder_keeps_the_tree() {
+    let (root, fresh, clone) = pair("origin-claude-recorded-group");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let home = root.join("home");
+    record_the_adds_claude_folder(home.as_path(), clone.as_path(), &nonce);
+    let record_path: PathBuf = home.join(left_out_changes_name("topic"));
+    let text: String = std::fs::read_to_string(record_path.as_path()).expect("record text");
+    let mut replaced: String = String::new();
+    let mut found: bool = false;
+    for line in text.lines() {
+        let Some(value) = line.strip_prefix("claude=") else {
+            replaced.push_str(line);
+            replaced.push('\n');
+            continue;
+        };
+        let mut facts: Vec<u8> = hexadecimal_as_bytes(value).expect("recorded facts read");
+        // The facts begin with the kind byte,
+        // the four-byte mode and the four-byte owner,
+        // then the four-byte group.
+        let group: u32 = u32::from_le_bytes([facts[9], facts[10], facts[11], facts[12]]);
+        facts[9..13].copy_from_slice(&group.wrapping_add(1).to_le_bytes());
+        replaced.push_str(format!("claude={}\n", bytes_as_hexadecimal(facts.as_slice())).as_str());
+        found = true;
+    }
+    assert!(found, "the record names the .claude folder facts");
+    replace_private_file(record_path.as_path(), replaced.as_bytes()).expect("the tampered record");
+    let refused = compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
+        .expect_err("a different recorded group keeps the tree");
+    assert!(refused.contains(".claude"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A changed mode of a folder keeps the tree and names the folder.
+#[test]
+fn a_mode_change_of_a_folder_keeps_the_tree() {
+    let (root, fresh, clone) = pair("origin-folder-mode");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    give_mode(fresh.join("dir").as_path(), 0o755);
+    give_mode(clone.join("dir").as_path(), 0o755);
+    give_mode(clone.join("dir").as_path(), 0o700);
+    let refused = compared(
+        fresh.as_path(),
+        clone.as_path(),
+        root.join("home").as_path(),
+        &nonce,
+    )
+    .expect_err("the folder's mode differs");
+    assert!(refused.contains("dir"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A changed owner of a folder keeps the tree and names the folder.
+#[test]
+fn an_owner_change_of_a_folder_keeps_the_tree() {
+    let (root, fresh, clone) = pair("origin-folder-owner");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let folder: PathBuf = clone.join("dir");
+    if !change_owner(folder.as_path(), "2:2") {
+        eprintln!(
+            "OWNER CONTROL NOT RUN: an_owner_change_of_a_folder_keeps_the_tree (the machine lets no unprivileged user namespace change an owner)"
+        );
+        remove(root.as_path());
+        return;
+    }
+    let outcome = compared(
+        fresh.as_path(),
+        clone.as_path(),
+        root.join("home").as_path(),
+        &nonce,
+    );
+    let restored: bool = change_owner(folder.as_path(), "0:0");
+    assert!(restored, "the control gives the folder its owner back");
+    let refused = outcome.expect_err("the folder's owner differs");
+    assert!(refused.contains("dir"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A changed group of a folder keeps the tree and names the folder.
+#[test]
+fn a_group_change_of_a_folder_keeps_the_tree() {
+    let (root, fresh, clone) = pair("origin-folder-group");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let Some(other): Option<libc::gid_t> = another_group() else {
+        eprintln!(
+            "GROUP CONTROL NOT RUN: a_group_change_of_a_folder_keeps_the_tree (the account belongs to no second group)"
+        );
+        remove(root.as_path());
+        return;
+    };
+    let folder: PathBuf = clone.join("dir");
+    let path: CString = bytes_path(folder.as_path());
+    // SAFETY: `path` is NUL-terminated and outlives the call; `uid_t::MAX` leaves the owner unchanged.
+    let changed: libc::c_int = unsafe { libc::chown(path.as_ptr(), libc::uid_t::MAX, other) };
+    if changed != 0 {
+        eprintln!(
+            "GROUP CONTROL NOT RUN: a_group_change_of_a_folder_keeps_the_tree (this namespace maps no second group the account belongs to)"
+        );
+        remove(root.as_path());
+        return;
+    }
+    let outcome = compared(
+        fresh.as_path(),
+        clone.as_path(),
+        root.join("home").as_path(),
+        &nonce,
+    );
+    // SAFETY: `path` is NUL-terminated and outlives the call; `uid_t::MAX` leaves the owner unchanged.
+    let restored: libc::c_int =
+        unsafe { libc::chown(path.as_ptr(), libc::uid_t::MAX, libc::getgid()) };
+    assert_eq!(restored, 0, "the control gives the folder its group back");
+    let refused = outcome.expect_err("the folder's group differs");
+    assert!(refused.contains("dir"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A changed extended attribute of a folder keeps the tree and names the folder.
+#[test]
+fn an_extended_attribute_of_a_folder_keeps_the_tree() {
+    let (root, fresh, clone) = pair("origin-folder-attribute");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let folder: PathBuf = clone.join("dir");
+    if !give_user_attribute(folder.as_path()) {
+        eprintln!(
+            "XATTR CONTROL NOT RUN: an_extended_attribute_of_a_folder_keeps_the_tree (the filesystem took no user attribute)"
+        );
+        remove(root.as_path());
+        return;
+    }
+    let refused = compared(
+        fresh.as_path(),
+        clone.as_path(),
+        root.join("home").as_path(),
+        &nonce,
+    )
+    .expect_err("the folder's extended attribute differs");
+    assert!(refused.contains("dir"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A changed mode of the root folder keeps the tree and names the root.
+#[test]
+fn a_mode_change_of_the_root_folder_keeps_the_tree() {
+    let (root, fresh, clone) = pair("origin-root-mode");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    give_mode(fresh.as_path(), 0o755);
+    give_mode(clone.as_path(), 0o755);
+    give_mode(clone.as_path(), 0o700);
+    let refused = compared(
+        fresh.as_path(),
+        clone.as_path(),
+        root.join("home").as_path(),
+        &nonce,
+    )
+    .expect_err("the root folder's mode differs");
+    assert!(refused.contains(&clone.display().to_string()), "{refused}");
+    remove(root.as_path());
+}
+
+/// A changed owner of the root folder keeps the tree and names the root.
+#[test]
+fn an_owner_change_of_the_root_folder_keeps_the_tree() {
+    let (root, fresh, clone) = pair("origin-root-owner");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    if !change_owner(clone.as_path(), "2:2") {
+        eprintln!(
+            "OWNER CONTROL NOT RUN: an_owner_change_of_the_root_folder_keeps_the_tree (the machine lets no unprivileged user namespace change an owner)"
+        );
+        remove(root.as_path());
+        return;
+    }
+    let outcome = compared(
+        fresh.as_path(),
+        clone.as_path(),
+        root.join("home").as_path(),
+        &nonce,
+    );
+    let restored: bool = change_owner(clone.as_path(), "0:0");
+    assert!(restored, "the control gives the root folder its owner back");
+    let refused = outcome.expect_err("the root folder's owner differs");
+    assert!(refused.contains(&clone.display().to_string()), "{refused}");
+    remove(root.as_path());
+}
+
+/// A changed group of the root folder keeps the tree and names the root.
+#[test]
+fn a_group_change_of_the_root_folder_keeps_the_tree() {
+    let (root, fresh, clone) = pair("origin-root-group");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let Some(other): Option<libc::gid_t> = another_group() else {
+        eprintln!(
+            "GROUP CONTROL NOT RUN: a_group_change_of_the_root_folder_keeps_the_tree (the account belongs to no second group)"
+        );
+        remove(root.as_path());
+        return;
+    };
+    let original: libc::gid_t = std::fs::metadata(clone.as_path())
+        .expect("the root metadata")
+        .gid();
+    let path: CString = bytes_path(clone.as_path());
+    // SAFETY: `path` is NUL-terminated and outlives the call; `uid_t::MAX` leaves the owner unchanged.
+    let changed: libc::c_int = unsafe { libc::chown(path.as_ptr(), libc::uid_t::MAX, other) };
+    if changed != 0 {
+        eprintln!(
+            "GROUP CONTROL NOT RUN: a_group_change_of_the_root_folder_keeps_the_tree (this namespace maps no second group the account belongs to)"
+        );
+        remove(root.as_path());
+        return;
+    }
+    let outcome = compared(
+        fresh.as_path(),
+        clone.as_path(),
+        root.join("home").as_path(),
+        &nonce,
+    );
+    // SAFETY: `path` is NUL-terminated and outlives the call; `uid_t::MAX` leaves the owner unchanged.
+    let restored: libc::c_int = unsafe { libc::chown(path.as_ptr(), libc::uid_t::MAX, original) };
+    assert_eq!(
+        restored, 0,
+        "the control gives the root folder its group back"
+    );
+    let refused = outcome.expect_err("the root folder's group differs");
+    assert!(refused.contains(&clone.display().to_string()), "{refused}");
+    remove(root.as_path());
+}
+
+/// A changed extended attribute of the root folder keeps the tree and names the root.
+#[test]
+fn an_extended_attribute_of_the_root_folder_keeps_the_tree() {
+    let (root, fresh, clone) = pair("origin-root-attribute");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    if !give_user_attribute(clone.as_path()) {
+        eprintln!(
+            "XATTR CONTROL NOT RUN: an_extended_attribute_of_the_root_folder_keeps_the_tree (the filesystem took no user attribute)"
+        );
+        remove(root.as_path());
+        return;
+    }
+    let refused = compared(
+        fresh.as_path(),
+        clone.as_path(),
+        root.join("home").as_path(),
+        &nonce,
+    )
+    .expect_err("the root folder's extended attribute differs");
+    assert!(refused.contains(&clone.display().to_string()), "{refused}");
+    remove(root.as_path());
+}
+
+/// A changed mode of the add's `.claude` folder keeps the tree.
+#[test]
+fn a_mode_change_of_the_adds_claude_folder_keeps_the_tree() {
+    let (root, fresh, clone) = pair("origin-claude-mode");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let home = root.join("home");
+    record_the_adds_claude_folder(home.as_path(), clone.as_path(), &nonce);
+    give_mode(clone.join(".claude").as_path(), 0o700);
+    let refused = compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
+        .expect_err("the add's .claude folder changed mode");
+    assert!(refused.contains(".claude"), "{refused}");
+    remove(root.as_path());
+}
+
+/// A changed mode of the add's trash parent keeps the tree.
+#[test]
+fn a_mode_change_of_the_adds_trash_parent_keeps_the_tree() {
+    let (root, fresh, clone) = pair("origin-trash-parent-mode");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let home = root.join("home");
+    record_the_adds_claude_folder(home.as_path(), clone.as_path(), &nonce);
+    std::fs::create_dir(clone.join(".claude/cli-git-trash")).expect("the add's trash parent");
+    give_mode(clone.join(".claude/cli-git-trash").as_path(), 0o750);
+    // Republish so the record names the mode the add left on both folders.
+    publish_left_out_changes(home.as_path(), "topic", &nonce, clone.as_path(), None)
+        .expect("left-out record");
+    give_mode(clone.join(".claude/cli-git-trash").as_path(), 0o700);
+    let refused = compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
+        .expect_err("the add's trash parent changed mode");
+    assert!(refused.contains(".claude/cli-git-trash"), "{refused}");
+    remove(root.as_path());
+}
+
+/// The add's empty trash folders as the record names them leave the tree unchanged.
+#[test]
+fn the_adds_empty_trash_folders_with_the_record_kept_are_accepted() {
+    let (root, fresh, clone) = pair("origin-add-trash-folders");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    let home = root.join("home");
+    std::fs::create_dir_all(clone.join(".claude/cli-git-trash")).expect("the add's trash folders");
+    give_mode(clone.join(".claude").as_path(), 0o755);
+    give_mode(clone.join(".claude/cli-git-trash").as_path(), 0o755);
+    publish_left_out_changes(home.as_path(), "topic", &nonce, clone.as_path(), None)
+        .expect("left-out record");
+    compared(fresh.as_path(), clone.as_path(), home.as_path(), &nonce)
+        .expect("the add's recorded folders are explained");
+    remove(root.as_path());
+}
+
+/// A folder time alone, moved by writing and removing an entry or set back by hand, leaves the tree unchanged.
+#[test]
+fn a_folder_time_change_alone_is_accepted() {
+    let (root, fresh, clone) = pair("origin-folder-times");
+    let nonce = RequestNonce::fresh().expect("nonce");
+    std::fs::write(clone.join("dir/temporary"), b"temporary\n").expect("a temporary file");
+    std::fs::remove_file(clone.join("dir/temporary")).expect("the temporary file goes");
+    let earlier: SystemTime = SystemTime::now() - Duration::from_secs(60);
+    std::fs::File::open(clone.join("dir"))
+        .expect("the folder opens")
+        .set_modified(earlier)
+        .expect("the folder's time moves");
+    std::fs::File::open(clone.as_path())
+        .expect("the root folder opens")
+        .set_modified(earlier)
+        .expect("the root folder's time moves");
+    compared(
+        fresh.as_path(),
+        clone.as_path(),
+        root.join("home").as_path(),
+        &nonce,
+    )
+    .expect("folder times alone are not a difference");
     remove(root.as_path());
 }
