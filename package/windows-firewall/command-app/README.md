@@ -22,8 +22,11 @@ with their decisions kept apart from everything that touches Windows.
   and `wfwc rules <words>` finds both kinds;
   without answers nobody gave,
   the screen is unchanged.
-  A rule or folder the take-over left alone shows one short line with the reason,
+  A rule or folder this wfwc left as it was shows one short line with the reason,
   and the end of `wfwc rules` says how many there are and names `wfwc rules left alone`.
+  `wfwc rules left alone` groups the kept rules by reason with counts,
+  numbers the shown rules so one can be changed or deleted there,
+  and shows folder commands with the folder path.
 - `wfwc undo` takes back your last change,
   from a command or from the pop-up window,
   from any terminal,

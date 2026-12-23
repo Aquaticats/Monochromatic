@@ -78,7 +78,7 @@ fn rules_list_shows_how_many_were_left_alone_and_what_to_type() {
     let (code, output) = run_words(&mut env, &["rules"]);
     assert_eq!(code, 0);
     assert!(
-        output.contains("1 rule or folder from the older wfwc was left alone."),
+        output.contains("This wfwc left 1 rule or folder from the older wfwc as it was."),
         "output: {output}"
     );
     assert!(output.contains("wfwc rules left alone"), "output: {output}");
@@ -98,9 +98,15 @@ fn search_shows_the_translated_reason_for_an_unchanged_kept_rule() {
     let (code, output) = run_words(&mut env, &["rules", "old.exe"]);
     assert_eq!(code, 1);
     assert!(
-        output.contains("Left alone: Older wfwc tied it to a Windows service."),
+        output.contains("Left alone: The older wfwc tied it to a Windows service."),
         "output: {output}"
     );
+    assert!(
+        output.contains("old.exe is kept off the internet"),
+        "output: {output}"
+    );
+    assert!(output.contains(r"C:\Tools\old.exe"), "output: {output}");
+    assert!(!output.contains("wfwc bbbb old.exe"), "output: {output}");
     assert!(!output.contains("service-tied"), "output: {output}");
 }
 
@@ -182,7 +188,15 @@ fn searching_a_folder_left_alone_finds_it_with_its_reason() {
     assert_eq!(code, 0);
     assert!(output.contains(r"C:\Old\Folder"), "output: {output}");
     assert!(
-        output.contains("Left alone: Older wfwc skipped some files."),
+        output.contains("The older wfwc skipped some files in the folder."),
+        "output: {output}"
+    );
+    assert!(
+        output.contains(r#"wfwc allow "C:\Old\Folder""#),
+        "output: {output}"
+    );
+    assert!(
+        output.contains(r#"wfwc block "C:\Old\Folder""#),
         "output: {output}"
     );
 }
@@ -190,7 +204,7 @@ fn searching_a_folder_left_alone_finds_it_with_its_reason() {
 #[test]
 fn searching_left_alone_lists_every_kept_rule_and_folder_at_once() {
     let old = program_rule("wfwc bbbb old.exe", r"C:\Tools\old.exe", Action::Block);
-    let mut env = FakeEnvironment::new();
+    let mut env = FakeEnvironment::new().with_input("");
     env.all_other_rules = Ok(vec![old.clone()]);
     env.service_takeover_kept_answer = ReadAnswer::Value(TakeoverKeptView {
         rules: vec![KeptRuleView {
@@ -206,17 +220,64 @@ fn searching_left_alone_lists_every_kept_rule_and_folder_at_once() {
         }],
     });
     let (code, output) = run_words(&mut env, &["rules", "left", "alone"]);
-    assert_eq!(code, 0);
-    assert!(output.contains("wfwc bbbb old.exe"), "output: {output}");
+    assert_eq!(code, 1);
+    assert!(!output.contains("wfwc bbbb old.exe"), "output: {output}");
+    assert!(
+        output.contains("old.exe is kept off the internet"),
+        "output: {output}"
+    );
     assert!(output.contains(r"C:\Old\Folder"), "output: {output}");
     assert!(
-        output.contains("Older wfwc tied it to a Windows service."),
+        output.contains("The older wfwc tied it to a Windows service."),
         "output: {output}"
     );
     assert!(
-        output.contains("Older wfwc skipped some files."),
+        output.contains("The older wfwc skipped some files in the folder."),
         "output: {output}"
     );
+    assert!(
+        output.contains("Type a number to change or delete one"),
+        "output: {output}"
+    );
+}
+
+#[test]
+fn a_kept_rule_in_the_left_alone_list_can_be_deleted_by_number() {
+    let old = program_rule("wfwc bbbb old.exe", r"C:\Tools\old.exe", Action::Block);
+    let mut env = FakeEnvironment::new()
+        .with_inputs(&["1", "d", "y"])
+        .with_change(crate::environment::ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        });
+    env.all_other_rules = Ok(vec![old.clone()]);
+    env.service_takeover_kept_answer = ReadAnswer::Value(kept_report(
+        Some(old),
+        "wfwc bbbb old.exe",
+        r"C:\Tools\old.exe",
+        LeftAloneReason::ServiceTied,
+    ));
+    let (code, output) = run_words(&mut env, &["rules", "left", "alone"]);
+    assert_eq!(code, 0, "output: {output}");
+    assert!(
+        output.contains("old.exe is kept off the internet"),
+        "output: {output}"
+    );
+    assert!(!output.contains("wfwc bbbb old.exe"), "output: {output}");
+    assert_eq!(env.change_requests.len(), 1);
+}
+
+#[test]
+fn left_alone_with_nothing_kept_says_so() {
+    let mut env = FakeEnvironment::new();
+    env.service_takeover_kept_answer = ReadAnswer::Value(TakeoverKeptView::default());
+    let (code, output) = run_words(&mut env, &["rules", "left", "alone"]);
+    assert_eq!(code, 0);
+    assert!(
+        output.contains("This wfwc left no rule or folder as it was."),
+        "output: {output}"
+    );
+    assert!(!output.contains("No rule on this PC"), "output: {output}");
 }
 
 #[test]

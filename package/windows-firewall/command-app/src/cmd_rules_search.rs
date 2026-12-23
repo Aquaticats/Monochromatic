@@ -20,9 +20,24 @@
 /// ```
 use crate::cmd_other_change::run_other_rule;
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `crate::cmd_rules_left_alone::run_left_alone_search` runs the `left alone` phrase.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     The all-at-once list has its own numbered action flow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runLeftAloneSearch } from './cmd_rules_left_alone.ts';
+/// ```
+use crate::cmd_rules_left_alone::run_left_alone_search;
+/// What:
+///     `crate::cmd_rules_list::show_own_rules` shows matched own answers.
+/// Why:
+///     The search asks their number question through the list flow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { showOwnRules } from './cmd_rules_list.ts';
+/// ```
 use crate::cmd_rules_list::show_own_rules;
 /// What:
 ///     `crate::environment::Environment` is the service and machine access.
@@ -35,10 +50,10 @@ use crate::cmd_rules_list::show_own_rules;
 /// ```
 use crate::environment::Environment;
 /// What:
-///     `crate::kept_reasons::{ folders_matching_words, is_left_alone_search, kept_reason_for, left_alone_list, read_takeover_kept }`
-///     match kept reasons and build the left-alone search results.
+///     `crate::kept_reasons::{ folders_matching_words, is_left_alone_search, kept_reason_for, read_takeover_kept }`
+///     match kept reasons and find kept folders by words.
 /// Why:
-///     The search shows why a rule stayed and finds kept folders and all kept things at once.
+///     The search shows why a rule stayed and finds folders left as they were.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,7 +63,6 @@ use crate::kept_reasons::{
     folders_matching_words,
     is_left_alone_search,
     kept_reason_for,
-    left_alone_list,
     read_takeover_kept,
 };
 /// What:
@@ -130,7 +144,6 @@ use wfwc_rule_core::screen::{
     RuleChoiceList,
     Screen,
     change_failed_screen,
-    left_alone_screen,
     nothing_changed_screen,
     other_rules_empty_screen,
     rule_choices_screen,
@@ -218,6 +231,10 @@ pub fn run_rules_search(
     words: &str,
     yes: bool,
 ) -> i32 {
+    // The exact all-at-once phrase wins before any name search.
+    if is_left_alone_search(words) {
+        return run_left_alone_search(env, yes);
+    }
     let mut lowered_words: Vec<String> = Vec::new();
     for word in words.split_whitespace() {
         lowered_words.push(word.to_lowercase());
@@ -250,14 +267,6 @@ pub fn run_rules_search(
         }
     };
     let kept = read_takeover_kept(env);
-    if is_left_alone_search(words) {
-        let list = left_alone_list(rules.as_slice(), &kept);
-        if !list.rules.is_empty() || !list.folders.is_empty() {
-            let screen: Screen = left_alone_screen(&list);
-            show_screen(env, &screen);
-            return 0;
-        }
-    }
     let matches: Vec<OtherRule> = matching_other_rules(rules.as_slice(), words);
     let folders_left_alone = folders_matching_words(kept.folders.as_slice(), words);
     if matches.is_empty() && folders_left_alone.is_empty() {
@@ -274,18 +283,31 @@ pub fn run_rules_search(
     let mut choices: Vec<RuleChoice> = Vec::new();
     // `Vec::new()` starts the one reason per choice list empty.
     let mut reasons: Vec<Option<wfwc_rule_core::left_alone::LeftAloneReason>> = Vec::new();
+    // A kept old rule has an inside name, which the heading must not show.
+    let mut any_kept_reason: bool = false;
     for rule in &group {
         choices.push(rule_choice_from_other(rule));
-        reasons.push(kept_reason_for(rule, &kept));
+        let reason = kept_reason_for(rule, &kept);
+        if reason.is_some() {
+            any_kept_reason = true;
+        }
+        reasons.push(reason);
     }
+    let heading_name: String = if any_kept_reason {
+        String::new()
+    } else {
+        name.clone()
+    };
     let saved: SavedRulesList = SavedRulesList {
         kind: RulesListKind::Other,
         own_rules: Vec::new(),
         other_rules: group.clone(),
     };
     env.save_rules_list(&saved);
+    let reasons_for_name: Vec<Option<wfwc_rule_core::left_alone::LeftAloneReason>> =
+        reasons.clone();
     let list: RuleChoiceList = RuleChoiceList {
-        name: name.clone(),
+        name: heading_name,
         choices: choices.clone(),
         left_alone_reasons: reasons,
         folders_left_alone,
@@ -314,5 +336,10 @@ pub fn run_rules_search(
         show_screen(env, &left);
         return 1;
     };
-    return run_other_rule(env, name.as_str(), other, choice, group.as_slice(), yes);
+    // A kept old rule's confirmation also hides its inside name.
+    let chosen_name: &str = match reasons_for_name.get(index - 1) {
+        Some(Some(_)) => "",
+        _ => name.as_str(),
+    };
+    return run_other_rule(env, chosen_name, other, choice, group.as_slice(), yes);
 }

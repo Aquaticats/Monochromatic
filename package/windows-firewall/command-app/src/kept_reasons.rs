@@ -27,6 +27,16 @@ use crate::environment::{
     ReadAnswer,
 };
 /// What:
+///     `crate::rule_shapes::rule_choice_from_other` describes a Windows rule for the screen.
+/// Why:
+///     A rule left alone is shown by what it does and its full program path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ruleChoiceFromOther } from './rule_shapes.ts';
+/// ```
+use crate::rule_shapes::rule_choice_from_other;
+/// What:
 ///     `wfwc_rule_core::WindowsPath` compares Windows program paths without regard to letter case.
 /// Why:
 ///     A legacy report entry has only the program path and must still match the same program.
@@ -206,8 +216,7 @@ pub fn left_alone_list(
     let mut rules: Vec<LeftAloneRuleRow> = Vec::new();
     for (rule, reason) in current_kept_rules(current, kept) {
         rules.push(LeftAloneRuleRow {
-            name: rule.name,
-            program: rule.application_name,
+            choice: rule_choice_from_other(&rule),
             reason,
         });
     }

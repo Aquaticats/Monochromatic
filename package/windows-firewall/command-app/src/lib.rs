@@ -43,6 +43,8 @@
 //!   `wfwc rules` with no words.
 //! - `cmd_other_change.rs`:
 //!   changing or deleting another program's rule.
+//! - `cmd_rules_left_alone.rs`:
+//!   `wfwc rules left alone`.
 //! - `cmd_rules_search.rs`:
 //!   `wfwc rules <words>`.
 //! - `cmd_undo.rs`:
@@ -113,6 +115,11 @@ pub mod cmd_own_rule;
 /// Why:
 ///     Allow and block share the full-path confirmation and structured request.
 pub mod cmd_program_confirm;
+/// What:
+///     `mod cmd_rules_left_alone` declares `wfwc rules left alone`.
+/// Why:
+///     One phrase shows every kept rule and folder grouped by reason and acts on a chosen number.
+pub mod cmd_rules_left_alone;
 /// What:
 ///     `mod cmd_rules_list` declares `wfwc rules` with no words.
 /// Why:

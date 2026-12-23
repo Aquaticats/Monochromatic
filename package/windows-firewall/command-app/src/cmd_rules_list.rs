@@ -401,7 +401,8 @@ pub fn run_rules_list(
     };
     env.save_rules_list(&saved);
     // The screen gets every reply in stored order so its group can say how many it hid.
-    let list: RulesList = build_rules_list(env, answers.answers.as_slice(), state.recording, left_alone);
+    let list: RulesList =
+        build_rules_list(env, answers.answers.as_slice(), state.recording, left_alone);
     let screen: Screen = rules_list_screen(&list, now);
     let meaning: AnswerMeaning = ask_question(env, &screen);
     let AnswerMeaning::Choose {
