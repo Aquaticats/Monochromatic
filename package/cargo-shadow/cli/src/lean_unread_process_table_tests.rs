@@ -58,6 +58,16 @@ use std::path::PathBuf;
 /// ```
 use crate::failpoints::directory_listing::arm_listing_that_fails_at;
 /// What:
+///     `arm_listing_that_fails_at_after` arms the failure for a later listing of the folder.
+/// Why:
+///     The toolchain step lists the process table twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { armListingThatFailsAtAfter } from './failpoints-directory-listing.ts'
+/// ```
+use crate::failpoints::directory_listing::arm_listing_that_fails_at_after;
+/// What:
 ///     `collect_build_folders` is the step that removes whole build folders.
 /// Why:
 ///     One of the controlled steps.
@@ -557,6 +567,15 @@ fn a_toolchain_stays_when_the_process_table_cannot_be_listed() {
 fn a_toolchain_stays_when_the_listing_of_the_process_table_breaks_off() {
     let root = scratch();
     retirement_keeps(root.path(), &environment(root.path(), Table::BreaksOff));
+}
+
+#[test]
+fn a_toolchain_stays_when_only_the_listing_for_its_uses_breaks_off() {
+    let root = scratch();
+    let environment: GuardEnvironment = environment(root.path(), Table::BreaksOff);
+    // The listing for the environments goes through whole, and the one for the uses breaks off.
+    arm_listing_that_fails_at_after(&environment.proc_root, PROCESS_ENTRY, 1);
+    retirement_keeps(root.path(), &environment);
 }
 
 /// Runs the toolchain step over `count` old nightlies and asserts its lines name the unread table once.
