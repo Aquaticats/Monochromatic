@@ -53,6 +53,8 @@ writing them in batches with a position note before and after each write,
 taking a new writer number when an own file changed,
 rewriting under the next number and deleting the older file only after read-back,
 and keeping records on a failed write.
+The measuring identity is made at build time from the sources in `src/measuring_code.rs` and each app's `Cargo.lock`;
+`decoder_lock_hash` and `pcm_conversion` hold the shared decoder and PCM pieces.
 It reaches the outside through two small traits:
 `CacheFolder` lists names,
 sizes and times,
@@ -146,14 +148,21 @@ so playback cannot overflow the converter.
   `truepeak-core.bench` uses these helpers to replay window probes over its corpus.
 - `resolve_decision`,
    `resolve_decision_for`,
+   `resolve_for_playback`,
    `resolve_full_scan`,
    `Decision`:
-   drive a `TruePeakSource` through the policy to a gain decision.
+   drive a `TruePeakSource` through the policy to a gain decision;
+   `resolve_for_playback` is the one shared playback choice between a sequential full scan and the provenance-aware probe.
 - `Policy`,
    `CacheIdentity`,
    `default_policy`:
    the shipped policy and the identity tuple
   that keys cache measurements.
+- `decoder_lock_hash`,
+   `pcm_conversion`
+  (always available):
+   the shared Cargo.lock decoder-package hash and Opus pre-skip slice step
+  both apps and their build scripts use.
 - `PrivacyCacheLibrary`,
    `PrivacyCacheUnlocked`,
    `KeystoreAnswer`,
@@ -284,7 +293,6 @@ so playback cannot overflow the converter.
   `rewrite_is_due_for_counts`,
   `file_name`,
   `parse_file_name`,
-  `cache_identity_for_facts`,
   `FORMAT_VERSION`,
   `MAX_RECORD_PAYLOAD_BYTES`,
   and `MAX_FRAME_BYTES`.
@@ -340,8 +348,8 @@ and the optional day the file was first missed when gone.
 `ListeningState` stores the path,
 the position in seconds,
 and the writing time in nanoseconds.
-`cache_identity_for_facts` builds the shared `CacheIdentity` after stripping a `desktop:` or `android:` prefix from the decoder description,
-so both apps accept each other's levels.
+Both apps build the same `CacheIdentity` from the shared measuring-code hash and their own `Cargo.lock` decoder packages,
+so each accepts the other's levels without a platform word.
 On Linux the path is the exact `OsStr` bytes,
 including names that are not valid UTF-8.
 Android's Linux paths likewise carry arbitrary bytes,
@@ -382,7 +390,7 @@ and another device's facts file,
 and hands them to `LibraryFacts`.
 No app uses it yet.
 
-`LibraryFacts::new` takes the current build's identity from `cache_identity_for_facts`,
+`LibraryFacts::new` takes the current build's `CacheIdentity` from the app's build-time identity,
 then `apply_own_record` or `from_own_records` loads the device's own records in order.
 A later record for the same path replaces an earlier one.
 A level whose identity is not current is cleared while its length and content ID stay.
@@ -414,7 +422,7 @@ two fitting candidates with different levels take none.
 `take_over` reads another device's records in order and takes only levels,
 lengths,
 and content IDs for files present here that they recognize,
-from the current `cache_identity_for_facts` identity.
+from the app's current build-time identity.
 A whole measurement goes before an estimate and the device's own before another's of the same kind.
 Taken facts become records of this device's own;
 records fitting nothing here leave no trace,
@@ -558,15 +566,33 @@ gain math,
 and cache interpretation),
 `meter_id` (the meter behavior,
 including the chunk-seam and end-of-track rules),
-`decoder_stack_id` (the platform's decoder behavior,
-supplied by the platform),
+`decoder_stack_id` (the build-time hash of the app's decoder packages in `Cargo.lock`),
 and `schema_version` (the record layout).
-These stay separate so a decoder bump does not churn unrelated measurements.
+`meter_id` is the build-time hash of the canonicalized production files in `src/measuring_code.rs`
+(the meter,
+probe,
+selection,
+resolver,
+gain math,
+policy constants,
+bones,
+and shared PCM conversion),
+with comments and blank lines ignored and tests excluded,
+so a changed code line changes the identity and a changed comment does not.
+`decoder_stack_id` is computed by each app's `build.rs` through `decoder_lock_hash::decoder_stack_id_from_lock`,
+which hashes the `symphonia` and `opus` package versions and revisions and ignores unrelated crates,
+so both apps derive the same decoder part from equal decoder versions.
+Both apps also call the shared `pcm_conversion` step and `resolve_for_playback`,
+so their decoder-to-meter path and measurement choice stay identical and hashed.
+Desktop's optional FFmpeg HE-AAC fallback runs only where the native decoder returns Unsupported,
+a case Android has no level for,
+so it cannot make one track's level differ between the apps;
+its runtime executable version is not a build input.
 The `policy_id` is derived from the policy parameters,
 so changing a constant cannot silently reuse a stale cache measurement.
 Measurements are stored under `measure/<identity>/`,
-and opening a generation keeps the current identity directory and one recently modified other identity directory,
-deleting the rest.
+and opening a generation deletes every other identity directory,
+so old levels are never read after an upgrade and no downgrade cache is kept.
 The shipped `schema_version` is 2,
 a value set when the retired fingerprint cache switched from gxhash to XXH3-64.
 

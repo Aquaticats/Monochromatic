@@ -531,7 +531,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    `src/peakcache_keystore.rs` and `src/peakcache_handle.rs`:
    the encrypted peak cache.
    `peakcache.rs` holds the `config_dir/peak-cache` folder,
-   the decoder-stack cache identity,
+   the build-time decoder-stack cache identity from `Cargo.lock`,
    the in-memory file-version token used by reload and sweep checks,
    and the deletion of legacy plain cache files.
    The actor in `peakcache_service.rs` and its modules owns `truepeak_core::PrivacyCacheLibrary`,

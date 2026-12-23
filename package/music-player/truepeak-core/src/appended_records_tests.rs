@@ -20,7 +20,6 @@ use super::writer::verify_read_back;
 use super::{
     MAX_FRAME_BYTES,
     append_records,
-    cache_identity_for_facts,
     file_name,
     parse_file_name,
     read_records,
@@ -29,11 +28,7 @@ use super::{
     write_new_file,
 };
 use crate::decision::DecisionKind;
-use crate::policy::{
-    CacheIdentity,
-    default_policy,
-    stack_id,
-};
+use crate::policy::CacheIdentity;
 use std::ffi::{
     OsStr,
     OsString,
@@ -237,21 +232,6 @@ fn parse_file_name_accepts_only_the_exact_form_and_returns_fields() {
         let non_utf8 = OsString::from_vec(vec![b'f', 0xff]);
         assert_eq!(parse_file_name(&non_utf8), None);
     }
-}
-
-#[test]
-fn cache_identity_for_facts_strips_platform_word_and_matches_private_identity() {
-    let desktop = cache_identity_for_facts("desktop:symphonia-0.6+opus-rev-5598766+f32le");
-    let android = cache_identity_for_facts("android:symphonia-0.6+opus-rev-5598766+f32le");
-    let shared = cache_identity_for_facts("symphonia-0.6+opus-rev-5598766+f32le");
-    let expected = default_policy().cache_identity(stack_id("symphonia-0.6+opus-rev-5598766+f32le"));
-    assert_eq!(desktop, expected);
-    assert_eq!(android, expected);
-    assert_eq!(shared, expected);
-    assert_ne!(
-        desktop,
-        cache_identity_for_facts("other:symphonia-0.6+opus-rev-5598766+f32le")
-    );
 }
 
 #[test]

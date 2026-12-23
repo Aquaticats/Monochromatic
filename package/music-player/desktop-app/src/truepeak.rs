@@ -52,7 +52,7 @@ use crate::decode;
 
 /// What:
 ///      `use truepeak_core::{AudioSpec, Decision, TruePeakError, TruePeakSource,
-///           default_policy, probe_inputs_from_file, resolve_decision_for, resolve_full_scan};`.
+///           default_policy, probe_inputs_from_file, resolve_for_playback, resolve_full_scan};`.
 ///  The shared source contract and its descriptor,
 ///  the decision type,
 ///  the crate error,
@@ -77,7 +77,7 @@ use truepeak_core::{
     TruePeakSource,
     default_policy,
     probe_inputs_from_file,
-    resolve_decision_for,
+    resolve_for_playback,
     resolve_full_scan,
 };
 
@@ -321,12 +321,18 @@ fn measure_selected(
     source: &mut DesktopSource,
 ) -> Result<Decision, TruePeakError> {
     let policy = default_policy();
-    if source.inner.prefers_sequential_analysis() {
+    let sequential_only = source.inner.prefers_sequential_analysis();
+    if sequential_only {
         tracing::debug!("measuring a sequential source in one pass");
-        return resolve_full_scan(&policy, source);
     }
     let (provenance, bones) = probe_inputs_from_file(path, &policy);
-    return resolve_decision_for(&policy, source, provenance, bones.as_deref());
+    return resolve_for_playback(
+        &policy,
+        source,
+        provenance,
+        bones.as_deref(),
+        sequential_only,
+    );
 }
 
 /// What:

@@ -430,10 +430,10 @@ mod service_page_jni;
 mod service_gain_table_jni;
 /// What:
 ///      `mod truepeak;` declares the `truepeak` child module (`truepeak.rs`),
-///  the shared-source adapter and the `resolve_current`/`resolve_full` resolvers plus
-///           the re-exported `true_peak_interleaved` helper.
+///  the shared-source adapter,
+///      the probe-input foreground resolver and `resolve_full` plus the re-exported `true_peak_interleaved` helper.
 /// Why:
-///       `service.rs` drives `truepeak::resolve_current`/`resolve_full`,
+///       `service.rs` drives `truepeak::resolve_current_with_probe_inputs`/`resolve_full`,
 ///  and the synthetic JNI entry below calls `truepeak::true_peak_interleaved(...)`.
 ///
 /// In TS you'd write (pseudocode):

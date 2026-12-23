@@ -161,7 +161,7 @@ impl Controller {
             },
             None => {
                 if let Some(state) = answer.last_listening_state.as_ref() {
-                    let track: PathBuf = path_from_below_root(root, &state.path);
+                    let folder_track: PathBuf = path_from_below_root(root, &state.path);
                     // What:     Take the track that was chosen, or the folder's own when the newer one is sealed.
                     // Why:      Opening a folder by hand shows its list at once and asks no keystore for a track.
                     //
@@ -172,12 +172,12 @@ impl Controller {
                     let (track, position): (PathBuf, f64) = match self.choose_restored_place(
                         root,
                         answer,
-                        Some(track.clone()),
+                        Some(folder_track.clone()),
                         state.position_secs,
                         place,
                     ) {
                         (Some(chosen), chosen_position) => (chosen, chosen_position),
-                        (None, _) => (track, state.position_secs),
+                        (None, _) => (folder_track, state.position_secs),
                     };
                     let found: Option<usize> = match crate::walk_order::locate(self.queue.tracks(), root, &track) {
                         Ok(index) => Some(index),

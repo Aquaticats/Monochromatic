@@ -6,48 +6,6 @@ use super::*;
 
 /// Methods the controller gains for the music folder cache.
 impl Controller {
-    /// The app config folder and home folder for the cache,
-    /// or test paths.
-    pub(crate) fn cache_paths(&self) -> Option<(PathBuf, PathBuf)> {
-        #[cfg(test)]
-        {
-            return self.music_folder_test_paths.clone();
-        }
-        #[cfg(not(test))]
-        {
-            let app: PathBuf = crate::identity::config_dir()?;
-            let home: PathBuf = directories::BaseDirs::new()?.home_dir().to_path_buf();
-            return Some((app, home));
-        }
-    }
-
-    /// Start the worker for one folder and return its handle,
-    /// never waiting.
-    fn start_worker(
-        &self,
-        request: OpenRequest,
-        wake: Thread,
-    ) -> MusicFolderLibrary {
-        #[cfg(test)]
-        if let Some(hooks) = self.music_folder_test_hooks.as_ref() {
-            return MusicFolderLibrary::open_with_hooks(request, wake, Arc::clone(hooks));
-        }
-        return MusicFolderLibrary::open(request, wake);
-    }
-
-    /// Stop the old worker bounded before the next one opens so its writer lock is free.
-    /// Why:
-    /// opening another library must use the same installation number and its own facts file.
-    fn release_worker(
-        &mut self,
-    ) {
-        self.music_folder_start.look = None;
-        self.music_folder_start.known_level_paths.clear();
-        if let Some(old) = self.music_folder_start.library.take() {
-            drop(old);
-        }
-    }
-
     /// Start the restore worker;
     /// its empty answer without a list leads to the plain opening.
     pub(crate) fn start_restore_with_cache(
@@ -340,3 +298,7 @@ impl Controller {
         }
     }
 }
+
+/// Worker start and path helpers moved to a sibling to keep this file under the limit.
+#[path = "controller_music_folder_start_worker.rs"]
+mod worker;

@@ -7,9 +7,11 @@ use std::sync::{Arc, Mutex};
 
 use truepeak_core::appended_records::{
     FileKind,
+    Record,
     RecordFile,
-    cache_identity_for_facts,
+    TrackFact,
     file_name,
+    write_new_file,
 };
 use truepeak_core::facts_of_a_library::{FolderLook, ObservedFile};
 use truepeak_core::music_folder_library::{AppFolder, CacheFileEntry, CacheFolder, MusicFolderLibrary};
@@ -296,7 +298,7 @@ impl MemFile {
 }
 
 fn identity() -> truepeak_core::CacheIdentity {
-    return cache_identity_for_facts("android:symphonia-0.6+opus-rev-5598766+f32le");
+    return crate::service_run::android_identity();
 }
 
 fn observed(path: &[u8], size: u64, time: i128) -> ObservedFile {
@@ -331,6 +333,66 @@ fn open_library(ops: &StandIn) -> (MusicFolderLibrary, truepeak_core::music_fold
     let cache: Box<dyn CacheFolder> = Box::new(AndroidCacheFolder::new(cache_ops));
     let app: Box<dyn AppFolder> = Box::new(AndroidAppFolder::new(writer_ops, writer));
     return MusicFolderLibrary::open(cache, app, identity()).expect("library opens");
+}
+
+#[test]
+fn a_facts_file_written_by_desktop_real_identity_is_accepted_by_android() {
+    // Build the desktop app's real identity from its own lock file and the shared measuring code.
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let desktop_lock = std::fs::read_to_string(root.join("../../desktop-app/Cargo.lock"))
+        .expect("read desktop Cargo.lock");
+    let desktop_decoder =
+        truepeak_core::decoder_lock_hash::decoder_stack_id_from_lock(&desktop_lock);
+    let desktop_identity = truepeak_core::default_policy().cache_identity(desktop_decoder);
+    let android = identity();
+    assert_eq!(
+        desktop_identity, android,
+        "desktop and Android app identities match today"
+    );
+    // Write a real facts file through the public writer using the desktop identity.
+    let path = root.join("target").join("test-scratch").join(format!(
+        "desktop-facts-accepted-by-android-{}",
+        std::process::id()
+    ));
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).expect("make test scratch");
+    }
+    let relative = b"Album/01 Track.flac".to_vec();
+    let fact = TrackFact {
+        path: relative.clone(),
+        size: 10,
+        time_nanos: 1_700_000_000_000_000_000,
+        duration_secs: Some(120.0),
+        gain: Some(0.3),
+        measured_peak: Some(0.8),
+        decision_kind: Some(DecisionKind::FullScanExact),
+        measured_by: Some(desktop_identity),
+        content_id: Some(42),
+        gone_since_day: None,
+    };
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .open(&path)
+        .expect("open scratch facts file");
+    write_new_file(&file, &[Record::Fact(fact)]).expect("write facts file");
+    let bytes = std::fs::read(&path).expect("read written facts bytes");
+    let _ = std::fs::remove_file(&path);
+    // Put those exact bytes into Android's folder stand-in and open with Android's real identity.
+    let ops = StandIn::new(7);
+    let own_name = file_name(FileKind::Facts, 7, 1);
+    ops.state
+        .lock()
+        .expect("state")
+        .files
+        .insert(own_name, bytes);
+    let (_library, answer) = open_library(&ops);
+    assert_eq!(answer.levels.len(), 1, "Android accepted the desktop level");
+    assert_eq!(answer.levels[0].0, relative);
+    assert_eq!(answer.levels[0].1.gain, 0.3);
+    assert_eq!(answer.levels[0].1.kind, DecisionKind::FullScanExact);
 }
 
 #[test]
