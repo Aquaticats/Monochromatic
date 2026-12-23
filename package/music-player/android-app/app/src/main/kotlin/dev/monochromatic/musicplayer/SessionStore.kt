@@ -112,6 +112,128 @@ object SessionStore {
     /** Opening hook defaulting to native AES-256-GCM; JVM tests without the Android .so may swap it. */
     internal var openBytes: (Context, ByteArray) -> ByteArray? = TruePeakGain::openSelected
 
+    // What:     `private const val SAVE_THREAD_NAME: String = "session-save"` names the one background writer thread.
+    // Why:      Logcat and thread dumps show which thread seals and writes a captured session off the main thread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const SAVE_THREAD_NAME = "session-save";
+    // ```
+    /** Name of the single daemon thread that seals and writes captured sessions. */
+    private const val SAVE_THREAD_NAME: String = "session-save"
+
+    // What:     `private data class CapturedSave` holds one accepted session capture, its sequence number, and whether
+    //           a locked selection must stay stored.
+    // Why:      The background writer needs the captured values and the sequence to discard an older capture once a
+    //           newer one has arrived.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // type CapturedSave = { sequence: number; context: Context; session: Session; keepLockedSelection: boolean };
+    // ```
+    /** One session capture waiting for the background writer, numbered so a newer capture replaces it. */
+    private data class CapturedSave(
+        /** Order number of this capture among all saves; a capture is written only while it is the newest. */
+        val sequence: Long,
+        /** Application context used to open the preference file on the writer thread. */
+        val context: Context,
+        /** Values captured when the save was requested. */
+        val session: Session,
+        /** Whether a selection that stayed locked must stay stored instead of being removed. */
+        val keepLockedSelection: Boolean,
+    )
+
+    // What:     `private data class SealedSelection` pairs the plaintext selection payload with its sealed Base64 text.
+    // Why:      A save whose payload is unchanged can reuse the stored sealed text without waiting for the cache actor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // type SealedSelection = { payload: string; sealedText: string };
+    // ```
+    /** Plaintext selection payload and the Base64 sealed text written for it. */
+    private data class SealedSelection(
+        /** Plain text of the selected URI, display path, and optional gain that produced the sealed text. */
+        val payload: String,
+        /** Base64 of the sealed bytes stored under `selected_sealed`. */
+        val sealedText: String,
+    )
+
+    // What:     `private val saveLock: ReentrantLock = ReentrantLock()` guards the capture queue, sequence number, and
+    //           preference write, and carries a condition the writer and test waits sleep on.
+    // Why:      The main thread captures and the writer thread seals, so their handoff and the in-memory preference
+    //           write must not interleave; the lock covers no actor wait and no disk wait.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const saveLock = new Mutex();
+    // const saveAwait = new ConditionVariable();
+    // ```
+    /** Guards the pending capture, its sequence number, the writer start flag, and the preference write. */
+    private val saveLock: java.util.concurrent.locks.ReentrantLock = java.util.concurrent.locks.ReentrantLock()
+
+    // What:     `private val saveAwait: Condition` wakes the writer and a test waiting for the background write.
+    // Why:      `Condition` works with `ReentrantLock` to wait without busy polling or lost wakeups.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const saveAwait = saveLock.newCondition();
+    // ```
+    /** Condition signalled whenever a capture is queued or the writer finishes one. */
+    private val saveAwait: java.util.concurrent.locks.Condition = saveLock.newCondition()
+
+    // What:     `private var pendingSave: CapturedSave? = null` holds the newest capture the writer has not started.
+    // Why:      A newer capture replaces one still waiting, so only the newest unwritten capture is kept.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let pendingSave: CapturedSave | null = null;
+    // ```
+    /** Newest captured save the writer has not picked up yet, or null when none waits. */
+    private var pendingSave: CapturedSave? = null
+
+    // What:     `private var latestSaveSequence: Long = 0L` numbers every accepted save.
+    // Why:      A writer that finishes sealing an older capture must discard it when a newer capture already arrived.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let latestSaveSequence = 0;
+    // ```
+    /** Order number of the newest accepted save, which an older sealing result checks before writing. */
+    private var latestSaveSequence: Long = 0L
+
+    // What:     `private var writerStarted: Boolean = false` records whether the one writer thread exists.
+    // Why:      The writer thread is created on the first save that needs sealing and waits for later captures.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let writerStarted = false;
+    // ```
+    /** Whether the single background writer thread has been started. */
+    private var writerStarted: Boolean = false
+
+    // What:     `private var writeInFlight: Boolean = false` records that the writer is sealing or writing a capture.
+    // Why:      Tests wait until no capture is queued and none is in flight, so a read sees the finished write.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let writeInFlight = false;
+    // ```
+    /** Whether the writer thread is sealing or writing a capture right now. */
+    private var writeInFlight: Boolean = false
+
+    // What:     `@Volatile private var cachedSealedSelection: SealedSelection? = null` remembers the last sealed
+    //           selection payload and its Base64 text.
+    // Why:      An unchanged selection can be written at once with `apply()`, which Android flushes before a lifecycle
+    //           transition completes, without waiting for the cache actor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let cachedSealedSelection: SealedSelection | null = null;
+    // ```
+    /** Last sealed selection payload and Base64 text, or null before one is known. */
+    @Volatile
+    private var cachedSealedSelection: SealedSelection? = null
+
     /** Raw Double-bit resume-position key. */
     private const val KEY_POSITION: String = "position_bits"
 
@@ -272,7 +394,8 @@ object SessionStore {
         } else {
             try {
                 android.util.Base64.decode(sealedText, android.util.Base64.NO_WRAP)
-            } catch (_: IllegalArgumentException) {
+            } catch (error: IllegalArgumentException) {
+                Log.w(LOG_TAG, "stored sealed selection is not valid Base64", error)
                 ByteArray(0)
             }
         }
@@ -331,7 +454,8 @@ object SessionStore {
         /** Plain UTF-8 selected-track bytes after unsealing, or null when they cannot be opened. */
         val opened: ByteArray? = try {
             openBytes(context, sealed)
-        } catch (_: IllegalArgumentException) {
+        } catch (error: IllegalArgumentException) {
+            Log.w(LOG_TAG, "could not open the stored selected track", error)
             null
         }
         return withOpenedSelection(session = stored.session, opened = opened)
@@ -562,29 +686,323 @@ object SessionStore {
     }
 
     /**
-     * Persists current state, keeping an unopened stored selection when [keepLockedSelection] is true.
+     * Persists current state, keeping an unopened stored selection when [keepLockedSelection] is true. Captures the
+     * values now and returns at once; a selection whose sealed bytes are not known yet is sealed and written by one
+     * background thread, so the calling thread never waits for the cache actor or the disk.
      *
      * @param context any context of this app
      * @param session session to write
      * @param keepLockedSelection whether a selection that stayed locked must stay stored instead of being removed
      */
     internal fun save(context: Context, session: Session, keepLockedSelection: Boolean) {
-        /** Base64 sealed selection with its optional gain, or null when nothing is set or sealing failed. */
-        val sealedEncoded: String? = if (session.selected != null || session.selectedDisplay != null) {
-            /** Plain text of the selected URI, display path, and known gain, the gain inside the seal only. */
-            val payload: String = selectionPayload(
+        /** Application context the writer opens the preference file with. */
+        val appContext: Context = context.applicationContext
+        /** Whether this session names a track that must be sealed into the stored selection record. */
+        val needsSeal: Boolean = session.selected != null || session.selectedDisplay != null
+        /** Plain text of the selected URI, display path, and known gain, or null when no track is selected. */
+        val payload: String? = if (needsSeal) {
+            selectionPayload(
                 selected = session.selected,
                 selectedDisplay = session.selectedDisplay,
                 selectedGain = session.selectedGain,
             )
-            sealBytes(context, payload.toByteArray(Charsets.UTF_8))
-                ?.let { bytes -> android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP) }
         } else {
             null
         }
-        /** Whether the session named a track that could not be sealed, so the old sealed record stays. */
-        val sealingFailed: Boolean = sealedEncoded == null &&
-            (session.selected != null || session.selectedDisplay != null)
+        // What:     `saveLock.lock() ... finally { saveLock.unlock() }` numbers this capture and either writes the
+        //           values that need no seal now or leaves the newest capture for the writer thread.
+        // Why:      The preference write updates the in-memory map at once and queues only the disk write, so it never
+        //           waits for the actor or the disk; the lock keeps a newer capture from being overwritten by an older
+        //           seal that returns later.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // saveLock.lock();
+        // try {
+        //   const sequence = ++latestSaveSequence;
+        //   const cached = cachedSealedSelection;
+        //   if (!needsSeal) { pendingSave = null; writeSession(...); saveAwait.signalAll(); return; }
+        //   if (cached?.payload === payload && stored === cached.sealedText) {
+        //     pendingSave = null; writeSession(..., cached.sealedText, false); saveAwait.signalAll(); return;
+        //   }
+        //   pendingSave = { sequence, context: appContext, session, keepLockedSelection };
+        //   startWriter(); saveAwait.signalAll();
+        // } finally { saveLock.unlock(); }
+        // ```
+        saveLock.lock()
+        try {
+            latestSaveSequence += 1
+            /** Order number of this capture, which the writer compares before writing. */
+            val sequence: Long = latestSaveSequence
+            /** Sealed text known for this payload, or null when the cache actor must seal it. */
+            val cached: SealedSelection? = cachedSealedSelection
+            if (!needsSeal) {
+                pendingSave = null
+                writeSession(
+                    context = appContext,
+                    session = session,
+                    keepLockedSelection = keepLockedSelection,
+                    sealedEncoded = null,
+                    sealingFailed = false,
+                )
+                saveAwait.signalAll()
+                return
+            }
+            if (
+                cached != null &&
+                payload != null &&
+                cached.payload == payload &&
+                prefs(appContext).getString(KEY_SELECTED_SEALED, null) == cached.sealedText
+            ) {
+                pendingSave = null
+                writeSession(
+                    context = appContext,
+                    session = session,
+                    keepLockedSelection = keepLockedSelection,
+                    sealedEncoded = cached.sealedText,
+                    sealingFailed = false,
+                )
+                saveAwait.signalAll()
+                return
+            }
+            pendingSave = CapturedSave(
+                sequence = sequence,
+                context = appContext,
+                session = session,
+                keepLockedSelection = keepLockedSelection,
+            )
+            startWriterLocked()
+            saveAwait.signalAll()
+        } finally {
+            saveLock.unlock()
+        }
+    }
+
+    // What:     `internal fun rememberSealedSelection(sealed, plaintext)` remembers the payload of sealed bytes the
+    //           cache opened, with their Base64 text.
+    // Why:      A session whose selection did not change can then be saved with `apply()` without asking the actor
+    //           to seal it again, so the background and service-end saves finish without waiting.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function rememberSealedSelection(sealed: Uint8Array, plaintext: Uint8Array): void {
+    //   cachedSealedSelection = { payload: utf8(plaintext), sealedText: base64(sealed) };
+    // }
+    // ```
+    /**
+     * Records the plaintext payload carried by [sealed] bytes so an unchanged selection needs no new seal.
+     *
+     * @param sealed sealed selection bytes opened by the cache
+     * @param plaintext plaintext bytes the sealed bytes opened to
+     */
+    internal fun rememberSealedSelection(sealed: ByteArray, plaintext: ByteArray) {
+        cachedSealedSelection = SealedSelection(
+            payload = String(plaintext, Charsets.UTF_8),
+            sealedText = android.util.Base64.encodeToString(sealed, android.util.Base64.NO_WRAP),
+        )
+    }
+
+    // What:     `private fun startWriterLocked()` starts the one daemon writer thread when it does not run yet.
+    // Why:      Sealing may wait for the busy cache actor, so it must run off the calling thread; one thread keeps
+    //           saves ordered and lets a newer capture replace one still waiting.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function startWriterLocked(): void {
+    //   if (writerStarted) return;
+    //   writerStarted = true;
+    //   new Thread(runWriter, "session-save").start();
+    // }
+    // ```
+    /** Starts the single daemon thread that seals and writes captured sessions; caller holds `saveLock`. */
+    private fun startWriterLocked() {
+        if (writerStarted) {
+            return
+        }
+        writerStarted = true
+        /** Single daemon thread that seals and writes every captured session. */
+        val writer: Thread = Thread({ runWriter() }, SAVE_THREAD_NAME)
+        writer.isDaemon = true
+        writer.start()
+    }
+
+    // What:     `private fun runWriter()` is the loop of the one writer thread: wait for a capture, then process it.
+    // Why:      The loop keeps every seal and preference write on that one thread, so saves stay ordered and nothing
+    //           blocks the caller.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function runWriter(): void {
+    //   while (true) {
+    //     const capture = takePendingSave();
+    //     processCapturedSave(capture);
+    //   }
+    // }
+    // ```
+    /** Waits for the newest captured save and writes it until the process ends. */
+    private fun runWriter() {
+        while (true) {
+            /** Newest capture taken from the queue. */
+            saveLock.lock()
+            /** Capture handed to this pass, removed from the queue so a newer one can replace it. */
+            var next: CapturedSave? = null
+            try {
+                while (pendingSave == null) {
+                    saveAwait.await()
+                }
+                next = pendingSave
+                pendingSave = null
+                writeInFlight = true
+            } finally {
+                saveLock.unlock()
+            }
+            // What:     `val capture: CapturedSave = next ?: continue` takes the capture and continues the loop when
+            //           none was there.
+            // Why:      The compiler needs a non-null value while the try block above still clears the lock.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const capture = next; if (capture === null) continue;
+            // ```
+            /** Capture this pass seals and writes. */
+            val capture: CapturedSave = next ?: continue
+            // What:     `try { processCapturedSave(capture) } finally { ... }` clears the in-flight flag even when the
+            //           capture throws.
+            // Why:      Tests waiting for the writer to finish must not hang after a failed save.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // try { processCapturedSave(capture); } finally { writeInFlight = false; saveAwait.signalAll(); }
+            // ```
+            try {
+                processCapturedSave(capture)
+            } finally {
+                saveLock.lock()
+                try {
+                    writeInFlight = false
+                    saveAwait.signalAll()
+                } finally {
+                    saveLock.unlock()
+                }
+            }
+        }
+    }
+
+    // What:     `private fun processCapturedSave(capture)` seals the capture's selection when needed and writes the
+    //           session unless a newer capture arrived meanwhile.
+    // Why:      A slow seal of an old capture must never overwrite the newest state; every failure leaves a log line
+    //           with its cause instead of killing the writer thread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function processCapturedSave(capture: CapturedSave): void {
+    //   try {
+    //     let sealedEncoded = null; let sealingFailed = false;
+    //     if (capture.session.selected !== null || capture.session.selectedDisplay !== null) {
+    //       const payload = selectionPayload(
+    //         capture.session.selected, capture.session.selectedDisplay, capture.session.selectedGain,
+    //       );
+    //       const bytes = sealBytes(capture.context, utf8(payload));
+    //       sealedEncoded = bytes === null ? null : base64(bytes);
+    //       sealingFailed = sealedEncoded === null;
+    //     }
+    //     saveLock.lock();
+    //     try {
+    //       if (capture.sequence !== latestSaveSequence) return;
+    //       writeSession(capture.context, capture.session, capture.keepLockedSelection, sealedEncoded, sealingFailed);
+    //     } finally { saveLock.unlock(); }
+    //   } catch (error) {
+    //     Log.w(LOG_TAG, "session save failed", error);
+    //   }
+    // }
+    // ```
+    /** Seals and writes one captured save unless a newer capture has already replaced it. */
+    private fun processCapturedSave(capture: CapturedSave) {
+        // What:     `runCatching { ... }.exceptionOrNull()` runs the seal and write and hands back any throwable
+        //           instead of letting it escape; `Log.w` then writes that throwable with its cause.
+        // Why:      An unexpected failure in the background must not lose later saves silently or crash the process.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let failure: unknown = null;
+        // try { /* seal and write */ } catch (error) { failure = error; }
+        // if (failure !== null) console.warn("session save failed", failure);
+        // ```
+        /** Throwable raised while sealing or writing this capture, or null when it finished without one. */
+        val failure: Throwable? = runCatching {
+            /** Base64 sealed selection with its optional gain, or null when nothing is selected or sealing failed. */
+            var sealedEncoded: String? = null
+            /** Whether the capture named a track that could not be sealed, so the stored selection stays. */
+            var sealingFailed: Boolean = false
+            /**
+             * What: `val needsSeal: Boolean` checks whether this capture names a track whose selection must be
+             * sealed into the stored record.
+             * Why: A session with no selection saves no seal and keeps the stored record untouched unless asked.
+             *
+             * In TS you'd write (pseudocode):
+             * ```ts
+             * const needsSeal = capture.session.selected !== null || capture.session.selectedDisplay !== null;
+             * ```
+             */
+            val needsSeal: Boolean = capture.session.selected != null || capture.session.selectedDisplay != null
+            if (needsSeal) {
+                /** Plain text of the selected URI, display path, and known gain, the gain inside the seal only. */
+                val payload: String = selectionPayload(
+                    selected = capture.session.selected,
+                    selectedDisplay = capture.session.selectedDisplay,
+                    selectedGain = capture.session.selectedGain,
+                )
+                /** Sealed bytes from the cache actor, or null when no unlocked generation can seal them. */
+                val sealedBytes: ByteArray? = sealBytes(capture.context, payload.toByteArray(Charsets.UTF_8))
+                if (sealedBytes == null) {
+                    sealingFailed = true
+                } else {
+                    sealedEncoded = android.util.Base64.encodeToString(sealedBytes, android.util.Base64.NO_WRAP)
+                    cachedSealedSelection = SealedSelection(payload = payload, sealedText = sealedEncoded)
+                }
+            }
+            saveLock.lock()
+            try {
+                if (capture.sequence != latestSaveSequence) {
+                    return@runCatching
+                }
+                writeSession(
+                    context = capture.context,
+                    session = capture.session,
+                    keepLockedSelection = capture.keepLockedSelection,
+                    sealedEncoded = sealedEncoded,
+                    sealingFailed = sealingFailed,
+                )
+            } finally {
+                saveLock.unlock()
+            }
+        }.exceptionOrNull()
+        if (failure != null) {
+            Log.w(LOG_TAG, "session save failed", failure)
+        }
+    }
+
+    // What:     `private fun writeSession(context, session, keepLockedSelection, sealedEncoded, sealingFailed)` writes
+    //           the captured values to the preference file with `apply()`.
+    // Why:      `apply()` updates the in-memory map at once and lets Android finish the disk write before a lifecycle
+    //           transition completes, so no calling thread waits for the disk; caller holds `saveLock`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function writeSession(context, session, keepLockedSelection, sealedEncoded, sealingFailed): void {
+    //   const keepStored = sealedEncoded === null && (keepLockedSelection || sealingFailed)
+    //     && prefs(context).contains(KEY);
+    //   prefs(context).edit { /* session keys only */ }.apply();
+    // }
+    // ```
+    /** Writes one session's preference keys with `apply()`; caller holds `saveLock`. */
+    private fun writeSession(
+        context: Context,
+        session: Session,
+        keepLockedSelection: Boolean,
+        sealedEncoded: String?,
+        sealingFailed: Boolean,
+    ) {
         // What:     `val keepStored: Boolean` keeps the stored sealed selection and its saved position when
         //           no new selection could be sealed.
         // Why:      A locked cache cannot open its saved selection, and a save of the plain values must not overwrite
@@ -595,16 +1013,31 @@ object SessionStore {
         // const keepStored = sealedEncoded === null && prefs.contains("selected_sealed")
         //   && (keepLockedSelection || sealingFailed);
         // ```
-        /** Whether the store holds a sealed selection this save must leave in place. */
+        // What:     `val hasStoredSelection: Boolean` checks whether the preferences hold a sealed or legacy plain
+        //           selection record.
+        // Why:      both record forms must stay untouched when this save keeps an unresolved stored selection.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const hasStoredSelection = prefs.contains("selected_sealed") || prefs.contains("selected")
+        //   || prefs.contains("selected_display");
+        // ```
+        /** Whether the store holds any stored selection record to keep. */
+        val hasStoredSelection: Boolean = prefs(context).contains(KEY_SELECTED_SEALED) ||
+            prefs(context).contains(KEY_SELECTED) ||
+            prefs(context).contains(KEY_SELECTED_DISPLAY)
+        /** Whether the store holds a selection this save must leave in place. */
         val keepStored: Boolean = sealedEncoded == null &&
             (keepLockedSelection || sealingFailed) &&
-            prefs(context).contains(KEY_SELECTED_SEALED)
+            hasStoredSelection
         if (sealingFailed) {
             Log.w(LOG_TAG, "could not seal the selected track; keeping the stored selection")
         }
         prefs(context).edit {
-            remove(KEY_SELECTED)
-            remove(KEY_SELECTED_DISPLAY)
+            if (!keepStored) {
+                remove(KEY_SELECTED)
+                remove(KEY_SELECTED_DISPLAY)
+            }
             if (sealedEncoded != null) {
                 putString(KEY_SELECTED_SEALED, sealedEncoded)
             } else if (!keepStored) {
@@ -617,6 +1050,39 @@ object SessionStore {
             putString(KEY_PLAYBACK_MODE, session.playbackMode.storedName)
             remove(LEGACY_KEY_SHUFFLE)
             remove(LEGACY_KEY_REPEAT)
+        }
+    }
+
+    // What:     `internal fun awaitPendingSaves(limitMs: Long = ...): Boolean` waits for the writer to finish the
+    //           newest capture and any capture still being written.
+    // Why:      Host tests need a bounded wait for the background write before they read the preference file;
+    //           production code never waits on the main thread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function awaitPendingSaves(limitMs = 1000): boolean { /* wait until pendingSave is null and no write runs */ }
+    // ```
+    /**
+     * Waits up to [limitMs] for the background writer to finish every captured save, returning whether it did.
+     *
+     * @param limitMs longest wall-clock wait in milliseconds
+     */
+    internal fun awaitPendingSaves(limitMs: Long = 1_000L): Boolean {
+        /** Wall-clock deadline in monotonic nanoseconds after which the wait gives up. */
+        val deadline: Long = System.nanoTime() + limitMs * 1_000_000L
+        saveLock.lock()
+        try {
+            while (pendingSave != null || writeInFlight) {
+                /** Remaining wait in nanoseconds before the deadline passes. */
+                val remainingNs: Long = deadline - System.nanoTime()
+                if (remainingNs <= 0L) {
+                    return false
+                }
+                saveAwait.awaitNanos(remainingNs)
+            }
+            return true
+        } finally {
+            saveLock.unlock()
         }
     }
 

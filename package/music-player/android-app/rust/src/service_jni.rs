@@ -2,7 +2,6 @@
 //!
 //! Kotlin creates the service once (`nativeTruePeakServiceCreate`),
 //!  keeps the opaque `jlong` handle,
-//!  fetches any reseal secret (`nativeTakeResealSecret`),
 //!  resolves foreground gains (`nativeResolveGain`),
 //!  warms tracks in the background (`nativeWarmTrack`),
 //!  seals and opens the session's selected track (`nativeSealSelected` and `nativeOpenSelectedState`),
@@ -193,32 +192,6 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeTru
     let handle = Box::into_raw(Box::new(TruePeakService::open(root, keystore))) as jlong;
     tracing::info!(handle, "encrypted truepeak service created");
     return handle;
-}
-
-/// Fetch once any 32-byte secret that unlock asked AndroidKeyStore to reseal.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeTakeResealSecret<
-    'local,
->(
-    mut env: EnvUnowned<'local>,
-    _class: JClass<'local>,
-    handle: jlong,
-) -> jbyteArray {
-    let Some(service) = service_ref(handle) else {
-        return JByteArray::default().into_raw();
-    };
-    let Some(secret) = service.take_reseal() else {
-        return JByteArray::default().into_raw();
-    };
-    let reply = run_with_env(
-        &mut env,
-        "nativeTakeResealSecret",
-        WriteJavaBytes {
-            slice: &secret,
-        },
-    )
-    .unwrap_or_default();
-    return reply.into_raw();
 }
 
 /// Flush all queued mutations and unsaved records to disk.

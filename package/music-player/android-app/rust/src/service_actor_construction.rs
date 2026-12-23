@@ -143,6 +143,14 @@ impl ActorState {
             next_keystore_ask: 1,
             keystore_answer_sink,
             pending_reseal: None,
+            reseal_in_flight: None,
+            next_reseal_attempt: 1,
+            reseal_retry_at: None,
+            reseal_failures: 0,
+            keystore_call_running: false,
+            pending_walk: None,
+            keystore_late_attempt: None,
+            keystore_late_next_at: None,
             pending_selection_opens: Vec::new(),
             pending_unlock_waiters: Vec::new(),
             dirty: HashMap::new(),
@@ -169,6 +177,8 @@ impl ActorState {
             view_rows_copied: 0,
             #[cfg(test)]
             memory_limit_save_failures: 0,
+            #[cfg(test)]
+            folder_lock_attempts: 0,
         };
     }
 }

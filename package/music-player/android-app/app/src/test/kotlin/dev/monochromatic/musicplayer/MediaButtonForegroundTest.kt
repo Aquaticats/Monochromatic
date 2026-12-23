@@ -48,8 +48,10 @@ import android.app.NotificationManager
 // ```
 import android.view.KeyEvent
 
+import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Service
 import android.content.Intent
+import android.util.Log
 import android.os.IBinder
 import android.os.Looper
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -64,6 +66,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
+import org.robolectric.shadows.ShadowLog
 
 // What:     `private class PlainService` is a minimal Android service whose foreground state the case reads.
 // Why:      the production service also builds the native audio engine, which a host JVM test must not start.
@@ -128,6 +131,64 @@ class MediaButtonForegroundTest {
             service.getSystemService(android.app.NotificationManager::class.java)
                 .getNotificationChannel("playback_resume"),
         )
+    }
+
+    /** A refused promotion for an empty player logs its cause, posts nothing, and calls no promotion hook. */
+    @Test
+    fun aRefusedPromotionForAnEmptyPlayerLogsAndPostsNothing() {
+        /** Service the case asks to enter the foreground. */
+        val service: PlainService = Robolectric.buildService(PlainService::class.java).create().get()
+        /** Player holding no track. */
+        val (player, _) = playerWithLoadedTrack(uri = null)
+        /** Platform refusal the service meets. */
+        val refusal = ForegroundServiceStartNotAllowedException("invented media-button refusal")
+        Shadows.shadowOf(service).setThrowInStartForeground(refusal)
+        ShadowLog.clear()
+        /** Whether the empty-player promotion hook ran. */
+        var promoted: Boolean = false
+        promoteMediaButtonStart(
+            service = service,
+            intent = Intent(Intent.ACTION_MEDIA_BUTTON),
+            player = player,
+            onLoadedPlay = {},
+            onPromoted = { promoted = true },
+        )
+        assertFalse("a refused notice is not reported as posted", promoted)
+        assertNull("a refused promotion posts no notification", Shadows.shadowOf(service).lastForegroundNotification)
+        /** Warning line the helper logged for the refusal. */
+        val warning = ShadowLog.getLogs().firstOrNull { line ->
+            line.tag == LOG_TAG && line.type == Log.WARN && line.throwable === refusal
+        }
+        assertNotNull("the refusal was logged with its cause", warning)
+    }
+
+    /** A refused promotion for a loaded track's play key logs its cause and posts nothing. */
+    @Test
+    fun aRefusedPromotionForALoadedTrackLogsAndPostsNothing() {
+        /** Service the case asks to enter the foreground. */
+        val service: PlainService = Robolectric.buildService(PlainService::class.java).create().get()
+        /** Player holding a loaded track paused. */
+        val (player, _) = playerWithLoadedTrack(uri = savedUri)
+        /** Platform refusal the service meets. */
+        val refusal = ForegroundServiceStartNotAllowedException("invented loaded-track refusal")
+        Shadows.shadowOf(service).setThrowInStartForeground(refusal)
+        ShadowLog.clear()
+        /** Whether the loaded-track callback ran. */
+        var loadedPlay: Boolean = false
+        promoteMediaButtonStart(
+            service = service,
+            intent = keyStart(KeyEvent.KEYCODE_MEDIA_PLAY),
+            player = player,
+            onLoadedPlay = { loadedPlay = true },
+            onPromoted = {},
+        )
+        assertFalse("a refused promotion runs no loaded-track update", loadedPlay)
+        assertNull("a refused promotion posts no notification", Shadows.shadowOf(service).lastForegroundNotification)
+        /** Warning line the helper logged for the refusal. */
+        val warning = ShadowLog.getLogs().firstOrNull { line ->
+            line.tag == LOG_TAG && line.type == Log.WARN && line.throwable === refusal
+        }
+        assertNotNull("the refusal was logged with its cause", warning)
     }
 
     /** An ordinary start command promotes nothing and posts no notice. */

@@ -551,6 +551,18 @@ fn measure_one(
     path: &Path,
     shared: &SweepShared,
 ) {
+    // What:     skip when the snapshot already holds an exact decision.
+    // Why:      The snapshot makes a warm restart a quick pass over the queue,
+    //           and it answers before any stat so an unchanged cached library is never statted one by one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (shared.known.has(path)) return;
+    // ```
+    if already_exact(shared, path) {
+        tracing::debug!(path = %path.display(), "skip: already exact");
+        return;
+    }
     // What:     `let Some(key) = peakcache::fingerprint(path) else { ... };`. Key the track.
     // Why:      A file without a fingerprint cannot be cached, so there is nothing to store.
     //
@@ -562,17 +574,6 @@ fn measure_one(
         tracing::debug!(path = %path.display(), "skip: no fingerprint");
         return;
     };
-    // What:     skip when the snapshot already holds an exact decision.
-    // Why:      The snapshot makes a warm restart a quick pass over the queue.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (shared.known.has(key)) return;
-    // ```
-    if already_exact(shared, path, key) {
-        tracing::debug!(key, "skip: already exact");
-        return;
-    }
     // What:     `if !claims.insert(key) { return; }`. Take the fingerprint, or leave the file to the sweep that took it.
     // Why:      A refresh sweep (D113) can run beside the sweep of the load; whoever claims a fingerprint first decodes it,
     //           so no file is decoded twice for the same size and modified time.
@@ -627,7 +628,7 @@ fn measure_one(
 }
 
 /// What:
-///      `fn already_exact(shared: &SweepShared, path: &Path, _key: u64) -> bool`.
+///      `fn already_exact(shared: &SweepShared, path: &Path) -> bool`.
 ///  True when the sweep's page lookups already found an exact decision for the path.
 /// Why:
 ///       The sweep asks the cache per page once before its workers start,
@@ -635,12 +636,11 @@ fn measure_one(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function alreadyExact(shared: SweepShared, path: string, _key: bigint): boolean { return shared.known.has(path); }
+/// function alreadyExact(shared: SweepShared, path: string): boolean { return shared.known.has(path); }
 /// ```
 fn already_exact(
     shared: &SweepShared,
     path: &Path,
-    _key: u64,
 ) -> bool {
     return shared.known.contains(path);
 }

@@ -154,6 +154,21 @@ pub(crate) enum Work {
     /// { kind: "everything" }
     /// ```
     Everything,
+    /// What:
+    /// `Walked(Files),` is the case where a full walk just gave the actor every track's fresh listing,
+    /// and `Files` holds only later watcher-named files that still need a refresh.
+    /// Why:
+    /// the rescan's sweep still checks every queue track for a changed cache decision,
+    /// but must stat no track whose listing the walk already carried.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "walked"; files: Files }
+    /// ```
+    Walked(
+        /// Files named by watcher events after the walk that still need a listing refresh.
+        Files,
+    ),
 }
 
 /// What:
@@ -226,6 +241,22 @@ impl Work {
         // ```
         return match (self, other) {
             (Work::Everything, _) | (_, Work::Everything) => Work::Everything,
+            (Work::Walked(left), Work::Walked(right)) => {
+                let mut merged = left;
+                merged.check.extend(right.check);
+                merged.announce.extend(right.announce);
+                Work::Walked(merged).capped()
+            }
+            (Work::Walked(mut walked), Work::Files(right)) => {
+                walked.check.extend(right.check);
+                walked.announce.extend(right.announce);
+                Work::Walked(walked).capped()
+            }
+            (Work::Files(left), Work::Walked(mut walked)) => {
+                walked.check.extend(left.check);
+                walked.announce.extend(left.announce);
+                Work::Walked(walked).capped()
+            }
             (Work::Files(mut left), Work::Files(right)) => {
                 // What:     `left.check.extend(right.check);` adds every path of `right.check` into `left.check`. `.extend`
                 //           takes the other set by value, so `right.check` is moved out of `right`.
@@ -284,6 +315,7 @@ impl Work {
         // ```
         return match self {
             Work::Files(files) if files.check.len() > MAX_DIRTY_PATHS => Work::Everything,
+            Work::Walked(files) if files.check.len() > MAX_DIRTY_PATHS => Work::Everything,
             other => other,
         };
     }

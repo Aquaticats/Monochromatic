@@ -8,6 +8,9 @@
 //! Android Keystore is a Kotlin/JCA API and Rust cannot call it directly,
 //! while every call must stay off the main thread and off the cache actor thread.
 
+/// Import the shared ownership type so the ask and seal closures share one JNI asker.
+use std::sync::Arc;
+
 /// Import the owned descriptor type just to satisfy the JNI byte-array conversion trait.
 use jni::objects::JByteArray;
 /// Import the JNI handles the exported create entry receives and the asker holds.
@@ -16,6 +19,7 @@ use jni::objects::{
     JClass,
     JObject,
     JString,
+    JValue,
 };
 /// Import the JNI primitive types the kind code and handle use.
 use jni::sys::{
@@ -41,8 +45,11 @@ use crate::jni_call::{
 };
 /// Import the service handle constructor the create entry stores.
 use crate::service::TruePeakService;
-/// Import the quiet keystore source type built from Kotlin's loader.
-use crate::service_keystore::KeystoreSource;
+/// Import the quiet keystore source and call outcome types built from Kotlin's loader.
+use crate::service_keystore::{
+    KeystoreCallOutcome,
+    KeystoreSource,
+};
 
 /// Kind code of an opened keystore answer in the Kotlin loader protocol.
 const KIND_OPENED: jint = 0;
@@ -52,6 +59,8 @@ const KIND_NEEDS_YOU: jint = 1;
 const KIND_UNREACHABLE: jint = 2;
 /// Kind code of a lost keystore answer.
 const KIND_LOST: jint = 3;
+/// Kind code of a keystore call still running after its bound.
+const KIND_TIMED_OUT: jint = 4;
 
 /// Kotlin loader object and Java VM used to ask it from a worker thread.
 struct JniKeystoreAsker {
@@ -66,7 +75,7 @@ impl JniKeystoreAsker {
     /// Call `loadQuietly()` and,
     /// when it opened the secret,
     /// call `takeSecret()`.
-    fn answer(&self) -> KeystoreAnswer {
+    fn answer(&self) -> KeystoreCallOutcome {
         #[cfg_attr(
             dylint_lib = "monochromatic_lint_closure",
             expect(
@@ -74,8 +83,8 @@ impl JniKeystoreAsker {
                 reason = "JavaVM::attach_current_thread takes a callable without a 'static bound, and the callable carries the Kotlin loader; see doc/closure-lint-suppressions.md"
             )
         )]
-        let outcome: JniResult<KeystoreAnswer> =
-            self.vm.attach_current_thread(|env| -> JniResult<KeystoreAnswer> {
+        let result: JniResult<KeystoreCallOutcome> =
+            self.vm.attach_current_thread(|env| -> JniResult<KeystoreCallOutcome> {
                 let kind_value = env.call_method(
                     self.loader.as_obj(),
                     jni_str!("loadQuietly"),
@@ -93,24 +102,79 @@ impl JniKeystoreAsker {
                         )?;
                         let secret_object: JObject = secret_value.l()?;
                         if secret_object.is_null() {
-                            return Ok(KeystoreAnswer::Lost);
+                            return Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Lost));
                         }
                         let array: JByteArray = JByteArray::cast_local(env, secret_object)?;
                         let bytes: Vec<u8> = env.convert_byte_array(&array)?;
                         if bytes.len() != 32 {
-                            return Ok(KeystoreAnswer::Lost);
+                            return Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Lost));
                         }
                         let mut key: [u8; 32] = [0_u8; 32];
                         key.copy_from_slice(&bytes);
-                        return Ok(KeystoreAnswer::Opened(key));
+                        return Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Opened(key)));
                     }
-                    KIND_NEEDS_YOU => Ok(KeystoreAnswer::NeedsYou),
-                    KIND_UNREACHABLE => Ok(KeystoreAnswer::Unreachable),
-                    KIND_LOST => Ok(KeystoreAnswer::Lost),
-                    _ => Ok(KeystoreAnswer::Lost),
+                    KIND_NEEDS_YOU => Ok(KeystoreCallOutcome::finished(KeystoreAnswer::NeedsYou)),
+                    KIND_UNREACHABLE => Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Unreachable)),
+                    KIND_LOST => Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Lost)),
+                    KIND_TIMED_OUT => Ok(KeystoreCallOutcome {
+                        answer: KeystoreAnswer::Unreachable,
+                        still_running: true,
+                    }),
+                    _ => Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Lost)),
                 };
             });
-        return outcome.unwrap_or(KeystoreAnswer::Unreachable);
+        // What:     `match result` hands out the answer, or logs why Kotlin could not be asked.
+        // Why:      A release build whose method was missing went unnoticed for as long as this error was dropped.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { return ask(); } catch (error) { console.warn(error); return { answer: "unreachable" }; }
+        // ```
+        return match result {
+            Ok(outcome) => outcome,
+            Err(error) => {
+                tracing::warn!(%error, "the keystore loader could not be asked");
+                KeystoreCallOutcome::finished(KeystoreAnswer::Unreachable)
+            }
+        };
+    }
+
+    /// Call Kotlin's bounded seal method for one recovered 32-byte secret.
+    fn seal(
+        &self,
+        secret: [u8; 32],
+    ) -> bool {
+        #[cfg_attr(
+            dylint_lib = "monochromatic_lint_closure",
+            expect(
+                avoidable_closure,
+                reason = "JavaVM::attach_current_thread takes a callable without a 'static bound, and the callable carries the Kotlin loader; see doc/closure-lint-suppressions.md"
+            )
+        )]
+        let result: JniResult<bool> = self.vm.attach_current_thread(|env| -> JniResult<bool> {
+            let secret_array = env.byte_array_from_slice(&secret)?;
+            let sealed = env.call_method(
+                self.loader.as_obj(),
+                jni_str!("sealSecret"),
+                jni_sig!("([B)Z"),
+                &[JValue::Object(&secret_array)],
+            )?;
+            return sealed.z();
+        });
+        // What:     `match result` says whether the seal was written, or logs why Kotlin could not be asked.
+        // Why:      The retry alone does not show that the call itself never arrives.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { return seal(secret); } catch (error) { console.warn(error); return false; }
+        // ```
+        return match result {
+            Ok(sealed) => sealed,
+            Err(error) => {
+                tracing::warn!(%error, "the keystore loader could not be asked to seal");
+                false
+            }
+        };
     }
 }
 
@@ -132,13 +196,16 @@ impl<'local> JniBody<'local, Option<KeystoreSource>> for ReadKeystoreLoader<'_, 
         }
         let vm = env.get_java_vm()?;
         let loader = env.new_global_ref(self.loader)?;
-        let asker = JniKeystoreAsker {
+        let asker = Arc::new(JniKeystoreAsker {
             vm,
             loader,
-        };
-        return Ok(Some(KeystoreSource::callback(move || {
-            return asker.answer();
-        })));
+        });
+        let ask_asker = Arc::clone(&asker);
+        let seal_asker = Arc::clone(&asker);
+        return Ok(Some(KeystoreSource::callback_with_seal(
+            move || return ask_asker.answer(),
+            move |secret| return seal_asker.seal(secret),
+        )));
     }
 }
 
