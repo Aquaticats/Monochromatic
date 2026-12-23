@@ -3121,7 +3121,8 @@ the sentence on standard error is what does.
    `alpine`
 - **windows**:
    Windows Server 2025 evaluation ISO with the repository's dev tools baked in
-   as a layer on first use,
+   as a layer,
+   with a background bake started when no layer template stands,
    user:
    `Administrator`
    (see [Windows dev tools layer](#windows-dev-tools-layer))
@@ -3134,7 +3135,8 @@ the sentence on standard error is what does.
    Windows Server 2025 Standard Evaluation with Desktop Experience,
    WIM image 2 of the same evaluation ISO as `windows`,
    with the repository's dev tools baked in
-   as a layer on first use,
+   as a layer,
+   with a background bake started when no layer template stands,
    user:
    `Administrator`,
    ordinary local user:
@@ -3180,21 +3182,30 @@ and the file it names is in the cache folder now.
 
 `windows` and `windows-desktop` carry the repository's dev tools,
 installed as a layer over the newest plain Windows template
-(`windows-plain` or `windows-desktop-plain`) whenever that template first has a
-create,
-or `mvm update` finds the layer's recipe digest changed.
-The Windows installation itself is never repeated for a tool release:
-the layer boots an overlay of the plain template,
+(`windows-plain` or `windows-desktop-plain`).
+A create takes the newest dev-tools layer template that stands,
+whatever digest it has,
+and prints one line naming every release that differs from the working folder's
+`chromapm.lock.json`.
+Only when no layer template stands does it use the plain template at once,
+with one line saying so,
+and start a bake beside it in a background user unit of its own;
+one bake runs per image at a time,
+also when many creates start together.
+A missing plain template is still installed first,
+because nothing can start without one.
+A new digest is baked by `mvm update` alone,
+which the daily update runs;
+the Windows installation itself is never repeated for a tool release.
+The layer boots an overlay of the plain template,
 installs the tools,
 shuts the guest down cleanly,
 and publishes a standalone dated template whose name carries the digest,
-such as `template-windows-dev-tools-<digest>-<date>.qcow2`.
-The older layer template is removed once no guest's disk names it.
-
-A tool release changes the digest and asks for a new layer on the next create
-or update;
-an interrupted bake leaves the older template whole,
-and a bake that fails at any step removes no old template.
+such as `template-windows-dev-tools-<digest>-<date>.qcow2`,
+with its release record beside it.
+Only `mvm update` removes an older layer template,
+after the new one is whole and when no guest's disk names it.
+An interrupted or failed bake leaves older templates whole and removes none.
 The plain templates stay reachable as `--image windows-plain` and
 `--image windows-desktop-plain`,
 and a create with `windows` on a host with no `chromapm.lock.json` at or above
