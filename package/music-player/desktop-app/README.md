@@ -145,10 +145,14 @@ a single watched Source Root and broad codec coverage.
    the folder being played,
    the open page,
    visible search results,
-   then the rest of the library in slices that leave other actor requests answered in between.
+   then the rest of the library in slices that visit a bounded number of rows
+   and leave other actor requests answered in between.
    The table is bounded by its share of the cache cap from `truepeak_core::cache_budget::split`,
+   keys each track by its path bytes so names with invalid bytes stay apart,
    keeps the tracks that can start next at the bound,
    and is read on a track start's own thread without waiting for the actor.
+   The startable message names the current track and one open-page anchor and carries only visible rows;
+   a cached page is not looked up again, and a scroll adds at most newly visible rows.
    A new measurement replaces its entry,
    and a file that was replaced or removed drops it.
    A locked cache leaves the table empty and never records an unmeasured answer.
@@ -156,9 +160,11 @@ a single watched Source Root and broad codec coverage.
    At idle after the first screen and the gains of the tracks that can start next,
    the actor calls `Library::preload` one bounded slice at a time,
    and again at idle after a save,
-   then fills the rest of the table from the records it brought in.
+   then fills the rest of the table from the records it brought in without restarting a finished walk.
+   A failed preload read keeps the held gains and retries at the next save.
    A track start never waits for the cache actor.
-   A start that finds its saved gain in the table begins at that gain and asks for nothing more.
+   A start that finds its saved gain in the table begins at that gain and asks the cache for the cached peak
+   by message so the deck line still shows it.
    On a table miss it starts at once at the safe -1 dBTP ceiling gain while a dedicated worker asks the cache
    and measures the file only when the cache has nothing (`src/peak_swap.rs`).
    A gain that lands after the start moves the playing level through `LateGainChange` by at most 1 dB per second;
@@ -166,7 +172,8 @@ a single watched Source Root and broad codec coverage.
    and pausing,
    seeking or changing the volume stays immediate.
    The staged next track takes its gain from the table when it is staged and is not moved by the current track's
-   late gain.
+   late gain;
+   a seek back to the audible track resumes its limited level change instead of jumping to its table gain.
    The background sweep measures the queue's non-current tracks with one worker per logical core at idle scheduling
   priority,
    skips exact cached results,
