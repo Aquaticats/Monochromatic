@@ -15,7 +15,6 @@ their `README.md`,
 `package.json` and `tsconfig.json` are being edited there:
 
 - `package/claude-code-plugin/source`.
-- `package/mutation-test/cli-cargo-mutants`.
 - `package/nested-wayland-session/cli`.
 - `package/pi-plugin/spawn`.
 - `package/crate-release/cli`.
@@ -68,7 +67,8 @@ and may change `package/terminal-recording`.
 `package/android-exempt-unused/cli`,
 `package/vmsync/cli`,
 `package/mutation-test/cli`,
-`package/config/opensnitch-ebpf-module-rebuild` and `package/monorepo-task/core-exec`.
+`package/config/opensnitch-ebpf-module-rebuild`,
+`package/monorepo-task/core-exec` and `package/mutation-test/cli-cargo-mutants`.
 
 ## When you change the output of a recorded tool
 
