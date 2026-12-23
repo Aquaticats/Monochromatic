@@ -18,6 +18,10 @@ even when another rule has the same display name,
 by renaming it to a unique temporary name before removal.
 `apply_firewall_changes` adds before it removes,
 so an old block still exists while a replacement allow is added.
+`apply_firewall_changes_with_progress` does the same work and calls the given function
+with `"adding"` and `"added"` around each added rule,
+then `"removing"` and `"removed"` around each removed rule,
+with the finished and total counts.
 Removal groups existing rules by display name compared without letter case:
 when every rule of a name is wfwc's own and all of them go,
 one netsh call removes them all;

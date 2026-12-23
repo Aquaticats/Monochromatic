@@ -251,6 +251,27 @@ pub fn apply_firewall_changes(
 }
 
 /// What:
+///     `apply_firewall_changes_with_progress` adds and removes rules and reports counts as values.
+/// Why:
+///     Takeover shows how many new and old rules it has handled while a large change runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function applyFirewallChangesWithProgress(additions, removals, onProgress): void
+/// ```
+pub fn apply_firewall_changes_with_progress(
+    additions: &[FirewallRule],
+    removals: &[FirewallRule],
+    on_progress: &mut dyn FnMut(&'static str, usize, usize),
+) -> Result<(), AccessError> {
+    return crate::firewall_apply_windows::apply_firewall_changes_with_progress(
+        additions,
+        removals,
+        on_progress,
+    );
+}
+
+/// What:
 ///     `policy_rules` fetches the live rule collection from one firewall policy object.
 /// Why:
 ///     Every add,
