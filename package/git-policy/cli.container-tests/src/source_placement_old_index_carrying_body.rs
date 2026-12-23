@@ -22,13 +22,52 @@ use crate::source_placement_old_index_parts::{
     ParsedOldIndex,
     UnsplitReason,
 };
-/// Import path value reading and renaming helpers.
+/// Import the old-index line readers and renaming helpers.
+///
+/// What:
+///     `path_value_in` reads the `#[path]` value a line names,
+///     or empty when the line carries no attribute.
+///     Its sibling a hand split on `"` would miss the attribute opening.
+/// Why:
+///     a carried `mod` line is rewritten only where its block holds a `path` value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pathValueIn } from './native-one-index-per-target-folder-reading-the-lines.ts';
+/// ```
 use crate::source_placement_old_index_lines::path_value_in;
+/// Import the helpers that rewrite a carried name.
+///
+/// What:
+///     `declaration_renamed` swaps the module name inside a `mod` declaration,
+///     `path_renamed` the file name inside a `#[path]` attribute,
+///     and `use_renamed` the first module name of a `use` item;
+///     their sibling a whole-text replace would also hit a second mention of the name.
+/// Why:
+///     every carried line must name the file and module its new folder gives it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { declarationRenamed, pathRenamed, useRenamed } from './native-one-index-per-target-folder-renaming.ts';
+/// ```
 use crate::source_placement_old_index_renaming::{
     declaration_renamed,
     path_renamed,
     use_renamed,
 };
+/// Import the reader of the names one `use` item re-exports.
+///
+/// What:
+///     `reexported_names_of` lists the names a `use` item brings into its new module,
+///     the alias where the item renames one;
+///     its sibling the item's whole text would also name the module path.
+/// Why:
+///     the sweep report lists which names a moved file re-exports to its reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { reexportedNamesOf } from './native-one-index-per-target-folder-reexports.ts';
+/// ```
 use crate::source_placement_old_index_reexports::reexported_names_of;
 /// Import the use-path helpers from the sibling file.
 use crate::source_placement_old_index_use_paths::{
