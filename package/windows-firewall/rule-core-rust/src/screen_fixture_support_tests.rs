@@ -123,6 +123,7 @@ pub(super) fn stopped_entry(
         ports_truncated: false,
         blocked_by_rule: None,
         blocked_by_managed_rule: false,
+        nobody_answered: false,
     };
 }
 

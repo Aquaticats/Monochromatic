@@ -115,7 +115,8 @@ When Windows stops a program that nobody decided on,
 a small window in the corner of the screen asks about it.
 You choose what your answer is about and how long it lasts.
 When nobody answers,
-the program stays blocked until the PC restarts.
+the program stays blocked until the PC restarts,
+and `wfwc` goes on listing it with a number to allow it.
 
 It asks only where your answer decides something.
 A program that a rule of Windows or of another program blocks is listed by `wfwc` instead,
@@ -156,6 +157,9 @@ unless the script runs as an administrator already.
 - Change a rule that whoever manages the PC has set.
 - Let in visitors from outside your home network;
   your router decides about those.
+- Let in a ping from another PC.
+  It has no port to open,
+  so `wfwc` does not list it either.
 - Handle rules for encrypted connections between PCs (IPsec).
 
 ## For developers
