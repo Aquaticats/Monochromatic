@@ -157,6 +157,53 @@ A run that went badly belongs here as much as one that went well.
   two,
   the second one 25 minutes.
 
+### Two bakes at once each have a machine of their own, 2026-12-23
+
+- **Asked:**
+  two bakes of libvirt templates in `package/mvm/cli` never touch each other's machine.
+- **Time:**
+  27 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with one departure it put at the top of its report:
+  the host name inside the guest stays as it was,
+  because it is part of what a template holds.
+- **Report against diff:**
+  every claim that was checked held.
+- **Found by the session:**
+  nothing to send back.
+  The brief had described the defect wrongly,
+  and the session corrected it on the way;
+  the agent confirmed the correction from the code.
+- **Rounds:**
+  one.
+
+### A settling clone is proven on a real pool, 2026-12-23
+
+- **Asked:**
+  run the live test of a repair that another agent had written in `package/git-policy/cli`,
+  on a real ZFS pool in a guest,
+  and repair what it shows.
+- **Time:**
+  67 minutes,
+  asked for its report after an hour.
+- **Done:**
+  the test passes,
+  and goes red when the proof before the destroy is taken out.
+  It killed the service between the steps,
+  which showed a clone that would have been stuck for ever,
+  and repaired that.
+- **Report against diff:**
+  every claim that was checked held.
+  Its first sentence says that the last commit has not run on a pool.
+- **Found by the session:**
+  nothing it had not named.
+  One of its open points went back to it.
+- **Rounds:**
+  two,
+  the second one running at 2026-12-23T18:30-05:00.
+
 ### The lost tests of the tree listing come back, 2026-12-23
 
 - **Asked:**
@@ -221,7 +268,8 @@ A run that went badly belongs here as much as one that went well.
   which went back to the same agent.
 - **Rounds:**
   two,
-  the second one running at 2026-12-23T18:15-05:00.
+  the second one 10 minutes.
+  The build then worked at the real Beam at once.
 
 ### CachyOS at Google Cloud, 2026-12-23
 
