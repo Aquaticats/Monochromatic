@@ -5,6 +5,32 @@
 //!  `installTheProgram` and `recordTheCheckout` generate one shell script each,
 //!  and the captured calls pin every line.
 
+/// Import the fixture paths the layout,
+/// program and record scripts spell.
+/// What:
+///     `CHECKOUT_PATH` and `CHECKOUT_DATASET` are the encrypted checkout mountpoint and its dataset;
+///     `CHECKOUT_RECORD` and `STORE_FOLDER` are the root-mode checkout record and the slot-record folder;
+///     `CONFIGURATION_PATH` is the root-owned handler configuration file;
+///     `CONTAINER_DATASET` is the unmounted clone container;
+///     `NESTED_DATASET`,
+///     `NESTED_MOUNTPOINT`,
+///     `DIRECT_CHILD_DATASET` and `DIRECT_CHILD_MOUNTPOINT` are the two nested datasets and their mountpoints;
+///     `FIXTURE_ROOT` is the folder the file-backed pool image and key live in;
+///     `INSTALLED_PROGRAM` is the root-owned handler path every unit names;
+///     `KEY_UNIT` is the stand-in key-provider unit name;
+///     `OPEN_ZFS_PATH`,
+///     `OPEN_ZFS_LIBRARY` and `OPEN_ZFS_SOURCE` are the guest's OpenZFS program folders,
+///     its library folder and the source folder its unit files are installed from;
+///     `POOL` and `POOL_CACHE_FILE` are the pool name and its cache file;
+///     `SLOT` is the slot word one managed clone stands at.
+/// Why:
+///     The layout creates and prints these datasets and the program and record scripts act on them,
+///     so they read the same names the guest tests assert.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkoutDataset, checkoutPath, checkoutRecord, configurationPath, containerDataset, directChildDataset, directChildMountpoint, fixtureRoot, installedProgram, keyUnit, nestedDataset, nestedMountpoint, openZfsLibrary, openZfsPath, openZfsSource, pool, poolCacheFile, slot, storeFolder } from './fixture.ts';
+/// ```
 use crate::check_guest_checkout_boot_constants::{
     CHECKOUT_DATASET,
     CHECKOUT_PATH,
@@ -26,6 +52,18 @@ use crate::check_guest_checkout_boot_constants::{
     SLOT,
     STORE_FOLDER,
 };
+/// Import the shell word quoter.
+/// What:
+///     `shell_quote` wraps a text in single quotes and turns each inner single quote into `'\''`,
+///     so a guest's `sh -ec` reads the text as one word.
+/// Why:
+///     `require_fresh_pool` compares the pool listing against a newline-wrapped name and tests each existing path,
+///     and both texts need the quoting the shared helper already uses everywhere.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellQuote } from '../../bin/mvm-guest-script.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_script_text::shell_quote;
 
 /// Refuse to reuse another run's pool or files,
