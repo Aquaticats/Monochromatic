@@ -152,7 +152,7 @@ impl ActorState {
         // const missing = view.listed.map((_, i) => i).filter(i => view.contents[i] === null);
         // ```
         let mut missing: Vec<usize> = Vec::new();
-        for index in 0..view.listed.len() {
+        for (index, _listed) in view.listed.iter().enumerate() {
             if view.contents[index].is_none() {
                 missing.push(index);
             }

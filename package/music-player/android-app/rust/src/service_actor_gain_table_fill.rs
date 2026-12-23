@@ -341,14 +341,14 @@ impl ActorState {
                 continue;
             };
             let mut existing: Option<usize> = None;
-            for (index, (name, _rows)) in groups.iter().enumerate() {
+            for (group_index, (name, _rows)) in groups.iter().enumerate() {
                 if *name == unit {
-                    existing = Some(index);
+                    existing = Some(group_index);
                     break;
                 }
             }
             match existing {
-                Some(index) => groups[index].1.push(row),
+                Some(group_index) => groups[group_index].1.push(row),
                 None => groups.push((unit, vec![row])),
             }
         }

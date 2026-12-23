@@ -11,7 +11,8 @@
 //! The handle owns the shared queue and spawns the actor that applies those requests;
 //! the other request queueing methods live in `service_handle_requests.rs`.
 
-/// Import the bounded reply channel primitives.
+/// Import the bounded reply channel primitives for the test-only actor hold.
+#[cfg(test)]
 use std::sync::mpsc;
 /// Import the path buffer passed to the spawned actor thread.
 use std::path::PathBuf;
@@ -209,8 +210,7 @@ impl TruePeakService {
         // if (same) Object.assign(same, report); else guard.folderLocks.push(report);
         // ```
         let mut matching: Option<usize> = None;
-        for index in 0..guard.folder_locks.len() {
-            let queued = &guard.folder_locks[index];
+        for (index, queued) in guard.folder_locks.iter().enumerate() {
             if queued.folder == report.folder && same_rows(&queued.files, &report.files) {
                 matching = Some(index);
                 break;

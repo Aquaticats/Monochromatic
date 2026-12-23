@@ -22,9 +22,11 @@ use truepeak_core::{
 /// Import the registered view type used for direct old-versus-new listing comparison.
 use crate::service_views::UnitView;
 
-/// Import the cached page key type and page slot from the gain table module.
+/// Import the cached page key type,
+/// page cursor type and page slot from the gain table module.
 use super::gain_table::{
     CachedPageKeys,
+    PageCursor,
     PageSlot,
 };
 
@@ -41,6 +43,11 @@ fn same_listed_metadata(
         && left.size == right.size
         && left.mtime_ns == right.mtime_ns
         && left.btime_ns == right.btime_ns;
+}
+
+/// Return the page identity carried by one fill cursor.
+fn cursor_page(cursor: &PageCursor) -> String {
+    return cursor.page.clone();
 }
 
 /// Gain-table update and key operations performed on the actor thread.
@@ -280,14 +287,8 @@ impl ActorState {
         // const page = (slot === 'playing' ? this.fill.playing : this.fill.open)?.page ?? null;
         // ```
         let page_name: Option<String> = match slot {
-            PageSlot::Playing => match self.gain_table_fill.playing.as_ref() {
-                Some(cursor) => Some(cursor.page.clone()),
-                None => None,
-            },
-            PageSlot::Open => match self.gain_table_fill.open.as_ref() {
-                Some(cursor) => Some(cursor.page.clone()),
-                None => None,
-            },
+            PageSlot::Playing => self.gain_table_fill.playing.as_ref().map(cursor_page),
+            PageSlot::Open => self.gain_table_fill.open.as_ref().map(cursor_page),
         };
         // What:     Drop the cached keys when this slot names no page.
         // Why:      An absent page contributes no keys to the startable preference.

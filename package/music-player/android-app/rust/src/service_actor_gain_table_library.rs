@@ -13,10 +13,12 @@
 
 /// Import the shared preload outcome,
 /// listed row type,
+/// cache library type,
 /// track key types and table key helper.
 use truepeak_core::{
     PreloadOutcome,
     PrivacyCacheListed,
+    PrivacyCacheLibrary,
     TrackGainKey,
     cache_flow::Track,
     track_gain_key,
@@ -28,6 +30,11 @@ use super::{
     dirty_key,
     track_measured,
 };
+
+/// Run one bounded preload slice on an open cache library.
+fn preload_library(library: &mut PrivacyCacheLibrary) -> std::io::Result<PreloadOutcome> {
+    return library.preload();
+}
 
 /// Library slices,
 /// preload and lock clearing performed on the actor thread.
@@ -254,10 +261,7 @@ impl ActorState {
         {
             self.preload_calls += 1;
         }
-        let result: Option<std::io::Result<PreloadOutcome>> = match self.library.as_mut() {
-            Some(lib) => Some(lib.preload()),
-            None => None,
-        };
+        let result: Option<std::io::Result<PreloadOutcome>> = self.library.as_mut().map(preload_library);
         // What:     Handle each preload outcome: more slices, locked cache, I/O error, or finished pass.
         // Why:      Only MoreLeft keeps preload due; a locked cache empties the table, and an I/O error keeps gains.
         //
