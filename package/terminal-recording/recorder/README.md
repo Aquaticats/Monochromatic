@@ -472,11 +472,11 @@ Each entry needs a normalized absolute path under `/etc/`,
 `/run/`,
 or one of the writable folders `/var/log` and `/run`.
 A file entry carries its text in `content` and is mounted read-only.
-A `directory: true` entry becomes a writable temporary filesystem with mode 1777;
-files declared beneath it are placed in that folder inside the container before recording starts,
-so a root program can replace them through temporary files and renames,
-and no root-created file lands in the host staging folder.
-Standalone files sit under the read-only input mount.
+A `directory: true` entry creates a writable folder mounted read-write;
+files declared beneath it are placed in that folder before recording starts,
+so a root program can replace them through temporary files and renames.
+The staged system files sit under the input mount, and the recording checks
+no private data beyond the cast scan.
 
 A recorded root command is a staged command run through `sudo`:
 `sudo <command>` runs the copy under `/recording/input/bin` as root.

@@ -1,13 +1,14 @@
 /**
  Staging scenario system paths and building their container mounts.
 
- Standalone files are written under the staged input folder and bind-mounted
- read-only. A declared directory is a temporary writable filesystem mounted by
- Podman; its declared files are written into it before recording starts, so no
- root-created files land in the host staging folder.
+ Files are written under the staged input folder and bind-mounted read-only.
+ A directory entry is bind-mounted read-write from a host staging directory
+ that holds every declared file beneath it, so a root program can replace those
+ files with a rename while the host staging folder remains a plain folder.
  */
 
 import {
+  chmod,
   mkdir,
   writeFile,
 } from 'node:fs/promises';
@@ -21,12 +22,12 @@ import type {
 } from './scenario-system-paths.ts';
 
 /**
- Mode of a writable system directory temporary filesystem.
+ Mode of a writable system directory bind-mounted into the recording container.
  */
-const WRITABLE_SYSTEM_DIRECTORY_MODE = '1777';
+const WRITABLE_SYSTEM_DIRECTORY_MODE = 0o777;
 
 /**
- Host path of one declared standalone system file inside the staged input folder.
+ Host path of one declared system path inside the staged input folder.
 
  @param inputDirectory - staged input folder mounted read-only in the container
 
@@ -65,7 +66,7 @@ export function stagedSystemPath({
 
  @example
  ```ts
- hasDirectoryAncestor({ path: '/run/a', directories: ['/run'] }); // true
+ hasDirectoryAncestor('/run/a', ['/run']); // true
  ```
  */
 export function hasDirectoryAncestor({
@@ -81,27 +82,11 @@ export function hasDirectoryAncestor({
 }
 
 /**
- Declared directory paths among a scenario's system path entries.
+ Stages every declared file and directory under the input system folder.
 
- @param entries - validated system path declarations
-
- @returns the directory paths in declaration order
- */
-function directoryPathsOf(entries: readonly ScenarioSystemPath[],): readonly string[] {
-  return entries
-    .filter(function isDirectory(entry,): boolean {
-      return entry.directory === true;
-    },)
-    .map(function directoryPath(entry,): string {
-      return entry.path;
-    },);
-}
-
-/**
- Stages every standalone system file under the input system folder.
-
- Directory entries are temporary filesystems made by Podman, and their files
- are placed inside the container before recording starts.
+ A declared directory is created with mode 0777, so the recorded root program
+ can create and rename files in it; files stay 0644 and are readable by
+ everyone.
 
  @param inputDirectory - staged input folder mounted read-only in the container
 
@@ -119,24 +104,32 @@ export async function stageSystemPaths({
   readonly inputDirectory: string;
   readonly entries: readonly ScenarioSystemPath[];
 },): Promise<void> {
-  /**
-   Declared directory paths.
-   */
-  const directories = directoryPathsOf(entries,);
+  if (entries.length === 0)
+    return;
+  await Promise.all(entries.map(async function stagesDirectory(entry,): Promise<void> {
+    if (entry.directory !== true)
+      return;
+    /**
+     Host path of this directory entry.
+     */
+    const hostPath = stagedSystemPath({
+      inputDirectory,
+      path: entry.path,
+    },);
+    await mkdir(
+      hostPath,
+      { recursive: true, },
+    );
+    await chmod(
+      hostPath,
+      WRITABLE_SYSTEM_DIRECTORY_MODE,
+    );
+  },),);
   await Promise.all(entries.map(async function stagesFile(entry,): Promise<void> {
     if (entry.directory === true)
       return;
     /**
-     Whether a declared directory entry mounts this path.
-     */
-    const liesUnderDirectory = hasDirectoryAncestor({
-      path: entry.path,
-      directories,
-    },);
-    if (liesUnderDirectory)
-      return;
-    /**
-     Host path of this standalone file.
+     Host path of this file entry.
      */
     const hostPath = stagedSystemPath({
       inputDirectory,
@@ -158,76 +151,16 @@ export async function stageSystemPaths({
 }
 
 /**
- Writes every declared file beneath a directory entry into the running container.
+ Builds the Podman volume arguments for every top-level system path entry.
 
- The directory is a temporary filesystem mounted writable, so the files belong
- to the throwaway container and disappear with it.
-
- @param entries - validated system path declarations
-
- @param rootDirectory - filesystem root receiving the declared paths
-
- @example
- ```ts
- await placeSystemDirectoryFiles({ entries });
- ```
- */
-export async function placeSystemDirectoryFiles({
-  entries,
-  rootDirectory = '/',
-}: {
-  readonly entries: readonly ScenarioSystemPath[];
-  readonly rootDirectory?: string;
-},): Promise<void> {
-  /**
-   Declared directory paths.
-   */
-  const directories = directoryPathsOf(entries,);
-  await Promise.all(entries.map(async function placesFile(entry,): Promise<void> {
-    if (entry.directory === true)
-      return;
-    /**
-     Whether a declared directory entry mounts this path.
-     */
-    const liesUnderDirectory = hasDirectoryAncestor({
-      path: entry.path,
-      directories,
-    },);
-    if (!liesUnderDirectory)
-      return;
-    /**
-     Destination path inside the declared directory.
-     */
-    const destination = join(
-      rootDirectory,
-      entry.path,
-    );
-    await mkdir(
-      dirname(destination,),
-      { recursive: true, },
-    );
-    await writeFile(
-      destination,
-      entry.content ?? '',
-      {
-        encoding: 'utf8',
-        mode: 0o644,
-      },
-    );
-  },),);
-}
-
-/**
- Builds the Podman arguments for every top-level system path entry.
-
- A declared directory becomes a writable temporary filesystem with mode 1777,
- and standalone files are bind-mounted read-only.
+ A declared directory owns every declared file beneath it, so only the
+ directory is mounted; standalone files are mounted read-only.
 
  @param stagingDirectory - staging folder holding the input directory
 
  @param entries - validated system path declarations
 
- @returns Podman `--tmpfs` and `--volume` arguments in declaration order
+ @returns Podman `--volume` arguments in declaration order
 
  @example
  ```ts
@@ -250,7 +183,13 @@ export function systemMountArguments({
   /**
    Declared directory paths.
    */
-  const directories = directoryPathsOf(entries,);
+  const directories = entries
+    .filter(function isDirectory(entry,): boolean {
+      return entry.directory === true;
+    },)
+    .map(function directoryPath(entry,): string {
+      return entry.path;
+    },);
   /**
    Input folder holding staged system paths on the host.
    */
@@ -263,13 +202,6 @@ export function systemMountArguments({
    */
   const args: string[] = [];
   for (const entry of entries) {
-    if (entry.directory === true) {
-      args.push(
-        '--tmpfs',
-        `${entry.path}:rw,mode=${WRITABLE_SYSTEM_DIRECTORY_MODE}`,
-      );
-      continue;
-    }
     /**
      Whether a declared directory entry already mounts this path.
      */
@@ -277,10 +209,11 @@ export function systemMountArguments({
       path: entry.path,
       directories,
     },);
-    if (liesUnderDirectory)
+    if (liesUnderDirectory) {
       continue;
+    }
     /**
-     Host path of this standalone file.
+     Host path of this entry.
      */
     const hostPath = stagedSystemPath({
       inputDirectory,
@@ -288,7 +221,7 @@ export function systemMountArguments({
     },);
     args.push(
       '--volume',
-      `${hostPath}:${entry.path}:ro`,
+      `${hostPath}:${entry.path}:${entry.directory === true ? 'rw' : 'ro'}`,
     );
   }
   return args;

@@ -42,9 +42,6 @@ import {
   scenarioRows,
 } from './scenario-dimensions.ts';
 import type { Scenario, } from './scenario.ts';
-import {
-  placeSystemDirectoryFiles,
-} from './system-paths.ts';
 
 /**
  The asciinema release binary inside the recording image.
@@ -356,13 +353,6 @@ export async function runScenarioInContainer({
   await placeScenarioSampleFiles({
     homeDirectory: INVENTED_IDENTITY.home,
     files: sampleFiles,
-  },);
-  /**
-   System paths the scenario declared, when any.
-   */
-  const { systemPaths: declaredSystemPaths, } = scenario;
-  await placeSystemDirectoryFiles({
-    entries: declaredSystemPaths ?? [],
   },);
   /**
    Spawner backed by node-pty.
