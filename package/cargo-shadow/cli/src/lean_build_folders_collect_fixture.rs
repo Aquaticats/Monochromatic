@@ -71,6 +71,16 @@ use crate::lean_identity::Deadline;
 /// import { nowSeconds, DAY_SECONDS } from './lean_identity.ts'
 /// ```
 use crate::lean_identity::now_seconds;
+/// What:
+///     `DAY_SECONDS` is the length of a day and `FREE_SPACE_BOUND_BYTES` the free room the step keeps.
+/// Why:
+///     The day is the age bar,
+///     and a drive four times the bound has that bound as its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DAY_SECONDS, FREE_SPACE_BOUND_BYTES } from './lean_policy.ts'
+/// ```
 use crate::lean_policy::{
     DAY_SECONDS,
     FREE_SPACE_BOUND_BYTES,
