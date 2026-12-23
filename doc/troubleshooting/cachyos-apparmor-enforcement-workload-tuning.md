@@ -6810,3 +6810,97 @@ owner @{tmp}/odytty-*{,/**} rwlk -> @{tmp}/odytty-*{,/**},
 The refusal,
 controls and tradeoff are in
 [the container test home record](apparmor-git-profile-denies-a-container-test-users-home-and-tmp-fixtures.md).
+
+## The holder scan's flag moves to where an update keeps it, loaded 2026-12-23T15:14:58-05:00
+
+The owner requested "And widen apparmor."
+
+The flag `attach_disconnected` that "The holder scan reads other mount namespaces" put into `/etc/apparmor.d/zed`
+on 2026-12-17 was gone since 2026-12-18T14:00:10-05:00:
+a package update ran `aa-install`,
+which writes every profile of `apparmor.d` again
+(`/var/log/pacman.log`:
+"Installed 709 profiles to /etc/apparmor.d",
+"Updated:
+zed").
+From then on root's holder scan was refused again.
+The audit log held 35,608 refusals of `zed` between 13:09 and 15:10 on 2026-12-23,
+all with "Failed name lookup - disconnected path",
+which also pushed every older entry out of the log.
+
+`aa-install --help` names the place for this:
+`flags.d/*.conf`,
+"Set per-profile flags",
+read from `/usr/share/apparmor/` and then from `/etc/apparmor/`.
+
+```text
+# /etc/apparmor/flags.d/zed.conf
+zed attach_disconnected
+
+# /etc/apparmor.d/local/zed
+/{,**} r,
+/dev/tty rw,
+```
+
+The scan asks for the attributes of whatever a program holds open,
+and AppArmor counts that as a read,
+so the rule names every file.
+What it costs:
+the scripts of the ZFS event daemon may read any file.
+They run as root with `sys_admin` and `dac_read_search` already.
+
+After `aa-install --install` and a reload of the profile the log held no refusal of `zed` in the first four minutes,
+while worktrees were being added.
+
+An edit of a profile file itself lasts only until the next update,
+unless the file is a backup file of its package (`pacman -Qii <package>`),
+as the few profiles of the package `apparmor` are.
+Every other edit this record names went into `local/` or into a profile no package ships (`gh`),
+so `zed` was the only one an update had taken back.
+
+To undo,
+remove `/etc/apparmor/flags.d/zed.conf`,
+put back `/etc/apparmor.d/local/zed.before-the-owner-s-widening-2026-12-23` as `/etc/apparmor.d/local/zed`,
+run `aa-install --install` and reload the profile.
+
+## Four more programs, loaded 2026-12-23T15:12:36-05:00
+
+Under the same request:
+
+```text
+# /etc/apparmor.d/local/pgrep
+signal send,
+capability kill,
+
+# /etc/apparmor.d/local/rg
+@{bin}/{gzip,bzip2,xz,lz4,brotli,zstd,uncompress} rix,
+
+# /etc/apparmor.d/local/umount
+@{run}/mount/utab r,
+
+# /etc/apparmor.d/local/git
+owner /mnt/encrypted/temp/agent{,/**} rwlk -> /mnt/encrypted/temp/agent{,/**},
+owner /mnt/encrypted/temp/agent/build-of-*/** mix,
+owner @{HOME}/.claude/rm-guard/{,*/} r,
+owner @{HOME}/.local/share/monochromatic-dev/toolchain-global/exposure/ r,
+```
+
+- `pgrep`:
+  [`pkill` in a Debian or Ubuntu container](apparmor-pgrep-profile-lets-pkill-of-a-debian-container-send-only-term.md).
+- `rg`:
+  `rg --search-zip` starts the program that unpacks a file,
+  and 4,085 starts of `gzip` were refused within two hours.
+- `umount`:
+  it reads the list of a person's own mounts.
+- `git`:
+  the second drive has the same kind of scratch and build folders as the home,
+  and Git was refused making fixture repositories there;
+  a run of the tests of `cargo-shadow` lost 100 of 1,575 that way.
+  The first two rules replace three that named one build folder.
+
+Checked after the reload:
+`git init` in a new `build-of-` folder,
+`rg --search-zip` in a packed file,
+and `pkill -KILL` in an `ubuntu:26.04` container.
+The former local files stand beside them as `<name>.before-the-owner-s-widening-2026-12-23`;
+`pgrep` and `rg` had none.
