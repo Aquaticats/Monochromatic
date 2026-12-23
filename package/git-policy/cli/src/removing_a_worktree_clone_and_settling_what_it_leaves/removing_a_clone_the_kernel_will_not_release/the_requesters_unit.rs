@@ -164,17 +164,17 @@ struct ACommandOwnLineAControlStates {
     tasks: Vec<i32>,
 }
 
-/// What:
-///  The command's own control-group line and tasks a control stated for this thread,
-///  or nothing when a read goes to the machine's own files.
-/// Why:
-///  `read_the_requesters_unit` and `read_the_command_own_cgroup_path` both answer from this one value,
-///  so a control states one line and the two answers cannot disagree about it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// let statedCommandOwnLine: ACommandOwnLineAControlStates | undefined = undefined; // this thread only
-/// ```
+// What:
+//  The command's own control-group line and tasks a control stated for this thread,
+//  or nothing when a read goes to the machine's own files.
+// Why:
+//  `read_the_requesters_unit` and `read_the_command_own_cgroup_path` both answer from this one value,
+//  so a control states one line and the two answers cannot disagree about it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let statedCommandOwnLine: ACommandOwnLineAControlStates | undefined = undefined; // this thread only
+// ```
 #[cfg(test)]
 thread_local! {
     /// The command's own line and tasks a control stated for this thread,

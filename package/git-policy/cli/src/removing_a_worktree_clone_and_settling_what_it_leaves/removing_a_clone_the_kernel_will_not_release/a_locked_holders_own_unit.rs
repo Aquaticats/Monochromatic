@@ -58,19 +58,19 @@ pub const ACCOUNT_MANAGER_SEGMENT: &str = "user@";
 /// ```
 pub const SERVICE_UNIT_SUFFIX: &str = ".service";
 
-/// What:
-///  The holder's control-group line a control states for this thread,
-///  or nothing when a read goes to the machine's own process tree.
-/// Why:
-///  A holder a control starts is a child of the test process,
-///  so on a machine where the test runs inside a service unit its line ends `.service`
-///  and the removal takes the route that stops that unit through the user's manager;
-///  a control that states the line decides which route the holder takes wherever the test runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// let statedHolderCgroupLine: string | undefined = undefined; // this thread only
-/// ```
+// What:
+//  The holder's control-group line a control states for this thread,
+//  or nothing when a read goes to the machine's own process tree.
+// Why:
+//  A holder a control starts is a child of the test process,
+//  so on a machine where the test runs inside a service unit its line ends `.service`
+//  and the removal takes the route that stops that unit through the user's manager;
+//  a control that states the line decides which route the holder takes wherever the test runs.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let statedHolderCgroupLine: string | undefined = undefined; // this thread only
+// ```
 #[cfg(test)]
 thread_local! {
     /// The holder's control-group line a control stated for this thread,
