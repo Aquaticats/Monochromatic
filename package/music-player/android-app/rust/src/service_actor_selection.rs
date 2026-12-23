@@ -192,14 +192,17 @@ impl ActorState {
     /// }
     /// ```
     pub(crate) fn answer_unlock_settled(&mut self) {
-        // What:     Send true to every unlock waiter and clear the list.
+        // What:     `for (const reply of this.pendingUnlockWaiters) reply.send(true); this.pendingUnlockWaiters = [];`
+        //           sends true to each waiter.
         // Why:      Each waiter learns the cache is unlocked once.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const reply of this.pendingUnlockWaiters.splice(0)) reply.send(true);
+        // for (const reply of this.pendingUnlockWaiters) reply.send(true);
+        // this.pendingUnlockWaiters = [];
         // ```
-        for reply in self.pending_unlock_waiters.drain(..) {
+        let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.pending_unlock_waiters);
+        for reply in waiters {
             let _ = reply.send(true);
         }
         // What:     Take every pending selected-open request out of the list.
@@ -237,24 +240,31 @@ impl ActorState {
     /// }
     /// ```
     pub(crate) fn answer_unlock_locked_final(&mut self) {
-        // What:     Send false to every unlock waiter and clear the list.
+        // What:     `for (const reply of this.pendingUnlockWaiters) reply.send(false); this.pendingUnlockWaiters = [];`
+        //           sends false to each waiter.
         // Why:      A caller waiting for an unlock must stop when the keystore settled locked.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const reply of this.pendingUnlockWaiters.splice(0)) reply.send(false);
+        // for (const reply of this.pendingUnlockWaiters) reply.send(false);
+        // this.pendingUnlockWaiters = [];
         // ```
-        for reply in self.pending_unlock_waiters.drain(..) {
+        let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.pending_unlock_waiters);
+        for reply in waiters {
             let _ = reply.send(false);
         }
-        // What:     Send the locked answer to every pending selected-open request and clear the list.
+        // What:     `for (const [, reply] of this.pendingSelectionOpens) reply.send({ kind: "locked" });
+        //           this.pendingSelectionOpens = [];` sends locked to each pending request.
         // Why:      Each Play request ends with the locked reason instead of waiting forever.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const [, reply] of this.pendingSelectionOpens.splice(0)) reply.send({ kind: "locked" });
+        // for (const [, reply] of this.pendingSelectionOpens) reply.send({ kind: "locked" });
+        // this.pendingSelectionOpens = [];
         // ```
-        for (_sealed, reply) in self.pending_selection_opens.drain(..) {
+        let pending: Vec<(Vec<u8>, SyncSender<SelectedOpenState>)> =
+            std::mem::take(&mut self.pending_selection_opens);
+        for (_sealed, reply) in pending {
             let _ = reply.send(SelectedOpenState::Locked);
         }
     }

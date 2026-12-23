@@ -13,6 +13,8 @@
 use super::*;
 /// Import the queued startable request type used by the no-view fill check.
 use crate::service::StartableRequest;
+/// Import the service handle the start gain lookup drives.
+use crate::service::TruePeakService;
 /// Import the quiet keystore source type for the actor construction.
 use crate::service_keystore::{
     KeystoreSource,
@@ -315,6 +317,30 @@ fn a_gain_lookup_before_any_view_finds_the_cached_gain_after_unlock() {
         .get(UNIT, &one_row())
         .expect("the cache lookup before any view finds the measured track");
     assert_eq!(found.gain, TEST_DECISION.gain, "the cached gain answers the start while its file opens");
+}
+
+/// A start's gain lookup waits on the service handle for unlock, then answers from the cache.
+#[test]
+fn a_start_gain_lookup_waits_for_unlock_then_answers_from_the_cache() {
+    let scratch = Scratch::new("start-gain-wait");
+    let cache_root = scratch.path().join("peak-cache");
+    let _sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, true);
+    let service = TruePeakService::open_with_source(
+        cache_root.to_string_lossy().into_owned(),
+        KeystoreSource::constant(KeystoreAnswer::Opened(SEED_SECRET)),
+    );
+    assert!(
+        service.await_unlocked(),
+        "the start gain lookup waits on the service handle for unlock"
+    );
+    let gain = service
+        .get(UNIT.to_owned(), one_row())
+        .expect("the start gain lookup finds the cached gain after unlock")
+        .gain;
+    assert_eq!(
+        gain, TEST_DECISION.gain,
+        "the start gain lookup waits for unlock and returns the cached gain"
+    );
 }
 
 /// A startable saved track ignored before any view exists is filled from the cache after a view registers.
