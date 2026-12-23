@@ -564,6 +564,88 @@ fn exit_status_reaches_render_and_start_and_survives() {
     );
 }
 
+/// The prompt appearance time is noted once and every draw of the prompt uses it.
+#[test]
+fn prompt_appearance_time_reaches_every_render_and_start() {
+    // `mut scratch` owns this test's disposable folders.
+    let mut scratch: FishHookScratch = FishHookScratch::new("appeared-at");
+    // `call_log` is the file the wrapper writes each `async-prompt` invocation to.
+    let call_log: PathBuf = scratch.root().join("calls.log");
+    scratch.set_variable(
+        "ASYNC_PROMPT_TEST_CALL_LOG",
+        call_log.to_str().expect("call log path is UTF-8"),
+    );
+    // The wrapper logs arguments and then runs the real built program.
+    scratch.wrap_with_argument_log();
+    // The configuration adds a late segment while the slow segment keeps the worker alive.
+    scratch.write_configuration(LATE_CONFIGURATION);
+    // The late stand-in sleeps briefly, then prints its result text and exits.
+    scratch.write_stand_in("late-tool", "sleep 0.4\nprintf 'late-result\\n'");
+    // `fish` is the live interactive shell with the hook sourced.
+    let mut fish: InteractiveFish = start_fish_with_hook(&scratch);
+    // The first prompt's slow stand-in logs its group.
+    let groups = scratch.wait_for_worker_log(1, Duration::from_secs(5));
+    // `mark` is the output offset after the initial hook prompt appeared.
+    let mark: usize = fish.collected().len();
+    // The arriving result makes fish draw the same prompt again.
+    fish.wait_for_bytes_after(
+        "late result repainted without a key",
+        mark,
+        b"late-result",
+        Duration::from_secs(5),
+    );
+    // Wait until the initial and repaint render calls and the start call are logged.
+    wait_until(
+        "initial and repaint render calls logged",
+        Duration::from_secs(5),
+        || {
+            let text: String = fs::read_to_string(&call_log).unwrap_or_default();
+            let renders: usize = text.lines().filter(|line| return line.starts_with("render ")).count();
+            let starts: usize = text.lines().filter(|line| return line.starts_with("start ")).count();
+            return renders >= 2 && starts >= 1;
+        },
+    );
+    // `calls` is the logged argument text after the repaint.
+    let calls: String = fs::read_to_string(&call_log).expect("read call log");
+    // `renders` lists every render call in order.
+    let renders: Vec<&str> = calls
+        .lines()
+        .filter(|line| return line.starts_with("render "))
+        .collect();
+    // `expected` is the prompt appearance time the first draw used.
+    let expected: &str = appeared_at_in(renders[0])
+        .expect("first render must carry --prompt-appeared-at");
+    // Every draw of this prompt must use that same moment.
+    for (index, line) in renders.iter().enumerate() {
+        assert_eq!(
+            appeared_at_in(line),
+            Some(expected),
+            "render call {index} must reuse the prompt appearance time: {line}"
+        );
+    }
+    // `first_start` is the prompt's start call, which must use the same moment.
+    let first_start: &str = calls
+        .lines()
+        .find(|line| return line.starts_with("start "))
+        .expect("start call logged");
+    assert_eq!(
+        appeared_at_in(first_start),
+        Some(expected),
+        "start must use the same prompt appearance time"
+    );
+    assert!(
+        expected.parse::<f64>().is_ok(),
+        "the prompt appearance time must be epoch seconds: {expected}"
+    );
+    let _output: Vec<u8> = fish.finish();
+    wait_for_group_ended(groups[0].1, "last worker group ended on shell exit");
+    wait_until(
+        "runtime folder empty after shell exit",
+        Duration::from_secs(5),
+        || return runtime_is_empty(scratch.runtime()),
+    );
+}
+
 /// `$last_pid`, the background job count and job control remain unchanged across prompts and reach `start`.
 #[test]
 fn background_jobs_status_and_job_control_survive() {
@@ -774,6 +856,47 @@ fn a_plain_prompt_is_left_when_start_fails() {
         "a failed start must leave no liveness path"
     );
     let _output: Vec<u8> = fish.finish();
+}
+
+/// Extracts the value after `--prompt-appeared-at` in one logged call line.
+/// `Option<&str>` is the borrowed value text (sibling: owned `String`) or `None` when absent.
+/// Why:
+/// Tests compare the moment the hook passed to every call that draws one prompt.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function appearedAtIn(line: string): string | undefined {
+///   const marker = '--prompt-appeared-at ';
+///   const index = line.indexOf(marker);
+///   return index === -1 ? undefined : line.slice(index + marker.length).split(/\s+/)[0];
+/// }
+/// ```
+fn appeared_at_in(line: &str) -> Option<&str> {
+    // `marker` is the option word with the space the wrapper's log writes after it.
+    let marker: &str = "--prompt-appeared-at ";
+    // What:
+    // `line.find(marker)?` looks for the option word and unwraps the option it returns.
+    // `?` is Rust's early-return operator: it yields the byte offset when the option is `Some`
+    // and returns `None` from this whole helper when it is `None`.
+    // Why:
+    // A call line without the option carries no prompt appearance time for this prompt.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const startOffset = line.indexOf(marker);
+    // if (startOffset === -1) return undefined;
+    // ```
+    let start_offset: usize = line.find(marker)?;
+    // What: `&line[start_offset + marker.len()..]` borrows the text after the option word.
+    // Why: The next space ends the option value in the logged arguments.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rest = line.slice(startOffset + marker.length);
+    // ```
+    let rest: &str = &line[start_offset + marker.len()..];
+    // `.split_whitespace().next()` takes the first word as `Option<&str>`.
+    return rest.split_whitespace().next();
 }
 
 /// What:

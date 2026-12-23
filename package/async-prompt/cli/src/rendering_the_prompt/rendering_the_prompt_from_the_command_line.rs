@@ -17,6 +17,7 @@
 //!   windowWidth: number,
 //!   exitStatus: number,
 //!   commandStartedAt: string | undefined,
+//!   promptAppearedAt: string | undefined,
 //!   resultsFolder: string | undefined,
 //!   backgroundJobs: number,
 //! ): void | Error;
@@ -378,14 +379,14 @@ pub fn parse_unix_seconds_to_milliseconds(text: &str) -> Result<i64, String> {
 /// Gathers the files, state, clock and at-once values one render reads,
 /// draws the rows and records a larger row need in the folder's state file.
 /// `configuration`, `working_folder`, `machine` and `state_folder` are borrowed inputs;
-/// the shell, width, status, start time, results folder and jobs are the values one prompt passes;
+/// the shell, width, status, start time, prompt appearance time, results folder and jobs are the values one prompt passes;
 /// `Result<PromptRenderAnswer, String>` is the drawn rows and needed count or a message.
 /// Why:
 /// Both the `render` command and the worker's late painting draw the prompt through this same code.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function renderFromFiles(configuration, workingFolder, machine, stateFolder, shell, width, status, startedAt, resultsFolder, jobs): PromptRenderAnswer | Error {
+/// function renderFromFiles(configuration, workingFolder, machine, stateFolder, shell, width, status, startedAt, appearedAt, resultsFolder, jobs): PromptRenderAnswer | Error {
 ///   ...
 /// }
 /// ```
@@ -398,6 +399,7 @@ pub fn render_from_files(
     window_width: usize,
     exit_status: i32,
     command_started_at: Option<&str>,
+    prompt_appeared_at: Option<&str>,
     results_folder: Option<&Path>,
     background_jobs: usize,
 ) -> Result<PromptRenderAnswer, String> {
@@ -457,15 +459,35 @@ pub fn render_from_files(
         None => None,
     };
     // What:
-    // `jiff::Timestamp::now().as_millisecond()` reads the current moment in epoch milliseconds.
+    // `match prompt_appeared_at` parses optional shell-noted epoch seconds into milliseconds.
     // Why:
-    // The clock segment and the duration difference both use this one reading.
+    // Every draw of one prompt uses this one moment so the clock and duration stay put.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const nowMs = Date.now();
+    // const promptAppearedAtMs = promptAppearedAt === undefined ? undefined : parseUnixSecondsToMilliseconds(promptAppearedAt);
     // ```
-    let now_ms: i64 = jiff::Timestamp::now().as_millisecond();
+    let prompt_appeared_at_ms: Option<i64> = match prompt_appeared_at {
+        // `Some(text)` parses the borrowed epoch seconds and propagates a parse failure.
+        Some(text) => Some(parse_unix_seconds_to_milliseconds(text)?),
+        // `None` means the shell noted no prompt appearance time.
+        None => None,
+    };
+    // What:
+    // `match prompt_appeared_at_ms` takes the shell-noted moment or reads the current moment.
+    // Why:
+    // A hook notes the time once per prompt, and a draw without one still shows the clock now.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const nowMs = promptAppearedAtMs ?? Date.now();
+    // ```
+    let now_ms: i64 = match prompt_appeared_at_ms {
+        // `Some(millis)` is the shell-noted appearance moment every draw of the prompt reuses.
+        Some(millis) => millis,
+        // `None` falls back to the current moment in epoch milliseconds.
+        None => jiff::Timestamp::now().as_millisecond(),
+    };
     // What:
     // `machine.variable_text("HOME")` borrows the home folder text; `.map(PathBuf::from)` owns it.
     // Why:
@@ -572,6 +594,7 @@ pub fn render_from_files(
 /// then prints the encoded rows.
 /// `shell`, `window_width`, `exit_status`, `background_jobs` are copied inputs;
 /// `command_started_at` is optional borrowed Unix epoch seconds;
+/// `prompt_appeared_at` is optional borrowed Unix epoch seconds the hook noted for the prompt;
 /// `results_folder` is an optional borrowed results-folder path;
 /// `Result<(), String>` is success or a message printed to standard error by the command line runner.
 /// Why:
@@ -579,7 +602,7 @@ pub fn render_from_files(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runRender(shell, width, status, startedAt, resultsFolder, jobs): void | Error {
+/// function runRender(shell, width, status, startedAt, appearedAt, resultsFolder, jobs): void | Error {
 ///   ...
 /// }
 /// ```
@@ -588,6 +611,7 @@ pub fn run_render(
     window_width: usize,
     exit_status: i32,
     command_started_at: Option<&str>,
+    prompt_appeared_at: Option<&str>,
     results_folder: Option<&Path>,
     background_jobs: usize,
 ) -> Result<(), String> {
@@ -642,7 +666,7 @@ pub fn run_render(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const answer = renderFromFiles(configuration, workingFolder, machine, stateFolder, shell, width, status, startedAt, resultsFolder, jobs, { kind: 'from-folder-state' });
+    // const answer = renderFromFiles(configuration, workingFolder, machine, stateFolder, shell, width, status, startedAt, appearedAt, resultsFolder, jobs, { kind: 'from-folder-state' });
     // ```
     let answer: PromptRenderAnswer = render_from_files(
         &configuration,
@@ -653,6 +677,7 @@ pub fn run_render(
         window_width,
         exit_status,
         command_started_at,
+        prompt_appeared_at,
         results_folder,
         background_jobs,
     )?;

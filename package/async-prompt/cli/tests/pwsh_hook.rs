@@ -210,6 +210,47 @@ fn async_prompt_binary_path() -> &'static str {
     return env!("CARGO_BIN_EXE_async-prompt");
 }
 
+/// Extracts the value after `--prompt-appeared-at` in one logged call line.
+/// `Option<&str>` is the borrowed value text (sibling: owned `String`) or `None` when absent.
+/// Why:
+/// Tests compare the moment the hook passed to every call that draws one prompt.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function appearedAtIn(line: string): string | undefined {
+///   const marker = '--prompt-appeared-at ';
+///   const index = line.indexOf(marker);
+///   return index === -1 ? undefined : line.slice(index + marker.length).split(/\s+/)[0];
+/// }
+/// ```
+fn appeared_at_in(line: &str) -> Option<&str> {
+    // `marker` is the option word with the space the wrapper's log writes after it.
+    let marker: &str = "--prompt-appeared-at ";
+    // What:
+    // `line.find(marker)?` looks for the option word and unwraps the option it returns.
+    // `?` is Rust's early-return operator: it yields the byte offset when the option is `Some`
+    // and returns `None` from this whole helper when it is `None`.
+    // Why:
+    // A call line without the option carries no prompt appearance time for this prompt.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const startOffset = line.indexOf(marker);
+    // if (startOffset === -1) return undefined;
+    // ```
+    let start_offset: usize = line.find(marker)?;
+    // What: `&line[start_offset + marker.len()..]` borrows the text after the option word.
+    // Why: The next space ends the option value in the logged arguments.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rest = line.slice(startOffset + marker.length);
+    // ```
+    let rest: &str = &line[start_offset + marker.len()..];
+    // `.split_whitespace().next()` takes the first word as `Option<&str>`.
+    return rest.split_whitespace().next();
+}
+
 /// What:
 /// Counts the logged calls whose line starts with `kind` plus a space.
 /// `call_log` is the borrowed log file path and `kind` is `"render"` or `"start"`.
@@ -584,6 +625,62 @@ fn exit_status_reaches_render_and_start_and_survives() {
     );
     wait_for_rendered_prompt(&mut pwsh, status_mark, "prompt after status check");
     let _output: Vec<u8> = pwsh.finish();
+    wait_until(
+        "results folders gone after shell exit",
+        Duration::from_secs(10),
+        || return results_folders(scratch.runtime()).is_empty(),
+    );
+}
+
+/// The prompt appearance time is noted once and passed to both `render` and `start` for the prompt.
+#[test]
+fn prompt_appearance_time_reaches_render_and_start() {
+    // `mut scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
+    let mut scratch: PwshHookScratch = PwshHookScratch::new("appeared-at");
+    // `call_log` is the file the wrapper writes each `async-prompt` invocation to.
+    let call_log: PathBuf = scratch.root().join("calls.log");
+    scratch.set_variable(
+        "ASYNC_PROMPT_TEST_CALL_LOG",
+        call_log.to_str().expect("call log path is UTF-8"),
+    );
+    // The wrapper logs arguments and then runs the real built program.
+    scratch.wrap_with_argument_log();
+    // `pwsh` is the live interactive shell with the hook sourced.
+    let pwsh: InteractivePwsh = start_pwsh_with_hook(&scratch);
+    // The first prompt's slow stand-in logs its group.
+    let groups = scratch.wait_for_worker_log(1, Duration::from_secs(10));
+    // Wait until both the initial render and start calls are logged.
+    wait_until(
+        "first render and start calls logged",
+        Duration::from_secs(10),
+        || return count_calls(&call_log, "render") >= 1 && count_calls(&call_log, "start") >= 1,
+    );
+    // `calls` is the logged argument text of the initial prompt.
+    let calls: String = fs::read_to_string(&call_log).expect("read call log");
+    // `first_render` and `first_start` are the initial prompt's two calls.
+    let first_render: &str = calls
+        .lines()
+        .find(|line| return line.starts_with("render "))
+        .expect("first render call logged");
+    let first_start: &str = calls
+        .lines()
+        .find(|line| return line.starts_with("start "))
+        .expect("first start call logged");
+    // `rendered_appeared_at` and `started_appeared_at` are the moments each call received.
+    let rendered_appeared_at: &str = appeared_at_in(first_render)
+        .expect("first render must carry --prompt-appeared-at");
+    let started_appeared_at: &str = appeared_at_in(first_start)
+        .expect("first start must carry --prompt-appeared-at");
+    assert_eq!(
+        rendered_appeared_at, started_appeared_at,
+        "render and start must use the same prompt appearance time"
+    );
+    assert!(
+        rendered_appeared_at.parse::<f64>().is_ok(),
+        "the prompt appearance time must be epoch seconds: {rendered_appeared_at}"
+    );
+    let _output: Vec<u8> = pwsh.finish();
+    wait_for_group_ended(groups[0].1, "last worker group ended on shell exit");
     wait_until(
         "results folders gone after shell exit",
         Duration::from_secs(10),

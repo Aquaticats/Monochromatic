@@ -13,7 +13,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // painting_the_reserved_rows.ts
-//! type PaintingSettings = { shell: PromptShell; windowWidth: number; reservedRows: number; exitStatus: number; commandStartedAt?: string; backgroundJobs: number };
+//! type PaintingSettings = { shell: PromptShell; windowWidth: number; reservedRows: number; exitStatus: number; commandStartedAt?: string; promptAppearedAt?: string; backgroundJobs: number };
 //! class ReservedRowsPainter { paint(...): void }
 //! function paintBytes(rowsAbovePrompt: string[], reservedRows: number): Uint8Array;
 //! ```
@@ -239,6 +239,7 @@ const MOVE_DOWN_ONE_ROW_OR_SCROLL: &str = "\x1bD";
 ///   reservedRows: number;
 ///   exitStatus: number;
 ///   commandStartedAt?: string;
+///   promptAppearedAt?: string;
 ///   backgroundJobs: number;
 /// };
 /// ```
@@ -256,6 +257,10 @@ pub struct PaintingSettings {
     /// in Unix epoch seconds,
     /// or `None` when no command ran.
     pub command_started_at: Option<String>,
+    /// When the prompt appeared,
+    /// in Unix epoch seconds,
+    /// or `None` when the shell did not note it.
+    pub prompt_appeared_at: Option<String>,
     /// How many background jobs the shell held when the prompt appeared.
     pub background_jobs: usize,
 }
@@ -664,6 +669,8 @@ impl ReservedRowsPainter {
             self.settings.window_width,
             self.settings.exit_status,
             self.settings.command_started_at.as_deref(),
+            // `.as_deref()` borrows the optional prompt appearance time text for this draw.
+            self.settings.prompt_appeared_at.as_deref(),
             Some(results_folder),
             self.settings.background_jobs,
         ) {
