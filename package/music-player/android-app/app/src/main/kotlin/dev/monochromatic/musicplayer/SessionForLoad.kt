@@ -77,6 +77,57 @@ internal suspend fun sessionForLoad(
     // ```
     /** Opening answer after the possible wait. */
     val open: SelectionOpen = if (first is SelectionOpen.Locked) awaitOpen(sealed) else first
+    return sessionWithOpen(read = read, open = open)
+}
+
+/**
+ * Resolves the saved selection of [read] without waiting for the cache to unlock; a locked cache reports
+ * [SessionForLoad.selectionLocked] and leaves the stored selection for a later restore.
+ *
+ * @param read plain session values and the sealed selection bytes read from the store
+ * @param openNow opens sealed bytes now without waiting, or reports the cache locked
+ */
+internal fun sessionForLoadNow(
+    read: StoredSessionRead,
+    openNow: (ByteArray) -> SelectionOpen,
+): SessionForLoad {
+    // What:     `val sealed: ByteArray = read.sealedSelection ?: return SessionForLoad(...)` ends a store with no
+    //           sealed selection at the plain session without touching the cache.
+    // Why:      a legacy plaintext selection or no selection needs no cache opening at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (read.sealedSelection === null)
+    //   return { session: read.session, selectionLocked: false, selectionUnusable: false };
+    // ```
+    /** Sealed selection bytes the store holds, or null when it holds none. */
+    val sealed: ByteArray? = read.sealedSelection
+    if (sealed == null) {
+        return SessionForLoad(session = read.session, selectionLocked = false, selectionUnusable = false)
+    }
+    // What:     `val open: SelectionOpen = openNow(sealed)` asks the cache for its answer now, never waiting.
+    // Why:      the library load finishes while the keystore is unreachable or never answers, and the stored
+    //           selection is restored later when its opening wait answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const open = openNow(sealed);
+    // ```
+    /** Three-way opening answer the cache gives at this moment. */
+    val open: SelectionOpen = openNow(sealed)
+    return sessionWithOpen(read = read, open = open)
+}
+
+/**
+ * Turns [read] and one three-way [open] answer into the session a library load applies.
+ *
+ * @param read plain session values and the sealed selection bytes read from the store
+ * @param open three-way answer for the sealed selection
+ */
+internal fun sessionWithOpen(
+    read: StoredSessionRead,
+    open: SelectionOpen,
+): SessionForLoad {
     // What:     Branch on the three-way answer, filling the selection only when it opened.
     // Why:      a locked cache keeps the stored selection and an unusable one resumes nothing.
     //

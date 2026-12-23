@@ -394,12 +394,23 @@ object SessionStore {
         } else {
             null
         }
-        /** Whether the store holds a sealed selection this save must leave in place. */
-        val keepStored: Boolean = sealedEncoded == null && keepLockedSelection &&
-            prefs(context).contains(KEY_SELECTED_SEALED)
         /** Whether the session named a track that could not be sealed, so the old sealed record stays. */
         val sealingFailed: Boolean = sealedEncoded == null &&
             (session.selected != null || session.selectedDisplay != null)
+        // What:     `val keepStored: Boolean` keeps the stored sealed selection and its saved position when
+        //           no new selection could be sealed.
+        // Why:      A locked cache cannot open its saved selection, and a save of the plain values must not overwrite
+        //           the selected track's saved second with the empty engine position.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const keepStored = sealedEncoded === null && prefs.contains("selected_sealed")
+        //   && (keepLockedSelection || sealingFailed);
+        // ```
+        /** Whether the store holds a sealed selection this save must leave in place. */
+        val keepStored: Boolean = sealedEncoded == null &&
+            (keepLockedSelection || sealingFailed) &&
+            prefs(context).contains(KEY_SELECTED_SEALED)
         if (sealingFailed) {
             Log.w(LOG_TAG, "could not seal the selected track; keeping the stored selection")
         }
@@ -408,10 +419,12 @@ object SessionStore {
             remove(KEY_SELECTED_DISPLAY)
             if (sealedEncoded != null) {
                 putString(KEY_SELECTED_SEALED, sealedEncoded)
-            } else if (!keepStored && !sealingFailed) {
+            } else if (!keepStored) {
                 remove(KEY_SELECTED_SEALED)
             }
-            putLong(KEY_POSITION, session.positionSecs.toRawBits())
+            if (!keepStored) {
+                putLong(KEY_POSITION, session.positionSecs.toRawBits())
+            }
             putFloat(KEY_VOLUME, session.volume)
             putString(KEY_PLAYBACK_MODE, session.playbackMode.storedName)
             remove(LEGACY_KEY_SHUFFLE)
@@ -419,7 +432,8 @@ object SessionStore {
         }
     }
 
-    // What:     `fun startReading(context: Context)` opens the session file, which Android then reads on its own thread.
+    // What:     `fun startReading(context: Context)` opens the session file, which Android then reads on its own
+    //           thread.
     // Why:      The process start needs one saved value early and has other work to do while the file is read.
     //
     // In TS you'd write (pseudocode):

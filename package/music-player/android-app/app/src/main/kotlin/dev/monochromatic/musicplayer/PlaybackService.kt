@@ -159,15 +159,6 @@ import androidx.media3.session.MediaSessionService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 
-// What:     `import kotlinx.coroutines.Deferred` names a started coroutine whose value can be awaited.
-// Why:      the saved selection opens on a worker thread while the scan runs, and the load awaits its session.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Deferred } from "kotlinx/coroutines";
-// ```
-import kotlinx.coroutines.Deferred
-
 // What:     `import kotlinx.coroutines.Dispatchers` pulls in `Dispatchers`; we use
 //           `Dispatchers.Main` (the UI thread) for the scope.
 // Why:      The load coroutine touches the controller/UI state, so it runs on Main.
@@ -211,15 +202,6 @@ import kotlinx.coroutines.SupervisorJob
 // import { cancel } from "kotlinx/coroutines"; // call as scope.cancel() ~ abort()
 // ```
 import kotlinx.coroutines.cancel
-
-// What:     `import kotlinx.coroutines.async` starts a coroutine that returns a value as a `Deferred`.
-// Why:      the selection opens in parallel with the library scan without blocking the main thread.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { async } from "kotlinx/coroutines";
-// ```
-import kotlinx.coroutines.async
 
 // What:     `import kotlinx.coroutines.launch` imports the EXTENSION FUNCTION `launch`
 //           on `CoroutineScope`: a fire-and-forget coroutine builder that starts a new
@@ -368,6 +350,17 @@ class PlaybackService : MediaSessionService() {
     /** Whether the library load left the stored selection unopened because the cache stayed locked. */
     @Volatile
     private var selectionStayedLocked: Boolean = false
+
+    // What:     `private var deferredSelectionJob: Job? = null` holds the coroutine waiting for a locked saved
+    //           selection to open after the library load finished.
+    // Why:      a new load or folder pick cancels the old wait, and the service scope cancels it on destroy.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private deferredSelectionJob: Job | null = null;
+    // ```
+    /** Job waiting for the saved selection of the current load to unlock, or null when none waits. */
+    private var deferredSelectionJob: Job? = null
 
     // What:     `private var mediaButtonForegroundPromoted: Boolean = false` records that this service was promoted to
     //           foreground for a media-button start and the waiting notice is still posted.
@@ -997,6 +990,15 @@ class PlaybackService : MediaSessionService() {
         // ```ts
         // this.loadJob?.cancel();
         // ```
+        // What:     `deferredSelectionJob?.cancel()` stops an older load's saved-selection wait.
+        // Why:      a new load replaces the saved selection target.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.deferredSelectionJob?.cancel(); this.deferredSelectionJob = null;
+        // ```
+        deferredSelectionJob?.cancel()
+        deferredSelectionJob = null
         loadJob?.cancel()
         // What:     `loadJob = scope.launch { ... }` starts a new coroutine on `scope` and
         //           stores its `Job` handle in `loadJob`. `scope.launch { ... }` is the
@@ -1017,31 +1019,26 @@ class PlaybackService : MediaSessionService() {
         // });
         // ```
         loadJob = launchLoad {
-            // What:     `val opening: Deferred<SessionForLoad>? = async(Dispatchers.IO) { sessionForLoad(...) }` starts
-            //           opening the sealed selection on the IO pool when the store has one.
-            // Why:      a locked cache waits for its unlock off the main thread while the scan delivers rows.
+            // What:     `val sessionLoader = LibraryLoadSession(controller, read, openNow, awaitOpen)` holds the
+            //           immediate non-waiting open and the later waiting restore for this library load.
+            // Why:      the load finishes while the keystore is still locked, and a locked saved selection restores
+            //           paused later when the cache opens it.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const opening = read.sealedSelection === null ? null
-            //   : async(Dispatchers.IO, () => sessionForLoad(read, ...));
+            // const sessionLoader = new LibraryLoadSession(controller, read, openNow, awaitOpen);
             // ```
-            /** Deferred session as the cache opens it, or null when the store keeps no sealed selection. */
-            val opening: Deferred<SessionForLoad>? = if (read.sealedSelection != null) {
-                async(Dispatchers.IO) {
-                    sessionForLoad(
-                        read = read,
-                        openNow = { sealed ->
-                            openSelectionNow(context = this@PlaybackService, sealed = sealed)
-                        },
-                        awaitOpen = { sealed ->
-                            openSelectionAwaitingUnlock(context = this@PlaybackService, sealed = sealed)
-                        },
-                    )
-                }
-            } else {
-                null
-            }
+            /** Saved-selection helper for this library load. */
+            val sessionLoader: LibraryLoadSession = LibraryLoadSession(
+                controller = controller,
+                read = read,
+                openNow = { sealed ->
+                    openSelectionNow(context = this@PlaybackService, sealed = sealed)
+                },
+                awaitOpen = { sealed ->
+                    openSelectionAwaitingUnlock(context = this@PlaybackService, sealed = sealed)
+                },
+            )
             // What:     `val outcome = scanner.scan(source = { onBatch -> LibrarySource.load(this, onBatch) },
             //           publish = { built -> controller.reconcileBuilt(built, feedSearch = false) })`
             //           declares a read-only local `outcome` (a `ScanOutcome`) from the `suspend` `scan`.
@@ -1089,23 +1086,27 @@ class PlaybackService : MediaSessionService() {
             // ```ts
             // const result = this.controller.finishLoad(tracks, session);
             // ```
-            // What:     `val resolved: SessionForLoad = opening?.await() ?: SessionForLoad(session, false, false)`
-            //           waits
-            //           for the selection's opening answer and records whether the cache stayed locked.
-            // Why:      a locked cache keeps the stored selection saved instead of overwriting it with none.
+            // What:     `val resolved: SessionForLoad = withContext(Dispatchers.IO) { sessionLoader.resolveNow() }`
+            //           resolves the saved selection without waiting for the keystore.
+            // Why:      the library load finishes and sessionRestored flips even while an unreachable keystore
+            //           retries or a keystore call never returns; a locked selection is restored after the load.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const resolved = opening === null ? { session, selectionLocked: false,
-            //   selectionUnusable: false } : await opening;
+            // const resolved = read.sealedSelection === null ? { session, selectionLocked: false,
+            //   selectionUnusable: false } : await io(() => sessionLoader.resolveNow());
             // selectionStayedLocked = resolved.selectionLocked;
             // ```
             /** Session to restore, with whether its selection stayed locked or could not be opened. */
-            val resolved: SessionForLoad = opening?.await() ?: SessionForLoad(
-                session = session,
-                selectionLocked = false,
-                selectionUnusable = false,
-            )
+            val resolved: SessionForLoad = if (read.sealedSelection != null) {
+                withContext(Dispatchers.IO) { sessionLoader.resolveNow() }
+            } else {
+                SessionForLoad(
+                    session = session,
+                    selectionLocked = false,
+                    selectionUnusable = false,
+                )
+            }
             selectionStayedLocked = resolved.selectionLocked
             if (resolved.selectionLocked) {
                 Log.w(LOG_TAG, "library load found the cache locked; keeping the stored selection")
@@ -1158,6 +1159,45 @@ class PlaybackService : MediaSessionService() {
             if (result == FinishLoadResult.KeptUserSelectionDuringLoad) {
                 saveSession()
             }
+            // What:     `if (resolved.selectionLocked) { deferredSelectionJob = scope.launch { ... } }` waits for the
+            //           locked saved selection off the load path.
+            // Why:      the load is already finished and saved; a later unlock restores the saved track paused unless
+            //           a person or the session chose or played something meanwhile.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (resolved.selectionLocked) {
+            //   this.deferredSelectionJob = this.scope.launch(async () => {
+            //     const restored = await sessionLoader.restoreWhenUnlocked();
+            //     if (restored.open.kind !== "locked") this.selectionStayedLocked = false;
+            //     /* log opened/restored or skipped, locked kept, unusable */
+            //   });
+            // }
+            // ```
+            if (resolved.selectionLocked) {
+                deferredSelectionJob = scope.launch {
+                    /** Result of waiting for the locked saved selection and restoring it when it opens. */
+                    val restored: DeferredSelectionRestore = sessionLoader.restoreWhenUnlocked()
+                    if (restored.open !is SelectionOpen.Locked) {
+                        selectionStayedLocked = false
+                    }
+                    when (restored.open) {
+                        is SelectionOpen.Opened -> {
+                            if (restored.restored) {
+                                Log.i(LOG_TAG, "library load restored the saved track after the cache unlocked")
+                            } else {
+                                Log.i(LOG_TAG, "library load skipped the saved track because a newer choice exists")
+                            }
+                        }
+                        SelectionOpen.Locked -> {
+                            Log.i(LOG_TAG, "library load kept the stored selection because the cache stayed locked")
+                        }
+                        SelectionOpen.Unusable -> {
+                            Log.i(LOG_TAG, "library load found no unlocked cache opening the stored selection")
+                        }
+                    }
+                }
+            }
             // What:     `Log.i(LOG_TAG, "PlaybackService streamed ${tracks.size} tracks ($result)")`
             //           logs the final count and which terminal path ran (`$result` interpolates
             //           the enum tag's name).
@@ -1205,6 +1245,8 @@ class PlaybackService : MediaSessionService() {
         // selectionStayedLocked = false;
         // ```
         selectionStayedLocked = false
+        deferredSelectionJob?.cancel()
+        deferredSelectionJob = null
         watchGrantedTree()
         // What:     `PeakSweepScheduler.enqueue(this)` schedules the background peak sweep
         //           (idempotent).

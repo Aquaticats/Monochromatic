@@ -135,16 +135,23 @@ class LockedCacheLoadTest {
         assertTrue(!resolved.selectionLocked)
     }
 
-    /** Saving while the selection stayed locked keeps the stored sealed bytes instead of removing them. */
+    /** Saving while the selection stayed locked keeps the stored sealed bytes and their saved second. */
     @Test
     fun aSaveWhileTheSelectionStayedLockedKeepsTheStoredSealedBytes() {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putString(KEY_SELECTED_SEALED, KEPT_SEALED_TEXT)
+            .putLong("position", 7.25.toRawBits())
             .commit()
-        SessionStore.save(context, Session(selected = null, volume = 0.5f), keepLockedSelection = true)
+        SessionStore.save(context, Session(selected = null, positionSecs = 0.0, volume = 0.5f), keepLockedSelection = true)
         /** Preferences after the save that kept the locked selection. */
         val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         assertEquals(KEPT_SEALED_TEXT, preferences.getString(KEY_SELECTED_SEALED, null))
+        assertEquals(
+            "the stored selection's saved second stays when the plain load saves no selection",
+            7.25,
+            Double.fromBits(preferences.getLong("position", 0L)),
+            0.0,
+        )
         assertEquals(0.5f, preferences.getFloat("volume", 1.0f), 0.0f)
         SessionStore.save(context, Session(selected = null), keepLockedSelection = false)
         assertNull("a resolved empty selection clears the stored sealed bytes", preferences.getString(KEY_SELECTED_SEALED, null))
