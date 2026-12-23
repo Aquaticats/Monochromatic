@@ -87,6 +87,25 @@ pub(in crate::toolchain) struct WhatTheRunningProcessesHold {
 /// The methods of `WhatTheRunningProcessesHold`.
 impl WhatTheRunningProcessesHold {
     /// What:
+    /// Whether this pass keeps the path at `version_directory`,
+    /// because a running process holds readable evidence that it uses the path.
+    /// Why:
+    /// A version a running process uses stays,
+    /// and a downloaded archive a running process holds open or names is used the same way,
+    /// while a process that hides what it runs leaves no readable evidence and keeps nothing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// keeps(versionDirectory: string): boolean { return this.keepsWithoutCounting(versionDirectory); }
+    /// ```
+    pub(in crate::toolchain) fn keeps(
+        &self,
+        version_directory: &Path,
+    ) -> bool {
+        return self.keeps_without_counting(version_directory);
+    }
+
+    /// What:
     /// Whether this pass keeps `version_directory`,
     /// adding its size to `held_back_room` when it does.
     /// Why:

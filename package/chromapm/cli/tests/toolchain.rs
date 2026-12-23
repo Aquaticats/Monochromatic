@@ -2832,13 +2832,14 @@ fn the_room_the_versions_a_process_keeps_take_is_named_when_nothing_is_deleted()
 
 /// What:
 /// A version's own downloaded archive and a flat download,
-/// both named by a readable process and a hidden process,
+/// with a hidden process and a readable process that show no evidence of using them,
 /// and a `store prune` run.
-/// Both archives go whatever processes are there,
+/// Both archives go beside those processes,
 /// while the version copy stays.
 /// Why:
 /// The owner decided on 2026-12-23 that a downloaded and unpacked archive is no copy a program can be using
-/// and goes with the next pass whatever processes are there.
+/// unless a readable process record names it,
+/// and a hidden process is evidence of nothing.
 #[test]
 fn every_downloaded_archive_goes_whatever_processes_are_there() {
     let fixture = Fixture::new();
@@ -2853,18 +2854,11 @@ fn every_downloaded_archive_goes_whatever_processes_are_there() {
     let flat: PathBuf = downloads.join("goserve-1.0.0-goserve.tar.gz");
     fs::write(&flat, b"archive bytes\n").expect("write the flat archive");
     let table: PathBuf = a_process_table_the_control_owns(&fixture);
-    a_hidden_process_whose_command_line_names(
+    a_hidden_process_showing_what_the_kernel_answers(
         &table,
         THE_PID_OF_A_PROCESS_THAT_HIDES_WHAT_IT_RUNS,
-        &[&archive, &flat],
     );
-    let process: PathBuf = table.join(THE_PID_OF_A_PROCESS_THAT_SHOWS_NOTHING);
-    fs::create_dir_all(process.join("fd")).expect("make the process's descriptor table");
-    std::os::unix::fs::symlink(&version_downloads, process.join("cwd"))
-        .expect("name the folder the process stands in");
-    std::os::unix::fs::symlink(&flat, process.join("fd").join("3"))
-        .expect("name the flat download the process holds open");
-    fs::write(process.join("maps"), "").expect("write the process's map table");
+    a_process_that_shows_nothing(&table, THE_PID_OF_A_PROCESS_THAT_SHOWS_NOTHING);
     let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     assert!(!archive.exists(), "the version's downloaded archive went");
@@ -2883,6 +2877,42 @@ fn every_downloaded_archive_goes_whatever_processes_are_there() {
         stdout.contains(&format!("deleted {}", flat.display())),
         "the report names the removed flat download: {stdout}"
     );
+}
+
+/// What:
+/// A version's own downloaded archive and a flat download,
+/// each named by a readable process record,
+/// and a `store prune` run.
+/// Both archives stay while a process shows evidence of reading them.
+/// Why:
+/// An install unpacking an archive holds it or names it on its command line,
+/// so the archive it is unpacking stays until that process ends.
+#[test]
+fn downloaded_archives_a_readable_process_names_stay() {
+    let fixture = Fixture::new();
+    let root = global_toolchain_root(&fixture);
+    a_global_lock_naming_nothing(&fixture);
+    let version_downloads: PathBuf = root.join("downloads").join("goserve").join("1.0.0");
+    fs::create_dir_all(&version_downloads).expect("make the version's download directory");
+    let archive: PathBuf = version_downloads.join("goserve.tar.gz");
+    fs::write(&archive, b"archive bytes\n").expect("write the version's archive");
+    let flat: PathBuf = root.join("downloads").join("goserve-1.0.0-goserve.tar.gz");
+    fs::write(&flat, b"archive bytes\n").expect("write the flat archive");
+    let table: PathBuf = a_process_table_the_control_owns(&fixture);
+    a_hidden_process_whose_command_line_names(
+        &table,
+        THE_PID_OF_A_PROCESS_THAT_HIDES_WHAT_IT_RUNS,
+        &[&archive, &flat],
+    );
+    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
+    assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
+    assert!(
+        text(&real.stdout).starts_with(&format!("nothing to delete under {}: ", root.display())),
+        "no archive a process names is deleted: {}",
+        text(&real.stdout)
+    );
+    assert!(archive.is_file(), "the version's archive stays");
+    assert!(flat.is_file(), "the flat archive stays");
 }
 
 #[test]

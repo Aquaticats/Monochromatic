@@ -129,6 +129,10 @@ mod what_the_known_locks_name;
 /// and what it keeps a version for.
 mod what_the_running_processes_hold;
 
+/// Re-exports the flat-download removal,
+/// which a control of that step drives without touching version download directories.
+#[cfg(test)]
+pub(in crate::toolchain) use self::the_flat_downloads_a_finished_install_left::prune_flat_downloads;
 /// Re-exports the two lines this command says when the read taken again before a deletion keeps a version,
 /// which the controls hold as their exact text.
 #[cfg(test)]

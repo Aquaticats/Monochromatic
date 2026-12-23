@@ -609,7 +609,7 @@ pub(crate) fn prune_toolchain_report(
     // ```ts
     // pruneVersionDownloads(scope.toolchainRoot, dryRun, removed);
     // ```
-    prune_version_downloads(&scope.toolchain_root, dry_run, &mut removed)?;
+    prune_version_downloads(&scope.toolchain_root, dry_run, &mut removed, &running)?;
     // What: the flat downloads a finished install left directly inside `<toolchain root>/downloads`,
     //  removed (or listed) last, so the report names each file this run took.
     // Why: the owner chose to reclaim completed flat downloads even when a later install might reuse them,
@@ -619,7 +619,7 @@ pub(crate) fn prune_toolchain_report(
     // ```ts
     // pruneFlatDownloads(scope.toolchainRoot, dryRun, removed);
     // ```
-    prune_flat_downloads(&scope.toolchain_root, dry_run, &mut removed)?;
+    prune_flat_downloads(&scope.toolchain_root, dry_run, &mut removed, &running)?;
     return Ok(PruneReport {
         removed,
         room_the_versions_a_process_keeps_take: held_back_room,

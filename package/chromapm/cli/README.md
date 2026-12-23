@@ -2581,11 +2581,11 @@ whichever route installed them.
   Installing Android SDK packages can still require the network after the archive is unpacked.
   Both files sit directly in `<toolchain root>/downloads` alongside any earlier flat downloads.
   `store prune` deletes every version's download directory under `<toolchain root>/downloads/<tool>/<version>/`
-  that no file ending `.download` protects,
-  and every flat file directly inside `downloads` that carries no `.download` suffix,
-  whatever processes there are:
+  that no file ending `.download` protects and no readable process record names,
+  and every flat file directly inside `downloads` that carries no `.download` suffix and no readable process record
+  names:
   the owner decided on 2026-12-23 that a downloaded and unpacked archive is no copy a program can be using,
-  and the kernel keeps a file a process already opened alive after its path is unlinked.
+  while an archive an install is unpacking stays while that install's process holds it or names it on its command line.
   It names each one it deletes in its own report (`deleted <path>`,
   or `would delete <path>` under `--dry-run`,
   which touches nothing).
@@ -2599,7 +2599,7 @@ whichever route installed them.
   at its start,
   so a finished download whose reader has not opened it yet when the pass reaches that step can be removed,
   and that install ends with its tool's own error and is run again,
-  while a reader that already holds the file open is not disturbed by the removal.
+  while a reader that already holds the file open is named by a readable record and keeps the archive.
   The owner answered "Delete flat downloads (Recommended)"
   at `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
   lines 49 and 50.
@@ -3674,14 +3674,24 @@ and a hidden process that uses a copy without leaving readable evidence may see 
 The store keeps the `current` link and the run instructions that name the newest version,
 so a program started from `current` after the pass uses the copy that stays.
 
-**A downloaded archive goes with the pass whatever processes are there.**
+**A downloaded archive stays only while a readable process record names it.**
 The owner decided on 2026-12-23 that an archive that was downloaded and unpacked is no copy a program can be using,
 so every version's download directory under `<toolchain root>/downloads/<tool>/<version>/`
 and every flat file directly inside `<toolchain root>/downloads` is removed or listed by `store prune`
-regardless of the process table,
-as long as no file still carries the `.download` name an install writes before it renames the file into place.
-The unpacked version directory is what programs run and map,
-and a process that already opened an archive keeps reading it after its path is unlinked.
+unless a file carries the `.download` name an install writes before it renames the file into place
+or a readable process record names the archive or a file inside its directory.
+While an install is unpacking an archive,
+the installer's process or the unpacker it starts holds the archive open or names it on its command line,
+so the pass keeps the archive or its download directory until that process ends.
+If the pass already read the process table before that process appeared,
+the path is unlinked under the open descriptor:
+the kernel keeps the bytes readable through the descriptor,
+but a later open by path fails and the install ends with its tool's own error and is run again.
+`a_flat_download_a_running_child_holds_open_stays` stands a real child holding the flat archive open and shows the
+archive stays,
+and `a_version_download_directory_a_process_names_stays` shows a version's download directory stays when a readable
+process record names its archive.
+The unpacked version directory is what programs run and map.
 
 **A pass that deleted nothing says how much room the versions it kept take.**
 When the report's empty sentence is printed and a version no known lock names stays because readable evidence shows a
@@ -5464,11 +5474,13 @@ through `read_the_table_as` in `src/toolchain/prune_cargo/what_the_running_proce
 because a readable process of the account that uses a copy keeps it,
 so an answer nobody named leaves the verdict to whichever processes the account happens to be running,
 as the controls of `src/toolchain/prune_cargo_tests/what_the_running_processes_hold_tests.rs` do.
-Two cases keep the real table instead,
+Three cases keep the real table instead,
 and each is named here so a reader does not read the rule above as one the code breaks:
 `a_version_a_running_child_stands_in_stays` and
 `a_version_a_running_child_stands_in_stays_when_the_store_is_reached_through_a_link`,
-both of `src/toolchain/prune_cargo_tests/what_the_running_processes_hold_tests.rs`.
+both of `src/toolchain/prune_cargo_tests/what_the_running_processes_hold_tests.rs`,
+and `a_flat_download_a_running_child_holds_open_stays`
+of `src/toolchain/prune_cargo_tests/the_flat_downloads_a_finished_install_left_tests.rs`.
 Each stands a real child of the test's own inside a copy and asserts that the copy stays,
 so a keep another process adds cannot turn its verdict,
 and naming an answer there would take away this crate's only proof
@@ -5498,8 +5510,10 @@ nothing in the store and expects the copy to go,
 a file of the copy and expects the copy to stay,
 `the_room_the_versions_a_process_keeps_take_is_named_when_nothing_is_deleted` expects the room bytes in the empty-pass
 sentence,
-and `every_downloaded_archive_goes_whatever_processes_are_there` expects both downloaded archive layouts to go while a
-readable process and a hidden process name them.
+`every_downloaded_archive_goes_whatever_processes_are_there` expects both downloaded archive layouts to go beside a
+hidden process and a readable process that show no evidence of using them,
+and `downloaded_archives_a_readable_process_names_stay` expects both archive layouts to stay when a readable process
+record names them.
 That variable is compiled out of a release build behind the crate's `test-seams` feature,
 the shape `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md` chose for the git wrapper's switches.
 Each of this crate's three tasks that run a test binary passes it,

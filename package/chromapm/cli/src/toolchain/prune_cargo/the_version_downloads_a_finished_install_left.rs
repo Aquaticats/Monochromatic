@@ -1,14 +1,16 @@
 //! What:
 //! The downloaded archives kept under `<toolchain root>/downloads/<tool>/<version>/`,
-//! and the removal of every one of them that no install is still writing.
+//! and the removal of every one of them that no install is still writing
+//! and no readable process record names.
 //! Why:
 //! An archive that was downloaded and unpacked is no copy a program can be using:
 //! the unpacked copy in the version directory is what programs run and map,
-//! while the archive is only stored bytes kept for a possible reuse.
-//! The owner decided on 2026-12-23 that such an archive goes with the next pass whatever processes are there,
-//! so this pass deletes each version's download directory regardless of the process scan,
-//! and keeps only a directory holding a file whose name ends `.download`,
-//! the name an install writes while it is still downloading and before it renames the file into place.
+//! while the archive is only stored bytes kept for a possible reuse,
+//! so the owner decided on 2026-12-23 that such an archive goes with the next pass.
+//! A directory holding a file whose name ends `.download` stays,
+//! the name an install writes while it is still downloading and before it renames the file into place,
+//! and a directory a readable process record names stays,
+//! which keeps an archive an install is unpacking while that install's process reads it.
 //! A dry run lists the directories it would take and removes none.
 //! A caller imports from `prune_cargo` and never from this file.
 //!
@@ -47,6 +49,9 @@ use super::super::util::file_name_text;
 /// Imports the restatement of a failure that follows a removal,
 /// which says what this run had already removed.
 use super::what_a_failed_run_says_it_removed::after_removing;
+/// Imports the read of this account's processes,
+/// which keeps an archive a readable process record names.
+use super::what_the_running_processes_hold::WhatTheRunningProcessesHold;
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
@@ -67,7 +72,7 @@ const THE_SUFFIX_AN_INSTALL_WRITES_BEFORE_IT_RENAMES: &str = ".download";
 /// Removes (or,
 /// with `dry_run`,
 /// lists) every version's directory of downloaded archives under `toolchain_root/downloads`
-/// that holds no file an install is still writing.
+/// that holds no file an install is still writing and no readable process record names.
 /// Why:
 /// An archive that was downloaded and unpacked is no copy a program can be using,
 /// and the installed version directory is the copy programs run and map.
@@ -81,12 +86,13 @@ const THE_SUFFIX_AN_INSTALL_WRITES_BEFORE_IT_RENAMES: &str = ".download";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function pruneVersionDownloads(toolchainRoot: string, dryRun: boolean, removed: string[]): void
+/// export function pruneVersionDownloads(toolchainRoot: string, dryRun: boolean, removed: string[], running: WhatTheRunningProcessesHold): void  // throws
 /// ```
 pub(super) fn prune_version_downloads(
     toolchain_root: &Path,
     dry_run: bool,
     removed: &mut Vec<PathBuf>,
+    running: &WhatTheRunningProcessesHold,
 ) -> Result<(), ToolchainError> {
     // What: the folder the per-version downloads are kept in, `<toolchain root>/downloads`.
     // Why: the two listings below read exactly its tool and version children.
@@ -154,6 +160,11 @@ pub(super) fn prune_version_downloads(
             // Why: such a file belongs to an install between its first byte and its rename,
             //  so the whole directory stays until that install finishes.
             if holds_a_download_still_being_written(&version_path) {
+                continue;
+            }
+            // What: whether a readable process record names a file inside this version's downloads.
+            // Why: an install unpacking the archive holds or names it, while an archive no process shows is free to go.
+            if running.keeps(&version_path) {
                 continue;
             }
             candidates.push(version_path);

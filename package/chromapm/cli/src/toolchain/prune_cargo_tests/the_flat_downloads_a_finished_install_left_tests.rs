@@ -5,9 +5,10 @@
 //! and what `store prune` does with each of them.
 //! A finished flat file goes and is named in the run's own report;
 //! a file an install is still writing (its name ends `.download`) stays;
-//! a file a running child holds open goes,
-//! because an unpacked archive is no copy a program can be using;
-//! a version's own directory inside `downloads` goes with its own pass;
+//! a file a running child holds open stays,
+//! because a readable process record names it;
+//! a version's own directory inside `downloads` is not touched by the flat removal;
+//! a version's own directory goes with the pass over version downloads;
 //! and a dry run names the flat files and version download directories it would delete and leaves them.
 //! Why:
 //! The flat names are the layout an earlier release wrote,
@@ -36,7 +37,8 @@
 //! // the-flat-downloads-a-finished-install-left-tests.ts
 //! test('a finished flat download an earlier release left goes');
 //! test('a flat download an install is still writing stays');
-//! test('a flat download a running child holds open goes and its open descriptor still reads');
+//! test('a flat download a running child holds open stays');
+//! test('a directory inside downloads is never touched by this removal');
 //! test('a version directory of downloads goes with the pass');
 //! test('a dry run names the flat downloads and leaves them');
 //! ```
@@ -108,6 +110,7 @@ use super::super::fakes::Rig;
 /// ```
 use super::super::prune_cargo::{
     a_scan_that_holds_nothing,
+    prune_flat_downloads,
     prune_toolchain,
     read_the_table_as,
 };
@@ -538,13 +541,13 @@ fn a_flat_download_an_install_is_still_writing_stays() {
 /// What:
 /// A finished flat download and a real child holding it open,
 /// and a `store prune` run.
-/// The run removes it and its bytes stay readable to the child through its open descriptor,
+/// The run removes nothing and the file stays,
 /// and the child is still running while the pass judges it.
 /// Why:
-/// An archive that was downloaded and unpacked is no copy a program can be using,
-/// and the owner decided on 2026-12-23 that it goes with the next pass whatever processes are there.
-/// The kernel keeps an open file alive until its last user closes it,
-/// so unlinking the path does not take the bytes away from the child that already opened it.
+/// An archive an install is unpacking is named by that install's process,
+/// and a file a running child holds open stays as readable evidence that the process uses it.
+/// An unpacked archive with no such evidence is removed by the pass,
+/// which the other control shows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -552,11 +555,11 @@ fn a_flat_download_an_install_is_still_writing_stays() {
 /// const held = aFlatDownload(rig.scope.toolchainRoot, THE_WHEELS_FLAT_NAME);
 /// using child = AProgramHoldingAFileOpen.start(held);
 /// const removed = pruneToolchain(rig.scope, rig.runner, [], false);
-/// expect(removed).toEqual([held]);
-/// expect(existsSync(held)).toBe(false);
+/// expect(removed).toEqual([]);
+/// expect(existsSync(held)).toBe(true);
 /// ```
 #[test]
-fn a_flat_download_a_running_child_holds_open_goes_and_its_open_descriptor_still_reads() {
+fn a_flat_download_a_running_child_holds_open_stays() {
     // What: the rig of this control's own, of its own folder.
     // Why: the download it is about is its own, so the answer cannot come from another control's folder.
     //
@@ -599,15 +602,58 @@ fn a_flat_download_a_running_child_holds_open_goes_and_its_open_descriptor_still
     // ```
     let removed: Vec<PathBuf> = prune_toolchain(&rig.scope, &rig.runner, &[], false)
         .expect("a lock that names no version leaves the pass its own answer");
-    assert_eq!(
-        removed,
-        vec![held.clone()],
-        "a download a running child holds open still goes: {removed:?}"
+    assert!(
+        removed.is_empty(),
+        "a download a running child holds open stays, so nothing is removed: {removed:?}"
     );
-    assert!(!held.exists(), "the download's path is gone: {removed:?}");
+    assert!(
+        held.is_file(),
+        "the download the child holds is still there: {removed:?}"
+    );
     assert!(
         holder.child.id() > 0,
         "the program holding the download is alive while the pass judges it"
+    );
+}
+
+/// What:
+/// A version's own folder of downloads under the per-version layout,
+/// `<toolchain root>/downloads/<tool>/<version>`,
+/// and the flat-download removal alone.
+/// The flat removal removes nothing,
+/// the folder is still there,
+/// and the archive inside it is still there.
+/// Why:
+/// A directory directly inside `downloads` is a version's downloads,
+/// which the pass over version downloads judges and is never the flat removal's to touch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rig = Rig.new(); writeTheLock(rig);
+/// const versionDirectory = aVersionDirectoryOfDownloads(rig.scope.toolchainRoot, 'android-sdk', '23.0');
+/// const removed = pruneFlatDownloads(rig.scope.toolchainRoot, false, [], aScanThatHoldsNothing());
+/// expect(removed).toEqual([]);
+/// expect(existsSync(join(versionDirectory, 'archive.zip'))).toBe(true);
+/// ```
+#[test]
+fn a_directory_inside_downloads_is_never_touched_by_this_removal() {
+    let rig: Rig = Rig::new();
+    let root: PathBuf = rig.scope.toolchain_root.clone();
+    let version_directory: PathBuf = a_version_directory_of_downloads(&root, "android-sdk", "23.0");
+    let running = a_scan_that_holds_nothing();
+    let mut removed: Vec<PathBuf> = Vec::new();
+    prune_flat_downloads(&root, false, &mut removed, &running).expect("the flat removal runs");
+    assert!(
+        removed.is_empty(),
+        "a directory inside downloads is no flat download, so nothing is removed: {removed:?}"
+    );
+    assert!(
+        version_directory.is_dir(),
+        "the version's own folder of downloads stays: {removed:?}"
+    );
+    assert!(
+        version_directory.join("archive.zip").is_file(),
+        "the archive inside a version's folder of downloads stays: {removed:?}"
     );
 }
 
