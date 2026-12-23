@@ -48,9 +48,10 @@
 #[cfg(windows)]
 pub mod client;
 /// What:
-///     `mod client_connect` declares the pipe connection and owner check helpers.
+///     `mod client_connect` declares the pipe connection helper and the pipe owner check.
 /// Why:
-///     The client connection code stays under the repository line limit.
+///     Both service channels connect through one path that refuses a pipe owned by any
+///     account other than the system account or administrators.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,9 +60,9 @@ pub mod client;
 #[cfg(windows)]
 mod client_connect;
 /// What:
-///     `mod client_pipe` declares the timed client stream beside the connection code.
+///     `mod client_pipe` declares the timed overlapped stream and frame reader of a client connection.
 /// Why:
-///     The client code stays under the repository line limit.
+///     A client request and its replies all pass through this one time-limited stream.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,8 +140,11 @@ mod values_wfwc_and_its_service_agree_on;
 /// What:
 ///     `pub use client::{ ... }` passes the Windows client calls at the crate root.
 /// Why:
-///     Commands connect,
-///     send and read replies through these names.
+///     Commands import `connect_read`,
+///     `connect_change`,
+///     `call_read`,
+///     `call_change` and the failure type from the crate root
+///     instead of naming the `client` module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -159,7 +163,10 @@ pub use client::{
 /// What:
 ///     `pub use frame::{ ... }` passes the framing functions and limits at the crate root.
 /// Why:
-///     Callers use the short names for the one frame format and its limits.
+///     The service,
+///     the commands and the pop-up import the pipe names,
+///     limits and frame helpers from the crate root
+///     so every caller uses one set of values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -228,7 +235,9 @@ pub use types::{
 ///     The values `wfwc.exe` and its service have to use alike are passed on at the crate root.
 /// Why:
 ///     The command,
-///     the service and the pop-up name them next to the messages they belong to.
+///     the service and the pop-up import the reconcile interval,
+///     the last-failure registry name,
+///     the confirm flag and the three exit codes from the crate root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

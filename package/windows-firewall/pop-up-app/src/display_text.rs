@@ -36,7 +36,7 @@ use crate::question::{
     Protocol,
 };
 
-/// Import the pop-up's fixed words from rule core.
+/// Import the sentence writer and path marker from rule core.
 /// What:
 ///     `wfwc_rule_core::pop_up_text` writes the sentences and the shortened-path marker a person reads.
 /// Why:
@@ -670,9 +670,11 @@ pub fn signer_sentence(signer: Option<&str>) -> String {
 }
 
 /// What:
-///     `mod tests;` pulls in the sidecar tests for text cleaning and sentences.
+///     `mod tests;` pulls in the sidecar test file `display_text_tests.rs`,
+///     which covers character cleaning,
+///     path shortening and the signer and connection sentences.
 /// Why:
-///     The repository keeps unit tests in `*_tests.rs` records beside the code.
+///     Hostile names and paths must be cleaned to safe text without a window to show them in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

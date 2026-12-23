@@ -10,7 +10,8 @@
 
 /// Import the action button names returned by the hit test.
 /// What:
-///     `crate::click_guard::ActionButton` names Allow and Block.
+///     `crate::click_guard::ActionButton` names Allow and Block,
+///     the two values the hit-test assertions compare against.
 /// Why:
 ///     The hit test maps a physical pointer point to one of the two buttons.
 ///

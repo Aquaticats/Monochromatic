@@ -305,7 +305,7 @@ fn answer_question() -> Question {
 /// ```
 #[test]
 fn pointer_already_on_button_when_window_opens_waits_for_a_move() {
-    // What: Read one base moment for the scenario.
+    // What: Read one base moment for the pointer already resting on Allow when the window opens.
     // Why: All durations are relative to this moment.
     //
     // In TS you'd write (pseudocode):
@@ -430,7 +430,7 @@ fn pointer_already_on_button_when_window_opens_waits_for_a_move() {
 /// ```
 #[test]
 fn pointer_never_moved_is_answered_by_the_countdown() {
-    // What: Read one base moment for the scenario.
+    // What: Read one base moment for the pointer that never moves before the countdown ends.
     // Why: The pointer rest and countdown start together.
     //
     // In TS you'd write (pseudocode):
@@ -486,7 +486,7 @@ fn pointer_never_moved_is_answered_by_the_countdown() {
 /// ```
 #[test]
 fn moving_away_and_back_restarts_the_pointer_rest() {
-    // What: Read one base moment for the scenario.
+    // What: Read one base moment for the pointer that leaves Allow and returns.
     // Why: The rest spans are measured from this moment.
     //
     // In TS you'd write (pseudocode):
@@ -577,7 +577,7 @@ fn moving_away_and_back_restarts_the_pointer_rest() {
 /// ```
 #[test]
 fn moving_quickly_over_both_buttons_leaves_neither_ready() {
-    // What: Read one base moment for the scenario.
+    // What: Read one base moment for the quick moves over Allow and Block.
     // Why: Each quick move happens ten milliseconds after the last.
     //
     // In TS you'd write (pseudocode):
@@ -679,7 +679,7 @@ fn moving_quickly_over_both_buttons_leaves_neither_ready() {
 /// ```
 #[test]
 fn list_over_button_clears_rest_and_return_needs_a_new_move() {
-    // What: Read one base moment for the scenario.
+    // What: Read one base moment for the open list covering Allow and the pointer returning.
     // Why: The rest and list times are measured from it.
     //
     // In TS you'd write (pseudocode):
@@ -760,7 +760,7 @@ fn list_over_button_clears_rest_and_return_needs_a_new_move() {
 /// ```
 #[test]
 fn touch_and_pen_leave_no_pointer_rest_and_answer_directly() {
-    // What: Read one base moment for the scenario.
+    // What: Read one base moment for the touch and pen presses.
     // Why: Press times are measured from it.
     //
     // In TS you'd write (pseudocode):
@@ -860,7 +860,7 @@ fn touch_and_pen_leave_no_pointer_rest_and_answer_directly() {
 /// ```
 #[test]
 fn pointer_moved_by_a_program_does_not_make_button_ready() {
-    // What: Read one base moment for the scenario.
+    // What: Read one base moment for the program-moved pointer.
     // Why: Times are relative to it.
     //
     // In TS you'd write (pseudocode):
@@ -944,7 +944,7 @@ fn pointer_moved_by_a_program_does_not_make_button_ready() {
 /// ```
 #[test]
 fn click_without_pointer_movement_does_not_make_button_ready() {
-    // What: Read one base moment for the scenario.
+    // What: Read one base moment for the click without pointer movement.
     // Why: Rest and window ages are measured from it.
     //
     // In TS you'd write (pseudocode):

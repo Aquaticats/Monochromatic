@@ -203,10 +203,11 @@ use crate::layout::PixelRect;
 /// Import the pure state machine.
 /// What:
 ///     `crate::prompt_state::PromptState` holds the selected scope,
-/// time,
+///     time,
 ///     countdown and open list.
 /// Why:
-///     Callbacks change it and the property publisher reads it.
+///     `Shared` stores one `PromptState` in a `RefCell`,
+///     which callbacks change and the property publisher reads on every paint.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -866,7 +867,7 @@ impl Shared {
         // ```
         match button {
             // What: Clear Allow's press.
-            // Why: The contact ended.
+            // Why: Allow's pointer-up or cancel ended the contact.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -874,7 +875,7 @@ impl Shared {
             // ```
             ActionButton::Allow => self.allow_press.set(None),
             // What: Clear Block's press.
-            // Why: The contact ended.
+            // Why: Block's pointer-up or cancel ended the contact.
             //
             // In TS you'd write (pseudocode):
             // ```ts
