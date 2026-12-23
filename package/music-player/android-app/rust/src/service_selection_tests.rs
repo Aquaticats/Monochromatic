@@ -575,6 +575,73 @@ fn two_waiters_that_began_at_different_times_get_their_own_windows() {
 }
 
 /// What:
+///     `a_late_open_selected_request_gets_its_own_whole_window`
+///     starts an unlock waiter at clock zero and an open request after one retry spacing.
+/// Why:
+///     A selected-open request that begins to wait late must also get its own whole window,
+///     not the earlier waiter's deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// actor.awaitUnlockedRequest(firstReply);
+/// clock.setManual(KEYSTORE_RETRY_SPACING); actor.openSelectedRequest(sealed, true, lateReply);
+/// clock.setManual(KEYSTORE_RETRY_WINDOW); actor.pollKeystoreRetry();
+/// expect(firstReply).toBe(false); expect(lateReply).not.toBeAnswered();
+/// clock.setManual(KEYSTORE_RETRY_WINDOW + KEYSTORE_RETRY_SPACING); actor.pollKeystoreRetry();
+/// expect(lateReply).toEqual({ kind: "locked" });
+/// ```
+#[test]
+fn a_late_open_selected_request_gets_its_own_whole_window() {
+    let scratch = Scratch::new("late-open-start-time");
+    let cache_root = scratch.path().join("peak-cache");
+    let sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, false);
+    let (mut actor, clock) = locked_actor(&cache_root);
+    let (first_tx, first_rx) = mpsc::sync_channel(1);
+    actor.await_unlocked_request(first_tx);
+    clock.set_manual(KEYSTORE_RETRY_SPACING);
+    let (late_tx, late_rx) = mpsc::sync_channel(1);
+    actor.open_selected_request(sealed, true, late_tx);
+    let late_deadline: Duration = KEYSTORE_RETRY_SPACING + KEYSTORE_RETRY_WINDOW;
+    assert_eq!(
+        actor.earliest_unlock_wait_deadline(),
+        Some(KEYSTORE_RETRY_WINDOW),
+        "the earliest deadline is still the first waiter's window"
+    );
+    clock.set_manual(KEYSTORE_RETRY_WINDOW);
+    actor.poll_keystore_retry();
+    assert!(
+        !first_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("the first waiter answers false at its own window end"),
+        "the first waiter reports the cache stayed locked"
+    );
+    assert!(
+        late_rx.try_recv().is_err(),
+        "the late open request keeps waiting after the first waiter's window ends"
+    );
+    assert_eq!(
+        actor.earliest_unlock_wait_deadline(),
+        Some(late_deadline),
+        "the late open request's deadline is its own start time plus the whole window"
+    );
+    clock.set_manual(late_deadline - Duration::from_millis(1));
+    actor.poll_keystore_retry();
+    assert!(
+        late_rx.try_recv().is_err(),
+        "the late open request still waits just before its own window ends"
+    );
+    clock.set_manual(late_deadline);
+    actor.poll_keystore_retry();
+    let late_reason = late_rx
+        .recv_timeout(Duration::from_secs(2))
+        .expect("the late open request answers locked at its own window end");
+    assert!(
+        matches!(late_reason, SelectedOpenState::Locked),
+        "the late open request answers locked after its own whole window"
+    );
+}
+
+/// What:
 ///     `an_unlock_just_before_the_window_ends_answers_waiters_unlocked`
 ///     feeds an `Opened` answer one millisecond before the shared window ends.
 /// Why:
