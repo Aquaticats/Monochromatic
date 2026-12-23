@@ -433,6 +433,13 @@ mod left_alone_tests;
 #[path = "open_undo_tests.rs"]
 mod open_undo_tests;
 /// What:
+///     `mod output_tests` declares the tests of asking a question.
+/// Why:
+///     Nothing may be asked where the output goes to a file or to another program.
+#[cfg(test)]
+#[path = "output_tests.rs"]
+mod output_tests;
+/// What:
 ///     `mod pure_tests` declares the isolated pure-decision controls:
 ///     saved state,
 ///     Windows time text,
