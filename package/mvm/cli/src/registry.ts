@@ -687,7 +687,7 @@ export async function resolveImage(identifier: string,): Promise<ResolvedImage> 
    the plain image that works today.
    */
   if (identifier === 'cachyos')
-    throw new Error('image "cachyos" is not available yet: the dev-tools CachyOS image is not built; ask for the plain CachyOS Server Edition guest with --image cachyos-plain',);
+    throw new Error(`image "cachyos" is not available yet: the dev-tools CachyOS image is not built; ask for the plain CachyOS Server Edition guest with --image ${PLAIN_CACHYOS_IMAGE_NAME}`,);
   /**
    Plain CachyOS Server Edition image for this computer's processor level.
    */
