@@ -125,11 +125,18 @@ This page says in what order, and how each piece is shown to work.
   When a person opens the notifications of Windows, they cover the window; it is there again when they close them.
 - Undo takes back only what the person changed, and counts the minute until the person typed `wfwc undo`.
   Both are in the service on that branch; the command has to send that moment.
-- Being tried on Windows again since 2026-12-23, because the window's code changed after they were first seen:
-  locking, signing out, an ordinary person, a full-screen program, two programs at once and a stopped service.
+- Seen again on Windows on 2026-12-23, because the window's code changed after it was first seen:
+  a locked screen shows nothing of the window and ends the question; the program stays stopped and is asked about when it tries again.
+  Signing out leaves no window behind. An ordinary person gets no window, because they may not decide,
+  and finds the program in the list of `wfwc`.
+  `wfwc undo` works from another terminal, and for an ordinary person with an administrator's password.
+  Being tried still: a full-screen program, two programs at once and a stopped service.
+- `wfwc undo` promised more than is true: after a block "It will be allowed again" stood there
+  although Windows blocks by default. Being mended on `fix/windows-firewall-what-undo-brings-back`.
 - Being built since 2026-12-23, each on a branch of its own that starts from the joined one:
-  - `feat/windows-firewall-offer-the-take-over`: `wfwc` says what it would keep from the older version and asks once.
-    Carrying it out from there, with a line that counts on, comes after it.
+  - `feat/windows-firewall-run-the-take-over`: after a yes `wfwc` takes the older version's place, with a line that counts on.
+    The offer before it is in the joined branch: what is kept, what is left alone, how long it takes, and one question.
+    Switching on the firewall keeps a question of its own.
   - `feat/windows-firewall-why-rules-were-left-alone`: `wfwc rules` says why the taking over left an old rule alone.
   `wfwc rules` shows the person's own decisions first since `547ef56f9f5`,
   and what nobody answered as a short group with the newest on top.
