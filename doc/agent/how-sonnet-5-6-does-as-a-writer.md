@@ -225,7 +225,7 @@ A run that went badly belongs here as much as one that went well.
   One of its open points went back to it.
 - **Rounds:**
   two,
-  the second one running at 2026-12-23T18:30-05:00.
+  the second one 16 minutes.
 
 ### The lost tests of the tree listing come back, 2026-12-23
 
@@ -540,6 +540,56 @@ A run that went badly belongs here as much as one that went well.
   It named what it had left open:
   that thread still waits for the cache's own thread in three places,
   and that one can touch the drive.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A seek starts at the frame asked for, 2026-12-23
+
+- **Asked:**
+  five points in `package/music-player`,
+  both apps:
+  a seek that lands exactly in every format,
+  the levels that follow from it,
+  and a track without any sound counted as unplayable.
+- **Time:**
+  44 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+  It compared each format with a decode from the start,
+  and found by that a defect in symphonia's MP4 reader,
+  which has a troubleshooting document now.
+- **Report against diff:**
+  every claim that was checked held.
+  It said which check had not run,
+  and that one of its tests had passed without its guard until it was made stricter.
+- **Found by the session:**
+  nothing to send back.
+  Counting reads instead of trusting times brought up a fault older than the run:
+  the estimate of a long MP3 reads gigabytes out of a few megabytes.
+- **Rounds:**
+  one.
+
+### Android's engine survives a lost sound output, 2026-12-23
+
+- **Asked:**
+  three faults of `package/music-player/android-app`'s engine,
+  without a phone.
+- **Time:**
+  45 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with the steps that only a phone can show.
+- **Report against diff:**
+  every claim that was checked held.
+  It told of a mishap of its own:
+  its helper had restored two files from text the output filter had shortened,
+  which it saw,
+  put right before any commit,
+  and named the logs that do not count because of it.
 - **Found by the session:**
   nothing to send back.
 - **Rounds:**
