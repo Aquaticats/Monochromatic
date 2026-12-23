@@ -48,7 +48,10 @@ Since then `mvm` starts `--image cachyos-plain` on `beam-container`
 and refuses both CachyOS names on `beam`
 ([README](../README.md),
 [`cachyos-plain-image.ts`](../src/backend/beam-container/cachyos-plain-image.ts)).
-No real Beam build or sandbox of it has been tried.
+It was tried at Beam on 2026-12-23:
+the first create took 44 seconds with the build and the second 3,
+the container's `/etc/os-release` said CachyOS,
+and `pacman` could refresh its lists.
 The linked line numbers in this section and in the `beam` sections are those of the sources this page read.
 
 - mvm refuses an image name before anything is created

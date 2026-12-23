@@ -284,7 +284,8 @@ Each host that offers containers has its route:
    into an image that has none,
    which a CachyOS build does not survive.
    Each such create asks for that build again,
-   and the installed client answers the ID of the image Beam already holds without building.
+   and the installed client answers the ID of the image Beam already holds without building
+   (44 seconds for the first create and 3 for the second on 2026-12-23).
    Beam keeps built images and its CLI has no command to remove one.
    A build that fails ends the create with Beam's words.
    `--image cachyos` (with the dev tools),
