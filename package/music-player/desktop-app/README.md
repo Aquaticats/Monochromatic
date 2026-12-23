@@ -122,6 +122,12 @@ a single watched Source Root and broad codec coverage.
    At the end of the listing the keystore answer and then Opus locks are tried when none opened.
    A restore asks the keystore alongside the walk and opens the saved track from whichever secret arrives first.
    Rows load a page's cached peaks together when its records fit one read of 512 KiB.
+   Visible-row lookups answer by message on the controller's thread,
+   so scrolling never waits for the cache actor;
+   an answer for an older list,
+   page or folder is dropped,
+   and a newer request replaces an older one that has not been answered.
+   A locked or closed cache leaves the rows as they are.
    On a wider page they read the folders on screen,
    with read-ahead two screens in the scroll direction and one behind.
    Writes save about two seconds after the last change and at most ten seconds after the first.

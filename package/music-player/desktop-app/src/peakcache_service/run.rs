@@ -136,8 +136,19 @@ pub(super) fn run(
                 Read::LookupPage {
                     paths,
                     reply,
+                    wake,
                 } => {
                     let _ = reply.send(actor.lookup_page(&paths, true));
+                    // What:     Unpark the waiting controller thread after the answer is in its channel.
+                    // Why:      The controller loop picks the answer up on its next pass instead of parking until its fallback timeout.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (wake) wake.postWakeUp();
+                    // ```
+                    if let Some(thread) = wake {
+                        thread.unpark();
+                    }
                 }
                 #[cfg(test)]
                 Read::SetReadAheadPaused {
@@ -166,6 +177,14 @@ pub(super) fn run(
                 } => {
                     actor.flush();
                     let _ = reply.send(());
+                }
+                #[cfg(test)]
+                Read::HoldActorForTest {
+                    entered,
+                    release,
+                } => {
+                    let _ = entered.send(());
+                    let _ = release.recv();
                 }
                 Read::SealSelected {
                     plaintext,

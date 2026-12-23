@@ -348,6 +348,7 @@ impl CacheHandle {
         if !self.read_tx.send(Read::LookupPage {
             paths: paths.to_vec(),
             reply: reply_tx,
+            wake: None,
         }) {
             return service::PageLookup::default();
         }
@@ -600,6 +601,19 @@ impl CacheHandle {
         }
     }
 }
+
+/// Asynchronous visible-row lookups and the test actor hold that extends `CacheHandle`.
+/// What:
+///     `mod visible_lookup;` adds the non-blocking request method and the test hold to `CacheHandle`.
+/// Why:
+///     Keeping them in a sibling file keeps this module within the code-line budget.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./peakcacheHandleVisibleLookup";
+/// ```
+#[path = "peakcache_handle_visible_lookup.rs"]
+mod visible_lookup;
 
 /// Retry-clock movement used only by retry tests.
 #[cfg(test)]

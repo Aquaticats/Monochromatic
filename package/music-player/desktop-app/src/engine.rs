@@ -1264,6 +1264,15 @@ fn run(
         // const appliedPeak = controller.pollPendingPeak();
         // ```
         let applied_peak = controller.poll_pending_peak();
+        // What:     `let applied_visible_lookup = controller.poll_visible_track_lookup();`. Poll any
+        //           in-flight visible-row cache answer without blocking.
+        // Why:      Rows fill when the cache actor answers while the audio loop keeps pumping.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const appliedVisibleLookup = controller.pollVisibleTrackLookup();
+        // ```
+        let applied_visible_lookup = controller.poll_visible_track_lookup();
         // What:     `let did_work = controller.pump_audio();`. Try to push one block of
         //           audio; returns whether anything happened.
         // Why:      Decide whether to sleep.
@@ -1285,7 +1294,7 @@ fn run(
         // const handedOff = controller.tickPlayback();
         // ```
         let handed_off = controller.tick_playback();
-        let did_work = pumped || handed_off;
+        let did_work = pumped || handed_off || applied_visible_lookup;
 
         // What:     `controller.report_audio_meters(&mut meter_reporter);`. Log the output's
         //           underrun counters if a second has passed and they moved.
@@ -1297,8 +1306,8 @@ fn run(
         // ```
         controller.report_audio_meters(&mut meter_reporter);
 
-        // What:     `if !applied_peak && !did_work { thread::park_timeout(Duration::from_millis(IDLE_PARK_FALLBACK_MS)); }`.
-        //           When neither a peak swap nor audio pumping did work, PARK: block the
+        // What:     `if !applied_peak && !did_work && !restore_worked { thread::park_timeout(Duration::from_millis(IDLE_PARK_FALLBACK_MS)); }`.
+        //           When neither a peak swap, a visible-row answer, restore work, nor audio pumping did work, PARK: block the
         //           thread (using ~0 CPU) until someone calls `unpark()` on this thread,
         //           or the timeout elapses, whichever comes first. `park_timeout` also
         //           returns immediately if an `unpark` permit was already left while we
