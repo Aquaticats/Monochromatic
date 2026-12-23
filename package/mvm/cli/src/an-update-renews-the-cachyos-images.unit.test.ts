@@ -207,7 +207,7 @@ async function resetWorld({
   await mkdir(state, { recursive: true, },);
   await writeFile(
     join(state, 'scenario.json',),
-    JSON.stringify({ domains: [{ name: 'mvm-template-setup', state: 'shut off', },], },),
+    JSON.stringify({ domains: [], },),
   );
   process.env.MVM_FAKE_VIRSH_DIR = state;
   /**
