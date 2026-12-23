@@ -30,6 +30,21 @@ pub mod elevation;
 ///     The raised part and an already raised prompt share one sender.
 pub mod elevation_apply;
 /// What:
+///     `pub mod elevation_launch` declares opening the permission window for the raised copy.
+/// Why:
+///     The launch call lives in its own file under the line limit.
+pub mod elevation_launch;
+/// What:
+///     `pub mod elevation_pipe` declares the private named pipe between the console and its raised copy.
+/// Why:
+///     No confirmed action or result sits in a folder another program can write.
+pub mod elevation_pipe;
+/// What:
+///     `pub mod elevation_pipe_io` declares the overlapped pipe stream both ends use.
+/// Why:
+///     The shared frame reader and writer need ordinary Read and Write over the pipe.
+pub mod elevation_pipe_io;
+/// What:
 ///     `pub mod elevation_raised` declares the raised copy's own work.
 /// Why:
 ///     The raised part reads and checks data and waits for the next confirmed change.
@@ -55,11 +70,6 @@ pub mod host_setup;
 /// Why:
 ///     State and rule copying live beside the host that uses them.
 pub mod host_state;
-/// What:
-///     `pub mod pending_data` declares pending data file names for raised changes.
-/// Why:
-///     Each raised change gets its own file under local application data.
-pub mod pending_data;
 /// What:
 ///     `pub mod pipe_client` declares the two local named-pipe calls.
 /// Why:
@@ -123,7 +133,9 @@ pub const APPLY_CONFIRMED_FLAG: &str = "--apply-confirmed";
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function runProgram(args: string[]): number {
-///   if (args[1] === APPLY_CONFIRMED_FLAG) return runElevatedFile(args[2] ?? '', args[3]);
+///   if (args[1] === APPLY_CONFIRMED_FLAG) {
+///     return runElevatedFile(args[2] ?? '', args[3] ? Number(args[3]) : undefined);
+///   }
 ///   let host = new WindowsHost(); let color = console.color();
 ///   return runCommandLine(args, color, host);
 /// }

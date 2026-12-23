@@ -75,12 +75,16 @@ Taking it over comes in a later piece.
 - On a new PC the first command opens that window once:
   the raised part sets up first and then waits while the console asks the change's own question,
   and performs only what was confirmed there.
-- The raised part receives what was confirmed as data in a file this command made,
+- The raised part receives what was confirmed as framed data over a private local named pipe,
   never a command line built from text,
-  and checks it again.
-- While Windows' permission window is open,
-  that data file is open with read-only sharing,
-  so another program running as this person cannot change or delete it.
+  and checks every message again.
+- The console makes that pipe before it asks Windows,
+  as first instance,
+  with a random name on the raised command line,
+  refusing remote clients and accounts other than system and administrators.
+- The console checks the connected client is the process ShellExecuteEx returned,
+  and the raised part checks the pipe's server is the process that started it,
+  so another program of the same person cannot feed or read the exchange.
 - A "no" in that window means nothing was changed.
 - In an already raised prompt no window opens.
 - Rules of Windows and other programs can be found,
