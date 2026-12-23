@@ -199,6 +199,8 @@ fn step_factor_for(
 ///   currentGain: number;
 ///   targetGain: number;
 ///   stepFactor: number;
+///   changeStartGain: number;
+///   changeFrames: number;
 /// };
 /// ```
 #[derive(Clone)]
@@ -265,18 +267,54 @@ pub struct LateGainChange {
     target_gain: f64,
     /// What:
     ///     `step_factor: f64`.
-    ///  The multiplier applied to `current_gain` after each frame while moving,
-    ///  or `1.0` when the level has reached its target.
+    ///  The multiplier applied to `current_gain` after each frame while moving toward
+    ///  `target_gain`,
+    ///  and kept after arrival so going back into that change can recompute its earlier level;
+    ///  `1.0` when the track has no such change.
     ///  `f64` (sibling `f32`) because a high sample rate's step is close to zero in `f32`.
     /// Why:
     ///      Precomputing this factor once per target removes `powf` from the per-frame and
-    ///  per-sample path.
+    ///  per-sample path,
+    ///  and keeping it after arrival lets a seek return along the change it made.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// stepFactor: number;
     /// ```
     step_factor: f64,
+    /// What:
+    ///     `change_start_gain: f64`.
+    ///  The linear gain at which the current target change began,
+    ///  or the starting gain of a track with no change.
+    ///  `f64` (sibling `f32`) because the change computes this level from the running gain.
+    /// Why:
+    ///      Going back along the change stops at this level instead of crossing into an
+    ///  earlier track or an earlier target.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// changeStartGain: number;
+    /// ```
+    change_start_gain: f64,
+    /// What:
+    ///     `change_frames: u64`.
+    ///  How many frames have been processed since the current change began,
+    ///  including frames played after the level reached its target.
+    ///  `u64` (siblings `u32` too small for many hours at high rates,
+    ///  `usize` not portability-stable across targets,
+    ///  `i64` never negative)
+    ///  counts sample frames rather than samples so stereo and mono move alike.
+    /// Why:
+    ///      Going back subtracts the unheard frame count from this total without walking
+    ///  frame by frame,
+    ///  and the settled frames after arrival keep a rewind inside the plateau until it is
+    ///  deep enough to reach the ramp.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// changeFrames: number;
+    /// ```
+    change_frames: u64,
 }
 
 /// Methods of the caller-owned late gain state.
@@ -305,6 +343,8 @@ impl LateGainChange {
     ///   this.currentGain = gain;
     ///   this.targetGain = gain;
     ///   this.stepFactor = 1;
+    ///   this.changeStartGain = gain;
+    ///   this.changeFrames = 0;
     /// }
     /// ```
     pub fn start_track(
@@ -325,20 +365,25 @@ impl LateGainChange {
         // const settledGain = validGain(startingGain) ?? CEILING;
         // ```
         let settled_gain = valid_gain(starting_gain).unwrap_or(f64::from(CEILING));
-        // What:     Store the new stream shape, the settled level in both fields, and a
-        //           factor of `1.0` so no frame moves it.
-        // Why:      A new track starts exactly at its gain and ignores the old movement.
+        // What:     Store the new stream shape, the settled level in both gain fields, a
+        //           factor of `1.0` so no frame moves it, and a fresh change starting at that
+        //           gain after zero frames.
+        // Why:      A new track starts exactly at its gain and ignores the old movement and
+        //           any old change that a seek could otherwise go back into.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // this.sampleRate = sample_rate; this.channels = channels;
         // this.currentGain = settledGain; this.targetGain = settledGain; this.stepFactor = 1.0;
+        // this.changeStartGain = settledGain; this.changeFrames = 0;
         // ```
         self.sample_rate = sample_rate;
         self.channels = channels;
         self.current_gain = settled_gain;
         self.target_gain = settled_gain;
         self.step_factor = 1.0;
+        self.change_start_gain = settled_gain;
+        self.change_frames = 0;
     }
 
     /// What:
@@ -363,7 +408,7 @@ impl LateGainChange {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const change: LateGainChange = { sampleRate: 0, channels: 0, currentGain: 1, targetGain: 1, stepFactor: 1 };
+        // const change: LateGainChange = { sampleRate: 0, channels: 0, currentGain: 1, targetGain: 1, stepFactor: 1, changeStartGain: 1, changeFrames: 0 };
         // ```
         let mut change = LateGainChange {
             sample_rate: 0,
@@ -371,6 +416,8 @@ impl LateGainChange {
             current_gain: 1.0,
             target_gain: 1.0,
             step_factor: 1.0,
+            change_start_gain: 1.0,
+            change_frames: 0,
         };
         // What:     `change.start_track(sample_rate, channels, starting_gain);` fills in
         //           the real stream shape and settled gain.
@@ -415,7 +462,13 @@ impl LateGainChange {
     ///   const target = validGain(targetGain);
     ///   if (target === undefined) return;
     ///   this.targetGain = target;
-    ///   if (target === this.currentGain || this.sampleRate === 0) { this.currentGain = target; this.stepFactor = 1; return; }
+    ///   if (target === this.currentGain) {
+    ///     this.changeStartGain = this.currentGain; this.changeFrames = 0; this.stepFactor = 1; return;
+    ///   }
+    ///   if (this.sampleRate === 0) {
+    ///     this.currentGain = target; this.changeStartGain = target; this.changeFrames = 0; this.stepFactor = 1; return;
+    ///   }
+    ///   this.changeStartGain = this.currentGain; this.changeFrames = 0;
     ///   this.stepFactor = stepFactorFor(this.sampleRate, target > this.currentGain);
     /// }
     /// ```
@@ -445,34 +498,55 @@ impl LateGainChange {
         // this.targetGain = sanitizedTarget;
         // ```
         self.target_gain = sanitized_target;
-        // What:     `if sanitized_target == self.current_gain` sets the factor to `1.0`
-        //           and returns. `==` compares the two `f64` gains exactly.
-        // Why:      A target already reached needs no movement and costs one multiplication
-        //           per sample from now on.
+        // What:     `if sanitized_target == self.current_gain` resets the change to start at
+        //           this settled level with zero frames, sets the factor to `1.0` and returns.
+        //           `==` compares the two `f64` gains exactly.
+        // Why:      A target already reached needs no movement, costs one multiplication
+        //           per sample from now on, and ends any earlier change that a seek might go back into.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (sanitizedTarget === this.currentGain) { this.stepFactor = 1; return; }
+        // if (sanitizedTarget === this.currentGain) {
+        //   this.changeStartGain = this.currentGain; this.changeFrames = 0; this.stepFactor = 1; return;
+        // }
         // ```
         if sanitized_target == self.current_gain {
+            self.change_start_gain = self.current_gain;
+            self.change_frames = 0;
             self.step_factor = 1.0;
             return;
         }
         // What:     `if self.sample_rate == 0` snaps the current gain to the target,
-        //           sets the factor to `1.0` and returns.
+        //           makes that settled level the change start at zero frames, sets the factor
+        //           to `1.0` and returns.
         // Why:      A zero sample rate has no frames per second to spread a limited change
         //           over, and dividing by it in the step formula would produce an infinite
         //           step; snapping avoids both the panic and the meaningless ramp.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.sampleRate === 0) { this.currentGain = sanitizedTarget; this.stepFactor = 1; return; }
+        // if (this.sampleRate === 0) {
+        //   this.currentGain = sanitizedTarget; this.changeStartGain = sanitizedTarget; this.changeFrames = 0; this.stepFactor = 1; return;
+        // }
         // ```
         if self.sample_rate == 0 {
             self.current_gain = sanitized_target;
+            self.change_start_gain = sanitized_target;
+            self.change_frames = 0;
             self.step_factor = 1.0;
             return;
         }
+        // What:     `self.change_start_gain = self.current_gain; self.change_frames = 0;`
+        //           records the level and frame count this new change starts from.
+        // Why:      Going back along the change stops at this level and measures frames from here,
+        //           never crossing into an earlier target or track.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.changeStartGain = this.currentGain; this.changeFrames = 0;
+        // ```
+        self.change_start_gain = self.current_gain;
+        self.change_frames = 0;
         // What:     `let rising = sanitized_target > self.current_gain;` picks the
         //           direction: true means the level must move up.
         // Why:      The per-frame factor is above one for a rise and below one for a fall.
@@ -500,6 +574,169 @@ impl LateGainChange {
         // this.stepFactor = factor;
         // ```
         self.step_factor = factor;
+    }
+
+    /// What:
+    ///      `pub fn rewind_frames(&mut self, frames: u64)`.
+    ///  Go back `frames` frames along the current change's trajectory,
+    ///  so the next played frame continues from the level reached that many frames earlier,
+    ///  and clamp at the start of that change when `frames` reaches past it.
+    ///  `&mut self` borrows the state for writing;
+    ///  `frames: u64` (siblings `u32`, `usize`, `i64`) counts sample frames, not samples,
+    ///  matching `change_frames`.
+    /// Why:
+    ///       Decoding runs ahead of the speakers in the ring and carryover buffer,
+    ///  so a seek discards already-decoded frames and must return the level to what was heard.
+    /// Gotcha:
+    ///    Frames processed after the level reached its target still count,
+    ///  so a short rewind stays at the target and only a deeper one reaches back into the ramp.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// rewindFrames(frames: number): void {
+    ///   if (frames === 0) return;
+    ///   const remaining = Math.max(0, this.changeFrames - frames);
+    ///   this.changeFrames = remaining;
+    ///   if (remaining === 0) { this.currentGain = this.changeStartGain; return; }
+    ///   const moved = this.changeStartGain * this.stepFactor ** remaining;
+    ///   if (this.targetGain > this.changeStartGain) this.currentGain = Math.min(moved, this.targetGain);
+    ///   else if (this.targetGain < this.changeStartGain) this.currentGain = Math.max(moved, this.targetGain);
+    ///   else this.currentGain = this.targetGain;
+    /// }
+    /// ```
+    pub fn rewind_frames(
+        &mut self,
+        frames: u64,
+    ) {
+        // What:     `if frames == 0 { return; }` leaves every field bit-identical when no
+        //           frames are rewound.
+        // Why:      A seek with nothing decoded ahead must not recompute and perturb the
+        //           running level.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (frames === 0) return;
+        // ```
+        if frames == 0 {
+            return;
+        }
+        // What:     `let remaining_frames = self.change_frames.saturating_sub(frames);`
+        //           subtracts the rewind from the change's frame count and stops at zero
+        //           instead of wrapping or going below the change's start.
+        // Why:      A rewind larger than the change must land exactly on its start level.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const remainingFrames = Math.max(0, this.changeFrames - frames);
+        // ```
+        let remaining_frames = self.change_frames.saturating_sub(frames);
+        // What:     `self.change_frames = remaining_frames;` stores the position reached after
+        //           going back, so later frames continue from there.
+        // Why:      Repeated rewinds and later movement must agree on the same frame count.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.changeFrames = remainingFrames;
+        // ```
+        self.change_frames = remaining_frames;
+        // What:     `if remaining_frames == 0` sets `current_gain` to `change_start_gain` and
+        //           returns, without calling `powf`.
+        // Why:      The start of the change is an exact stored gain and the furthest back a
+        //           seek may go.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (remainingFrames === 0) { this.currentGain = this.changeStartGain; return; }
+        // ```
+        if remaining_frames == 0 {
+            self.current_gain = self.change_start_gain;
+            return;
+        }
+        // What:     `let moved_gain = self.change_start_gain * self.step_factor.powf(remaining_frames as f64);`
+        //           recomputes the change's level that many frames after its start in one power call;
+        //           `as f64` widens the frame count for the fractional exponent.
+        // Why:      Computing the level from the stored start and factor costs no loop over the
+        //           rewound frames and allocates nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const movedGain = this.changeStartGain * this.stepFactor ** remainingFrames;
+        // ```
+        let moved_gain = self.change_start_gain
+            * self.step_factor.powf(remaining_frames as f64);
+        // What:     `if self.target_gain > self.change_start_gain` checks whether the change
+        //           rises; a rising change's level never goes above its target.
+        // Why:      Frames spent settled at the target must rewind inside that plateau until the
+        //           ramp is reached, and a computed gain past the target clamps onto it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.targetGain > this.changeStartGain) {
+        //   this.currentGain = Math.min(movedGain, this.targetGain);
+        // }
+        // ```
+        if self.target_gain > self.change_start_gain {
+            // What:     `if moved_gain >= self.target_gain` clamps the level to the target;
+            //           otherwise it stores the recomputed moving level.
+            // Why:      Reaching or passing the target in the recomputation means those frames
+            //           were part of the settled plateau.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.currentGain = movedGain >= this.targetGain ? this.targetGain : movedGain;
+            // ```
+            if moved_gain >= self.target_gain {
+                self.current_gain = self.target_gain;
+            } else {
+                self.current_gain = moved_gain;
+            }
+            // What:     `return;` ends the rising case without running the falling check.
+            // Why:      The two changes have opposite directions.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return;
+            // ```
+            return;
+        }
+        // What:     `if self.target_gain < self.change_start_gain` checks whether the change
+        //           falls; a falling change's level never goes below its target.
+        // Why:      The falling direction clamps at the target on the way down.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.targetGain < this.changeStartGain) {
+        //   this.currentGain = Math.max(movedGain, this.targetGain);
+        // } else {
+        //   this.currentGain = this.targetGain;
+        // }
+        // ```
+        if self.target_gain < self.change_start_gain {
+            // What:     `if moved_gain <= self.target_gain` clamps the level to the target;
+            //           otherwise it stores the recomputed moving level.
+            // Why:      Reaching or passing the target downward in the recomputation means those
+            //           frames were part of the settled plateau.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.currentGain = movedGain <= this.targetGain ? this.targetGain : movedGain;
+            // ```
+            if moved_gain <= self.target_gain {
+                self.current_gain = self.target_gain;
+            } else {
+                self.current_gain = moved_gain;
+            }
+            return;
+        }
+        // What:     `self.current_gain = self.target_gain;` handles a change whose start and
+        //           target are equal, so no ramp exists.
+        // Why:      A track that started settled stays at its own level.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.currentGain = this.targetGain;
+        // ```
+        self.current_gain = self.target_gain;
     }
 
     /// What:
@@ -601,6 +838,18 @@ impl LateGainChange {
             for sample in complete_samples.iter_mut() {
                 *sample *= multiplier;
             }
+            // What:     `self.change_frames = self.change_frames.saturating_add((complete_frames_len / channels) as u64);`
+            //           advances the change's frame count by the number of complete frames this
+            //           settled block held; `as u64` widens the whole-frame count.
+            // Why:      Settled frames after arrival are still frames since the change began, so
+            //           a later rewind stays at the target until it reaches back past them.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.changeFrames = Math.min(MAX_SAFE_INTEGER, this.changeFrames + completeFramesLen / channels);
+            // ```
+            self.change_frames = self.change_frames
+                .saturating_add((complete_frames_len / channels) as u64);
             return;
         }
         // What:     `for frame in complete_samples.chunks_exact_mut(channels)` yields one
@@ -715,20 +964,32 @@ impl LateGainChange {
     ///  fixed factor,
     ///  and the clamp makes arrival exact instead of stopping a tiny step short or running
     ///  past the target.
+    ///  The step factor is kept after arrival so a later rewind can recompute an earlier level.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// advanceOneFrame(): void {
+    ///   this.changeFrames = Math.min(MAX_SAFE_INTEGER, this.changeFrames + 1);
     ///   if (this.currentGain < this.targetGain) {
     ///     this.currentGain *= this.stepFactor;
-    ///     if (this.currentGain >= this.targetGain) { this.currentGain = this.targetGain; this.stepFactor = 1; }
+    ///     if (this.currentGain >= this.targetGain) { this.currentGain = this.targetGain; }
     ///   } else if (this.currentGain > this.targetGain) {
     ///     this.currentGain *= this.stepFactor;
-    ///     if (this.currentGain <= this.targetGain) { this.currentGain = this.targetGain; this.stepFactor = 1; }
+    ///     if (this.currentGain <= this.targetGain) { this.currentGain = this.targetGain; }
     ///   }
     /// }
     /// ```
     fn advance_one_frame(&mut self) {
+        // What:     `self.change_frames = self.change_frames.saturating_add(1);` counts this
+        //           processed frame against the current change, moving or already settled.
+        // Why:      A rewind measures frames from the change's start, including the plateau
+        //           after arrival.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.changeFrames = Math.min(MAX_SAFE_INTEGER, this.changeFrames + 1);
+        // ```
+        self.change_frames = self.change_frames.saturating_add(1);
         // What:     `if self.current_gain < self.target_gain` is the rising case; the gain
         //           multiplies by `self.step_factor` (above one).
         // Why:      One multiplication moves the linear gain by exactly one frame's decibels.
@@ -751,17 +1012,18 @@ impl LateGainChange {
             // ```
             self.current_gain *= self.step_factor;
             // What:     `if self.current_gain >= self.target_gain` clamps the level exactly
-            //           onto the target and sets `step_factor` to `1.0`.
+            //           onto the target while keeping `step_factor` for a possible rewind into
+            //           this change.
             // Why:      The last step may reach or slightly pass the target; clamping makes
-            //           arrival exact and stops further movement.
+            //           arrival exact and stops further movement, while the settled fast path
+            //           ignores the retained factor.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (this.currentGain >= this.targetGain) { this.currentGain = this.targetGain; this.stepFactor = 1; }
+            // if (this.currentGain >= this.targetGain) { this.currentGain = this.targetGain; }
             // ```
             if self.current_gain >= self.target_gain {
                 self.current_gain = self.target_gain;
-                self.step_factor = 1.0;
             }
             // What:     `return;` ends the rising branch without checking the falling one.
             // Why:      The two directions are mutually exclusive.
@@ -794,17 +1056,18 @@ impl LateGainChange {
             // ```
             self.current_gain *= self.step_factor;
             // What:     `if self.current_gain <= self.target_gain` clamps the level exactly
-            //           onto the target and sets `step_factor` to `1.0`.
+            //           onto the target while keeping `step_factor` for a possible rewind into
+            //           this change.
             // Why:      The last step may reach or slightly pass the target; clamping makes
-            //           arrival exact and stops further movement.
+            //           arrival exact and stops further movement, while the settled fast path
+            //           ignores the retained factor.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (this.currentGain <= this.targetGain) { this.currentGain = this.targetGain; this.stepFactor = 1; }
+            // if (this.currentGain <= this.targetGain) { this.currentGain = this.targetGain; }
             // ```
             if self.current_gain <= self.target_gain {
                 self.current_gain = self.target_gain;
-                self.step_factor = 1.0;
             }
         }
     }

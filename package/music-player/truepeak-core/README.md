@@ -98,6 +98,9 @@ so playback cannot overflow the converter.
    uses one precomputed factor per target and sample rate with no allocation,
    lock or logging in the audio callback,
    and costs one multiplication per sample once settled.
+   `rewind_frames` goes back along the change by a frame count for decoded audio a seek discards,
+   also from a settled target,
+   and never before the change's start or a new track's start.
    A zero,
    negative or non-finite starting gain falls back to `CEILING` and such a late target is ignored;
    a gain above one clamps to `1.0`;
