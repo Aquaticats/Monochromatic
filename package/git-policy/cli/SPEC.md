@@ -6206,7 +6206,8 @@ the capture under its own name,
 the origin snapshot proof at `<slot>.fill-tree` while the mounted clone is filled,
 the left-out paths and trash manifest hash at `<slot>.left-out-changes` after the leave-outs,
 the restore's changed paths and their stat data at `<slot>.restore-changes` after the restore,
-and the second clone's record at `<slot>.compare-clone` while a recovery compares the tree,
+the second clone's record at `<slot>.compare-clone` while a recovery compares the tree,
+and the second clone's destruction plan under the clone's GUID while its unmount is requested and until it is destroyed,
 and the proof settle's `<slot>.settle` marker beside them while a settle is running,
 whose `next=fill` names a clone kept mounted for the worktree after another mount namespace held its unmount.
 A record this release cannot read,
@@ -6271,10 +6272,15 @@ belongs to another add or has an older format explains nothing,
 so the tree is kept.
 An older add whose whole-tree digest record names its own nonce is still checked against that digest as before.
 The fresh clone is removed after the comparison and after any failure;
-after a handler-served unmount ends the slot's identity record the recovery removes the private slot folder by its held identity,
-only when it holds nothing but the pointer written for it,
-and keeps the folder when the unmount was not served;
-a recovery killed before that removal leaves `<slot>.compare-clone` for the next recovery of the same slot to remove the clone first.
+before its unmount is requested the recovery makes its staging claim and folder and writes its destruction plan under the clone's GUID with the request's nonce,
+and keeps the plan until the handler answers and the clone is destroyed;
+after the answer the recovery cleans its staging claim and after the destroy it removes the plan,
+then the compare-clone record;
+a handler-served unmount ends the slot's identity record before the recovery removes the private slot folder by its held identity,
+only when it holds nothing but the pointer written for it;
+a recovery killed at any point between the compare-clone record and the handler's answer leaves `<slot>.compare-clone`,
+the plan or the claim for the next recovery of the same slot to remove the clone first,
+and that recovery clears the plan, the claim, the slot folder and the record itself.
 A comparison that refuses records the one path and its facts in `<slot>.kept-tree`.
 That record never removes anything:
 when the recorded path still holds the recorded facts the next recovery keeps the tree without a sync,

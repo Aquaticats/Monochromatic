@@ -145,12 +145,82 @@ impl AStagedUnmount<'_> {
         Check: ChecksTheUnmountAnswer<T>,
     {
         let intent: RemovalIntent = RemovalIntent::fresh()?;
+        return self.request_the_intent_with_named_seams(&intent, values_of, check);
+    }
+
+    /// What:
+    ///  Ask for the unmount under an intent the caller already made and recorded.
+    /// Why:
+    ///  A comparison clone writes its destruction plan with the request's nonce before it asks,
+    ///  so the handler finds the plan under the same nonce the intent carries.
+    ///
+    /// # Errors
+    /// The staging folder or its claim cannot be made,
+    /// the caller cannot build its values,
+    /// the request or its receipt refused,
+    /// or the caller's check refused.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const proof = await staged.requestTheIntentWithNamedSeams(intent, values, check);
+    /// ```
+    pub(crate) fn request_the_intent_with_named_seams<T, Values, Check>(
+        &self,
+        intent: &RemovalIntent,
+        values_of: Values,
+        check: Check,
+    ) -> Result<T, RemovalStop>
+    where
+        Values: BuildsTheIntentValues,
+        Check: ChecksTheUnmountAnswer<T>,
+    {
+        let mut no_hook = || Ok(());
+        return self.request_the_intent_with_named_seams_and_hook(
+            intent,
+            values_of,
+            check,
+            &mut no_hook,
+        );
+    }
+
+    /// What:
+    ///  Ask for the unmount under an intent the caller already made,
+    ///  calling a hook once the intent stands and before the wait begins.
+    /// Why:
+    ///  A caller whose staging state or kill point lies between the durable intent and the
+    ///  handler's answer reaches that moment through this hook.
+    ///
+    /// # Errors
+    /// The staging folder or its claim cannot be made,
+    /// the caller cannot build its values,
+    /// the hook refuses,
+    /// the request or its receipt refused,
+    /// or the caller's check refused.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const proof = await staged.requestTheIntentWithNamedSeamsAndHook(intent, values, check, hook);
+    /// ```
+    pub(crate) fn request_the_intent_with_named_seams_and_hook<T, Values, Check>(
+        &self,
+        intent: &RemovalIntent,
+        values_of: Values,
+        check: Check,
+        after_the_intent: &mut dyn FnMut() -> Result<(), String>,
+    ) -> Result<T, RemovalStop>
+    where
+        Values: BuildsTheIntentValues,
+        Check: ChecksTheUnmountAnswer<T>,
+    {
         self.staging
             .make_the_folder(self.clone_guid, self.common_dir, intent.nonce.as_str())?;
         let values: NvList = values_of.values(&intent.nonce)?;
-        let answer: UnmountAnswer =
-            self.unmount
-                .request_the_unmount(&intent.mount_intent(), &values, self.clone_guid)?;
+        let answer: UnmountAnswer = self.unmount.request_the_unmount_after_the_intent(
+            &intent.mount_intent(),
+            &values,
+            self.clone_guid,
+            after_the_intent,
+        )?;
         return check.check(&answer, &intent.nonce);
     }
 }

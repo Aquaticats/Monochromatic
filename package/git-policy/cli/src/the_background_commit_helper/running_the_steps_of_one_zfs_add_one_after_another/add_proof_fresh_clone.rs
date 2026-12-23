@@ -15,10 +15,8 @@ use super::add_proof_compare_clone_record::{
     compare_clone_name,
     recovery_slot,
 };
-use super::add_proof_fresh_clone_cleanup::{
-    clean_up_compare_clone,
-    prepare_the_recovery_slot,
-};
+use super::add_proof_compare_clone_cleanup::clean_up_compare_clone;
+use super::add_proof_fresh_clone_cleanup::prepare_the_recovery_slot;
 use super::add_proof_kept_path::{
     kept_tree_shortcut,
     publish_kept_path,

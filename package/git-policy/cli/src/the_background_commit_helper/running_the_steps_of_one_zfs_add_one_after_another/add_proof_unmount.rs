@@ -252,28 +252,6 @@ pub(crate) fn unmount_a_recorded_clone(
 }
 
 /// What:
-///  Unmount a clone at one slot through the handler,
-///  taking only the dataset and identity the unmount needs.
-/// Why:
-///  The recovery's second clone has no binding record of its own;
-///  its own compare-clone record names it,
-///  and this is the same verified unmount.
-///
-/// # Errors
-/// The handler refused the unmount or the mount is still there.
-pub(super) fn unmount_a_clone_at(
-    common_dir: &Path,
-    destination: &Path,
-    clone_dataset: &str,
-    clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid,
-) -> Result<AddedCloneUnmount, String> {
-    return match unmount_with_the_handler(common_dir, destination, clone_dataset, clone_guid) {
-        Ok(answer) => Ok(answer),
-        Err(refusal) => Err(refusal.message),
-    };
-}
-
-/// What:
 ///  Ask a staged unmount with two callables the crate's closure rule accepts.
 /// Why:
 ///  `AStagedUnmount::request` takes callables without a `'static` bound,

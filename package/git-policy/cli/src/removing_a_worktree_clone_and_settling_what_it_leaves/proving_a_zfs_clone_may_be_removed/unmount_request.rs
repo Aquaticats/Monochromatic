@@ -241,6 +241,32 @@ pub trait RemovalUnmount {
         values: &NvList,
         the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop>;
+
+    /// File the unmount intent and wait,
+    /// calling `after_the_intent` once the intent stands and before the wait begins.
+    /// Why:
+    ///  A caller that must stop or record with the request already durable
+    ///  reaches that moment between the write and the wait.
+    ///
+    /// # Throws
+    /// The hook's own refusal,
+    /// the property write that was refused,
+    /// or the wait that ended without an answer.
+    fn request_the_unmount_after_the_intent(
+        &self,
+        intent: &MountIntent,
+        values: &NvList,
+        the_pools_answer: DatasetGuid,
+        after_the_intent: &mut dyn FnMut() -> Result<(), String>,
+    ) -> Result<UnmountAnswer, RemovalStop> {
+        if let Err(said) = after_the_intent() {
+            return Err(RemovalStop::UnmountFailed {
+                step: String::from("intent"),
+                said,
+            });
+        }
+        return self.request_the_unmount(intent, values, the_pools_answer);
+    }
 }
 
 /// What:
@@ -307,14 +333,23 @@ impl LiveRemovalUnmount {
         self.deadline = deadline;
         return self;
     }
-}
 
-impl RemovalUnmount for LiveRemovalUnmount {
-    fn request_the_unmount(
+    /// File the intent and wait for its receipt,
+    /// calling the hook once the intent stands before the wait.
+    /// Why:
+    ///  A caller that carries state tied to the request's nonce can stop or record
+    ///  once the request is durable and before the handler answers.
+    ///
+    /// # Throws
+    /// The hook's own refusal,
+    /// the property write that was refused,
+    /// or the wait that ended without an answer.
+    pub fn request_the_unmount_with_the_intent_recorded(
         &self,
         intent: &MountIntent,
         values: &NvList,
         the_pools_answer: DatasetGuid,
+        after_the_intent: impl FnOnce() -> Result<(), String>,
     ) -> Result<UnmountAnswer, RemovalStop> {
         let writer: CloneIntentWriter =
             match CloneIntentWriter::open(&LiveGate, self.clone.as_str()) {
@@ -336,6 +371,12 @@ impl RemovalUnmount for LiveRemovalUnmount {
                     said: refusal.message(),
                 });
             }
+        }
+        if let Err(said) = after_the_intent() {
+            return Err(RemovalStop::UnmountFailed {
+                step: String::from("intent"),
+                said,
+            });
         }
         let folder: ReceiptsFolder = ReceiptsFolder::live();
         let request: MountRequest = MountRequest {
@@ -367,6 +408,36 @@ impl RemovalUnmount for LiveRemovalUnmount {
             }
         };
         return Ok(UnmountAnswer::of_receipt(&receipt));
+    }
+}
+
+impl RemovalUnmount for LiveRemovalUnmount {
+    fn request_the_unmount(
+        &self,
+        intent: &MountIntent,
+        values: &NvList,
+        the_pools_answer: DatasetGuid,
+    ) -> Result<UnmountAnswer, RemovalStop> {
+        return self.request_the_unmount_with_the_intent_recorded(
+            intent,
+            values,
+            the_pools_answer,
+            || Ok(()),
+        );
+    }
+    fn request_the_unmount_after_the_intent(
+        &self,
+        intent: &MountIntent,
+        values: &NvList,
+        the_pools_answer: DatasetGuid,
+        after_the_intent: &mut dyn FnMut() -> Result<(), String>,
+    ) -> Result<UnmountAnswer, RemovalStop> {
+        return self.request_the_unmount_with_the_intent_recorded(
+            intent,
+            values,
+            the_pools_answer,
+            || after_the_intent(),
+        );
     }
 }
 

@@ -1,0 +1,446 @@
+//! Controls for the compare-clone cleanup's kill points and its plan.
+
+use super::super::add_proof_compare_clone_cleanup_operations::TheCompareCloneCleanup;
+use super::{
+    CompareCloneSeam,
+    NoCompareCloneStop,
+    TheCompareCloneCleanupRun,
+    TheCompareCloneRun,
+    clean_up_the_compare_clone,
+};
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentity;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
+    MountIntent,
+    MountOperation,
+};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::record_naming;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::the_plan_naming_the_clone;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
+use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim::staging_claim_path;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_the_plan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder::RemovalStagingFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::{
+    RemovalUnmount,
+    UnmountAnswer,
+};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
+use std::cell::Cell;
+use std::path::PathBuf;
+use std::rc::Rc;
+
+/// One compare clone's fixture with its record, slot and fake pool.
+struct ACompareCloneFixture {
+    root: PathBuf,
+    common: PathBuf,
+    home: PathBuf,
+    worktrees_parent: PathBuf,
+    slot: String,
+    record: BindingRecord,
+    clone: String,
+    temp_slot_path: PathBuf,
+    guid: DatasetGuid,
+}
+
+/// One fake cleanup over a mounted clone that can be destroyed.
+struct ATestCleanup {
+    mounted: Rc<Cell<bool>>,
+    destroyed: Rc<Cell<bool>>,
+    snapshot: String,
+    guid: DatasetGuid,
+}
+
+/// The fake unmount that clears the fake mount when the hook lets it answer.
+struct ATestUnmount {
+    mounted: Rc<Cell<bool>>,
+    guid: DatasetGuid,
+}
+
+/// Stop at one seam, or go on.
+struct StopAt(CompareCloneSeam);
+
+fn an_empty_fixture(name: &str) -> ACompareCloneFixture {
+    let root: PathBuf = fixture(name);
+    let common: PathBuf = root.join(".git");
+    let home: PathBuf = root.join("home");
+    let worktrees_parent: PathBuf = root.join(".claude").join("worktrees");
+    std::fs::create_dir_all(common.as_path()).expect("common");
+    std::fs::create_dir_all(home.as_path()).expect("home");
+    std::fs::create_dir_all(worktrees_parent.as_path()).expect("worktrees");
+    let slot: String = String::from("topic");
+    let slot_path: PathBuf = worktrees_parent.join(slot.as_str());
+    let registration: PathBuf = common.join("worktrees").join(slot.as_str());
+    let mut record: BindingRecord =
+        record_naming(Phase::Settling, slot_path.as_path(), registration.as_path(), None);
+    record.repository = common.as_os_str().as_encoded_bytes().to_vec();
+    let temp_slot: String = super::super::add_proof_compare_clone_record::recovery_slot(slot.as_str());
+    let (temp_slot_path, folder) = super::super::add_proof_fresh_clone_cleanup::prepare_the_recovery_slot(
+        &record,
+        slot_path.as_path(),
+        temp_slot.as_str(),
+    )
+    .expect("the recovery slot");
+    let container: &str = record
+        .clone_dataset
+        .rsplit_once('/')
+        .expect("a container")
+        .0;
+    let clone: String = format!("{container}/{temp_slot}");
+    let text: String = format!(
+        "slot={slot}\ntempSlot={temp_slot}\nclone={clone}\nsnapshot={}\nfolder={}\nnonce={}\n",
+        record.origin_snapshot,
+        folder.encode(),
+        record.nonce.as_str()
+    );
+    let compare_record: PathBuf = home.join(super::super::add_proof_compare_clone_record::compare_clone_name(slot.as_str()));
+    std::fs::write(compare_record.as_path(), text.as_bytes()).expect("compare record");
+    let guid: DatasetGuid = record.clone_guid.expect("fixture clone guid");
+    return ACompareCloneFixture {
+        root,
+        common,
+        home,
+        worktrees_parent,
+        slot,
+        record,
+        clone,
+        temp_slot_path,
+        guid,
+    };
+}
+
+impl ATestCleanup {
+    fn new(fixture: &ACompareCloneFixture) -> ATestCleanup {
+        return ATestCleanup {
+            mounted: Rc::new(Cell::new(true)),
+            destroyed: Rc::new(Cell::new(false)),
+            snapshot: fixture.record.origin_snapshot.clone(),
+            guid: fixture.guid,
+        };
+    }
+}
+
+impl TheCompareCloneRun for StopAt {
+    fn stop_at(
+        &self,
+        point: CompareCloneSeam,
+    ) -> Result<(), String> {
+        if point == self.0 {
+            return Err(format!("killed at {point:?}"));
+        }
+        return Ok(());
+    }
+}
+
+impl RemovalStagingFolder for ATestCleanup {
+    fn make_the_folder(
+        &self,
+        clone_guid: DatasetGuid,
+        common_dir: &std::path::Path,
+        nonce: &str,
+    ) -> Result<(), RemovalStop> {
+        let path: PathBuf = staging_claim_path(common_dir, clone_guid);
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).expect("claim folder");
+        }
+        std::fs::write(path.as_path(), nonce.as_bytes()).expect("claim file");
+        return Ok(());
+    }
+}
+
+impl TheCompareCloneCleanup for ATestCleanup {
+    fn live_clone(
+        &self,
+        _clone: &str,
+    ) -> Result<Option<ObjectIdentity>, String> {
+        if self.destroyed.get() {
+            return Ok(None);
+        }
+        return Ok(Some(ObjectIdentity {
+            guid: self.guid,
+            createtxg: 66,
+        }));
+    }
+    fn origin_of(
+        &self,
+        _clone: &str,
+    ) -> Result<Option<String>, String> {
+        return Ok(Some(self.snapshot.clone()));
+    }
+    fn destroy_clone(
+        &self,
+        _clone: &str,
+        guid: DatasetGuid,
+        createtxg: u64,
+        snapshot: &str,
+    ) -> Result<(), String> {
+        assert_eq!(guid, self.guid);
+        assert_eq!(createtxg, 66);
+        assert_eq!(snapshot, self.snapshot);
+        self.destroyed.set(true);
+        return Ok(());
+    }
+    fn open_unmount(
+        &self,
+        _common_dir: &std::path::Path,
+        _clone: &str,
+    ) -> Result<Box<dyn RemovalUnmount>, RemovalStop> {
+        return Ok(Box::new(ATestUnmount {
+            mounted: self.mounted.clone(),
+            guid: self.guid,
+        }));
+    }
+    fn release_staging(
+        &self,
+        common_dir: &std::path::Path,
+        clone_guid: DatasetGuid,
+    ) -> Vec<String> {
+        let path: PathBuf = staging_claim_path(common_dir, clone_guid);
+        let _removed: std::io::Result<()> = std::fs::remove_file(path.as_path());
+        if let Some(parent) = path.parent() {
+            let _gone: std::io::Result<()> = std::fs::remove_dir(parent);
+            if let Some(grandparent) = parent.parent() {
+                let _also: std::io::Result<()> = std::fs::remove_dir(grandparent);
+            }
+        }
+        return Vec::new();
+    }
+    fn wait_for_slot_record_end(
+        &self,
+        _temp_slot: &str,
+    ) -> bool {
+        return true;
+    }
+    fn is_mounted(
+        &self,
+        _destination: &std::path::Path,
+        _clone: &str,
+    ) -> Result<bool, String> {
+        return Ok(self.mounted.get());
+    }
+}
+
+impl RemovalUnmount for ATestUnmount {
+    fn request_the_unmount(
+        &self,
+        intent: &MountIntent,
+        _values: &NvList,
+        the_pools_answer: DatasetGuid,
+    ) -> Result<UnmountAnswer, RemovalStop> {
+        assert_eq!(the_pools_answer, self.guid);
+        assert_eq!(intent.operation, MountOperation::Unmount);
+        self.mounted.set(false);
+        return Ok(UnmountAnswer {
+            dataset: self.guid,
+            operation: intent.operation,
+            nonce: intent.nonce.clone(),
+            outcome: ReceiptOutcome::Done,
+            mount_id: Some(9),
+            failed_step: None,
+            errno: None,
+            said: None,
+        });
+    }
+}
+
+fn run_the_cleanup(
+    fixture: &ACompareCloneFixture,
+    cleanup: &ATestCleanup,
+    seams: &dyn TheCompareCloneRun,
+) -> Result<(), String> {
+    let run: TheCompareCloneCleanupRun<'_> = TheCompareCloneCleanupRun {
+        common_dir: fixture.common.as_path(),
+        home: fixture.home.as_path(),
+        slot: fixture.slot.as_str(),
+        record: &fixture.record,
+        worktrees_parent: fixture.worktrees_parent.as_path(),
+        cleanup,
+    };
+    return clean_up_the_compare_clone(&run, seams);
+}
+
+fn assert_no_compare_clone_left(fixture: &ACompareCloneFixture) {
+    assert!(
+        !fixture
+            .home
+            .join(super::super::add_proof_compare_clone_record::compare_clone_name(
+                fixture.slot.as_str(),
+            ))
+            .exists(),
+        "no compare record remains"
+    );
+    assert!(!fixture.temp_slot_path.exists(), "no recovery slot folder remains");
+    assert!(
+        !plans_folder(fixture.common.as_path()).exists(),
+        "no plan folder remains"
+    );
+    assert!(
+        !staging_claim_path(fixture.common.as_path(), fixture.guid).exists(),
+        "no claim remains"
+    );
+}
+
+fn the_plan_and_claim_name_the_same_request(fixture: &ACompareCloneFixture) {
+    let claim: String =
+        std::fs::read_to_string(staging_claim_path(fixture.common.as_path(), fixture.guid).as_path())
+            .expect("the claim file stands");
+    let plan = read_the_plan(fixture.common.as_path(), fixture.guid).expect("the plan parses");
+    assert_eq!(plan.facts.unmount_nonce.as_str(), claim.as_str());
+    let found = the_plan_naming_the_clone(
+        fixture.common.as_path(),
+        Some(fixture.guid),
+        fixture.clone.as_str(),
+    )
+    .expect("the handler reads the plan")
+    .expect("the plan names this clone");
+    assert_eq!(found.unmount_nonce, claim);
+}
+
+fn kills_then_the_next_cleanup_clears(seam: CompareCloneSeam, name: &str) {
+    let fixture: ACompareCloneFixture = an_empty_fixture(name);
+    let cleanup: ATestCleanup = ATestCleanup::new(&fixture);
+    let stopped: Result<(), String> = run_the_cleanup(&fixture, &cleanup, &StopAt(seam));
+    assert!(stopped.is_err(), "the seam {seam:?} must stop the cleanup");
+    assert!(
+        fixture
+            .home
+            .join(super::super::add_proof_compare_clone_record::compare_clone_name(
+                fixture.slot.as_str(),
+            ))
+            .exists(),
+        "the compare record stays after a kill at {seam:?}"
+    );
+    let cleared: Result<(), String> = run_the_cleanup(&fixture, &cleanup, &NoCompareCloneStop);
+    assert!(cleared.is_ok(), "the next cleanup clears {seam:?}: {cleared:?}");
+    assert!(cleanup.destroyed.get());
+    assert!(!cleanup.mounted.get());
+    assert_no_compare_clone_left(&fixture);
+    remove(fixture.root.as_path());
+}
+
+/// A kill after the staging claim and before the plan clears on the next cleanup.
+#[test]
+fn a_kill_after_staging_claim_clears_on_the_next_cleanup() {
+    kills_then_the_next_cleanup_clears(
+        CompareCloneSeam::AfterStagingClaim,
+        "compare-clone-kill-claim",
+    );
+}
+
+/// A kill after the plan and before the intent clears on the next cleanup,
+/// and the plan names the request's nonce before the handler is asked.
+#[test]
+fn a_kill_after_plan_clears_on_the_next_cleanup() {
+    let fixture: ACompareCloneFixture = an_empty_fixture("compare-clone-kill-plan");
+    let cleanup: ATestCleanup = ATestCleanup::new(&fixture);
+    let stopped: Result<(), String> =
+        run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::AfterPlan));
+    assert!(stopped.is_err());
+    the_plan_and_claim_name_the_same_request(&fixture);
+    let cleared: Result<(), String> = run_the_cleanup(&fixture, &cleanup, &NoCompareCloneStop);
+    assert!(cleared.is_ok(), "{cleared:?}");
+    assert_no_compare_clone_left(&fixture);
+    remove(fixture.root.as_path());
+}
+
+/// A kill after the request is written and before the handler answers clears on the next cleanup.
+#[test]
+fn a_kill_after_request_clears_on_the_next_cleanup() {
+    let fixture: ACompareCloneFixture = an_empty_fixture("compare-clone-kill-request");
+    let cleanup: ATestCleanup = ATestCleanup::new(&fixture);
+    let stopped: Result<(), String> =
+        run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::AfterRequest));
+    assert!(stopped.is_err());
+    assert!(cleanup.mounted.get(), "the request before its answer left the clone mounted");
+    the_plan_and_claim_name_the_same_request(&fixture);
+    let cleared: Result<(), String> = run_the_cleanup(&fixture, &cleanup, &NoCompareCloneStop);
+    assert!(cleared.is_ok(), "{cleared:?}");
+    assert_no_compare_clone_left(&fixture);
+    remove(fixture.root.as_path());
+}
+
+/// A kill after the handler answered and before its records clear clears on the next cleanup.
+#[test]
+fn a_kill_after_answer_clears_on_the_next_cleanup() {
+    let fixture: ACompareCloneFixture = an_empty_fixture("compare-clone-kill-answer");
+    let cleanup: ATestCleanup = ATestCleanup::new(&fixture);
+    let stopped: Result<(), String> =
+        run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::AfterAnswer));
+    assert!(stopped.is_err());
+    assert!(!cleanup.mounted.get());
+    the_plan_and_claim_name_the_same_request(&fixture);
+    let cleared: Result<(), String> = run_the_cleanup(&fixture, &cleanup, &NoCompareCloneStop);
+    assert!(cleared.is_ok(), "{cleared:?}");
+    assert_no_compare_clone_left(&fixture);
+    remove(fixture.root.as_path());
+}
+
+/// A kill after the staging cleanup clears on the next cleanup.
+#[test]
+fn a_kill_after_staging_cleanup_clears_on_the_next_cleanup() {
+    kills_then_the_next_cleanup_clears(
+        CompareCloneSeam::AfterStagingCleanup,
+        "compare-clone-kill-staging",
+    );
+}
+
+/// A kill after the handler's slot record ends clears on the next cleanup.
+#[test]
+fn a_kill_after_handler_record_clears_on_the_next_cleanup() {
+    kills_then_the_next_cleanup_clears(
+        CompareCloneSeam::AfterHandlerRecord,
+        "compare-clone-kill-record",
+    );
+}
+
+/// A kill after the slot folder goes clears on the next cleanup.
+#[test]
+fn a_kill_after_recovery_slot_clears_on_the_next_cleanup() {
+    kills_then_the_next_cleanup_clears(
+        CompareCloneSeam::AfterRecoverySlot,
+        "compare-clone-kill-slot",
+    );
+}
+
+/// A kill after the destroy and before the compare record goes clears on the next cleanup.
+#[test]
+fn a_kill_after_destroy_clears_on_the_next_cleanup() {
+    kills_then_the_next_cleanup_clears(
+        CompareCloneSeam::AfterDestroy,
+        "compare-clone-kill-destroy",
+    );
+}
+
+/// A compare record left before its clone existed clears on the next cleanup.
+#[test]
+fn a_compare_record_before_its_clone_clears_on_the_next_cleanup() {
+    let fixture: ACompareCloneFixture = an_empty_fixture("compare-clone-no-clone");
+    let cleanup: ATestCleanup = ATestCleanup::new(&fixture);
+    cleanup.destroyed.set(true);
+    let cleared: Result<(), String> = run_the_cleanup(&fixture, &cleanup, &NoCompareCloneStop);
+    assert!(cleared.is_ok(), "{cleared:?}");
+    assert_no_compare_clone_left(&fixture);
+    remove(fixture.root.as_path());
+}
+
+/// The plan the compare clone wrote before its request is valid for the handler's read.
+#[test]
+fn the_compare_plan_parses_and_names_the_clone_and_nonce() {
+    let fixture: ACompareCloneFixture = an_empty_fixture("compare-clone-plan-read");
+    let cleanup: ATestCleanup = ATestCleanup::new(&fixture);
+    let stopped: Result<(), String> =
+        run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::AfterRequest));
+    assert!(stopped.is_err());
+    the_plan_and_claim_name_the_same_request(&fixture);
+    let plan = read_the_plan(fixture.common.as_path(), fixture.guid).expect("the plan parses");
+    assert_eq!(plan.facts.clone_dataset, fixture.clone);
+    assert_eq!(plan.facts.clone_guid, fixture.guid);
+    remove(fixture.root.as_path());
+}

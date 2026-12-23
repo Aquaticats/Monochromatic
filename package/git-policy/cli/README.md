@@ -1027,10 +1027,15 @@ run the real Git unchanged.
   snapshot and records.
   The fresh clone is mounted through the root handler at a private slot under the worktrees folder,
   and removed after the comparison or on failure;
-  after a handler-served unmount ends the slot's identity record the recovery removes the private slot folder by its held identity,
-  only when it holds nothing but the pointer written for it,
-  and keeps the folder when the unmount was not served;
-  a recovery killed before the removal leaves its `<slot>.compare-clone` record for the next recovery of that slot to remove its clone first.
+  before its unmount is requested the recovery makes its staging claim and folder and writes its destruction plan under the clone's GUID with the request's nonce,
+  and keeps the plan until the handler answers and the clone is destroyed;
+  after the answer the recovery cleans its staging claim and after the destroy it removes the plan,
+  then the compare-clone record;
+  a handler-served unmount ends the slot's identity record before the recovery removes the private slot folder by its held identity,
+  only when it holds nothing but the pointer written for it;
+  a recovery killed at any point between the compare-clone record and the handler's answer leaves its `<slot>.compare-clone` record,
+  the plan or the claim for the next recovery of that slot to remove its clone first,
+  and that recovery clears the plan, the claim, the slot folder and the record itself.
   A comparison that refuses records the one path and its facts in `<slot>.kept-tree`:
   while that path still holds those facts the next command keeps the tree without a sync,
   a clone or a walk,
