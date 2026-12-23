@@ -34,6 +34,32 @@ use std::path::{
 
 /// Imports the natural name comparison that orders each folder's entries.
 use crate::natural_order::natural_cmp;
+/// Test counter of folder listings read,
+/// so a start can prove one look walks once.
+#[cfg(test)]
+static LISTED_FOLDERS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+/// Test counter of file metadata reads during folder listings.
+#[cfg(test)]
+static LISTED_METADATA: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Reset the folder-listing counters before one measurement.
+#[cfg(test)]
+pub(crate) fn reset_listing_counts() {
+    LISTED_FOLDERS.store(0, std::sync::atomic::Ordering::Relaxed);
+    LISTED_METADATA.store(0, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Count folder listings read since the last reset.
+#[cfg(test)]
+pub(crate) fn listed_folders() -> usize {
+    return LISTED_FOLDERS.load(std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Count metadata reads during folder listings since the last reset.
+#[cfg(test)]
+pub(crate) fn listed_metadata() -> usize {
+    return LISTED_METADATA.load(std::sync::atomic::Ordering::Relaxed);
+}
 /// Imports the test that tells an audio file from any other file.
 use crate::playback::is_audio_file;
 
@@ -162,6 +188,8 @@ pub(crate) fn sort_paths_naturally(paths: &mut Vec<PathBuf>) {
 /// }
 /// ```
 pub(crate) fn read_folder_listing(dir: &Path) -> Option<ScannedFolder> {
+    #[cfg(test)]
+    LISTED_FOLDERS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let entries = match std::fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(error) => {
@@ -188,6 +216,11 @@ pub(crate) fn read_folder_listing(dir: &Path) -> Option<ScannedFolder> {
         // A directory entry already says whether it is a regular file, so only a symlink needs the extra `stat`
         // that `Path::is_file` makes; on a cold disk cache that call cost about a hundred microseconds per file.
         if file_type.is_dir() {
+            if let Some(name) = path.file_name() {
+                if name == crate::music_folder_cache::CACHE_FOLDER_NAME {
+                    continue;
+                }
+            }
             subdirs.push(path);
         } else if is_audio_file(&path)
             && (file_type.is_file() || (file_type.is_symlink() && path.is_file()))
@@ -200,6 +233,8 @@ pub(crate) fn read_folder_listing(dir: &Path) -> Option<ScannedFolder> {
             // ```ts
             // const meta = fileType.isSymlink ? statSync(path) : entry.metadata();
             // ```
+            #[cfg(test)]
+            LISTED_METADATA.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let metadata = if file_type.is_symlink() {
                 std::fs::metadata(&path)
             } else {

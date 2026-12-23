@@ -22,6 +22,8 @@ use super::traits::{
     AppFolder,
     CacheFolder,
 };
+/// What:
+/// imports `super::types::CacheFileEntry` so takeover can reach the shared types and helpers it names.
 use super::types::CacheFileEntry;
 
 /// What:

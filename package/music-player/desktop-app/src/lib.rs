@@ -1257,6 +1257,9 @@ mod test_scratch;
 /// ```
 pub mod music_folder_library_service;
 
+/// The controller methods for the music folder cache.
+pub(crate) mod controller_music_folder;
+
 /// What:
 /// `pub mod folder_write_failure;` explains why a folder cannot be written (`src/folder_write_failure.rs`).
 /// Why:

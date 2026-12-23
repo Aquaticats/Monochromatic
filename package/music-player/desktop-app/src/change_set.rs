@@ -481,6 +481,19 @@ pub(crate) fn folder_was_only_read_or_touched(
     return cfg!(windows) && matches!(kind, EventKind::Modify(ModifyKind::Any)) && path.is_dir();
 }
 
+/// Say whether a path lies in the cache's hidden folder or below it.
+/// Why:
+/// writing the cache must never wake a refresh or a rescan.
+/// Tell whether one path component names the hidden cache folder.
+fn component_is_hidden_cache(component: std::path::Component<'_>) -> bool {
+    return component.as_os_str() == crate::music_folder_cache::CACHE_FOLDER_NAME;
+}
+
+/// Tell whether any path component names the hidden cache folder.
+fn is_in_hidden_cache_folder(path: &std::path::Path) -> bool {
+    return path.components().any(component_is_hidden_cache);
+}
+
 /// What:
 /// `impl Change { ... }` opens the block that holds the methods of `Change`.
 /// Why:
@@ -586,6 +599,11 @@ impl Change {
         // for (const path of event.paths) {
         // ```
         for path in &event.paths {
+            // What:     Skip every path inside the hidden cache folder.
+            // Why:      making or writing the cache must never start a rescan.
+            if is_in_hidden_cache_folder(path) {
+                continue;
+            }
             // What:     `if folder_was_only_read_or_touched(&event.kind, path) { continue; }` skips a folder that was merely
             //           touched, here and only on Windows.
             // Why:      Reading a folder's entries makes Windows report that folder as modified (its last-access time moved),

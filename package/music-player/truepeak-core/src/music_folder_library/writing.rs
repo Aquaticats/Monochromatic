@@ -24,6 +24,8 @@ use super::traits::{
     AppFolder,
     CacheFolder,
 };
+/// What:
+/// imports `super::types::WriteFailure` so writing can reach the shared types and helpers it names.
 use super::types::WriteFailure;
 /// Import the note helpers and position verdict.
 use super::state::{
@@ -41,6 +43,8 @@ use super::opening::{
     OwnFileSlot,
     name_of,
 };
+/// What:
+/// imports `` so writing can reach the shared types and helpers it names.
 use super::rewrite_files::{
     delete_older,
     next_unused_number,

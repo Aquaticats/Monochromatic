@@ -71,108 +71,16 @@ impl Controller {
                 select,
                 play,
             } => {
-                // What:     `self.scan_root_into_queue(root);`. Remember `root` as the Source
-                //           Root, re-point the watcher at it, and rebuild the queue by scanning
-                //           it (defined in `controller_audio.rs`). Consumes the owned `root`.
-                // Why:      Opening a folder replaces the queue with the scan of that root; this
-                //           shared projection lives in one place so Restore stays identical.
+                // What:     Start the async cached open when the folder has a cache beside it.
+                // Why:      the saved list shows before any walk, and a slow folder never blocks the engine.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // this.scanRootIntoQueue(root);
+                // if (this.startOpenRootWithCache(root, select, play)) break; this.openRootPlain(root, select, play);
                 // ```
-                self.scan_root_into_queue(root);
-                // What:     `self.emit(Update::Queue(self.queue.display_paths()));`. Send
-                //           the relative-path list to the UI.
-                // Why:      Render the queue list (grouped by folder / first letter).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.emit({ kind: "queue", names: this.queue.displayPaths() });
-                // ```
-                self.emit(Update::Library(self.queue.tracks().to_vec()));
-                self.emit(Update::Queue(self.queue.display_paths()));
-                self.emit_source_root();
-                // What:     `match select { Some(sel) => ..., None => ... }`. A single-file
-                //           launch carries `Some(file)` to preselect; a folder open or
-                //           auto-load carries `None`.
-                // Why:      Preselect the named file inside its folder, else fall back to the
-                //           normal open behavior (select nothing unless `--start-playing`).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (select) { /* preselect */ } else { /* normal open */ }
-                // ```
-                match select {
-                    // What:     `Some(sel) => match self.queue.position_of_path(&sel) { ... }`. Find `sel` in the
-                    //           scanned queue and select it; `position_of_path` returns the matching index or
-                    //           `None`.
-                    // Why:      Cue the file the launch named, loaded paused unless `play`.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const idx = tracks.indexOf(sel);
-                    // ```
-                    Some(sel) => match self.queue.position_of_path(&sel) {
-                        // What:     `Some(idx) => { ... }`. The file is in the scan: select,
-                        //           load, and play only when `play` AND the load succeeded.
-                        // Why:      A preselected file is cued; `--start-playing` plays it.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // this.queue.playIndex(idx); const ok = this.loadCurrent(); this.setPlaying(play && ok);
-                        // ```
-                        Some(idx) => {
-                            self.queue.play_index(idx);
-                            let ok = self.load_current();
-                            self.set_playing(play && ok);
-                        }
-                        // What:     `None => { ... }`. The named file is not in the scan (e.g.
-                        //           it vanished): open with nothing selected, paused.
-                        // Why:      Match the "selected track missing" rule: clear the cue.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // this.queue.clearSelection(); this.emitNoTrack(); this.setPlaying(false);
-                        // ```
-                        None => {
-                            self.queue.clear_selection();
-                            self.emit_no_track();
-                            self.set_playing(false);
-                        }
-                    },
-                    // What:     `None => { ... }`. No preselect. Only a `--start-playing`
-                    //           launch with a non-empty queue auto-plays the anchored first
-                    //           track; every other open selects and loads NOTHING.
-                    // Why:      A normal open must not auto-select or blast audio.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // if (play && this.queue.currentPath()) { ... } else { ... }
-                    // ```
-                    None => {
-                        if play && self.queue.current_path().is_some() {
-                            let ok = self.load_current();
-                            self.set_playing(ok);
-                        } else {
-                            self.queue.clear_selection();
-                            self.emit_no_track();
-                            self.set_playing(false);
-                        }
-                    }
+                if !self.start_open_root_with_cache(&root, select.clone(), play) {
+                    self.open_root_plain(root, select, play);
                 }
-                // What:     `self.start_queue_measurement();`. Pre-measure the whole queue in the background (true-peak
-                //           normalization cache), AFTER the open has decided which track is current.
-                // Why:      Every queue load warms the peak cache, and the sweep skips the current track because the
-                //           playback path measures it. `set_tracks` leaves the cursor on the first track until the
-                //           branch above clears it, so a sweep started earlier skipped the first track of every
-                //           plain open and its row never got a true peak until it played (LS9).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.startQueueMeasurement(); // after the selection is settled
-                // ```
-                self.start_queue_measurement();
             }
             // What:     `Command::TogglePlay => self.toggle_playing()`. Pause when playing, otherwise start (see
             //           `controller_flow.rs`).

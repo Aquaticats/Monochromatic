@@ -5,10 +5,11 @@
 //! joins them with `cache_folder_for`,
 //! `hold_writer_number` and `folder_write_failure`,
 //! and answers messages from the controller,
-//! engine and window.
+//! engine and window by sending events back.
 //! Why:
 //! every disk operation runs on this owned worker and never on the caller's thread,
-//! while the shared rules live in `truepeak_core` for Android to use as well.
+//! a hung folder therefore never stops playback,
+//! and the shared rules live in `truepeak_core` for Android to use as well.
 
 /// The real cache-folder implementation.
 mod desktop_cache_folder;
@@ -19,6 +20,10 @@ mod desktop_app_folder;
 mod service_types;
 /// The worker message loop.
 mod worker;
+/// The worker operations that answer requests.
+mod worker_operations;
+/// Path conversion helpers for the worker.
+mod worker_paths;
 
 /// Re-export the shared measurement shape.
 pub use truepeak_core::music_folder_library::Measurement;
@@ -28,6 +33,8 @@ pub use truepeak_core::CacheIdentity;
 pub use self::service_types::{
     FlushResult,
     ListeningFlushResult,
+    LookIntegration,
+    MusicFolderEvent,
     OpenAnswer,
     OpenRequest,
 };
@@ -39,90 +46,155 @@ use crate::music_folder_cache::{
     cache_folder_for,
     hold_writer_number,
 };
+/// What:
+/// imports `` so music folder library service can reach the shared types and helpers it names.
 use truepeak_core::music_folder_library::{
     self as shared,
     AppFolder,
     CacheFolder,
 };
+/// What:
+/// imports `truepeak_core::Decision` so music folder library service can reach the shared types and helpers it names.
 use truepeak_core::Decision;
-use truepeak_core::appended_records::{
-    ListeningState,
-    TrackFact,
-};
+/// What:
+/// imports `truepeak_core::appended_records::ListeningState` so music folder library service can reach the shared types and helpers it names.
+use truepeak_core::appended_records::ListeningState;
+/// What:
+/// imports `` so music folder library service can reach the shared types and helpers it names.
 use truepeak_core::facts_of_a_library::{
     FolderLook,
-    LaunchEntry,
-    Level,
-    LookReport,
     ObservedFile,
-    TakeOverReport,
 };
+/// What:
+/// imports `std::io` so music folder library service can reach the shared types and helpers it names.
 use std::io;
+/// What:
+/// imports `std::path::PathBuf` so music folder library service can reach the shared types and helpers it names.
+use std::path::PathBuf;
+/// What:
+/// imports `std::sync::mpsc` so music folder library service can reach the shared types and helpers it names.
 use std::sync::mpsc;
-use std::thread::JoinHandle;
-use self::worker::{
-    Request,
-    Worker,
+/// What:
+/// imports `` so music folder library service can reach the shared types and helpers it names.
+use std::sync::{
+    Arc,
+    Mutex,
 };
+/// What:
+/// imports `` so music folder library service can reach the shared types and helpers it names.
+use std::thread::{
+    self,
+    JoinHandle,
+};
+/// What:
+/// imports `` so music folder library service can reach the shared types and helpers it names.
+use std::time::{
+    Duration,
+    Instant,
+};
+/// What:
+/// imports `self::worker::Request` so music folder library service can reach the shared types and helpers it names.
+use self::worker::Request;
+/// What:
+/// imports `self::worker_operations::Worker` so music folder library service can reach the shared types and helpers it names.
+use self::worker_operations::Worker;
+/// Re-export the two path conversion helpers the controller uses.
+pub(crate) use self::worker_paths::{
+    path_below_root,
+    path_from_below_root,
+};
+
+/// How long dropping the handle waits for the worker before leaving it running.
+/// Why:
+/// the owner's brief lets quitting wait only for a bounded time and asks the log to say what was left.
+const SHUTDOWN_WAIT: Duration = Duration::from_millis(250);
+
+/// How often the bounded drop checks whether the worker stopped.
+/// Why:
+/// a short poll keeps quitting responsive without a busy loop.
+const SHUTDOWN_POLL: Duration = Duration::from_millis(5);
 
 /// The open desktop library handle owning its worker thread.
 pub struct MusicFolderLibrary {
     /// Sender of messages to the worker thread.
     sender: Option<mpsc::Sender<Request>>,
-    /// The worker thread joined when the handle drops.
+    /// The worker thread joined when the handle drops,
+    /// within the bounded wait.
     join: Option<JoinHandle<()>>,
+    /// Events the worker sent back for the caller to handle.
+    events: mpsc::Receiver<MusicFolderEvent>,
+    /// The operation the worker is doing now or last did.
+    current_work: Arc<Mutex<&'static str>>,
 }
 
 /// Methods of the desktop library handle.
 impl MusicFolderLibrary {
     /// What:
-    /// `pub fn open(request: OpenRequest) -> io::Result<(MusicFolderLibrary, OpenAnswer)>`
-    /// starts the worker thread,
-    /// finds the cache folder,
-    /// holds a writer number and reads the own two files.
+    /// `pub fn open(request: OpenRequest, wake: thread::Thread) -> MusicFolderLibrary`
+    /// starts the worker thread and returns at once;
+    /// the opening answer arrives as `MusicFolderEvent::Opened`.
     /// Why:
-    /// the launch answer is ready before the window draws,
-    /// and every disk step happened on the owned thread.
-    pub fn open(request: OpenRequest) -> io::Result<(MusicFolderLibrary, OpenAnswer)> {
-        return Self::start(request, #[cfg(test)] None);
+    /// no call of the controller,
+    /// engine or window may wait for a slow cache folder.
+    pub fn open(
+        request: OpenRequest,
+        wake: thread::Thread,
+    ) -> MusicFolderLibrary {
+        return Self::start(request, wake, #[cfg(test)] None);
     }
 
     /// Test constructor with callbacks run on the worker thread.
     #[cfg(test)]
     pub(crate) fn open_with_hooks(
         request: OpenRequest,
-        hooks: std::sync::Arc<DesktopTestHooks>,
-    ) -> io::Result<(MusicFolderLibrary, OpenAnswer)> {
-        return Self::start(request, Some(hooks));
+        wake: thread::Thread,
+        hooks: Arc<DesktopTestHooks>,
+    ) -> MusicFolderLibrary {
+        return Self::start(request, wake, Some(hooks));
     }
 
-    /// Start the worker thread and wait for its open answer.
+    /// Start the worker thread and return its handle immediately.
     fn start(
         request: OpenRequest,
-        #[cfg(test)] hooks: Option<std::sync::Arc<DesktopTestHooks>>,
-    ) -> io::Result<(MusicFolderLibrary, OpenAnswer)> {
+        wake: thread::Thread,
+        #[cfg(test)] hooks: Option<Arc<DesktopTestHooks>>,
+    ) -> MusicFolderLibrary {
         let (sender, receiver) = mpsc::channel::<Request>();
-        let (answer_tx, answer_rx) = mpsc::sync_channel::<io::Result<OpenAnswer>>(1);
-        let join = std::thread::spawn(move || {
+        let (events_tx, events_rx) = mpsc::channel::<MusicFolderEvent>();
+        let current_work: Arc<Mutex<&'static str>> = Arc::new(Mutex::new("opening"));
+        let thread_work: Arc<Mutex<&'static str>> = Arc::clone(&current_work);
+        let join: JoinHandle<()> = thread::spawn(move || {
             let cache_folder = match cache_folder_for(&request.opened_folder, &request.home_folder) {
                 Ok(folder) => folder,
                 Err(error) => {
-                    let _ = answer_tx.send(Err(error));
+                    let _ = events_tx.send(MusicFolderEvent::Opened(Err(error)));
+                    wake.unpark();
                     return;
                 }
             };
             let held = match hold_writer_number(&request.app_folder) {
                 Ok(held) => held,
                 Err(error) => {
-                    let _ = answer_tx.send(Err(error));
+                    let _ = events_tx.send(MusicFolderEvent::Opened(Err(error)));
+                    wake.unpark();
                     return;
                 }
             };
+            let opened_canonical: PathBuf = match std::fs::canonicalize(&request.opened_folder) {
+                Ok(path) => path,
+                Err(_) => request.opened_folder.clone(),
+            };
+            let cache_root: PathBuf = match cache_folder.parent() {
+                Some(parent) => PathBuf::from(parent),
+                None => opened_canonical.clone(),
+            };
+            let opened_prefix: Vec<u8> = path_below_root(&cache_root, &opened_canonical)
+                .unwrap_or_default();
             let folder = desktop_cache_folder::DesktopCacheFolder {
                 cache_folder: cache_folder.clone(),
                 opened_folder: request.opened_folder.clone(),
                 #[cfg(test)]
-                hooks,
+                hooks: hooks.clone(),
             };
             let app = desktop_app_folder::DesktopAppFolder {
                 app_folder: request.app_folder.clone(),
@@ -137,84 +209,101 @@ impl MusicFolderLibrary {
             let (library, shared_answer) = match opened {
                 Ok(opened_library) => opened_library,
                 Err(error) => {
-                    let _ = answer_tx.send(Err(error));
+                    let _ = events_tx.send(MusicFolderEvent::Opened(Err(error)));
+                    wake.unpark();
                     return;
                 }
             };
-            let answer = OpenAnswer {
-                cache_folder: cache_folder.clone(),
-                launch_list: shared_answer.launch_list,
-                levels: shared_answer.levels,
-                last_listening_state: shared_answer.last_listening_state,
-                writer_number: shared_answer.writer_number,
-                damaged_start: shared_answer.damaged_start,
-                newer_format: shared_answer.newer_format,
-            };
-            if answer_tx.send(Ok(answer)).is_err() {
-                return;
-            }
             let mut worker = Worker {
                 library,
                 cache_folder,
                 opened_folder: request.opened_folder,
+                opened_prefix,
+                events: events_tx,
             };
-            worker.run(receiver);
+            let answer = OpenAnswer {
+                cache_folder: worker.cache_folder.clone(),
+                launch_list: worker.opened_entries(shared_answer.launch_list),
+                levels: worker.opened_levels(shared_answer.levels),
+                last_listening_state: match shared_answer.last_listening_state {
+                    Some(state) => Some(ListeningState {
+                        path: worker.to_opened_path(&state.path).unwrap_or_default(),
+                        position_secs: state.position_secs,
+                        written_at_nanos: state.written_at_nanos,
+                    }),
+                    None => None,
+                },
+                writer_number: shared_answer.writer_number,
+                damaged_start: shared_answer.damaged_start,
+                newer_format: shared_answer.newer_format,
+            };
+            if worker.events.send(MusicFolderEvent::Opened(Ok(answer))).is_err() {
+                return;
+            }
+            wake.unpark();
+            if let Ok(mut work) = thread_work.lock() {
+                *work = "idle";
+            }
+            worker.run(receiver, thread_work, wake);
         });
-        let answer = match answer_rx.recv() {
-            Ok(Ok(answer)) => answer,
-            Ok(Err(error)) => {
-                let _ = join.join();
-                return Err(error);
-            }
-            Err(_) => {
-                let _ = join.join();
-                return Err(io::Error::new(
-                    io::ErrorKind::BrokenPipe,
-                    "the music-folder worker stopped before opening",
-                ));
-            }
+        return MusicFolderLibrary {
+            sender: Some(sender),
+            join: Some(join),
+            events: events_rx,
+            current_work,
         };
-        return Ok((
-            MusicFolderLibrary {
-                sender: Some(sender),
-                join: Some(join),
-            },
-            answer,
-        ));
     }
 
-    /// Send one request and wait for its answer.
-    fn ask<T>(
+    /// Send one request without waiting for its answer.
+    fn send(
         &self,
-        build: impl FnOnce(mpsc::SyncSender<T>) -> Request,
-        _: T,
-    ) -> io::Result<T> {
-        let (tx, rx) = mpsc::sync_channel::<T>(1);
-        let sender = self.sender.as_ref().ok_or_else(|| {
-            return io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder handle is closed");
-        })?;
-        sender
-            .send(build(tx))
-            .map_err(|_| return io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder worker stopped"))?;
-        return rx
-            .recv()
-            .map_err(|_| return io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder worker stopped"));
+        request: Request,
+    ) -> io::Result<()> {
+        let sender = match self.sender.as_ref() {
+            Some(sender) => sender,
+            None => return Err(io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder handle is closed")),
+        };
+        if sender.send(request).is_err() {
+            return Err(io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder worker stopped"));
+        }
+        return Ok(());
     }
 
-    /// Apply one folder look on the worker.
+    /// Drain every event that already arrived from the worker.
+    pub fn take_events(&self) -> Vec<MusicFolderEvent> {
+        let mut events: Vec<MusicFolderEvent> = Vec::new();
+        loop {
+            match self.events.try_recv() {
+                Ok(event) => events.push(event),
+                Err(_) => break,
+            }
+        }
+        return events;
+    }
+
+    /// Apply one folder look on the worker without takeover or flush.
     pub fn apply_look(
         &self,
         look: FolderLook,
         day: u32,
-    ) -> io::Result<LookReport> {
-        return self.ask(
-            |reply| return Request::ApplyLook {
-                look,
-                day,
-                reply,
-            },
-            Ok(LookReport::default()) as io::Result<LookReport>,
-        )?;
+    ) -> io::Result<()> {
+        return self.send(Request::ApplyLook {
+            look,
+            day,
+        });
+    }
+
+    /// Apply the look after a start,
+    /// take over changed other files and flush once.
+    pub fn look(
+        &self,
+        look: FolderLook,
+        day: u32,
+    ) -> io::Result<()> {
+        return self.send(Request::Look {
+            look,
+            day,
+        });
     }
 
     /// Record one measured level on the worker.
@@ -223,138 +312,101 @@ impl MusicFolderLibrary {
         file: ObservedFile,
         decision: Decision,
         content_id: Option<u128>,
-    ) -> io::Result<Option<TrackFact>> {
-        return self.ask(
-            |reply| return Request::RecordMeasurement {
-                file,
-                decision,
-                content_id,
-                reply,
-            },
-            Ok(None) as io::Result<Option<TrackFact>>,
-        )?;
+    ) -> io::Result<()> {
+        return self.send(Request::RecordMeasurement {
+            file,
+            decision,
+            content_id,
+        });
     }
 
     /// Read other devices' changed facts files on the worker.
     pub fn take_over(
         &self,
         present: Vec<ObservedFile>,
-    ) -> io::Result<TakeOverReport> {
-        return self.ask(
-            |reply| return Request::TakeOver {
-                present,
-                reply,
-            },
-            Ok(TakeOverReport::default()) as io::Result<TakeOverReport>,
-        )?;
+    ) -> io::Result<()> {
+        return self.send(Request::TakeOver {
+            present,
+        });
     }
 
     /// Write every held fact change on the worker.
-    pub fn flush_facts(&self) -> io::Result<FlushResult> {
-        let (tx, rx) = mpsc::sync_channel::<FlushResult>(1);
-        let sender = self.sender.as_ref().ok_or_else(|| {
-            return io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder handle is closed");
-        })?;
-        sender
-            .send(Request::FlushFacts {
-                reply: tx,
-            })
-            .map_err(|_| return io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder worker stopped"))?;
-        return rx
-            .recv()
-            .map_err(|_| return io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder worker stopped"));
+    pub fn flush_facts(&self) -> io::Result<()> {
+        return self.send(Request::FlushFacts);
     }
 
     /// Write one last track and position on the worker.
     pub fn write_listening_state(
         &self,
         state: ListeningState,
-    ) -> io::Result<ListeningFlushResult> {
-        let (tx, rx) = mpsc::sync_channel::<ListeningFlushResult>(1);
-        let sender = self.sender.as_ref().ok_or_else(|| {
-            return io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder handle is closed");
-        })?;
-        sender
-            .send(Request::WriteListening {
-                state,
-                reply: tx,
-            })
-            .map_err(|_| return io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder worker stopped"))?;
-        return rx
-            .recv()
-            .map_err(|_| return io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder worker stopped"));
+    ) -> io::Result<()> {
+        return self.send(Request::WriteListening {
+            state,
+        });
     }
 
     /// Queue private-cache levels and attempt one facts flush on the worker.
     pub fn carry_over_private_levels(
         &self,
         levels: Vec<Measurement>,
-    ) -> io::Result<FlushResult> {
-        let (tx, rx) = mpsc::sync_channel::<FlushResult>(1);
-        let sender = self.sender.as_ref().ok_or_else(|| {
-            return io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder handle is closed");
-        })?;
-        sender
-            .send(Request::CarryOver {
-                levels,
-                reply: tx,
-            })
-            .map_err(|_| return io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder worker stopped"))?;
-        return rx
-            .recv()
-            .map_err(|_| return io::Error::new(io::ErrorKind::BrokenPipe, "the music-folder worker stopped"));
+    ) -> io::Result<()> {
+        return self.send(Request::CarryOver {
+            levels,
+        });
     }
 
-    /// Read the current launch list from the worker.
-    pub fn launch_list(&self) -> io::Result<Vec<LaunchEntry>> {
-        return self.ask(
-            |reply| return Request::LaunchList {
-                reply,
-            },
-            Vec::new(),
-        );
+    /// Ask the worker for the current launch list;
+    /// the answer arrives as an event.
+    pub fn launch_list(&self) -> io::Result<()> {
+        return self.send(Request::LaunchList);
     }
 
-    /// Read the current levels from the worker.
-    pub fn levels(&self) -> io::Result<Vec<(Vec<u8>, Level)>> {
-        return self.ask(
-            |reply| return Request::Levels {
-                reply,
-            },
-            Vec::new(),
-        );
+    /// Ask the worker for the current levels;
+    /// the answer arrives as an event.
+    pub fn levels(&self) -> io::Result<()> {
+        return self.send(Request::Levels);
     }
 
-    /// Read this device's last listening state from the worker.
-    pub fn last_listening_state(&self) -> io::Result<Option<ListeningState>> {
-        return self.ask(
-            |reply| return Request::LastListening {
-                reply,
-            },
-            None,
-        );
+    /// Ask the worker for this device's last listening state;
+    /// the answer arrives as an event.
+    pub fn last_listening_state(&self) -> io::Result<()> {
+        return self.send(Request::LastListening);
     }
 
-    /// Read the writer number this copy holds.
-    pub fn writer_number(&self) -> io::Result<u64> {
-        return self.ask(
-            |reply| return Request::WriterNumber {
-                reply,
-            },
-            0,
-        );
+    /// Ask the worker for the writer number;
+    /// the answer arrives as an event.
+    pub fn writer_number(&self) -> io::Result<()> {
+        return self.send(Request::WriterNumber);
     }
 }
 
 /// Stop the worker and release its writer-number lock when the handle drops.
 impl Drop for MusicFolderLibrary {
     /// Drop the sender,
-    /// join the thread and let the held lock close.
+    /// wait a bounded time for the thread,
+    /// and log what was left when it is still running.
     fn drop(&mut self) {
         self.sender.take();
-        if let Some(join) = self.join.take() {
-            let _ = join.join();
+        let Some(join) = self.join.take() else {
+            return;
+        };
+        let deadline: Instant = Instant::now() + SHUTDOWN_WAIT;
+        while !join.is_finished() && Instant::now() < deadline {
+            thread::sleep(SHUTDOWN_POLL);
         }
+        if join.is_finished() {
+            let _ = join.join();
+            return;
+        }
+        let work: &'static str = match self.current_work.lock() {
+            Ok(guard) => *guard,
+            Err(_) => "unknown",
+        };
+        tracing::warn!(
+            left_operation = work,
+            wait_ms = SHUTDOWN_WAIT.as_millis(),
+            "music-folder worker did not stop in time; leaving it running"
+        );
     }
 }
 

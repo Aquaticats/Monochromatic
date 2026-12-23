@@ -1248,6 +1248,8 @@ fn run(
         // Why:      the saved track must load as soon as the keystore opens, not wait for the
         //           rest of the folder walk or the idle park timeout.
         let restore_worked = controller.poll_restore_events();
+        let music_folder_worked = controller.poll_music_folder_events();
+        let restore_worked = restore_worked || music_folder_worked;
 
         // What:     `if let Some(setup) = pending_audio_setup.take() { ... }`. Start audio once, after
         //           the commands already queued at startup have been handled. `take()` moves the

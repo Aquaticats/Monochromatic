@@ -161,6 +161,24 @@ pub(super) fn run(
                     cap: chosen_cap,
                     transient: chosen_transient,
                 } => actor.set_memory_cap(chosen_cap, chosen_transient),
+                Read::RecordGains {
+                    entries,
+                    reply,
+                } => {
+                    for (path, gain) in &entries {
+                        actor.record_measured_gain(path, *gain);
+                    }
+                    let _ = reply.send(());
+                }
+                Read::ForgetGains {
+                    paths,
+                    reply,
+                } => {
+                    for path in &paths {
+                        actor.forget_gain(path);
+                    }
+                    let _ = reply.send(());
+                }
                 Read::LookupPage {
                     paths,
                     reply,

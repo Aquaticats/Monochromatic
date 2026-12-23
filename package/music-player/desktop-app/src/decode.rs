@@ -409,6 +409,23 @@ pub(crate) fn audio_params_or_unsupported<'track>(
     };
 }
 
+/// Test counter of audio file opens,
+/// so a start can prove it opened no music file.
+#[cfg(test)]
+static AUDIO_OPENS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Reset the audio-open counter before one measurement.
+#[cfg(test)]
+pub(crate) fn reset_audio_opens() {
+    AUDIO_OPENS.store(0, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Count audio file opens since the last reset.
+#[cfg(test)]
+pub(crate) fn audio_opens() -> usize {
+    return AUDIO_OPENS.load(std::sync::atomic::Ordering::Relaxed);
+}
+
 /// What:
 ///      `pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError>`.
 ///  `Box<dyn Source>` is an owning pointer to a heap value whose concrete type is erased to
@@ -427,6 +444,8 @@ pub(crate) fn audio_params_or_unsupported<'track>(
 /// function open(path: string): Source { ... }
 /// ```
 pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
+    #[cfg(test)]
+    AUDIO_OPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     // What:     `File::open(path)?`. `File::open` returns `Result<File, io::Error>`; the `?`
     //           operator UNWRAPS the `Ok` value, or RETURNS the error early (converting it
     //           to `PlayerError` via our `From` impl).

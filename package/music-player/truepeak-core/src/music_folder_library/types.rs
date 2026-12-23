@@ -8,6 +8,8 @@ use crate::facts_of_a_library::ObservedFile;
 /// level,
 /// and listening-state types the answer carries.
 use crate::appended_records::ListeningState;
+/// What:
+/// imports `` so types can reach the shared types and helpers it names.
 use crate::facts_of_a_library::{
     LaunchEntry,
     Level,

@@ -109,6 +109,27 @@ impl Controller {
         volume: f32,
         playback_mode: PlaybackMode,
     ) {
+        if self.start_restore_with_cache(
+            root.clone(),
+            selected.clone(),
+            position,
+            volume,
+            playback_mode,
+        ) {
+            return;
+        }
+        self.begin_restore_now(root, selected, position, volume, playback_mode);
+    }
+
+    /// Starts the old restore walk and keystore path directly.
+    pub(crate) fn begin_restore_now(
+        &mut self,
+        root: PathBuf,
+        selected: Option<PathBuf>,
+        position: f64,
+        volume: f32,
+        playback_mode: PlaybackMode,
+    ) {
         self.volume = volume;
         self.restore_run = None;
         // What:     Drop any notice wait kept from an older restore attempt.
@@ -197,7 +218,8 @@ impl Controller {
         // return handled || lateHandled;
         // ```
         let late_handled: bool = self.poll_restore_notice_wait();
-        return handled || late_handled;
+        let music_folder_handled: bool = self.poll_music_folder_events();
+        return handled || late_handled || music_folder_handled;
     }
 
     /// Routes one restore event to its handler.

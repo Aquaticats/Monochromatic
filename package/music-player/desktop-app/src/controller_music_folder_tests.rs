@@ -1,0 +1,750 @@
+//! Tests of the cached start,
+//! its one look,
+//! the takeover and the single flush.
+//!
+//! What:
+//! Every test uses real folders under the build directory's test scratch root and gives every path in.
+//! Why:
+//! the start must show the saved list before any walk,
+//! keep the list and the playing track through the look,
+//! and never wait for a slow cache folder.
+
+use super::*;
+use crate::command::{
+    Command,
+    Update,
+};
+use crate::folder_write_failure::FolderWriteFailureSituation;
+use crate::music_folder_library_service::{
+    DesktopTestHooks,
+    MusicFolderEvent,
+    MusicFolderLibrary,
+    OpenRequest,
+};
+use crate::peakcache::CacheHandle;
+use crate::refresh_test_support::TempTree;
+use std::sync::Mutex;
+use std::time::{
+    Duration,
+    Instant,
+};
+use truepeak_core::Decision;
+use truepeak_core::DecisionKind;
+use truepeak_core::appended_records::ListeningState;
+use truepeak_core::facts_of_a_library::{
+    FolderLook,
+    ObservedFile,
+};
+
+/// Write a real audio fixture at `path`.
+fn put_fixture(
+    path: &Path,
+    fixture: &str,
+) {
+    std::fs::create_dir_all(path.parent().expect("a file has a folder")).expect("folder");
+    std::fs::copy(PathBuf::from("fixture").join(fixture), path).expect("fixture copied");
+}
+
+/// Metadata of one file as the service tests record it.
+fn observed_of(
+    root: &Path,
+    relative: &str,
+) -> ObservedFile {
+    let path = root.join(relative);
+    let meta = std::fs::metadata(&path).expect("file metadata");
+    let modified = meta.modified().expect("modified time");
+    return ObservedFile {
+        path: relative.as_bytes().to_vec(),
+        size: meta.len(),
+        time_nanos: crate::peakcache::system_time_ns(modified),
+    };
+}
+
+/// Wait for one worker event.
+fn wait_worker_event(
+    library: &MusicFolderLibrary,
+) -> MusicFolderEvent {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        if let Some(event) = library.take_events().into_iter().next() {
+            return event;
+        }
+        assert!(Instant::now() < deadline, "the worker sent no event in time");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// Seed the cache folder of `root` with the given relative paths and optional gains.
+fn seed_cache(
+    root: &Path,
+    app: &Path,
+    home: &Path,
+    relative: &[(&str, Option<f32>)],
+) {
+    let request = OpenRequest {
+        opened_folder: root.to_path_buf(),
+        app_folder: app.to_path_buf(),
+        home_folder: home.to_path_buf(),
+        identity: crate::peakcache::cache_identity(),
+    };
+    let library = MusicFolderLibrary::open(request, std::thread::current());
+    match wait_worker_event(&library) {
+        MusicFolderEvent::Opened(Ok(_)) => {}
+        other => panic!("seed open failed: {other:?}"),
+    }
+    let observed: Vec<ObservedFile> = relative
+        .iter()
+        .map(|(name, _)| return observed_of(root, name))
+        .collect();
+    let files_for_look = observed.clone();
+    library
+        .apply_look(
+            FolderLook {
+                opened_folder: Vec::new(),
+                files: files_for_look,
+                ended_without_error: true,
+            },
+            1,
+        )
+        .expect("seed look");
+    match wait_worker_event(&library) {
+        MusicFolderEvent::LookApplied(Ok(_), _) => {}
+        other => panic!("seed look failed: {other:?}"),
+    }
+    for (entry, (_, gain)) in observed.iter().zip(relative.iter()) {
+        let Some(gain) = gain else {
+            continue;
+        };
+        library
+            .record_measurement(
+                entry.clone(),
+                Decision {
+                    gain: *gain,
+                    kind: DecisionKind::FullScanExact,
+                    measured_peak: 0.8,
+                    duration_secs: 1.0,
+                },
+                None,
+            )
+            .expect("seed measurement");
+        match wait_worker_event(&library) {
+            MusicFolderEvent::Measured(Ok(_)) => {}
+            other => panic!("seed measurement failed: {other:?}"),
+        }
+    }
+    library.flush_facts().expect("seed flush");
+    match wait_worker_event(&library) {
+        MusicFolderEvent::Flushed {
+            result,
+            ..
+        } => assert!(result.failure.is_none(), "seed flush failed"),
+        other => panic!("seed flush failed: {other:?}"),
+    }
+    let state = ListeningState {
+        path: observed
+            .first()
+            .map(|entry| return entry.path.clone())
+            .unwrap_or_default(),
+        position_secs: 0.0,
+        written_at_nanos: 1,
+    };
+    library.write_listening_state(state).expect("seed listening");
+    match wait_worker_event(&library) {
+        MusicFolderEvent::ListeningWritten(result) => assert!(result.failure.is_none()),
+        other => panic!("seed listening failed: {other:?}"),
+    }
+}
+
+/// Build a silent controller with the test paths and an update recorder.
+fn test_controller(
+    app: &Path,
+    home: &Path,
+) -> (Controller, Arc<Mutex<Vec<Update>>>) {
+    let updates: Arc<Mutex<Vec<Update>>> = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&updates);
+    let mut controller = Controller::new(
+        Box::new(move |update| {
+            sink.lock().expect("update sink").push(update);
+        }),
+        None,
+        CacheHandle::open_degraded(),
+    );
+    controller.music_folder_test_paths = Some((app.to_path_buf(), home.to_path_buf()));
+    return (controller, updates);
+}
+
+/// Poll the controller until `condition` holds.
+fn wait_until(
+    controller: &mut Controller,
+    mut condition: impl FnMut(&Controller) -> bool,
+    what: &str,
+) {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        controller.poll_music_folder_events();
+        if condition(controller) {
+            return;
+        }
+        assert!(Instant::now() < deadline, "timed out waiting for {what}");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// Open the folder with the cache and wait until the saved list is shown.
+fn open_cached_folder(
+    controller: &mut Controller,
+    root: &Path,
+) {
+    controller.handle_command(Command::OpenRoot {
+        root: root.to_path_buf(),
+        select: None,
+        play: false,
+    });
+    wait_until(
+        controller,
+        |state| return !state.queue.tracks().is_empty(),
+        "the saved list",
+    );
+}
+
+/// Wait for the look and its integration to finish.
+fn wait_look_done(
+    controller: &mut Controller,
+    start_count: u64,
+) {
+    wait_until(
+        controller,
+        |state| return state.music_folder_start.integrated_looks > start_count,
+        "the look integration",
+    );
+}
+
+/// Snapshot each file's bytes and modified time under `folder`.
+fn cache_snapshot(folder: &Path) -> Vec<(String, Vec<u8>, std::time::SystemTime)> {
+    let mut names: Vec<String> = std::fs::read_dir(folder)
+        .expect("cache folder")
+        .filter_map(|entry| return entry.ok())
+        .filter(|entry| return entry.path().is_file())
+        .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    let mut out: Vec<(String, Vec<u8>, std::time::SystemTime)> = Vec::new();
+    for name in names {
+        let path = folder.join(&name);
+        let bytes = std::fs::read(&path).expect("cache bytes");
+        let modified = std::fs::metadata(&path)
+            .expect("cache metadata")
+            .modified()
+            .expect("modified time");
+        out.push((name, bytes, modified));
+    }
+    return out;
+}
+
+#[test]
+fn a_start_with_a_device_file_shows_the_list_before_the_look_and_opens_no_music_file() {
+    let tree = TempTree::new("mf-start-before-look");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    put_fixture(&root.join("b.flac"), "tone.flac");
+    seed_cache(
+        &root,
+        &app,
+        &home,
+        &[("a.flac", Some(0.5)), ("b.flac", Some(0.4))],
+    );
+    let (mut controller, _updates) = test_controller(&app, &home);
+    let gate = Arc::new((Mutex::new(false), std::sync::Condvar::new()));
+    let look_gate = Arc::clone(&gate);
+    controller.music_folder_start.look_gate = Some(Arc::new(move || {
+        let (lock, wake) = &*look_gate;
+        let mut opened = lock.lock().expect("gate lock");
+        while !*opened {
+            opened = wake.wait(opened).expect("gate wait");
+        }
+    }));
+    crate::folder_listing::reset_listing_counts();
+    crate::decode::reset_audio_opens();
+    controller.handle_command(Command::OpenRoot {
+        root: root.clone(),
+        select: None,
+        play: false,
+    });
+    wait_until(
+        &mut controller,
+        |state| return state.queue.tracks().len() == 2,
+        "the cached list",
+    );
+    assert_eq!(controller.queue.tracks().len(), 2);
+    assert_eq!(
+        crate::folder_listing::listed_folders(),
+        0,
+        "no folder was walked before the list was shown"
+    );
+    assert_eq!(crate::decode::audio_opens(), 0, "no music file was opened");
+    assert_eq!(
+        controller.peaks.gain_of_path(&root.join("a.flac")),
+        Some(0.5),
+        "the gain table was filled before a track could start"
+    );
+    let (lock, wake) = &*gate;
+    *lock.lock().expect("gate lock") = true;
+    wake.notify_all();
+    wait_look_done(&mut controller, 0);
+    assert_eq!(
+        crate::folder_listing::listed_folders(),
+        1,
+        "one look walked the folder once"
+    );
+    assert_eq!(
+        crate::folder_listing::listed_metadata(),
+        2,
+        "the look read the two files' size and time once each"
+    );
+    assert_eq!(crate::decode::audio_opens(), 0, "the look opens no music file");
+}
+
+#[test]
+fn files_added_changed_and_removed_while_closed_edit_the_list_in_place_and_clear_changed_levels() {
+    let tree = TempTree::new("mf-changes");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    put_fixture(&root.join("b.flac"), "tone.flac");
+    seed_cache(
+        &root,
+        &app,
+        &home,
+        &[("a.flac", Some(0.5)), ("b.flac", Some(0.4))],
+    );
+    put_fixture(&root.join("a.flac"), "tone.wav");
+    std::fs::remove_file(root.join("b.flac")).expect("remove b");
+    put_fixture(&root.join("c.flac"), "tone.mp3");
+    let (mut controller, updates) = test_controller(&app, &home);
+    controller.handle_command(Command::Restore {
+        root: root.clone(),
+        selected: Some(root.join("a.flac")),
+        position: 0.0,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_until(
+        &mut controller,
+        |state| return state.queue.tracks().len() == 2,
+        "the cached restore list",
+    );
+    wait_look_done(&mut controller, 0);
+    let names: Vec<PathBuf> = controller.queue.tracks().to_vec();
+    assert_eq!(
+        names,
+        vec![root.join("a.flac"), root.join("c.flac")],
+        "the look edited the list in place"
+    );
+    assert_eq!(
+        controller.queue.current_path(),
+        Some(&root.join("a.flac")),
+        "the playing track stayed selected"
+    );
+    assert_eq!(
+        controller.peaks.gain_of_path(&root.join("a.flac")),
+        None,
+        "the changed file's old level stopped counting"
+    );
+    assert_eq!(controller.peaks.gain_of_path(&root.join("b.flac")), None);
+    assert_eq!(controller.peaks.gain_of_path(&root.join("c.flac")), None);
+    assert!(
+        !updates
+            .lock()
+            .expect("updates")
+            .iter()
+            .any(|update| return matches!(update, Update::Reading { .. })),
+        "no loading text was shown for the follow-up look"
+    );
+    assert!(
+        updates
+            .lock()
+            .expect("updates")
+            .iter()
+            .any(|update| return matches!(update, Update::Reconciled { .. })),
+        "the list changed in place through Reconciled"
+    );
+    drop(controller);
+    let (reopened, updates_reopen) = test_controller(&app, &home);
+    let _ = updates_reopen;
+    let request = OpenRequest {
+        opened_folder: root.clone(),
+        app_folder: app.clone(),
+        home_folder: home.clone(),
+        identity: crate::peakcache::cache_identity(),
+    };
+    let library = MusicFolderLibrary::open(request, std::thread::current());
+    let answer = match wait_worker_event(&library) {
+        MusicFolderEvent::Opened(Ok(answer)) => answer,
+        other => panic!("reopen failed: {other:?}"),
+    };
+    let paths: Vec<Vec<u8>> = answer
+        .launch_list
+        .iter()
+        .map(|entry| return entry.path.clone())
+        .collect();
+    assert!(paths.contains(&b"a.flac".to_vec()));
+    assert!(paths.contains(&b"c.flac".to_vec()));
+    assert!(!paths.contains(&b"b.flac".to_vec()));
+    drop(library);
+    drop(reopened);
+}
+
+#[test]
+fn a_restored_track_gone_from_the_saved_list_is_not_loaded() {
+    let tree = TempTree::new("mf-restored-gone");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5))]);
+    let (mut controller, _updates) = test_controller(&app, &home);
+    crate::decode::reset_audio_opens();
+    controller.handle_command(Command::Restore {
+        root: root.clone(),
+        selected: Some(root.join("gone.flac")),
+        position: 0.0,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_until(
+        &mut controller,
+        |state| return state.queue.tracks().len() == 1,
+        "the saved list",
+    );
+    wait_look_done(&mut controller, 0);
+    assert_eq!(controller.queue.current_path(), None);
+    assert_eq!(crate::decode::audio_opens(), 0);
+}
+
+#[test]
+fn another_devices_level_arrives_after_the_look_and_fills_the_gain_table_and_own_file() {
+    let tree = TempTree::new("mf-other-device");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let other_app = tree.path("other-app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    seed_cache(&root, &app, &home, &[("a.flac", None)]);
+    seed_cache(&root, &other_app, &home, &[("a.flac", Some(0.42))]);
+    let (mut controller, _updates) = test_controller(&app, &home);
+    open_cached_folder(&mut controller, &root);
+    wait_look_done(&mut controller, 0);
+    assert_eq!(
+        controller.peaks.gain_of_path(&root.join("a.flac")),
+        Some(0.42),
+        "the other device's level reached the gain table"
+    );
+    drop(controller);
+    let request = OpenRequest {
+        opened_folder: root.clone(),
+        app_folder: app.clone(),
+        home_folder: home.clone(),
+        identity: crate::peakcache::cache_identity(),
+    };
+    let library = MusicFolderLibrary::open(request, std::thread::current());
+    match wait_worker_event(&library) {
+        MusicFolderEvent::Opened(Ok(answer)) => {
+            assert_eq!(answer.levels.len(), 1, "the taken-over level reached the own file");
+            assert_eq!(answer.levels[0].1.gain, 0.42);
+        }
+        other => panic!("reopen failed: {other:?}"),
+    }
+}
+
+#[test]
+fn a_hanging_cache_folder_never_stops_playing_skipping_opening_or_quitting() {
+    let tree = TempTree::new("mf-hang");
+    let first = tree.path("first");
+    let second = tree.path("second");
+    let third = tree.path("third");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    for root in [&first, &second, &third] {
+        std::fs::create_dir_all(root).expect("library folder");
+    }
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&first.join("a.flac"), "tone.flac");
+    put_fixture(&first.join("b.flac"), "tone.flac");
+    put_fixture(&third.join("c.flac"), "tone.flac");
+    seed_cache(
+        &first,
+        &app,
+        &home,
+        &[("a.flac", Some(0.5)), ("b.flac", Some(0.5))],
+    );
+    std::fs::create_dir_all(second.join(crate::music_folder_cache::CACHE_FOLDER_NAME))
+        .expect("second cache folder");
+    let (mut controller, _updates) = test_controller(&app, &home);
+    controller.handle_command(Command::OpenRoot {
+        root: first.clone(),
+        select: Some(first.join("a.flac")),
+        play: true,
+    });
+    wait_until(
+        &mut controller,
+        |state| return state.queue.tracks().len() == 2 && state.source.is_some(),
+        "the playing first library",
+    );
+    assert!(controller.playing);
+    let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+    let release_rx = Arc::new(Mutex::new(release_rx));
+    controller.music_folder_test_hooks = Some(Arc::new(DesktopTestHooks {
+        on_open_read: None,
+        before_append: None,
+        before_new_file: None,
+        on_cache_operation: Some(Box::new(move |_name| {
+            let _ = entered_tx.send(());
+            let _ = release_rx.lock().expect("release lock").recv();
+        })),
+    }));
+    let started = Instant::now();
+    controller.handle_command(Command::OpenRoot {
+        root: second.clone(),
+        select: None,
+        play: false,
+    });
+    assert!(
+        entered_rx.recv_timeout(Duration::from_secs(2)).is_ok(),
+        "the second worker reached the hanging folder operation"
+    );
+    let open_elapsed = started.elapsed();
+    assert!(
+        open_elapsed < Duration::from_millis(500),
+        "opening another library returned after {open_elapsed:?}"
+    );
+    let play_started = Instant::now();
+    controller.handle_command(Command::TogglePlay);
+    controller.handle_command(Command::Next);
+    let commands_elapsed = play_started.elapsed();
+    assert!(
+        commands_elapsed < Duration::from_millis(500),
+        "playing and skipping returned after {commands_elapsed:?}"
+    );
+    let third_started = Instant::now();
+    controller.handle_command(Command::OpenRoot {
+        root: third.clone(),
+        select: None,
+        play: false,
+    });
+    assert!(
+        third_started.elapsed() < Duration::from_millis(500),
+        "opening a library without a cache went on while the cache folder hung"
+    );
+    let quit_started = Instant::now();
+    drop(controller);
+    let quit_elapsed = quit_started.elapsed();
+    assert!(
+        quit_elapsed < Duration::from_millis(1200),
+        "quitting waited {quit_elapsed:?}"
+    );
+    let _ = release_tx;
+}
+
+#[test]
+fn a_folder_that_cannot_be_written_keeps_the_failed_flush_logged_for_the_next_task() {
+    let tree = TempTree::new("mf-readonly");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5))]);
+    let cache_folder = root.join(crate::music_folder_cache::CACHE_FOLDER_NAME);
+    let before = cache_snapshot(&cache_folder);
+    put_fixture(&root.join("b.flac"), "tone.flac");
+    let (mut controller, _updates) = test_controller(&app, &home);
+    controller.music_folder_test_hooks = Some(Arc::new(DesktopTestHooks {
+        on_open_read: None,
+        before_append: Some(Box::new(|_path| {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "stand-in for a folder that cannot be written",
+            ));
+        })),
+        before_new_file: Some(Box::new(|_path| {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "stand-in for a folder that cannot be written",
+            ));
+        })),
+        on_cache_operation: None,
+    }));
+    open_cached_folder(&mut controller, &root);
+    wait_look_done(&mut controller, 0);
+    let failure = controller
+        .music_folder_start
+        .last_flush_failure
+        .as_ref()
+        .expect("the failed flush kept its notice");
+    assert_eq!(
+        failure.situation,
+        FolderWriteFailureSituation::FolderCouldBeWrittenBefore
+    );
+    assert_eq!(cache_snapshot(&cache_folder), before, "the cache file did not change");
+}
+
+#[test]
+fn a_library_opened_below_one_with_a_cache_uses_the_ancestor_cache_list_and_levels() {
+    let tree = TempTree::new("mf-below-cache");
+    let library = tree.path("library");
+    let child = library.join("Artist");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&child).expect("child folder");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&child.join("song.flac"), "tone.flac");
+    seed_cache(&child, &app, &home, &[("song.flac", Some(0.55))]);
+    let (mut controller, _updates) = test_controller(&app, &home);
+    open_cached_folder(&mut controller, &child);
+    assert_eq!(controller.queue.tracks(), &[child.join("song.flac")]);
+    assert_eq!(
+        controller.peaks.gain_of_path(&child.join("song.flac")),
+        Some(0.55)
+    );
+    wait_look_done(&mut controller, 0);
+    assert_eq!(controller.queue.tracks(), &[child.join("song.flac")]);
+}
+
+#[test]
+fn two_starts_of_an_unchanged_library_write_nothing_and_open_no_music_file() {
+    let tree = TempTree::new("mf-unchanged");
+    let root = tree.path("library");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&root).expect("library");
+    std::fs::create_dir_all(&home).expect("home");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    seed_cache(&root, &app, &home, &[("a.flac", Some(0.5))]);
+    let cache_folder = root.join(crate::music_folder_cache::CACHE_FOLDER_NAME);
+    let before = cache_snapshot(&cache_folder);
+    crate::decode::reset_audio_opens();
+    for run in 0..2_u64 {
+        crate::folder_listing::reset_listing_counts();
+        let (mut controller, _updates) = test_controller(&app, &home);
+        open_cached_folder(&mut controller, &root);
+        wait_look_done(&mut controller, 0);
+        assert_eq!(crate::folder_listing::listed_folders(), 1);
+        assert_eq!(crate::decode::audio_opens(), 0);
+        assert_eq!(cache_snapshot(&cache_folder), before, "run {run} wrote the cache folder");
+        drop(controller);
+    }
+}
+
+#[test]
+fn the_watcher_ignores_the_hidden_cache_folder_and_its_files() {
+    use notify_debouncer_mini::notify::{
+        Event,
+        EventKind,
+        event::{
+            CreateKind,
+            RemoveKind,
+        },
+    };
+    let hidden = PathBuf::from("/lib/.monochromatic-music-player");
+    let created = Event::new(EventKind::Create(CreateKind::Folder)).add_path(hidden.clone());
+    assert_eq!(
+        crate::change_set::Change::of_event(&Ok(created)),
+        None,
+        "making the hidden folder is no library change"
+    );
+    let inside = hidden.join("facts-0000000000000001-0000000000000001");
+    let renamed = Event::new(EventKind::Remove(RemoveKind::File)).add_path(inside);
+    assert_eq!(crate::change_set::Change::of_event(&Ok(renamed)), None);
+}
+
+#[test]
+fn the_walk_does_not_enter_the_hidden_cache_folder() {
+    let tree = TempTree::new("mf-hidden-walk");
+    let root = tree.path("library");
+    let hidden = root.join(crate::music_folder_cache::CACHE_FOLDER_NAME);
+    std::fs::create_dir_all(&hidden).expect("hidden folder");
+    put_fixture(&root.join("a.flac"), "tone.flac");
+    put_fixture(&hidden.join("inside.flac"), "tone.flac");
+    let listing = crate::folder_listing::read_folder_listing(&root).expect("listing");
+    assert_eq!(listing.paths, vec![root.join("a.flac")]);
+    assert!(listing.subdirs.is_empty());
+}
+
+/// Invented track count for the start measurement the brief asks for.
+const MEASURED_TRACKS: usize = 5_000;
+
+#[test]
+#[ignore = "measurement run for the report"]
+fn measure_start_with_5000_tracks_with_and_without_the_file() {
+    let tree = TempTree::new("mf-measure-5000");
+    let with_file = tree.path("with-file");
+    let without_file = tree.path("without-file");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&home).expect("home");
+    let names: Vec<String> = (0..MEASURED_TRACKS)
+        .map(|index| return format!("artist-{:02}/track-{index:05}.flac", index % 50))
+        .collect();
+    for root in [&with_file, &without_file] {
+        for name in &names {
+            let path = root.join(name);
+            std::fs::create_dir_all(path.parent().expect("folder")).expect("folder");
+            std::fs::write(&path, b"x").expect("invented file");
+        }
+    }
+    let entries: Vec<(&str, Option<f32>)> = names
+        .iter()
+        .map(|name| return (name.as_str(), Some(0.5_f32)))
+        .collect();
+    seed_cache(&with_file, &app, &home, &entries);
+    for run in 0..3_u64 {
+        let (mut controller, _updates) = test_controller(&app, &home);
+        let started = Instant::now();
+        controller.handle_command(Command::OpenRoot {
+            root: with_file.clone(),
+            select: None,
+            play: false,
+        });
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while controller.queue.tracks().len() < MEASURED_TRACKS {
+            controller.poll_music_folder_events();
+            assert!(Instant::now() < deadline, "cached start timed out");
+            std::thread::yield_now();
+        }
+        let elapsed = started.elapsed();
+        println!("with_file run={run} elapsed_ms={:.3}", elapsed.as_secs_f64() * 1000.0);
+        wait_until(
+            &mut controller,
+            |state| return state.music_folder_start.integrated_looks > 0,
+            "measurement look",
+        );
+        drop(controller);
+    }
+    for run in 0..3_u64 {
+        let (mut controller, _updates) = test_controller(&app, &home);
+        let started = Instant::now();
+        controller.handle_command(Command::OpenRoot {
+            root: without_file.clone(),
+            select: None,
+            play: false,
+        });
+        let elapsed = started.elapsed();
+        assert_eq!(controller.queue.tracks().len(), MEASURED_TRACKS);
+        println!("without_file run={run} elapsed_ms={:.3}", elapsed.as_secs_f64() * 1000.0);
+        drop(controller);
+        std::thread::sleep(Duration::from_millis(200));
+    }
+}

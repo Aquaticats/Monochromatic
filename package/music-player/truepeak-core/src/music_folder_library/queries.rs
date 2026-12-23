@@ -1,12 +1,20 @@
 //! Read-only queries over the open library.
 
+/// What:
+/// imports `super::*` so queries can reach the shared types and helpers it names.
 use super::*;
+/// What:
+/// imports `crate::appended_records::ListeningState` so queries can reach the shared types and helpers it names.
 use crate::appended_records::ListeningState;
+/// What:
+/// imports `` so queries can reach the shared types and helpers it names.
 use crate::facts_of_a_library::{
     LaunchEntry,
     Level,
 };
 
+/// What:
+/// the methods of `impl MusicFolderLibrary` used while queries runs.
 impl MusicFolderLibrary {
     /// What:
     /// `pub fn writer_number(&self) -> u64` returns the number this running copy writes with.
