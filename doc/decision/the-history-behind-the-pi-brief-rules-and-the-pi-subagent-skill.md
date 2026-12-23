@@ -300,6 +300,15 @@ the owner declares completion.
 - The owner on `--idle-seconds`:
   "And shouldn't it be defaulted to 0?"
   (2026-11-18).
+- Until 2026-12-23 the skill's start step built its own `systemd-run` unit with `RuntimeMaxSec=2500`,
+  `MemoryMax=3G`,
+  `CPUQuota=200%`,
+  `TasksMax=300`,
+  `IOWeight=1` and `--wall-seconds=2400`;
+  the worktree launcher is now the one start path,
+  and `package/pi-shared/subagent-driver/src/run-settings-of-one-run.ts` holds the defaults a start gets.
+  The old four-hour review and six-hour fix and send-back walls that the one-hour decision of the same day replaced
+  are recorded in `doc/philosophy/agents.md`.
 - The owner on turn caps:
   "Always Size turn limits to the task based on past data."
   Measured at 2026-11-09T07:42:00-05:00 over 254 runs:

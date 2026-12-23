@@ -1,5 +1,7 @@
 # One start path for Pi runs
 
+The tasks of this plan are done on 2026-12-23.
+
 The owner,
 2026-12-23:
 "This is a good opportunity to de-dup start paths too."
