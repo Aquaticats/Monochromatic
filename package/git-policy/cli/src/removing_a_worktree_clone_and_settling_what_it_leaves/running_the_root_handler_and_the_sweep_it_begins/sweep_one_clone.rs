@@ -31,10 +31,12 @@
 //!  an inherited intent authorizes nothing,
 //!  and a slot another sweep holds is left to that sweep rather than queued.
 //!  A refusal files no receipt,
-//!  except an unavailable key,
+//!  except an unavailable key's,
 //!  which files a `refused` receipt naming that step so the waiting command learns of it at once
 //!  (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
-//!  "Receipts for refusals").
+//!  "Receipts for refusals"),
+//!  and a slot folder holding other contents,
+//!  which files a `refused` receipt naming the `slot-entries` step so the waiting nudge stops.
 //!  The holder reads the intent again after it releases the claim,
 //!  so a request that arrived while it held the slot is acted on in a second turn rather than lost
 //!  (the same decision,
@@ -75,6 +77,8 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_refused_clone_answers::refused_by_the_checks;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_slot_first_observation::ensure_the_slot_record;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_refused_clone_answers::refuse_a_request_with_a_receipt;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_attach_step_answers::SLOT_ENTRIES_STEP;
 use super::sweep_unmount_under_the_claim::answer_unmount;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
@@ -96,7 +100,6 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 /// Module tag for diagnostics.
 const TAG: &str = "sweepOneClone";
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_turn_context_and_outcome::CloneOutcome;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_turn_context_and_outcome::IDENTITY_RECORD_STEP;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_turn_context_and_outcome::INTENT_STEP;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_turn_context_and_outcome::SweepContext;
 
@@ -290,18 +293,28 @@ fn mount_the_clone(
     // slot, which is the order the start-probe design states; a sweep that finds this clone already mounted above has
     // claimed nothing, because it attached nothing.
     let first_attach: Option<FirstAttachClaim> = context.first_attach.claim();
-    if let Err(said) = ensure_the_slot_record(context, verified) {
+    if let Err(refusal) = ensure_the_slot_record(context, verified) {
         claim.release();
         record_the_first_attach(
             context,
             first_attach,
-            &the_first_attach_refusal(verified, IDENTITY_RECORD_STEP, None),
+            &the_first_attach_refusal(verified, refusal.step, None),
         );
-        let refused: CloneOutcome = CloneOutcome::Refused {
-            name: verified.dataset_name.clone(),
-            slot: Some(verified.slot.clone()),
-            step: String::from(IDENTITY_RECORD_STEP),
-            said,
+        let refused: CloneOutcome = if refusal.step == SLOT_ENTRIES_STEP {
+            refuse_a_request_with_a_receipt(
+                context,
+                verified,
+                request,
+                refusal.step,
+                refusal.said,
+            )
+        } else {
+            CloneOutcome::Refused {
+                name: verified.dataset_name.clone(),
+                slot: Some(verified.slot.clone()),
+                step: String::from(refusal.step),
+                said: refusal.said,
+            }
         };
         return turn_again_after_the_release(context, name, request, refused, may_read_again);
     }

@@ -280,3 +280,38 @@ fn doctor_keeps_the_boundary_finding_for_unproved_mounts() {
     walk.component = String::from(".claude/worktrees");
     finding(&parent);
 }
+
+/// A recorded slot folder holding a person's entries is a finding that names the folder,
+/// the entries and the way forward,
+/// so a person learns why their worktree is not there.
+#[test]
+fn doctor_names_the_entries_a_recorded_slot_holds() {
+    let mut facts = covered_slot();
+    facts.mounts.rows.pop().expect("the clone was unmounted");
+    facts
+        .datasets
+        .retain(|dataset| return dataset.name != CLONE_DATASET);
+    let component: String = format!(".claude/worktrees/{CLONE_SLOT}");
+    facts.slots.clear();
+    facts.slots.push(SlotIdentityFacts {
+        slot: String::from(CLONE_SLOT),
+        refusal: Some(CloneSlotRefusal::Walk(WalkRefusal {
+            component: component.clone(),
+            reason: WalkRefusalReason::SlotHoldsForeignEntries,
+            detail: String::from("`notes.txt`, `drafts`"),
+        })),
+    });
+    let outcome: CheckOutcome = slot_outcome(&facts);
+    let CheckOutcome::Finding {
+        field,
+        detail,
+    } = outcome
+    else {
+        panic!("a slot holding entries is a finding: {outcome:?}");
+    };
+    assert_eq!(field, component);
+    assert!(detail.contains("notes.txt"), "{detail}");
+    assert!(detail.contains("drafts"), "{detail}");
+    assert!(detail.contains("not attached over"), "{detail}");
+    assert!(detail.contains("Ways forward"), "{detail}");
+}

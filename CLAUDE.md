@@ -1034,10 +1034,7 @@ their inputs baked into the image.
 DCB:
 Never run,
 or have an agent run,
-a catastrophic command (`sudo rm -rf /`,
-`mkfs`,
-`dd of=/dev/sda`,
-a fork bomb),
+a catastrophic command,
 not even to test a guardrail;
 test those with moderately dangerous ones.
 

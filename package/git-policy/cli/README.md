@@ -1041,6 +1041,11 @@ run the real Git unchanged.
   An unmounted clone is mounted at its slot first,
   always,
   before the proof;
+  a slot folder holding anything other than an empty folder or the one expected `.git` pointer is refused by both the add and the root handler's sweep,
+  naming the folder,
+  a bounded escaped list of its entries and the ways forward,
+  and nothing is mounted,
+  overwritten or removed;
   mounting replays the dataset's intent log,
   whose blocks written space does not count and a destroy would discard,
   and a mount the handler cannot make keeps the tree and says how to go on.
@@ -8399,6 +8404,10 @@ and a configuration that does not name a policy behaves exactly as it did before
   A commit whose selection is read-only (`-p`,
   `-i`,
   `--include`) records the bytes as they are and reports the finding instead.
+  At `error` severity such a commit is refused,
+  because it can neither change the bytes nor pass over the finding:
+  correct the file and stage it again,
+  or add `--no-enforce-markdown/autofix`.
   After the commit lands,
   each corrected file's working copy changes with the committed bytes
   while it still holds the bytes the correction was made from;

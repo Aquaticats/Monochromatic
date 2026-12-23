@@ -39,16 +39,20 @@
 /// and everything one proof establishes.
 #[path = "the_proof_inputs.rs"]
 pub mod the_proof_inputs;
+/// The clone's live identity,
+/// the absence proof's arms,
+/// and the dataset GUID the pool reported.
+#[path = "the_proof_live_clone.rs"]
+mod the_proof_live_clone;
 /// The records,
-/// the plan,
-/// the request and the clone's identity,
+/// the plan and the request,
 /// read and refused.
 #[path = "the_proof_reads.rs"]
 mod the_proof_reads;
 /// The reads the proof makes,
 /// each with the refusal it owes.
+use self::the_proof_live_clone::live_identity;
 use self::the_proof_reads::{
-    live_identity,
     read_the_plan,
     read_the_records,
     read_the_request,

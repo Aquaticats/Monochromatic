@@ -710,8 +710,7 @@ Only a prepared template (`--image`) still has to boot the release it was made f
   `cargo-nextest` when `/opt/mvm-dev-tools/manifest` is intact and names `rust=1.100.0`
   and `cargo-nextest=0.9.152`,
   with nothing downloaded or installed into the image folder.
-  Each account keeps its own Cargo folder and links the shared toolchain into its
-  `.cargo/bin`;
+  Each account keeps its own Cargo folder and links the shared toolchain into its `.cargo/bin`;
   the root build uses the shared Rust home and the delegated account suite uses the
   shared Rust home when the account has no `.rustup` folder.
   Otherwise the guest falls back to installing the pinned Rust `1.100.0` through the
@@ -1120,7 +1119,8 @@ For a prepared OVHcloud guest run these steps in order.
 Keep the same log directory.
 The build reads the checkout this recipe lives in,
 so start the recipe from the worktree under test.
-The `zfs-add` and `zfs-batch` steps refuse a `--wrapper-repository` that names another one.
+The `zfs-add`,
+`zfs-batch` and `zfs-sweep` steps refuse a `--wrapper-repository` that names another one.
 
 1.  `zfs-add-pool` creates an encrypted checkout under `/home/zfs-step-10-fixture` and the clone container,
     with the checkout's mount shared as the real setup's propagation step leaves it.
@@ -1158,26 +1158,60 @@ The archive holds both programs, and every arm starts the archived runner as
 `/opt/zfs-add-tests-build/cargo-nextest nextest run --archive-file ... --workspace-remap ... --extract-to ...
 --extract-overwrite`.
 The guest needs no compiler and no Rust installation: `prepare-zfs` prepares OpenZFS only.
-The first `zfs-add-*` arm step on a guest pushes the four files, checks the archive's SHA-256 digest there and writes
-`/opt/zfs-add-tests-build/archive.sha256`; a later step on the same guest skips the push when the marker matches the
-archive on the host.
+The first `zfs-add-*` or `zfs-sweep-*` arm step on a guest pushes the four files, checks the archive's SHA-256 digest
+there and writes `/opt/zfs-add-tests-build/archive.sha256`; a later step on the same guest skips the push when the marker
+matches the archive on the host.
 The same `--add-tests-build-dir` can be named on any number of guests.
+
+The `native_binary` target holds the root sweep's `zfs_sweep_guest` tests beside the add tests,
+so the same archive and build folder serve both suites.
+
+### The root sweep's guest tests
+
+On a prepared guest,
+make the sweep's plain pool and run every `zfs_sweep_guest` test from the prebuilt archive:
+
+```sh
+# e2e/run-fixture.ts: root sweep tests on a prepared guest
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  create --backend gcloud --name my-guest --vcpus 4 --memory 16
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  prepare-zfs --backend gcloud --name my-guest
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-sweep-pool --backend gcloud --name my-guest
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  zfs-sweep-arm --backend gcloud --name my-guest --add-tests-build-dir /abs/zfs-add-tests-build
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
+  destroy --backend gcloud --name my-guest
+```
+
+`zfs-sweep-pool` makes the plain `git-policy-cli-store` pool and an empty `/root/sweep-checkout`,
+and removes earlier sweep fixtures from the guest.
+`zfs-sweep-arm` requires `--add-tests-build-dir`,
+installs the archive `zfs-add-build` wrote,
+and runs `test(zfs_sweep_guest::)` on one thread with the guest variables `CLI_GIT_ZFS_SWEEP_GUEST`,
+`CLI_GIT_ZFS_SWEEP_POOL`,
+`CLI_GIT_ZFS_SWEEP_SBIN` and `CLI_GIT_ZFS_SWEEP_CHECKOUT`.
+It requires each test's own `PASS` row,
+including `a_slot_folder_holding_files_is_refused_and_left_uncovered`,
+which shows on the real pool that a slot folder holding a person's file is refused at the `slot-entries` step
+without mounting over it,
+both before and after a slot record exists.
+The log is `step8-sweep-suite.log` and the pool step's is `step8-sweep-pool.log`.
 
 A run that names no `--add-tests-build-dir` keeps the older route:
 `zfs-add-arm` calls
 `build-add` of `//package/git-policy/cli:e2e.mount-git-worktree-clone-datasets` to build inside the guest,
-so that guest
-must first run `prepare` instead of `prepare-zfs`.
+so that guest must first run `prepare` instead of `prepare-zfs`.
 The split arms (`zfs-add-boot-*`,
 `zfs-add-power-*`,
-`zfs-add-log-draft-*`) and `zfs-add-arm-account` use the same
-choice;
-`zfs-add-record` prints the pushed nextest version rather than the guest's Cargo toolchain when the build is
-named.
+`zfs-add-log-draft-*`) and `zfs-add-arm-account` use the same choice;
+`zfs-add-record` prints the pushed nextest version rather than the guest's Cargo toolchain when the build is named.
+
+#### Two add guests from one build
 
 To run the ordinary arms on one machine and the reboot and power-cut arms on a second machine at the same time,
-build
-once and give both guests the same directory:
+build once and give both guests the same directory:
 
 ```sh
 # e2e/run-fixture.ts: one build, then two prepared guests
@@ -1246,8 +1280,7 @@ the host's `rustc` on `PATH` (mounted read-only into the container) and
 `cargo-nextest` on `PATH` (copied into the build folder;
 its version is the one the archive is read with).
 The recipe's `zfs-add-pool`,
-`zfs-add-teardown` and `zfs-add-record` steps need no compiler when
-the build directory is named.
+`zfs-add-teardown` and `zfs-add-record` steps need no compiler when the build directory is named.
 
 ### Which pools these commands can remove
 

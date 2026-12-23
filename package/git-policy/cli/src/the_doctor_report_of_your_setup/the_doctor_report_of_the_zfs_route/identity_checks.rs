@@ -145,6 +145,7 @@ pub fn walk_refusal_is_unproved(reason: WalkRefusalReason) -> bool {
         reason,
         WalkRefusalReason::Unreadable
             | WalkRefusalReason::UnreadableFields
+            | WalkRefusalReason::UnreadableEntries
             | WalkRefusalReason::UnverifiedCheckoutMount
             | WalkRefusalReason::Checkout
     );
