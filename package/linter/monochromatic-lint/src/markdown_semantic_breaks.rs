@@ -109,7 +109,7 @@ pub fn semantic_line_breaks(
                 certain_paragraph(context, paragraph)
             };
         }
-        let Some(certainty) = &certainty else {
+        let Some(paragraph_certainty) = &certainty else {
             continue;
         };
         let tail: u32 = delimiter_tail(context, *id, ancestors.as_slice());
@@ -141,7 +141,7 @@ pub fn semantic_line_breaks(
                 usize::from(context.source.as_bytes().get(at) == Some(&b' '))
             };
             // A break must not move another program's opening marker to column zero.
-            if !certainty.tail_starts_prose(context, at, separator, paragraph_end) {
+            if !paragraph_certainty.tail_starts_prose(context, at, separator, paragraph_end) {
                 continue;
             }
             match planned.last_mut() {

@@ -78,9 +78,7 @@ pub(super) fn line_holding(
         let middle: usize = low + (high - low) / 2;
         #[cfg(test)]
         counted_work::note_mapping_line_step();
-        let Some(line) = lines.get(middle) else {
-            return None;
-        };
+        let line: &MappedLine = lines.get(middle)?;
         if line.end > offset {
             high = middle;
         } else {
@@ -138,14 +136,13 @@ pub(super) fn content_end(
 }
 
 /// What:
-///  Whether `hidden(prefix + tail)` leaves exactly `tail`.
+///  The byte at `index` of the concatenated `prefix + tail`, or `None` past its end.
 /// Why:
-///  A new line inserted into a hidden-line layer keeps the original marker only when re-stripping removes
-///  the same prefix bytes and nothing of the text.
+///  The hidden-line proof reads indentation and marker bytes across the two strings without allocating their join.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function hiddenLineKeepsTail(prefix: string, tail: string): boolean;
+/// function hiddenByteAt(prefix: string, tail: string, index: number): number | undefined;
 /// ```
 fn hidden_byte_at(
     prefix: &str,
@@ -158,6 +155,16 @@ fn hidden_byte_at(
     return tail.as_bytes().get(index - prefix.len()).copied();
 }
 
+/// What:
+///  Whether `hidden(prefix + tail)` leaves exactly `tail`.
+/// Why:
+///  A new line inserted into a hidden-line layer keeps the original marker only when re-stripping removes
+///  the same prefix bytes and nothing of the text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hiddenLineKeepsTail(prefix: string, tail: string): boolean;
+/// ```
 pub(super) fn hidden_line_keeps_tail(
     prefix: &str,
     tail: &str,

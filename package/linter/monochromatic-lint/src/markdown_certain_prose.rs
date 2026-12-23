@@ -184,9 +184,7 @@ pub(crate) fn certain_paragraph(
             offset += 1 + (after_marker.len() - after_marker_spaces.len());
             content = after_marker_spaces;
         }
-        let Some(first) = content.chars().next() else {
-            return None;
-        };
+        let first: char = content.chars().next()?;
         // A line opened by parsed inline markup is prose even when its first byte is punctuation.
         let absolute: usize = line_start + offset;
         let parsed_inline: bool = inline_starts.binary_search(&absolute).is_ok();

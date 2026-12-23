@@ -378,21 +378,21 @@ fn a_short_rest_is_not_joined_after_a_break() {
         fix_file("a.md", source, EVERY_FIXABLE_RULE);
     assert_eq!(fixed, expected);
     assert!(remaining.is_empty(), "{remaining:?}");
-    for source in [
+    for shape in [
         "We solve it. So\n$$\nx = 1\n$$\n",
         "We solve it. only\n{% endif %}\n",
         "//! We solve it. So\n//! $$\n//! x = 1\n//! $$\n",
         "//! We solve it. only\n//! {% endif %}\n",
     ] {
-        let name: &str = if source.starts_with("//!") {
+        let name: &str = if shape.starts_with("//!") {
             "a.rs"
         } else {
             "a.md"
         };
-        let (fixed, remaining): (String, Vec<String>) =
-            fix_file(name, source, EVERY_FIXABLE_RULE);
-        assert_eq!(fixed, source, "{source:?}");
-        assert!(remaining.is_empty(), "{source:?}: {remaining:?}");
+        let (shape_fixed, shape_remaining): (String, Vec<String>) =
+            fix_file(name, shape, EVERY_FIXABLE_RULE);
+        assert_eq!(shape_fixed, shape, "{shape:?}");
+        assert!(shape_remaining.is_empty(), "{shape:?}: {shape_remaining:?}");
     }
 }
 
