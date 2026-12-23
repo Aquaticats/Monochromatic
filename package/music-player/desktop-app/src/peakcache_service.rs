@@ -249,6 +249,11 @@ mod actor_keystore_ask;
 /// Queue plumbing served by the actor loop.
 #[path = "peakcache_service/queues.rs"]
 mod queues;
+/// Page listing,
+/// refresh,
+/// and cluster operations of the actor state.
+#[path = "peakcache_service/actor_page_listing.rs"]
+mod actor_page_listing;
 /// Page lookup operations of the actor state.
 #[path = "peakcache_service/actor_pages.rs"]
 mod actor_pages;
