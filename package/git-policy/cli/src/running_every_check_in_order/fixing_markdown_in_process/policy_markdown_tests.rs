@@ -673,3 +673,188 @@ fn a_literal_brace_in_an_exclude_pattern_excludes_only_its_own_file() {
     assert_eq!(linted, vec![b"a.md".to_vec(), b"notesold.md".to_vec()]);
     remove(root.as_path());
 }
+
+/// The semantic-line-breaks scripted answer:
+/// each two-sentence line gains one break.
+fn semantic_break(request: &LintRequest<'_>) -> Result<LintRun, String> {
+    let source: &str = std::str::from_utf8(request.source).expect("scripted source is text");
+    return Ok(LintRun {
+        fixed: source.replace("One. Two.", "One.\nTwo.").into_bytes(),
+        remaining: Vec::new(),
+    });
+}
+
+/// The semantic-line-breaks answer for `bad.md` and `bad.rs` fails.
+fn refuse_bad(request: &LintRequest<'_>) -> Result<LintRun, String> {
+    if request.path == b"bad.md" || request.path == b"bad.rs" {
+        return Err(String::from("planted linter failure"));
+    }
+    return semantic_break(request);
+}
+
+/// The autofix finding about `path` for the semantic rule,
+/// offering a fix or not.
+fn semantic_autofix(
+    path: &[u8],
+    fix_available: bool,
+) -> PolicyFinding {
+    let event: EventPath = EventPath::from_git_bytes(path);
+    return PolicyFinding {
+        code: MARKDOWN_AUTOFIX_CODE,
+        message: format!(
+            "monochromatic-lint --fix (markdown/semantic-line-breaks) rewrites {}.",
+            event.text()
+        ),
+        path: Some(event),
+        location: None,
+        fix_available,
+        commit_correction: None,
+    };
+}
+
+/// The semantic rule reaches Markdown,
+///  MDX and Rust candidates,
+///  skips a non-UTF-8 file with a note,
+///  and leaves other extensions alone.
+#[test]
+fn the_semantic_rule_lints_markdown_and_rust_and_notes_a_non_utf8_file() {
+    let root: PathBuf = fixture("markdown-semantic-eligible");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("a.md"), b"One. Two.\n").expect("a.md");
+    std::fs::write(repo.join("b.mdx"), b"One. Two.\n").expect("b.mdx");
+    std::fs::write(repo.join("c.rs"), b"//! One. Two.\nfn f() {}\n").expect("c.rs");
+    std::fs::write(repo.join("d.txt"), b"One. Two.\n").expect("d.txt");
+    std::fs::write(repo.join("i.md"), b"caf\xe9 One. Two.\n").expect("i.md");
+    let (mut state, log) = scripted_state(semantic_break, &[]);
+    state.options.rules = vec![MarkdownRule::SemanticLineBreaks];
+    let outcome: PolicyOutcome = check_markdown(
+        &mut ContentState::new(),
+        &add_all(),
+        &mut facts_for(repo.as_path()),
+        &mut state,
+        Trigger::DirectCheck,
+        false,
+    );
+    match outcome {
+        PolicyOutcome::FindingsWithNotes {
+            findings,
+            notes,
+        } => {
+            assert_eq!(
+                findings,
+                vec![
+                    semantic_autofix(b"a.md", false),
+                    semantic_autofix(b"b.mdx", false),
+                    semantic_autofix(b"c.rs", false),
+                ]
+            );
+            assert_eq!(notes.len(), 1);
+            assert_eq!(
+                notes[0].path,
+                Some(EventPath::from_git_bytes(b"i.md"))
+            );
+            assert!(
+                notes[0].message.contains("not valid UTF-8"),
+                "{}",
+                notes[0].message
+            );
+            assert!(notes[0].hint.is_some());
+        }
+        other => panic!("{other:?}"),
+    }
+    let linted: Vec<Vec<u8>> = log
+        .borrow()
+        .iter()
+        .map(|request| return request.path.clone())
+        .collect();
+    assert_eq!(
+        linted,
+        vec![b"a.md".to_vec(), b"b.mdx".to_vec(), b"c.rs".to_vec()]
+    );
+    remove(root.as_path());
+}
+
+/// The LFS rule alone never looks at a Rust file.
+#[test]
+fn the_lfs_rule_alone_skips_a_rust_file() {
+    let root: PathBuf = fixture("markdown-lfs-skips-rust");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("a.md"), b"![x](img.png)\n").expect("a.md");
+    std::fs::write(repo.join("c.rs"), b"//! ![x](img.png)\n").expect("c.rs");
+    let (mut state, log) = scripted_state(rewrite, &[]);
+    let outcome: PolicyOutcome = check_markdown(
+        &mut ContentState::new(),
+        &add_all(),
+        &mut facts_for(repo.as_path()),
+        &mut state,
+        Trigger::DirectCheck,
+        false,
+    );
+    assert_eq!(outcome, PolicyOutcome::Findings(vec![autofix(b"a.md", false)]));
+    let linted: Vec<Vec<u8>> = log
+        .borrow()
+        .iter()
+        .map(|request| return request.path.clone())
+        .collect();
+    assert_eq!(linted, vec![b"a.md".to_vec()]);
+    remove(root.as_path());
+}
+
+/// With the semantic rule a linter failure leaves that file as typed with one note naming it,
+///  and the other candidate is still corrected.
+#[test]
+fn a_linter_failure_becomes_a_note_and_other_candidates_continue() {
+    let root: PathBuf = fixture("markdown-semantic-failure");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("a.md"), b"One. Two.\n").expect("a.md");
+    std::fs::write(repo.join("bad.md"), b"One. Two.\n").expect("bad.md");
+    std::fs::write(repo.join("bad.rs"), b"//! One. Two.\nfn f() {}\n").expect("bad.rs");
+    let (mut state, log) = scripted_state(refuse_bad, &[]);
+    state.options.rules = vec![MarkdownRule::SemanticLineBreaks];
+    let mut content: ContentState = ContentState::new();
+    let outcome: PolicyOutcome = check_markdown(
+        &mut content,
+        &add_all(),
+        &mut facts_for(repo.as_path()),
+        &mut state,
+        Trigger::DirectFix,
+        false,
+    );
+    match outcome {
+        PolicyOutcome::FindingsWithNotes {
+            findings,
+            notes,
+        } => {
+            assert_eq!(findings, vec![semantic_autofix(b"a.md", true)]);
+            assert_eq!(notes.len(), 2);
+            assert_eq!(
+                notes[0].path,
+                Some(EventPath::from_git_bytes(b"bad.md"))
+            );
+            assert_eq!(
+                notes[1].path,
+                Some(EventPath::from_git_bytes(b"bad.rs"))
+            );
+            for note in &notes {
+                assert!(
+                    note.message.contains("planted linter failure"),
+                    "{}",
+                    note.message
+                );
+                assert!(note.hint.is_some());
+            }
+        }
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(
+        content.take_proposals(),
+        vec![Correction {
+            path: b"a.md".to_vec(),
+            mode: CandidateMode::Regular,
+            before: Rc::from(&b"One. Two.\n"[..]),
+            after: Rc::from(&b"One.\nTwo.\n"[..]),
+        }]
+    );
+    assert_eq!(log.borrow().len(), 3);
+    remove(root.as_path());
+}

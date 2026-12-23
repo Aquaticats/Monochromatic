@@ -470,3 +470,296 @@ fn a_commit_keeps_its_git_input_in_the_repository_scratch_directory() {
     );
     remove(&fixture);
 }
+
+/// A repository whose settings turn final-newline off and configure `markdown/autofix` as `setting`,
+///  with that settings file committed in its base.
+fn semantic_repository(
+    fixture: &Fixture,
+    setting: &str,
+) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    std::fs::write(
+        repo.join("monochromatic-git-policy-cli.config.jsonc"),
+        format!(
+            "{{ \"policies\": {{ \"final-newline\": \"off\", \"markdown/autofix\": {setting} }} }}\n"
+        ),
+    )
+    .expect("configuration");
+    git(
+        fixture,
+        repo.as_path(),
+        &["add", "--", "monochromatic-git-policy-cli.config.jsonc"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=settings"],
+    );
+    return repo;
+}
+
+/// The semantic-line-breaks setting this control configures.
+const SEMANTIC_SETTING: &str = "[\"warn\", { \"rules\": [\"semantic-line-breaks\"] }]";
+
+/// The long Markdown line and the bytes the linter makes of it.
+const LONG_MARKDOWN: &[u8] = b"One sentence. Two sentence.\n";
+const FIXED_MARKDOWN: &[u8] = b"One sentence.\nTwo sentence.\n";
+
+/// Run one wrapped commit in `repo` under the commit bound and return what the caller saw.
+fn run_commit_with(
+    fixture: &Fixture,
+    path: &OsStr,
+    repo: &Path,
+    arguments: &[&str],
+) -> Observed {
+    return observe(
+        bounded_for(
+            fixture,
+            fixture.root.join("bin/git").as_path(),
+            path,
+            COMMIT_BOUND_SECONDS,
+        )
+        .current_dir(repo)
+        .args(arguments),
+        b"",
+    );
+}
+
+/// A semantic-line-breaks commit corrects the staged file and its worktree copy.
+#[test]
+fn a_semantic_commit_corrects_the_file_and_its_worktree_copy() {
+    let fixture: Fixture = fixture("markdown-semantic-commit");
+    let path: OsString = plain_path(&fixture);
+    let repo: PathBuf = semantic_repository(&fixture, SEMANTIC_SETTING);
+    std::fs::write(repo.join("a.md"), LONG_MARKDOWN).expect("a.md");
+    git(&fixture, repo.as_path(), &["add", "--", "a.md"]);
+    let committed: Observed = run_commit_with(
+        &fixture,
+        &path,
+        &repo,
+        &["commit", "--no-only", "--quiet", "--message=semantic"],
+    );
+    assert_eq!(
+        committed.code,
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&committed.stderr)
+    );
+    assert_eq!(
+        git(&fixture, repo.as_path(), &["show", "HEAD:a.md"]).stdout,
+        FIXED_MARKDOWN
+    );
+    assert_eq!(std::fs::read(repo.join("a.md")).expect("worktree"), FIXED_MARKDOWN);
+    remove(&fixture);
+}
+
+/// A partly staged file's commit takes the correction in the index
+///  while the worktree copy with its unstaged edit stays as it was,
+///  as final-newline handles it.
+#[test]
+fn a_semantic_commit_corrects_a_partly_staged_file_without_overwriting_its_worktree() {
+    let fixture: Fixture = fixture("markdown-semantic-partial");
+    let path: OsString = plain_path(&fixture);
+    let repo: PathBuf = semantic_repository(&fixture, SEMANTIC_SETTING);
+    std::fs::write(repo.join("a.md"), LONG_MARKDOWN).expect("staged bytes");
+    git(&fixture, repo.as_path(), &["add", "--", "a.md"]);
+    let worktree: &[u8] = b"One sentence. Two sentence.\nUnstaged edit.\n";
+    std::fs::write(repo.join("a.md"), worktree).expect("worktree bytes");
+    let committed: Observed = run_commit_with(
+        &fixture,
+        &path,
+        &repo,
+        &["commit", "--no-only", "--quiet", "--message=partial"],
+    );
+    assert_eq!(
+        committed.code,
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&committed.stderr)
+    );
+    assert_eq!(
+        git(&fixture, repo.as_path(), &["show", "HEAD:a.md"]).stdout,
+        FIXED_MARKDOWN
+    );
+    assert_eq!(std::fs::read(repo.join("a.md")).expect("worktree"), worktree);
+    remove(&fixture);
+}
+
+/// A merge commit takes over the sides' bytes and corrects nothing,
+///  as final-newline does on the isolated merge path.
+#[test]
+fn a_merge_commit_takes_over_its_sides_and_corrects_nothing() {
+    let fixture: Fixture = fixture("markdown-semantic-merge");
+    let path: OsString = plain_path(&fixture);
+    let repo: PathBuf = semantic_repository(&fixture, SEMANTIC_SETTING);
+    std::fs::write(repo.join("main.txt"), b"main\n").expect("main.txt");
+    git(&fixture, repo.as_path(), &["add", "--", "main.txt"]);
+    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=main"]);
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "-c", "side"]);
+    std::fs::write(repo.join("side.md"), LONG_MARKDOWN).expect("side.md");
+    git(&fixture, repo.as_path(), &["add", "--", "side.md"]);
+    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=side"]);
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("other.txt"), b"other\n").expect("other.txt");
+    git(&fixture, repo.as_path(), &["add", "--", "other.txt"]);
+    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=other"]);
+    let merged: Observed = run_with(
+        &fixture,
+        &path,
+        &repo,
+        &["merge", "--no-ff", "--no-edit", "side"],
+    );
+    assert_eq!(
+        merged.code,
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&merged.stderr)
+    );
+    assert_eq!(
+        git(&fixture, repo.as_path(), &["show", "HEAD:side.md"]).stdout,
+        LONG_MARKDOWN
+    );
+    assert_eq!(std::fs::read(repo.join("side.md")).expect("worktree"), LONG_MARKDOWN);
+    remove(&fixture);
+}
+
+/// A file staged unchanged against the parent is not looked at,
+///  while the changed file in the same commit is corrected.
+#[test]
+fn a_file_staged_unchanged_is_not_looked_at() {
+    let fixture: Fixture = fixture("markdown-semantic-unchanged");
+    let path: OsString = plain_path(&fixture);
+    let repo: PathBuf = semantic_repository(&fixture, SEMANTIC_SETTING);
+    std::fs::write(repo.join("unchanged.md"), LONG_MARKDOWN).expect("unchanged.md");
+    git(&fixture, repo.as_path(), &["add", "--", "unchanged.md"]);
+    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=base file"]);
+    std::fs::write(repo.join("changed.md"), LONG_MARKDOWN).expect("changed.md");
+    git(&fixture, repo.as_path(), &["add", "--", "changed.md"]);
+    let committed: Observed = run_commit_with(
+        &fixture,
+        &path,
+        &repo,
+        &["commit", "--no-only", "--quiet", "--message=changed"],
+    );
+    assert_eq!(
+        committed.code,
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&committed.stderr)
+    );
+    assert_eq!(
+        git(&fixture, repo.as_path(), &["show", "HEAD:unchanged.md"]).stdout,
+        LONG_MARKDOWN
+    );
+    assert_eq!(
+        git(&fixture, repo.as_path(), &["show", "HEAD:changed.md"]).stdout,
+        FIXED_MARKDOWN
+    );
+    remove(&fixture);
+}
+
+/// A file the engine cannot read is committed as it was typed,
+///  named by one line,
+///  and another file of the same commit is still corrected.
+#[test]
+fn a_file_the_engine_cannot_handle_lands_as_typed_with_one_line_naming_it() {
+    let fixture: Fixture = fixture("markdown-semantic-unreadable");
+    let path: OsString = plain_path(&fixture);
+    let repo: PathBuf = semantic_repository(&fixture, SEMANTIC_SETTING);
+    let unreadable: &[u8] = b"One sentence. Two sentence. \xff\n";
+    std::fs::write(repo.join("bad.md"), unreadable).expect("bad.md");
+    std::fs::write(repo.join("good.md"), LONG_MARKDOWN).expect("good.md");
+    git(&fixture, repo.as_path(), &["add", "--", "bad.md", "good.md"]);
+    let committed: Observed = run_commit_with(
+        &fixture,
+        &path,
+        &repo,
+        &["commit", "--no-only", "--quiet", "--message=unreadable"],
+    );
+    assert_eq!(
+        committed.code,
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&committed.stderr)
+    );
+    assert_eq!(
+        git(&fixture, repo.as_path(), &["show", "HEAD:bad.md"]).stdout,
+        unreadable
+    );
+    assert_eq!(
+        git(&fixture, repo.as_path(), &["show", "HEAD:good.md"]).stdout,
+        FIXED_MARKDOWN
+    );
+    let stderr: String = String::from_utf8_lossy(&committed.stderr).into_owned();
+    let named: Vec<&str> = stderr
+        .lines()
+        .filter(|line| return line.contains("\"policy-incomplete\"") && line.contains("\"path\":\"bad.md\""))
+        .collect();
+    assert_eq!(named.len(), 1, "{stderr}");
+    assert!(named[0].contains("not valid UTF-8"), "{named:?}");
+    remove(&fixture);
+}
+
+/// The repository's linter configuration exempts its ignored tree and its `off` files in a commit.
+#[test]
+fn a_semantic_commit_honours_the_repository_linter_configuration() {
+    let fixture: Fixture = fixture("markdown-semantic-repository-config");
+    let path: OsString = plain_path(&fixture);
+    let repo: PathBuf = semantic_repository(&fixture, SEMANTIC_SETTING);
+    std::fs::write(
+        repo.join("monochromatic-lint.config.jsonc"),
+        r#"[
+          { "name": "ignored-trees", "ignores": ["ignored/"] },
+          { "name": "markdown", "files": ["**/*.md", "**/*.mdx"],
+            "rules": { "markdown/semantic-line-breaks": { "severity": "error" } } },
+          { "name": "verbatim-license-texts", "files": ["notices/**"],
+            "rules": { "markdown/semantic-line-breaks": { "severity": "off" } } }
+        ]"#,
+    )
+    .expect("linter configuration");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "monochromatic-lint.config.jsonc"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=linter settings"],
+    );
+    std::fs::create_dir_all(repo.join("ignored")).expect("ignored directory");
+    std::fs::create_dir_all(repo.join("notices")).expect("notices directory");
+    std::fs::write(repo.join("ignored/a.md"), LONG_MARKDOWN).expect("ignored/a.md");
+    std::fs::write(repo.join("notices/a.md"), LONG_MARKDOWN).expect("notices/a.md");
+    std::fs::write(repo.join("a.md"), LONG_MARKDOWN).expect("a.md");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "ignored/a.md", "notices/a.md", "a.md"],
+    );
+    let committed: Observed = run_commit_with(
+        &fixture,
+        &path,
+        &repo,
+        &["commit", "--no-only", "--quiet", "--message=exemptions"],
+    );
+    assert_eq!(
+        committed.code,
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&committed.stderr)
+    );
+    assert_eq!(
+        git(&fixture, repo.as_path(), &["show", "HEAD:ignored/a.md"]).stdout,
+        LONG_MARKDOWN
+    );
+    assert_eq!(
+        git(&fixture, repo.as_path(), &["show", "HEAD:notices/a.md"]).stdout,
+        LONG_MARKDOWN
+    );
+    assert_eq!(
+        git(&fixture, repo.as_path(), &["show", "HEAD:a.md"]).stdout,
+        FIXED_MARKDOWN
+    );
+    remove(&fixture);
+}
