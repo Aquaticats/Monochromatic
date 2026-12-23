@@ -28,9 +28,17 @@ use crate::cmd_doctor_checks::{
     check_recording,
 };
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `crate::cmd_doctor_rules::{ check_allowed_blocked, check_firewall, check_folders, check_older, check_rules, check_service }`
+///     are the checks over stored answers,
+///     Windows rules and folders kept in that sibling file.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     Those checks read answers and rules in their own file,
+///     so this file stays under the line limit while doctor runs one fixed list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkAllowedBlocked, checkFirewall, checkFolders, checkOlder, checkRules, checkService } from './cmd_doctor_rules.ts';
+/// ```
 use crate::cmd_doctor_rules::{
     check_allowed_blocked,
     check_firewall,
@@ -40,31 +48,55 @@ use crate::cmd_doctor_rules::{
     check_service,
 };
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `crate::environment::{ Environment, ReadAnswer }` are the machine boundary and the service's
+///     three-way reply.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     Doctor inspects setup and asks the service through the trait,
+///     and `answers_or_unknown` turns a refusal or silence into an error string.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Environment, ReadAnswer } from './environment.ts';
+/// ```
 use crate::environment::{
     Environment,
     ReadAnswer,
 };
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `crate::output::show_screen` renders one screen and writes it to the person's output.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     Doctor prints its whole report as one rendered screen at the end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { showScreen } from './output.ts';
+/// ```
 use crate::output::show_screen;
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `crate::setup_plan::SetupState` is what setup found on this PC.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     Doctor reads the machine once through `inspect_setup` and passes this state to every check,
+///     or passes the error when inspection failed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupState } from './setup_plan.ts';
+/// ```
 use crate::setup_plan::SetupState;
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `wfwc_rule_core::screen::{ DoctorCheck, DoctorReport, DoctorResult, Screen, doctor_screen }`
+///     are one check's result,
+///     the whole report,
+///     the three result kinds,
+///     the screen type and the function that renders the report.
 /// Why:
-///     This file keeps its documentation beside the code.
-/// What:
-///     This item carries the names and behaviour this file uses.
-/// Why:
-///     This file keeps its documentation beside the code.
+///     Doctor builds plain check values and one report,
+///     and every word of the printed screen comes from the shared screen module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DoctorCheck, DoctorReport, DoctorResult, Screen, doctorScreen } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::screen::{
     DoctorCheck,
     DoctorReport,
@@ -73,9 +105,17 @@ use wfwc_rule_core::screen::{
     doctor_screen,
 };
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `wfwc_service_messages::{ AnswerView, AnswersView, OtherRule }` are one stored answer with who gave it,
+///     the list of answers with the clock and boot id,
+///     and one Windows or other-program rule.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     `answers_or_unknown` gathers both lists for the rule checks,
+///     and the test helper shapes one `AnswersView`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswerView, AnswersView, OtherRule } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     AnswerView,
     AnswersView,
@@ -83,13 +123,28 @@ use wfwc_service_messages::{
 };
 
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `fine` builds one passing doctor check with its name and reason and no extra lines.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     Every passing check uses the same shape,
+///     so `run_doctor` can count results and print them in order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fine(name: string, reason: string): DoctorCheck
+/// ```
 pub(super) fn fine(
     name: &str,
     reason: &str,
 ) -> DoctorCheck {
+    // What:     `name.to_string()` and `reason.to_string()` copy the borrowed `&str`
+    //           slices into owned `String` values.
+    //           `Vec::new()` is an empty growable list and `None` means no mending command.
+    // Why:      `DoctorCheck` owns its fields because the report outlives this function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { name: name, result: DoctorResult.Fine, reason: reason, details: [], mendCommand: undefined };
+    // ```
     return DoctorCheck {
         name: name.to_string(),
         result: DoctorResult::Fine,
@@ -100,9 +155,16 @@ pub(super) fn fine(
 }
 
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `trouble` builds one failing doctor check with its name,
+///     reason and detail lines.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     Every failing check carries what to do about it in `details`,
+///     and `run_doctor` later fills in the mending command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function trouble(name: string, reason: string, details: string[]): DoctorCheck
+/// ```
 pub(super) fn trouble(
     name: &str,
     reason: &str,
@@ -118,9 +180,15 @@ pub(super) fn trouble(
 }
 
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `unknown` builds one doctor check that could not be made and why.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     A check that cannot run must look different from one that passed or found trouble,
+///     so doctor can report it with exit code 2.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unknown(name: string, reason: string): DoctorCheck
+/// ```
 pub(super) fn unknown(
     name: &str,
     reason: &str,
@@ -139,8 +207,23 @@ pub(super) fn unknown(
 /// Why:
 ///     The number comes from the shared constant,
 ///     so the words and the service wait cannot drift apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reconcilePhrase(): string
+/// ```
 pub(super) fn reconcile_phrase() -> String {
+    // What:     `i64` is a signed 64-bit integer (its siblings are `i32`, `u32` and `u64`);
+    //           dividing the shared interval in seconds by 60 gives minutes.
+    // Why:      The service waits that many seconds before restoring a rule,
+    //           so the sentence must count the same minutes it waits.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const minutes: number = RECONCILE_INTERVAL_SECONDS / 60;
+    // ```
     let minutes: i64 = wfwc_service_messages::RECONCILE_INTERVAL_SECONDS / 60;
+    // `match` maps small minute counts to their English words; `_` catches every other count.
     let word: &str = match minutes {
         1 => "one",
         2 => "two",
@@ -164,18 +247,55 @@ pub(super) fn reconcile_phrase() -> String {
 }
 
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `answers_or_unknown` reads the stored answers and all Windows rules in one result.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     Every rule check needs both lists,
+///     and a service that refused or stayed silent becomes one plain error string.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function answersOrUnknown(env: Environment): { answers: AnswersView; rules: OtherRule[] } // or throws
+/// ```
 pub(super) fn answers_or_unknown(
     env: &mut dyn Environment
 ) -> Result<(AnswersView, Vec<OtherRule>), String> {
+    // What:     `Result<T, String>` is Rust's success-or-failure return value:
+    //           `Ok((answers, rules))` carries the pair and `Err(message)` the error.
+    //           The match turns a refused reply or silence into `Err(...)`.
+    // Why:      The checks treat a missing service reply as one error string,
+    //           while the caller can still tell a service refusal apart by its text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answers = env.serviceAnswers();
+    // if (answers.kind === 'refused') return { ok: false, error: answers.reason };
+    // if (answers.kind === 'no-answer') return { ok: false, error: 'the service did not answer' };
+    // const rules = env.allOtherRules(); // throws on failure
+    // return { ok: true, value: [answers.value, rules] };
+    // ```
     let answers: AnswersView = match env.service_answers() {
         ReadAnswer::Value(value) => value,
         ReadAnswer::Refused(reason) => return Err(reason),
         ReadAnswer::NoAnswer => return Err("the service did not answer".to_string()),
     };
+    // What:     The `?` after `env.all_other_rules()` returns the error early when it is `Err`,
+    //           and otherwise unwraps the rules into this function's `Ok` path.
+    // Why:      One failed Windows rule read should fail the whole check,
+    //           not pair an error message with a half result.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rules: OtherRule[] = env.allOtherRules();
+    // ```
     let rules: Vec<OtherRule> = env.all_other_rules()?;
+    // What:     `Ok((answers, rules))` wraps the tuple of both lists as the success value.
+    // Why:      The caller receives both lists or one error,
+    //           so it never inspects a result half loaded.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { ok: true, value: [answers, rules] };
+    // ```
     return Ok((answers, rules));
 }
 
@@ -185,13 +305,31 @@ pub(super) fn answers_or_unknown(
 /// Why:
 ///     Doctor never offers setup and writes nothing;
 ///     trouble outranks could-not-check for the exit code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runDoctor(env: Environment): number
+/// ```
 pub fn run_doctor(env: &mut dyn Environment) -> i32 {
     let uninstall_pending: bool = env.uninstall_in_progress();
     let inspected = env.inspect_setup();
+    // What:     `Option<T>` is Rust's "a value or nothing": `Some(value)` or `None`.
+    //           This match turns `Result<SetupState, String>` into one optional state
+    //           and one optional error text.
+    // Why:      Every check receives both,
+    //           so a failed inspection is shown as the reason a check could not run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inspected = env.inspectSetup();
+    // const [state, inspectError] = inspected.ok ? [inspected.value, undefined] : [undefined, inspected.error];
+    // ```
     let (state, inspect_error): (Option<SetupState>, Option<String>) = match inspected {
         Ok(value) => (Some(value), None),
         Err(message) => (None, Some(message)),
     };
+    // `vec![...]` builds a growable `Vec<DoctorCheck>` from the listed calls directly,
+    // the same as a TS array literal with function results in it.
     let mut checks: Vec<DoctorCheck> = vec![
         check_firewall(env),
         check_service(env, &state, &inspect_error),
@@ -204,6 +342,15 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
         check_older(env, &state, &inspect_error),
         check_installed_apps(env, uninstall_pending),
     ];
+    // What:     `&mut checks` borrows the list read-write so each loop pass can edit
+    //           one check in place (`check.mend_command = ...`).
+    // Why:      The mending command depends on the check's name and reason,
+    //           which are already set by the check that built it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const check of checks) { if (check.result !== DoctorResult.Trouble) continue; ... }
+    // ```
     for check in &mut checks {
         if check.result != DoctorResult::Trouble {
             continue;
@@ -237,6 +384,16 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
         }
     }
     if checks.len() > 1 && checks[1].result == DoctorResult::Trouble {
+        // What:     `.iter()` walks the checks without moving them;
+        //           `.filter(|check| ...)` keeps the closure's matches and `.count()`
+        //           returns their number as `usize` (the unsigned index-and-length type,
+        //           not `u32` or `u64`).
+        // Why:      Doctor tells the person how many checks the stopped service blocked.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const dependent: number = checks.filter(check => check.result === DoctorResult.CouldNotCheck && check.reason === 'needs the service').length;
+        // ```
         let dependent: usize = checks
             .iter()
             .filter(|check| {
@@ -253,6 +410,7 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
     }
     let mut troubles: usize = 0;
     let mut unknowns: usize = 0;
+    // `match` over the three result kinds adds one count; `Fine => {}` does nothing.
     for check in &checks {
         match check.result {
             DoctorResult::Trouble => troubles += 1,
@@ -260,6 +418,14 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
             DoctorResult::Fine => {}
         }
     }
+    // What:     `String` is the owner of its text bytes (`&str` only borrows them);
+    //           `.to_string()` and `format!` each build one.
+    // Why:      The report owns its closing line after this function returns.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lastLine: string = troubles > 0 ? ... : unknowns > 0 ? ... : 'Nothing is wrong.';
+    // ```
     let last_line: String = if troubles > 0 {
         if troubles == 1 {
             "1 thing needs your attention.".to_string()
@@ -294,7 +460,14 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
 ///     `answer_views` is used only by tests to build fake answers.
 /// Why:
 ///     Doctor tests need one place to shape answer views.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function answerViews(views: AnswerView[]): AnswersView
+/// ```
 pub fn answer_views(views: Vec<AnswerView>) -> AnswersView {
+    // Fixed clock and boot id make every test answer list comparable,
+    // while `views` is the caller's own growable list.
     return AnswersView {
         now_unix_seconds: 1_000_000,
         current_boot_id: 7,
