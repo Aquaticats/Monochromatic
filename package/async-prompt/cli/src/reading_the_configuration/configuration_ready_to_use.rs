@@ -319,7 +319,9 @@ impl OutputPattern {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SwitchEntry {
-    /// The file name, extension, folder name or variable name.
+    /// The file name,
+    /// extension,
+    /// folder name or variable name.
     pub name: String,
     /// True when the name's presence turns the segment off.
     pub turns_off: bool,
@@ -529,7 +531,8 @@ fn stars_like_the_earlier_default(text: &str) -> String {
 impl Configuration {
     /// What:
     /// Says whether any configured line names `segment_name` in its `start` or `end` list.
-    /// `bool` is either `true` or `false`; its sibling `Option<bool>` could not say "no line names it" apart from "no answer".
+    /// `bool` is either `true` or `false`;
+    /// its sibling `Option<bool>` could not say "no line names it" apart from "no answer".
     /// Why:
     /// A segment that no line names must start no process,
     /// so the worker asks this before it runs a segment's command.
