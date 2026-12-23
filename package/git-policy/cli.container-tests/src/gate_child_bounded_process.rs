@@ -23,8 +23,11 @@ use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it
 use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::spawn_retrying_without_blocking;
 /// Import the bounded stream read and its completion event.
 use crate::gate_child_captured_stream::CapturedStreamBytes;
+/// Import the completion event of one captured stream's read task.
 use crate::gate_child_captured_stream::ReadDone;
+/// Import which captured stream a read task finished.
 use crate::gate_child_captured_stream::StreamKind;
+/// Import the bounded read of one captured pipe.
 use crate::gate_child_captured_stream::read_bounded;
 /// Import the process-group stop shared with the container cleanup.
 use crate::gate_child_process_group::stop_process_group;
