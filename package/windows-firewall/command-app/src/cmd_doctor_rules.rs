@@ -23,6 +23,19 @@ use crate::cmd_doctor::{
     unknown,
 };
 /// What:
+///     `crate::cmd_doctor_older::{ DoctorOlderState, older_blocks_check }` name the one older-wfwc cause.
+/// Why:
+///     A dependent check reports `not checked` with that cause instead of a false trouble.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DoctorOlderState, olderBlocksCheck } from './cmd_doctor_older.ts';
+/// ```
+use crate::cmd_doctor_older::{
+    DoctorOlderState,
+    older_blocks_check,
+};
+/// What:
 ///     `crate::environment::ReadAnswer` is the three-way reply from the service:
 ///     a value,
 ///     a refusal with its reason,
@@ -127,7 +140,13 @@ use wfwc_service_messages::ServiceStateView;
 /// ```ts
 /// function checkRules(env: Environment): DoctorCheck
 /// ```
-pub(super) fn check_rules(env: &mut dyn Environment) -> DoctorCheck {
+pub(super) fn check_rules(
+    env: &mut dyn Environment,
+    older_state: DoctorOlderState,
+) -> DoctorCheck {
+    if let Some(reason) = older_blocks_check(older_state) {
+        return unknown("Windows rules", reason.as_str());
+    }
     // What:     `answers_or_unknown` returns `Result<...>`: `Ok(value)` holds the loaded
     //           answers and rules, `Err(message)` holds why they could not be read.
     //           `match` picks one arm; the second `Err` arm has a `if` guard.
@@ -186,7 +205,13 @@ pub(super) fn check_rules(env: &mut dyn Environment) -> DoctorCheck {
 /// ```ts
 /// function checkFolders(env: Environment): DoctorCheck
 /// ```
-pub(super) fn check_folders(env: &mut dyn Environment) -> DoctorCheck {
+pub(super) fn check_folders(
+    env: &mut dyn Environment,
+    older_state: DoctorOlderState,
+) -> DoctorCheck {
+    if let Some(reason) = older_blocks_check(older_state) {
+        return unknown("Folders you decided on", reason.as_str());
+    }
     // The rules half is unused here, so `_` discards it.
     let (answers, _) = match answers_or_unknown(env) {
         Ok(value) => value,
@@ -262,7 +287,13 @@ pub(super) fn check_folders(env: &mut dyn Environment) -> DoctorCheck {
 /// ```ts
 /// function checkAllowedBlocked(env: Environment): DoctorCheck
 /// ```
-pub(super) fn check_allowed_blocked(env: &mut dyn Environment) -> DoctorCheck {
+pub(super) fn check_allowed_blocked(
+    env: &mut dyn Environment,
+    older_state: DoctorOlderState,
+) -> DoctorCheck {
+    if let Some(reason) = older_blocks_check(older_state) {
+        return unknown("Allowed programs still blocked", reason.as_str());
+    }
     let (answers, rules) = match answers_or_unknown(env) {
         Ok(value) => value,
         Err(message) if message.contains("service") => {
@@ -334,54 +365,6 @@ pub(super) fn check_allowed_blocked(env: &mut dyn Environment) -> DoctorCheck {
 }
 
 /// What:
-///     `check_older` reports whether an older wfwc is installed and whether taking it over half finished.
-/// Why:
-///     An older install beside this one is harmless,
-///     but an unfinished trusted takeover needs the person to know.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function checkOlder(env: Environment, state: SetupState | undefined, inspectError: string | undefined): DoctorCheck
-/// ```
-pub(super) fn check_older(
-    env: &mut dyn Environment,
-    state: &Option<SetupState>,
-    inspect_error: &Option<String>,
-) -> DoctorCheck {
-    // `let Some(current) = state else` binds the value or runs the `else` branch.
-    // `.as_deref()` borrows an optional `String` as an optional `&str` before `unwrap_or`.
-    let Some(current) = state else {
-        return unknown(
-            "Older wfwc",
-            inspect_error
-                .as_deref()
-                .unwrap_or("setup state could not be read"),
-        );
-    };
-    if !current.older_version {
-        return fine("Older wfwc", "no older wfwc was found");
-    }
-    // `let Ok(plan) = ... else` reads the plan or returns the plain unreadable answer.
-    let Ok(plan) = env.takeover_plan() else {
-        return unknown(
-            "Older wfwc",
-            wfwc_rule_core::screen::takeover_doctor_unreadable_reason().as_str(),
-        );
-    };
-    if plan.trusted && plan.older && plan.unfinished {
-        return trouble(
-            "Older wfwc",
-            wfwc_rule_core::screen::takeover_half_done_doctor_reason().as_str(),
-            Vec::from([wfwc_rule_core::screen::takeover_half_done_doctor_detail()]),
-        );
-    }
-    return fine(
-        "Older wfwc",
-        "an older wfwc is also installed; this is normal and harmless",
-    );
-}
-
-/// What:
 ///     `check_firewall` reports whether Windows Firewall is on and whether policy overrules local rules.
 /// Why:
 ///     Nothing wfwc stores has any effect while the firewall is off or policy ignores local rules.
@@ -436,6 +419,7 @@ pub(super) fn check_service(
     env: &mut dyn Environment,
     state: &Option<SetupState>,
     inspect_error: &Option<String>,
+    older_state: DoctorOlderState,
 ) -> DoctorCheck {
     let Some(current) = state else {
         return unknown(
@@ -445,6 +429,9 @@ pub(super) fn check_service(
                 .unwrap_or("setup state could not be read"),
         );
     };
+    if let Some(reason) = older_blocks_check(older_state) {
+        return unknown("Background service", reason.as_str());
+    }
     if !current.service_installed {
         return trouble(
             "Background service",

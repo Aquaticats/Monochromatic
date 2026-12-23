@@ -183,9 +183,30 @@ pub fn current_kept_rules(
 }
 
 /// What:
+///     `left_alone_counts` counts unchanged kept rules and kept folders apart as `(folders, rules)`.
+/// Why:
+///     The sentence at the end of `wfwc rules` names each count,
+///     so no folder hides among the rule count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leftAloneCounts(current: OtherRule[], kept: TakeoverKeptView): [number, number] {
+///   return [kept.folders.length, currentKeptRules(current, kept).length];
+/// }
+/// ```
+pub fn left_alone_counts(
+    current: &[OtherRule],
+    kept: &TakeoverKeptView,
+) -> (usize, usize) {
+    let folders: usize = kept.folders.len();
+    let rules: usize = current_kept_rules(current, kept).len();
+    return (folders, rules);
+}
+
+/// What:
 ///     `left_alone_count` counts the unchanged kept rules plus every kept folder.
 /// Why:
-///     The sentence at the end of `wfwc rules` says the same count the all-at-once screen shows.
+///     The older count entry point keeps its sum for callers that only need one total.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -195,8 +216,8 @@ pub fn left_alone_count(
     current: &[OtherRule],
     kept: &TakeoverKeptView,
 ) -> usize {
-    let rules: usize = current_kept_rules(current, kept).len();
-    return rules.saturating_add(kept.folders.len());
+    let (folders, rules): (usize, usize) = left_alone_counts(current, kept);
+    return rules.saturating_add(folders);
 }
 
 /// What:

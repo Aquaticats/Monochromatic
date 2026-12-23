@@ -154,8 +154,7 @@ pub fn older_version_from_marker(
     return match marker {
         InstallMarker::Final => false,
         InstallMarker::TakingOver => plan_unfinished(),
-        InstallMarker::Missing => any_file || service_installed,
-        InstallMarker::Other => false,
+        InstallMarker::Missing | InstallMarker::Other => any_file || service_installed,
     };
 }
 
@@ -196,6 +195,16 @@ pub fn plan_takeover_setup(
     seen: OlderTakeover,
     service_fingerprint: FileFingerprint,
 ) -> SetupPlan {
+    if seen.rolling_back {
+        // `SetupStep::PutOlderBack` is the only step;
+        // the ordinary offer plans any repairs after the older version is back.
+        return SetupPlan {
+            steps: Vec::from([SetupStep::PutOlderBack {
+                plan: seen,
+                service_fingerprint,
+            }]),
+        };
+    }
     // `Vec::from` starts the plan with the take-over step carrying the seen plan and checked service bytes.
     let mut steps: Vec<SetupStep> = Vec::from([SetupStep::TakeOverOlder {
         plan: seen,
@@ -221,18 +230,23 @@ pub fn plan_takeover_setup(
 }
 
 /// What:
-///     `has_takeover_step` says whether the confirmed steps include taking over an older wfwc.
+///     `has_takeover_step` says whether the confirmed steps include taking over an older wfwc or putting it back.
 /// Why:
 ///     Setup decides from this whether to draw progress lines and how to read the ending.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function hasTakeoverStep(steps: SetupStep[]): boolean { return steps.some(s => s.kind === 'take_over_older'); }
+/// function hasTakeoverStep(steps: SetupStep[]): boolean {
+///   return steps.some((s) => s.kind === 'take_over_older' || s.kind === 'put_older_back');
+/// }
 /// ```
 pub(crate) fn has_takeover_step(steps: &[SetupStep]) -> bool {
-    return steps
-        .iter()
-        .any(|step| return matches!(step, SetupStep::TakeOverOlder { .. }));
+    return steps.iter().any(|step| {
+        return matches!(
+            step,
+            SetupStep::TakeOverOlder { .. } | SetupStep::PutOlderBack { .. }
+        );
+    });
 }
 
 /// What:
@@ -249,12 +263,35 @@ pub(crate) fn takeover_plan_in_steps(steps: &[SetupStep]) -> Option<&OlderTakeov
         if let SetupStep::TakeOverOlder {
             plan,
             ..
+        }
+        | SetupStep::PutOlderBack {
+            plan,
+            ..
         } = step
         {
             return Some(plan);
         }
     }
     return None;
+}
+
+/// What:
+///     `takeover_putting_back_in_steps` says whether the take-over step puts the older version back.
+/// Why:
+///     Progress and raised handling name the put-back from the plan's own field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverPuttingBackInSteps(steps: SetupStep[]): boolean {
+///   const plan = takeoverPlanInSteps(steps);
+///   return plan !== undefined && plan.rolling_back;
+/// }
+/// ```
+pub fn takeover_putting_back_in_steps(steps: &[SetupStep]) -> bool {
+    return match takeover_plan_in_steps(steps) {
+        Some(plan) => plan.rolling_back,
+        None => false,
+    };
 }
 
 /// What:
@@ -269,6 +306,10 @@ pub(crate) fn takeover_plan_in_steps(steps: &[SetupStep]) -> Option<&OlderTakeov
 pub fn takeover_fingerprint_in_steps(steps: &[SetupStep]) -> Option<&FileFingerprint> {
     for step in steps {
         if let SetupStep::TakeOverOlder {
+            service_fingerprint,
+            ..
+        }
+        | SetupStep::PutOlderBack {
             service_fingerprint,
             ..
         } = step

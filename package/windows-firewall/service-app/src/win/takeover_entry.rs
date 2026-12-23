@@ -64,27 +64,22 @@ use crate::takeover_command_failure::TakeoverFailure;
 /// ```
 use crate::takeover_files::TAKEOVER_JOURNAL_FILE;
 /// What:
-///     `JOURNAL_VERSION` is the current journal format version number;
-///     `TakeoverJournal` is the resumable record;
-///     `TakeoverPhase` names each phase;
-///     `plan_unfinished_for_phase` says whether a plan is unfinished given a phase and the layout marker;
-///     and `write_journal` writes the journal atomically.
+///     `JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, plan_flags_for_phase, write_journal` handle the record.
 /// Why:
 ///     The entry points load the journal,
 ///     branch on its phase to resume or refuse,
 ///     build a fresh journal at `JOURNAL_VERSION` and write it;
-///     `plan_command` marks a plan unfinished until the record reaches done.
+///     `plan_command` names unfinished and put-back states from the record and marker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, planUnfinishedForPhase,
-///   writeJournal } from './takeover_journal.ts';
+/// import { JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, planFlagsForPhase, writeJournal } from './takeover_journal.ts';
 /// ```
 use crate::takeover_journal::{
     JOURNAL_VERSION,
     TakeoverJournal,
     TakeoverPhase,
-    plan_unfinished_for_phase,
+    plan_flags_for_phase,
     write_journal,
 };
 /// What:
@@ -252,21 +247,17 @@ pub(crate) fn plan_command(
         JournalLoad::Trusted {
             journal,
         } => match journal.phase {
-            TakeoverPhase::RollingBack => {
-                return Err(
-                    "a rollback is in progress; run takeover-rollback or takeover to finish it"
-                        .to_string(),
-                );
-            }
+            TakeoverPhase::RolledBack => {}
             TakeoverPhase::Done => {
                 let folder: PathBuf = PathBuf::from(journal.program_folder.as_str());
                 let marker =
                     crate::win::takeover_files_windows::read_layout_marker(folder.as_path());
                 let mut plan: TakeoverPlan = journal.plan.clone();
-                plan.unfinished = plan_unfinished_for_phase(journal.phase, marker);
+                let flags = plan_flags_for_phase(journal.phase, marker);
+                plan.unfinished = flags.unfinished;
+                plan.rolling_back = flags.rolling_back;
                 return Ok(plan);
             }
-            TakeoverPhase::RolledBack => {}
             _ => {
                 // What:
                 //     `journal.plan.clone()` copies the plan the unfinished record kept.
@@ -279,19 +270,24 @@ pub(crate) fn plan_command(
                 // ```
                 let mut plan: TakeoverPlan = journal.plan.clone();
                 // What:
-                //     `journal.phase.is_unfinished()` tells whether the record still has work to finish.
+                //     `plan_flags_for_phase` names the record's plan state for this phase and marker.
                 // Why:
-                //     The command shows that the take-over is half done and asks to go on.
+                //     Putting the older version back has its own field and is never inferred from error words.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // plan.unfinished = isUnfinished(journal.phase);
+                // const flags = planFlagsForPhase(journal.phase, InstallMarker.Missing);
+                // plan.unfinished = flags.unfinished;
+                // plan.rolling_back = flags.rolling_back;
                 // ```
-                plan.unfinished = journal.phase.is_unfinished();
+                let flags =
+                    plan_flags_for_phase(journal.phase, wfwc_rule_core::InstallMarker::Missing);
+                plan.unfinished = flags.unfinished;
+                plan.rolling_back = flags.rolling_back;
                 // What:
                 //     `Ok(plan)` wraps the marked report as a successful plan result.
                 // Why:
-                //     The caller reads plan JSON and shows the half-done screen.
+                //     The caller reads plan JSON and shows the half-done or put-back screen.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
@@ -374,7 +370,9 @@ pub(crate) fn confirm_and_apply(
                 TakeoverPhase::RollingBack => {
                     rollback_journal(&mut journal, journal_path.as_path(), progress)
                         .map_err(TakeoverFailure::rollback_failed)?;
-                    return Ok(TakeoverOutcome::RolledBack);
+                    return Ok(TakeoverOutcome::RolledBack {
+                        old_service_was_running: journal.old_service_was_running,
+                    });
                 }
                 TakeoverPhase::Done => {
                     let folder: PathBuf = PathBuf::from(journal.program_folder.as_str());
@@ -441,6 +439,9 @@ pub(crate) fn confirm_and_apply(
     };
     let fresh_plan: TakeoverPlan = fresh_ready.computation.plan.clone();
     if fresh_plan.folders != confirmed_plan.folders
+        || fresh_plan.folder_answers != confirmed_plan.folder_answers
+        || fresh_plan.folders_kept != confirmed_plan.folders_kept
+        || fresh_plan.single_programs != confirmed_plan.single_programs
         || fresh_plan.programs != confirmed_plan.programs
         || fresh_plan.rules_kept != confirmed_plan.rules_kept
     {

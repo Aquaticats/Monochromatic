@@ -87,6 +87,7 @@ use crate::win::service_configuration::restore_service_configuration;
 /// ```
 use crate::win::takeover_acl::apply_old_data_acl;
 /// What:
+///     `mark_rollback_in_progress` best-effort marks a folder whose rollback is in progress;
 ///     `restore_binaries` moves the new program files aside and puts the older binaries back;
 ///     `restore_old_data_files` moves the new data files aside and restores the older data files.
 /// Why:
@@ -95,9 +96,10 @@ use crate::win::takeover_acl::apply_old_data_acl;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { restoreBinaries, restoreOldDataFiles } from './takeover_files_windows.ts';
+/// import { markRollbackInProgress, restoreBinaries, restoreOldDataFiles } from './takeover_files_windows.ts';
 /// ```
 use crate::win::takeover_files_windows::{
+    mark_rollback_in_progress,
     restore_binaries,
     restore_old_data_files,
 };
@@ -193,6 +195,8 @@ pub(crate) fn rollback_journal(
     let program_folder: PathBuf = PathBuf::from(journal.program_folder.as_str());
     let data_folder: PathBuf = PathBuf::from(journal.data_folder.as_str());
     progress("rolling_back", 1, 1);
+    // The marker is only a hint; a full disk or held marker must not stop the older version coming back.
+    mark_rollback_in_progress(program_folder.as_path());
     stop_new_service_if_running(program_folder.as_path())?;
     rollback_takeover_rules(journal, progress)?;
     restore_old_data_files(data_folder.as_path())?;

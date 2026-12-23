@@ -344,9 +344,11 @@ The answer and emphasis helpers are `Question::interpret`,
 - `shown_rule_positions(nobody_answered)` and `hidden_unanswered_count(nobody_answered)`:
   the shown positions with the person's own answers first and at most `MAX_UNANSWERED_SHOWN` unanswered answers,
   and how many unanswered answers stay off the screen.
-- `rules_list_screen(list, now)` and `rules_empty_screen()`:
+- `rules_list_screen(list, now)`,
+  `rules_list_screen_with_left_alone(list, now, folders_left, rules_left)` and `rules_empty_screen()`:
   the person's stored rules with own answers first and the compact unanswered group,
-  or the empty-list line.
+  or the empty-list line,
+  with the split entry point counting left-alone folders and rules apart.
 - `rule_choices_screen(list)`,
   `rule_action_screen()` and `delete_rule_confirmation_screen(deletion)`:
   choosing and deleting one existing rule,
@@ -406,33 +408,49 @@ The answer and emphasis helpers are `Question::interpret`,
   `takeover_no_older_screen()` and `takeover_failed_screen(detail)`:
   leaving the older version in place,
   a non-terminal run and planner failures.
+- `takeover_put_back_screen(elevated)`,
+  `takeover_put_back_nonterminal_screen()`,
+  `takeover_put_back_declined_screen()`,
+  `takeover_put_back_doctor_reason()`,
+  `takeover_put_back_doctor_detail()`,
+  `takeover_untouched_doctor_reason()` and
+  `takeover_untouched_doctor_detail()`:
+  the cut-off take-over question that asks to finish putting the older version back,
+  its non-terminal and declined screens and doctor words for put-back and untouched older versions.
 - `takeover_starting_screen()`,
+  `takeover_put_back_starting_screen()`,
   `takeover_progress_screen(line, rolling_back)`,
-  `takeover_still_working_screen(last)`,
+  `takeover_still_working_screen(last, rolling_back)`,
   `setup_step_progress_screen(step, position, total)`,
   `takeover_failure_phrase(what)`,
   `takeover_safely_phrase()`,
   `takeover_done_screen(plan)`,
+  `setup_still_working_screen()`,
+  `takeover_put_back_done_screen(older)`,
+  `takeover_put_back_failed_screen(older, old_was_running)`,
   `takeover_run_failed_screen(report, plan)`,
   `takeover_plan_changed_screen()`,
   `takeover_service_changed_screen()`,
   `takeover_interrupted_screen()` and
   `takeover_unknown_ending_screen(older)`:
-  the running take-over's progress and heartbeat lines,
-  the done screen,
+  the running take-over's and put-back's progress and heartbeat lines,
+  the done and put-back-finished screens,
   the failure screens with the looked-up older-version state,
   the refusals,
   the interruption and the screen saying the service gave no ending.
 - `TakeoverProgressLine` and `TakeoverProgressState`:
   one parsed service progress line and the screen state that counts in place,
-  rolls back wording and produces heartbeats.
+  begins rollback wording and produces heartbeats.
 - `OlderVersionState`,
   `TakeoverFailureReport` and `TakeoverResult`:
   the looked-up older-version state,
   what failed and the ending the raised part reports back to the console.
 - `TakeoverEnding`,
   `TAKEOVER_ENDING_WHAT`,
-  `format_takeover_ending_line` and
+  `format_takeover_ending_line`,
+  `format_takeover_ending_line_with_state`,
+  `TakeoverEndingDetails`,
+  `parse_takeover_ending_details` and
   `parse_takeover_ending_line`:
   every structured take-over ending name,
   its JSON line and its reader.
@@ -449,9 +467,10 @@ The answer and emphasis helpers are `Question::interpret`,
 - `takeover_duration_phrase(rules)` and `classify_takeover_alerts(messages)`:
   the measured duration scaled to the rules at hand and the plain alert kinds.
 - `OlderTakeover` and `Alert`:
-  the plain older-version plan value and the plain problem kinds.
-- `SetupStep::TakeOverOlder { plan, service_fingerprint }`:
-  the confirmed setup step that carries the numbers and checked service bytes the person saw.
+  the plain older-version plan value with its own `rolling_back` field and the plain problem kinds.
+- `SetupStep::TakeOverOlder { plan, service_fingerprint }` and
+  `SetupStep::PutOlderBack { plan, service_fingerprint }`:
+  the confirmed setup steps that carry the numbers and checked service bytes the person saw.
 - `permission_window_screen()`,
   `nothing_changed_screen()`,
   `permission_denied_screen()` and `change_failed_screen(message)`:

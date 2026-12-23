@@ -46,18 +46,20 @@ use crate::environment::{
     ConfirmedChange,
 };
 /// What:
-///     `crate::setup_run::{ SetupProgressEvent, SetupRunFailure, takeover_result_from_failure }`
-///     are the worker's progress events and failures and the mapper to a raised take-over result.
+///     `crate::setup_run::{ SetupProgressEvent, SetupRunFailure, SetupRunResult, takeover_result_from_failure }`
+///     are the worker's progress,
+///     failure and success values and the mapper to a raised take-over result.
 /// Why:
-///     The setup worker forwards progress and maps failure endings for the console.
+///     The setup worker forwards progress and maps failure endings and a put-back ending for the console.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SetupProgressEvent, SetupRunFailure } from '../setup_run.ts';
+/// import { SetupProgressEvent, SetupRunFailure, SetupRunResult, takeoverResultFromFailure } from '../setup_run.ts';
 /// ```
 use crate::setup_run::{
     SetupProgressEvent,
     SetupRunFailure,
+    SetupRunResult,
     takeover_result_from_failure,
 };
 /// What:
@@ -411,12 +413,21 @@ fn setup_result(
 ) -> ElevatedResult {
     // `perform_setup_steps` runs the steps and reports progress through the callback.
     let outcome = crate::win::setup::perform_setup_steps(steps, progress);
-    // `match` wraps the setup holds, error or take-over ending as a setup result.
+    // `match` wraps the setup holds, put-back ending, error or take-over ending as a setup result.
     return match outcome {
-        Ok(holds) => ElevatedResult::Setup {
+        Ok(SetupRunResult::Holds(holds)) => ElevatedResult::Setup {
             holds: Some(holds),
             error: None,
             takeover: None,
+        },
+        Ok(SetupRunResult::PutBack {
+            older,
+        }) => ElevatedResult::Setup {
+            holds: None,
+            error: None,
+            takeover: Some(TakeoverResult::PutBack {
+                older,
+            }),
         },
         Err(SetupRunFailure::Message(message)) => ElevatedResult::Setup {
             holds: None,

@@ -35,16 +35,16 @@ use crate::environment::{
     ReadAnswer,
 };
 /// What:
-///     `crate::kept_reasons::{ left_alone_count, read_takeover_kept }` count and read kept reasons.
+///     `crate::kept_reasons::{ left_alone_counts, read_takeover_kept }` count folders and rules apart and read kept reasons.
 /// Why:
 ///     The sentence at the end of `wfwc rules` says how many the take-over left alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { leftAloneCount, readTakeoverKept } from './kept_reasons.ts';
+/// import { leftAloneCounts, readTakeoverKept } from './kept_reasons.ts';
 /// ```
 use crate::kept_reasons::{
-    left_alone_count,
+    left_alone_counts,
     read_takeover_kept,
 };
 /// What:
@@ -77,8 +77,9 @@ use crate::saved::{
 };
 /// What:
 ///     `wfwc_rule_core::screen::{ AnswerMeaning, FolderSummary, Screen, change_failed_screen,
-///     nothing_changed_screen, rules_list_screen, rules_search_hint_screen,
-///     service_not_answering_screen, service_not_running_screen, shown_rule_positions }`
+///     nothing_changed_screen, rules_list_screen, rules_list_screen_with_left_alone,
+///     rules_search_hint_screen, service_not_answering_screen, service_not_running_screen,
+///     shown_rule_positions }`
 ///     are the answer meanings,
 ///     the folder summary,
 ///     the Screen type,
@@ -89,7 +90,7 @@ use crate::saved::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AnswerMeaning, FolderSummary, Screen, changeFailedScreen, nothingChangedScreen, rulesListScreen, rulesSearchHintScreen, serviceNotAnsweringScreen, serviceNotRunningScreen, shownRulePositions } from 'wfwc_rule_core';
+/// import { AnswerMeaning, FolderSummary, Screen, changeFailedScreen, nothingChangedScreen, rulesListScreen, rulesListScreenWithLeftAlone, rulesSearchHintScreen, serviceNotAnsweringScreen, serviceNotRunningScreen, shownRulePositions } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
     AnswerMeaning,
@@ -98,6 +99,7 @@ use wfwc_rule_core::screen::{
     change_failed_screen,
     nothing_changed_screen,
     rules_list_screen,
+    rules_list_screen_with_left_alone,
     rules_search_hint_screen,
     service_not_answering_screen,
     service_not_running_screen,
@@ -446,7 +448,8 @@ pub fn run_rules_list(
     } else {
         env.all_other_rules().unwrap_or_default()
     };
-    let left_alone: usize = left_alone_count(current.as_slice(), &kept);
+    let (folders_left, rules_left): (usize, usize) = left_alone_counts(current.as_slice(), &kept);
+    let left_alone: usize = folders_left.saturating_add(rules_left);
     if answers.answers.is_empty() {
         // The answer list is empty, so the saved list and the shown list are both empty
         // apart from the kept count and all-good notices.
@@ -461,7 +464,8 @@ pub fn run_rules_list(
             notices: wfwc_rule_core::screen::StatusNotices::all_good(),
             left_alone_count: left_alone,
         };
-        let screen: Screen = rules_list_screen(&empty_list, now);
+        let screen: Screen =
+            rules_list_screen_with_left_alone(&empty_list, now, folders_left, rules_left);
         show_screen(env, &screen);
         return 0;
     }
@@ -476,7 +480,7 @@ pub fn run_rules_list(
     // The screen gets every reply in stored order so its group can say how many it hid.
     let list: RulesList =
         build_rules_list(env, answers.answers.as_slice(), state.recording, left_alone);
-    let screen: Screen = rules_list_screen(&list, now);
+    let screen: Screen = rules_list_screen_with_left_alone(&list, now, folders_left, rules_left);
     let meaning: AnswerMeaning = ask_question(env, &screen);
     let AnswerMeaning::Choose {
         index,

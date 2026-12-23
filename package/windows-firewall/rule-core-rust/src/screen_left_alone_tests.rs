@@ -104,6 +104,24 @@ fn rules_list_left_alone_summary_matches_the_file() {
         &rules_list_screen(&empty, NOW),
         "wfwc rules, nothing decided yet, with rules left alone",
     );
+    let apart: RulesList = RulesList {
+        entries: list.entries.clone(),
+        notices: StatusNotices::all_good(),
+        left_alone_count: 156,
+    };
+    assert_screen_matches_section(
+        &rules_list_screen_with_left_alone(&apart, NOW, 3, 153),
+        "wfwc rules, folders and rules counted apart",
+    );
+    let empty_apart: RulesList = RulesList {
+        entries: Vec::new(),
+        notices: StatusNotices::all_good(),
+        left_alone_count: 2,
+    };
+    assert_screen_matches_section(
+        &rules_list_screen_with_left_alone(&empty_apart, NOW, 1, 1),
+        "wfwc rules, nothing decided yet, folders and rules counted apart",
+    );
 }
 
 /// A kept rule choice and matching kept folder match the fixture section.

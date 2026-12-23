@@ -27,6 +27,7 @@ use crate::screen::left_alone::{
     left_alone_folder_section,
     left_alone_folders_screen,
     left_alone_summary_lines,
+    left_alone_summary_lines_split,
 };
 /// What:
 ///     `crate::screen::question::{ confirmation_question, rule_action_question, rule_choice_question }`
@@ -213,6 +214,45 @@ pub fn rules_list_screen(
     list: &RulesList,
     now_unix_seconds: i64,
 ) -> Screen {
+    return rules_list_screen_with_summary(list, now_unix_seconds, None);
+}
+
+/// What:
+///     `rules_list_screen_with_left_alone` lists the person's rules with folders and rules left alone counted apart.
+/// Why:
+///     The command's `wfwc rules` screen names how many folders and how many rules stayed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rulesListScreenWithLeftAlone(list: RulesList, now: number, foldersLeft: number, rulesLeft: number): Screen
+/// ```
+pub fn rules_list_screen_with_left_alone(
+    list: &RulesList,
+    now_unix_seconds: i64,
+    folders_left: usize,
+    rules_left: usize,
+) -> Screen {
+    return rules_list_screen_with_summary(
+        list,
+        now_unix_seconds,
+        Some((folders_left, rules_left)),
+    );
+}
+
+/// What:
+///     `rules_list_screen_with_summary` builds the rules list with either split or legacy left-alone counts.
+/// Why:
+///     Both the command's split summary and the older accepted screen share one list body.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rulesListScreenWithSummary(list: RulesList, now: number, split: [number, number] | undefined): Screen
+/// ```
+fn rules_list_screen_with_summary(
+    list: &RulesList,
+    now_unix_seconds: i64,
+    split: Option<(usize, usize)>,
+) -> Screen {
     // What: `Vec::new()` starts an empty owned list of `Line`.
     // Why: The rules list builds its notices, rows, hints and summary in order.
     let mut lines: Vec<Line> = Vec::new();
@@ -227,7 +267,14 @@ pub fn rules_list_screen(
         for empty_line in rules_empty_lines() {
             lines.push(empty_line);
         }
-        if list.left_alone_count > 0 {
+        if let Some((folders_left, rules_left)) = split {
+            if folders_left > 0 || rules_left > 0 {
+                lines.push(Line::empty());
+                for summary_line in left_alone_summary_lines_split(folders_left, rules_left) {
+                    lines.push(summary_line);
+                }
+            }
+        } else if list.left_alone_count > 0 {
             lines.push(Line::empty());
             for summary_line in left_alone_summary_lines(list.left_alone_count) {
                 lines.push(summary_line);
@@ -299,7 +346,14 @@ pub fn rules_list_screen(
             "",
         ));
     }
-    if list.left_alone_count > 0 {
+    if let Some((folders_left, rules_left)) = split {
+        if folders_left > 0 || rules_left > 0 {
+            lines.push(Line::empty());
+            for summary_line in left_alone_summary_lines_split(folders_left, rules_left) {
+                lines.push(summary_line);
+            }
+        }
+    } else if list.left_alone_count > 0 {
         lines.push(Line::empty());
         for summary_line in left_alone_summary_lines(list.left_alone_count) {
             lines.push(summary_line);

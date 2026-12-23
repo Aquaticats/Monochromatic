@@ -34,3 +34,25 @@ fn plan_report_defaults_unfinished_to_false() {
     let again: TakeoverPlan = serde_json::from_str(text.as_str()).expect("decoded plan");
     assert!(again.unfinished);
 }
+
+/// The plan reports putting the older version back in its own JSON field.
+#[test]
+fn plan_report_carries_rolling_back_and_defaults_it_to_false() {
+    let base = serde_json::to_value(no_older_plan()).expect("base plan JSON");
+    let mut object = base.as_object().expect("object").clone();
+    object.remove("rolling_back");
+    let parsed: TakeoverPlan =
+        serde_json::from_value(serde_json::Value::Object(object)).expect("plan JSON");
+    assert!(!parsed.rolling_back);
+    let putting_back: TakeoverPlan = TakeoverPlan {
+        older: true,
+        trusted: true,
+        rolling_back: true,
+        ..TakeoverPlan::default()
+    };
+    let text: String = serde_json::to_string(&putting_back).expect("encoded plan");
+    assert!(text.contains(r#""rolling_back":true"#), "text: {text}");
+    let again: TakeoverPlan = serde_json::from_str(text.as_str()).expect("decoded plan");
+    assert!(again.rolling_back);
+    assert!(!again.unfinished);
+}

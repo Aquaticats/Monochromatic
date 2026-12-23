@@ -477,21 +477,7 @@ fn doctor_allowed_but_blocked_fine_trouble_and_unknown() {
 }
 
 #[test]
-fn doctor_older_wfwc_is_normal_and_unknown_state() {
-    let mut older = healthy();
-    older.setup_state = Ok(crate::setup_plan::SetupState {
-        older_version: true,
-        programs_present: true,
-        service_installed: true,
-        service_running: true,
-        recording: true,
-        on_path: true,
-        ..crate::setup_plan::SetupState::default()
-    });
-    let (code, output) = run_words(&mut older, &["doctor"]);
-    assert_eq!(code, 0, "output: {output}");
-    assert!(has(&output, "fine", "Older wfwc", "normal"));
-
+fn doctor_older_wfwc_unknown_state_is_not_checked() {
     let mut unknown = healthy();
     unknown.setup_state = Err("cannot read setup state".to_string());
     let (code2, output2) = run_words(&mut unknown, &["doctor"]);

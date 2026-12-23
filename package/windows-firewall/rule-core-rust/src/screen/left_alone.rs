@@ -203,6 +203,68 @@ pub(super) fn left_alone_summary_lines(count: usize) -> Vec<Line> {
 }
 
 /// What:
+///     `left_alone_counted_phrase` joins the folder and rule counts with the right nouns.
+/// Why:
+///     The command's `wfwc rules` screen keeps folders and rules apart and names each count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leftAloneCountedPhrase(folders: number, rules: number): string {
+///   const parts: string[] = [];
+///   if (folders > 0) parts.push(formatPlural(folders, 'folder', 'folders'));
+///   if (rules > 0) parts.push(formatPlural(rules, 'rule', 'rules'));
+///   return parts.join(' and ');
+/// }
+/// ```
+pub(super) fn left_alone_counted_phrase(
+    folders: usize,
+    rules: usize,
+) -> String {
+    // `Vec::new()` starts the present noun phrases empty.
+    let mut parts: Vec<String> = Vec::new();
+    if folders > 0 {
+        parts.push(format_plural(folders, "folder", "folders"));
+    }
+    if rules > 0 {
+        parts.push(format_plural(rules, "rule", "rules"));
+    }
+    return parts.join(" and ");
+}
+
+/// What:
+///     `left_alone_summary_lines_split` writes the two-line `wfwc rules` summary with folders and rules apart.
+/// Why:
+///     A person who had folder rules left alone sees their own count,
+///     never only one combined number that hides those folders among rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leftAloneSummaryLinesSplit(folders: number, rules: number): Line[] {
+///   const counted = leftAloneCountedPhrase(folders, rules);
+///   const total = folders + rules;
+///   const tail = total === 1 ? 'it was' : 'they were';
+///   return [plain(`  This wfwc left ${counted} from the older wfwc as ${tail}.`),
+///     commandLine(`  To see ${total === 1 ? 'it' : 'them'}:  `, 'wfwc rules left alone', '')];
+/// }
+/// ```
+pub(super) fn left_alone_summary_lines_split(
+    folders: usize,
+    rules: usize,
+) -> Vec<Line> {
+    let counted: String = left_alone_counted_phrase(folders, rules);
+    let total: usize = folders.saturating_add(rules);
+    let tail: &str = if total == 1 { "it was" } else { "they were" };
+    let pronoun: &str = if total == 1 { "it" } else { "them" };
+    let first: Line = Line::plain(&format!(
+        "  This wfwc left {counted} from the older wfwc as {tail}."
+    ));
+    let lead: String = format!("  To see {pronoun}:  ");
+    // `.as_str()` lends the owned lead text as `&str` for `command_line`.
+    let second: Line = command_line(lead.as_str(), LEFT_ALONE_SEARCH_COMMAND, "");
+    return Vec::from([first, second]);
+}
+
+/// What:
 ///     `folder_command_line` builds one command line that names the folder's full path.
 /// Why:
 ///     The older wfwc left the folder rule as it was,

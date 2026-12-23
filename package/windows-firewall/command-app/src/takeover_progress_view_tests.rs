@@ -78,7 +78,9 @@ fn terminal_updates_every_progress_line_in_place() {
         shown_text(view.line(line("adding", 0, 1906)).expect("first rule line"));
     assert!(first.0);
     assert!(
-        first.1.contains("Moving your rules: 0 of 1906"),
+        first
+            .1
+            .contains("Step 4 of 8: Moving your rules: 0 of 1906"),
         "{}",
         first.1
     );
@@ -86,20 +88,24 @@ fn terminal_updates_every_progress_line_in_place() {
         shown_text(view.line(line("added", 1, 1906)).expect("every rule line"));
     assert!(many.0);
     assert!(
-        many.1.contains("Moving your rules: 1 of 1906"),
+        many.1.contains("Step 4 of 8: Moving your rules: 1 of 1906"),
         "{}",
         many.1
     );
     let twelve_hundred: (bool, String) =
         shown_text(view.line(line("added", 1200, 1906)).expect("rule line"));
-    assert!(twelve_hundred.1.contains("Moving your rules: 1200 of 1906"));
+    assert!(
+        twelve_hundred
+            .1
+            .contains("Step 4 of 8: Moving your rules: 1200 of 1906")
+    );
     assert!(view.line(line("unknown_word", 1, 1)).is_none());
     let heartbeat: (bool, String) = shown_text(view.heartbeat().expect("a heartbeat"));
     assert!(heartbeat.0);
     assert!(
         heartbeat
             .1
-            .contains("Moving your rules: 1200 of 1906 (still working)"),
+            .contains("Step 4 of 8: Moving your rules: 1200 of 1906 (still working)"),
         "{}",
         heartbeat.1
     );
@@ -115,29 +121,72 @@ fn plain_mode_prints_milestones_phases_and_steps_only() {
     let zero: (bool, String) =
         shown_text(view.line(line("adding", 0, 1906)).expect("zero rule count"));
     assert!(!zero.0);
-    assert!(zero.1.contains("Moving your rules: 0 of 1906"));
+    assert!(zero.1.contains("Step 4 of 8: Moving your rules: 0 of 1906"));
     assert!(view.line(line("added", 1, 1906)).is_none());
-    assert!(view.line(line("added", 99, 1906)).is_none());
-    let hundred: (bool, String) =
-        shown_text(view.line(line("added", 100, 1906)).expect("hundredth rule"));
-    assert!(hundred.1.contains("Moving your rules: 100 of 1906"));
-    let twelve_hundred: String = shown_text(
-        view.line(line("added", 1200, 1906))
-            .expect("twelve hundredth rule"),
-    )
-    .1;
-    assert!(twelve_hundred.contains("Moving your rules: 1200 of 1906"));
+    assert!(view.line(line("added", 400, 1906)).is_none());
+    assert!(view.line(line("added", 100, 1906)).is_none());
+    let five_hundred: (bool, String) = shown_text(
+        view.line(line("added", 500, 1906))
+            .expect("five hundredth rule"),
+    );
+    assert!(
+        five_hundred
+            .1
+            .contains("Step 4 of 8: Moving your rules: 500 of 1906")
+    );
+    assert!(view.line(line("added", 1000, 1906)).is_some());
     assert!(view.line(line("added", 1200, 1906)).is_none());
     let total: String = shown_text(
         view.line(line("added", 1906, 1906))
             .expect("total rule count"),
     )
     .1;
-    assert!(total.contains("Moving your rules: 1906 of 1906"));
+    assert!(total.contains("Step 4 of 8: Moving your rules: 1906 of 1906"));
     let phase: String = shown_text(view.line(line("prepared", 1, 8)).expect("phase line")).1;
-    assert!(phase.contains("Getting ready to take over: 1 of 8"));
+    assert!(phase.contains("Step 1 of 8: Getting ready to take over"));
     let step: (bool, String) = shown_text(view.setup_step(&SetupStep::SwitchOnRecording, 2, 4));
     assert!(!step.0);
     assert!(step.1.contains("Setting up: 2 of 4:"));
     assert_eq!(view.last_line().map(|line| return line.count), Some(1));
+}
+
+/// A put-back view names putting the older version back from its first line and heartbeat.
+#[test]
+fn put_back_view_starts_and_waits_with_its_own_words() {
+    let mut view: TakeoverProgressView = TakeoverProgressView::for_put_back(true);
+    let (in_place, start) = shown_text(view.start());
+    assert!(in_place);
+    assert_eq!(
+        start,
+        rendered(&screen::takeover_put_back_starting_screen())
+    );
+    let heartbeat: (bool, String) = shown_text(view.heartbeat().expect("a put-back heartbeat"));
+    assert!(heartbeat.0);
+    assert!(
+        heartbeat
+            .1
+            .contains("Still putting the older version back ..."),
+        "{}",
+        heartbeat.1
+    );
+    let old_rules: String = shown_text(view.line(line("added", 0, 153)).expect("old rules")).1;
+    assert!(
+        old_rules.contains("Step 1 of 1: Putting your old rules back: 0 of 153"),
+        "{old_rules}"
+    );
+    let plain: TakeoverProgressView = TakeoverProgressView::for_put_back(false);
+    let (plain_in_place, plain_start) = shown_text(plain.start());
+    assert!(!plain_in_place);
+    assert!(plain_start.contains("Putting the older version back ..."));
+}
+
+/// A setup view says setup is running when quiet,
+/// never that it is taking over.
+#[test]
+fn setup_view_heartbeat_names_setup() {
+    let mut view: TakeoverProgressView = TakeoverProgressView::for_setup(true);
+    let (in_place, text): (bool, String) = shown_text(view.heartbeat().expect("a setup heartbeat"));
+    assert!(in_place);
+    assert!(text.contains("Still setting up wfwc ..."), "{text}");
+    assert!(!text.contains("older version"), "{text}");
 }

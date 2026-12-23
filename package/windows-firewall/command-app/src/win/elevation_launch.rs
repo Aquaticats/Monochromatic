@@ -5,7 +5,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function launchProcess(pipeName: string, server: HANDLE): Result<HANDLE, string>
+//! export function launchProcess(pipeName: string, server: HANDLE): Result<HANDLE, LaunchProcessFailure>
 //! ```
 
 /// What:
@@ -69,24 +69,48 @@ use windows::core::{
 };
 
 /// What:
+///     `LaunchProcessFailure` is why opening the raised copy stopped:
+///     the person answered No or Windows refused or failed to start it.
+/// Why:
+///     Callers choose the cancelled screen from this value instead of reading error words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LaunchProcessFailure =
+///   | { kind: 'cancelled' }
+///   | { kind: 'failed'; message: string };
+/// ```
+pub enum LaunchProcessFailure {
+    /// Windows' permission window was answered No.
+    Cancelled,
+    /// Windows failed to open the window or start the raised copy.
+    Failed(
+        /// What failed.
+        String,
+    ),
+}
+
+/// What:
 ///     `launch_process` opens Windows' permission window for the raised copy with the pipe name and parent id.
 /// Why:
 ///     The pipe exists before the window and the raised copy knows its parent process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function launchProcess(pipeName: string, server: HANDLE): Result<HANDLE, string>
+/// function launchProcess(pipeName: string, server: HANDLE): Result<HANDLE, LaunchProcessFailure>
 /// ```
 pub fn launch_process(
     pipe_name: &str,
     server: HANDLE,
-) -> Result<HANDLE, String> {
+) -> Result<HANDLE, LaunchProcessFailure> {
     let exe: std::path::PathBuf = match std::env::current_exe() {
         Ok(value) => value,
         Err(error) => {
             // SAFETY: the server handle is owned here and closed once on this error path.
             let _ = unsafe { CloseHandle(server) };
-            return Err(format!("cannot find the program path: {error}"));
+            return Err(LaunchProcessFailure::Failed(format!(
+                "cannot find the program path: {error}"
+            )));
         }
     };
     let verb: HSTRING = HSTRING::from("runas");
@@ -113,16 +137,18 @@ pub fn launch_process(
         let _ = unsafe { CloseHandle(server) };
         let code: i32 = error.code().0;
         if code == ERROR_CANCELLED.0 as i32 || (code & 0xFFFF) == ERROR_CANCELLED.0 as i32 {
-            return Err("cancelled".to_string());
+            return Err(LaunchProcessFailure::Cancelled);
         }
-        return Err(format!(
+        return Err(LaunchProcessFailure::Failed(format!(
             "Windows did not open its permission window: {error}"
-        ));
+        )));
     }
     if info.hProcess.is_invalid() {
         // SAFETY: the server handle is owned here and closed once on this error path.
         let _ = unsafe { CloseHandle(server) };
-        return Err("the raised part did not start".to_string());
+        return Err(LaunchProcessFailure::Failed(
+            "the raised part did not start".to_string(),
+        ));
     }
     return Ok(info.hProcess);
 }

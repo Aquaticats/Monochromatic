@@ -272,7 +272,7 @@ pub use super::rule_order::{
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export { deleteRuleConfirmationScreen, ruleActionScreen, ruleChoicesScreen, rulesEmptyScreen,
-///   rulesListScreen, rulesSearchHintScreen } from './rules.ts';
+///   rulesListScreen, rulesListScreenWithLeftAlone, rulesSearchHintScreen } from './rules.ts';
 /// ```
 pub use super::rules::{
     delete_rule_confirmation_screen,
@@ -280,6 +280,7 @@ pub use super::rules::{
     rule_choices_screen,
     rules_empty_screen,
     rules_list_screen,
+    rules_list_screen_with_left_alone,
     rules_search_hint_screen,
 };
 /// What:
@@ -395,6 +396,7 @@ pub use super::takeover_offer::{
 ///   takeoverNonterminalScreen } from './takeover_outcomes.ts';
 /// ```
 pub use super::takeover_outcomes::{
+    setup_still_working_screen,
     takeover_declined_screen,
     takeover_doctor_unreadable_reason,
     takeover_failed_screen,
@@ -402,6 +404,13 @@ pub use super::takeover_outcomes::{
     takeover_half_done_doctor_reason,
     takeover_no_older_screen,
     takeover_nonterminal_screen,
+    takeover_put_back_declined_screen,
+    takeover_put_back_doctor_detail,
+    takeover_put_back_doctor_reason,
+    takeover_put_back_nonterminal_screen,
+    takeover_put_back_screen,
+    takeover_untouched_doctor_detail,
+    takeover_untouched_doctor_reason,
 };
 /// What:
 ///     `super::takeover_refusals::takeover_refusal_screen` and `takeover_unreadable_screen`
@@ -441,6 +450,9 @@ pub use super::takeover_run_screens::{
     takeover_interrupted_screen,
     takeover_plan_changed_screen,
     takeover_progress_screen,
+    takeover_put_back_done_screen,
+    takeover_put_back_failed_screen,
+    takeover_put_back_starting_screen,
     takeover_reading_plan_phrase,
     takeover_reading_service_program_phrase,
     takeover_rolled_back_detail,

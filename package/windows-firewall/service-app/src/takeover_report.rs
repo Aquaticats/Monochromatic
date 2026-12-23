@@ -107,7 +107,7 @@ pub struct AnswerReport {
 /// ```ts
 /// type TakeoverPlan = {
 ///   trusted: boolean; problems: string[]; unreadable: string[]; put_aside: string[]; older: boolean;
-///   folders: number; folder_answers: number; folders_kept: number;
+///   unfinished: boolean; rolling_back: boolean; folders: number; folder_answers: number; folders_kept: number;
 ///   single_programs: number; programs: number; answers: number;
 ///   old_rules: number; new_rules: number; rules_to_remove: number; rules_kept: number;
 ///   kept_by_reason: Record<string, number>; kept: KeptRuleReport[];
@@ -134,6 +134,9 @@ pub struct TakeoverPlan {
     /// so confirming the plan goes on with it.
     #[serde(default)]
     pub unfinished: bool,
+    /// Whether the older version is being put back after a take-over was cut off.
+    #[serde(default)]
+    pub rolling_back: bool,
     /// How many folder rules the older watch list holds.
     pub folders: usize,
     /// How many folder rules become new folder answers.

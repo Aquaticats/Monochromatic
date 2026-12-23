@@ -262,14 +262,14 @@ fn service_recording_flag() -> bool {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function takeoverIsUnfinished(): boolean {
-///   const plan = takeoverPlan();
-///   return plan.unfinished || plan.error?.includes('rollback is in progress');
+///   const plan = readTakeoverPlan();
+///   return plan.kind === 'ok' && takeoverPlanNeedsOffer(plan.value);
 /// }
 /// ```
 fn takeover_is_unfinished() -> bool {
     return match crate::win::takeover_plan_command::read_takeover_plan() {
-        Ok(plan) => plan.unfinished,
-        Err(message) => message.to_lowercase().contains("rollback is in progress"),
+        Ok(plan) => crate::takeover_plan::takeover_plan_needs_offer(&plan),
+        Err(_) => false,
     };
 }
 

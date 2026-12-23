@@ -400,6 +400,8 @@ impl Default for FirewallReport {
 ///   | { kind: 'takeover_plan_changed' }
 ///   | { kind: 'takeover_service_changed' }
 ///   | { kind: 'takeover_interrupted' }
+///   | { kind: 'takeover_put_back'; older: OlderVersionState }
+///   | { kind: 'takeover_put_back_failed'; older: OlderVersionState; old_was_running: boolean }
 ///   | { kind: 'takeover_failed'; report: TakeoverFailureReport };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -422,6 +424,19 @@ pub enum SetupOutcome {
     TakeoverServiceChanged,
     /// The raised part or the service stopped before saying whether the take-over finished.
     TakeoverInterrupted,
+    /// Putting the older version back finished,
+    /// with what looking up the older version found.
+    TakeoverPutBack {
+        /// What looking up the older version found.
+        older: wfwc_rule_core::screen::OlderVersionState,
+    },
+    /// Putting the older version back finished but it is not as it was before the take-over.
+    TakeoverPutBackFailed {
+        /// What looking up the older version found.
+        older: wfwc_rule_core::screen::OlderVersionState,
+        /// Whether the old service ran before the take-over.
+        old_was_running: bool,
+    },
     /// The service declined confirmation and changed nothing.
     TakeoverDeclined,
     /// The service ended without saying how the take-over ended.

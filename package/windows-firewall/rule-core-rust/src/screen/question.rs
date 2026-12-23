@@ -424,6 +424,27 @@ pub(crate) fn takeover_question(half_done: bool) -> Question {
 }
 
 /// What:
+///     `takeover_put_back_question` asks once whether to finish putting the older version back.
+/// Why:
+///     The put-back screen uses the same yes or Enter answers with words that say what is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverPutBackQuestion(): Question
+/// ```
+pub(crate) fn takeover_put_back_question() -> Question {
+    let answers: Vec<AnswerOption> = Vec::from([
+        answer_option("y", AnswerMeaning::Confirm),
+        answer_option("", AnswerMeaning::Leave),
+    ]);
+    // `Question::new` wraps the prompt line and answers into one question value.
+    return Question::new(
+        prompt_line("  Type y to finish putting the older version back, or press Enter for no: "),
+        answers,
+    );
+}
+
+/// What:
 ///     `port_question` asks for a new port number or Enter to leave.
 /// Why:
 ///     Changing a rule's port takes any port number in the Windows range.
