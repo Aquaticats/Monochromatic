@@ -53,7 +53,9 @@ pub(crate) struct UnansweredProof {
 ///  and a release reads the live root-owned folder.
 pub(crate) fn receipts_for_this_thread() -> ReceiptsFolder {
     #[cfg(test)]
-    if let Some(folder) = RECEIPTS_FOLDER_FOR_THIS_THREAD.with(|cell| cell.borrow().clone()) {
+    if let Some(folder) = RECEIPTS_FOLDER_FOR_THIS_THREAD.with(|cell| {
+        return cell.borrow().clone();
+    }) {
         return folder;
     }
     return ReceiptsFolder::live();
@@ -185,14 +187,14 @@ pub(crate) fn read_unanswered_proof(
     if record_nonce.as_deref() != Some(nonce.as_str()) {
         return None;
     }
-    let clone_dataset: String = clone_dataset?;
-    let origin_snapshot: String = origin_snapshot?;
-    if clone_dataset.is_empty() || origin_snapshot.is_empty() {
+    let clone_dataset_value: String = clone_dataset?;
+    let origin_snapshot_value: String = origin_snapshot?;
+    if clone_dataset_value.is_empty() || origin_snapshot_value.is_empty() {
         return None;
     }
     return Some(UnansweredProof {
-        clone_dataset,
-        origin_snapshot,
+        clone_dataset: clone_dataset_value,
+        origin_snapshot: origin_snapshot_value,
         answered_through_millis: through?,
     });
 }
