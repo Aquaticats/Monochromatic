@@ -1135,6 +1135,72 @@ fn a_wrong_account_pattern_hides_the_account_and_names_file_and_rule() {
 }
 
 /// What:
+/// Checks an account rewrite that matches but changes nothing hides the account as stars
+/// and names the file and rule.
+/// Why:
+/// A configuration cannot remove masking without saying so in a setting of its own,
+/// so a rewrite that leaves the account unchanged must fail closed like a broken rewrite.
+#[test]
+fn an_account_rewrite_that_changes_nothing_hides_the_account_and_names_file_and_rule() {
+    // What:
+    // The two rewrites match the account and put back exactly the text they matched.
+    // Why:
+    // One matches only the empty start and one puts back the whole match,
+    // and both would show the whole address without this guard.
+    let cases: [(&str, &str); 2] = [
+        (
+            "empty match",
+            r#"{"value":"account","replace":"^","with":""}"#,
+        ),
+        (
+            "whole match put back",
+            r#"{"value":"account","replace":".*","with":"$0"}"#,
+        ),
+    ];
+    for (label, rewrite) in cases {
+        // What:
+        // `format!` builds the configuration file text around the case's rewrite.
+        // Why:
+        // Both cases need the same loader and checks with only the rewrite changed.
+        let config: String = format!(r#"{{"segments":{{"gcloud":{{"rewrite":{rewrite}}}}}}}"#);
+        // What:
+        // `load` makes a disposable home with `prompt.jsonc` and returns the ready configuration.
+        // Why:
+        // The test reads the prepared masking state and its notices.
+        let (home, loaded): (TempDir, LoadedConfiguration) = load(&[("prompt.jsonc", &config)]);
+        // What:
+        // The notice must name the exact file path the loader read.
+        // Why:
+        // The person finds the rule by its file and segment.
+        let file_text: String = home
+            .path()
+            .join("config")
+            .join("monochromatic-dev")
+            .join("async-prompt")
+            .join("prompt.jsonc")
+            .display()
+            .to_string();
+        assert!(
+            matches!(
+                loaded.configuration.account_masking,
+                AccountMasking::FailClosed
+            ),
+            "{label}"
+        );
+        // What:
+        // `mask_account` must show one star for each character of the account.
+        // Why:
+        // The owner chose stars of the same length when a rewrite cannot mask.
+        let masked: String = loaded.configuration.mask_account(ACCOUNT);
+        assert_eq!(masked, MASK_STAR.repeat(ACCOUNT.chars().count()), "{label}");
+        let notices: String = notices_text(&loaded);
+        assert!(notices.contains(&file_text), "{label}: {notices}");
+        assert!(notices.contains("gcloud"), "{label}: {notices}");
+        assert!(!notices.contains(ACCOUNT), "{label}: {notices}");
+    }
+}
+
+/// What:
 /// Checks an unknown,
 /// missing or wrong account rewrite value hides the account and names the file and rule.
 /// Why:
