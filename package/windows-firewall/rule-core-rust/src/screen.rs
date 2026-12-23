@@ -208,11 +208,10 @@ mod uninstall_screens;
 ///     files,
 ///     clocks and Windows.
 mod values;
-
 /// What:
-///     The own-answer deletion screen builder re-exported here.
+///     `delete_own_answer_confirmation_screen` asks before something the person decided is forgotten.
 /// Why:
-///     Callers import every screen builder from the one `screen` module.
+///     `wfwc rules` followed by a number and `d` shows it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -381,6 +380,19 @@ pub use question::{
 /// Why:
 ///     Callers render a screen through the one screen module path.
 pub use render::render_screen;
+/// What:
+///     `unnamed_waiting_program_text` and `waiting_program_display_name` word a program that waits for visitors.
+/// Why:
+///     The list of `wfwc rules` names such a program with the same words as `wfwc open`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { unnamedWaitingProgramText, waitingProgramDisplayName } from './rows.ts';
+/// ```
+pub use rows::{
+    unnamed_waiting_program_text,
+    waiting_program_display_name,
+};
 /// What:
 ///     The rule-confirmation and refusal screen builders re-exported here.
 /// Why:
@@ -611,7 +623,7 @@ pub use uninstall_screens::{
 ///   ExpiryChoice, FolderAllowRequest, FolderBlockRequest, FolderSummary, OpenPortRequest,
 ///   OtherRuleChange, OwnRuleChange, ProgramChange, RuleChangeConfirmation, RuleChoice,
 ///   RuleChoiceList, RuleDeletion, RuleEntry, RulesList, StatusNotices, StoppedEntry, StoppedList,
-///   UndoAfter, UndoConfirmation, UndoneChange, UpdateFollowed } from './values.ts';
+///   UndoAfter, UndoConfirmation, UndoneChange, UpdateFollowed, WaitingProgram } from './values.ts';
 /// ```
 pub use values::{
     AnswerAlreadyHolds,
@@ -644,6 +656,7 @@ pub use values::{
     UndoConfirmation,
     UndoneChange,
     UpdateFollowed,
+    WaitingProgram,
 };
 
 /// What:

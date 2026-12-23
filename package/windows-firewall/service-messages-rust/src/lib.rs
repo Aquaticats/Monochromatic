@@ -215,4 +215,5 @@ pub use types::{
     StoppedView,
     TakeoverKeptView,
     UndecidedEvent,
+    WaitingProgramView,
 };

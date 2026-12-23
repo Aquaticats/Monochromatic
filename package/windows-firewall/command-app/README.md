@@ -15,13 +15,20 @@ with their decisions kept apart from everything that touches Windows.
   a folder or a numbered line of the last shown list use the internet.
 - `wfwc block <what>` keeps a program,
   a folder or a numbered line of the last shown list off the internet.
-- `wfwc open <port>` lets friends at home reach a server on this PC and names the rule that still blocks it.
+- `wfwc open <port>` lets friends at home reach a server on this PC,
+  names the waiting program with its full path even when the system account or another person runs it,
+  names which Windows service a listening `svchost.exe` runs when Windows tells it,
+  says a program is waiting when Windows does not tell its name,
+  and names the rule that still blocks it.
 - `wfwc rules [words]` shows your own answers first,
   then the newest blocked answers nobody gave in one compact group with one sentence that says they end when the PC restarts.
   A row names how many older ones exist,
   and `wfwc rules <words>` finds both kinds;
   without answers nobody gave,
   the screen is unchanged.
+  A visitors rule names its waiting program through the service,
+  including a Windows service for `svchost.exe` when Windows tells it,
+  and says when Windows does not name the waiting program.
   A rule or folder this wfwc left as it was shows one short line with the reason,
   and the end of `wfwc rules` says how many there are and names `wfwc rules left alone`.
   `wfwc rules left alone` groups the kept rules by reason with counts,

@@ -170,18 +170,21 @@ pub(crate) fn entry_from_answer(
     let visitors_program: Option<String> = match &view.rule.target {
         Target::Port {
             port,
-            ..
+            protocol,
         } => {
-            let found: Option<wfwc_rule_core::ProgramMatch> = env.listening_program(*port);
-            match found {
-                Some(program) => {
-                    let name: Option<&str> = program.path.file_name();
-                    match name {
-                        Some(text) => Some(text.to_string()),
-                        None => Some(program.path.as_str().to_string()),
-                    }
+            // `match` names a known waiting program and keeps an unnamed listener without a false name.
+            match env.waiting_program(*port, *protocol) {
+                ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Named {
+                    program,
+                    services,
+                }) => Some(wfwc_rule_core::screen::waiting_program_display_name(
+                    &program,
+                    services.as_slice(),
+                )),
+                ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Unnamed) => {
+                    Some(wfwc_rule_core::screen::unnamed_waiting_program_text())
                 }
-                None => None,
+                _ => None,
             }
         }
         _ => None,

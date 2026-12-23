@@ -326,7 +326,7 @@ fn folder_confirmations_count_programs_with_own_decisions() {
 fn open_port_names_other_rule_letting_visitors_in() {
     let request: OpenPortRequest = OpenPortRequest {
         port: 25565,
-        waiting_program: None,
+        waiting_program: WaitingProgram::Nothing,
         blocking_rule: None,
         blocked_program_rule: None,
         other_rule_letting_visitors_in: Some("Java".to_string()),

@@ -493,6 +493,44 @@ pub struct BlockingRule {
 }
 
 /// What:
+///     `WaitingProgram` is what the lookup learned about the program waiting for visitors on a port:
+///     nothing waits,
+///     a program waits whose name Windows does not tell,
+///     or a named program with the Windows services it runs.
+///     Its sibling is `Option<ProgramMatch>`,
+///     which would merge "nothing waits" with "something waits but Windows will not name it".
+/// Why:
+///     `wfwc open` must never call an unnamed waiting program nothing,
+///     and it must know which Windows service a shared host runs when Windows tells it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WaitingProgram =
+///   | { kind: 'nothing' }
+///   | { kind: 'unnamed' }
+///   | { kind: 'named'; program: ProgramMatch; services: string[] };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum WaitingProgram {
+    /// Nothing on this PC waits on the port.
+    Nothing,
+    /// A program waits on the port,
+    /// but Windows does not tell its name.
+    Unnamed,
+    /// One named program waits on the port,
+    /// with the Windows services running inside its process when Windows tells them.
+    Named {
+        /// The waiting program file with its path,
+        /// product name and signer.
+        program: ProgramMatch,
+        /// The Windows services running in the waiting program's process,
+        /// as Windows reports them,
+        /// empty when Windows does not say.
+        services: Vec<String>,
+    },
+}
+
+/// What:
 ///     `OpenPortRequest` is everything the `wfwc open <port>` screen needs:
 ///     the port,
 ///     any waiting program and any rule that turns visitors away.
@@ -504,7 +542,7 @@ pub struct BlockingRule {
 /// ```ts
 /// type OpenPortRequest = {
 ///   port: number;
-///   waiting_program?: ProgramMatch;
+///   waiting_program: WaitingProgram;
 ///   blocking_rule?: BlockingRule;
 /// };
 /// ```
@@ -514,9 +552,9 @@ pub struct OpenPortRequest {
     /// `u16` holds the Windows port range,
     /// where `u32` would allow impossible ports.
     pub port: u16,
-    /// The program waiting for visitors on that port,
-    /// when one is running.
-    pub waiting_program: Option<ProgramMatch>,
+    /// Whether something waits for visitors on that port,
+    /// and what the lookup knows of it.
+    pub waiting_program: WaitingProgram,
     /// The rule blocking visitors on that port,
     /// when one exists.
     pub blocking_rule: Option<BlockingRule>,

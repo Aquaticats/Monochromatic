@@ -68,19 +68,15 @@ use crate::uninstall_types::{
     UninstallOutcome,
 };
 /// What:
-///     `wfwc_rule_core::ProgramMatch` is one program file found by the lookup.
+///     `wfwc_rule_core::PortProtocol` is the TCP or UDP protocol of a port the command asks about.
 /// Why:
-///     A listening program on a port is reported as a matched program with its signer.
+///     The waiting-program read asks the service for the exact port and protocol.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ProgramMatch } from 'wfwc_rule_core';
+/// import { PortProtocol } from 'wfwc_rule_core';
 /// ```
-/// What:
-///     `wfwc_rule_core::ProgramMatch` is one program file found by lookup.
-/// Why:
-///     Describe and folder lookups return program matches.
-use wfwc_rule_core::ProgramMatch;
+use wfwc_rule_core::PortProtocol;
 /// What:
 ///     `wfwc_rule_core::RefusedProgram` is one refused line the person last saw.
 /// Why:
@@ -106,6 +102,18 @@ use wfwc_rule_core::RefusedProgram;
 /// import { AnswersView, OtherRule, RefusedProgram, ResolvedWord, SeenTarget, ServiceStateView, StoppedView } from 'wfwc_service_messages';
 /// ```
 use wfwc_rule_core::ResolvedWord;
+/// What:
+///     `wfwc_rule_core::screen::WaitingProgram` is what waits on a port:
+///     nothing,
+///     an unnamed program or a named one.
+/// Why:
+///     The command must tell those three states apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WaitingProgram } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::screen::WaitingProgram;
 /// What:
 ///     This import brings the names below into this file.
 /// Why:
@@ -456,11 +464,13 @@ pub trait Environment {
         &mut self,
         path: &WindowsPath,
     ) -> Result<usize, String>;
-    /// Finds the program waiting for visitors on one local TCP port.
-    fn listening_program(
+    /// Reads what waits for visitors on one local port and protocol,
+    /// or with no answer when the service reply did not arrive.
+    fn waiting_program(
         &mut self,
         port: u16,
-    ) -> Option<ProgramMatch>;
+        protocol: PortProtocol,
+    ) -> ReadAnswer<WaitingProgram>;
     /// Reads every rule of Windows and other programs.
     fn all_other_rules(&mut self) -> Result<Vec<OtherRule>, String>;
     /// Makes a fresh answer id for a new stored answer.

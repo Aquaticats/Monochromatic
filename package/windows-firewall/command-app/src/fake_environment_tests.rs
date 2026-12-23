@@ -72,7 +72,7 @@ pub struct FakeEnvironment {
     pub rules_list: Option<SavedRulesList>,
     pub descriptions: BTreeMap<String, ProgramDescription>,
     pub folder_count: Result<usize, String>,
-    pub listening: Option<ProgramMatch>,
+    pub listening: ReadAnswer<wfwc_rule_core::screen::WaitingProgram>,
     pub all_other_rules: Result<Vec<OtherRule>, String>,
     pub change_answers: VecDeque<ChangeAnswer>,
     pub service_state_answer: ReadAnswer<ServiceStateView>,
@@ -124,7 +124,7 @@ impl FakeEnvironment {
     pub fn new() -> Self {
         let state = ServiceStateView {
             service_running: true,
-            protocol_version: 1,
+            protocol_version: wfwc_service_messages::PROTOCOL_VERSION,
             recording: true,
             boot_id: 7,
             now_unix_seconds: 1_000_000,
@@ -170,7 +170,7 @@ impl FakeEnvironment {
             rules_list: None,
             descriptions: BTreeMap::new(),
             folder_count: Ok(0),
-            listening: None,
+            listening: ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Nothing),
             all_other_rules: Ok(Vec::new()),
             change_answers: VecDeque::new(),
             service_state_answer: ReadAnswer::Value(state),
@@ -259,7 +259,7 @@ impl FakeEnvironment {
     ) -> ServiceStateView {
         return ServiceStateView {
             service_running: true,
-            protocol_version: 1,
+            protocol_version: wfwc_service_messages::PROTOCOL_VERSION,
             recording,
             boot_id: 7,
             now_unix_seconds: now,
@@ -404,10 +404,11 @@ impl Environment for FakeEnvironment {
     ) -> Result<usize, String> {
         return self.folder_count.clone();
     }
-    fn listening_program(
+    fn waiting_program(
         &mut self,
         _port: u16,
-    ) -> Option<ProgramMatch> {
+        _protocol: wfwc_rule_core::PortProtocol,
+    ) -> ReadAnswer<wfwc_rule_core::screen::WaitingProgram> {
         return self.listening.clone();
     }
     fn all_other_rules(&mut self) -> Result<Vec<OtherRule>, String> {

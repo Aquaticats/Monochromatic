@@ -34,6 +34,9 @@
 //!   wall clock time as signed Unix seconds.
 //! - `listening_table.rs`:
 //!   parsing the TCP and UDP owner tables into listeners.
+//! - `listening_programs.rs`:
+//!   turning raw socket rows into waiting programs,
+//!   keeping rows whose program Windows will not name.
 //! - `event_xml.rs`:
 //!   reading event number,
 //!   time and named data from event XML.
@@ -195,6 +198,17 @@ pub mod firewall_rule;
 /// export * as folder_walk from './folder_walk.ts';
 /// ```
 pub mod folder_walk;
+/// What:
+///     `mod listening_programs` declares the file `src/listening_programs.rs`,
+///     which maps raw socket rows to programs waiting on ports.
+/// Why:
+///     Keeping an unnamed listener is plain logic tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as listening_programs from './listening_programs.ts';
+/// ```
+pub mod listening_programs;
 /// What:
 ///     `mod listening_table` declares the file `src/listening_table.rs`,
 ///     which parses Windows TCP and UDP owner tables.
@@ -710,6 +724,18 @@ pub mod listening_ports_windows;
 #[cfg(windows)]
 pub mod process_windows;
 /// What:
+///     `mod services_windows` declares the file `src/services_windows.rs`,
+///     which names the Windows services running in each process.
+/// Why:
+///     The service control manager calls are Windows only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as services_windows from './services_windows.ts';
+/// ```
+#[cfg(windows)]
+mod services_windows;
+/// What:
 ///     `mod signature_name_windows` declares the file `src/signature_name_windows.rs`,
 ///     which reads one name attribute of a signer certificate.
 /// Why:
@@ -867,19 +893,28 @@ pub use known_folder_windows::{
     program_files_folder,
 };
 /// What:
-///     `pub use listening_ports_windows::{ ListeningPort, listening_ports }`
-///     passes the listening port type and reader.
+///     `pub use listening_ports_windows::listening_ports` passes the Windows listening port reader.
 /// Why:
-///     Callers list programs waiting on ports through these names.
+///     Callers list programs waiting on ports through this name on Windows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { ListeningPort, listeningPorts } from './listening_ports_windows.ts';
+/// export { listeningPorts } from './listening_ports_windows.ts';
 /// ```
 #[cfg(windows)]
-pub use listening_ports_windows::{
+pub use listening_ports_windows::listening_ports;
+/// What:
+///     `pub use listening_programs::{ ListeningPort, ListeningProgram }` passes the listener rows and program kind.
+/// Why:
+///     These types are available on every platform because the row mapping is tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ListeningPort, ListeningProgram } from './listening_programs.ts';
+/// ```
+pub use listening_programs::{
     ListeningPort,
-    listening_ports,
+    ListeningProgram,
 };
 /// What:
 ///     `pub use process_windows::running_programs` passes the running programs reader.

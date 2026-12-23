@@ -131,6 +131,14 @@ pub enum Request {
         /// so a typed number picks the line they saw.
         last_shown: Vec<wfwc_rule_core::RefusedProgram>,
     },
+    /// Read the programs waiting for visitors on one local port.
+    ReadWaitingProgram {
+        /// The local port number the person asked about;
+        /// `u16` is the width Windows Firewall stores.
+        port: u16,
+        /// TCP or UDP for that port.
+        protocol: PortProtocol,
+    },
     /// Put a program,
     /// folder or port answer after rechecking what the person saw.
     PutAnswer {
@@ -285,6 +293,34 @@ pub enum SeenTarget {
         /// TCP or UDP for that port.
         protocol: PortProtocol,
     },
+}
+
+/// What:
+///     `WaitingProgramView` is one program the service found waiting on a port,
+///     carrying only the port,
+///     the program path when Windows told it and the Windows service names in its process.
+///     Its sibling is the Windows access record with a process number,
+///     which would tell other people of the PC more than netstat already shows.
+/// Why:
+///     `wfwc open` and `wfwc rules` read waiting programs from the service,
+///     which runs as the system account and can name processes an ordinary person cannot open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WaitingProgramView = { port: number; program: string | null; services: string[] };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WaitingProgramView {
+    /// The local port the program waits on;
+    /// `u16` is the width Windows Firewall stores.
+    pub port: u16,
+    /// The full program path,
+    /// or `None` when Windows does not tell the name.
+    pub program: Option<WindowsPath>,
+    /// The Windows services running in the program's process,
+    /// sorted and distinct,
+    /// empty when Windows does not name them.
+    pub services: Vec<String>,
 }
 
 /// What:
@@ -768,6 +804,13 @@ pub enum Reply {
     Stopped {
         /// The stopped list and recording state.
         list: StoppedView,
+    },
+    /// The programs waiting on the requested port,
+    /// with an unnamed program kept as one entry whose program is `None`.
+    WaitingProgram {
+        /// Every listener row on that port and protocol,
+        /// sorted and distinct.
+        listeners: Vec<WaitingProgramView>,
     },
     /// The stored answers with remaining lives and folder program counts.
     Answers {

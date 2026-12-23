@@ -95,8 +95,10 @@ use wfwc_rule_core::screen::{
     BlockingRule,
     OpenPortRequest,
     Screen,
+    WaitingProgram,
     not_a_port_screen,
     open_port_confirmation_screen,
+    service_not_answering_screen,
     service_not_running_screen,
 };
 /// What:
@@ -112,7 +114,6 @@ use wfwc_rule_core::{
     Action,
     Expiry,
     PortProtocol,
-    ProgramMatch,
     Rule,
     Target,
 };
@@ -178,6 +179,22 @@ fn parse_port(text: &str) -> Option<u16> {
 }
 
 /// What:
+///     `blocking_rule_of` turns one matching block rule into the screen's blocking-rule note.
+/// Why:
+///     The confirmation names the rule and says whether Windows shipped it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function blockingRuleOf(rule: OtherRule): BlockingRule { ... }
+/// ```
+fn blocking_rule_of(rule: &OtherRule) -> BlockingRule {
+    return BlockingRule {
+        name: rule.name.clone(),
+        came_with_windows: is_windows_builtin_other(rule),
+    };
+}
+
+/// What:
 ///     `run_open` validates the port,
 ///     shows what waits and what rule turns visitors away,
 ///     confirms and opens the port.
@@ -213,7 +230,14 @@ pub fn run_open(
             return 1;
         }
     }
-    let waiting_program: Option<ProgramMatch> = env.listening_program(port);
+    let waiting_program: WaitingProgram = match env.waiting_program(port, PortProtocol::Tcp) {
+        ReadAnswer::Value(waiting) => waiting,
+        ReadAnswer::Refused(_) | ReadAnswer::NoAnswer => {
+            let screen: Screen = service_not_answering_screen();
+            show_screen(env, &screen);
+            return 1;
+        }
+    };
     let all_rules: Result<Vec<OtherRule>, String> = env.all_other_rules();
     let rules: Vec<OtherRule> = match all_rules {
         Ok(list) => list,
@@ -224,12 +248,7 @@ pub fn run_open(
         }
     };
     let blocking: Option<OtherRule> = blocking_incoming_rule_on_port(rules.as_slice(), port);
-    let blocking_rule: Option<BlockingRule> = blocking.as_ref().map(|rule| {
-        return BlockingRule {
-            name: rule.name.clone(),
-            came_with_windows: is_windows_builtin_other(rule),
-        };
-    });
+    let blocking_rule: Option<BlockingRule> = blocking.as_ref().map(blocking_rule_of);
     let other_rule_letting_visitors_in: Option<String> =
         other_incoming_allow_on_port(rules.as_slice(), port, true);
     let request: OpenPortRequest = OpenPortRequest {

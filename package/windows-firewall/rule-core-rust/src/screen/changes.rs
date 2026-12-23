@@ -80,6 +80,7 @@ use crate::screen::rows::{
     program_display_name,
     program_file_name,
     sanitized_path,
+    waiting_program_display_name,
 };
 /// What:
 ///     `crate::screen::rule_rows::{ blocked_where_text, rule_limit_conflict_text }`
@@ -127,6 +128,7 @@ use crate::screen::values::{
     FolderBlockRequest,
     OpenPortRequest,
     ProgramChange,
+    WaitingProgram,
 };
 
 /// What:
@@ -359,15 +361,39 @@ pub fn open_port_confirmation_screen(request: &OpenPortRequest) -> Screen {
     let port: u16 = request.port;
     // `Option<&BlockingRule>` borrows a matching rule when one turns visitors away.
     let blocking: Option<&crate::screen::values::BlockingRule> = request.blocking_rule.as_ref();
-    let waiting: Option<&crate::word_lookup_types::ProgramMatch> = request.waiting_program.as_ref();
-    if let Some(program) = waiting {
-        let name: String = program_display_name(program);
+    let waiting: &WaitingProgram = &request.waiting_program;
+    if let WaitingProgram::Named {
+        program,
+        services,
+    } = waiting
+    {
+        let name: String = waiting_program_display_name(program, services.as_slice());
         lines.push(indented_line(&format!(
             "{name} is waiting for visitors on port {port}."
         )));
         let path_spans: Vec<Span> =
             Vec::from([Span::plain("  "), Span::unbreakable(program.path.as_str())]);
         lines.push(Line::new(path_spans));
+        if let Some(rule) = blocking {
+            let rule_name: String = sanitize_external(&rule.name);
+            if rule.came_with_windows {
+                lines.push(indented_line(&format!(
+                    "A rule named \"{rule_name}\" turns them away. Windows made it when its pop-up was closed."
+                )));
+            } else {
+                lines.push(indented_line(&format!(
+                    "A rule named \"{rule_name}\" turns them away."
+                )));
+            }
+        }
+        lines.push(Line::empty());
+    } else if matches!(waiting, WaitingProgram::Unnamed) {
+        lines.push(indented_line(&format!(
+            "A program is waiting for visitors on port {port}, but Windows does not tell its name."
+        )));
+        lines.push(indented_line(
+            "Something is on this port, so opening it lets people in.",
+        ));
         if let Some(rule) = blocking {
             let rule_name: String = sanitize_external(&rule.name);
             if rule.came_with_windows {
@@ -392,12 +418,12 @@ pub fn open_port_confirmation_screen(request: &OpenPortRequest) -> Screen {
         lines.push(indented_line(
             "This deletes that rule, and lets in people on your home network.",
         ));
-    } else if waiting.is_some() {
-        lines.push(indented_line("This lets in people on your home network."));
-    } else {
+    } else if matches!(waiting, WaitingProgram::Nothing) {
         lines.push(indented_line(
             "This lets in people on your home network as soon as something does.",
         ));
+    } else {
+        lines.push(indented_line("This lets in people on your home network."));
     }
     if let Some(other_name) = &request.other_rule_letting_visitors_in {
         let safe_name: String = sanitize_external(other_name);

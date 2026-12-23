@@ -154,7 +154,7 @@ fn further_already_holds_conflict_and_open_port_match_the_file() {
     );
     let request: OpenPortRequest = OpenPortRequest {
         port: 25565,
-        waiting_program: None,
+        waiting_program: WaitingProgram::Nothing,
         blocking_rule: None,
         blocked_program_rule: None,
         other_rule_letting_visitors_in: None,
@@ -164,6 +164,68 @@ fn further_already_holds_conflict_and_open_port_match_the_file() {
         "Opening a port nothing waits on (wfwc open 25565)",
     );
     assert_screen_matches_section(&not_a_port_screen("70000"), "Not a port (wfwc open 70000)");
+}
+
+/// An unnamed waiting program and svchost.exe with Windows service names match their further sections.
+#[test]
+fn further_open_port_unnamed_and_svchost_screens_match_the_file() {
+    let unnamed: OpenPortRequest = OpenPortRequest {
+        port: 135,
+        waiting_program: WaitingProgram::Unnamed,
+        blocking_rule: None,
+        blocked_program_rule: None,
+        other_rule_letting_visitors_in: None,
+    };
+    assert_screen_matches_section(
+        &open_port_confirmation_screen(&unnamed),
+        "Opening a port whose waiting program Windows does not name",
+    );
+    let svchost_path: &str = r"C:\Windows\System32\svchost.exe";
+    let one_service: OpenPortRequest = OpenPortRequest {
+        port: 135,
+        waiting_program: WaitingProgram::Named {
+            program: program_match(svchost_path, None, None, 0, true),
+            services: vec!["RPC Endpoint Mapper".to_string()],
+        },
+        blocking_rule: None,
+        blocked_program_rule: None,
+        other_rule_letting_visitors_in: None,
+    };
+    assert_screen_matches_section(
+        &open_port_confirmation_screen(&one_service),
+        "Opening a port held by svchost.exe, which Windows says runs a service",
+    );
+    let several_services: OpenPortRequest = OpenPortRequest {
+        port: 135,
+        waiting_program: WaitingProgram::Named {
+            program: program_match(svchost_path, None, None, 0, true),
+            services: vec![
+                "RPC Endpoint Mapper".to_string(),
+                "Remote Procedure Call (RPC)".to_string(),
+            ],
+        },
+        blocking_rule: None,
+        blocked_program_rule: None,
+        other_rule_letting_visitors_in: None,
+    };
+    assert_screen_matches_section(
+        &open_port_confirmation_screen(&several_services),
+        "Opening a port held by svchost.exe with several Windows services",
+    );
+    let unnamed_service: OpenPortRequest = OpenPortRequest {
+        port: 135,
+        waiting_program: WaitingProgram::Named {
+            program: program_match(svchost_path, None, None, 0, true),
+            services: Vec::new(),
+        },
+        blocking_rule: None,
+        blocked_program_rule: None,
+        other_rule_letting_visitors_in: None,
+    };
+    assert_screen_matches_section(
+        &open_port_confirmation_screen(&unnamed_service),
+        "Opening a port held by svchost.exe when Windows does not say its service",
+    );
 }
 
 /// Outcome screens match their further fixture sections.

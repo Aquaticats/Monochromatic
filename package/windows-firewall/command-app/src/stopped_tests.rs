@@ -156,7 +156,7 @@ fn service_state_reply_with_clock_zero_uses_the_host_clock() {
     env.now = 1_000_120;
     env.service_state_answer = ReadAnswer::Value(ServiceStateView {
         service_running: true,
-        protocol_version: 1,
+        protocol_version: wfwc_service_messages::PROTOCOL_VERSION,
         recording: true,
         boot_id: 7,
         now_unix_seconds: 0,

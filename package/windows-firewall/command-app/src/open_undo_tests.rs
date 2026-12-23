@@ -75,12 +75,10 @@ fn open_port_names_waiting_program_and_blocking_rule_then_done() {
             undo_remaining_seconds: 60,
             conflicts: Vec::new(),
         });
-    env.listening = Some(FakeEnvironment::program(
-        r"C:\Program Files\Java\bin\java.exe",
-        None,
-        None,
-        0,
-    ));
+    env.listening = ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Named {
+        program: FakeEnvironment::program(r"C:\Program Files\Java\bin\java.exe", None, None, 0),
+        services: Vec::new(),
+    });
     let mut blocking = FakeEnvironment::other_rule("Java", Action::Block, "25565");
     blocking.local_ports = "25565".to_string();
     env.all_other_rules = Ok(vec![blocking]);
@@ -105,6 +103,74 @@ fn open_port_names_waiting_program_and_blocking_rule_then_done() {
             );
         }
         other => panic!("unexpected change {other:?}"),
+    }
+}
+
+/// An unnamed waiting program is never called nothing waiting.
+#[test]
+fn open_port_unnamed_waiting_program_is_named_as_unnamed_not_nothing() {
+    let mut env = FakeEnvironment::new()
+        .with_input("")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        });
+    env.listening = ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Unnamed);
+    let (code, output) = run_words(&mut env, &["open", "18080"]);
+    assert_eq!(code, 1);
+    assert!(
+        output.contains("A program is waiting for visitors on port 18080")
+            && output.contains("Windows does not tell its"),
+        "output: {output}"
+    );
+    assert!(
+        !output.contains("Nothing on this PC is waiting"),
+        "an unnamed listener is not nothing: {output}"
+    );
+}
+
+/// A waiting svchost.exe reads as the Windows service Windows names.
+#[test]
+fn open_port_svchost_names_the_windows_service() {
+    let mut env = FakeEnvironment::new().with_input("");
+    env.listening = ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Named {
+        program: FakeEnvironment::program(r"C:\Windows\System32\svchost.exe", None, None, 0),
+        services: vec!["RPC Endpoint Mapper".to_string()],
+    });
+    let (code, output) = run_words(&mut env, &["open", "135"]);
+    assert_eq!(code, 1);
+    let words: String = output.split_whitespace().collect::<Vec<&str>>().join(" ");
+    assert!(
+        words.contains(
+            "svchost.exe (Windows service: RPC Endpoint Mapper) is waiting for visitors on port 135."
+        ),
+        "output: {output}"
+    );
+    assert!(
+        output.contains(r"C:\Windows\System32\svchost.exe"),
+        "the full path is shown: {output}"
+    );
+}
+
+/// A service reply that is refused or missing says so and never claims nothing waits.
+#[test]
+fn open_port_service_errors_never_say_nothing_waits() {
+    for answer in [
+        ReadAnswer::NoAnswer,
+        ReadAnswer::Refused("cannot read the listening ports".to_string()),
+    ] {
+        let mut env = FakeEnvironment::new();
+        env.listening = answer;
+        let (code, output) = run_words(&mut env, &["open", "18080"]);
+        assert_eq!(code, 1);
+        assert!(
+            output.contains("The background part of wfwc did not answer."),
+            "output: {output}"
+        );
+        assert!(
+            !output.contains("Nothing on this PC is waiting"),
+            "a failed read is not nothing: {output}"
+        );
     }
 }
 
@@ -438,7 +504,10 @@ fn undo_port_restores_rule_name_line() {
 fn open_port_names_a_block_on_the_waiting_program_and_wfwc_allow() {
     let path = r"C:\Program Files\Java\bin\java.exe";
     let mut env = FakeEnvironment::new().with_input("y");
-    env.listening = Some(FakeEnvironment::program(path, None, None, 0));
+    env.listening = ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Named {
+        program: FakeEnvironment::program(path, None, None, 0),
+        services: Vec::new(),
+    });
     let block = wfwc_rule_core::Rule::new(
         "blockid",
         Action::Block,
