@@ -552,6 +552,15 @@ Interleave timed runs with control runs in the same round.
 Report the ratio to the control and its range;
 give absolute times only as context.
 
+DSK:
+This computer and the cloud VMs have enterprise SSDs,
+hiding slow disks.
+Count opens,
+stats,
+reads and `fsync`s by thread,
+and test with them delayed;
+never judge disk work by a time measured here.
+
 ASK:
 Ask about choices no measurement or record settles:
 behavior,

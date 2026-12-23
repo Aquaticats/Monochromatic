@@ -6,6 +6,15 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+DRR:
+Give brief evidence,
+ranking and risks,
+even if delegated;
+propose in [`doc/planning/`](doc/planning/).
+Only explicit acceptance,
+not review or partial answers,
+unlocks [`doc/decision/`](doc/decision/) or dependent work.
+
 IWT:
 Deliberation requests ("review",
 "audit",

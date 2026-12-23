@@ -73,5 +73,5 @@ export async function gcloudRemoveStoredImage({
     imageName: name,
     project,
   },);
-  rl.info(`removed the Google Cloud dev-tools image ${name}`,);
+  rl.info(`removed the Google Cloud ${(found.guestSystem === 'cachyos-plain') ? 'plain CachyOS' : 'dev-tools'} image ${name}`,);
 }
