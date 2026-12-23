@@ -430,20 +430,57 @@ The device's file carries a random number and no name,
 but in a household that hides little.
 This is put to the owner before anything is built.
 
-## What has to be tried before it is built
+## How the file lives on Android
 
-- Android,
-  through a folder grant:
-  whether a hidden folder can be made,
-  how a file is replaced without a moment in which it is missing or half written,
-  how long reading a file of some megabytes takes at a cold start,
-  whether the media index leaves the hidden folder alone,
-  and whether the app's own writes wake its own watcher and start a rescan.
-- The file format:
-  what a launch with a few thousand,
-  a hundred thousand and a million tracks costs in time and memory,
-  what a small change writes,
-  what survives a write cut short,
-  and which library of the catalog does it with the least code of our own.
-- Sync programs:
-  what they do with a file that is replaced while they read it.
+[Tried on an emulator on 2026-12-23](../audit/music-player-android-writing-into-the-music-folder-2026-12-23.md),
+through a folder grant from the system's picker:
+
+- A folder whose name starts with a dot can be made,
+  keeps its name and is found again.
+  The media index lists nothing of what the app puts there,
+  and no watcher on the music was woken within four seconds,
+  so writing starts no rescan.
+- A file cannot be replaced in one step.
+  Renaming one over another makes "name (1)",
+  renaming by path is refused,
+  and opening a file to write it anew empties it first;
+  a process killed then leaves half a file.
+  Deleting the old one before renaming can leave none.
+  So the file written anew gets a new number:
+  it is written under a temporary name,
+  forced to the disk,
+  and renamed to a name nobody uses yet;
+  only then is the older one deleted.
+  A reader takes the highest number whose checksums hold,
+  and else the one before.
+  Adding at the end works as on desktop.
+  Desktop does the same,
+  so that both read each other's files.
+- Reading 1 MB took 28 to 128 ms through the grant at a cold start of the app,
+  against 1 to 15 ms from the app's own folder,
+  on a busy computer.
+  A library of 5,000 tracks is about 0.6 MB.
+- The grants for Music and for Music/Artist are kept side by side,
+  also after a restart and an update of the app,
+  so the cache of the folder above can be used.
+  Android keeps at most 512 grants for an app and drops the oldest.
+- The picker offers neither the root of the storage,
+  nor the root of a card,
+  nor Download.
+  Somebody whose music lies there cannot choose that folder,
+  and stays with the media library or picks a folder inside.
+- When a chosen folder is renamed,
+  Android takes the grant away,
+  also if the old name comes back.
+  The cache lies in the folder and is found again once the folder is chosen anew.
+  A card that is taken out and put back keeps its grant.
+- Without a folder grant no cache can lie beside the music:
+  Android refuses a file that is not media in Music (`Primary directory Music not allowed`).
+  It would accept one that pretends to be an MP3,
+  which the app does not do.
+
+## Still to be tried
+
+- What the owner's sync does with a file that is replaced while it is read.
+  The numbered files are made for that:
+  a file never changes its content once a newer one stands beside it.
