@@ -6792,10 +6792,8 @@ controls and tradeoff are in
 [the build directory fixtures record](apparmor-git-profile-denies-fixture-repositories-under-the-cargo-build-directory.md).
 ## FFmpeg's programs in the repository, loaded 2026-12-23T15:12:01-05:00
 
-The owner requested
-"Widen apparmor:
-Allow ffmpeg and ffprobe and so on on the repo.
-"
+The owner requested "Widen apparmor:
+Allow ffmpeg and ffprobe and so on on the repo."
 Claude Code added one rule for each of `ffmpeg`,
 `ffprobe` and `ffplay` and reloaded the three profiles:
 
@@ -6807,8 +6805,7 @@ owner @{HOME}/Monochromatic/{,**} rw,
 It replaces the read rule for `tone.he-aac.m4a` in `local/ffmpeg`.
 `ffmpegthumbnailer` needed nothing.
 The refusal,
-controls and tradeoff are in
-[the FFmpeg record](apparmor-ffmpeg-profiles-cannot-use-files-of-the-repository.md).
+controls and tradeoff are in [the FFmpeg record](apparmor-ffmpeg-profiles-cannot-use-files-of-the-repository.md).
 
 ## Git in a container test user's home and in OdyTTY's temporary folders, loaded 2026-12-23T15:15:39-05:00
 
@@ -6959,8 +6956,7 @@ owner /mnt/encrypted/repository/**/.git/hooks/* rix,
   The rule only reads,
   and root owns the files.
 
-The file from before is
-`/etc/apparmor.d/local/git.before-the-second-drives-repository-folder-rule-2026-12-23`.
+The file from before is `/etc/apparmor.d/local/git.before-the-second-drives-repository-folder-rule-2026-12-23`.
 To undo,
 put it back as `/etc/apparmor.d/local/git`,
 remove `/etc/apparmor.d/local/git_editor`,

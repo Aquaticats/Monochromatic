@@ -4,8 +4,7 @@
 //! Why:
 //!  A process of this account that holds a mount in another namespace
 //!  is found by comparing that namespace's mount table with this command's:
-//!  a mount's number is "a unique ID for the mount (may be reused after `umount(2)`)"
-//!  (`proc_pid_mountinfo(5)`),
+//!  a mount's number is "a unique ID for the mount (may be reused after `umount(2)`)" (`proc_pid_mountinfo(5)`),
 //!  so two mounts that stand at once never share a number,
 //!  and a number in both tables is one mount both processes reach.
 //!  The process walk keeps no hidden process by its mount table:

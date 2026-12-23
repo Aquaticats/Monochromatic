@@ -99,19 +99,27 @@ pub fn process_working_inside(
     git_dir: &Path,
     proc_root: &Path,
 ) -> Result<Option<WorkingProcesses>, String> {
-    let listing = std::fs::read_dir(proc_root).map_err(|error| {
-        return format!(
-            "the process table {} could not be listed, so nothing proves no process works there: {error}",
-            proc_root.display()
-        );
-    })?;
-    let entries = listing.map(|entry| match entry {
-        Ok(found) => Ok(found.path()),
-        Err(error) => Err(format!(
-            "the process table {} stopped being readable while it was listed, so nothing proves no process works there: {error}",
-            proc_root.display()
-        )),
-    });
+    let listing = match std::fs::read_dir(proc_root) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(format!(
+                "the process table {} could not be listed, so nothing proves no process works there: {error}",
+                proc_root.display()
+            ));
+        }
+    };
+    let mut entries: Vec<Result<std::path::PathBuf, String>> = Vec::new();
+    for listed in listing {
+        match listed {
+            Ok(found) => entries.push(Ok(found.path())),
+            Err(error) => {
+                return Err(format!(
+                    "the process table {} stopped being readable while it was listed, so nothing proves no process works there: {error}",
+                    proc_root.display()
+                ));
+            }
+        }
+    }
     return process_working_inside_from(root, git_dir, entries);
 }
 
@@ -143,10 +151,10 @@ where I: IntoIterator<Item = Result<std::path::PathBuf, String>> {
     let mut processes: Vec<WorkingProcess> = Vec::new();
     for listed in entries {
         let entry: std::path::PathBuf = listed?;
-        let Some(name) = entry.file_name() else {
+        let Some(entry_name) = entry.file_name() else {
             continue;
         };
-        let name: String = name.to_string_lossy().into_owned();
+        let name: String = entry_name.to_string_lossy().into_owned();
         let Ok(pid) = name.parse::<u32>() else {
             continue;
         };
@@ -340,7 +348,7 @@ fn command_line_names_path_in(
     let Ok(bytes) = read_plain_file(entry.join("cmdline").as_path(), COMMAND_LINE_BYTES) else {
         return false;
     };
-    for word in bytes.split(|byte| return *byte == 0) {
+    for word in bytes.split(is_nul_byte) {
         if word.is_empty() {
             continue;
         }
@@ -349,6 +357,32 @@ fn command_line_names_path_in(
         }
     }
     return false;
+}
+
+/// What:
+///  Whether one byte is the NUL the kernel writes between command-line arguments.
+/// Why:
+///  Naming the test lets the split use a function item instead of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isNulByte = (byte) => byte === 0;
+/// ```
+fn is_nul_byte(byte: &u8) -> bool {
+    return *byte == 0;
+}
+
+/// What:
+///  Whether one byte is the equals sign that separates an option from its value.
+/// Why:
+///  Naming the test lets the position search use a function item instead of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isEqualsByte = (byte) => byte === 61;
+/// ```
+fn is_equals_byte(byte: &u8) -> bool {
+    return *byte == b'=';
 }
 
 /// What:
@@ -371,7 +405,7 @@ fn a_command_line_word_names_path_in(
     if path_from_word_starts_with(word, root) {
         return true;
     }
-    let Some(equals) = word.iter().position(|byte| return *byte == b'=') else {
+    let Some(equals) = word.iter().position(is_equals_byte) else {
         return false;
     };
     let value: &[u8] = &word[equals + 1..];

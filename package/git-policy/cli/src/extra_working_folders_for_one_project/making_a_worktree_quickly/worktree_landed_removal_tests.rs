@@ -1528,8 +1528,7 @@ fn a_landed_worktree_named_on_a_hidden_process_command_line_stays() {
 }
 
 /// What:
-///  A landed worktree with a hidden process keeps whatever the process table holds when the worktree has
-///  uncommitted,
+///  A landed worktree with a hidden process keeps whatever the process table holds when the worktree has uncommitted,
 ///  untracked or unpushed work.
 /// Why:
 ///  Work the removal would lose keeps the worktree whichever processes are running,
@@ -3937,15 +3936,15 @@ fn a_landed_worktree_stays_when_the_process_table_cannot_be_listed_and_logs_one_
     std::fs::write(unreadable.as_path(), b"not a directory")
         .expect("a file where the process table belongs");
     let feature_tip: String = head_of(landed.worktree.as_path());
-    let mut first: Option<LandedSweep> = None;
+    let mut swept: Option<LandedSweep> = None;
     let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
-        first = Some(sweep_with_recorded_candidates(
+        swept = Some(sweep_with_recorded_candidates(
             &landed,
             &[("refs/heads/feature", feature_tip.as_str())],
             unreadable.as_path(),
         ));
     });
-    let first: LandedSweep = first.expect("the sweep ran");
+    let first: LandedSweep = swept.expect("the sweep ran");
     assert!(
         first.removed.is_empty() && first.handed_over.is_empty(),
         "nothing is removed when the process table cannot be listed: {first:?}"
@@ -4954,8 +4953,7 @@ fn a_service_that_cannot_read_its_user_namespace_leaves_the_landed_worktree_queu
 ///  and writes the one line saying so.
 /// Why:
 ///  Once a hidden process keeps nothing on its own,
-///  judging with a table whose own namespace cannot be read
-///  could remove a worktree somebody works in;
+///  judging with a table whose own namespace cannot be read could remove a worktree somebody works in;
 ///  leaving it queued loses nothing and says why.
 #[test]
 fn an_unreadable_user_namespace_answer_leaves_the_landed_worktree_and_logs_one_line() {
