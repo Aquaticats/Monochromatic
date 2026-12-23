@@ -978,39 +978,23 @@ impl GainsOfTracksHeldInMemory {
             &self.startable_keys,
             measurements,
         );
-        // What:     Match the optional next snapshot and publish it only when present.
-        // Why:      The absent result leaves the current snapshot unchanged.
+        // What:     Extract the present next snapshot and publish it; absent leaves the old snapshot.
+        //           `if let Some(...) = ...` is a pattern test that runs its body only for a present `Option`.
+        // Why:      The absent result leaves the current snapshot unchanged while a changed batch is published atomically.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // if (next) this.shared.snapshot.store(next);
         // ```
-        match next {
-            // What:     Publish the changed snapshot atomically.
-            // Why:      Every reader sees the whole batch or the snapshot before it.
+        if let Some(snapshot) = next {
+            // What:     Store the batch's next snapshot in the shared atomic pointer.
+            // Why:      One write publishes the entire batch without a lock.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // Some(snapshot) => this.shared.snapshot.store(snapshot)
+            // this.shared.snapshot.store(snapshot);
             // ```
-            Some(snapshot) => {
-                // What:     Store the batch's next snapshot in the shared atomic pointer.
-                // Why:      One write publishes the entire batch without a lock.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // this.shared.snapshot.store(snapshot);
-                // ```
-                self.shared.snapshot.store(Arc::new(snapshot));
-            }
-            // What:     Do nothing when the batch changed nothing.
-            // Why:      The existing snapshot stays published.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // None => {}
-            // ```
-            None => {}
+            self.shared.snapshot.store(Arc::new(snapshot));
         }
     }
 

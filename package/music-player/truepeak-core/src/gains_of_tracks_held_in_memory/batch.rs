@@ -710,39 +710,25 @@ fn merge_changes(
         // for (const [key, gain] of changes) if (gain !== undefined) entries.push({ key, gain });
         // ```
         for &(key, change) in changes {
-            // What:     Match the optional gain carried by this change.
-            // Why:      Only present gains become entries.
+            // What:     Extract the present gain when this change carries one.
+            //           `if let Some(...) = ...` is a pattern test that runs its body only for a present `Option`.
+            // Why:      Only present gains become entries in an empty table; absent changes have nothing to remove.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (gain !== undefined) entries.push({ key, gain });
+            // if (gain !== undefined) {
+            //   entries.push({ key, gain });
+            // }
             // ```
-            match change {
-                // What:     Push a present gain as one sorted entry.
-                // Why:      Changes are already sorted by key.
+            if let Some(gain) = change {
+                // What:     Add the entry to the new part's sorted buffer.
+                // Why:      The buffer becomes the first part.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // Some(gain) => entries.push({ key, gain })
+                // entries.push({ key, gain });
                 // ```
-                Some(gain) => {
-                    // What:     Add the entry to the new part's sorted buffer.
-                    // Why:      The buffer becomes the first part.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // entries.push({ key, gain });
-                    // ```
-                    entries.push(GainEntry { key, gain });
-                }
-                // What:     Ignore an absent change in an empty table.
-                // Why:      Nothing exists to remove.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // None => {}
-                // ```
-                None => {}
+                entries.push(GainEntry { key, gain });
             }
         }
         // What:     Allocate the new part list for the split entries.
@@ -795,30 +781,16 @@ fn merge_changes(
     // ```
     for (part_index, part) in parts.iter().enumerate() {
         // What:     Read the next part's first key as this part's upper boundary, if one exists.
+        //           `.map(|next_part| return ...)` uses a closure, Rust's lambda syntax, to extract that key.
         // Why:      A change at or after the next part's first key belongs to that later part.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const nextFirst = parts[partIndex + 1]?.entries[0].key;
         // ```
-        let next_first: Option<TrackGainKey> = match parts.get(part_index + 1) {
-            // What:     Borrow the next part's first key when another part follows.
-            // Why:      It bounds this part's change range.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // Some(nextPart) => Some(nextPart.entries[0].key)
-            // ```
-            Some(next_part) => Some(next_part.entries[0].key),
-            // What:     Use no upper boundary for the last part.
-            // Why:      The last part receives every remaining larger change.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // None => undefined
-            // ```
-            None => None,
-        };
+        let next_first: Option<TrackGainKey> = parts
+            .get(part_index + 1)
+            .map(|next_part| return next_part.entries[0].key);
         // What:     Remember where this part's change slice starts.
         // Why:      The slice is taken after the boundary loop advances the shared pointer.
         //
@@ -986,39 +958,23 @@ fn merge_changes(
                 // const [key, change] = partChanges[localIndex];
                 // ```
                 let (key, change) = part_changes[local_index];
-                // What:     Match the optional gain carried by this change.
+                // What:     Extract the present gain when this change inserts a new key.
+                //           `if let Some(...)` is a pattern test that runs only on a present `Option`.
                 // Why:      Present changes insert an entry; absent changes insert nothing.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
                 // if (change !== undefined) merged.push({ key, gain: change });
                 // ```
-                match change {
-                    // What:     Push the newly inserted entry when a gain is present.
-                    // Why:      The key did not exist in this part.
+                if let Some(gain) = change {
+                    // What:     Add the present change to the sorted buffer.
+                    // Why:      The next part holds this new entry.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // Some(gain) => merged.push({ key, gain })
+                    // merged.push({ key, gain });
                     // ```
-                    Some(gain) => {
-                        // What:     Add the present change to the sorted buffer.
-                        // Why:      The next part holds this new entry.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // merged.push({ key, gain });
-                        // ```
-                        merged.push(GainEntry { key, gain });
-                    }
-                    // What:     Ignore an absent change when no old entry matched.
-                    // Why:      There is no entry to remove.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // None => {}
-                    // ```
-                    None => {}
+                    merged.push(GainEntry { key, gain });
                 }
                 // What:     Advance the local change pointer.
                 // Why:      This change has been consumed.
@@ -1080,42 +1036,26 @@ fn merge_changes(
                     // const [, change] = partChanges[localIndex];
                     // ```
                     let (_, change) = part_changes[local_index];
-                    // What:     Match the optional gain of the equal-key change.
-                    // Why:      A present change replaces the old gain; an absent change removes the entry.
+                    // What:     Extract the present gain for this equal-key change.
+                    //           `if let Some(...)` is a pattern test that runs only on a present `Option`.
+                    // Why:      A present change replaces the old gain; an absent change drops the entry.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
                     // if (change !== undefined) merged.push({ key: oldEntry.key, gain: change });
                     // ```
-                    match change {
-                        // What:     Push the old key with the replacement gain.
-                        // Why:      One key has one entry with its latest measured gain.
+                    if let Some(gain) = change {
+                        // What:     Add the updated entry to the merged buffer.
+                        // Why:      The part now holds the new measurement.
                         //
                         // In TS you'd write (pseudocode):
                         // ```ts
-                        // Some(gain) => merged.push({ key: oldEntry.key, gain })
+                        // merged.push({ key: oldEntry.key, gain });
                         // ```
-                        Some(gain) => {
-                            // What:     Add the updated entry to the merged buffer.
-                            // Why:      The part now holds the new measurement.
-                            //
-                            // In TS you'd write (pseudocode):
-                            // ```ts
-                            // merged.push({ key: oldEntry.key, gain });
-                            // ```
-                            merged.push(GainEntry {
-                                key: old_entry.key,
-                                gain,
-                            });
-                        }
-                        // What:     Drop the old entry when the change is a removal.
-                        // Why:      Removed tracks must not survive in the next snapshot.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // None => {}
-                        // ```
-                        None => {}
+                        merged.push(GainEntry {
+                            key: old_entry.key,
+                            gain,
+                        });
                     }
                     // What:     Advance both pointers past the matched old entry and change.
                     // Why:      The equal key was consumed once.
@@ -1187,23 +1127,14 @@ fn merge_changes(
             // rebalanceUnderfilledPart(newParts, index);
             // ```
             rebalance_underfilled_part(&mut new_parts, index);
-            // What:     Step back one part when possible to recheck a merged neighbour.
+            // What:     Step back one part, stopping at zero, to recheck a merged neighbour.
             // Why:      A previous part could be the next underfilled one after the list shifted.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (index > 0) index -= 1;
+            // index = Math.max(0, index - 1);
             // ```
-            if index > 0 {
-                // What:     Recheck the previous index on the next iteration.
-                // Why:      A merge may have changed its part.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // index -= 1;
-                // ```
-                index -= 1;
-            }
+            index = index.saturating_sub(1);
         } else {
             // What:     Advance to the next part.
             // Why:      This part is healthy or is the only part.
