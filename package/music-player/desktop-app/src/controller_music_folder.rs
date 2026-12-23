@@ -138,6 +138,8 @@ pub(crate) enum LookEvent {
         observed: Vec<ObservedFile>,
         /// Whether the first folder holding audio was listed.
         first_album_listed: bool,
+        /// Whether every folder below the opened one was listed without an error.
+        ended_without_error: bool,
     },
 }
 
@@ -145,6 +147,8 @@ pub(crate) enum LookEvent {
 pub(crate) struct LookRun {
     /// Look attempt identifier.
     pub(crate) id: u64,
+    /// Watcher rescan count when this look started.
+    pub(crate) generation: u64,
     /// Channel receiving the look's finish.
     pub(crate) events: mpsc::Receiver<LookEvent>,
 }
@@ -159,12 +163,17 @@ pub(crate) struct MusicFolderStart {
     pub(crate) look: Option<LookRun>,
     /// Identifier of the newest look.
     pub(crate) look_id: u64,
+    /// Count of watcher changes and rescans that make a running look's snapshot stale.
+    pub(crate) rescan_generation: u64,
     /// Count of look,
     /// takeover and flush answers handled,
     /// so tests wait for the whole follow-up.
     pub(crate) integrated_looks: u64,
     /// The last failed flush's notice kept for the next task.
     pub(crate) last_flush_failure: Option<FolderWriteFailureNotice>,
+    /// Paths that already carry a usable level from the music folder,
+    /// so a sweep does not measure them again.
+    pub(crate) known_level_paths: HashSet<PathBuf>,
     /// Test-only gate called before the look walks.
     #[cfg(test)]
     pub(crate) look_gate: Option<Arc<dyn Fn() + Send + Sync>>,
@@ -180,8 +189,10 @@ impl MusicFolderStart {
             pending_open: None,
             look: None,
             look_id: 0,
+            rescan_generation: 0,
             integrated_looks: 0,
             last_flush_failure: None,
+            known_level_paths: HashSet::new(),
             #[cfg(test)]
             look_gate: None,
         };
@@ -214,10 +225,10 @@ fn absolute_paths(
 fn absolute_gains(
     root: &Path,
     levels: &[(Vec<u8>, Level)],
-) -> Vec<(PathBuf, f32)> {
-    let mut gains: Vec<(PathBuf, f32)> = Vec::with_capacity(levels.len());
+) -> Vec<(PathBuf, f32, truepeak_core::DecisionKind)> {
+    let mut gains: Vec<(PathBuf, f32, truepeak_core::DecisionKind)> = Vec::with_capacity(levels.len());
     for (path, level) in levels {
-        gains.push((path_from_below_root(root, path), level.gain));
+        gains.push((path_from_below_root(root, path), level.gain, level.kind));
     }
     return gains;
 }

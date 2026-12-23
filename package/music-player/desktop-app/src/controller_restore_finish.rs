@@ -115,6 +115,8 @@ impl Controller {
         &mut self,
         id: u64,
         tracks: Vec<PathBuf>,
+        observed: Vec<truepeak_core::facts_of_a_library::ObservedFile>,
+        ended_without_error: bool,
     ) {
         if !self.restore_matches(id) {
             return;
@@ -122,6 +124,9 @@ impl Controller {
         let Some(run) = self.restore_run.take() else {
             return;
         };
+        if let Some(root) = self.source_root.clone() {
+            self.submit_plain_look(&root, observed, ended_without_error);
+        }
         // What:     Keep the run's event receiver when its first-album notice still waits for the keystore answer.
         // Why:      the walk's end may arrive first, and the notice must still follow the answer without delaying this finish.
         //

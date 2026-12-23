@@ -263,7 +263,7 @@ fn run_sweep(job: SweepJob) {
     // ```ts
     // const known = new Set<string>();
     // ```
-    let mut known: HashSet<PathBuf> = HashSet::new();
+    let mut known: HashSet<PathBuf> = job.known_level_paths.clone();
     // A refresh sweep (D113) leaves the rows as they are; only what it newly measures or fails is reported.
     if !job.quiet {
         // What:     Peek every page in display order and collect the exact rows from the same decisions.
@@ -307,7 +307,7 @@ fn run_sweep(job: SweepJob) {
     // if (job.quiet && total > 0) known = job.cache.knownPaths(measureTracks);
     // ```
     if job.quiet && total > 0 {
-        known = job.cache.known_paths(&measure_tracks);
+        known.extend(job.cache.known_paths(&measure_tracks));
     }
     // What:     `let shared = Arc::new(SweepShared { ... })`. Build the shared state around the known set.
     // Why:      One set serves every worker; the cursor and visit counter start at zero.

@@ -245,13 +245,18 @@ impl Controller {
                 root: &root,
                 next_index: 0,
                 pause,
+                observed: Vec::new(),
+                ended_without_error: true,
             };
             let walked: Vec<PathBuf> = crate::scan_stream::scan_streaming(
                 &root,
                 crate::scan_stream::STREAM_BATCH,
                 &mut announcer,
             );
+            let observed = std::mem::take(&mut announcer.observed);
+            let ended_without_error = announcer.ended_without_error;
             self.peaks.finish_listing();
+            self.submit_plain_look(&root, observed, ended_without_error);
             walked
         } else {
             expand_paths(vec![root])

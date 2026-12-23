@@ -44,6 +44,15 @@ use super::actor_gain_fill_order::queue_priority_if_missing;
 /// Import the helper that copies one startable preference's remembered sources.
 use super::actor_gain_fill_order::copied_startable_sources;
 
+/// Rank a decision kind so a whole measurement beats an estimate.
+fn gain_kind_rank(kind: truepeak_core::DecisionKind) -> u8 {
+    return match kind {
+        truepeak_core::DecisionKind::ProbeEstimate => 1,
+        truepeak_core::DecisionKind::ShortFullScan => 2,
+        truepeak_core::DecisionKind::FullScanExact => 3,
+    };
+}
+
 /// Methods that record gains,
 /// schedule preload,
 /// and run bounded fill slices.
@@ -58,19 +67,45 @@ impl ActorState {
     /// ```ts
     /// recordMeasuredGain(path: string, gain: number): void { this.gains.record(keyOfPath(path), gain); }
     /// ```
+    #[cfg(test)]
     pub(super) fn record_measured_gain(
         &mut self,
         path: &Path,
         gain: f32,
     ) {
-        // What:     Write the key and gain through the table's single-entry writer.
-        // Why:      Recording by key replaces any earlier gain for the same track.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.gains.record(keyOfPath(path), gain);
-        // ```
-        self.gains.record(key_of_path(path), gain);
+        self.record_ranked_gain(path, gain, truepeak_core::DecisionKind::FullScanExact, false);
+    }
+
+    /// Store one gain with its decision kind,
+    /// ranking a whole measurement before an estimate.
+    pub(super) fn record_ranked_gain(
+        &mut self,
+        path: &Path,
+        gain: f32,
+        kind: truepeak_core::DecisionKind,
+        from_music_folder: bool,
+    ) {
+        let key = key_of_path(path);
+        if from_music_folder {
+            self.music_folder_gains.insert(key, (gain, kind));
+        }
+        if let Some(existing) = self.gain_ranks.get(&key)
+            && gain_kind_rank(*existing) > gain_kind_rank(kind)
+        {
+            return;
+        }
+        self.gain_ranks.insert(key, kind);
+        self.gains.record(key, gain);
+    }
+
+    /// Record one level read from the music folder file.
+    pub(super) fn record_music_folder_gain(
+        &mut self,
+        path: &Path,
+        gain: f32,
+        kind: truepeak_core::DecisionKind,
+    ) {
+        self.record_ranked_gain(path, gain, kind, true);
     }
 
     /// What:
@@ -93,7 +128,10 @@ impl ActorState {
         // ```ts
         // this.gains.remove(keyOfPath(path));
         // ```
-        self.gains.remove(key_of_path(path));
+        let key = key_of_path(path);
+        self.gain_ranks.remove(&key);
+        self.music_folder_gains.remove(&key);
+        self.gains.remove(key);
     }
 
     /// What:
@@ -125,6 +163,16 @@ impl ActorState {
         // ```
         if self.gains.entry_count() > 0 {
             self.gains.clear();
+            self.gain_ranks.clear();
+            let kept: Vec<(TrackGainKey, f32, truepeak_core::DecisionKind)> = self
+                .music_folder_gains
+                .iter()
+                .map(|(key, (gain, kind))| return (*key, *gain, *kind))
+                .collect();
+            for (key, gain, kind) in kept {
+                self.gain_ranks.insert(key, kind);
+                self.gains.record(key, gain);
+            }
             // What:     Restore the table's startable key list from the remembered preference.
             // Why:      Clearing the table dropped the list, and the eviction rule still prefers those keys.
             //
@@ -419,23 +467,18 @@ impl ActorState {
         // ```ts
         // const batch: [Uint8Array, number][] = [];
         // ```
-        let mut batch: Vec<(TrackGainKey, f32)> = Vec::new();
         for (index, path) in paths.iter().enumerate() {
             let decision: Option<truepeak_core::Decision> = decisions.get(index).copied().flatten();
+            let key = key_of_path(path);
             match decision {
-                Some(found) => batch.push((key_of_path(path), found.gain)),
-                None => self.gains.remove(key_of_path(path)),
+                Some(found) => self.record_ranked_gain(path, found.gain, found.kind, false),
+                None => {
+                    if !self.music_folder_gains.contains_key(&key) {
+                        self.gain_ranks.remove(&key);
+                        self.gains.remove(key);
+                    }
+                }
             }
-        }
-        // What:     Publish every present decision in one batch write when there is one.
-        // Why:      The sweep's page lookups fill many rows at once without one snapshot per row.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (batch.length) this.gains.recordBatch(batch);
-        // ```
-        if !batch.is_empty() {
-            self.gains.record_batch(&batch);
         }
     }
 

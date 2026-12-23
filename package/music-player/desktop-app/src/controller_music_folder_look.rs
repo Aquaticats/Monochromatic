@@ -14,6 +14,8 @@ struct LookListener {
     observed: Vec<ObservedFile>,
     /// Whether any folder with audio was listed.
     first_album_listed: bool,
+    /// Whether every folder below the opened one was listed without an error.
+    ended_without_error: bool,
 }
 
 /// What:
@@ -60,11 +62,39 @@ impl crate::scan_stream::BatchListener for LookListener {
         let parts = crate::peakcache::pages::relative_folder_parts(&self.root, folder);
         self.cache.try_folder_locks(parts);
     }
+
+    /// Record that a folder below the opened one could not be listed.
+    fn on_folder_unreadable(
+        &mut self,
+        _folder: &Path,
+    ) {
+        self.ended_without_error = false;
+    }
 }
 
 
 /// Methods the controller gains for the look and integration.
 impl Controller {
+    /// Hand the walk a plain opening made to the worker as the lookup for the music folder.
+    pub(crate) fn submit_plain_look(
+        &mut self,
+        root: &Path,
+        observed: Vec<ObservedFile>,
+        ended_without_error: bool,
+    ) {
+        let _ = root;
+        let look = FolderLook {
+            opened_folder: Vec::new(),
+            files: observed,
+            ended_without_error,
+        };
+        if let Some(library) = self.music_folder_start.library.as_ref()
+            && let Err(error) = library.look(look, current_day())
+        {
+            tracing::warn!(?error, "could not send the plain walk's look to the music-folder worker");
+        }
+    }
+
     /// Start the one look at the folder on its own thread.
     pub(crate) fn begin_look(
         &mut self,
@@ -81,8 +111,8 @@ impl Controller {
         let look_root: PathBuf = root_path.clone();
         let _ = thread::spawn(move || {
             #[cfg(test)]
-            if let Some(gate) = gate {
-                gate();
+            if let Some(look_gate) = gate {
+                look_gate();
             }
             cache.begin_listing();
             let mut listener = LookListener {
@@ -90,6 +120,7 @@ impl Controller {
                 root: look_root.clone(),
                 observed: Vec::new(),
                 first_album_listed: false,
+                ended_without_error: true,
             };
             let tracks: Vec<PathBuf> = crate::scan_stream::scan_streaming(
                 &look_root,
@@ -104,6 +135,7 @@ impl Controller {
                 tracks,
                 observed: listener.observed,
                 first_album_listed: listener.first_album_listed,
+                ended_without_error: listener.ended_without_error,
             };
             if tx.send(event).is_ok() {
                 wake.unpark();
@@ -111,6 +143,7 @@ impl Controller {
         });
         self.music_folder_start.look = Some(LookRun {
             id,
+            generation: self.music_folder_start.rescan_generation,
             events: rx,
         });
     }
@@ -127,23 +160,41 @@ impl Controller {
             tracks,
             observed,
             first_album_listed,
+            ended_without_error,
         } = event;
-        let matches: bool = match self.music_folder_start.look.as_ref() {
+        let matched: bool = match self.music_folder_start.look.as_ref() {
             Some(look) => look.id == id,
             None => false,
         };
-        if !matches {
+        if !matched {
             return;
         }
+        let stale_generation: bool = match self.music_folder_start.look.as_ref() {
+            Some(look) => look.generation != self.music_folder_start.rescan_generation,
+            None => true,
+        };
         self.music_folder_start.look = None;
-        if first_album_listed {
-            self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
+        if stale_generation {
+            return;
         }
-        self.apply_look_tracks(&root, tracks);
+        if first_album_listed {
+            let waits_for_keystore: bool = match self.restore_run.as_ref() {
+                Some(run) => run.cached_start && !run.keystore_answered,
+                None => false,
+            };
+            if waits_for_keystore {
+                if let Some(run) = self.restore_run.as_mut() {
+                    run.pending_first_album_listed = true;
+                }
+            } else {
+                self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
+            }
+        }
+        self.apply_look_tracks(&root, tracks, ended_without_error);
         let look = FolderLook {
             opened_folder: Vec::new(),
             files: observed,
-            ended_without_error: true,
+            ended_without_error,
         };
         if let Some(library) = self.music_folder_start.library.as_ref()
             && let Err(error) = library.look(look, current_day())
@@ -157,14 +208,17 @@ impl Controller {
         &mut self,
         root: &Path,
         fresh: Vec<PathBuf>,
+        complete: bool,
     ) {
         let old: Vec<PathBuf> = self.queue.tracks().to_vec();
         let old_set: HashSet<&PathBuf> = old.iter().collect();
         let fresh_set: HashSet<&PathBuf> = fresh.iter().collect();
         let mut removed_paths: Vec<PathBuf> = Vec::new();
-        for path in &old {
-            if !fresh_set.contains(path) {
-                removed_paths.push(path.clone());
+        if complete {
+            for path in &old {
+                if !fresh_set.contains(path) {
+                    removed_paths.push(path.clone());
+                }
             }
         }
         let mut added: Vec<PathBuf> = Vec::new();
@@ -174,20 +228,22 @@ impl Controller {
             }
         }
         let mut removed: Vec<std::ops::Range<usize>> = Vec::new();
-        let mut run_start: Option<usize> = None;
-        for (index, path) in old.iter().enumerate() {
-            let gone: bool = !fresh_set.contains(path);
-            match (gone, run_start) {
-                (true, None) => run_start = Some(index),
-                (false, Some(start)) => {
-                    removed.push(start..index);
-                    run_start = None;
+        if complete {
+            let mut run_start: Option<usize> = None;
+            for (index, path) in old.iter().enumerate() {
+                let gone: bool = !fresh_set.contains(path);
+                match (gone, run_start) {
+                    (true, None) => run_start = Some(index),
+                    (false, Some(start)) => {
+                        removed.push(start..index);
+                        run_start = None;
+                    }
+                    _ => {}
                 }
-                _ => {}
             }
-        }
-        if let Some(start) = run_start {
-            removed.push(start..old.len());
+            if let Some(start) = run_start {
+                removed.push(start..old.len());
+            }
         }
         let plan = crate::change_plan::Plan {
             removed,
@@ -230,6 +286,9 @@ impl Controller {
         if let Some(flush) = integration.flush.as_ref() {
             self.log_flush_failure(flush);
         }
+        if !integration.look.new_files.is_empty() || !integration.look.changed.is_empty() {
+            self.start_queue_measurement();
+        }
         self.music_folder_start.integrated_looks = self.music_folder_start.integrated_looks.wrapping_add(1);
     }
 
@@ -241,6 +300,11 @@ impl Controller {
     ) {
         let gains = absolute_gains(root, levels);
         self.peaks.record_gains(&gains);
+        let mut known: HashSet<PathBuf> = HashSet::new();
+        for (path, _level) in levels {
+            known.insert(path_from_below_root(root, path));
+        }
+        self.music_folder_start.known_level_paths = known;
     }
 
     /// Log a failed flush with its situation and keep the notice for the next task.

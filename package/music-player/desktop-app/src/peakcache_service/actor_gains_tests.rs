@@ -825,3 +825,57 @@ fn a_locked_lookup_keeps_the_startable_queue_when_the_table_is_empty() {
 fn a_locked_lookup_keeps_the_startable_queue_when_the_table_had_gains() {
     locked_lookup_fills_the_startable_track_first("locked-lookup-held", true);
 }
+
+#[test]
+fn the_gain_table_ranks_music_folder_levels_against_private_cache_decisions() {
+    let mut fixture = fixture("rank-file-levels", 4);
+    let path = fixture.paths[0].clone();
+    let key = key_of_path(&path);
+    let estimate = Decision {
+        gain: 0.9,
+        kind: DecisionKind::ProbeEstimate,
+        measured_peak: 0.5,
+        duration_secs: 1.0,
+    };
+    let whole = Decision {
+        gain: 0.3,
+        kind: DecisionKind::FullScanExact,
+        measured_peak: 0.5,
+        duration_secs: 1.0,
+    };
+    fixture.actor.record_music_folder_gain(&path, 0.5, DecisionKind::FullScanExact);
+    fixture.actor.record_lookup_decisions(
+        std::slice::from_ref(&path),
+        &[Some(estimate)],
+        true,
+    );
+    assert_eq!(
+        fixture.actor.gains.reader().gain(key),
+        Some(0.5),
+        "a whole measurement from the file went before the private cache's estimate"
+    );
+    fixture.actor.forget_gain(&path);
+    fixture.actor.record_music_folder_gain(&path, 0.5, DecisionKind::ProbeEstimate);
+    fixture.actor.record_lookup_decisions(
+        std::slice::from_ref(&path),
+        &[Some(whole)],
+        true,
+    );
+    assert_eq!(
+        fixture.actor.gains.reader().gain(key),
+        Some(0.3),
+        "a whole measurement from the private cache went before the file's estimate"
+    );
+    fixture.actor.forget_gain(&path);
+    fixture.actor.record_music_folder_gain(&path, 0.6, DecisionKind::FullScanExact);
+    fixture.actor.record_lookup_decisions(
+        std::slice::from_ref(&path),
+        &[None],
+        true,
+    );
+    assert_eq!(
+        fixture.actor.gains.reader().gain(key),
+        Some(0.6),
+        "a missing private-cache decision kept the level from the file"
+    );
+}

@@ -38,11 +38,13 @@ use std::time::Instant;
 use truepeak_core::{
     ContentFormat,
     Decision,
+    DecisionKind,
     FileReadAt,
     KeystoreAnswer,
     PrivacyCacheLibrary,
     PrivacyCacheListed,
     GainsOfTracksHeldInMemory,
+    TrackGainKey,
     content_id,
 };
 /// Import the shared callback the actor uses to report keystore notice events.
@@ -156,6 +158,12 @@ pub(super) struct ActorState {
     pub(super) read_ahead: ReadAheadState,
     /// In-memory table of measured track gains whose single writer is this actor.
     pub(super) gains: GainsOfTracksHeldInMemory,
+    /// The decision kind of each table entry,
+    /// so a whole measurement beats an estimate.
+    pub(super) gain_ranks: HashMap<TrackGainKey, DecisionKind>,
+    /// Levels recorded from the music folder,
+    /// kept when the private cache has none or only an estimate.
+    pub(super) music_folder_gains: HashMap<TrackGainKey, (f32, DecisionKind)>,
     /// What:
     ///     `relocked_rows` holds the listing and content each path had when its locks were last written.
     /// Why:
@@ -307,6 +315,8 @@ impl ActorState {
             pages: PageCatalog::new(),
             read_ahead: ReadAheadState::new(),
             gains,
+            gain_ranks: HashMap::new(),
+            music_folder_gains: HashMap::new(),
             gain_fill: GainFillState::new(),
             relocked_rows: HashMap::new(),
             refreshed_listings: HashMap::new(),

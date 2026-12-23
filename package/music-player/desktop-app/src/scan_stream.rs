@@ -151,6 +151,16 @@ pub(crate) trait BatchListener {
         _entries: &[FolderEntry],
     ) {
     }
+
+    /// What:
+    /// `on_folder_unreadable` receives the folder whose listing failed.
+    /// Why:
+    /// a look must know whether every folder below the opened one was listed before it marks files gone.
+    fn on_folder_unreadable(
+        &mut self,
+        _folder: &Path,
+    ) {
+    }
 }
 
 /// A callable of the same shape is a listener too,
@@ -232,6 +242,7 @@ pub(crate) fn scan_streaming(
     while pending.is_some() || !stack.is_empty() {
         if let Some(dir) = pending.take() {
             let Some(listing) = crate::folder_listing::read_folder_listing(&dir) else {
+                on_batch.on_folder_unreadable(&dir);
                 continue;
             };
             // What:     Report the first folder holding audio to the keystore notice decision.

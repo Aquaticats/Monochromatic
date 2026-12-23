@@ -16,8 +16,7 @@ impl Controller {
         volume: f32,
         playback_mode: PlaybackMode,
     ) {
-        let gains = absolute_gains(root, &answer.levels);
-        self.peaks.record_gains(&gains);
+        self.remember_levels(root, &answer.levels);
         let mut paths: Vec<PathBuf> = absolute_paths(root, &answer.launch_list);
         sort_in_walk_order(root, &mut paths);
         self.queue.set_tracks(paths);
@@ -58,6 +57,7 @@ impl Controller {
                 self.emit(Update::Playing(false));
             }
         }
+        self.start_queue_measurement();
     }
 
     /// Show a cached folder open's list before any walk.
@@ -68,8 +68,7 @@ impl Controller {
         select: Option<PathBuf>,
         play: bool,
     ) {
-        let gains = absolute_gains(root, &answer.levels);
-        self.peaks.record_gains(&gains);
+        self.remember_levels(root, &answer.levels);
         let mut paths: Vec<PathBuf> = absolute_paths(root, &answer.launch_list);
         sort_in_walk_order(root, &mut paths);
         self.queue.set_tracks(paths);
@@ -100,5 +99,6 @@ impl Controller {
                 }
             }
         }
+        self.start_queue_measurement();
     }
 }

@@ -66,6 +66,8 @@ use self::restore_walk::{
     spawn_keystore_open,
     spawn_restore_walk,
 };
+/// Re-export the background keystore opener for the cached start.
+pub(crate) use self::restore_walk::spawn_keystore_open as spawn_cached_keystore_open;
 
 /// State of one running restore attempt.
 pub(crate) struct RestoreRun {
@@ -87,6 +89,8 @@ pub(crate) struct RestoreRun {
     pub(crate) keystore_answered: bool,
     /// Whether the first album listing waits for the keystore answer event before it is reported.
     pub(crate) pending_first_album_listed: bool,
+    /// Whether the list came from the music folder file and is already shown.
+    pub(crate) cached_start: bool,
 }
 
 /// Restore methods added to `Controller`.
@@ -97,6 +101,45 @@ impl Controller {
             Some(run) => run.id == id,
             None => false,
         };
+    }
+
+    /// Starts the keystore wait of a restore whose list came from the music folder file.
+    pub(crate) fn start_cached_restore_wait(
+        &mut self,
+        _root: &PathBuf,
+        selected: Option<PathBuf>,
+        position: f64,
+    ) {
+        self.restore_notice_wait = None;
+        self.restore_generation = self.restore_generation.wrapping_add(1);
+        let id: u64 = self.restore_generation;
+        let sealed: Option<String> = if selected.is_none() {
+            crate::session::Session::load().selected_sealed
+        } else {
+            None
+        };
+        let (events_tx, events_rx) = std::sync::mpsc::channel::<RestoreEvent>();
+        let wake = std::thread::current();
+        spawn_cached_keystore_open(
+            id,
+            self.peaks.clone(),
+            sealed,
+            selected.clone(),
+            events_tx,
+            wake,
+        );
+        self.restore_run = Some(RestoreRun {
+            id,
+            events: events_rx,
+            selected_plain: selected,
+            position,
+            early: false,
+            loaded: false,
+            selected_for_restore: None,
+            keystore_answered: false,
+            pending_first_album_listed: false,
+            cached_start: true,
+        });
     }
 
     /// Starts a restore.
@@ -189,6 +232,7 @@ impl Controller {
             selected_for_restore: None,
             keystore_answered: false,
             pending_first_album_listed: false,
+            cached_start: false,
         });
     }
 
@@ -252,7 +296,9 @@ impl Controller {
             RestoreEvent::WalkDone {
                 id,
                 tracks,
-            } => self.on_restore_walk_done(id, tracks),
+                observed,
+                ended_without_error,
+            } => self.on_restore_walk_done(id, tracks, observed, ended_without_error),
         }
     }
 
@@ -310,6 +356,13 @@ impl Controller {
         };
         if pending {
             self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::FirstAlbumListed));
+        }
+        let cached_started: bool = match self.restore_run.as_ref() {
+            Some(run) => run.cached_start,
+            None => false,
+        };
+        if cached_started {
+            self.restore_run = None;
         }
     }
 
@@ -369,7 +422,58 @@ impl Controller {
             run.selected_for_restore = resolved.clone();
         }
         if let Some(path) = resolved {
-            self.load_restored_early(id, path, position);
+            let cached_start: bool = match self.restore_run.as_ref() {
+                Some(run) => run.cached_start,
+                None => false,
+            };
+            if cached_start {
+                self.load_cached_restored(id, path, position);
+            } else {
+                self.load_restored_early(id, path, position);
+            }
+        }
+    }
+
+    /// Selects and loads the saved track in the list already shown from the music folder file.
+    fn load_cached_restored(
+        &mut self,
+        id: u64,
+        path: PathBuf,
+        position: f64,
+    ) {
+        if !self.restore_matches(id) {
+            return;
+        }
+        let root: PathBuf = match self.source_root.as_ref() {
+            Some(root) => root.clone(),
+            None => PathBuf::new(),
+        };
+        let found: Option<usize> = match crate::walk_order::locate(self.queue.tracks(), &root, &path) {
+            Ok(index) => Some(index),
+            Err(_) => self.queue.position_of_path(&path),
+        };
+        match found {
+            Some(index) => {
+                self.queue.restore_index_preserving_page(index);
+                self.playing = false;
+                let loaded: bool = self.load_current();
+                if !loaded {
+                    self.emit_no_track();
+                }
+                self.emit(Update::Playing(false));
+                if loaded && position > 0.0 && self.queue.current_index() == Some(index) {
+                    self.seek(position);
+                }
+                self.emit_reconciled();
+                if let Some(run) = self.restore_run.as_mut() {
+                    run.loaded = loaded;
+                }
+            }
+            None => {
+                self.queue.clear_selection();
+                self.emit_no_track();
+                self.set_playing(false);
+            }
         }
     }
 

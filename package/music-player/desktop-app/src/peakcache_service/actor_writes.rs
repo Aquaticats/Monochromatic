@@ -248,7 +248,7 @@ impl ActorState {
         // ```ts
         // const gainUpdates: [string, number | null][] = [];
         // ```
-        let mut gain_updates: Vec<(PathBuf, Option<f32>)> = Vec::new();
+        let mut gain_updates: Vec<(PathBuf, Option<(f32, truepeak_core::DecisionKind)>)> = Vec::new();
         for item in batch {
             match self.fresh_listing_and_update_changed(&item.path) {
                 Some((meta, changed)) => {
@@ -374,7 +374,7 @@ impl ActorState {
                 // ```ts
                 // gainUpdates.push([keptPaths[idx], keptDecisions[idx].gain]);
                 // ```
-                gain_updates.push((kept_paths[idx].clone(), Some(kept_decisions[idx].gain)));
+                gain_updates.push((kept_paths[idx].clone(), Some((kept_decisions[idx].gain, kept_decisions[idx].kind))));
             }
         }
         let now = Instant::now();
@@ -394,9 +394,9 @@ impl ActorState {
         // ```ts
         // for (const [path, gain] of gainUpdates) { if (gain === null) this.gains.remove(keyOfPath(path)); else this.gains.record(keyOfPath(path), gain); }
         // ```
-        for (path, gain) in gain_updates {
-            match gain {
-                Some(value) => self.record_measured_gain(&path, value),
+        for (path, measured) in gain_updates {
+            match measured {
+                Some((measured_gain, kind)) => self.record_ranked_gain(&path, measured_gain, kind, false),
                 None => self.forget_gain(&path),
             }
         }
