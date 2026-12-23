@@ -254,6 +254,23 @@ pub use crate::cache_library::{
     Unlocked as PrivacyCacheUnlocked,
 };
 
+/// Re-export the outcome of a cache preload call,
+/// behind the `service` feature.
+/// What:
+///     `PreloadOutcome` tells whether preload held every record,
+///     filled the cache budget,
+///     stopped at its read-size slice with more left,
+///     or found the cache locked.
+/// Why:
+///     Callers of `Library::preload` and `Cache::preload` name the same answer type from the crate root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { PreloadOutcome } from './cache_store.ts';
+/// ```
+#[cfg(feature = "service")]
+pub use crate::cache_store::PreloadOutcome;
+
 /// Re-exports the broken-keystore notice decision types,
 /// behind the `service` feature.
 #[cfg(feature = "service")]
