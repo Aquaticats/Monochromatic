@@ -204,7 +204,12 @@ pub fn show_change_answer(
                 show_screen(env, &screen);
                 return 1;
             }
-            if let Some(changed_rule) = rule
+            // Forgetting an allow or taking a change back allows nothing,
+            // so whether an allow helped is not the question then.
+            let may_have_allowed: bool =
+                !matches!(kind, ChangeKind::OwnAnswerDelete | ChangeKind::Undo);
+            if may_have_allowed
+                && let Some(changed_rule) = rule
                 && let Some(blocking) = allowed_program_still_blocked(env, changed_rule)
             {
                 let program = match &changed_rule.target {

@@ -68,6 +68,78 @@ use wfwc_service_messages::{
 };
 
 /// What:
+///     `TCP` is the number Windows writes for this protocol in a rule.
+/// Why:
+///     A rule for TCP stops nearly everything a program does on the internet,
+///     and a rule for another single protocol does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TCP = 6;
+/// ```
+const TCP: i32 = 6;
+/// The number for every protocol,
+/// which Windows also writes for a rule that names none.
+const ANY_PROTOCOL: i32 = 256;
+
+/// What:
+///     `names_nothing` says whether a field of a rule leaves out nothing:
+///     it is empty,
+///     or the star Windows writes for "every".
+/// Why:
+///     Ports,
+///     addresses and services of a rule all have these two ways to say it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function namesNothing(field: string): boolean
+/// ```
+fn names_nothing(field: &str) -> bool {
+    let text: &str = field.trim();
+    return text.is_empty() || text == "*";
+}
+
+/// What:
+///     `decides_whether_its_program_gets_out` says whether a rule is about everything its program sends,
+///     and not only about one port,
+///     address,
+///     service,
+///     network adapter,
+///     Store app or account.
+/// Why:
+///     "The rule X keeps the program off the internet" is only true for such a rule.
+///     A rule for one port leaves every other way open,
+///     and a person would rely on a protection that is not there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function decidesWhetherItsProgramGetsOut(rule: OtherRule): boolean
+/// ```
+pub(crate) fn decides_whether_its_program_gets_out(rule: &OtherRule) -> bool {
+    // `all` is true when the closure says yes to every one of these fields.
+    let every_connection: bool = [
+        rule.service_name.as_str(),
+        rule.local_ports.as_str(),
+        rule.remote_ports.as_str(),
+        rule.local_addresses.as_str(),
+        rule.remote_addresses.as_str(),
+        rule.package_id.as_str(),
+        rule.user_owner.as_str(),
+        rule.user_authorized.as_str(),
+    ]
+    .iter()
+    .all(|field| return names_nothing(field));
+    let every_adapter: bool = rule.interfaces.is_empty()
+        && (names_nothing(rule.interface_types.as_str())
+            || rule.interface_types.eq_ignore_ascii_case("All"));
+    return rule.enabled
+        && rule.direction == Direction::Outgoing
+        && (rule.protocol == TCP || rule.protocol == ANY_PROTOCOL)
+        && every_connection
+        && every_adapter;
+}
+
+/// What:
 ///     `other_program_decision` finds the rule of Windows or another program that decides about one program.
 /// Why:
 ///     Deleting an own program decision and undoing one name the rule that still blocks or lets it out.
@@ -84,8 +156,7 @@ pub(crate) fn other_program_decision(
     let mut allow_name: Option<String> = None;
     // Each stored rule is checked for a decision about this program.
     for rule in rules {
-        // Disabled rules and incoming rules do not decide outbound use.
-        if !rule.enabled || rule.direction != Direction::Outgoing {
+        if !decides_whether_its_program_gets_out(rule) {
             continue;
         }
         // wfwc's own rules were already grouped under their program answer.
@@ -198,8 +269,7 @@ pub(crate) fn other_folder_decisions(
     let mut decisions: Vec<OtherRuleProgramDecision> = Vec::new();
     // Each stored rule is checked for a program inside the folder.
     for rule in rules {
-        // Disabled rules and incoming rules do not decide outbound use.
-        if !rule.enabled || rule.direction != Direction::Outgoing {
+        if !decides_whether_its_program_gets_out(rule) {
             continue;
         }
         // wfwc's own rules were already grouped under their program answer.

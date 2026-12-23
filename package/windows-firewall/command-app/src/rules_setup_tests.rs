@@ -286,6 +286,42 @@ fn delete_own_program_folder_and_port_answers_confirm_and_change() {
     }
 }
 
+/// After forgetting an allow the screen says that it is done and that undo works,
+/// also when a rule of Windows blocks the program.
+/// That the allow did not help is no news any more.
+#[test]
+fn forgetting_an_allow_never_says_that_the_program_is_still_refused() {
+    let mut env = FakeEnvironment::new()
+        .with_inputs(&["1", "d", "y"])
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        });
+    let allowed: Rule = cargo_rule();
+    assert_eq!(allowed.action, Action::Allow);
+    let Target::Program {
+        path,
+        ..
+    } = &allowed.target
+    else {
+        panic!("the rule is about a program");
+    };
+    let mut blocking = FakeEnvironment::other_rule("File sharing", Action::Block, "*");
+    blocking.direction = wfwc_rule_core::Direction::Outgoing;
+    blocking.application_name = path.as_str().to_string();
+    env.all_other_rules = Ok(vec![blocking]);
+    env.service_answers_answer = ReadAnswer::Value(answers(vec![AnswerView {
+        rule: allowed.clone(),
+        remaining: Remaining::Forever,
+        folder_program_count: None,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    }]));
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 0, "{output}");
+    assert!(!output.contains("was allowed, but"), "{output}");
+    assert!(output.contains("wfwc undo"), "{output}");
+}
+
 #[test]
 fn change_own_rule_action_and_duration_confirm_and_change() {
     let rule = adobe_folder_rule();

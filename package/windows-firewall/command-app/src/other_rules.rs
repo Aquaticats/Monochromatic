@@ -160,6 +160,8 @@ pub fn matching_other_rules(
 /// Why:
 ///     Windows lets a block win over an allow,
 ///     so after an allow the command names a rule that still refuses the program.
+///     A rule for one port or address does not refuse the program,
+///     so it is not named.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -173,7 +175,9 @@ pub fn blocking_rule_for(
     program: &ProgramMatch,
 ) -> Option<OtherRule> {
     for rule in rules {
-        if !rule.enabled || rule.action != Action::Block || rule.direction != Direction::Outgoing {
+        if rule.action != Action::Block
+            || !crate::other_rule_decisions::decides_whether_its_program_gets_out(rule)
+        {
             continue;
         }
         if rule

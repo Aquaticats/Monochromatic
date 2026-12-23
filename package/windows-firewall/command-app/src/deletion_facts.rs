@@ -218,7 +218,7 @@ pub(crate) fn other_program_rules(
             skipped_deleting = true;
             continue;
         }
-        if !rule.enabled || rule.direction != Direction::Outgoing {
+        if !crate::other_rule_decisions::decides_whether_its_program_gets_out(rule) {
             continue;
         }
         if !rule.application_name.eq_ignore_ascii_case(path.as_str()) {

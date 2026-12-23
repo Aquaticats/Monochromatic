@@ -643,6 +643,44 @@ fn undo_port_names_another_rule_that_still_lets_visitors_in() {
     ));
 }
 
+/// A rule of Windows for one port,
+/// address,
+/// service or account is never said to keep the program off the internet,
+/// because every other way stays open.
+#[test]
+fn a_limited_rule_of_windows_does_not_decide_whether_a_program_gets_out() {
+    let mut whole = FakeEnvironment::other_rule("whole", Action::Block, "");
+    whole.direction = wfwc_rule_core::Direction::Outgoing;
+    whole.application_name = r"C:\Apps\ace.exe".to_string();
+    let decides = crate::other_rule_decisions::decides_whether_its_program_gets_out;
+    assert!(decides(&whole));
+    let limits: [(&str, fn(&mut wfwc_service_messages::OtherRule)); 8] = [
+        ("port", |rule| rule.remote_ports = "25".to_string()),
+        ("address", |rule| {
+            rule.remote_addresses = "192.0.2.1/32".to_string()
+        }),
+        ("service", |rule| rule.service_name = "Dnscache".to_string()),
+        ("adapter", |rule| {
+            rule.interfaces = vec!["Wi-Fi".to_string()]
+        }),
+        ("adapter kind", |rule| {
+            rule.interface_types = "Wireless".to_string()
+        }),
+        ("Store app", |rule| {
+            rule.package_id = "S-1-15-2-1".to_string()
+        }),
+        ("account", |rule| {
+            rule.user_authorized = "D:(A;;CC;;;BU)".to_string()
+        }),
+        ("switched off", |rule| rule.enabled = false),
+    ];
+    for (name, limit) in limits {
+        let mut limited = whole.clone();
+        limit(&mut limited);
+        assert!(!decides(&limited), "{name}");
+    }
+}
+
 /// Undoing a program block or allow names a rule of Windows that decides afterwards.
 #[test]
 fn undo_of_program_allow_or_block_names_rule_of_windows_deciding_afterwards() {
