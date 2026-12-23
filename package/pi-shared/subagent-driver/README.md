@@ -5266,9 +5266,10 @@ and its findings (`review.md`).
 The reviews folder is `$HOME/temp/agent/change-reviews` unless a command is given another,
 and that name says what the folder holds and no model's name.
 
-The reviewer's provider and model are the qwen plan's review pool's,
-read by `src/reviewer-of-a-change.ts` from the one record of the pools' models,
+A review runs on Pi's virtual reviewer,
+which asks DeepSeek's members in the order of the one record of the pools' models,
 `package/pi-shared/model-pool`.
+The pair is written in `src/run-settings-of-one-run.ts` and read through `src/reviewer-of-a-change.ts`.
 No command,
 option,
 run,
@@ -5361,8 +5362,9 @@ the branch a branch's change is read against;
 and `--runs-folder`.
 
 For each branch it writes the brief through the command above,
-then starts its review through the retrying start,
-so the review waits for a slot of the review pool instead of refusing.
+then starts its review through the retrying start.
+The virtual reviewer holds no slot in any pool,
+so no pool's room makes a review wait.
 The run's words are fixed here,
 with the reasons beside them in `src/run-settings-of-one-run.ts`:
 its worktree starts at the branch's tip;
