@@ -1004,12 +1004,6 @@ pub fn refused_removal_report(root: &Path) -> String {
     );
 }
 
-/// `std::fs::remove_dir_all`,
-/// as the attempt a patient removal repeats.
-fn remove_the_tree(root: &Path) -> std::io::Result<()> {
-    return std::fs::remove_dir_all(root);
-}
-
 /// What:
 ///  Remove a fixture tree,
 ///  waiting within `REMOVAL_TRIES` pauses of `REMOVAL_PAUSE` while it is still gaining entries,
@@ -1031,8 +1025,12 @@ fn remove_the_tree(root: &Path) -> std::io::Result<()> {
 /// ```
 pub fn remove_the_fixture(root: &Path) {
     restore_owner_access(root);
-    let removed: std::io::Result<()> =
-        remove_patiently(root, &remove_the_tree, REMOVAL_TRIES, REMOVAL_PAUSE);
+    let removed: std::io::Result<()> = remove_patiently(
+        root,
+        &super::fixture_tree_removal_that_follows_no_link::remove_the_tree,
+        REMOVAL_TRIES,
+        REMOVAL_PAUSE,
+    );
     if let Err(error) = removed {
         panic!(
             "remove only the fixture: {error}; {}",
@@ -1078,6 +1076,10 @@ pub fn settle_fixture(
     // ```ts
     // try { removePatiently(root, removeDirAll, REMOVAL_TRIES, REMOVAL_PAUSE); } catch {}
     // ```
-    let _removed: std::io::Result<()> =
-        remove_patiently(root, &remove_the_tree, REMOVAL_TRIES, REMOVAL_PAUSE);
+    let _removed: std::io::Result<()> = remove_patiently(
+        root,
+        &super::fixture_tree_removal_that_follows_no_link::remove_the_tree,
+        REMOVAL_TRIES,
+        REMOVAL_PAUSE,
+    );
 }
