@@ -1016,6 +1016,7 @@ fn a_change_during_the_look_restarts_it_and_keeps_the_new_file() {
         "the look started",
     );
     put_fixture(&root.join("new.flac"), "tone.mp3");
+    crate::folder_listing::reset_listing_counts();
     controller.handle_source_changed(crate::change_set::Change::Paths(
         crate::change_set::DirtyPaths::single(root.join("new.flac"), false),
     ));
@@ -1023,6 +1024,10 @@ fn a_change_during_the_look_restarts_it_and_keeps_the_new_file() {
     *lock.lock().expect("gate lock") = true;
     wake.notify_all();
     wait_look_done(&mut controller, 0);
+    assert!(
+        crate::folder_listing::listed_folders() >= 2,
+        "the stale look was started again, so the folder was walked a second time"
+    );
     assert!(
         controller.music_folder_start.last_observed
             .iter()
