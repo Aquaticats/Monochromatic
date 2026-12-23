@@ -214,6 +214,7 @@ fn painting_settings(options: &PaintingOptions) -> Result<Option<PaintingSetting
         exit_status: options.exit_status,
         command_started_at: options.command_started_at.clone(),
         background_jobs: options.background_jobs,
+        prompt_owner_pid: options.prompt_owner_pid,
     }));
 }
 

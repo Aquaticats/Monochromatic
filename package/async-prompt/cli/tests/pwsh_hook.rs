@@ -77,6 +77,7 @@ use crate::pwsh_hook_fixtures::{
     SLOW_RESULT_TEXT,
     WORK_FOLDER_NAME,
     before_enter_binary,
+    find_bytes,
     group_is_alive,
     liveness_paths,
     pwsh_binary,
@@ -458,6 +459,100 @@ fn a_command_of_several_lines_ends_the_worker_when_continuation_appears() {
     );
     let _output: Vec<u8> = pwsh.finish();
     wait_for_group_ended(next_group, "last worker group ended on shell exit");
+}
+
+/// An early result waits for the next prompt row instead of painting over the previous command's output.
+#[test]
+fn an_early_result_waits_for_the_next_prompt_to_be_drawn() {
+    // `scratch` owns this test's disposable folders and fails with install steps when pwsh is missing.
+    let mut scratch: PwshHookScratch = PwshHookScratch::new("early-result-waits-for-prompt");
+    // The slow stand-in prints its result at once so the worker has it before the next prompt is drawn.
+    scratch.write_slow_tool_body(&format!("printf '%s' '{SLOW_RESULT_TEXT}'"));
+    // `delay_file` switches the planted delay on only for the prompt this test measures.
+    let delay_file: PathBuf = scratch.root().join("delay-start");
+    scratch.set_variable(
+        "ASYNC_PROMPT_TEST_DELAY_FILE",
+        delay_file.to_str().expect("delay path is UTF-8"),
+    );
+    // `slept_file` is written after the planted sleep, before the wrapper waits for `release_file`.
+    let slept_file: PathBuf = scratch.root().join("start-slept");
+    scratch.set_variable(
+        "ASYNC_PROMPT_TEST_START_SLEPT",
+        slept_file.to_str().expect("slept path is UTF-8"),
+    );
+    // `release_file` lets the wrapper return so the shell can draw its next prompt.
+    let release_file: PathBuf = scratch.root().join("start-release");
+    scratch.set_variable(
+        "ASYNC_PROMPT_TEST_START_RELEASE",
+        release_file.to_str().expect("release path is UTF-8"),
+    );
+    // `real` is the built program path quoted for the wrapper shell script.
+    let real: String = format!("'{}'", async_prompt_binary_path());
+    // What:
+    // The wrapper delays `start` only when `delay_file` exists, sleeping before it signals `slept_file`,
+    // then waits for `release_file` before returning.
+    // Why:
+    // The planted sleep makes an early result ready while the shell is still inside its prompt function,
+    // before the new prompt row is drawn.
+    let wrapper_body: String = format!(
+        "if [ \"$1\" = start ] && [ -e \"$ASYNC_PROMPT_TEST_DELAY_FILE\" ]; then\n  {real} \"$@\"\n  code=$?\n  sleep 1\n  : > \"$ASYNC_PROMPT_TEST_START_SLEPT\"\n  while [ ! -e \"$ASYNC_PROMPT_TEST_START_RELEASE\" ]; do sleep 0.01; done\n  exit $code\nfi\nexec {real} \"$@\""
+    );
+    scratch.replace_async_prompt_with_script(&wrapper_body);
+    // The fixture writes `slow-marker` by default; remove it so only the next prompt runs the slow segment.
+    fs::remove_file(scratch.work().join("slow-marker")).expect("remove initial slow marker");
+    // `pwsh` is a real interactive PowerShell on a pseudo-terminal.
+    let mut pwsh: InteractivePwsh = start_pwsh_with_hook(&scratch);
+    // Switch the planted delay on for the next prompt, which the command's output precedes.
+    scratch.write_file(&delay_file, "");
+    // `mark` records where the terminal bytes of this command begin.
+    let mark: usize = pwsh.collected().len();
+    // The typed command prints the previous output line and switches the slow segment on for the next prompt;
+    // it splits the output text so only the command's output holds the whole text.
+    pwsh.send_line(
+        "Write-Output ('PREVIOUS-' + 'COMMAND-OUTPUT'); [System.IO.File]::WriteAllText('slow-marker', '')",
+    );
+    // Wait until the wrapper has slept with the next prompt not yet drawn.
+    wait_until(
+        "planted start delay slept",
+        Duration::from_secs(10),
+        || return slept_file.exists(),
+    );
+    // Collect the terminal bytes written during the planted sleep, including any early paint.
+    pwsh.collect_for(Duration::from_millis(100));
+    // `before_prompt_end` is where the bytes written before the next prompt stop.
+    let before_prompt_end: usize = pwsh.collected().len();
+    // Let the wrapper return so the shell can draw its next prompt.
+    scratch.write_file(&release_file, "go");
+    // What:
+    // `before_prompt` borrows the terminal bytes written between sending the command and the next prompt.
+    // Why:
+    // An early paint during the planted sleep lands in this span and would overwrite the previous output line.
+    let before_prompt: &[u8] = &pwsh.collected()[mark..before_prompt_end];
+    assert!(
+        find_bytes(before_prompt, b"PREVIOUS-COMMAND-OUTPUT").is_some(),
+        "the previous command's output must be present before the next prompt; bytes: {}",
+        String::from_utf8_lossy(before_prompt)
+    );
+    assert!(
+        find_bytes(before_prompt, b"\x1b7").is_none(),
+        "the worker painted before the next prompt was drawn; bytes before prompt: {}",
+        String::from_utf8_lossy(before_prompt)
+    );
+    // Wait for the next prompt's folder row, which the hook draws only after the wrapper returns.
+    let prompt_end: usize = pwsh.wait_for_bytes_after(
+        "next prompt after delayed command",
+        before_prompt_end,
+        WORK_FOLDER_NAME.as_bytes(),
+        Duration::from_secs(10),
+    );
+    // Wait for the worker's paint sequence after that prompt.
+    let _paint_end: usize = pwsh.wait_for_bytes_after(
+        "paint after the next prompt",
+        prompt_end,
+        b"\x1b7",
+        Duration::from_secs(10),
+    );
+    let _output: Vec<u8> = pwsh.finish();
 }
 
 /// A late result arrives after the prompt shows and the worker paints it with no key pressed.

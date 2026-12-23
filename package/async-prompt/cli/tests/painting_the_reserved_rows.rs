@@ -251,6 +251,86 @@ fn a_late_result_is_painted_on_the_reserved_row_and_restores_the_cursor() {
     let _output: Vec<u8> = bash.finish();
 }
 
+/// An early result waits for the next prompt row instead of painting over the previous command's output.
+#[test]
+fn an_early_result_waits_for_the_next_prompt_to_be_drawn() {
+    // `scratch` owns this test's disposable folders.
+    let scratch: PaintedPromptScratch = PaintedPromptScratch::new("paint-waits-for-prompt");
+    // `work` is the folder the fixture shell and worker run in.
+    let work: PathBuf = scratch.dir("work");
+    // The marker file switches the slow segment on in the fixture folder.
+    scratch.write_file(&work.join("slow-marker"), "");
+    // The stand-in prints its result at once so the worker has it before the next prompt is drawn.
+    scratch.write_stand_in("slow-tool", "printf 'EARLY-RESULT'");
+    // The configuration draws the slow segment above the shell row.
+    scratch.write_configuration(
+        r#"{
+  "lines": [
+    {"start": ["slow"], "end": []},
+    {"start": ["shell"], "end": []}
+  ],
+  "segments": {
+    "slow": {
+      "when-folder-has": ["slow-marker"],
+      "run": ["slow-tool"]
+    }
+  }
+}"#,
+    );
+    // `bash` is a real interactive bash on a pseudo-terminal.
+    let mut bash = scratch.start_bash(&work, 40);
+    // Wait for the initial prompt so readline owns the terminal before the command is typed.
+    bash.wait_for_bytes(
+        "initial prompt",
+        PROMPT_TEXT.as_bytes(),
+        Duration::from_secs(5),
+    );
+    // `start_output` is the file the fixture script writes the results folder path into.
+    let start_output: PathBuf = scratch.path().join("start-output");
+    // `start` builds the sourced command that starts one painted worker.
+    let start: String = start_command(&scratch, &start_output, 40, 1);
+    // The command prints a previous output line, starts the worker, then sleeps before bash draws the next prompt;
+    // the sleep is the planted delay that makes an early paint happen during command execution.
+    let command: String = format!(
+        "printf 'PREVIOUS-COMMAND-OUTPUT\\n'; {start}; sleep 1"
+    );
+    // `before_command` records where the terminal bytes of this command begin.
+    let before_command: usize = bash.collected().len();
+    bash.send_line(&command);
+    // Wait for the next prompt to be drawn after the planted sleep finishes.
+    let prompt_end: usize = bash.wait_for_bytes_after(
+        "prompt after delayed command",
+        before_command,
+        PROMPT_TEXT.as_bytes(),
+        Duration::from_secs(5),
+    );
+    // `prompt_start` is where the next prompt's text begins.
+    let prompt_start: usize = prompt_end - PROMPT_TEXT.len();
+    // What:
+    // `before_prompt` borrows the terminal bytes written between sending the command and the next prompt.
+    // Why:
+    // An early paint during the planted sleep lands in this span and would overwrite the previous output line.
+    let before_prompt: &[u8] = &bash.collected()[before_command..prompt_start];
+    assert!(
+        find_bytes(before_prompt, b"PREVIOUS-COMMAND-OUTPUT").is_some(),
+        "the previous command's output must be present before the next prompt; bytes: {}",
+        String::from_utf8_lossy(before_prompt)
+    );
+    assert!(
+        find_bytes(before_prompt, b"\x1b7").is_none(),
+        "the worker painted before the next prompt was drawn; bytes before prompt: {}",
+        String::from_utf8_lossy(before_prompt)
+    );
+    // Wait for the worker's paint sequence after that prompt.
+    let _paint_end: usize = bash.wait_for_bytes_after(
+        "paint after the next prompt",
+        prompt_end,
+        b"\x1b7",
+        Duration::from_secs(5),
+    );
+    let _output: Vec<u8> = bash.finish();
+}
+
 /// A layout needing more rows than reserved inserts those rows and the state records the larger need.
 #[test]
 fn a_layout_needing_more_rows_inserts_rows_and_records_the_larger_need() {

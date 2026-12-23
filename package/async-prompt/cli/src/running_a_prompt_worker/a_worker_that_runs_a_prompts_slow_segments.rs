@@ -687,18 +687,21 @@ pub fn run_the_worker(
     // ```
     let shell_process: Option<Pid> = shell_pid.and_then(Pid::from_raw);
     // What:
-    // `liveness_probe_file` duplicates the liveness descriptor for the main loop when it must signal the shell.
+    // What:
+    // `liveness_probe_file` duplicates the liveness descriptor for the main loop when it must signal the shell
+    // or when the painter must notice the prompt ending while it waits for the prompt to be drawn.
     // `try_clone` returns a second owned handle to the same pipe, and close-on-exec keeps it out of children.
     // Why:
-    // The main loop checks the pipe without waiting before it sends fish `SIGUSR1`.
+    // The main loop checks the pipe without waiting before it sends fish `SIGUSR1`,
+    // and a painter waiting for its prompt must stop when the shell has already ended the prompt.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const livenessProbeFile = shellProcess === undefined ? undefined : tryCloneFile(livenessFile, /* cloexec */ true);
+    // const livenessProbeFile = (shellProcess === undefined && painting === undefined) ? undefined : tryCloneFile(livenessFile, /* cloexec */ true);
     // ```
-    let liveness_probe_file: Option<File> = match shell_process {
-        // `Some(_)` means this prompt signals the shell, so the main loop needs its own handle.
-        Some(_) => match liveness_file.try_clone() {
+    let liveness_probe_file: Option<File> =
+        if shell_process.is_some() || painting.is_some() {
+        match liveness_file.try_clone() {
             // `Ok(probe_file)` owns the duplicated descriptor; it is marked close-on-exec before use.
             Ok(probe_file) => {
                 let _probe_close_on_exec: Result<(), rustix::io::Errno> =
@@ -708,10 +711,11 @@ pub fn run_the_worker(
             }
             // `Err(_)` keeps no probe; the worker still ends on its liveness pipe.
             Err(_) => None,
-        },
-        // `None` means no shell is signalled and no probe handle is made.
-        None => None,
-    };
+        }
+        } else {
+            // `None` means neither a fish signal nor a painter wait needs a probe handle.
+            None
+        };
     (liveness_file, shell_process, liveness_probe_file)
     };
     // What:
@@ -835,8 +839,16 @@ pub fn run_the_worker(
     // ```ts
     // const painter = painting === undefined ? undefined : new ReservedRowsPainter(painting);
     // ```
-    let mut reserved_rows_painter: Option<ReservedRowsPainter> =
-        painting.map(ReservedRowsPainter::for_settings);
+    let mut reserved_rows_painter: Option<ReservedRowsPainter> = painting.map(|settings| {
+        // What:
+        // `liveness_probe_file.as_ref().and_then(|probe| probe.try_clone().ok())` gives the painter its own duplicate of the liveness probe.
+        // Why:
+        // The painter stops waiting when the prompt ends while the main loop keeps its own probe for fish.
+        let painter_liveness_probe: Option<File> = liveness_probe_file
+            .as_ref()
+            .and_then(|probe_file| return probe_file.try_clone().ok());
+        return ReservedRowsPainter::for_settings(settings, painter_liveness_probe);
+    });
     // What:
     // `mpsc::channel::<WorkerEvent>()` makes a queue and its two ends.
     // Why:
