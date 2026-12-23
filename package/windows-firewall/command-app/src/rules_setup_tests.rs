@@ -169,7 +169,12 @@ fn delete_own_program_folder_and_port_answers_confirm_and_change() {
             "This forgets your answer for C:\\Program Files\\Adobe",
             Some(267),
         ),
-        (port_rule(), "d", "This closes port 25565 again.", None),
+        (
+            port_rule(),
+            "d",
+            "This forgets your answer for port 25565.",
+            None,
+        ),
     ];
     for (rule, action, expected, folder_count) in cases {
         let mut env = FakeEnvironment::new()
@@ -303,7 +308,16 @@ fn search_other_rules_finds_two_same_named_rules_and_deletes_one() {
     assert!(output.contains("Two rules are named \"File sharing\". Both came with Windows."));
     assert!(output.contains("lets in your home network"));
     assert!(output.contains("lets in any public network"));
-    assert!(output.contains("Home still can."));
+    let flat: String = output
+        .split_whitespace()
+        .collect::<Vec<&str>>()
+        .join(" ");
+    assert!(
+        flat.contains(
+            "This removes the rule that let people on public networks reach port 445. Home still can."
+        ),
+        "output: {output}"
+    );
     assert!(output.contains("This rule came with Windows."));
     assert_eq!(
         env.rules_list
