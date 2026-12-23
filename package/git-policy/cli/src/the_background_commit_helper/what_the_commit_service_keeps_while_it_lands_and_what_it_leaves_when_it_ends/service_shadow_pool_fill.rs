@@ -30,6 +30,7 @@ use crate::running_the_real_git_program::running_a_git_command_reading_its_answe
     absolute_reported,
     answers_of,
     object_format_of,
+    ref_format_of,
 };
 /// One thread per fill,
 /// which the system may refuse.
@@ -37,8 +38,6 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     refused_thread_sentence,
     spawn_named,
 };
-/// One answer without the line feed that ends it.
-use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::without_the_terminator;
 /// What a commit request names,
 /// and the facts a shadow is made from.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest;
@@ -249,23 +248,6 @@ fn facts_of(
         object_format_of(object_format.as_slice())?,
         ref_format_of(ref_format.as_slice()),
     ));
-}
-
-/// What:
-///  The ref backend one answer names.
-/// Why:
-///   `reftable` is the only backend besides the files one this package knows,
-///  and every other answer names the files backend.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// withoutTheTerminator(answer) === 'reftable' ? Reftable : Files
-/// ```
-fn ref_format_of(answer: &[u8]) -> RefFormat {
-    return match without_the_terminator(answer) == b"reftable" {
-        true => RefFormat::Reftable,
-        false => RefFormat::Files,
-    };
 }
 
 /// What:

@@ -174,7 +174,8 @@ Every shipped caller was read for what it does with that `None`:
 
 ## The refusal and its controls
 
-`objects_are_replaced` returns `true` when `GIT_REFERENCE_BACKEND` names any store but exactly `files`,
+`objects_are_replaced` returns `true` when `GIT_REF_STORAGE_FORMAT` or `GIT_REFERENCE_BACKEND`
+names any store but exactly `files`,
 when `reftable` exists in the common directory,
 and otherwise reads the repository's own `config` and declines
 `extensions.refStorage` with any value but exactly `files`
@@ -218,7 +219,7 @@ The declines this branch adds are these:
 - `extensions.refStorage` set to `reftable` with no `reftable` folder behind it;
 - a `reftable://` or `files://` payload that puts the store outside the common directory,
   including a reftable folder moved away and a linked worktree of that repository;
-- `GIT_REFERENCE_BACKEND` naming anything but exactly `files`;
+- `GIT_REF_STORAGE_FORMAT` or `GIT_REFERENCE_BACKEND` naming anything but exactly `files`;
 - `GIT_OBJECT_DIRECTORY` or `GIT_ALTERNATE_OBJECT_DIRECTORIES` naming another object store,
   or `GIT_REPLACE_REF_BASE` naming another base of replacement refs,
   in the service's own environment,
@@ -245,7 +246,7 @@ The controls in the default build:
   a files store named as a `files://` payload declines,
   while Git resolves the history and the replacement there.
 - `repo_read_odb::tests::an_environment_that_moves_the_ref_store_declines_the_database`:
-  a files repository whose replace ref sits in the store `GIT_REFERENCE_BACKEND` names declines the reader,
+  a files repository whose replace ref sits in the store either variable names declines the reader,
   and Git reads the replacement there in the control.
 - `service_commit::an_amend_of_a_replaced_commit_lands_with_gits_parents`:
   an amend of a replaced commit lands with Git's parents,
@@ -441,6 +442,12 @@ and its name is defined in `environment.h` line 46.
 The later rename to `GIT_REF_STORAGE_FORMAT`,
 with the old name kept as an alias,
 is commit `768ec528646c` and is not in 2.56.1.
+Git 2.98.0 has it:
+with both names set,
+`git rev-parse --show-ref-format` answers what `GIT_REF_STORAGE_FORMAT` names,
+and the old name alone still moves the store.
+The reader declines when either name is set to anything but `files`,
+whichever Git runs.
 
 Measured on the host with Git 2.56.1,
 on a files repository whose two commits were made before the variable was set:

@@ -76,6 +76,7 @@ use crate::support_observation::{
     observe,
 };
 use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
     stderr_of,
 };
@@ -164,6 +165,15 @@ const LARGE_WORKTREES: usize = 8;
 ///  taken in turn,
 ///  so both arms meet the same host load and a median is a median of seven.
 const PAIRS: usize = 7;
+
+/// What:
+///  A fixture time older than any index this test writes,
+///  in seconds since the Unix epoch.
+/// Why:
+///  `status` must rewrite a tracked file's cached stat for the index to need writing on Git 2.98,
+///  and a fixed time in 2001 is older than a freshly made index whatever this host's clock says.
+///  It is a test fixture time and not a shipped limit.
+const STALE_FILE_TIME_SECONDS: u64 = 1_000_000_000;
 
 /// How long this file waits for one traced command,
 ///  which is the ceiling of its own that the wait carries:
@@ -502,6 +512,51 @@ fn fixture_holding_records_and_a_rerere_cache(
 }
 
 /// What:
+///  Give `repo` a tracked file whose cached stat is older than the file on disk,
+///  so an ordinary `git status` refreshes its index entry and writes the index.
+/// Why:
+///  Git 2.98's `git status` takes the optional index lock only when the index needs a write
+///  (`repo_lock_and_update_index_if_able` in `builtin/commit.c` calls `index_needs_write` in `read-cache.c`),
+///  while Git 2.56 took that lock on every ordinary status;
+///  a stale modification time with unchanged content makes the refresh rewrite the index on both releases,
+///  so the tests' lock-taking control proves an optional lock was actually taken.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// fs.writeFileSync(repo + '/tracked.txt', 'tracked\n');
+/// git(repo, ['add', '--', 'tracked.txt']);
+/// git(repo, ['-c', 'maintenance.auto=false', 'commit', '--quiet', '--message=tracked']);
+/// fs.utimesSync(repo + '/tracked.txt', STALE_FILE_TIME_SECONDS, STALE_FILE_TIME_SECONDS);
+/// ```
+fn a_tracked_file_whose_refresh_writes_the_index(
+    fixture: &Fixture,
+    repo: &Path,
+) {
+    let tracked: PathBuf = repo.join("tracked.txt");
+    std::fs::write(tracked.as_path(), b"tracked\n").expect("a tracked file");
+    git(fixture, repo, &["add", "--", "tracked.txt"]);
+    git(
+        fixture,
+        repo,
+        &[
+            "-c",
+            "maintenance.auto=false",
+            "commit",
+            "--quiet",
+            "--message=tracked",
+        ],
+    );
+    let older: std::time::SystemTime =
+        std::time::SystemTime::UNIX_EPOCH + Duration::from_secs(STALE_FILE_TIME_SECONDS);
+    let file: std::fs::File = std::fs::File::options()
+        .write(true)
+        .open(tracked.as_path())
+        .expect("the tracked file opens");
+    file.set_modified(older)
+        .expect("the tracked file takes the older time");
+}
+
+/// What:
 ///  Plant `references` reference files under `.git/refs/heads/walked` and `worktrees` administrative folders
 ///  under `.git/worktrees`,
 ///  all of which a full lock walk used to descend,
@@ -703,6 +758,8 @@ fn a_start_that_takes_no_lock_reads_no_record_and_lists_no_rerere_entry() {
     }
     // The same Git command must skip the record directory only when the environment
     // actually disables optional locks. Neither run changes this process's environment.
+    // Give status an index refresh must rewrite, so Git 2.98 takes its optional lock as Git 2.56 does.
+    a_tracked_file_whose_refresh_writes_the_index(&fixture, repo.as_path());
     let status: &[&str] = &["status", "--short"];
     let disabled = traced_counts(&fixture, &repo, status, Some("0"));
     let extra = figures_that_must_be_zero(&disabled);
@@ -872,6 +929,9 @@ fn a_status_start_does_not_grow_with_references_worktrees_or_records() {
     let (large_fixture, large_repo): (Fixture, PathBuf) =
         fixture_holding_records_and_a_rerere_cache(label, RECORDS);
     plant_references_and_worktrees(large_repo.as_path(), LARGE_REFERENCES, LARGE_WORKTREES);
+    // Give each status an index refresh must rewrite, so Git 2.98 takes its optional lock as Git 2.56 does.
+    a_tracked_file_whose_refresh_writes_the_index(&small_fixture, small_repo.as_path());
+    a_tracked_file_whose_refresh_writes_the_index(&large_fixture, large_repo.as_path());
     // One ordinary status in each fixture, traced the way every arm of this file is.
     let status: &[&str] = &["status", "--short"];
     let small: Counts = traced_counts(&small_fixture, small_repo.as_path(), status, None);

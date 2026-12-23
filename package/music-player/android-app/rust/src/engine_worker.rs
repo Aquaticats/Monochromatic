@@ -346,8 +346,7 @@ use crate::engine_worker_late_gain::CallbackGain;
 ///  The real decoder and AAudio implementation of the host-testable load steps lives in a sibling module.
 /// Why:
 ///  Keeping the output implementation here leaves the worker's own file smaller,
-///  while `handle_load` only
-///  drives the shared order.
+///  while `handle_load` only drives the shared order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -318,6 +318,8 @@ whatever the error is.
 > the levels are kept with the music,
 > for everyone who plays from it.
 
+On Android the first sentence ends with "on this phone".
+
 #### A drive connected read-only
 
 Recognized by the connection being read-only while the device itself is not (`ro=0` on Linux).

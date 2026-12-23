@@ -315,7 +315,7 @@ impl PageCatalog {
         &mut self,
         paths: &[PathBuf],
     ) -> Vec<PathBuf> {
-        let removed_set: HashSet<&Path> = paths.iter().map(|path| return path.as_path()).collect();
+        let removed_set: HashSet<&Path> = paths.iter().map(PathBuf::as_path).collect();
         let mut touched_pages: HashSet<usize> = HashSet::new();
         for path in paths {
             if let Some((page_slot, _row_index)) = self.row_of_path.get(path) {
@@ -327,13 +327,24 @@ impl PageCatalog {
         for page_slot in touched_pages {
             let page = &mut self.pages[page_slot];
             let before: usize = page.rows.len();
-            page.rows.retain(|row| {
+            // What:     Keep every row whose path is not removed, moving the others out in catalog order.
+            // Why:      The page's row order must stay the walk order after removals.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const kept: PageRow[] = [];
+            // for (const row of page.rows) { if (removedSet.has(row.path)) removed.push(row.path); else kept.push(row); }
+            // page.rows = kept;
+            // ```
+            let mut kept: Vec<PageRow> = Vec::with_capacity(page.rows.len());
+            for row in page.rows.drain(..) {
                 if removed_set.contains(row.path.as_path()) {
                     removed.push(row.path.clone());
-                    return false;
+                } else {
+                    kept.push(row);
                 }
-                return true;
-            });
+            }
+            page.rows = kept;
             if page.rows.len() != before {
                 page.clusters_computed = false;
                 let mut rows: Vec<(PathBuf, usize)> = Vec::with_capacity(page.rows.len());
@@ -557,11 +568,9 @@ impl PageCatalog {
         // ```ts
         // return this.pages[pageSlot]?.rows[rowIndex]?.path;
         // ```
-        return self
-            .pages
-            .get(page_slot)
-            .and_then(|page| return page.rows.get(row_index))
-            .map(|row| return &row.path);
+        let page: &PageData = self.pages.get(page_slot)?;
+        let row: &PageRow = page.rows.get(row_index)?;
+        return Some(&row.path);
     }
 
     /// What:
@@ -588,10 +597,8 @@ impl PageCatalog {
         // const slot = this.rowOfPath.get(path); return slot ? this.pages[slot[0]].rows[slot[1]].listed : undefined;
         // ```
         let (page_slot, row_index) = self.row_of_path(path)?;
-        return self
-            .pages
-            .get(page_slot)
-            .and_then(|page| return page.rows.get(row_index))
-            .map(|row| return &row.listed);
+        let page: &PageData = self.pages.get(page_slot)?;
+        let row: &PageRow = page.rows.get(row_index)?;
+        return Some(&row.listed);
     }
 }

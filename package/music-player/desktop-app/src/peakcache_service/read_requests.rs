@@ -102,8 +102,7 @@ pub(crate) enum Read {
         visible: Vec<PathBuf>,
     },
     /// What:
-    ///     `SetMemoryCap` replaces the resident cap and transient sorting budget of the open cache and its
-    ///     gain table.
+    ///     `SetMemoryCap` replaces the resident cap and transient sorting budget of the open cache and its gain table.
     /// Why:
     ///     the Settings page applies a new memory limit in a message nobody waits for.
     ///
