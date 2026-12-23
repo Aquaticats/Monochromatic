@@ -1163,9 +1163,15 @@ class MusicFolderCacheTest {
     fun aCacheFolderMadeAfterResolvingIsUsed() {
         /** Store resolved while there is no cache folder. */
         val opened = store("primary:Music", listOf(writeGrant("primary:Music")))
-        addCacheFolder("primary:Music")
+        // Another device's folder, with an id the provider would not give one made here.
+        addFolder(
+            "primary:Music/synced",
+            "primary:Music",
+            CACHE_FOLDER_NAME,
+            DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE.toLong(),
+        )
         createAndClose(opened, "a.tmp")
-        assertEquals("primary:Music/" + CACHE_FOLDER_NAME, opened.resolvedCacheDocumentId)
+        assertEquals("primary:Music/synced", opened.resolvedCacheDocumentId)
         assertEquals(1, provider.documents.values.count { it.name == CACHE_FOLDER_NAME })
         assertEquals(listOf("a.tmp"), opened.list().names.toList())
     }
