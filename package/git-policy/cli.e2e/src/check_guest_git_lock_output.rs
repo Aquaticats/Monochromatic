@@ -105,6 +105,18 @@ pub trait DriverOutput {
 /// ```
 pub struct TerminalDriverOutput;
 
+/// What:
+///     `impl DriverOutput for TerminalDriverOutput` gives the production sink the three writes:
+///     `stdout_line` and `stderr_line` print one line with its newline through `println!` and `eprintln!`,
+///     and `stderr_text` prints already-rendered text without adding one through `eprint!`.
+/// Why:
+///     The binary's progress and refusal lines then match the TypeScript driver's `console.log` and `console.error`
+///     output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const terminal = { stdoutLine: console.log, stderrLine: console.error, stderrText: process.stderr.write };
+/// ```
 impl DriverOutput for TerminalDriverOutput {
     /// Print one line to standard output.
     ///
@@ -178,6 +190,20 @@ pub struct SinkGuestRunReporter<'sink, Output: DriverOutput> {
     pub output: &'sink mut Output,
 }
 
+/// What:
+///     `impl<Output: DriverOutput> GuestRunReporter for SinkGuestRunReporter<'_, Output>` turns the three whole-run events
+///     into lines:
+///     a kept guest and its destroy hint on standard output,
+///     a guest the run did not create on standard error,
+///     and a destroy that also failed on standard error with the refusal's class and sentence.
+/// Why:
+///     The shared whole-run lifecycle reports those three events,
+///     and the driver's sink needs the exact captured wording on the right stream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reporter = { keptGuest, noGuestDestroyed, destroyAlsoFailed };
+/// ```
 impl<Output: DriverOutput> GuestRunReporter for SinkGuestRunReporter<'_, Output> {
     /// Report a guest kept for inspection on standard output.
     ///

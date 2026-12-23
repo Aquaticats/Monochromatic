@@ -5,11 +5,49 @@
 //!  judge command and detached arm step are the durable oracle the driver judges against,
 //!  and other tests reuse the script builders without starting a guest.
 
+/// Import the resolved backend target record.
+/// What:
+///     `AdoptionGuestTarget` pairs a `GuestBackend` with the guest-name words and hostname rule.
+/// Why:
+///     `pull_arm_log` and `case_script` hand that target to the shared detached and script helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AdoptionGuestTarget } from './adoption-guest-backend.ts';
+/// ```
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
+/// Import the shared detached step and single guest script helpers.
+/// What:
+///     `detached_step` starts a long guest script detached and waits for its status line;
+///     `guest_script` runs one bounded script in the guest and answers its log text.
+/// Why:
+///     `pull_arm_log` runs the cases script through the first and `case_script` runs the judge command through the
+///     second.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { detachedStep, guestScript } from './detached-step.ts';
+/// ```
 use crate::check_guest_adoption_detached::{
     detached_step,
     guest_script,
 };
+/// Import the lost-event fixture names and marker list.
+/// What:
+///     `ARM_BOUND_MILLISECONDS` and `PULL_MARGIN_MILLISECONDS` are the case script's bound and the pull margin;
+///     `ARM_LOG` is the log name the detached step writes;
+///     `GUEST_VARIABLE` is the variable the judge reads;
+///     `JUDGE_TEST` and `ZEDLET_TEST` are the two exact test names;
+///     `OPEN_ZFS_PATH` and `POOL` are the guest's OpenZFS tool path and pool name;
+///     and `expected_arm_markers` returns the case markers as owned strings.
+/// Why:
+///     The case script and the judge command export those exact names and run those tests,
+///     and `pull_arm_log` requires the markers through that function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ARM_BOUND_MILLISECONDS, ARM_LOG, GUEST_VARIABLE, JUDGE_TEST, OPEN_ZFS_PATH, POOL, PULL_MARGIN_MILLISECONDS, ZEDLET_TEST, expectedArmMarkers } from './check-guest-lost-events-fixture.ts';
+/// ```
 use crate::check_guest_lost_events_fixture::{
     ARM_BOUND_MILLISECONDS,
     ARM_LOG,
@@ -21,11 +59,78 @@ use crate::check_guest_lost_events_fixture::{
     ZEDLET_TEST,
     expected_arm_markers,
 };
+/// Import the injectable program boundary every command runs through.
+/// What:
+///     `ProgramRunner` is the trait a runner implements to run steps and host queries.
+/// Why:
+///     `pull_arm_log` and `case_script` are generic in `Runner: ProgramRunner` so tests pass a recording stand-in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from './mvm-guest-step-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the milliseconds in one second.
+/// What:
+///     `MILLISECONDS_PER_SECOND` is 1,000,
+///     the factor `case_script` multiplies its whole-second bound by to get the step's milliseconds.
+/// Why:
+///     The judge's bound is given in seconds,
+///     while the guest step helper takes milliseconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MILLISECONDS_PER_SECOND } from './mvm-guest-bounds.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_bounds::MILLISECONDS_PER_SECOND;
+/// Import the shared pulled-log marker check.
+/// What:
+///     `require_markers(text, markers, subject, because)` refuses with a sentence naming the first marker the log lacks,
+///     its subject and the reason a missing marker matters.
+/// Why:
+///     `pull_arm_log` requires every case marker in the pulled log,
+///     so an arm that printed none of them refuses instead of passing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { requireMarkers } from './mvm-guest-arm-log.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_arm_log::require_markers;
+/// Import the chosen guest name and log folder record.
+/// What:
+///     `GuestChosen` holds the guest's name and its log folder.
+/// Why:
+///     `pull_arm_log` and `case_script` take one to name their guest and find its logs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the typed refusal the guest helpers return.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     `pull_arm_log` and `case_script` answer `Result<String, GuestScriptRefusal>`,
+///     so a refused script or missing marker keeps its class and words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError('the pulled lost-event case log lacks ...; the guest ran the cases without performing one of them');
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// Import the record of which guests already had their shared folder prepared.
+/// What:
+///     `PreparedGuests` remembers each guest name whose shared folder was already made.
+/// Why:
+///     `pull_arm_log` passes its caller's preparation state to the shared detached step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prepared = new Set<string>();
+/// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 
 /// The case script:
