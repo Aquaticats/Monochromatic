@@ -8,7 +8,7 @@ use super::*;
 impl Controller {
     /// The app config folder and home folder for the cache,
     /// or test paths.
-    fn cache_paths(&self) -> Option<(PathBuf, PathBuf)> {
+    pub(crate) fn cache_paths(&self) -> Option<(PathBuf, PathBuf)> {
         #[cfg(test)]
         {
             return self.music_folder_test_paths.clone();
@@ -19,20 +19,6 @@ impl Controller {
             let home: PathBuf = directories::BaseDirs::new()?.home_dir().to_path_buf();
             return Some((app, home));
         }
-    }
-
-    /// Build the OpenRequest for one folder.
-    fn open_request(
-        &self,
-        root: &Path,
-    ) -> Option<OpenRequest> {
-        let (app_folder, home_folder) = self.cache_paths()?;
-        return Some(OpenRequest {
-            opened_folder: root.to_path_buf(),
-            app_folder,
-            home_folder,
-            identity: crate::peakcache::cache_identity(),
-        });
     }
 
     /// Start the worker for one folder and return its handle,
@@ -60,14 +46,6 @@ impl Controller {
             let _detached = thread::spawn(move || drop(old));
         }
         self.music_folder_start.library = Some(library);
-    }
-
-    /// Send every held fact change of the open library before another opens.
-    pub(crate) fn flush_before_switch(&mut self) {
-        self.music_folder_start.record_measured();
-        if let Some(library) = self.music_folder_start.library.as_ref() {
-            let _ = library.flush_facts();
-        }
     }
 
     /// Start the restore worker;
@@ -215,75 +193,6 @@ impl Controller {
         }
         self.poll_music_folder_work();
         return handled_events || handled_look;
-    }
-
-    /// Forget the previous library's look and carry-over state for one opened folder.
-    fn reset_music_folder_start(
-        &mut self,
-        root: &Path,
-    ) {
-        self.music_folder_start.root = Some(root.to_path_buf());
-        self.music_folder_start.last_observed.clear();
-        self.music_folder_start.carried_over.clear();
-        self.music_folder_start.carry_over_in_flight = false;
-        self.music_folder_start.look_retry = None;
-        self.music_folder_start.look_retries = 0;
-        self.music_folder_start.flush_wanted = false;
-        self.music_folder_start.cache_folder = None;
-    }
-
-    /// Work the controller does on its own thread between worker messages.
-    fn poll_music_folder_work(&mut self) {
-        self.music_folder_start.record_measured();
-        if self.music_folder_start.flush_wanted {
-            self.music_folder_start.flush_wanted = false;
-            if let Some(library) = self.music_folder_start.library.as_ref()
-                && let Err(error) = library.flush_facts()
-            {
-                tracing::warn!(?error, "could not ask the music-folder worker to write the facts");
-            }
-        }
-        // What:     Retry a dropped look once no newer change arrived.
-        // Why:      changes reported during the look bumped the generation;
-        //           a settled generation lets the look's result be taken.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (lookRetry && lookRetry.generation === rescanGeneration && lookRetries < MAX) { beginLook(root); lookRetries++; }
-        // ```
-        if let Some((root, generation)) = self.music_folder_start.look_retry.clone()
-            && self.music_folder_start.look.is_none()
-            && generation == self.music_folder_start.rescan_generation
-        {
-            self.music_folder_start.look_retry = None;
-            self.music_folder_start.look_retries = self.music_folder_start.look_retries.wrapping_add(1);
-            self.begin_look(&root);
-        }
-        self.maybe_carry_over();
-    }
-
-    /// Ask the worker to take the private cache's levels over for the observed files.
-    fn maybe_carry_over(&mut self) {
-        let Some(root) = self.music_folder_start.root.clone() else {
-            return;
-        };
-        if self.music_folder_start.carry_over_in_flight
-            || self.music_folder_start.carried_over.contains(&root)
-            || self.music_folder_start.last_flush_failure.is_some()
-            || self.music_folder_start.last_observed.is_empty()
-            || !self.peaks.is_unlocked()
-        {
-            return;
-        }
-        let Some(library) = self.music_folder_start.library.as_ref() else {
-            return;
-        };
-        let files: Vec<ObservedFile> = self.music_folder_start.last_observed.clone();
-        self.music_folder_start.carry_over_in_flight = true;
-        if let Err(error) = library.carry_over_from_private(files, self.peaks.clone()) {
-            self.music_folder_start.carry_over_in_flight = false;
-            tracing::warn!(?error, "could not ask the music-folder worker to carry private levels over");
-        }
     }
 
     /// Route one worker message.

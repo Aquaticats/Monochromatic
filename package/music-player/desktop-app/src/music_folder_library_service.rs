@@ -22,6 +22,11 @@ mod service_types;
 mod worker;
 /// The worker operations that answer requests.
 mod worker_operations;
+/// The worker handlers for changes,
+/// measured batches and carry-over.
+mod worker_extra;
+/// The handle requests for changes and measured batches.
+mod change_requests;
 /// Path conversion helpers for the worker.
 mod worker_paths;
 
@@ -306,31 +311,6 @@ impl MusicFolderLibrary {
         });
     }
 
-    /// Apply watcher-reported files added,
-    /// changed and removed to the facts.
-    pub fn apply_changes(
-        &self,
-        changed: Vec<ObservedFile>,
-        removed: Vec<Vec<u8>>,
-        day: u32,
-    ) -> io::Result<()> {
-        return self.send(Request::Changes {
-            changed,
-            removed,
-            day,
-        });
-    }
-
-    /// Record many measured levels on the worker without a write.
-    pub fn record_measurements(
-        &self,
-        files: Vec<(ObservedFile, Decision)>,
-    ) -> io::Result<()> {
-        return self.send(Request::RecordMeasurements {
-            files,
-        });
-    }
-
     /// Record one measured level on the worker.
     pub fn record_measurement(
         &self,
@@ -367,18 +347,6 @@ impl MusicFolderLibrary {
     ) -> io::Result<()> {
         return self.send(Request::WriteListening {
             state,
-        });
-    }
-
-    /// Ask the worker to take private-cache levels of these files over and flush once.
-    pub(crate) fn carry_over_from_private(
-        &self,
-        files: Vec<ObservedFile>,
-        cache: crate::peakcache::CacheHandle,
-    ) -> io::Result<()> {
-        return self.send(Request::CarryOver {
-            files,
-            cache,
         });
     }
 

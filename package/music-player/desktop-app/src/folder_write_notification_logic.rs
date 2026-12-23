@@ -670,6 +670,10 @@ impl Ledger {
         history::save(&self.delivered, self.entry_key);
     }
 
+    /// What:
+    /// `pub(crate) fn delivered(&mut self, batch: Batch)` remembers an accepted folder and situation.
+    /// Why:
+    /// a repeat for this folder and situation stays quiet.
     pub(crate) fn delivered(&mut self, batch: Batch) {
         // What:     `insert` suggests to the reader that the delivered map now holds this situation.
         // Why:      a later repeat for this folder and situation stays quiet.

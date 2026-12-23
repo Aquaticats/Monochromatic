@@ -621,16 +621,9 @@ impl Controller {
         // const reporter = new RescanListingReporter(root, this.peaks);
         // const fresh = scanStreaming(root, Number.MAX_SAFE_INTEGER, reporter);
         // ```
-        let mut reporter = RescanListingReporter {
-            root: &root,
-            cache: &self.peaks,
-            changed: Vec::new(),
-            ended_without_error: true,
-        };
+        let mut reporter = RescanListingReporter { root: &root, cache: &self.peaks, changed: Vec::new(), ended_without_error: true };
         let fresh: Vec<PathBuf> = scan_streaming(&root, usize::MAX, &mut reporter);
-        let observed_files: Vec<truepeak_core::facts_of_a_library::ObservedFile> =
-            std::mem::take(&mut reporter.changed);
-        let walked_clean: bool = reporter.ended_without_error;
+        let observed_files: Vec<truepeak_core::facts_of_a_library::ObservedFile> = std::mem::take(&mut reporter.changed);
         // What:     `if fresh.as_slice() == self.queue.tracks() { ... }` compares the two lists. `.as_slice()` views the `Vec` as
         //           a borrowed slice `&[PathBuf]`, the type `tracks()` answers, and `==` compares the slices element by
         //           element, as `JSON.stringify` equality would, not by identity.
@@ -650,7 +643,7 @@ impl Controller {
             // this.reloadCurrentWhenItsFileChanged();
             // ```
             self.reload_current_when_its_file_changed();
-            self.submit_rescan_facts(&root, observed_files, Vec::new(), walked_clean);
+            self.submit_rescan_facts(&root, observed_files, Vec::new());
             self.request_facts_flush();
             // What:     `self.request_refresh(Work::Walked(Files::default()));` asks for a refresh sweep over the whole
             //           queue whose listings the walk just sent, with no extra files to refresh.
@@ -702,7 +695,7 @@ impl Controller {
         // this.queue.setTracks(fresh);
         // ```
         self.queue.set_tracks(fresh);
-        self.submit_rescan_facts(&root, observed_files, Vec::new(), walked_clean);
+        self.submit_rescan_facts(&root, observed_files, Vec::new());
         self.request_facts_flush();
         // What:     `self.settle_selection(&root, selected_path);` re-anchors the selection. `&root` lends the root, and
         //           `selected_path` is moved into the call.

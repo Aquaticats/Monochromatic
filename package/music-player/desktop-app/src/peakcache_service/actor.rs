@@ -588,18 +588,9 @@ impl ActorState {
     /// getPath(path: string): Decision | null { return this.lookupPage([path]).decisions[0]; }
     /// ```
     /// What:
-    ///     `pub(super) fn is_unlocked(&self) -> bool` reports whether a secret opened the cache.
+    ///     `pub(super) fn get_path(&mut self, path: &Path) -> Option<Decision>` looks up one cached decision.
     /// Why:
-    ///     the facts carry-over runs only when the private cache is open.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// isUnlocked(): boolean { return this.unlocked; }
-    /// ```
-    pub(super) fn is_unlocked(&self) -> bool {
-        return self.unlocked;
-    }
-
+    ///     playback reads one track's decision.
     pub(super) fn get_path(
         &mut self,
         path: &Path,

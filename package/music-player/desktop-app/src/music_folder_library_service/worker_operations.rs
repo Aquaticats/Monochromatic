@@ -20,7 +20,6 @@ use crate::folder_write_failure::{
 /// imports `` so worker operations can reach the shared types and helpers it names.
 use truepeak_core::music_folder_library::{
     self as shared,
-    Measurement,
     WriteFailure,
 };
 /// What:
@@ -92,7 +91,7 @@ impl Worker {
     }
 
     /// Convert one shared facts flush result into the desktop result.
-    fn facts_result(
+    pub(crate) fn facts_result(
         &self,
         result: shared::FlushResult,
     ) -> FlushResult {
@@ -116,49 +115,6 @@ impl Worker {
         };
         let report: LookReport = self.library.apply_look(&cache_look, day);
         return self.opened_report(report);
-    }
-
-    /// Keep only the measurements whose path the facts have no level for.
-    /// Why:
-    /// a library in both the music folder and the private cache carries each level over once;
-    /// the private cache is never deleted or re-read per track.
-    fn missing_from_facts(
-        &self,
-        levels: Vec<Measurement>,
-    ) -> Vec<Measurement> {
-        // What:     Collect every path the facts already hold a usable level for.
-        // Why:      matching is by path, size and time recorded in that fact, with no music file opened.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const known = new Set(this.library.levels().map(([path]) => path));
-        // ```
-        let known: std::collections::HashSet<Vec<u8>> = self
-            .library
-            .levels()
-            .into_iter()
-            .map(|(path, _level)| return path)
-            .collect();
-        let mut missing: Vec<Measurement> = Vec::new();
-        for level in levels {
-            // What:     Translate the opened-folder path to the cache-root path.
-            // Why:      the facts key every path below the cache root.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const file = this.observeForCache(level.file);
-            // ```
-            let file: ObservedFile = self.observe_for_cache(&level.file);
-            if known.contains(&file.path) {
-                continue;
-            }
-            missing.push(Measurement {
-                file,
-                decision: level.decision,
-                content_id: level.content_id,
-            });
-        }
-        return missing;
     }
 
     /// Run one look,
@@ -220,35 +176,10 @@ impl Worker {
                 changed,
                 removed,
                 day,
-            } => {
-                // What:     Translate the changed files and removed paths to cache-root paths.
-                // Why:      the facts store paths below the cache root.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const cacheChanged = this.observedForCache(changed);
-                // const cacheRemoved = removed.map(p => this.toCachePath(p));
-                // ```
-                let cache_changed: Vec<ObservedFile> = self.observed_for_cache(&changed);
-                let mut cache_removed: Vec<Vec<u8>> = Vec::with_capacity(removed.len());
-                for path in removed {
-                    cache_removed.push(self.to_cache_path(path));
-                }
-                let report = self.library.apply_changes(&cache_changed, &cache_removed, day);
-                let _ = self.events.send(MusicFolderEvent::LookApplied(
-                    Ok(self.opened_report(report)),
-                    self.current_levels(),
-                ));
-            }
+            } => self.handle_changes(changed, removed, day),
             Request::RecordMeasurements {
                 files,
-            } => {
-                for (file, decision) in files {
-                    let observed = self.observe_for_cache(&file);
-                    let _ = self.library.record_measurement(&observed, decision, None);
-                }
-                let _ = self.events.send(MusicFolderEvent::Measured(Ok(None)));
-            }
+            } => self.handle_record_measurements(files),
             Request::RecordMeasurement {
                 file,
                 decision,
@@ -302,82 +233,7 @@ impl Worker {
             Request::CarryOver {
                 files,
                 cache,
-            } => {
-                // What:     Stop when the private cache is not open yet.
-                // Why:      the carry-over counts as done only once the cache was open and the records were written.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (!cache.isUnlocked()) { send({ kind: "carriedOver", result: null }); return; }
-                // ```
-                let private_open: bool = cache.is_unlocked();
-                if !private_open {
-                    let _ = self.events.send(MusicFolderEvent::CarriedOver {
-                        result: None,
-                        levels: self.current_levels(),
-                    });
-                    return;
-                }
-                // What:     Ask the private cache for the decisions of these files in one look.
-                // Why:      no music file is opened and no per-track actor message is sent.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const abs = files.map(f => join(this.openedFolder, f.path));
-                // const decisions = cache.decisionsForPaths(abs);
-                // ```
-                let mut abs_paths: Vec<PathBuf> = Vec::with_capacity(files.len());
-                for file in &files {
-                    abs_paths.push(crate::music_folder_library_service::path_from_below_root(
-                        &self.opened_folder,
-                        &file.path,
-                    ));
-                }
-                let decisions: Vec<Option<Decision>> = cache.decisions_for_paths(&abs_paths);
-                let mut levels: Vec<Measurement> = Vec::new();
-                for (index, decision) in decisions.into_iter().enumerate() {
-                    let Some(found) = decision else {
-                        continue;
-                    };
-                    let Some(file) = files.get(index) else {
-                        continue;
-                    };
-                    levels.push(Measurement {
-                        file: file.clone(),
-                        decision: found,
-                        content_id: None,
-                    });
-                }
-                let missing: Vec<Measurement> = self.missing_from_facts(levels);
-                let empty: bool = missing.is_empty();
-                let _added = self.library.carry_over_private_levels(&missing);
-                // What:     Flush only when something is held for a write.
-                // Why:      a second start of an unchanged library writes nothing.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const shared = this.library.pendingFactCount() > 0 ? this.library.flushFacts() : empty;
-                // ```
-                let shared_result = if empty && self.library.pending_fact_count() == 0 {
-                    shared::FlushResult {
-                        written: Vec::new(),
-                        failure: None,
-                        kept: Vec::new(),
-                    }
-                } else {
-                    self.library.flush_facts()
-                };
-                let result = self.facts_result(shared_result);
-                let report: Option<FlushResult> = if result.written.is_empty() && result.failure.is_none() {
-                    None
-                } else {
-                    Some(result)
-                };
-                let _ = self.events.send(MusicFolderEvent::CarriedOver {
-                    result: report,
-                    levels: self.current_levels(),
-                });
-            }
+            } => self.handle_carry_over(files, cache),
             Request::LaunchList => {
                 let _ = self.events.send(MusicFolderEvent::LaunchList(
                     self.opened_entries(self.library.launch_list()),

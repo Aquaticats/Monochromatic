@@ -236,6 +236,13 @@ impl MusicFolderStart {
         // const notify = (path, decision) => measured.push([path, decision]);
         // ```
         let sink = Arc::clone(&measured);
+        #[cfg_attr(
+            dylint_lib = "monochromatic_lint_closure",
+            expect(
+                avoidable_closure,
+                reason = "Arc::new stores the callback past the call and the dyn Fn needs a static closure"
+            )
+        )]
         let notify: crate::sweep_report::MeasureNotify = Arc::new(move |path: &Path, decision: &Decision| {
             if let Ok(mut list) = sink.lock() {
                 list.push((path.to_path_buf(), *decision));
@@ -272,6 +279,10 @@ impl MusicFolderStart {
 /// Why:
 /// the owner's brief lets quitting wait only for the bounded drop wait the worker already has.
 impl Drop for MusicFolderStart {
+    /// What:
+    /// `fn drop` sends the last measured levels and one facts write before the worker stops.
+    /// Why:
+    /// quitting must not lose what was measured since the last write.
     fn drop(&mut self) {
         // What:     Send the last measured levels and one facts write before the worker stops.
         // Why:      quitting must not lose what was measured since the last write.
@@ -283,69 +294,6 @@ impl Drop for MusicFolderStart {
         self.record_measured();
         if let Some(library) = self.library.as_ref() {
             let _ = library.flush_facts();
-        }
-    }
-}
-
-/// Methods of `MusicFolderStart` that need only its own fields.
-impl MusicFolderStart {
-    /// What:
-    /// `record_measured` sends every drained measurement to the worker as one batch.
-    /// Why:
-    /// measured levels belong in the library facts and cost one message,
-    /// not one per track.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function recordMeasured(): void { ... }
-    /// ```
-    pub(crate) fn record_measured(&mut self) {
-        // What:     Take the measured entries out of the shared list.
-        // Why:      they are sent once and never twice.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const taken = measured.splice(0);
-        // ```
-        let taken: Vec<(PathBuf, Decision)> = match self.measured.lock() {
-            Ok(mut guard) => std::mem::take(&mut *guard),
-            Err(_) => Vec::new(),
-        };
-        if taken.is_empty() {
-            return;
-        }
-        let Some(root) = self.root.clone() else {
-            return;
-        };
-        let Some(library) = self.library.as_ref() else {
-            return;
-        };
-        let mut files: Vec<(ObservedFile, Decision)> = Vec::with_capacity(taken.len());
-        for (path, decision) in taken {
-            let Some(relative) = path_below_root(&root, &path) else {
-                continue;
-            };
-            let meta = match std::fs::metadata(&path) {
-                Ok(meta) => meta,
-                Err(_) => continue,
-            };
-            let modified = match meta.modified() {
-                Ok(time) => time,
-                Err(_) => continue,
-            };
-            files.push((
-                ObservedFile {
-                    path: relative,
-                    size: meta.len(),
-                    time_nanos: crate::peakcache::system_time_ns(modified),
-                },
-                decision,
-            ));
-        }
-        if !files.is_empty()
-            && let Err(error) = library.record_measurements(files)
-        {
-            tracing::warn!(?error, "could not send measured levels to the music-folder worker");
         }
     }
 }
@@ -384,6 +332,9 @@ fn absolute_gains(
     return gains;
 }
 
+/// The facts writes and carry-over methods.
+#[path = "controller_music_folder_writes.rs"]
+mod writes;
 /// What:
 /// `start` holds the part of controller music folder that runs there.
 #[path = "controller_music_folder_start.rs"]

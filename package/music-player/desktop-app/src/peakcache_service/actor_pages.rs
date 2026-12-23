@@ -428,6 +428,18 @@ impl ActorState {
         return self.lookup_page(paths, false).decisions;
     }
 
+    /// What:
+    ///     `pub(super) fn is_unlocked(&self) -> bool` reports whether a secret opened the cache.
+    /// Why:
+    ///     the facts carry-over runs only when the private cache is open.
+    pub(super) fn is_unlocked(&self) -> bool {
+        return self.unlocked;
+    }
+
+    /// What:
+    ///     `pub(super) fn known_paths(&mut self, paths)` returns paths with an exact decision.
+    /// Why:
+    ///     the sweep needs the exact paths.
     pub(super) fn known_paths(
         &mut self,
         paths: &[PathBuf],
