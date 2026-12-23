@@ -36,6 +36,16 @@ use crate::source_move_sweep_report_views::{
     WideningView,
 };
 
+/// What:
+///  `impl MovedPathView for MovedPath` lets a printer read one moved path through the sweep's view trait.
+/// Why:
+///  the sweep report printer reads every mover's report through these small view traits,
+///  and this record is the shared model type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class MovedPath implements MovedPathView { ... }
+/// ```
 impl MovedPathView for MovedPath {
     /// The path before the move.
     fn from(&self) -> &str {
@@ -48,6 +58,15 @@ impl MovedPathView for MovedPath {
     }
 }
 
+/// What:
+///  `impl RewrittenFileView for RewrittenFile` lets a printer read one rewritten file through the view trait.
+/// Why:
+///  the sweep printer lists each rewritten file and its changed lines through this view.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RewrittenFile implements RewrittenFileView { ... }
+/// ```
 impl RewrittenFileView for RewrittenFile {
     /// The rewritten file's path.
     fn path(&self) -> &str {
@@ -60,6 +79,16 @@ impl RewrittenFileView for RewrittenFile {
     }
 }
 
+/// What:
+///  `impl WidenedView for Widened` lets a printer read one widened item through the view trait.
+/// Why:
+///  the report lists each widened declaration with the file,
+///  line and user that reaches it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Widened implements WidenedView { ... }
+/// ```
 impl WidenedView for Widened {
     /// The declaring file before the move.
     fn file(&self) -> &str {
@@ -87,6 +116,16 @@ impl WidenedView for Widened {
     }
 }
 
+/// What:
+///  `impl WideningView for WideningSummary` lets a printer read the widening counts through the view trait.
+/// Why:
+///  the report prints the widened item count,
+///  the count outside tests and the widened field bound from one summary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class WideningSummary implements WideningView { ... }
+/// ```
 impl WideningView for WideningSummary {
     /// How many items the move widened.
     fn lines(&self) -> usize {
@@ -104,6 +143,16 @@ impl WideningView for WideningSummary {
     }
 }
 
+/// What:
+///  `impl IndexReportView for IndexReport` lets a printer read one index report through the view trait.
+/// Why:
+///  the report lists each index's block order,
+///  written order and whether the file list was written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class IndexReport implements IndexReportView { ... }
+/// ```
 impl IndexReportView for IndexReport {
     /// The index file's path.
     fn path(&self) -> &str {
@@ -138,6 +187,15 @@ impl IndexReportView for IndexReport {
     }
 }
 
+/// What:
+///  `impl AddedAllowLineView for AddedAllowLine` lets a printer read one added allow-list line through the view trait.
+/// Why:
+///  the allow-list summary prints the line with the files that prove it and where the use stood before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AddedAllowLine implements AddedAllowLineView { ... }
+/// ```
 impl AddedAllowLineView for AddedAllowLine {
     /// The line as it now stands.
     fn line(&self) -> &str {
@@ -155,6 +213,15 @@ impl AddedAllowLineView for AddedAllowLine {
     }
 }
 
+/// What:
+///  `impl RenamedAllowLineView for AllowListRenamedLine` lets a printer read one renamed allow-list line through the view trait.
+/// Why:
+///  the allow-list summary prints the line's old key and the keys it stands under now.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AllowListRenamedLine implements RenamedAllowLineView { ... }
+/// ```
 impl RenamedAllowLineView for AllowListRenamedLine {
     /// The old key.
     fn from(&self) -> &str {
@@ -167,8 +234,22 @@ impl RenamedAllowLineView for AllowListRenamedLine {
     }
 }
 
+/// What:
+///  `impl AllowListReportView for AllowListReport` lets a printer read the allow-list report through the view trait.
+/// Why:
+///  the sweep printer lists the allow list's renamed,
+///  deleted and added lines without knowing this concrete record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AllowListReport implements AllowListReportView { ... }
+/// ```
 impl AllowListReportView for AllowListReport {
+    /// The type of one added line in this report,
+    /// the shared model's own `AddedAllowLine` record.
     type Added = AddedAllowLine;
+    /// The type of one renamed line in this report,
+    /// the shared model's own `AllowListRenamedLine` record.
     type Renamed = AllowListRenamedLine;
 
     /// The allow-list path.
@@ -202,6 +283,16 @@ impl AllowListReportView for AllowListReport {
     }
 }
 
+/// What:
+///  `impl ItemListView for ReportItemList` lets a printer read the published-name list part through the view trait.
+/// Why:
+///  the report prints the list's path,
+///  line count and renamed key count from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ReportItemList implements ItemListView { ... }
+/// ```
 impl ItemListView for ReportItemList {
     /// The published-name list path.
     fn path(&self) -> &str {
@@ -219,6 +310,15 @@ impl ItemListView for ReportItemList {
     }
 }
 
+/// What:
+///  `impl CheckView for MoveCheckReport` lets a printer read the check report through the view trait.
+/// Why:
+///  the report prints the check command's words and exit code from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class MoveCheckReport implements CheckView { ... }
+/// ```
 impl CheckView for MoveCheckReport {
     /// The check command's words.
     fn command(&self) -> &str {
@@ -231,6 +331,16 @@ impl CheckView for MoveCheckReport {
     }
 }
 
+/// What:
+///  `impl CommitView for MoveCommitReport` lets a printer read the commit report through the view trait.
+/// Why:
+///  the report prints the commit's message,
+///  paths and hash from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class MoveCommitReport implements CommitView { ... }
+/// ```
 impl CommitView for MoveCommitReport {
     /// The commit message.
     fn message(&self) -> &str {
@@ -248,15 +358,44 @@ impl CommitView for MoveCommitReport {
     }
 }
 
+/// What:
+///  `impl MoveReportView for MoveReport` lets a printer read the whole move report through the view trait.
+/// Why:
+///  the sweep,
+///  file-runner and folder-runner printers read reports through this one view,
+///  so they never name the shared model record directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class MoveReport implements MoveReportView { ... }
+/// ```
 impl MoveReportView for MoveReport {
+    /// The report's moved-path type,
+    /// the shared model's own `MovedPath` record.
     type MovedPath = MovedPath;
+    /// The report's rewritten-file type,
+    /// the shared model's own `RewrittenFile` record.
     type RewrittenFile = RewrittenFile;
+    /// The report's index type,
+    /// the shared model's own `IndexReport` record.
     type Index = IndexReport;
+    /// The report's widened-item type,
+    /// the shared model's own `Widened` record.
     type Widened = Widened;
+    /// The report's widening summary type,
+    /// the shared model's own `WideningSummary` record.
     type Widening = WideningSummary;
+    /// The report's allow-list type,
+    /// the shared model's own `AllowListReport` record.
     type AllowList = AllowListReport;
+    /// The report's item-list type,
+    /// the shared model's own `ReportItemList` record.
     type ItemList = ReportItemList;
+    /// The report's check type,
+    /// the shared model's own `MoveCheckReport` record.
     type Check = MoveCheckReport;
+    /// The report's commit type,
+    /// the shared model's own `MoveCommitReport` record.
     type Commit = MoveCommitReport;
 
     /// Whether this was a dry run.

@@ -16,6 +16,17 @@ use crate::source_move_model_boundaries::{
     ReadsTheSourceLayout,
     SourceLayoutRecord,
 };
+/// What:
+///  `SourceMoveFailure` is the model's failure class and sentence,
+///  which the layout seam passes on when the layout reader refuses.
+///  Its sibling `SweepFailure` is the sweep binary's wider failure type.
+/// Why:
+///  `read_source_layout` errors are mapped onto this failure before the seam returns them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeGateError(message);
+/// ```
 use crate::source_move_model_error::SourceMoveFailure;
 /// Import the model layout reader function.
 use crate::source_move_model_reading_the_placement::read_layout;
@@ -25,6 +36,18 @@ use crate::source_move_sweep_boundary::{
     LayoutNames,
     LayoutRequest,
 };
+/// What:
+///  `SweepFailure` is the failure a sweep callback reports:
+///  a refusal,
+///  an operating-system failure or a native gate failure.
+///  Its sibling `SourceMoveFailure` is the model's own failure before mapping.
+/// Why:
+///  the sweep's layout callback returns this one failure type to the binary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeGateError(message);
+/// ```
 use crate::source_move_sweep_failure::SweepFailure;
 /// Import the shared error mapping.
 use crate::source_move_composition_errors::{
@@ -43,6 +66,16 @@ use crate::source_move_composition_errors::{
 /// ```
 pub struct ConcreteLayoutReader;
 
+/// What:
+///  `impl ReadsTheSourceLayout for ConcreteLayoutReader` makes the concrete layout reader usable behind the model's seam.
+/// Why:
+///  the move model takes a `&dyn ReadsTheSourceLayout`,
+///  and production passes this value so every format of the manifest and libraries file stays in one reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ConcreteLayoutReader implements ReadsTheSourceLayout { ... }
+/// ```
 impl ReadsTheSourceLayout for ConcreteLayoutReader {
     /// Read the crate's program name,
     /// source root and edition.
