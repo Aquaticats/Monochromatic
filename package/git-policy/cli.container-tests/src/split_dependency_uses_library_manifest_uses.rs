@@ -186,29 +186,29 @@ pub struct LibraryManifestUse {
     pub package: String,
 }
 
-// Which of the five package uses one manifest entry makes,
-// including the crates no library of the split is.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// 'program' | 'below' | 'above' | 'own' | 'other';
-// ```
+/// Which of the five package uses one manifest entry makes,
+/// including the crates no library of the split is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// 'program' | 'below' | 'above' | 'own' | 'other';
+/// ```
 enum PackageUse {
-    // The entry names the program or a folded crate.
+    /// The entry names the program or a folded crate.
     Program,
-    // The entry names a library below its own library.
+    /// The entry names a library below its own library.
     Below,
-    // The entry names a library above its own library.
+    /// The entry names a library above its own library.
     Above,
-    // The entry names the library's own package.
+    /// The entry names the library's own package.
     Own,
-    // The entry names a crate no library of the split is.
+    /// The entry names a crate no library of the split is.
     Other,
 }
 
-// Classify one manifest entry's package against its library and the order.
-//
-// In TS you'd write (pseudocode):
+/// Classify one manifest entry's package against its library and the order.
+///
+/// In TS you'd write (pseudocode):
 // ```ts
 // function useOfPackage({ packageName, own, order, folded }) {
 //   const crate = crateOfPackage({ packageName });
@@ -241,9 +241,9 @@ fn use_of_package(
     return PackageUse::Below;
 }
 
-// Turn one manifest entry into the public record and use kind.
-//
-// In TS you'd write (pseudocode):
+/// Turn one manifest entry into the public record and use kind.
+///
+/// In TS you'd write (pseudocode):
 // ```ts
 // { use, manifest, table: entry.table, key: entry.crate, package: entry.package };
 // ```

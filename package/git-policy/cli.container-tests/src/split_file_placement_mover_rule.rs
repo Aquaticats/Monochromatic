@@ -14,6 +14,20 @@
 /// Import the current placement data,
 /// row and index records.
 use crate::crate_loop_placement_data::PlacementData as LoopPlacementData;
+/// Import the row shape the current loop's decided map holds.
+///
+/// What:
+///     `PlacementRow` is one placement row:
+///     crate,
+///     target folder and new file name;
+///     its sibling `source_placement::PlacementRow` is the same shape under the mover's own type.
+/// Why:
+///     the current loop's decided rows are converted to the mover's row before the rule runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PlacementRow } from './crate-loop-reading-steps.ts';
+/// ```
 use crate::crate_loop_reading_steps::PlacementRow;
 /// Import the mover records,
 /// row answer and one file rule.
@@ -25,16 +39,83 @@ use crate::source_placement::{
     SourceFile,
     TheCallersOrderForASubject,
 };
+/// Import the mover's single per-file placement rule and its input record.
+///
+/// What:
+///     `OneFilePlacementInput` is the record of one file's walk inputs,
+///     and `placement_row_of_one_file` answers its row,
+///     split,
+///     refusal or own rules;
+///     its sibling writing that rule again here would drift from the mover.
+/// Why:
+///     a sidecar or an index file takes the one rule the mover already owns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { placementRowOfOneFile, type OneFilePlacementInput } from './native-source-placement-one-files-placement.ts';
+/// ```
 use crate::source_placement_one_files_placement::{
     OneFilePlacementInput,
     placement_row_of_one_file,
 };
+/// Import the reader that keeps the last declaring file of each `#[path]` name.
+///
+/// What:
+///     `the_last_declarer_of_each_name` answers each declared name's declaring file,
+///     keeping the last in walk order;
+///     its sibling a map of the first declarer would name a file the crate does not use.
+/// Why:
+///     the mover's declarations map is keyed by name and holds one file per name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { theLastDeclarerOfEachName } from './native-source-folder-placement-reading-the-source-tree.ts';
+/// ```
 use crate::source_placement_reading_the_source_tree::the_last_declarer_of_each_name;
+/// Import the reader of the targets the data gives one source folder.
+///
+/// What:
+///     `source_folder_targets_of` reads a folder's targets at its path
+///     and at the level key the data spells;
+///     its sibling a path-only lookup would miss a folder keyed at the data's level.
+/// Why:
+///     a folder whose data names several targets sends its index to the split rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sourceFolderTargetsOf } from './native-source-folder-placement-reading-where-a-file-stands.ts';
+/// ```
 use crate::source_placement_reading_where_a_file_stands::source_folder_targets_of;
+/// Import the two file-name predicates used here.
+///
+/// What:
+///     `module_of_file` is the module name a file's own path gives it,
+///     and `is_sidecar` tells a `_tests.rs` file;
+///     their sibling a path comparison would miss a sidecar's subject file.
+/// Why:
+///     the rule builds the file's module name and its sidecar flag from the path under `src`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isSidecar, moduleOfFile } from './native-source-placement-the-names-of-a-file.ts';
+/// ```
 use crate::source_placement_the_names_of_a_file::{
     is_sidecar,
     module_of_file,
 };
+/// Import the reader of the target folders one index goes into.
+///
+/// What:
+///     `index_target_folders_of` lists every `crate/folder` a folder's own index goes into,
+///     sorted;
+///     its sibling reading one target row would miss the several targets a split index owes.
+/// Why:
+///     an old index whose files land in several target folders splits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { indexTargetFoldersOf } from './native-source-placement-the-target-folders-of-an-index.ts';
+/// ```
 use crate::source_placement_the_target_folders_of_an_index::index_target_folders_of;
 /// Import the placement order and index.
 use crate::split_placement_destinations::{
@@ -46,6 +127,22 @@ use crate::split_file_placement_types::{
     PlacementError,
     PlacementFolderFiles,
 };
+/// Import the tree facts and the mover's data record.
+///
+/// What:
+///     `PlacementTree` holds the modules standing in each folder,
+///     the subjects,
+///     paths,
+///     sources and declarers of the tree,
+///     and `TheMoversReading` the plan's data the mover's rule reads;
+///     their sibling the raw files would make each reader walk the tree again.
+/// Why:
+///     the one-file rule is asked with the already-read tree and the mover's reading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PlacementTree, TheMoversReading } from './split-rust-source-paths-placement-facts.ts';
+/// ```
 use crate::split_rust_source_paths::{
     PlacementTree,
     TheMoversReading,
@@ -54,6 +151,20 @@ use crate::split_rust_source_paths::{
 use crate::split_rust_source_paths_paths::folder_of;
 /// Import ordered maps and paths.
 use std::collections::BTreeMap;
+/// Import the owned path buffer the file's path on disk is joined into.
+///
+/// What:
+///     `PathBuf` is an owned,
+///     growable filesystem path,
+///     and `Path` is its borrowed sibling;
+///     `source_root.join` needs an owned buffer to hold the joined path.
+/// Why:
+///     the file's path on disk is joined to the source root before its text is looked up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pathOnDisk: string = path.join(sourceRoot, pathUnderSource);
+/// ```
 use std::path::PathBuf;
 
 /// The mover's own answer for one file that is no row's own.

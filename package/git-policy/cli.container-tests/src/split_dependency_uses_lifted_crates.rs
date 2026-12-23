@@ -201,9 +201,9 @@ pub struct LiftedCrates {
     pub chains_of_files: BTreeMap<PathBuf, Vec<String>>,
 }
 
-// Convert one lifted package's already-read sources into the placement tree record.
-//
-// In TS you'd write (pseudocode):
+/// Convert one lifted package's already-read sources into the placement tree record.
+///
+/// In TS you'd write (pseudocode):
 // ```ts
 // placementTreeOf({ sources: one, sourceRoot: one.sourceFolder });
 // ```
