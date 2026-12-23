@@ -570,23 +570,6 @@
       },
     },
   },
-  // The recorded measurement programs under doc/planning include repository source files by the absolute or relative
-  // paths they had in the round's worktree, and the prototype predates the current search-core module graph. They are
-  // kept records, not code built from this tree, so the closure check cannot compile them here. Only that rule is off
-  // for these three packages; every Markdown, rustdoc and line-budget rule still judges their files.
-  {
-    "name": "recorded-measurement-programs-not-built",
-    "files": [
-      "doc/planning/music-player-shared-search-index-without-concurrency-locks-evidence/measuring-program-of-the-first-round/**/*.rs",
-      "doc/planning/music-player-shared-search-index-without-concurrency-locks-evidence/measuring-program-of-the-second-round/**/*.rs",
-      "doc/planning/music-player-shared-search-parts-one-character-answers-and-merging-evidence/prototype/**/*.rs",
-    ],
-    "rules": {
-      "rust/avoidable-closure": {
-        "severity": "off",
-      },
-    },
-  },
   // A license text is verbatim legal text: reflowing it ships bytes the license was not granted in.
   // package/music-player/desktop-app/bin/third-party-notices.mjs verifies the vendored Slint license against the
   // SHA-256 of the file every Slint crate ships, and the rewrap fixer broke that check twice: 5513294572 reflowed
