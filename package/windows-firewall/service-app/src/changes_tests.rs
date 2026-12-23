@@ -1388,7 +1388,7 @@ fn policy_rule_cannot_be_deleted_or_allowed_over() {
         },
         &observed_program(Some("Contoso")),
         None,
-        &[plain.clone()],
+        std::slice::from_ref(&plain),
         100,
         1,
     );
@@ -1399,7 +1399,7 @@ fn policy_rule_cannot_be_deleted_or_allowed_over() {
         },
         &ObservedTarget::Missing,
         None,
-        &[plain],
+        std::slice::from_ref(&plain),
         100,
         1,
     );
