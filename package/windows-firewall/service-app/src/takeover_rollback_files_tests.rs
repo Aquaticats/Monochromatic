@@ -104,7 +104,9 @@ fn collect_files(
             collect_files(path.as_path(), relative.as_path(), result);
         } else {
             let bytes: Vec<u8> = std::fs::read(path.as_path()).expect("a test file is readable");
-            result.insert(relative.to_string_lossy().into_owned(), bytes);
+            // Windows puts a backslash between folder and file, and the expected names have a slash.
+            let name_with_slashes: String = relative.to_string_lossy().replace('\\', "/");
+            result.insert(name_with_slashes, bytes);
         }
     }
 }
@@ -122,10 +124,7 @@ fn write_older_install(
     write_file(data, TAKEOVER_JOURNAL_FILE, b"journal");
 }
 
-fn expected_after_rollback(
-    programs: &Path,
-    data: &Path,
-) -> BTreeMap<String, Vec<u8>> {
+fn expected_after_rollback() -> BTreeMap<String, Vec<u8>> {
     let mut expected: BTreeMap<String, Vec<u8>> = BTreeMap::new();
     expected.insert(
         format!("programs/{SERVICE_PROGRAM_FILE}"),
@@ -145,8 +144,6 @@ fn expected_after_rollback(
         b"old-log".to_vec(),
     );
     expected.insert(format!("data/{TAKEOVER_JOURNAL_FILE}"), b"journal".to_vec());
-    // `programs` and `data` are only retained so the helper reads plainly.
-    let _ = (programs, data);
     return expected;
 }
 
@@ -256,8 +253,7 @@ fn rollback_from_every_phase_twice_ends_the_same() {
     for phase in 0..=8 {
         let (programs, data): (PathBuf, PathBuf) = test_folders(&format!("phase-{phase}"));
         set_up_phase(programs.as_path(), data.as_path(), phase);
-        let expected: BTreeMap<String, Vec<u8>> =
-            expected_after_rollback(programs.as_path(), data.as_path());
+        let expected: BTreeMap<String, Vec<u8>> = expected_after_rollback();
         for run in 0..2 {
             restore_old_data_files(data.as_path()).expect("the old data files are restored");
             restore_binaries(programs.as_path(), true, true, false)
