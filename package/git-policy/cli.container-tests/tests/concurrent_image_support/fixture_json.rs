@@ -33,9 +33,16 @@ use serde_json::Value;
 pub fn load_corpus() -> Value {
     let path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("fixtures/concurrent-image/cases.json");
-    let bytes: Vec<u8> = fs::read(path.as_path()).expect("concurrent image corpus is readable");
+    let text: String =
+        fs::read_to_string(path.as_path()).expect("concurrent image corpus is readable");
+    // Only the program's name in the usage line is translated.
+    // The recorded text stays as the TypeScript printed it.
+    let named: String = text.replace(
+        "Usage: node bin/e2e-native-container.ts ",
+        "Usage: run_concurrent_suite ",
+    );
     let document: Value =
-        serde_json::from_slice(bytes.as_slice()).expect("concurrent image corpus is valid JSON");
+        serde_json::from_str(named.as_str()).expect("concurrent image corpus is valid JSON");
     assert_eq!(
         document.get("schemaVersion").and_then(Value::as_u64),
         Some(1),

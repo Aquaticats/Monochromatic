@@ -86,6 +86,20 @@ Both capture runs were byte-identical.
 
 See `REPRODUCE.md` for the pure-text recheck and the disposable filesystem layout.
 
+## The check list without `lint.oxlint`
+
+On 2026-12-22 the package `package/git-policy/cli` held no TypeScript any more,
+so its task `lint.oxlint` was removed.
+`scripts.json` was edited over its parsed JSON, not recaptured:
+`constants.gateScript.RENTED_GATE_CHECK_TASKS` lost its third task,
+the expected scripts in `gateScriptCases` lost the `lint.oxlint` subshell line,
+and the expected scripts in `checksScriptCases` lost that line and its `CHECKS-END: lint.oxlint` grep.
+The remaining `test.unit` and `lint.types` lines are unchanged.
+
+On the same day the first run on a rented machine showed that the Rust checks need crates the machine did not hold.
+Both kinds of expected script got four `cargo fetch` lines after the launcher build,
+put in by a script over the parsed JSON.
+
 ## Normalizations and limits
 
 - Disposable case and log folders are recorded as `<case>`;

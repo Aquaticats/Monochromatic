@@ -82,6 +82,19 @@ host name or absolute scratch path appears in `cases.json`.
   The captured cases here keep refusal paths whose class the shared type
   represents.
 
+## The check list without `lint.oxlint`
+
+On 2026-12-22 the package `package/git-policy/cli` held no TypeScript any more,
+so its task `lint.oxlint` was removed.
+`cases.json` was edited over its parsed JSON, not recaptured:
+the expected gate scripts and checks scripts lost their third check's subshell line,
+and the checks scripts lost the matching `CHECKS-END: lint.oxlint` grep.
+The remaining `test.unit` and `lint.types` text is unchanged.
+
+On the same day the first run on a rented machine showed that the Rust checks need crates the machine did not hold.
+The expected gate scripts and checks scripts got four `cargo fetch` lines after the launcher build,
+put in by a script over the parsed JSON.
+
 ## Rust binding
 
 The production binding lives in
@@ -98,5 +111,10 @@ The nextest tests are
 ## Reproduction
 
 See `REPRODUCE.md`.
+
+Since 2026-12-22 the nextest binding test's stand-in answers include the cleanup
+that destroys a gate or checks call's machine after its logs are read,
+because a rented machine bills until it is destroyed,
+while the recorded operation cases keep their captured behavior.
 The committed `cases.json` is the durable oracle;
 the TypeScript generator is not committed.

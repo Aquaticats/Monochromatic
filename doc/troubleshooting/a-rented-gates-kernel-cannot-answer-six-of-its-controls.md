@@ -56,7 +56,7 @@ Since `37661e06875`,
 the gate's own program runs those four on the rented machine itself,
 outside the suite's container,
 before that container starts
-(`package/git-policy/cli/bin/native-rented-gate-pid-namespace-controls.ts:1`).
+(`package/git-policy/cli.container-tests/src/remote_prepare_pid_controls.rs`).
 A whole gate on 2026-12-11 reported
 `pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started`
 (`package/git-policy/cli/doc/the-post-split-whole-rented-gate-after-all-merges-2026-12-11.md:152`).
@@ -182,9 +182,9 @@ On 2026-12-02 one small machine per catalogue image read the three calls
 A gate's containers run on the machine's kernel,
 so the machine is made from the catalogue image whose kernel answers those calls:
 `RENTED_GATE_GUEST_IMAGE = 'Ubuntu 26.04'`
-(`package/git-policy/cli/bin/native-rented-gate-machine-image.ts:55`).
-The recipe receives it as `--guest-image` on the cloud backend
-(`native-rented-gate-machine-image.ts:76`),
+(`package/git-policy/cli.container-tests/src/rented_options_machine_image.rs`).
+The recipe receives it as `--guest-image` on the cloud backend in
+`gate_machine_create_words` in the same file,
 which is a catalogue image name and not the custom template `--image` names.
 `Beam` and `libvirt` boot their own default `Ubuntu 24.04` image instead,
 and the four everyday rented actions keep the recipe's default image
@@ -192,7 +192,7 @@ because their controls read none of the three calls
 (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md:2984`).
 Every gate call prints the image it chose
 and the kernel release the machine answered through `uname --kernel-release`
-(`package/git-policy/cli/bin/native-rented-gate.ts:238`),
+(`package/git-policy/cli.container-tests/src/remote_verdict_gate.rs`),
 because the provider moves a catalogue image without asking.
 
 ### The container's `/proc` meets a kernel without the `subset=pid` exemption
@@ -407,9 +407,9 @@ unshare --user --map-root-user --pid --fork --mount --propagation private \
 
 The gate chooses `RENTED_GATE_GUEST_IMAGE = 'Ubuntu 26.04'`
 and passes it as `--guest-image` on the cloud backend
-(`package/git-policy/cli/bin/native-rented-gate-machine-image.ts:55`).
+(`package/git-policy/cli.container-tests/src/rented_options_machine_image.rs`).
 Every gate call prints the image and the kernel release it read from the machine
-(`package/git-policy/cli/bin/native-rented-gate.ts:238`).
+(`package/git-policy/cli.container-tests/src/remote_verdict_gate.rs`).
 
 Tradeoffs:
 - The provider moves a catalogue image without asking,
@@ -428,19 +428,19 @@ Tradeoffs:
 The gate's own program runs the four controls on the machine,
 outside the suite's container,
 before that container starts
-(`package/git-policy/cli/bin/native-rented-gate-pid-namespace-controls.ts:1`).
+(`package/git-policy/cli.container-tests/src/remote_prepare_pid_controls.rs`).
 It runs each control as the machine's ordinary account through one `cargo nextest` call
 with the control's name as its only filter,
 and counts it as passed only when nextest's own `PASS` line names it exactly once
 and nothing failed
-(`package/git-policy/cli/bin/native-rented-gate-pid-namespace-controls.ts:13`).
+(`outcome_of` in the same file).
 The suite's image states that the four ran there with `CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1`
 (`package/git-policy/cli/bin/native-test-containerfile.ts:134`),
 and the crate covers exactly the four names
 (`package/git-policy/cli/src/the_real_git_and_the_stand_ins_a_control_starts/the_statements_of_the_run.rs:49`).
 The gate's verdict reads the step's `PID NAMESPACE CONTROLS RAN: 4 of 4` line,
 and a gate whose log holds no such line or a count below four is not green
-(`package/git-policy/cli/bin/native-rented-gate-pid-namespace-controls.ts:427`).
+(`pid_namespace_controls_ran` in `package/git-policy/cli.container-tests/src/rented_options_summary.rs`).
 
 Tradeoffs:
 - The four controls no longer run inside the container's bounds,

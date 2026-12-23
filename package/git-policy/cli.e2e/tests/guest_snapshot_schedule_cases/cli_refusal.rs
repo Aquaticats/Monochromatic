@@ -179,3 +179,36 @@ fn cli_reports_backend_and_step_refusals_and_environment_fallback() {
     let all_calls: Value = support::records::read_calls(all_case.path(), "");
     assert_eq!(all_calls.as_array().expect("calls array").len(), 1);
 }
+
+/// What:
+///  A driver command that names an unknown step and no backend refuses the run.
+/// Why:
+///  The missing backend must be reported before the unknown step,
+///  so a caller learns how to name a backend rather than which steps exist.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// spawnSync(node, ['e2e/sanoid-coverage-guest.ts', 'no-such-step']);
+/// ```
+#[test]
+fn cli_refuses_unknown_step_without_a_backend_with_the_missing_backend_message() {
+    let scratch: tempfile::TempDir = cli_case(
+        "guest-snapshot-cli-no-backend-unknown-step-",
+        answers_of(vec![]),
+    );
+    let logs: String = logs_of(scratch.path());
+    let argv: Vec<String> = vec![
+        String::from("no-such-step"),
+        String::from("--log-dir"),
+        logs,
+    ];
+    let outcome: CliOutcome = run_cli_binary(scratch.path(), argv.as_slice(), None);
+    assert_eq!(outcome.status, 1, "missing backend exit status");
+    assert_eq!(outcome.stdout, "", "missing backend stdout");
+    assert_eq!(
+        outcome.stderr,
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "missing backend stderr"
+    );
+    assert_no_logs(scratch.path());
+}

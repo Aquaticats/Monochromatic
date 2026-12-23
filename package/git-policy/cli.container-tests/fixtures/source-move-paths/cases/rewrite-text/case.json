@@ -18,7 +18,8 @@
       "// café src/the_first/first.rs\nconst RAW: &str = r#\"src/the_first/first.rs\"#;\nconst BYTES: &[u8] = b\"src/the_first/first.rs\";\n#[path = \"declared_file.rs\"]\nmod declared;\n",
       "const TABLE: &str = include_str!(\n    \"../app/table.json\"\n);\n",
       "#[path = \"../other_target/held_tests.rs\"]\nmod held_record_tests;\n",
-      "use crate::source_folder::{first::First, declared_file::Declared};\n"
+      "use crate::source_folder::{first::First, declared_file::Declared};\n",
+      "use crate::a_group_of_two_folders::the_folder::beta::Beta;\n"
     ]
   },
   "name": "rewrite-text",
@@ -957,6 +958,37 @@
           }
         ],
         "text": "use crate::source_folder::{first::First, declared_file::Declared};\n"
+      },
+      {
+        "text": "use crate::a_group_of_two_folders::the_folder::beta::Beta;\n",
+        "folder": "the_folder",
+        "sourceFolder": "native/the_folder",
+        "placements": [
+          {
+            "source": "native/the_folder/beta.rs",
+            "module": "beta",
+            "target": "native/the_folder/beta.rs",
+            "targetModule": "beta",
+            "targetFolder": "the_folder",
+            "modulePath": "a_group_of_two_folders::the_folder",
+            "shelf": "a_group_of_two_folders",
+            "crate": "cli",
+            "rule": "the file stays in its folder"
+          },
+          {
+            "source": "native/the_folder/alpha.rs",
+            "module": "alpha",
+            "target": "native/second_folder/alpha.rs",
+            "targetModule": "alpha",
+            "targetFolder": "second_folder",
+            "modulePath": "second_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "paths": [],
+        "bareFolder": true,
+        "theFolderGoes": false
       }
     ],
     "operation": "rewrite-text"

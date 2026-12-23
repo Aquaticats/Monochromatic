@@ -232,3 +232,38 @@ fn apply_source_move_every_source_folder_unnamed() {
 fn apply_source_move_every_source_folder_refused_index() {
     replay_case("every-source-folder-refused-index");
 }
+
+/// Captured case:
+/// every-source-folder-dirty-tree-real.
+#[test]
+fn apply_source_move_every_source_folder_dirty_tree_real() {
+    replay_case("every-source-folder-dirty-tree-real");
+}
+
+/// Captured case:
+/// every-source-folder-unnamed-real.
+#[test]
+fn apply_source_move_every_source_folder_unnamed_real() {
+    replay_case("every-source-folder-unnamed-real");
+}
+
+/// Captured case:
+/// every-source-folder-moves-first-then-refuses-second.
+#[test]
+fn apply_source_move_every_source_folder_moves_first_then_refuses_second() {
+    replay_case("every-source-folder-moves-first-then-refuses-second");
+}
+
+/// Captured case:
+/// every-source-folder-dirty-tree-below-root-real.
+#[test]
+fn apply_source_move_every_source_folder_dirty_tree_below_root_real() {
+    replay_case("every-source-folder-dirty-tree-below-root-real");
+}
+
+/// Captured case:
+/// every-source-folder-nested-already-real.
+#[test]
+fn apply_source_move_every_source_folder_nested_already_real() {
+    replay_case("every-source-folder-nested-already-real");
+}

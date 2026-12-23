@@ -1,0 +1,59 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "alpha": [
+        "cli",
+        "second_folder",
+        "alpha"
+      ],
+      "beta": [
+        "cli",
+        "first_folder",
+        "beta"
+      ],
+      "gamma": [
+        "cli",
+        "second_folder",
+        "gamma"
+      ],
+      "delta": [
+        "cli",
+        "third_folder",
+        "delta"
+      ],
+      "only_file": [
+        "cli",
+        "second_folder",
+        "only_file"
+      ],
+      "keep": [
+        "cli",
+        "shelf_parent/inner",
+        "keep"
+      ],
+      "reader": [
+        "cli",
+        "reader",
+        "reader"
+      ],
+      "reader_braced": [
+        "cli",
+        "reader",
+        "reader_braced"
+      ],
+      "test_support": [
+        "cli",
+        "testing",
+        "test_support"
+      ],
+      "a_reader_of_the_folder": [
+        "cli",
+        "reader",
+        "a_reader_of_the_folder"
+      ]
+    },
+    "folder_placement": {},
+    "new_target_folders": {},
+    "rows_whose_file_is_gone": []
+  }
+}

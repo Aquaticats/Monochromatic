@@ -144,6 +144,108 @@ fn ran_what_it_says_matches_every_captured_case() {
     }
 }
 
+/// What:
+///  Runs the reader on a Rust package once with an empty log and once with a real nextest log.
+/// Why:
+///  a passing `test.unit` that ran nextest three times must be accepted,
+///  and one whose log is empty must still be refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(ranWhatItSaysOf({ task: '//package/a:test.unit', output: '', worktree }).refused).toBe(true);
+/// expect(ranWhatItSaysOf({ task: '//package/a:test.unit', output: realNextestLog, worktree }).refused).toBe(false);
+/// ```
+#[test]
+fn a_rust_package_refuses_an_empty_test_unit_log_and_accepts_a_real_nextest_log() {
+    // What: `scratch` holds a disposable package folder with a Rust manifest.
+    // Why:  a Cargo manifest makes the reader use nextest summaries for the package.
+    let scratch = scratch_dir("ran-nextest-");
+    let package_directory = scratch.path().join("package").join("a");
+    // What: `create_dir_all` makes the package folder and its parents.
+    // Why:  the manifest is written inside it before the reader looks.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await mkdir(packageDirectory, { recursive: true });
+    // ```
+    std::fs::create_dir_all(package_directory.as_path())
+        .expect("fixture package folder is created");
+    // What: `fs::write` writes the minimal Cargo manifest.
+    // Why:  the reader reads its presence as the Rust package marker.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await writeFile(join(packageDirectory, 'Cargo.toml'), manifestText);
+    // ```
+    std::fs::write(
+        package_directory.join("Cargo.toml"),
+        "[package]\nname = \"a\"\nversion = \"0.0.0\"\n",
+    )
+    .expect("fixture manifest is written");
+    // What: `root_string` is the disposable worktree path as owned text.
+    // Why:  the reader's task lookup searches upward from this folder.
+    let root_string: String = scratch.path().to_string_lossy().into_owned();
+    // What: `empty` is the reader's answer to an empty passing log.
+    // Why:  a check that ran nothing must be refused.
+    let empty = ran_what_it_says_of("//package/a:test.unit", "", root_string.as_str())
+        .expect("empty log is answered");
+    assert!(empty.refused);
+    assert!(
+        empty.lines.join("\n").contains("no nextest summary line"),
+        "empty log refusal names missing summary: {:?}",
+        empty.lines
+    );
+    // What: `real_nextest_log` holds three summary lines copied from real nextest captures.
+    // Why:  `//package/git-policy/cli:test.unit` starts nextest three times, once per crate.
+    // Captured from:
+    //   package/git-policy/cli/doc/the-relative-part-control-left-the-manager-it-no-longer-meets-and-keeps-a-bound-evidence/green-1-the-control-alone-on-de-r1-2026-12-06.txt:40
+    //   package/git-policy/cli/doc/the-relative-part-control-left-the-manager-it-no-longer-meets-and-keeps-a-bound-evidence/green-2-the-module-long-runtime-directory-on-de-r1-2026-12-06.txt:49
+    //   package/git-policy/cli/doc/the-relative-part-control-left-the-manager-it-no-longer-meets-and-keeps-a-bound-evidence/green-5-the-whole-source-guard-module-after-the-child-ledger-fix-2026-12-06.txt:316
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const realNextestLog = [summaryOne, summaryTwo, summaryThree].join('\n') + '\n';
+    // ```
+    let real_nextest_log: String = format!(
+        "{}\n{}\n{}\n",
+        "     Summary [   0.569s] 1 test run: 1 passed, 1531 skipped",
+        "     Summary [   0.611s] 4 tests run: 4 passed, 1528 skipped",
+        "     Summary [  21.537s] 271 tests run: 271 passed, 12258 skipped",
+    );
+    // What: `ran` is the reader's answer to the real nextest log.
+    // Why:  the reader must accept a real passing nextest output.
+    let ran = ran_what_it_says_of(
+        "//package/a:test.unit",
+        real_nextest_log.as_str(),
+        root_string.as_str(),
+    )
+    .expect("real log is answered");
+    assert!(!ran.refused);
+    assert_eq!(
+        ran.lines,
+        vec![String::from(
+            "//package/a:test.unit: 3 nextest runs reported 276 tests passed"
+        )]
+    );
+    // What: `zero_tests_summary` is a made-up boundary summary that reports no test run.
+    // Why:  a summary without a test run must be refused like an empty log.
+    let zero_tests_summary = "     Summary [   0.001s] 0 tests run: 0 passed\n";
+    // What: `zero` is the reader's answer to that zero-test summary.
+    // Why:  the refusal must name the missing test run.
+    let zero = ran_what_it_says_of(
+        "//package/a:test.unit",
+        zero_tests_summary,
+        root_string.as_str(),
+    )
+    .expect("zero-test log is answered");
+    assert!(zero.refused);
+    assert!(
+        zero.lines.join("\n").contains("no test run"),
+        "zero-test refusal names the missing run: {:?}",
+        zero.lines
+    );
+}
+
 #[test]
 fn unit_test_file_discovery_refuses_an_unreadable_folder() {
     let scratch = scratch_dir("ran-glob-absent-");

@@ -1,0 +1,251 @@
+{
+  "name": "every-source-folder-nested-already-real",
+  "entry": "every-source-folder",
+  "base": "sweep-nested",
+  "args": [
+    "--crate-root",
+    "<root>",
+    "--repository-root",
+    "<root>",
+    "--data",
+    "<root>/data.json",
+    "--decided",
+    "<root>/decided",
+    "--target-tree-files",
+    "<root>/target-tree.md",
+    "--lifts",
+    "<root>/lifts.json",
+    "--group",
+    "<root>/the-group-of-each-target-folder.json"
+  ],
+  "environment": {},
+  "overlay": {},
+  "expected": {
+    "status": 0,
+    "stdout": "native-move-every-source-folder: moved every folder the data places, in the order the plan's \"Move order\" gives\nmoved native/first_folder: 1 placed, 0 refused\n  native/first_target/first_module.rs <- native/first_folder/first_module.rs (the planning data's row for this module)\n  widened 0 lines, 0 of them outside tests\n  widened fields: 0 (an upper bound: a field's users are reached through the value of its type, not by a path)\n  committed 0123456789abcdef0123456789abcdef01234567: 5 paths\nmoved native/second_folder: 2 placed, 0 refused\n  native/second_target/nested_module.rs <- native/second_folder/a_nested_folder/nested_module.rs (the planning data's row for this module)\n  native/second_target/second_module.rs <- native/second_folder/second_module.rs (the planning data's row for this module)\n  widened 0 lines, 0 of them outside tests\n  widened fields: 0 (an upper bound: a field's users are reached through the value of its type, not by a path)\n  committed 0123456789abcdef0123456789abcdef01234567: 9 paths\nalready at its target: native/kept_folder (1 files)\nalready at its target: native/second_folder/a_nested_folder (0 files)\nfolders: 2 moved, 0 refused, 2 already at their target, 0 not in this crate, 0 left, 0 unnamed\nplacements: 3 placed, 0 refused\n",
+    "stderr": "",
+    "gitCalls": [
+      [
+        "status",
+        "--porcelain",
+        "--untracked-files=all",
+        "--",
+        "src/native",
+        "layout-allow-list/folder-rule.txt",
+        "layout-allow-list/file-rule.txt"
+      ],
+      [
+        "rev-parse",
+        "HEAD"
+      ],
+      [
+        "status",
+        "--porcelain",
+        "--untracked-files=all",
+        "--",
+        "src/native/first_target/first_module.rs",
+        "src/native/first_folder/first_module.rs",
+        "src/native/lib.rs",
+        "layout-allow-list/folder-rule.txt",
+        "src/native/source_guard/items_nameable_from_outside_release.txt"
+      ],
+      [
+        "add",
+        "--",
+        "src/native/first_target/first_module.rs",
+        "src/native/first_folder/first_module.rs",
+        "src/native/lib.rs",
+        "layout-allow-list/folder-rule.txt",
+        "src/native/source_guard/items_nameable_from_outside_release.txt"
+      ],
+      [
+        "commit",
+        "--message",
+        "refactor(cli): the source folder 'native/first_folder' moves into the folders the placement data names",
+        "--",
+        "src/native/first_target/first_module.rs",
+        "src/native/first_folder/first_module.rs",
+        "src/native/lib.rs",
+        "layout-allow-list/folder-rule.txt",
+        "src/native/source_guard/items_nameable_from_outside_release.txt"
+      ],
+      [
+        "rev-parse",
+        "HEAD"
+      ],
+      [
+        "status",
+        "--porcelain",
+        "--untracked-files=all",
+        "--",
+        "src/native",
+        "layout-allow-list/folder-rule.txt",
+        "layout-allow-list/file-rule.txt"
+      ],
+      [
+        "status",
+        "--porcelain",
+        "--untracked-files=all",
+        "--",
+        "src/native",
+        "layout-allow-list/folder-rule.txt",
+        "layout-allow-list/file-rule.txt"
+      ],
+      [
+        "rev-parse",
+        "HEAD"
+      ],
+      [
+        "status",
+        "--porcelain",
+        "--untracked-files=all",
+        "--",
+        "src/native/second_target/nested_module.rs",
+        "src/native/second_target/second_module.rs",
+        "src/native/second_folder/a_nested_folder/uses/second_target",
+        "src/native/second_folder/a_nested_folder/nested_module.rs",
+        "src/native/second_folder/second_module.rs",
+        "src/native/second_folder/a_nested_folder/uses/second_folder",
+        "src/native/lib.rs",
+        "layout-allow-list/folder-rule.txt",
+        "src/native/source_guard/items_nameable_from_outside_release.txt"
+      ],
+      [
+        "add",
+        "--",
+        "src/native/second_target/nested_module.rs",
+        "src/native/second_target/second_module.rs",
+        "src/native/second_folder/a_nested_folder/uses/second_target",
+        "src/native/second_folder/a_nested_folder/nested_module.rs",
+        "src/native/second_folder/second_module.rs",
+        "src/native/second_folder/a_nested_folder/uses/second_folder",
+        "src/native/lib.rs",
+        "layout-allow-list/folder-rule.txt",
+        "src/native/source_guard/items_nameable_from_outside_release.txt"
+      ],
+      [
+        "commit",
+        "--message",
+        "refactor(cli): the source folder 'native/second_folder' moves into the folders the placement data names",
+        "--",
+        "src/native/second_target/nested_module.rs",
+        "src/native/second_target/second_module.rs",
+        "src/native/second_folder/a_nested_folder/uses/second_target",
+        "src/native/second_folder/a_nested_folder/nested_module.rs",
+        "src/native/second_folder/second_module.rs",
+        "src/native/second_folder/a_nested_folder/uses/second_folder",
+        "src/native/lib.rs",
+        "layout-allow-list/folder-rule.txt",
+        "src/native/source_guard/items_nameable_from_outside_release.txt"
+      ],
+      [
+        "rev-parse",
+        "HEAD"
+      ],
+      [
+        "status",
+        "--porcelain",
+        "--untracked-files=all",
+        "--",
+        "src/native",
+        "layout-allow-list/folder-rule.txt",
+        "layout-allow-list/file-rule.txt"
+      ]
+    ],
+    "tree": {
+      "Cargo.toml": {
+        "kind": "file",
+        "text": "[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/native/lib.rs\"\n"
+      },
+      "a_note_no_move_writes.txt": {
+        "kind": "file",
+        "text": "A file of the fixture that no move of either folder writes.\n"
+      },
+      "data.json": {
+        "kind": "file",
+        "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"first_module\": [\n        \"cli\",\n        \"first_target\",\n        \"first_module\"\n      ],\n      \"second_module\": [\n        \"cli\",\n        \"second_target\",\n        \"second_module\"\n      ],\n      \"kept_module\": [\n        \"cli\",\n        \"kept_folder\",\n        \"kept_module\"\n      ],\n      \"a_module_of_a_folded_crate\": [\n        \"a_folded_crate\",\n        \"a_folded_folder\",\n        \"a_module_of_a_folded_crate\"\n      ],\n      \"nested_module\": [\n        \"cli\",\n        \"second_target\",\n        \"nested_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/first_folder\": [\n        {\n          \"target\": \"cli/first_target\",\n          \"files\": 1\n        }\n      ],\n      \"native/second_folder\": [\n        {\n          \"target\": \"cli/second_target\",\n          \"files\": 1\n        }\n      ],\n      \"native/kept_folder\": [\n        {\n          \"target\": \"cli/kept_folder\",\n          \"files\": 1\n        }\n      ],\n      \"native/second_folder/a_nested_folder\": [\n        {\n          \"target\": \"cli/second_target\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+      },
+      "decided": {
+        "kind": "dir"
+      },
+      "layout-allow-list": {
+        "kind": "dir"
+      },
+      "layout-allow-list/folder-rule.txt": {
+        "kind": "file",
+        "text": "# The fixture's allow list.\n"
+      },
+      "lifts.json": {
+        "kind": "file",
+        "text": "{\n  \"lifted, in the order of the lifts\": [\n    \"a_lifted_crate\"\n  ],\n  \"folded into the program\": [\n    \"a_folded_crate\"\n  ]\n}\n"
+      },
+      "meta.json": {
+        "kind": "file",
+        "text": "{\n  \"directories\": [\n    \"decided\",\n    \"src/native/first_folder/uses\",\n    \"src/native/second_folder/uses\"\n  ],\n  \"links\": [\n    {\n      \"path\": \"src/native/second_folder/a_nested_folder/uses/second_folder\",\n      \"target\": \"../..\"\n    }\n  ]\n}\n"
+      },
+      "src": {
+        "kind": "dir"
+      },
+      "src/native": {
+        "kind": "dir"
+      },
+      "src/native/first_target": {
+        "kind": "dir"
+      },
+      "src/native/first_target/first_module.rs": {
+        "kind": "file",
+        "text": "//! The first module of the fixture.\n/// The first function.\npub fn first() {}\n"
+      },
+      "src/native/kept_folder": {
+        "kind": "dir"
+      },
+      "src/native/kept_folder/kept_module.rs": {
+        "kind": "file",
+        "text": "//! The module the data places at the name it already holds.\n/// The kept function.\npub fn kept() {}\n"
+      },
+      "src/native/lib.rs": {
+        "kind": "file",
+        "text": "//! The fixture's crate root.\n/// The fixture's first entry of one folder.\npub mod first_target;\n/// The fixture's second entry of one folder.\npub mod second_target;\n"
+      },
+      "src/native/second_folder": {
+        "kind": "dir"
+      },
+      "src/native/second_folder/a_nested_folder": {
+        "kind": "dir"
+      },
+      "src/native/second_folder/a_nested_folder/uses": {
+        "kind": "dir"
+      },
+      "src/native/second_folder/a_nested_folder/uses/second_target": {
+        "kind": "link",
+        "target": "../../../second_target"
+      },
+      "src/native/second_target": {
+        "kind": "dir"
+      },
+      "src/native/second_target/nested_module.rs": {
+        "kind": "file",
+        "text": "//! The nested folder's one module.\n/// The nested function.\npub fn nested() {}\n"
+      },
+      "src/native/second_target/second_module.rs": {
+        "kind": "file",
+        "text": "//! The second module of the fixture.\n/// The second function.\npub fn second() {}\n"
+      },
+      "src/native/source_guard": {
+        "kind": "dir"
+      },
+      "src/native/source_guard/items_nameable_from_outside_release.txt": {
+        "kind": "file",
+        "text": "# The fixture's published names.\n"
+      },
+      "target-tree.md": {
+        "kind": "file",
+        "text": "# Target tree of the fixture\n\n```text\npackage/fixture/src/\n  first_target/\n    first_module.rs  <- src/native/first_folder/first_module.rs\n      The first module of the fixture.\n  second_target/\n    second_module.rs  <- src/native/second_folder/second_module.rs\n      The second module of the fixture.\n```\n"
+      },
+      "the-group-of-each-target-folder.json": {
+        "kind": "file",
+        "text": "{\n  \"shelves\": {\n    \"first_target\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's first entry of one folder.\",\n      \"children\": [\n        \"first_target\"\n      ]\n    },\n    \"second_target\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's second entry of one folder.\",\n      \"children\": [\n        \"second_target\"\n      ]\n    },\n    \"kept_folder\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's entry of the folder a first sweep already moved.\",\n      \"children\": [\n        \"kept_folder\"\n      ]\n    },\n    \"decided_target\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's entry of the folder a decided row places a file in.\",\n      \"children\": [\n        \"decided_target\"\n      ]\n    }\n  },\n  \"target_folders\": {\n    \"cli/first_target\": {\n      \"crate\": \"cli\",\n      \"folder\": \"first_target\",\n      \"stands_under\": \"first_target\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\"\n    },\n    \"cli/second_target\": {\n      \"crate\": \"cli\",\n      \"folder\": \"second_target\",\n      \"stands_under\": \"second_target\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\"\n    },\n    \"cli/kept_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"kept_folder\",\n      \"stands_under\": \"kept_folder\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\"\n    },\n    \"cli/decided_target\": {\n      \"crate\": \"cli\",\n      \"folder\": \"decided_target\",\n      \"stands_under\": \"decided_target\",\n      \"why\": \"The fixture keeps the folder a decided row sends its file to as an entry of one folder.\"\n    }\n  },\n  \"libraries\": {}\n}\n"
+      }
+    }
+  }
+}

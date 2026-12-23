@@ -69,10 +69,12 @@ Build the image on the rented machine,
 through the gate's own modules,
 and never push the workstation's image there:
 
-- `bin/native-rented-gate-images.ts` `pullTheBase`,
-  `ensureTheBase` and `buildTheTestImage`
-  are the gate's own steps (`bin/native-rented-gate-program.ts` runs them in that order);
-- or run `native:rented:gate`,
+- `pull_the_base_with` in `package/git-policy/cli.container-tests/src/remote_prepare_gate_images_pull.rs`,
+  `ensure_the_base` in `package/git-policy/cli.container-tests/src/remote_prepare_gate_images_derived.rs`
+  and `build_the_test_image` in `package/git-policy/cli.container-tests/src/remote_prepare_gate_images.rs`
+  are the gate's own steps (`package/git-policy/cli.container-tests/src/remote_verdict_program.rs`
+  runs them in that order);
+- or run the gate task `//package/git-policy/cli:native.rented.gate`,
   which does the same and then the suite and Clippy.
 
 Measured on `zi-r1` on 2026-12-03,

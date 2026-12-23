@@ -3165,22 +3165,14 @@ jobs:
     # name selects the modes; the second proves the words do, and both print the line `doctor` and `native:install`
     # compare, down to the release this job detected in Cargo.toml. No route runs a mode, so nothing here needs a pool.
     #
-    # The checks are `package/git-policy/cli/bin/native-release-smoke.ts`, tested beside it one route at a time: it
-    # imports `node:`'s modules and its own sources only, so this job still installs nothing, and the Node it runs on is
-    # the one chromapm.lock.json pins rather than whatever the image carries, because the program is TypeScript. The
-    # shell body it replaces needed three pipes, which is one more than this file's `shell/no-pipe` ratchet allows
-    # (issue 6706, `.github/workflows/monochromatic-lint.config.jsonc`).
-    - name: Set up the pinned Node for the smoke step
-      uses: ./.github/actions/pants-setup
-      with:
-        install-dependencies: false
-
+    # The checks are `release_smoke` of `package/git-policy/cli.container-tests`, tested there one route at a time. It
+    # is built for the machine this job runs on, with the toolchain that built the release.
     - name: Smoke-run the binaries
       shell: bash
       env:
         TARGET: ${{ matrix.target }}
         VERSION: ${{ needs.detect.outputs.monochromatic_git_policy_cli_version }}
-      run: node package/git-policy/cli/bin/native-release-smoke.ts --binary "package/git-policy/cli/target/${TARGET}/release/monochromatic-git-policy-cli" --version "$VERSION"
+      run: cargo run --locked --quiet --manifest-path package/git-policy/cli.container-tests/Cargo.toml --bin release_smoke -- --binary "package/git-policy/cli/target/${TARGET}/release/monochromatic-git-policy-cli" --version "$VERSION"
 
     - name: Package binary archive
       id: pkg

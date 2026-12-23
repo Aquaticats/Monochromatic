@@ -19,7 +19,10 @@ use crate::guest_options_bounds::FOLDER_MODE;
 use crate::guest_options_guest_facts::GuestFacts;
 use crate::remote_verdict_console::RemoteGateConsole;
 use crate::remote_verdict_error::RemoteVerdictError;
-use crate::remote_verdict_gate_report::finish_rented_gate_call;
+use crate::remote_verdict_gate_report::{
+    finish_rented_gate_call,
+    finish_the_machine,
+};
 use crate::remote_verdict_machine_operations::RemoteGateMachineOperations;
 use crate::remote_verdict_run::{
     prepare_the_gate,
@@ -116,6 +119,137 @@ fn flavor_for_line(
     return environment.ovh_flavor_env.clone().unwrap_or_default();
 }
 
+/// Run the steps after the machine was made or found, ending its machine on an error.
+fn run_the_gate_call_after_the_machine<Machine: RemoteGateMachineOperations + ?Sized>(
+    machine: &Machine,
+    call: &RemoteGateCall,
+    options: &RentedGateOptions,
+    source: &RentedCommitSource,
+    chosen: &GuestFacts,
+    backend: &GuestBackend,
+    made_now: bool,
+    console: &mut dyn RemoteGateConsole,
+) -> Result<i32, RemoteVerdictError> {
+    let provider_name: String = machine_provider_name_of(
+        backend,
+        chosen.name.as_str(),
+        call.environment.provider_records_directory.as_path(),
+    );
+    if made_now {
+        console.stderr_line(
+            format!(
+                "git-policy rented gate: '{}' is made at {} on the {provider_name} provider",
+                chosen.name,
+                gate_machine_size_line_of(
+                    sizing_kind_of(backend),
+                    flavor_for_line(backend, options, &call.environment).as_str()
+                )
+            )
+            .as_str(),
+        );
+    } else {
+        console.stderr_line(
+            format!(
+                "git-policy rented gate: '{}' stands on the {provider_name} provider",
+                chosen.name
+            )
+            .as_str(),
+        );
+    }
+    console.stderr_line(
+        gate_machine_image_line_of(sizing_kind_of(backend), chosen.name.as_str()).as_str(),
+    );
+    machine.prepare_the_machine(chosen, backend)?;
+    prepare_the_gate(machine, chosen, backend)?;
+    let release: String = machine.read_the_machines_kernel_release(chosen, backend)?;
+    console.stderr_line(gate_machine_kernel_line_of(release.as_str()).as_str());
+    if let RentedCommitSource::Fetch {
+        fetched,
+    } = source
+    {
+        console.stderr_line(
+            format!(
+                "git-policy rented gate: checking out commit {} on '{}'",
+                fetched.commit, chosen.name
+            )
+            .as_str(),
+        );
+    }
+    let prepared_source: RentedCommitSource = match source {
+        RentedCommitSource::Fetch {
+            fetched,
+        } => {
+            let call_token: String = machine.new_call_token();
+            let fetched_ok: bool = machine.fetch_the_commit_in_the_machine(
+                chosen,
+                backend,
+                fetched,
+                call_token.as_str(),
+            )?;
+            if fetched_ok {
+                source.clone()
+            } else {
+                RentedCommitSource::Push {
+                    reason: format!(
+                        "the machine could not fetch commit {} from the remote, so this call pushes the worktree snapshot as before",
+                        fetched.commit
+                    ),
+                }
+            }
+        }
+        RentedCommitSource::Push {
+            ..
+        } => source.clone(),
+    };
+    if matches!(source, RentedCommitSource::Fetch { .. })
+        && let RentedCommitSource::Push {
+            reason,
+        } = &prepared_source
+    {
+        console.stderr_line(format!("git-policy rented gate: {reason}").as_str());
+    }
+    if matches!(prepared_source, RentedCommitSource::Push { .. }) {
+        machine.push_the_gate_snapshot(chosen, backend, call.root.as_path())?;
+    }
+    let fetched_commit = match &prepared_source {
+        RentedCommitSource::Fetch {
+            fetched,
+        } => Some(fetched),
+        RentedCommitSource::Push {
+            ..
+        } => None,
+    };
+    let status: i32 = if options.step == RentedGateStep::Checks {
+        run_the_checks(
+            machine,
+            chosen,
+            options.checks_deadline_seconds,
+            backend,
+            None,
+            fetched_commit,
+        )?
+    } else {
+        run_the_gate(
+            machine,
+            chosen,
+            options.checks_deadline_seconds,
+            backend,
+            None,
+            fetched_commit,
+        )?
+    };
+    return finish_rented_gate_call(
+        machine,
+        chosen,
+        backend,
+        options.checks_deadline_seconds,
+        options.step == RentedGateStep::Gate,
+        options.keep_machine,
+        status,
+        console,
+    );
+}
+
 /// Run one call of a rented gate and answer the status it ends with.
 pub fn remote_gate_main<Machine: RemoteGateMachineOperations + ?Sized>(
     machine: &Machine,
@@ -166,121 +300,28 @@ pub fn remote_gate_main<Machine: RemoteGateMachineOperations + ?Sized>(
         &backend,
         create_words.as_slice(),
     )?;
-    let provider_name: String = machine_provider_name_of(
-        &backend,
-        chosen.name.as_str(),
-        call.environment.provider_records_directory.as_path(),
-    );
-    if made_now {
-        console.stderr_line(
-            format!(
-                "git-policy rented gate: '{}' is made at {} on the {provider_name} provider",
-                chosen.name,
-                gate_machine_size_line_of(
-                    sizing_kind_of(&backend),
-                    flavor_for_line(&backend, &options, &call.environment).as_str()
-                )
-            )
-            .as_str(),
+    let outcome: Result<i32, RemoteVerdictError> =
+        run_the_gate_call_after_the_machine(
+            machine,
+            call,
+            &options,
+            &source,
+            &chosen,
+            &backend,
+            made_now,
+            console,
         );
-    } else {
-        console.stderr_line(
-            format!(
-                "git-policy rented gate: '{}' stands on the {provider_name} provider",
-                chosen.name
-            )
-            .as_str(),
-        );
-    }
-    console.stderr_line(
-        gate_machine_image_line_of(sizing_kind_of(&backend), chosen.name.as_str()).as_str(),
-    );
-    machine.prepare_the_machine(&chosen, &backend)?;
-    prepare_the_gate(machine, &chosen, &backend)?;
-    let release: String = machine.read_the_machines_kernel_release(&chosen, &backend)?;
-    console.stderr_line(gate_machine_kernel_line_of(release.as_str()).as_str());
-    if let RentedCommitSource::Fetch {
-        fetched,
-    } = &source
-    {
-        console.stderr_line(
-            format!(
-                "git-policy rented gate: checking out commit {} on '{}'",
-                fetched.commit, chosen.name
-            )
-            .as_str(),
-        );
-    }
-    let prepared_source: RentedCommitSource = match &source {
-        RentedCommitSource::Fetch {
-            fetched,
-        } => {
-            let call_token: String = machine.new_call_token();
-            let fetched_ok: bool = machine.fetch_the_commit_in_the_machine(
+    return match outcome {
+        Ok(status) => Ok(status),
+        Err(error) => {
+            let _machine_may_bill: bool = finish_the_machine(
+                machine,
                 &chosen,
                 &backend,
-                fetched,
-                call_token.as_str(),
-            )?;
-            if fetched_ok {
-                source.clone()
-            } else {
-                RentedCommitSource::Push {
-                    reason: format!(
-                        "the machine could not fetch commit {} from the remote, so this call pushes the worktree snapshot as before",
-                        fetched.commit
-                    ),
-                }
-            }
+                options.keep_machine,
+                console,
+            );
+            Err(error)
         }
-        RentedCommitSource::Push {
-            ..
-        } => source.clone(),
     };
-    if matches!(source, RentedCommitSource::Fetch { .. })
-        && let RentedCommitSource::Push {
-            reason,
-        } = &prepared_source
-    {
-        console.stderr_line(format!("git-policy rented gate: {reason}").as_str());
-    }
-    if matches!(prepared_source, RentedCommitSource::Push { .. }) {
-        machine.push_the_gate_snapshot(&chosen, &backend, call.root.as_path())?;
-    }
-    let fetched_commit = match &prepared_source {
-        RentedCommitSource::Fetch {
-            fetched,
-        } => Some(fetched),
-        RentedCommitSource::Push {
-            ..
-        } => None,
-    };
-    let status: i32 = if options.step == RentedGateStep::Checks {
-        run_the_checks(
-            machine,
-            &chosen,
-            options.checks_deadline_seconds,
-            &backend,
-            None,
-            fetched_commit,
-        )?
-    } else {
-        run_the_gate(
-            machine,
-            &chosen,
-            options.checks_deadline_seconds,
-            &backend,
-            None,
-            fetched_commit,
-        )?
-    };
-    return finish_rented_gate_call(
-        machine,
-        &chosen,
-        &backend,
-        options.checks_deadline_seconds,
-        options.step == RentedGateStep::Gate,
-        status,
-        console,
-    );
 }

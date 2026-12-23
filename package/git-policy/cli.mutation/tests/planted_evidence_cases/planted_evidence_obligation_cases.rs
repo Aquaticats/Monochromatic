@@ -17,6 +17,7 @@ use crate::planted_evidence_support::{
     assert_json_matches,
     error_value,
     fixture_cases,
+    listing_or_absent,
     load_fixture,
     materialize,
     obligation_of_value,
@@ -190,6 +191,17 @@ fn run_validate_case(name: &str, input: &Value, expected: &Value) {
     let mut actual: Map<String, Value> = Map::new();
     actual.insert("validations".to_string(), Value::Array(validation_values));
     actual.insert("descriptions".to_string(), Value::Array(descriptions));
+    if expected.get("entries").is_some() {
+        // What: Record the directory listing after validation when the case asserts it wrote nothing.
+        // Why: A validation that creates a file where none belongs must fail this case.
+        let entries: Vec<String> =
+            listing_or_absent(root.path(), evidence_relative.as_str()).unwrap_or_default();
+        let entry_values: Vec<Value> = entries
+            .into_iter()
+            .map(|entry| return Value::String(entry))
+            .collect();
+        actual.insert("entries".to_string(), Value::Array(entry_values));
+    }
     assert_json_matches(
         name,
         root.path(),

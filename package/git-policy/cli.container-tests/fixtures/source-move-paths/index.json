@@ -23,6 +23,10 @@
     "source-texts-of",
     "spellings-of-folder",
     "spellings-that-disagree",
+    "spellings-that-disagree-absolute-path-argument-array",
+    "spellings-that-disagree-child-folder",
+    "spellings-that-disagree-nested-run",
+    "spellings-that-disagree-single-line-absolute-path-array",
     "super-rewrites",
     "use-names-kept"
   ],

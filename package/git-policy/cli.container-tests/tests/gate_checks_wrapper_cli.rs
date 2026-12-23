@@ -15,13 +15,11 @@
 //! ```
 
 use std::fs;
-use std::path::PathBuf;
 use std::process::{
     Command,
     Output,
 };
 
-use git_policy_cli_container_tests::container_image_base_image_constants::repository_root;
 use git_policy_cli_container_tests::container_image_sha256::sha256_hex;
 use git_policy_cli_container_tests::gate_checks_wrapper::UNBOUND_LAYER_MESSAGE;
 use serde_json::{
@@ -161,19 +159,10 @@ fn run_named_case(
 }
 
 #[test]
-fn fixture_index_digests_match_sources_and_committed_files() {
+fn fixture_index_digests_match_committed_files() {
     let index: Value = read_index();
     let cases: Value = read_cases();
     assert_eq!(index["sourceCommit"], cases["captureRevision"]);
-    let sources: &Vec<Value> = index["sourceFiles"].as_array().expect("sourceFiles array");
-    let repository: PathBuf = repository_root();
-    assert!(!sources.is_empty(), "index lists source files");
-    for entry in sources {
-        let path: &str = entry["path"].as_str().expect("source path");
-        let bytes: Vec<u8> = fs::read(repository.join(path)).expect("source file reads");
-        assert_eq!(bytes.len() as u64, entry["bytes"].as_u64().expect("bytes"), "{path}");
-        assert_eq!(sha256_hex(bytes.as_slice()), entry["sha256"].as_str().expect("digest"), "{path}");
-    }
     let files: &Vec<Value> = index["fixtureFiles"].as_array().expect("fixtureFiles array");
     assert!(!files.is_empty(), "index lists fixture files");
     for entry in files {

@@ -15,8 +15,11 @@ use std::fmt::Write as _;
 use std::io::Write as _;
 /// Import filesystem types for opening the call log.
 use std::fs::OpenOptions;
-/// Import path type for the call log destination.
-use std::path::Path;
+/// Import path types for the call log and repository root check.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import process exit status for the stand-in answer.
 use std::process::ExitCode;
 /// Import serialization for one recorded call line.
@@ -134,6 +137,34 @@ pub fn run_git_stand_in() -> ExitCode {
     if let Err(error) = record_call(args.as_slice()) {
         eprintln!("apply-source-move-git-stand-in: {error}");
         return ExitCode::from(1);
+    }
+    // What: Whether the fixture asks this stand-in to refuse calls made below the repository root.
+    // Why: One captured case runs the command below the repository root and proves the guard runs Git at the root.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.env.FIXTURE_GIT_ONLY_AT_ROOT && process.cwd() !== process.env.FIXTURE_REPOSITORY_ROOT) { ... }
+    // ```
+    let only_at_root: bool = std::env::var_os("FIXTURE_GIT_ONLY_AT_ROOT")
+        .is_some_and(|value| return !value.is_empty());
+    if only_at_root {
+        // What: The repository root the captured case names, when it names one.
+        // Why: A call made in any other working folder is refused with the wrapper's finding line.
+        let expected_root: Option<PathBuf> =
+            std::env::var_os("FIXTURE_REPOSITORY_ROOT").map(PathBuf::from);
+        // What: The working folder this stand-in process was started in.
+        // Why: The stand-in mimics the wrapper's refusal when the command runs below the root.
+        let actual_root: Option<PathBuf> = std::env::current_dir().ok();
+        if expected_root.is_some() && actual_root != expected_root {
+            let finding: &str = "{\"type\":\"finding\",\"policyId\":\"require-root\",\"code\":\"require-root/not-at-root\",\"message\":\"not at the root of the git repository\"}\n";
+            if let Err(error) =
+                std::io::Write::write_all(&mut std::io::stdout(), finding.as_bytes())
+            {
+                eprintln!("apply-source-move-git-stand-in: {error}");
+                return ExitCode::from(1);
+            }
+            return ExitCode::from(1);
+        }
     }
     // What: The first argument word, when one stands there.
     // Why: Each stand-in response is selected by Git's own subcommand word.

@@ -40,7 +40,7 @@ worktree `.claude/worktrees/mutation-controls-0528`.
 - Show the two edited controls noticed by a run,
   not only by the static check:
   run
-  `mise run //package/git-policy/cli:native:mutation:planted` with `GIT_POLICY_NATIVE_IMAGE_TAG` set to the image tag above,
+  `pants --no-pantsd export-codegen //package/git-policy/cli:native.mutation.planted` with `GIT_POLICY_NATIVE_IMAGE_TAG` set to the image tag above,
   as its own capped systemd unit.
   It was started once as unit `mutctl-planted-0528` and stopped at the owner's request after
   its first control (log `~/temp/agent/mutation-controls-0528/planted.log`,

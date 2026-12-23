@@ -30,11 +30,11 @@ drwxr-xr-x  3 root   root   4096 node_modules/.monochromatic
 
 ## Root cause
 
-`package/git-policy/cli/bin/native-rented-gate-script.ts` starts the gate's own program as root,
+`package/git-policy/cli.container-tests/src/remote_prepare_gate_scripts.rs` starts the gate's own program as root,
 because the container engine that program drives is rootful
 (`doc/troubleshooting/a-fresh-gate-machines-account-cannot-read-what-root-prepared-for-it.md` walks why).
 That program,
-`package/git-policy/cli/bin/native-rented-gate-program.ts`,
+`package/git-policy/cli.container-tests/src/remote_verdict_program.rs`,
 made its scratch folder inside the tree it had been pushed into,
 under the account's own `node_modules`:
 
@@ -43,7 +43,7 @@ const SCRATCH_ROOT = 'node_modules/.monochromatic/git-policy-rented-gate';
 ```
 
 That constant is gone:
-the program makes its scratch folder with `scratchFolderOf`,
+the program makes its scratch folder with `scratch_folder_of`,
 whose default base is `GATE_SCRATCH_ROOT`,
 a folder under `RENTED_MACHINE_ROOT` that the account's checks never read.
 
@@ -71,8 +71,7 @@ The reading that proves the fix,
 without a rented machine:
 
 ```bash
-mise run //package/git-policy/cli:test:unit -- \
-  package/git-policy/cli/bin/native-rented-gate-program.unit.test.ts
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- remote_verification_program
 ```
 
 Its cases hold three things:
@@ -80,7 +79,7 @@ Its cases hold three things:
 - `GATE_SCRATCH_ROOT` stands under `RENTED_MACHINE_ROOT` and names no `node_modules` segment;
 - the module's own source spells no `node_modules` path behind any quote,
   so a later edit cannot put the scratch folder back inside a tree;
-- `scratchFolderOf({ base })` makes one fresh folder per call under the base it is given,
+- `scratch_folder_of(Some(base))` makes one fresh folder per call under the base it is given,
   and none inside a `node_modules` folder.
 
 The rented-machine reading is this round's `gr-check-1` checks run:
@@ -102,7 +101,7 @@ The round's report records that log beside this doc's commit.
 ## Upstream filing decision
 
 Nothing to file.
-`native-rented-gate-program.ts`,
+`remote_verdict_program.rs`,
 the gate's script and the logger sink are this repository's own code,
 and no third-party tool behaved unexpectedly.
 This doc is the durable record.

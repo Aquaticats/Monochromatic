@@ -326,16 +326,24 @@ pub fn materialize_case(case: &Value) -> (TempDir, String, BTreeMap<String, Stri
         .prefix("source-move-composition-")
         .tempdir_in(scratch_parent())
         .expect("disposable case directory is created");
+    // What: The crate root inside the disposable folder.
+    // Why: Its parent holds an empty rustfmt configuration so repository formatting
+    // settings do not reach the fixture and stay outside the tree snapshot.
+    let crate_root: PathBuf = temp.path().join("crate");
+    fs::create_dir_all(crate_root.as_path()).expect("disposable crate root is created");
+    // What: The empty formatter configuration beside the crate root.
+    // Why: The original fixtures were formatted with the default rustfmt configuration.
+    fs::write(temp.path().join("rustfmt.toml"), "").expect("isolated formatting is written");
     // The base fixture's name.
     let base_name: &str = case
         .get("fixture")
         .and_then(Value::as_str)
         .expect("case names its base fixture");
-    materialize_base(base_name, temp.path());
+    materialize_base(base_name, crate_root.as_path());
     // The sterile environment of this repository.
-    let environment: BTreeMap<String, String> = init_fixture_repo(case, temp.path());
+    let environment: BTreeMap<String, String> = init_fixture_repo(case, crate_root.as_path());
     // The disposable root as text.
-    let root: String = temp.path().to_string_lossy().into_owned();
+    let root: String = crate_root.to_string_lossy().into_owned();
     return (temp, root, environment);
 }
 
@@ -350,8 +358,26 @@ pub fn build_move_options(
     root: &str,
     environment: &BTreeMap<String, String>,
 ) -> MoveOptions {
-    // The options object of the case.
+    // What: The options object of the case.
+    // Why: Single-step cases keep their options at the top level.
     let spec = case.get("options").expect("case carries options");
+    return build_move_options_from_spec(spec, root, environment);
+}
+
+/// What:
+///  Build the move options from one options object and a disposable root.
+/// Why:
+///  Multi-step cases carry a different options object on each step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function buildMoveOptions(spec, root, environment) { ... }
+/// ```
+pub fn build_move_options_from_spec(
+    spec: &Value,
+    root: &str,
+    environment: &BTreeMap<String, String>,
+) -> MoveOptions {
     // The source folder's path under `src/`.
     let source_folder: String = spec
         .get("sourceFolder")

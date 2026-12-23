@@ -34,7 +34,7 @@ use crate::gate_verdict_check_answer_types::{
 /// Import the shared constants for the absence sentence and check list.
 ///
 /// What:
-///     `NO_CHECKS_STARTED_SENTENCE` is the fixed sentence and `RECORDED_CHECK_TASKS` is this package's three checks.
+///     `NO_CHECKS_STARTED_SENTENCE` is the fixed sentence and `RECORDED_CHECK_TASKS` is this package's checks.
 /// Why:
 ///     a gate with no checks prints one line per recorded task.
 ///
@@ -209,7 +209,7 @@ where
         } => false,
     };
     let mut lines: Vec<String> = vec![format!(
-        "the TypeScript checks started beside {}, run as {} on {}:",
+        "the Rust checks started beside {}, run as {} on {}:",
         gate, unit, commit
     )];
     for check in &checks {

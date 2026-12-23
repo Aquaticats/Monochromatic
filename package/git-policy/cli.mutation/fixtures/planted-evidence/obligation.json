@@ -103,6 +103,29 @@
       }
     },
     {
+      "name": "validation writes no file into a campaign directory",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign"
+        ],
+        "files": {
+          "native-mutation-campaign/manifest.json": "{\"baseImage\":\"x\"}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [],
+        "descriptions": [],
+        "entries": [
+          "manifest.json"
+        ]
+      }
+    },
+    {
       "name": "validates a deferred campaign naming the record",
       "operation": "validate-planted",
       "input": {
@@ -1165,6 +1188,37 @@
       }
     },
     {
+      "name": "a later protocol version in an attempt is invalid",
+      "operation": "validate-planted",
+      "input": {
+        "directories": [
+          "native-mutation-campaign/pass-1",
+          "native-mutation-campaign/attempt-001/mutants.out"
+        ],
+        "files": {
+          "native-mutation-campaign/pass-1/manifest.json": "{\"baseImage\":\"x\"}",
+          "native-mutation-campaign/exit.json": "{}",
+          "native-mutation-campaign/attempt-001/attempt-protocol.json": "{\"version\":2}"
+        },
+        "evidence": "native-mutation-campaign",
+        "evidenceRoot": "",
+        "evidencePrefix": "native-mutation-",
+        "inspect": []
+      },
+      "expected": {
+        "validations": [
+          {
+            "directory": "<root>/native-mutation-campaign",
+            "state": "invalid",
+            "reason": "<root>/native-mutation-campaign holds an attempt and no manifest, and no attempt record shows that its runner wrote the started marker (container-started.json) before every start (attempt-protocol.json); a run of an older runner killed before it scored anything looks the same, so whether it deferred anything cannot be known"
+          }
+        ],
+        "descriptions": [
+          "Planted controls of <root>/native-mutation-campaign: invalid, <root>/native-mutation-campaign holds an attempt and no manifest, and no attempt record shows that its runner wrote the started marker (container-started.json) before every start (attempt-protocol.json); a run of an older runner killed before it scored anything looks the same, so whether it deferred anything cannot be known."
+        ]
+      }
+    },
+    {
       "name": "one protocol attempt does not certify a later markerless attempt",
       "operation": "validate-planted",
       "input": {
@@ -1967,6 +2021,40 @@
       },
       "expected": {
         "ok": true
+      }
+    },
+    {
+      "name": "assertNotUnmet expected: missing expected obligation against empty validations throws naming unit",
+      "operation": "assert-not-unmet",
+      "input": {
+        "validations": [],
+        "expected": [
+          {
+            "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "unit": "unit-x",
+            "log": "/logs/unit-x.log.1",
+            "invocation": "invocation-1",
+            "limits": {
+              "memory": "2g",
+              "pidsLimit": 512
+            },
+            "controls": {
+              "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+              "names": [
+                "first guard",
+                "second guard"
+              ]
+            },
+            "harness": "harness-a"
+          }
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "The mutants of this campaign were scored while a controls unit was to prove the planted controls, and that is not established.  The manifest no longer holds the obligation on unit unit-x (log /logs/unit-x.log.1). The results are not validated; inspect the controls unit's log, then start this campaign again (it resumes) once a record exists."
+        },
+        "throwsContains": "no longer holds the obligation on unit unit-x"
       }
     }
   ]

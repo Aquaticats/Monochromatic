@@ -77,7 +77,7 @@ import {
   addNextest,
   addTestSteps,
 } from './fixture.run-the-zfs-worktree-add-tests.ts';
-import { buildWrapperTests, } from './fixture.build-the-wrapper-tests-in-the-guest.ts';
+import { wrapperTestsBuild, } from './build-the-wrapper-tests-in-the-guest.ts';
 import {
   addPool,
   batchPool,
@@ -1717,17 +1717,17 @@ function runAddTests({
 
  @throws Error when the build or suite cannot finish
  */
-async function step10Arms(options: Options): Promise<void> {
+function step10Arms(options: Options): void {
   guest({
     options,
     script: worktreeAddModuleStep(options,).join('\n',),
     log: 'step10-module.log',
     timeout: RECORD_TIMEOUT_MS,
   },);
-  await buildWrapperTests({
+  host(wrapperTestsBuild({
     chosen: options,
     suite: 'add',
-  },);
+  },),);
   runAddTests({
     options,
     role: 'checkout',
@@ -1974,11 +1974,11 @@ function step10Record(options: Options): void {
  after the reboot and after an export and import of its dataset, then the red control's replaced folder required to fail,
  then T28's record written and the guest's power cut the instant it is, and that record read back.
  */
-async function step10(options: Options): Promise<void> {
+function step10(options: Options): void {
   let failure: unknown = null;
   try {
     step10Pool(options);
-    await step10Arms(options,);
+    step10Arms(options,);
     step10BootBefore(options);
     step10BootReboot(options);
     // The read comes before the plant: the plant replaces a folder of the checkout, which a half after the reboot
@@ -2243,11 +2243,11 @@ function step16Environment(options: Options): string {
 }
 
 /** Push the wrapper's packages, build the crate's tests inside the guest, and run the step 16 arms. */
-async function step16Arms(options: Options): Promise<void> {
-  await buildWrapperTests({
+function step16Arms(options: Options): void {
+  host(wrapperTestsBuild({
     chosen: options,
     suite: 'batch',
-  },);
+  },),);
   /**
    The shell checks the captured nextest rows even if a guest guard returned successfully.
    */
@@ -2319,11 +2319,11 @@ function step16Record(options: Options): void {
  Run the whole step 16 arm in the prepared guest and always leave the pool and the fixture root destroyed,
  with the teardown evidence and the logs pulled out even when an arm failed.
  */
-async function step16(options: Options): Promise<void> {
+function step16(options: Options): void {
   let failure: unknown = null;
   try {
     step16Pool(options);
-    await step16Arms(options,);
+    step16Arms(options,);
   } catch (thrown) {
     failure = thrown;
   }
@@ -2407,10 +2407,9 @@ const step16Steps: Record<string, (checked: Options) => void> = {
 };
 /**
  Select every step through the same list.
- The wrapper builds are asynchronous, so the caller must wait for the selected step before reporting success.
  A Map also keeps inherited names such as constructor out of the command line.
  */
-const commands: ReadonlyMap<string, ((checked: Options) => void) | ((checked: Options) => Promise<void>)> = new Map(Object.entries({
+const commands: ReadonlyMap<string, (checked: Options) => void> = new Map(Object.entries({
   ...steps,
   ...step4Steps,
   ...gateSteps,
@@ -2437,7 +2436,7 @@ if (step === undefined) {
   const names = [...commands.keys(),];
   throw new Error(`unknown step '${chosen.step}'; use ${names.join(', ',)}`,);
 }
-await step(chosen,);
+step(chosen,);
 console.log(`zfs step 2 fixture: step '${chosen.step}' finished; logs in ${chosen.logDir}`);
 
 //endregion Entry point

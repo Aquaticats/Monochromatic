@@ -49,7 +49,10 @@ use git_policy_cli_container_tests::guest_script_step_ending::GuestStepCommandRe
 // ```ts
 // import { holdTheLiveStep } from './mvm-guest-live-steps.ts';
 // ```
-use git_policy_cli_container_tests::guest_execution_live_steps_process::hold_the_live_step;
+use git_policy_cli_container_tests::guest_execution_live_steps_process::{
+    hold_the_live_step,
+    keep_the_watch_while_a_step_starts,
+};
 
 // Import process spawning, standard streams and child setup.
 // Why: The two-step mode starts two inert child programs in their own groups.
@@ -72,6 +75,15 @@ use std::process::{
 // ```
 use std::os::unix::process::CommandExt;
 
+// Import `c_int` for the C signal number the probe reads.
+// Why: The C `signal` call takes a signed int signal number.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// os.constants.signals[signal];
+// ```
+use std::ffi::c_int;
+
 // Import filesystem writing for the record and the clock type for the wait.
 // Why: The test waits for the probe's record before it sends its signal.
 //
@@ -81,6 +93,132 @@ use std::os::unix::process::CommandExt;
 // ```
 use std::fs::write;
 use std::time::Duration;
+
+// Import the production list of watched signals so the probe reads exactly those.
+// Why: The probe's count names must match the signals the watch installs.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const watchedSignals = ['SIGHUP', 'SIGINT', 'SIGTERM'];
+// ```
+use git_policy_cli_container_tests::guest_execution_live_steps::InterruptSignal;
+
+// The C `signal` call, used to read and restore one signal action in this probe process.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// process.listenerCount(signal);
+// ```
+unsafe extern "C" {
+    /// Set one signal action and answer the previous action.
+    #[link_name = "signal"]
+    fn c_signal(
+        signum: c_int,
+        handler: usize,
+    ) -> usize;
+}
+
+/// Whether the watch installed a handler for one signal right now.
+///
+/// What:
+///  sets the action to ignore and restores the action the kernel answered, so this reads the current disposition.
+/// Why:
+///  the kernel's answer is what a signal arriving while a step starts would run into.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.listenerCount(signal) === 1;
+/// ```
+fn handler_installed(raw: c_int) -> bool {
+    // What: `SIG_DFL` is the kernel's default action and `SIG_IGN` is its ignore action.
+    // Why:  the previous action is neither of those when a handler is installed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const SIG_DFL = 0; const SIG_IGN = 1;
+    // const previous = os.signalActions[signal];
+    // return previous !== SIG_DFL && previous !== SIG_IGN;
+    // ```
+    let default_action: usize = 0;
+    let ignore_action: usize = 1;
+    // SAFETY: `c_signal` takes one signal number and one action value; restoring the returned action changes nothing else.
+    let previous: usize = unsafe { c_signal(raw, ignore_action) };
+    let _restored: usize = unsafe { c_signal(raw, previous) };
+    return previous != default_action && previous != ignore_action;
+}
+
+/// The three watched signals' handler counts as one text line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// ['SIGHUP', 'SIGINT', 'SIGTERM'].map((signal) => `${signal}=${process.listenerCount(signal)}`).join(',');
+/// ```
+fn watch_counts_line() -> String {
+    // What: `InterruptSignal::watched()` lists the three signals the watch installs.
+    // Why:  the record names every watched signal's count in the TypeScript's order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return watchedSignals.map((signal) => signal + '=' + counts[signal]).join(',');
+    // ```
+    let mut parts: Vec<String> = Vec::new();
+    for signal in InterruptSignal::watched() {
+        let count: i32 = if handler_installed(signal.raw()) { 1 } else { 0 };
+        parts.push(format!("{}={count}", signal.name()));
+    }
+    return parts.join(",");
+}
+
+/// Keep the watch, start one child, and write the handler counts before and after the start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// using watching = keepTheWatchWhileAStepStarts();
+/// const before = counts();
+/// const child = spawn('true', [], { detached: true });
+/// const after = counts();
+/// using held = holdTheLiveStep({ child, step: 'true' });
+/// writeFileSync(record, before + '\n' + after);
+/// ```
+fn watch_kept(command: &ProbeCommand) {
+    // Install the production watch before reading any count.
+    // Why: the first count shows the watch the driver keeps while a step starts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const watching = keepTheWatchWhileAStepStarts();
+    // ```
+    let watching = keep_the_watch_while_a_step_starts();
+    let before: String = watch_counts_line();
+    let mut child_command: Command = Command::new("true");
+    child_command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    // SAFETY: `setpgid` and error conversion are async-signal-safe; the child touches no parent memory.
+    unsafe {
+        child_command.pre_exec(|| {
+            rustix::process::setpgid(None, None)
+                .map_err(std::io::Error::from)?;
+            return Ok(());
+        });
+    }
+    let mut child = match child_command.spawn() {
+        Ok(started) => started,
+        Err(refused) => {
+            eprintln!("guest execution live-step probe: could not start true: {refused}");
+            std::process::exit(3);
+        }
+    };
+    let after: String = watch_counts_line();
+    let held = hold_the_live_step(child.id(), String::from("true"));
+    if let Some(record_path) = command.record.as_ref() {
+        let _written = write(record_path.as_str(), format!("{before}\n{after}"));
+    }
+    let _waited = child.wait();
+    drop(held);
+    drop(watching);
+}
 
 /// The probe's command line.
 ///
@@ -264,6 +402,7 @@ fn main() {
         "one-step" => run_one_step(&command),
         "two-steps" => hold_two_steps(&command),
         "after-step-ended" => end_then_wait(&command),
+        "watch-kept" => watch_kept(&command),
         other => {
             eprintln!("guest execution live-step probe: unknown mode '{other}'");
             std::process::exit(2);

@@ -300,7 +300,7 @@ impl RemoteBranchCommands for MainCommands {
         // ```
         self.landed.borrow_mut().push(object_of(vec![
             ("program", Value::String(request.program.clone())),
-            ("args", value_of_strings(request.args.as_slice())),
+            ("args", value_of_strings(super::recorded_landing_words(request).as_slice())),
         ]));
         let answer: Value = self
             .landing_answers

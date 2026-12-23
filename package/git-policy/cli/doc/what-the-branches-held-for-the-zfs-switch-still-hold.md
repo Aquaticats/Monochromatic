@@ -490,7 +490,9 @@ piece 5.
   through the merge `fec9e4e9de`
   and its step `4d89d070d1`,
   with `918d8287fd` for the release and proof tasks.
-  `package/git-policy/cli/bin/native-build-fresh.ts` and its sibling steps ask Cargo for its directories,
+  `package/git-policy/cli.container-tests/src/bin/build_fresh.rs`
+  and its sibling steps in `package/git-policy/cli.container-tests/src/fresh_build_steps.rs`
+  ask Cargo for its directories,
   refuse a foreign target directory,
   remove the program,
   clean this crate's units for the profile and build;

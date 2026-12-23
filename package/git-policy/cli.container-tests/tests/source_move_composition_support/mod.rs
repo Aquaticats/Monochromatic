@@ -20,3 +20,8 @@ mod full_folder_moves;
 pub fn run_case(case_name: &str) {
     return source_move_composition_cases::run_case(case_name);
 }
+
+/// Replay one captured case and answer the tree its last step leaves.
+pub fn tree_after_case(case_name: &str) -> serde_json::Value {
+    return source_move_composition_cases::tree_after_case(case_name);
+}
