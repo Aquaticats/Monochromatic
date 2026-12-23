@@ -1283,3 +1283,44 @@ pub mod folder_write_failure;
 /// export * as folderWriteNotice from "./folder_write_notice";
 /// ```
 pub mod folder_write_notice;
+
+/// What:
+/// `pub mod folder_write_notification_logic;` holds the pure rules of the folder write system notification.
+/// Why:
+/// the title,
+/// paragraph,
+/// urgency and once-per-folder-and-situation rule need no bus,
+/// so they are tested without one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folderWriteNotificationLogic from "./folder_write_notification_logic";
+/// ```
+pub mod folder_write_notification_logic;
+
+/// What:
+/// `pub mod folder_write_notification_wire;` holds the D-Bus call and action listener of the folder write notification,
+/// Linux only.
+/// Why:
+/// the freedesktop notification service exists only on Linux desktops;
+/// `zbus` is a Linux-only dependency.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folderWriteNotificationWire from "./folder_write_notification_wire";
+/// ```
+#[cfg(target_os = "linux")]
+pub mod folder_write_notification_wire;
+
+/// What:
+/// `pub mod folder_write_notification;` holds the folder write notification's handle,
+/// worker and one posting function (D147).
+/// Why:
+/// the report leaves the app threads without waiting on the bus;
+/// off Linux the handle does nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folderWriteNotification from "./folder_write_notification";
+/// ```
+pub mod folder_write_notification;

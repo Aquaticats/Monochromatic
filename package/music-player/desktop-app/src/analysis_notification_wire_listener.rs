@@ -192,6 +192,96 @@ async fn read_signals<F>(
 }
 
 /// What:
+/// `subscriber_stream` subscribes to the signals of `backend`'s interface and returns their stream.
+/// Why:
+/// a caller that must post a request before it knows the request's id subscribes first,
+/// so a signal that arrives during the request is buffered rather than lost.
+pub fn subscriber_stream(
+    connection: &Connection,
+    backend: Backend,
+) -> zbus::Result<MessageStream> {
+    // What:     `match backend` picks the job or notification interface.
+    // Why:      each backend's signals carry that interface.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const interface = backend === "job" ? JOB_VIEW_INTERFACE : NOTIFICATIONS_INTERFACE;
+    // ```
+    let interface = match backend {
+        // The Plasma job view's interface.
+        Backend::Job => JOB_VIEW_INTERFACE,
+        // The freedesktop notification service's interface.
+        Backend::Notification => NOTIFICATIONS_INTERFACE,
+    };
+    // What:     `MatchRule::builder` builds a rule that selects only signals of that interface.
+    // Why:      the stream then carries no method calls or unrelated interfaces.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rule = { type: "signal", interface };
+    // ```
+    let rule = MatchRule::builder()
+        .msg_type(Type::Signal)
+        .interface(interface)
+        .build()?;
+    // What:     `MessageStream::for_match_rule` registers the subscription with bounded wait. Tail expression.
+    // Why:      the subscription is a bus call and must not wait without a bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return step(MessageStream.forMatchRule(rule, connection, 64));
+    // ```
+    return step(MessageStream::for_match_rule(
+        rule,
+        connection,
+        NonZeroUsize::new(SIGNAL_QUEUE),
+    ));
+}
+
+/// What:
+/// `spawn_listener_on_stream` starts a thread that forwards the signals of an existing subscription.
+/// Why:
+/// a caller that subscribed before a request can hand that stream to the thread once the id is known.
+pub fn spawn_listener_on_stream<F>(
+    stream: MessageStream,
+    backend: Backend,
+    forward: F,
+) -> zbus::Result<JoinHandle<()>>
+where
+    F: Fn(BusSignal) -> bool + Send + 'static,
+{
+    // What:     `match backend` picks the interface name used for the thread name and log lines.
+    // Why:      the stream already names its rule; the name only tells the two listeners apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const interface = backend === "job" ? JOB_VIEW_INTERFACE : NOTIFICATIONS_INTERFACE;
+    // ```
+    let interface = match backend {
+        // The Plasma job view's interface.
+        Backend::Job => JOB_VIEW_INTERFACE,
+        // The freedesktop notification service's interface.
+        Backend::Notification => NOTIFICATIONS_INTERFACE,
+    };
+    tracing::debug!(interface, "analysis indicator listening for signals");
+    // What:     `Builder::spawn` starts the listener thread; `?` returns a thread-start failure.
+    // Why:      the caller keeps the handle to stop or observe it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const handle = spawnThread(() => blockOn(readSignals(stream, interface, forward)));
+    // ```
+    let handle = std::thread::Builder::new()
+        .name(format!("analysis-signals-{interface}"))
+        .spawn(move || {
+            // The read waits for senders and ends with the stream, so it carries no bound of its own.
+            zbus::block_on(read_signals(stream, interface, forward));
+            tracing::debug!(interface, "analysis signal listener stopped");
+        })?;
+    return Ok(handle);
+}
+
+/// What:
 /// `spawn_listener` starts a thread that forwards the signals of `backend`'s interface to `forward`.
 /// Why:
 /// a signal stream cannot be waited on together with a channel,
@@ -209,26 +299,20 @@ pub fn spawn_listener<F>(
 where
     F: Fn(BusSignal) -> bool + Send + 'static,
 {
-    let interface = match backend {
-        Backend::Job => JOB_VIEW_INTERFACE,
-        Backend::Notification => NOTIFICATIONS_INTERFACE,
-    };
-    let rule = MatchRule::builder()
-        .msg_type(Type::Signal)
-        .interface(interface)
-        .build()?;
-    let stream = step(MessageStream::for_match_rule(
-        rule,
-        connection,
-        NonZeroUsize::new(SIGNAL_QUEUE),
-    ))?;
-    tracing::debug!(interface, "analysis indicator listening for signals");
-    let handle = std::thread::Builder::new()
-        .name(format!("analysis-signals-{interface}"))
-        .spawn(move || {
-            // The read waits for senders and ends with the stream, so it carries no bound of its own.
-            zbus::block_on(read_signals(stream, interface, forward));
-            tracing::debug!(interface, "analysis signal listener stopped");
-        })?;
-    return Ok(handle);
+    // What:     `subscriber_stream` registers the subscription before any request.
+    // Why:      an early button press is not lost.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stream = subscriberStream(connection, backend);
+    // ```
+    let stream = subscriber_stream(connection, backend)?;
+    // What:     `spawn_listener_on_stream` starts the thread on that subscription. Tail expression.
+    // Why:      the thread itself only reads the stream.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return spawnListenerOnStream(stream, backend, forward);
+    // ```
+    return spawn_listener_on_stream(stream, backend, forward);
 }

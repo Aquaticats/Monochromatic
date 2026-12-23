@@ -289,6 +289,7 @@ use main_startup_helpers::{
     color_scheme_from_env,
     music_dir,
     start_analysis_notifier,
+    start_folder_write_notifier,
     start_unplayable_notifier,
 };
 
@@ -961,6 +962,7 @@ fn main() -> Result<()> {
     let update_notifier = analysis_notifier.clone();
     let unplayable_notifier = start_unplayable_notifier();
     let unplayable_engine_notifier = unplayable_notifier.clone();
+    let folder_write_notifier = start_folder_write_notifier();
     // The Search service answers on its own thread and takes scan batches from the engine thread (D111, D112).
     let search_service = ui_search::start_service(&app);
     // Joins the service's threads when `main` ends, before the thread-local handle is dropped during process exit.
@@ -1091,8 +1093,6 @@ fn main() -> Result<()> {
         });
     }));
     ui_wire::wire(&app, &engine);
-    // The preview entry puts a chosen notice on screen for the owner's pictures; a normal launch has no variable set.
-    crate::ui_folder_write_notice::apply_preview_from_env(&app);
 
     // What:     `match cli.path { Some(path) => ..., None => ... }`. The single optional
     //           positional path was parsed into `cli` at the top of `main`. A CLI path
@@ -1220,6 +1220,7 @@ fn main() -> Result<()> {
     };
     analysis_notifier.shutdown();
     unplayable_notifier.shutdown();
+    folder_write_notifier.shutdown();
     SweepGate::shared().close();
     finish_step(StartupStep::EventLoop, run_result)?;
     return Ok(());

@@ -375,7 +375,7 @@ pub fn has_owner(
 /// `owner_of` returns the unique name that owns `name`.
 /// Why:
 /// signals are trusted only from the process that answered the request.
-fn owner_of(
+pub(crate) fn owner_of(
     connection: &Connection,
     name: &str,
 ) -> zbus::Result<String> {
@@ -420,9 +420,13 @@ mod analysis_notification_wire_listener;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { spawn_listener } from "./analysis_notification_wire_listener";
+/// export { spawn_listener, spawn_listener_on_stream, subscriber_stream } from "./analysis_notification_wire_listener";
 /// ```
-pub use analysis_notification_wire_listener::spawn_listener;
+pub use analysis_notification_wire_listener::{
+    spawn_listener,
+    spawn_listener_on_stream,
+    subscriber_stream,
+};
 
 /// Unit tests in `analysis_notification_wire_tests.rs`,
 ///  pulled in at this point.

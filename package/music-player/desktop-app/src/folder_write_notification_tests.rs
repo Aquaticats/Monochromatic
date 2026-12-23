@@ -1,0 +1,376 @@
+//! Tests for the notifier thread in `folder_write_notification.rs`.
+//! They run against a private bus with a recording notification service;
+//! the user's session bus is never used.
+
+use std::path::PathBuf;
+use std::sync::{
+    Arc,
+    Mutex,
+};
+use std::sync::mpsc;
+use std::time::{
+    Duration,
+    Instant,
+};
+
+use super::*;
+use crate::folder_write_failure::{
+    FolderWriteFailureNotice,
+    FolderWriteFailureSituation,
+};
+use crate::unplayable_notification_bus_support::{
+    Behavior,
+    PrivateBus,
+};
+use crate::analysis_notification_wire::{
+    NOTIFICATIONS_INTERFACE,
+    NOTIFICATIONS_PATH,
+};
+
+fn identity() -> Identity {
+    return Identity {
+        desktop_entry: "monochromatic.music-player".to_string(),
+        app_name: "Music Player".to_string(),
+        app_icon: "multimedia-player".to_string(),
+    };
+}
+
+fn notice(situation: FolderWriteFailureSituation) -> FolderWriteFailureNotice {
+    return FolderWriteFailureNotice {
+        text: situation.text("Permission denied"),
+        situation,
+    };
+}
+
+fn folder(name: &str) -> PathBuf {
+    return PathBuf::from("/invented/library").join(name);
+}
+
+fn config_for(
+    bus: &PrivateBus,
+    timeout: Duration,
+) -> FolderWriteNotificationConfig {
+    let address = bus.address.clone();
+    return FolderWriteNotificationConfig {
+        identity: identity(),
+        connect: Box::new(move || {
+            return crate::dbus_step_bound::connect(
+                zbus::connection::Builder::address(address.as_str()),
+                timeout,
+            );
+        }),
+        open_help: Arc::new(|_url: &str| {}),
+    };
+}
+
+fn config_with_opener(
+    bus: &PrivateBus,
+    timeout: Duration,
+    open_help: Arc<dyn Fn(&str) + Send + Sync + 'static>,
+) -> FolderWriteNotificationConfig {
+    let address = bus.address.clone();
+    return FolderWriteNotificationConfig {
+        identity: identity(),
+        connect: Box::new(move || {
+            return crate::dbus_step_bound::connect(
+                zbus::connection::Builder::address(address.as_str()),
+                timeout,
+            );
+        }),
+        open_help,
+    };
+}
+
+fn wait_for_calls(
+    calls: &crate::unplayable_notification_bus_support::Calls,
+    count: usize,
+) {
+    let deadline = Instant::now() + Duration::from_secs(4);
+    while calls.lock().expect("the calls lock is not poisoned").len() < count
+        && Instant::now() < deadline
+    {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(
+        calls.lock().expect("the calls lock is not poisoned").len(),
+        count,
+        "the expected number of notifications arrived"
+    );
+}
+
+#[test]
+fn the_same_folder_and_situation_posts_once_and_a_changed_situation_posts_again() {
+    let bus = PrivateBus::start("folder_once");
+    let (_service, calls) = bus.serve_notifications_with_capabilities(
+        Behavior::default(),
+        &["actions"],
+    );
+    let notifier = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    let place = folder("once");
+    let full = notice(FolderWriteFailureSituation::FullDrive);
+    let shared = notice(FolderWriteFailureSituation::SharedFolder);
+    notifier.notify(&place, &full);
+    notifier.notify(&place, &full);
+    wait_for_calls(&calls, 1);
+    notifier.notify(&place, &shared);
+    wait_for_calls(&calls, 2);
+    notifier.notify(&place, &shared);
+    notifier.shutdown();
+    let seen = calls.lock().expect("the calls lock is not poisoned").clone();
+    assert_eq!(seen.len(), 2, "one for each situation: {seen:?}");
+    assert_eq!(seen[0].summary, "This drive is full.");
+    assert_eq!(seen[1].summary, "This shared folder is read-only for you.");
+}
+
+#[test]
+fn a_different_folder_with_the_same_situation_posts_its_own_notification() {
+    let bus = PrivateBus::start("folder_two");
+    let (_service, calls) = bus.serve_notifications_with_capabilities(
+        Behavior::default(),
+        &["actions"],
+    );
+    let notifier = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    let full = notice(FolderWriteFailureSituation::FullDrive);
+    notifier.notify(&folder("first"), &full);
+    notifier.notify(&folder("second"), &full);
+    wait_for_calls(&calls, 2);
+    notifier.shutdown();
+}
+
+#[test]
+fn a_delivered_notification_stays_quiet_after_restart_and_a_changed_situation_posts() {
+    let bus = PrivateBus::start("folder_restart");
+    let (_service, calls) = bus.serve_notifications_with_capabilities(
+        Behavior::default(),
+        &["actions"],
+    );
+    let place = folder("restart");
+    let full = notice(FolderWriteFailureSituation::FullDrive);
+    let shared = notice(FolderWriteFailureSituation::SharedFolder);
+    let before = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    before.notify(&place, &full);
+    wait_for_calls(&calls, 1);
+    before.shutdown();
+    let restarted = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    restarted.notify(&place, &full);
+    restarted.notify(&place, &shared);
+    wait_for_calls(&calls, 2);
+    restarted.shutdown();
+    let seen = calls.lock().expect("the calls lock is not poisoned").clone();
+    assert_eq!(seen.len(), 2);
+    assert_eq!(seen[1].summary, "This shared folder is read-only for you.");
+}
+
+#[test]
+fn the_history_file_holds_no_readable_folder_name() {
+    let bus = PrivateBus::start("folder_history");
+    let (_service, calls) = bus.serve_notifications_with_capabilities(
+        Behavior::default(),
+        &["actions"],
+    );
+    let place = PathBuf::from("/invented/library/Secret Album Folder");
+    let full = notice(FolderWriteFailureSituation::FullDrive);
+    let notifier = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    notifier.notify(&place, &full);
+    wait_for_calls(&calls, 1);
+    notifier.shutdown();
+    let directory = crate::identity::config_dir().expect("the disposable profile exists");
+    assert!(directory.starts_with(crate::test_scratch::scratch_root()));
+    let saved = std::fs::read_to_string(directory.join("folder-write-notices.json"))
+        .expect("the history file is written");
+    assert!(
+        !saved.contains("Secret") && !saved.contains("Album") && !saved.contains("/invented"),
+        "the remembered history holds no readable path: {saved}"
+    );
+}
+
+#[test]
+fn a_failed_post_logs_one_line_without_the_folder_name_and_shows_nothing() {
+    let place = PathBuf::from("/invented/library/Secret Album Folder");
+    let full = notice(FolderWriteFailureSituation::FullDrive);
+    let mut worker = worker::Worker {
+        identity: identity(),
+        connect: Box::new(|| {
+            return Err(zbus::Error::Failure("no bus in this test".to_string()));
+        }),
+        open_help: Arc::new(|_url: &str| {}),
+        connection: None,
+        ledger: crate::folder_write_notification_logic::Ledger::new(),
+        warned: false,
+    };
+    let records = crate::logging::log_capture::capture_records(None, || {
+        worker.handle(&place, &full);
+        worker.handle(&folder("Second Secret Album"), &full);
+    });
+    let warnings = records
+        .lines()
+        .filter(|line| return line.contains("folder write notification could not be posted"))
+        .count();
+    assert_eq!(warnings, 1, "one warning line is logged: {records:?}");
+    assert!(
+        !records.contains("Secret") && !records.contains("Album") && !records.contains("/invented"),
+        "the logged line holds no folder name or path: {records:?}"
+    );
+}
+
+#[test]
+fn a_failed_post_is_not_remembered_after_restart() {
+    let bus = PrivateBus::start("folder_refused_restart");
+    let (_service, calls) = bus.serve_notifications_with_capabilities(
+        Behavior {
+            delay: Duration::ZERO,
+            refuse_first: 1,
+        },
+        &["actions"],
+    );
+    let place = folder("refused-restart");
+    let full = notice(FolderWriteFailureSituation::FullDrive);
+    let before = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    before.notify(&place, &full);
+    before.shutdown();
+    assert!(
+        calls.lock().expect("the calls lock is not poisoned").is_empty(),
+        "the refused first post is not recorded as a notification"
+    );
+    let after = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    after.notify(&place, &full);
+    wait_for_calls(&calls, 1);
+    after.shutdown();
+}
+
+#[test]
+fn a_failed_post_is_not_retried_for_the_same_folder_and_situation_in_the_same_process() {
+    let bus = PrivateBus::start("folder_refused_same_process");
+    let (_service, calls) = bus.serve_notifications_with_capabilities(
+        Behavior {
+            delay: Duration::ZERO,
+            refuse_first: 1,
+        },
+        &["actions"],
+    );
+    let place = folder("refused-same-process");
+    let full = notice(FolderWriteFailureSituation::FullDrive);
+    let notifier = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    notifier.notify(&place, &full);
+    notifier.notify(&place, &full);
+    notifier.shutdown();
+    assert!(
+        calls.lock().expect("the calls lock is not poisoned").is_empty(),
+        "the refused attempt is not retried for the same folder and situation"
+    );
+}
+
+#[test]
+fn posting_returns_before_a_wedged_service_answers_and_shutdown_is_bounded() {
+    let bus = PrivateBus::start("folder_wedged");
+    let (_service, _calls) = bus.serve_notifications_with_capabilities(
+        Behavior {
+            delay: Duration::from_secs(5),
+            refuse_first: 0,
+        },
+        &["actions"],
+    );
+    let notifier = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_millis(300)));
+    let started = Instant::now();
+    notifier.notify(
+        &folder("wedged"),
+        &notice(FolderWriteFailureSituation::SharedFolder),
+    );
+    assert!(
+        started.elapsed() < Duration::from_millis(200),
+        "notify returns before the service answers"
+    );
+    notifier.shutdown();
+    assert!(
+        started.elapsed() < Duration::from_secs(3),
+        "shutdown ends after the bounded call, not the service delay"
+    );
+}
+
+#[test]
+fn the_learn_more_action_opens_the_release_help_page() {
+    let bus = PrivateBus::start("folder_action");
+    let (service, calls) = bus.serve_notifications_with_capabilities(
+        Behavior::default(),
+        &["actions"],
+    );
+    let (sender, receiver) = mpsc::channel::<String>();
+    let recorder = Arc::new(Mutex::new(Vec::new()));
+    let recorded = Arc::clone(&recorder);
+    let opener: Arc<dyn Fn(&str) + Send + Sync + 'static> = Arc::new(move |url: &str| {
+        recorded
+            .lock()
+            .expect("the recorded urls lock is not poisoned")
+            .push(url.to_string());
+        if sender.send(url.to_string()).is_err() {
+            tracing::debug!("the help url test receiver is gone");
+        }
+    });
+    let notifier = FolderWriteNotifier::spawn(config_with_opener(
+        &bus,
+        Duration::from_secs(3),
+        opener,
+    ));
+    notifier.notify(
+        &folder("action"),
+        &notice(FolderWriteFailureSituation::SharedFolder),
+    );
+    wait_for_calls(&calls, 1);
+    crate::dbus_step_bound::step(service.emit_signal(
+        None::<&str>,
+        NOTIFICATIONS_PATH,
+        NOTIFICATIONS_INTERFACE,
+        "ActionInvoked",
+        &(1_u32, "learn-more"),
+    ))
+    .expect("the action signal is sent");
+    let opened = receiver
+        .recv_timeout(Duration::from_secs(3))
+        .expect("the action opens the help page");
+    assert_eq!(
+        opened,
+        crate::folder_write_notice::help_page_url(env!("CARGO_PKG_VERSION"))
+    );
+    notifier.shutdown();
+}
+
+#[test]
+fn a_server_without_the_actions_capability_gets_the_text_without_an_action() {
+    let bus = PrivateBus::start("folder_no_actions");
+    let (_service, calls) = bus.serve_notifications_with_capabilities(
+        Behavior::default(),
+        &["body"],
+    );
+    let notifier = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    notifier.notify(
+        &folder("no-actions"),
+        &notice(FolderWriteFailureSituation::SharedFolder),
+    );
+    wait_for_calls(&calls, 1);
+    notifier.shutdown();
+    let seen = calls.lock().expect("the calls lock is not poisoned").clone();
+    assert!(seen[0].actions.is_empty(), "the text stands alone: {seen:?}");
+}
+
+#[test]
+fn the_change_messages_carry_normal_urgency_and_ordinary_ones_low() {
+    let bus = PrivateBus::start("folder_urgency");
+    let (_service, calls) = bus.serve_notifications_with_capabilities(
+        Behavior::default(),
+        &["actions"],
+    );
+    let notifier = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    notifier.notify(
+        &folder("change-urgency"),
+        &notice(FolderWriteFailureSituation::FullDrive),
+    );
+    notifier.notify(
+        &folder("ordinary-urgency"),
+        &notice(FolderWriteFailureSituation::SharedFolder),
+    );
+    wait_for_calls(&calls, 2);
+    notifier.shutdown();
+    let seen = calls.lock().expect("the calls lock is not poisoned").clone();
+    assert_eq!(seen[0].urgency, Some(1), "a full drive is a change message");
+    assert_eq!(seen[1].urgency, Some(0), "a shared folder is ordinary");
+}

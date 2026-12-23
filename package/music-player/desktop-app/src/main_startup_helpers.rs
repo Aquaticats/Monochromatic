@@ -1,7 +1,7 @@
 //! The lookups and constructors that `main` runs before the window opens:
 //! the music folder to start in,
 //! the color scheme override,
-//! and the two system notifiers.
+//! and the system notifiers.
 //!
 //! What:
 //!  Each function answers one startup question from the environment:
@@ -48,6 +48,12 @@ use music_player::sweep_gate::SweepGate;
 use music_player::unplayable_notification::{
     UnplayableConfig,
     UnplayableNotifier,
+};
+
+/// Imports the folder write notifier and the configuration that starts it.
+use music_player::folder_write_notification::{
+    FolderWriteNotificationConfig,
+    FolderWriteNotifier,
 };
 
 /// What:
@@ -370,4 +376,15 @@ pub(crate) fn app_identity() -> Identity {
 /// The window itself shows only the row mark.
 pub(crate) fn start_unplayable_notifier() -> UnplayableNotifier {
     return UnplayableNotifier::spawn(UnplayableConfig::session(app_identity()));
+}
+
+/// What:
+/// `start_folder_write_notifier` starts the system notification for a folder that cannot be written (D147).
+/// Why:
+/// a later task hands it the folder and situation when a real write fails;
+/// it posts on its own thread,
+/// so neither the window nor playback waits on the bus,
+/// and nothing is drawn in the window.
+pub(crate) fn start_folder_write_notifier() -> FolderWriteNotifier {
+    return FolderWriteNotifier::spawn(FolderWriteNotificationConfig::session(app_identity()));
 }

@@ -578,6 +578,30 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   so a failure of one never disables the other.
    Its tests run against a private `dbus-daemon` (`src/unplayable_notification_bus_support.rs`),
   never the session bus.
+- `src/folder_write_notification_logic.rs`,
+  `src/folder_write_notification_history.rs`,
+  `src/folder_write_notification_wire.rs`,
+  `src/folder_write_notification.rs`:
+   the folder write failure message as a system notification (D147),
+  which replaced the two in-window placements.
+   The logic file holds the title from the bold line,
+  the paragraph as the body,
+  the release-pinned help address,
+  the urgency (normal for the three change situations,
+  low otherwise),
+  and the once-per-folder-and-situation rule;
+   the history file stores keyed folder hashes and situation codes and no readable path;
+   the wire file asks for the `actions` capability,
+  posts one `org.freedesktop.Notifications.Notify` call,
+  and hears the Learn more action until the notification closes;
+   and the handle runs it all on its own thread so the window,
+  playing and measuring never wait.
+   `FolderWriteNotifier::notify(folder, notice)` is the one posting function and no real folder calls it yet.
+   Its tests run against the shared private `dbus-daemon` with a recording server,
+  never the session bus.
+   On macOS and Windows the handle does nothing:
+  there is no notification code yet (D122),
+  so the Settings line is the only sign of a folder that cannot be written.
 - `src/peak_swap.rs`:
    current-track peak swap orchestration.
    Cache hits return the measured gain immediately;
@@ -2212,38 +2236,58 @@ which the three change situations need.
 - `FolderWriteFailureSituation::text(system_reason)` returns the design's words for a situation,
 with the system's reason filled into the anything-else text.
 
-`src/folder_write_notice.rs` turns a decided notice into the view the window draws.
+`src/folder_write_notice.rs` turns a decided notice into the view the notification and the Settings line share.
 `split_notice_text` separates the bold first line from the paragraph,
 `is_prominent_situation` marks the three change situations (a drive that turned read-only,
 a folder that could be written before,
-a full drive) so they draw a leading rail and a stronger fill by more than colour alone,
+a full drive),
 `help_page_url` builds the address of the help page tagged with the app's release (`music-player-v<version>`),
 and `notice_view` gathers the title,
 body,
 prominence,
 help address and the title as the Settings line.
 
-`ui/folder_write_failure_notice.slint` is the information notice:
-one bold line,
-one paragraph,
-and the **OK** and **Learn more** actions,
-both at least 48 by 48.
-It carries no warning sign,
-warning colour or judging word.
-`FolderWriteNoticeSettingsLine` is the one Settings line with the same title and link and no warning sign.
-The notice is drawn in two placements:
-placement 1 takes its room from the list under the top bar so the list moves down,
-and placement 2 lies over the end of the list above the player's controls without moving it or taking keyboard focus.
-`src/ui_folder_write_notice.rs` wires OK to close the notice while the Settings line stays,
-hands the help address from Learn more to a callback without opening anything,
-and is the preview entry (`MUSIC_PLAYER_PREVIEW_FOLDER_WRITE_NOTICE=room-short|room-long|overlay-short|overlay-long`,
-with an optional `-settings` part) used to take the owner's pictures from the running app.
-Nothing else in the app shows it yet;
-showing it for a real folder is a later task.
+`src/folder_write_notification_logic.rs`,
+`src/folder_write_notification_history.rs`,
+`src/folder_write_notification_wire.rs` and `src/folder_write_notification.rs` post the message as a
+system notification (D147).
+The title is the bold line and the text is the paragraph shown whole.
+One action,
+**Learn more**,
+opens the release help page when the notification server lists the `actions` capability;
+without that capability the text stands alone.
+A folder and a situation are posted once,
+and again only when the situation of that folder changes;
+the remembered history holds keyed folder hashes and situation codes,
+with no readable path,
+and survives a restart.
+The three change messages have normal urgency and the others low.
+The notification action is heard for as long as the notification can be pressed,
+and the listener thread ends when the notification closes.
+When posting fails,
+one log line without folder names is written and nothing appears in the window.
+Posting happens on its own thread and never holds up the window,
+the playing or the measuring.
+On Linux the notification goes through `org.freedesktop.Notifications`.
+On macOS and Windows the app has no notification code yet (D122),
+so the Settings line is the only sign of a folder that cannot be written.
+`FolderWriteNotifier::notify(folder, notice)` is the one posting function;
+no real folder calls it yet,
+and a later task calls it when a write fails.
+Its tests run against a private `dbus-daemon` and a recording server,
+never the session bus.
+
+`ui/folder_write_failure_notice.slint` holds only `FolderWriteNoticeSettingsLine`:
+the one Settings line with the same title and link and no warning sign,
+with its Learn more action at least 48 by 48.
+The in-window notice card and its two placements are gone.
+`src/ui_folder_write_notice.rs` wires the Settings line's Learn more action to a callback that hands the
+help address on without opening anything.
+The preview entry is gone too.
 
 Unapproved and non-final:
-the notice component and its preview entry were added by an agent round,
-and wait for the owner to choose a placement.
+the notification and the removed in-window notice were changed by an agent round,
+and stand open until the owner or a later round has read them.
 
 The Linux texts that were produced on a real system are present:
 snapshot,
