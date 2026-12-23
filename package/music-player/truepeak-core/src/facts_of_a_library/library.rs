@@ -517,6 +517,32 @@ impl LibraryFacts {
     }
 
     /// What:
+    ///     `pub fn recorded_file(&self, path: &[u8]) -> Option<ObservedFile>` gives the size and time
+    ///     the facts hold for one path.
+    /// Why:
+    ///     a measurer that knows a file's time only to the second asks for the exact time seen at the last look,
+    ///     so its record does not turn the file into a changed one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// recordedFile(path: Uint8Array): ObservedFile | undefined { const f = this.facts.get(path); return f && { path, size: f.size, timeNanos: f.timeNanos }; }
+    /// ```
+    pub fn recorded_file(&self, path: &[u8]) -> Option<ObservedFile> {
+        // What:     `?` returns `None` early when no fact has this path; `Some(...)` wraps the answer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (fact === undefined) return undefined;
+        // ```
+        let fact: &TrackFact = self.facts.get(path)?;
+        return Some(ObservedFile {
+            path: fact.path.clone(),
+            size: fact.size,
+            time_nanos: fact.time_nanos,
+        });
+    }
+
+    /// What:
     ///     `pub fn rewrite_is_due(&self) -> bool` says whether the file should be written anew.
     /// Why:
     ///     Writing anew is due once more than half of the records were replaced or dropped.

@@ -143,7 +143,41 @@ fn failure(
     return WriteFailure {
         error,
         earlier_write_worked,
+        bytes_needed: 0,
     };
+}
+
+/// What:
+/// `fn planned_bytes(plan: &WritePlan<'_>, slot: &OwnFileSlot) -> u64` counts the bytes this write adds to the drive.
+/// `u64` (sibling `usize`) is the width of a file length.
+/// Why:
+/// a failed write must say how much room it needed,
+/// whichever step failed.
+/// A record that cannot be encoded counts as nothing,
+/// because that write fails for another reason than room.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plannedBytes = (plan, slot) => (appends(plan, slot) ? size(plan.append) : HEADER_LEN + size(plan.all));
+/// ```
+fn planned_bytes(
+    plan: &WritePlan<'_>,
+    slot: &OwnFileSlot,
+) -> u64 {
+    let anew: bool = !slot.exists || slot.force_rewrite || plan.rewrite_due || plan.append.is_empty();
+    let records: &[Record] = if anew { plan.all } else { plan.append };
+    let header: u64 = if anew { HEADER_LEN as u64 } else { 0 };
+    // What:     Encode each record and add up the frame lengths, skipping the ones that fail.
+    // Why:      only the size matters here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return records.reduce((sum, record) => sum + encodeFrame(record).length, header);
+    // ```
+    return records
+        .iter()
+        .filter_map(|record| return encode_frame(record).ok())
+        .fold(header, |sum, frame| return sum + frame.len() as u64);
 }
 
 /// What:
@@ -251,6 +285,29 @@ pub(crate) fn verify_owner(
 /// function performWrite(folder, app, slot, plan, earlier): WriteOutcome { ... }
 /// ```
 pub(crate) fn perform_write(
+    folder: &dyn CacheFolder,
+    app: &mut dyn AppFolder,
+    slot: &mut OwnFileSlot,
+    plan: &WritePlan<'_>,
+    earlier_write_worked: bool,
+) -> Result<WriteOutcome, WriteFailure> {
+    // What:     Run the write and, only when it failed, note how much room it needed.
+    //           The slot is read after the write, so a taken new number counts as writing anew.
+    // Why:      every failing step reports the same figure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return write(...); } catch (failure) { failure.bytesNeeded = plannedBytes(plan, slot); throw failure; }
+    // ```
+    return write_one_file(folder, app, slot, plan, earlier_write_worked).map_err(|mut failed| {
+        failed.bytes_needed = planned_bytes(plan, slot);
+        return failed;
+    });
+}
+
+/// The steps of one write,
+/// without the size a failure reports.
+fn write_one_file(
     folder: &dyn CacheFolder,
     app: &mut dyn AppFolder,
     slot: &mut OwnFileSlot,

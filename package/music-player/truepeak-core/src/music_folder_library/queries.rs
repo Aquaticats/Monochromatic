@@ -103,6 +103,20 @@ impl MusicFolderLibrary {
     }
 
     /// What:
+    /// `pub fn recorded_file(&self, path: &[u8]) -> Option<ObservedFile>` gives the size and time held for one path.
+    /// Why:
+    /// Android's measurer may know a time only to the second,
+    /// while the last look saw it in milliseconds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// recordedFile(path) { return this.facts.recordedFile(path); }
+    /// ```
+    pub fn recorded_file(&self, path: &[u8]) -> Option<crate::facts_of_a_library::ObservedFile> {
+        return self.facts.recorded_file(path);
+    }
+
+    /// What:
     /// `pub fn pending_fact_count(&self) -> usize` counts held facts not yet written.
     /// Why:
     /// the app can tell whether a flush will do anything and test asserts what is kept.
