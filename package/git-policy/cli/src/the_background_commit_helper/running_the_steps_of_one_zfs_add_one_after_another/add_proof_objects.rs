@@ -210,8 +210,7 @@ pub(crate) fn keep_a_tree_the_add_did_not_write(
 ///  Keep a tree the add did not write at one named place,
 ///  without an add route to supply the place.
 /// Why:
-///  The service settles a proof-refused clone whose worktree is gone
-///  through the same proof the add's settle runs,
+///  The service settles a proof-refused clone whose worktree is gone through the same proof the add's settle runs,
 ///  and keeping one body keeps both to one set of rules.
 ///
 /// In TS you'd write (pseudocode):

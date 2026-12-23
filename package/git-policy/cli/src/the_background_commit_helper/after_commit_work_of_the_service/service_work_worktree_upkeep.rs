@@ -445,7 +445,7 @@ pub(crate) fn maintenance_awaiting<'a>(
                 format!("the removal plan pass: {line}").as_str(),
             );
         }
-        for line in crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_a_proof_refused_clone_whose_worktree_is_gone::the_live_settling_proof_refused_clones::settle_the_live_proof_refused_clones(
+        for line in crate::the_background_commit_helper::settling_a_proof_refused_clone_whose_worktree_is_gone::the_live_settling_proof_refused_clones::settle_the_live_proof_refused_clones(
             common.as_path(),
         ) {
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(

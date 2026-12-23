@@ -76,7 +76,7 @@ impl SettlingCloneNotice {
     ) -> std::io::Result<()> {
         out.write_all(self.words.as_bytes())?;
         out.flush()?;
-        let _shown: Result<(), String> = write_private_file_unsynced(
+        let _shown: Result<(), std::io::Error> = write_private_file_unsynced(
             self.shown_path.as_path(),
             b"shown\n",
         );

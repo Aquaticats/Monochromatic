@@ -15,7 +15,8 @@
 //!  and the clone's own snapshots are destroyed before its head.
 //!  A snapshot whose creation transaction group is at or below the clone's
 //!  belongs to the history the clone inherited,
-//!  so it cannot be shown to hold nothing the clone did not and the settle refuses.
+//!  so it cannot be shown to hold nothing the clone did not,
+//!  and the settle refuses.
 //!  A refusal is written as a notice in the common Git directory,
 //!  shown once by the next wrapper command,
 //!  and not written again for that slot.
@@ -28,10 +29,14 @@
 //!   and the marker that keeps it said once.
 //! - `settling_clone_pool.rs`:
 //!   the pool seam the settle and its controls answer.
-//! - `the_live_settling_clone_pool.rs`:
-//!   the seam's live answer over the typed ZFS device and the add's own proof.
 //! - `settling_proof_refused_clone_words.rs`:
 //!   the sentence a person reads when the proof cannot be given.
+//! - `settling_proof_refused_clone_steps.rs`:
+//!   the list of gone-worktree proof settles,
+//!   the snapshot split,
+//!   and the record removals.
+//! - `the_live_settling_clone_pool.rs`:
+//!   the seam's live answer over the typed ZFS device and the add's own proof.
 //! - `settling_proof_refused_clones.rs`:
 //!   one settling clone taken through proof,
 //!   snapshots,
@@ -42,6 +47,12 @@
 pub mod settling_clone_notices;
 pub mod settling_clone_pool;
 pub mod settling_proof_refused_clone_words;
-pub mod settling_proof_refused_clones;
+pub mod settling_proof_refused_clone_steps;
 pub mod the_live_settling_clone_pool;
+pub mod settling_proof_refused_clones;
 pub mod the_live_settling_proof_refused_clones;
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "settling_proof_refused_clones_tests.rs"]
+mod tests;
