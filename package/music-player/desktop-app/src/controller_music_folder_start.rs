@@ -224,17 +224,7 @@ impl Controller {
                 self.finish_pending_open_fallback();
             }
             MusicFolderEvent::Looked(Ok(integration)) => self.on_look_integrated(integration),
-            MusicFolderEvent::LookApplied(report, levels) => {
-                let root: Option<PathBuf> = self.music_folder_start.root.clone();
-                if let Some(applied_root) = root {
-                    if let (Ok(applied), Ok(mut facts)) = (&report, self.music_folder_start.known_facts.lock()) {
-                        for relative in applied.changed.iter().chain(applied.gone.iter()).chain(applied.dropped.iter()) {
-                            facts.remove(&path_from_below_root(&applied_root, relative));
-                        }
-                    }
-                    self.remember_levels(&applied_root, &levels);
-                }
-            }
+            MusicFolderEvent::LookApplied(report, levels) => self.apply_look_facts(report, &levels),
             MusicFolderEvent::Looked(Err(error)) => {
                 tracing::warn!(?error, "the music-folder look could not be integrated");
             }

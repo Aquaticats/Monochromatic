@@ -28,8 +28,7 @@ use truepeak_core::GainsOfTracksReader;
 /// Import the key derivation the controller's thread uses for a table read.
 use truepeak_core::track_gain_key_from_bytes;
 /// Import the quiet keystore answer type that the test constructors carry.
-#[cfg(test)]
-use truepeak_core::KeystoreAnswer;
+#[cfg(test)] use truepeak_core::KeystoreAnswer;
 
 /// Import the sibling actor module.
 use super::service::{
@@ -41,8 +40,7 @@ use super::service::{
     WriteSender,
 };
 /// Import the retry clock the test constructors use.
-#[cfg(test)]
-use super::service::keystore_retry::RetryClock;
+#[cfg(test)] use super::service::keystore_retry::RetryClock;
 
 /// Shareable handle holding only channel senders to the peak-cache actor thread.
 #[derive(Clone)]
@@ -53,9 +51,6 @@ pub(crate) struct CacheHandle {
     write_tx: WriteSender,
     /// Lock-free reader of the actor's in-memory gain table.
     gains: GainsOfTracksReader,
-    /// Test-only count of decision writes queued through this handle.
-    #[cfg(test)]
-    upserts: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     /// Clock a retry test moves from another thread.
     #[cfg(test)]
     retry_clock: RetryClock,
@@ -85,8 +80,6 @@ impl CacheHandle {
             read_tx,
             write_tx,
             gains,
-            #[cfg(test)]
-            upserts: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             #[cfg(test)]
             retry_clock: RetryClock::production(),
         };
@@ -121,7 +114,6 @@ impl CacheHandle {
             write_tx,
             gains,
             #[cfg(test)]
-            upserts: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             retry_clock: clock,
         };
         // What:     Ask the worker for the constant test answer and wait for it to settle.
@@ -162,7 +154,6 @@ impl CacheHandle {
             write_tx,
             gains,
             #[cfg(test)]
-            upserts: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             retry_clock: clock,
         };
     }
@@ -177,7 +168,6 @@ impl CacheHandle {
             write_tx,
             gains,
             #[cfg(test)]
-            upserts: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             retry_clock: clock,
         };
     }
@@ -342,8 +332,6 @@ impl CacheHandle {
         path: &Path,
         decision: Decision,
     ) {
-        #[cfg(test)]
-        self.upserts.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let _ = self.write_tx.send(Write::PutPath(Upsert {
             path: path.to_path_buf(),
             decision,

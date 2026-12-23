@@ -63,6 +63,8 @@ pub(crate) fn duration_probes() -> usize {
     return DURATION_PROBES.load(std::sync::atomic::Ordering::Relaxed);
 }
 
+/// Read just the container header for the length in seconds;
+/// tests count each probe.
 pub fn probe_duration_secs(path: &Path) -> Option<f64> {
     #[cfg(test)]
     DURATION_PROBES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

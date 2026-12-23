@@ -135,7 +135,10 @@ pub(crate) fn fingerprint_calls() -> usize {
 /// Compute an in-memory version token `(path, size, mtime)` for reload checks and sweep claims.
 /// Not used as a persistent cache key.
 pub(crate) fn fingerprint(path: &Path) -> Option<u64> {
-    return fingerprint_with_stamp(path).map(|pair| return pair.0);
+    return match fingerprint_with_stamp(path) {
+        Some(pair) => Some(pair.0),
+        None => None,
+    };
 }
 
 /// Read size and time once for both the fingerprint and the facts stamp.

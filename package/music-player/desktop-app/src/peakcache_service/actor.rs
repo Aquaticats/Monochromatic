@@ -545,12 +545,9 @@ impl ActorState {
         });
     }
 
-    /// Mark the working generation open.
-    /// Why:
-    /// every path that opens the store shares this one assignment.
-    pub(super) fn mark_opened(&mut self) {
-        self.unlocked = true;
-    }
+    /// Mark the working generation open;
+    /// every path that opens the store shares this assignment.
+    pub(super) fn mark_opened(&mut self) { self.unlocked = true; }
 
     /// Flush unsaved records to disk and clear dirty timestamps and overlay.
     pub(super) fn flush(&mut self) {
@@ -684,6 +681,4 @@ impl ActorState {
 /// ```ts
 /// import "./actor_lookup_ask_tests";
 /// ```
-#[cfg(test)]
-#[path = "actor_lookup_ask_tests.rs"]
-mod lookup_ask_tests;
+#[cfg(test)] #[path = "actor_lookup_ask_tests.rs"] mod lookup_ask_tests;

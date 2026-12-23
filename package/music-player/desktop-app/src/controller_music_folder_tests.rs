@@ -1231,7 +1231,7 @@ fn a_level_without_a_length_is_probed_once_and_stored_in_the_file() {
     assert_eq!(crate::duration_probe::duration_probes(), 1, "the missing length opened the file once");
     wait_until(
         &mut controller,
-        |state| return state.music_folder_start.known_facts.lock().map(|facts| facts.get(&root.join("a.flac")).and_then(|fact| fact.duration_secs).is_some()).unwrap_or(false),
+        |state| return state.music_folder_start.known_facts.lock().map(|facts| return facts.get(&root.join("a.flac")).and_then(|fact| return fact.duration_secs).is_some()).unwrap_or(false),
         "the probed length kept in known facts",
     );
     controller.request_facts_flush();

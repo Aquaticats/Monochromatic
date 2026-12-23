@@ -118,7 +118,10 @@ pub(crate) fn peek_measure(
 /// Why:
 /// rows whose facts are known are shown from there at every start and lookup.
 pub(crate) fn measure_from_known_fact(fact: &KnownFact) -> TrackMeasure {
-    let duration_secs = fact.duration_secs.filter(|secs| return secs.is_finite() && *secs > 0.0);
+    let duration_secs: Option<f64> = match fact.duration_secs {
+        Some(secs) if secs.is_finite() && secs > 0.0 => Some(secs),
+        _ => None,
+    };
     let Some(level) = fact.level else {
         return TrackMeasure {
             duration_secs,

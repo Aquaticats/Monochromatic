@@ -426,21 +426,7 @@ impl Controller {
         let planned: std::time::Duration = started.elapsed();
         // What:     Build the facts changes from the same refresh plan and observed metadata.
         // Why:      one look serves both the queue edit and the facts, off the disk and only for audio files.
-        let observed_metadata = disk.observed();
-        let mut removed_paths: Vec<PathBuf> = Vec::new();
-        {
-            let tracks = self.queue.tracks();
-            for range in &plan.removed {
-                for path in &tracks[range.clone()] {
-                    removed_paths.push(path.clone());
-                }
-            }
-        }
-        let mut changed_paths: Vec<PathBuf> = Vec::new();
-        for path in plan.added.iter().chain(plan.touched.iter()) {
-            changed_paths.push(path.clone());
-        }
-        self.submit_watcher_changes(&root, &changed_paths, &removed_paths, &observed_metadata);
+        self.submit_plan_facts(&root, &plan, &disk);
         // What:     `let selected_path: Option<PathBuf> = self.queue.current_path().cloned();` reads the selected track's path as
         //           an owned copy. `current_path()` answers `Option<&PathBuf>` (an optional borrow), and `.cloned()` turns it
         //           into `Option<PathBuf>` by copying the path when there is one.

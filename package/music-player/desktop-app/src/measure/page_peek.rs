@@ -155,13 +155,17 @@ pub(super) fn report_known_facts(
     for chunk in tracks.chunks(MEASURE_REPORT_CHUNK) {
         let mut measures: Vec<(PathBuf, crate::track_measure::TrackMeasure)> = Vec::new();
         for path in chunk {
-            let Some(fact) = known_facts.get(path) else {
+            let Some(stored) = known_facts.get(path) else {
                 continue;
             };
-            let mut fact = *fact;
+            let mut fact: KnownFact = *stored;
             if let Some(level) = fact.level {
                 known.insert(path.clone());
-                if fact.duration_secs.filter(|secs| return secs.is_finite() && *secs > 0.0).is_none()
+                let duration_missing: bool = match fact.duration_secs {
+                    Some(secs) => !(secs.is_finite() && secs > 0.0),
+                    None => true,
+                };
+                if duration_missing
                     && let Some(secs) = probe_duration_secs(path)
                     && secs.is_finite()
                     && secs > 0.0

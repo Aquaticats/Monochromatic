@@ -423,6 +423,9 @@ mod start;
 /// The look thread and its controller methods.
 #[path = "controller_music_folder_look.rs"]
 mod look;
+/// The known facts and gain table helpers.
+#[path = "controller_music_folder_facts.rs"]
+mod facts;
 /// The cached list installation methods.
 #[path = "controller_music_folder_install.rs"]
 mod install;

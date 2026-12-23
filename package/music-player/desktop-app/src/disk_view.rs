@@ -600,11 +600,16 @@ impl Disk for RealDisk {
         // ```ts
         // return scanStreaming(folder, Number.MAX_SAFE_INTEGER, () => {});
         // ```
+        /// Walk listener that records each folder entry's size and time.
         struct WalkRecorder<'a> {
+            /// Observed file metadata by path.
             observed: &'a RefCell<HashMap<PathBuf, (u64, i128)>>,
         }
+        /// Batch listener recording every complete folder's entry metadata.
         impl crate::scan_stream::BatchListener for WalkRecorder<'_> {
+            /// Accept one batch without recording files it only names.
             fn on_batch(&mut self, _batch: &[PathBuf]) {}
+            /// Record each entry's size and time once its folder is complete.
             fn on_folder_complete(
                 &mut self,
                 _folder: &Path,

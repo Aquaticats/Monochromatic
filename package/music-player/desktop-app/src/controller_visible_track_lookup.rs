@@ -187,13 +187,12 @@ impl Controller {
                 Ok(guard) => guard,
                 Err(_) => return,
             };
-            let measures: Vec<(PathBuf, TrackMeasure)> = paths
-                .iter()
-                .filter_map(|path| {
-                    let fact = facts.get(path)?;
-                    return Some((path.clone(), measure_from_known_fact(fact)));
-                })
-                .collect();
+            let mut measures: Vec<(PathBuf, TrackMeasure)> = Vec::new();
+            for path in &paths {
+                if let Some(fact) = facts.get(path) {
+                    measures.push((path.clone(), measure_from_known_fact(fact)));
+                }
+            }
             if !measures.is_empty() {
                 self.emit(Update::CachedMeasures(measures));
             }

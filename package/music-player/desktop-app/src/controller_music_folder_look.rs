@@ -311,50 +311,5 @@ impl Controller {
         self.music_folder_start.integrated_looks = self.music_folder_start.integrated_looks.wrapping_add(1);
     }
 
-    /// Record the library file's launch entries as the known facts rows show from.
-    /// Why:
-    /// rows whose facts are known are reported from there without asking the private cache or opening files.
-    pub(crate) fn remember_launch_facts(
-        &mut self,
-        root: &Path,
-        entries: &[LaunchEntry],
-    ) {
-        let mut facts = match self.music_folder_start.known_facts.lock() {
-            Ok(guard) => guard,
-            Err(_) => return,
-        };
-        let root_prefix = root.to_path_buf();
-        facts.retain(|path, _| return !path.starts_with(&root_prefix));
-        for entry in entries {
-            let path = path_from_below_root(root, &entry.path);
-            facts.insert(path, crate::sweep_report::KnownFact {
-                duration_secs: entry.duration_secs,
-                level: entry.level,
-            });
-        }
-    }
-
-    /// Put the cache levels into the gain table before a track can start.
-    pub(crate) fn remember_levels(
-        &mut self,
-        root: &Path,
-        levels: &[(Vec<u8>, Level)],
-    ) {
-        let gains = absolute_gains(root, levels);
-        self.peaks.record_gains(&gains);
-        let mut known: HashSet<PathBuf> = HashSet::new();
-        for (path, level) in levels {
-            let absolute = path_from_below_root(root, path);
-            known.insert(absolute.clone());
-            if let Ok(mut facts) = self.music_folder_start.known_facts.lock() {
-                let entry = facts.entry(absolute).or_insert(crate::sweep_report::KnownFact {
-                    duration_secs: None,
-                    level: None,
-                });
-                entry.level = Some(*level);
-            }
-        }
-        self.music_folder_start.known_level_paths = known;
-    }
 
 }
