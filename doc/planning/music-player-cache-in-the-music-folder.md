@@ -702,6 +702,68 @@ a write-protected one and a full internal storage could not be produced on the e
 Their texts wait for a real one;
 until then the last text covers them.
 
+## The storages people have
+
+The owner on 2026-12-23,
+on what the player should still reasonably support:
+"Someone with a Toshiba MG09 4Kn 14 TB 3.5\" 7200 RPM Internal Hard Drive storing 1 bil tracks and its fs is exfat.",
+"Someone with a Google Drive (unlimited storage) storing 1 bil tracks and mounted it to the system with rclone vfs.",
+"Someone with a 1TB flagship Android phone and connected it to computer using MTP."
+And:
+"Yes,
+but people do this,
+and we should always have fallbacks."
+
+### How many tracks fit
+
+- The hard disk holds about 3.3 million files:
+  exFAT gives each file at least one cluster,
+  [4 MB on a volume of 8 to 16 TB](https://en.wikipedia.org/wiki/ExFAT) by default.
+  A billion files would leave 14 kB for each,
+  less than a second of music.
+- Google allows [500 million items for an account](https://developers.google.com/workspace/drive/api/guides/handle-errors),
+  and [rclone keeps 0.5 to 1 kB for each](https://rclone.org/faq/) in memory.
+- The phone holds about 250,000 tracks of 4 MB.
+
+### What a storage may not be able to do, and what the player does then
+
+- Add to a file (rclone with its defaults,
+  MTP):
+  the file is written anew,
+  and where that fails too the private cache is the place,
+  with the notification that says so.
+- Say that something changed (cloud mounts,
+  MTP,
+  many network folders):
+  the look at the next start or return finds it.
+- Tell a file's time finely or at all:
+  times are compared as finely as the coarser was given,
+  and then name and size decide.
+- Answer more than one request at a time (MTP):
+  what is to be heard goes first,
+  and listing and measuring wait for it.
+- Answer soon,
+  or at all:
+  nothing that plays,
+  shows or answers a person waits for it.
+- Stay (a cable,
+  a card,
+  a connection):
+  the list,
+  the place and the levels stay,
+  and go on when it is back.
+- Be looked through in one session:
+  the look goes on where it stopped at the next one.
+
+The last one and the waiting of the measuring are not built yet.
+At the size of the hard disk three things of this plan are too big as they are,
+by calculation and not yet by measurement:
+one look through some 330,000 folders at each start,
+one facts file of about 400 MB,
+which a cloud uploads whole after each batch,
+and the measuring of everything,
+which downloads a cloud whole.
+
 ## Still to be tried
 
 - What the owner's sync does with a file that is replaced while it is read.
