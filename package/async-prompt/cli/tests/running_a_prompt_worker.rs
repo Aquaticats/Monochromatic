@@ -254,6 +254,28 @@ const SLOW_ONLY_CONFIGURATION: &str = r#"{
 }"#;
 
 /// What:
+/// Configuration whose line names the slow stand-in and the built-in `git-status` segment.
+/// Why:
+/// The failing Git status test needs a line naming `git-status`, since a segment no line names starts no process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SLOW_AND_GIT_STATUS_CONFIGURATION = JSON.stringify({
+///   lines: [{ start: ['slow', 'git-status'], end: [] }],
+///   segments: { slow: { 'when-folder-has': ['slow-marker'], run: ['slow-tool'] } },
+/// });
+/// ```
+const SLOW_AND_GIT_STATUS_CONFIGURATION: &str = r#"{
+  "lines": [{"start": ["slow", "git-status"], "end": []}],
+  "segments": {
+    "slow": {
+      "when-folder-has": ["slow-marker"],
+      "run": ["slow-tool"]
+    }
+  }
+}"#;
+
+/// What:
 /// Configuration for one fast stand-in whose result lets the worker end by itself.
 /// Why:
 /// With every segment finished and the pipe still open, the worker must exit and remove its folder.
@@ -365,10 +387,10 @@ fn a_git_status_result_arrives_from_a_repository() {
     scratch.set_variable("ASYNC_PROMPT_TEST_SLOW", "1");
     // `write_stand_in` writes the slow stand-in command.
     scratch.write_stand_in("slow-tool", SLOW_STAND_IN);
-    // `write_configuration` configures the slow segment by environment switch while the shipped default lines ask for git-status.
+    // `write_configuration` configures the slow segment by environment switch and names both slow and git-status in its line.
     scratch.write_configuration(
         r#"{
-  "lines": [{"start": ["slow"], "end": []}],
+  "lines": [{"start": ["slow", "git-status"], "end": []}],
   "segments": {
     "slow": {
       "when-env": ["ASYNC_PROMPT_TEST_SLOW"],
@@ -431,8 +453,8 @@ fn a_failing_git_status_gives_no_result() {
     );
     // `write_stand_in` makes the slow stand-in command.
     scratch.write_stand_in("slow-tool", SLOW_STAND_IN);
-    // `write_configuration` configures the slow segment while the shipped default keeps git-status.
-    scratch.write_configuration(SLOW_ONLY_CONFIGURATION);
+    // `write_configuration` configures the slow segment and names git-status so the failing status is attempted.
+    scratch.write_configuration(SLOW_AND_GIT_STATUS_CONFIGURATION);
     // `start_in_bash` starts bash holding the liveness pipe until the test closes its input.
     let mut shell = scratch.start_in_bash(&folder, "hold", Some(&slow_marker));
     // `shell.results_folder().to_path_buf()` copies the results folder path start printed.
@@ -827,6 +849,118 @@ fn the_worker_ends_by_itself_when_every_segment_has_a_result() {
     );
     // `close_input` lets the waiting shell finish, and `wait` reaps it.
     shell.close_input();
+    let status = shell.wait();
+    assert!(status.success(), "bash fixture ended cleanly: {status}");
+}
+
+/// A configured segment and the built-in Git status start no process when no line names them.
+#[test]
+fn a_segment_no_line_names_starts_no_process() {
+    // `WorkerScratch::new` makes disposable folders and environment.
+    let mut scratch = WorkerScratch::new("unnamed-segment");
+    // `scratch.repository` makes a real Git repository where Git status would run.
+    let repository: PathBuf = scratch.repository("repo");
+    // `repository.join(".git").join("hooks")` names the folder Git runs hooks from.
+    let hooks_folder: PathBuf = repository.join(".git").join("hooks");
+    fs::create_dir_all(&hooks_folder).expect("make repository hooks folder");
+    // `hooks_folder.join("fsmonitor-keeps-git-alive")` names this fixture's fsmonitor hook.
+    let hook_path: PathBuf = hooks_folder.join("fsmonitor-keeps-git-alive");
+    // What:
+    // The hook sleeps so a Git status child that started stays alive in the worker's group.
+    // Why:
+    // The test can then see the Git child by its process name while the worker still runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hookScript = '#!/bin/sh\nsleep 30\n';
+    // ```
+    let hook_script: &str = "#!/bin/sh\nsleep 30\n";
+    // `scratch.write_file` writes the hook script inside the repository.
+    scratch.write_file(&hook_path, hook_script);
+    // `fs::set_permissions` gives the hook script execute bits.
+    fs::set_permissions(&hook_path, fs::Permissions::from_mode(EXECUTABLE_MODE))
+        .expect("make fsmonitor hook executable");
+    // `hook_path.to_str().expect(...)` lends the hook's path as text for Git's config setting.
+    let hook_text: &str = hook_path.to_str().expect("hook path is UTF-8");
+    // `scratch.git` sets the repository's fsmonitor hook to this script.
+    scratch.git(&repository, &["config", "core.fsmonitor", hook_text]);
+    // `write_file` adds the switch file the folder switches of both segments look for.
+    scratch.write_file(&repository.join("slow-marker"), "");
+    // `scratch.path().join` names the marker the named slow stand-in writes.
+    let slow_marker: PathBuf = scratch.path().join("slow-started");
+    // `slow_marker.to_str().expect(...)` lends the marker path as environment text.
+    let slow_marker_text: &str = slow_marker.to_str().expect("slow marker path is UTF-8");
+    // `scratch.set_variable` points the slow stand-in at its marker.
+    scratch.set_variable(SLOW_MARKER_VARIABLE, slow_marker_text);
+    // What:
+    // The named slow stand-in writes its process number and group, then prints its result.
+    // Why:
+    // The marker names the worker's group, while the slow result lets the fixed worker end by itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const slowStandIn = `printf '%s %s\\n' "$$" "$(cut -d' ' -f5 "/proc/$$/stat")" > "$ASYNC_PROMPT_TEST_SLOW_MARKER"
+    // printf 'slow\n'`;
+    // ```
+    let slow_stand_in: &str = "printf '%s %s\\n' \"$$\" \"$(cut -d' ' -f5 \"/proc/$$/stat\")\" > \"$ASYNC_PROMPT_TEST_SLOW_MARKER\"\nprintf 'slow\\n'";
+    // `scratch.write_stand_in` writes the named slow stand-in command.
+    scratch.write_stand_in("slow-tool", slow_stand_in);
+    // What:
+    // Configuration names only slow in its line while switching on a configured segment no line names,
+    // whose started command is `tail` so the test sees it by its process name.
+    // Why:
+    // Without the fix the worker starts `a-unnamed` and `git-status`; with it neither process exists.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const configuration = JSON.stringify({
+    //   lines: [{ start: ['slow'], end: [] }],
+    //   segments: {
+    //     'a-unnamed': { 'when-folder-has': ['slow-marker'], run: ['tail', '--follow', '/dev/null'] },
+    //     slow: { 'when-folder-has': ['slow-marker'], run: ['slow-tool'] },
+    //   },
+    // });
+    // ```
+    scratch.write_configuration(
+        r#"{
+  "lines": [{"start": ["slow"], "end": []}],
+  "segments": {
+    "a-unnamed": {
+      "when-folder-has": ["slow-marker"],
+      "run": ["tail", "--follow", "/dev/null"]
+    },
+    "slow": {
+      "when-folder-has": ["slow-marker"],
+      "run": ["slow-tool"]
+    }
+  }
+}"#,
+    );
+    // `start_in_bash` starts bash holding the liveness pipe and waits for the slow marker.
+    let mut shell = scratch.start_in_bash(&repository, "hold", Some(&slow_marker));
+    // `wait_for_marker` reads the slow stand-in's process number and group.
+    let marker_text: String = wait_for_marker(&slow_marker);
+    let (_slow_pid, group): (i32, i32) = parse_process_and_group(&marker_text);
+    // `group_has_process_named` checks no Git child runs when no line names git-status.
+    assert!(
+        !group_has_process_named(group, "git"),
+        "git-status starts no process when no line names it"
+    );
+    // `group_has_process_named` checks no unnamed segment child runs either.
+    assert!(
+        !group_has_process_named(group, "tail"),
+        "a configured segment no line names starts no process"
+    );
+    // `close_input` closes the shell's liveness pipe, and `wait_for` waits for the worker group to end.
+    shell.close_input();
+    wait_for(
+        "worker group ended after pipe close",
+        Duration::from_secs(10),
+        || {
+            return processes_in_group(group).is_empty();
+        },
+    );
+    // `wait` reaps bash and returns its status.
     let status = shell.wait();
     assert!(status.success(), "bash fixture ended cleanly: {status}");
 }
