@@ -67,11 +67,6 @@ and a slow `checks` segment fills in later from its configuration:
 </picture>
 </a>
 
-**Known issue**:
-when a slow result arrives just as the next prompt appears,
-the earlier prompt's result can replace the old prompt row and leave one fewer prompt row on screen
-([issue 7186](https://github.com/Aquaticats/Monochromatic/issues/7186)).
-
 Moving into a Git repository under `~/Projects` with a merge in progress shows its folder,
 branch `main`,
 the unfinished merge and real Git's `[=?]` status marks for the conflicted and untracked files:
