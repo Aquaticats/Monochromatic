@@ -158,8 +158,7 @@ It goes by the service's structured ending line,
 never by words in error text,
 and a run that prints no ending line ends on the unknown-ending screen.
 With a terminal one line counts in place in the person's words,
-such as `Step 4 of 8: Moving your rules: 1200 of 1906`
-or `Step 8 of 8: Waiting for the new background service to start: 5 of 120 seconds`,
+such as `Step 4 of 8: Moving your rules: 1200 of 1906`,
 and a quiet step shows a still-working line after two seconds;
 for a PC with no older version the quiet line says `Still setting up wfwc ...`.
 Without a terminal and with `--yes` the same progress prints as plain lines without a question,
@@ -172,24 +171,11 @@ half-done or putting-back older version.
 The done screen names what is kept,
 what is left alone with folders and rules apart and what the person can type now,
 then what was typed goes on.
-A failure names the forward step that failed,
-even after rollback printed its own counting lines,
-and below it a `Why:` line names the file or service and what to do in plain words,
-such as an open file,
-its holder programs when the restart manager gives them,
-or what Windows said for an unforeseen error;
-it also says whether the older version is running again,
+A failure names what failed and says whether the older version is running again,
 looked up from the running service,
-its program bytes and the kept `.older-wfwc` file rather than assumed.
-While Windows is shutting down a step failure stops at the saved step and puts nothing back,
-and the next `wfwc` continues with one question and one permission window.
-When the older programs are back or may be back,
-retry lines name the full path of the program the person started,
-quoted when it has spaces and typable as-is,
-including the `wfwc doctor` mend command;
-where `wfwc` still starts the right program the sentence stays.
-When going back failed too the screen says to type that program again to finish putting it back,
-and when no ending line arrived the unknown-ending screen says how little is known and to type it again.
+its program bytes and the kept `.older-wfwc` file rather than assumed;
+when going back failed too the screen says to type `wfwc` again to finish putting it back,
+and when no ending line arrived the unknown-ending screen says how little is known and to type `wfwc` again.
 Closing the terminal,
 pressing Ctrl+C or losing the raised part leaves the service journal resumable:
 the next offer recognises the half-done take-over and asks to go on.
