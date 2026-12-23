@@ -33,7 +33,8 @@ use std::sync::mpsc;
 /// Import the duration type the manual retry clock is moved by.
 use std::time::Duration;
 
-/// Import the shared retry window, clock and answer types.
+/// Import the shared retry window,
+/// clock and answer types.
 use truepeak_core::{
     Decision,
     DecisionKind,
@@ -158,7 +159,8 @@ fn feed_initial_answer(
     actor.receive_keystore_initial_answer(1, answer);
 }
 
-/// A locked cache keeps the open request waiting, and the keystore answer unlocks and opens it.
+/// A locked cache keeps the open request waiting,
+/// and the keystore answer unlocks and opens it.
 #[test]
 fn a_locked_selection_waits_and_opens_when_the_keystore_answers() {
     let scratch = Scratch::new("locked-then-unlocked");
@@ -304,7 +306,8 @@ fn a_non_waiting_open_reports_locked_at_once() {
     assert!(matches!(state, SelectedOpenState::Locked), "the locked cache reports locked at once");
 }
 
-/// A gain lookup before any view registers waits for unlock, then finds the cached measurement.
+/// A gain lookup before any view registers waits for unlock,
+/// then finds the cached measurement.
 #[test]
 fn a_gain_lookup_before_any_view_finds_the_cached_gain_after_unlock() {
     let scratch = Scratch::new("gain-before-view");
@@ -329,7 +332,8 @@ fn a_gain_lookup_before_any_view_finds_the_cached_gain_after_unlock() {
     assert_eq!(found.gain, TEST_DECISION.gain, "the cached gain answers the start while its file opens");
 }
 
-/// A start's gain lookup waits on the service handle for unlock, then answers from the cache.
+/// A start's gain lookup waits on the service handle for unlock,
+/// then answers from the cache.
 #[test]
 fn a_start_gain_lookup_waits_for_unlock_then_answers_from_the_cache() {
     let scratch = Scratch::new("start-gain-wait");
@@ -451,7 +455,9 @@ fn a_first_keystore_call_that_never_returns_answers_both_waiting_requests_locked
 
 /// What:
 ///     `a_retry_call_that_never_returns_answers_both_waiting_requests_locked_at_the_window`
-///     starts the retry schedule, leaves attempt one in flight unanswered, and advances to the window.
+///     starts the retry schedule,
+///     leaves attempt one in flight unanswered,
+///     and advances to the window.
 /// Why:
 ///     While a retry call is in flight `KeystoreRetry::step` answers `Wait` forever,
 ///     so the requests' own deadlines must still answer them when the call never returns.

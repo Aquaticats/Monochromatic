@@ -47,7 +47,8 @@ use truepeak_core::KeystoreAnswer;
 /// What:
 ///     `KEYSTORE_RETRY_WINDOW` is the shared five-second duration of the quiet keystore retry schedule.
 /// Why:
-///     A waiting request uses that same window from when it began to wait, so no new number is introduced.
+///     A waiting request uses that same window from when it began to wait,
+/// so no new number is introduced.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -119,7 +120,9 @@ impl ActorState {
 
     /// What:
     ///     `fn open_selected_request` answers an open request now when possible,
-    ///     or keeps it pending until unlock, the keystore settles, or its own retry window ends.
+    ///     or keeps it pending until unlock,
+    ///     the keystore settles,
+    ///     or its own retry window ends.
     /// Why:
     ///     the actor must not block its event loop while it waits for an unlock,
     ///     and the waiting request is answered as soon as the answer is known or its deadline passes.
@@ -181,7 +184,9 @@ impl ActorState {
 
     /// What:
     ///     `fn await_unlocked_request` answers an unlock wait now when settled,
-    ///     or keeps it pending until the cache unlocks, the keystore settles locked, or its own retry window ends.
+    ///     or keeps it pending until the cache unlocks,
+    ///     the keystore settles locked,
+    ///     or its own retry window ends.
     /// Why:
     ///     a gain lookup during a track's file open waits for the cache to unlock without blocking the actor,
     ///     and its own deadline bounds that wait even when a keystore call never returns.

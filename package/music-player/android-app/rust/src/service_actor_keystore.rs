@@ -162,7 +162,9 @@ impl ActorState {
 
     /// What:
     ///     `next_keystore_deadline` gives the actor loop the earliest production wake instant
-    ///     for a retry call, a retry window end, or a waiting request's own window end.
+    ///     for a retry call,
+    ///     a retry window end,
+    ///     or a waiting request's own window end.
     /// Why:
     ///     production wakes itself at the next due time,
     ///     while a manual test clock returns no instant and drives calls directly.
