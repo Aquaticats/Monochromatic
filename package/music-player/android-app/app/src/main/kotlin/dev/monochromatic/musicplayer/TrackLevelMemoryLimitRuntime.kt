@@ -10,8 +10,8 @@
 // ```
 package dev.monochromatic.musicplayer
 
-// What:     `import android.content.Context` reaches the preference store and the native cache service.
-// Why:      The runtime reads and saves through the session preferences and passes the app context to the applier.
+// What:     `import android.content.Context` reaches the preference store.
+// Why:      The runtime reads and saves the memory limit through the session preferences.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -155,14 +155,14 @@ internal object TrackLevelMemoryLimitProcess {
     // ```ts
     // function ensureStarted(context, deviceMemoryMb, apply, save): Runtime {
     //   if (startedRuntime) return startedRuntime;
-    //   startedRuntime = new Runtime(context, load(context, deviceMemoryMb), apply, save);
+    //   startedRuntime = new Runtime(load(context, deviceMemoryMb), apply, save);
     //   return startedRuntime;
     // }
     // ```
     /**
      * Returns the process's runtime, creating it and applying the saved choice on the first call.
      *
-     * @param context app context used to read and save the choice and passed to the applier.
+     * @param context app context used to read and save the choice.
      * @param deviceMemoryMb the device's total memory in whole megabytes, used to clamp the saved choice.
      * @param applyLimit the one function that applies a limit; defaults to the app's single applier.
      * @param saveLimit stores a changed choice; defaults to the session preference store.
@@ -226,7 +226,7 @@ internal object TrackLevelMemoryLimitProcess {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const runtime = new Runtime(context, initial, apply, save);
+            // const runtime = new Runtime(initial, apply, save);
             // ```
             /** `runtime` is the new runtime, whose constructor applies [initial] once. */
             val runtime: TrackLevelMemoryLimitRuntime = TrackLevelMemoryLimitRuntime(
