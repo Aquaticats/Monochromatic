@@ -539,10 +539,26 @@ adhoc_tool(
 )
 
 adhoc_tool(
+    name="_test.tooling_step_10",
+    runnable="//:node",
+    args=["e2e/the-zfs-add-tests-build.check.ts"],
+    execution_dependencies=[":sources", "//:gitignore", ":_test.tooling_step_9"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "PROVENANCE.md", "README.md", "build-gate-image.ts", "doc/**", "e2e/**", "gate-image-tag.ts", "gate.Containerfile", "pants-tasks.json", "src/**", "tsconfig.json", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MVM_BACKEND", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"],
+    timeout=900,
+    tags=["manual"],
+    log_output=True,
+)
+
+adhoc_tool(
     name="test.tooling",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=[":sources", "//:gitignore", ":_dependency_build.gate-image", ":_test.tooling_step_9"],
+    execution_dependencies=[":sources", "//:gitignore", ":_dependency_build.gate-image", ":_test.tooling_step_10"],
     workdir=".",
     runnable_dependencies=["//:podman"],
     environment="workspace",

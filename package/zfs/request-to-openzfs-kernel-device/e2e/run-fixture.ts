@@ -12,20 +12,26 @@
 // Why:   a live request opens /dev/zfs, so it must never run on the host; this guest
 //        is the only place the crate's live tests run, and its pools are 1 GiB
 //        file-backed images it destroys with each test.
-// Why built inside the guest: the host's glibc is newer than Ubuntu 24.04's, so a
-//        host-built binary would not start there; building in the guest keeps the
-//        test binary matched to the guest's own libc and needs no cross toolchain.
+// Why the add tests can be built outside the guest: the host's glibc is newer than Ubuntu 24.04's, so a host-linked
+//        binary would not start there; `zfs-add-build` builds the wrapper and its add test program in an Ubuntu 24.04
+//        container and writes a nextest archive into `--add-tests-build-dir`, and every `zfs-add-*` arm step runs that
+//        one archive on as many prepared guests as the run asks for. A run that names no build keeps the older route
+//        that builds inside the guest, where no cross toolchain is needed.
 //
 // Usage: node e2e/run-fixture.ts <create|prepare|prepare-zfs|run|record|destroy|all|pool|wrapper|arm|
 //          zfs-attach-pool|zfs-attach-arm|zfs-gate-arm|zfs-gate-version-arm|zfs-gate-change-arm|
 //          zfs-protocol-pool|zfs-protocol-arm|zfs-protocol-teardown|zfs-protocol-record|
 //          zfs-batch-pool|zfs-batch-arm|zfs-batch-teardown|zfs-batch-record|
-//          zfs-add-pool|zfs-add-arm|zfs-add-arm-account|zfs-add-boot-before|zfs-add-boot-reboot|zfs-add-boot-plant|
-//          zfs-add-boot-after|zfs-add-power-before|zfs-add-power-after|zfs-add-log-draft-before|zfs-add-log-draft-after|
-//          zfs-add-teardown|zfs-add-record|zfs-add>
+//          zfs-add-build|zfs-add-pool|zfs-add-arm|zfs-add-arm-account|zfs-add-boot-before|zfs-add-boot-reboot|
+//          zfs-add-boot-plant|zfs-add-boot-after|zfs-add-power-before|zfs-add-power-after|zfs-add-log-draft-before|
+//          zfs-add-log-draft-after|zfs-add-teardown|zfs-add-record|zfs-add>
 //          [--name <guest>] [--log-dir <dir>] [--crate <dir>] [--keep-guest]
+//          [--add-tests-build-dir <dir>]
 //          --backend <beam|gcloud|libvirt|local-beam-gcloud|ovh> [--guest-image <name>] [--image <template>]
 //          [--vcpus <count>] [--memory <gib>] [--kernel-release <release>]
+// `--add-tests-build-dir` names the directory `zfs-add-build` writes the wrapper and its add test program into, built
+// once in an Ubuntu 24.04 container; every `zfs-add-*` arm step reads that directory and runs the nextest archive
+// without a compiler in the guest. A run that names no build keeps building inside the guest.
 // The backend comes from one place (e2e/guest-backend.ts): `--backend`, then the
 // `MVM_BACKEND` environment variable `mvm` itself reads; a run that names neither is refused
 // there, before any step reaches a guest. A step whose
@@ -47,8 +53,8 @@
 // Every step writes one log per command under the log directory and prints it.
 
 import { spawnSync, } from 'node:child_process';
-import { closeSync, mkdirSync, openSync, writeFileSync, } from 'node:fs';
-import { join, } from 'node:path';
+import { chmodSync, closeSync, copyFileSync, mkdirSync, openSync, writeFileSync, } from 'node:fs';
+import { join, resolve, } from 'node:path';
 
 import {
   createBoundsOf,
@@ -78,6 +84,23 @@ import {
   addTestSteps,
 } from './fixture.run-the-zfs-worktree-add-tests.ts';
 import { wrapperTestsBuild, } from './build-the-wrapper-tests-in-the-guest.ts';
+import {
+  cargoNextestOnPath,
+  requireCompleteZfsAddTestsBuild,
+  sha256OfFile,
+  ZFS_ADD_TESTS_ARCHIVE_NAME,
+  ZFS_ADD_TESTS_BUILD_CONTAINER_IMAGE,
+  ZFS_ADD_TESTS_BUILD_TIMEOUT_MS,
+  ZFS_ADD_TESTS_GUEST_FOLDER,
+  ZFS_ADD_TESTS_NEXTEST_NAME,
+  ZFS_ADD_TESTS_PUSH_TIMEOUT_MS,
+  ZFS_ADD_TESTS_WORKSPACE_NAME,
+  zfsAddTestsBuildContainerArguments,
+  zfsAddTestsBuildFiles,
+  zfsAddTestsGuestInstallLines,
+  zfsAddTestsGuestInstalledDigestScript,
+  zfsAddTestsNextestRunCommand,
+} from './fixture.build-the-zfs-add-tests-outside-the-guest.ts';
 import {
   addPool,
   batchPool,
@@ -217,6 +240,11 @@ interface Options {
   readonly wrapperCrate: string;
   readonly keepGuest: boolean;
   /**
+   The folder `zfs-add-build` writes the prebuilt wrapper and add test program into, or `undefined` for the older
+   route that builds inside the guest.
+   */
+  readonly addTestsBuildDir: string | undefined;
+  /**
    The `mvm` custom template the guest is made from,
    or `undefined` for the Ubuntu 24.04 image the recipe prepares itself.
    */
@@ -252,6 +280,7 @@ function parseFixtureOptions(): Options {
     return at === -1 ? undefined : rest[at + 1];
   };
   const packageDir = join(import.meta.dirname, '..');
+  const addTestsBuildDir = value('--add-tests-build-dir');
   return {
     step,
     name: value('--name') ?? 'zfs-step-2-fixture',
@@ -259,6 +288,7 @@ function parseFixtureOptions(): Options {
     crate: value('--crate') ?? packageDir,
     wrapperCrate: value('--wrapper-repository') ?? join(import.meta.dirname, '../../../..'),
     keepGuest: rest.includes('--keep-guest'),
+    addTestsBuildDir: (addTestsBuildDir === undefined) ? undefined : resolve(addTestsBuildDir,),
     image: value('--image'),
     guestImage: value('--guest-image'),
     vcpus: value('--vcpus'),
@@ -1581,8 +1611,219 @@ const STEP10_CHECKOUT_PATH = `${STEP10_FIXTURE_ROOT}/monochromatic-git-checkout`
 const STEP10_WRAPPER_ROOT = '/opt/zfs-step-10-repo';
 /** The wrapper crate itself, below that root. */
 const STEP10_WRAPPER_DIR = `${STEP10_WRAPPER_ROOT}/package/git-policy/cli`;
-/** The OpenZFS userspace's library and program paths, as shell assignments. */
+/** The OpenZFS userspace's library and program paths, as shell assignments, with the guest's own Rust tools. */
 const STEP10_OPENZFS = `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib PATH=/root/.cargo/bin:${OPENZFS_PREFIX}/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
+/**
+ The OpenZFS userspace's library and program paths for a prebuilt run, with no compiler or cargo directory on PATH.
+ */
+const STEP10_OPENZFS_PREBUILT = `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib PATH=${OPENZFS_PREFIX}/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
+/**
+ The wrapper crate's folder relative to the repository root, whose add tests `zfs-add-build` archives.
+ */
+const ADD_TESTS_CRATE_FOLDER = 'package/git-policy/cli';
+
+/**
+ The OpenZFS userspace environment one add step uses: the prebuilt route keeps the guest's compiler path off PATH.
+
+ @param options - guest and the optional prebuilt build folder
+
+ @returns the shell assignment prefix for the OpenZFS programs
+ */
+function step10OpenZfsOf(options: Options,): string {
+  return (options.addTestsBuildDir === undefined) ? STEP10_OPENZFS : STEP10_OPENZFS_PREBUILT;
+}
+
+/**
+ Where the add arms enter, which environment they read, and which nextest command runs them.
+ */
+type Step10TestRun = {
+  readonly directory: string;
+  readonly environment: string;
+  readonly runner: string;
+};
+
+/**
+ The directory, environment and nextest command one add arm runs with: the prebuilt archive when the run named a build,
+ and the older in-guest build otherwise.
+
+ @param options - guest, backend and the optional prebuilt build folder
+
+ @returns the shell words the arm steps share
+ */
+function step10TestRunOf(options: Options,): Step10TestRun {
+  if (options.addTestsBuildDir !== undefined) {
+    return {
+      directory: `${ZFS_ADD_TESTS_GUEST_FOLDER}/${ZFS_ADD_TESTS_WORKSPACE_NAME}`,
+      environment: STEP10_OPENZFS_PREBUILT,
+      runner: zfsAddTestsNextestRunCommand(),
+    };
+  }
+  return {
+    directory: STEP10_WRAPPER_DIR,
+    environment: STEP10_OPENZFS,
+    runner: addNextest,
+  };
+}
+
+/**
+ Build the wrapper and its add test program once outside the guest, in an Ubuntu 24.04 container, and write the
+ nextest archive, the nextest runner and the remapped workspace files into `--add-tests-build-dir`.
+
+ @param options - host, container image and build folder chosen by the driver
+
+ @throws Error when no build folder was named, no host toolchain or nextest was found, or the container wrote no archive
+ */
+function buildZfsAddTestsOutsideTheGuest(options: Options,): void {
+  if (options.addTestsBuildDir === undefined)
+    throw new Error(`step 'zfs-add-build' needs --add-tests-build-dir <directory> to write the wrapper and its add tests into`);
+  /**
+   The host folder the archive, nextest runner and remapped workspace files are written into.
+   */
+  const buildDirectory = options.addTestsBuildDir;
+  /**
+   The repository root mounted read-only into the container at `/source`.
+   */
+  const repositoryRoot = resolve(options.wrapperCrate,);
+  /**
+   The wrapper crate folder the container builds in.
+   */
+  const crateDirectory = join(
+    repositoryRoot,
+    ADD_TESTS_CRATE_FOLDER,
+  );
+  /**
+   The workspace remap folder nextest reads its manifest and config from on the guest.
+   */
+  const workspaceDirectory = join(
+    buildDirectory,
+    ZFS_ADD_TESTS_WORKSPACE_NAME,
+  );
+  mkdirSync(
+    join(
+      workspaceDirectory,
+      '.config',
+    ),
+    { recursive: true, },
+  );
+  copyFileSync(
+    cargoNextestOnPath(process.env.PATH,),
+    join(
+      buildDirectory,
+      ZFS_ADD_TESTS_NEXTEST_NAME,
+    ),
+  );
+  chmodSync(
+    join(
+      buildDirectory,
+      ZFS_ADD_TESTS_NEXTEST_NAME,
+    ),
+    0o755,
+  );
+  copyFileSync(
+    join(
+      crateDirectory,
+      'Cargo.toml',
+    ),
+    join(
+      workspaceDirectory,
+      'Cargo.toml',
+    ),
+  );
+  copyFileSync(
+    join(
+      crateDirectory,
+      '.config',
+      'nextest.toml',
+    ),
+    join(
+      workspaceDirectory,
+      '.config',
+      'nextest.toml',
+    ),
+  );
+  /**
+   The host Rust toolchain mounted into the container, so the build compiles with this machine's compiler.
+   */
+  const rustSysroot = hostCapture({
+    options,
+    command: 'rustc',
+    args: ['--print', 'sysroot',],
+    log: 'zfs-add-build-sysroot.log',
+    timeoutMs: RECORD_TIMEOUT_MS,
+  },)
+    .trim();
+  if (rustSysroot.length === 0)
+    throw new Error('rustc --print sysroot answered no toolchain path, so the add tests cannot be built in a container');
+  host({
+    options,
+    command: 'podman',
+    args: zfsAddTestsBuildContainerArguments({
+      buildDirectory,
+      repositoryRoot,
+      rustSysroot,
+    },),
+    log: 'zfs-add-build.log',
+    timeoutMs: ZFS_ADD_TESTS_BUILD_TIMEOUT_MS,
+  },);
+  requireCompleteZfsAddTestsBuild(buildDirectory,);
+  console.log(`zfs add tests: built the wrapper and its native_binary test program in ${ZFS_ADD_TESTS_BUILD_CONTAINER_IMAGE} into ${buildDirectory}`,);
+}
+
+/**
+ Push the prebuilt add tests build into this guest unless it already holds this exact archive, verify its digest there
+ and leave it under `/opt/zfs-add-tests-build` for every arm step that follows.
+
+ @param options - guest, backend and the prebuilt build folder
+
+ @throws Error when the build folder is incomplete or the guest install fails
+ */
+function installZfsAddTestsBuild(options: Options,): void {
+  /**
+   The host build folder named on the command line.
+   */
+  const buildDirectory = options.addTestsBuildDir;
+  if (buildDirectory === undefined)
+    throw new Error('the add tests install needs --add-tests-build-dir <directory>');
+  requireCompleteZfsAddTestsBuild(buildDirectory,);
+  /**
+   This archive's digest, which the guest marker must match before a push is skipped.
+   */
+  const digest = sha256OfFile(join(
+    buildDirectory,
+    ZFS_ADD_TESTS_ARCHIVE_NAME,
+  ),);
+  /**
+   What the guest already holds: the digest marker or nothing.
+   */
+  const installed = guestCapture({
+    options,
+    script: zfsAddTestsGuestInstalledDigestScript(),
+    log: 'step10-add-tests-check.log',
+    timeout: RECORD_TIMEOUT_MS,
+  },)
+    .trim();
+  if (installed === digest)
+    return;
+  for (const file of zfsAddTestsBuildFiles({ buildDirectory, },)) {
+    host({
+      options,
+      command: 'mvm',
+      args: [...options.backend.mvmArgumentWords, 'push', options.name, file.localPath, options.backend.pushDestinationOf(file.sharedName),],
+      log: `step10-add-tests-push-${file.sharedName.replaceAll('.', '-')}.log`,
+      timeoutMs: ZFS_ADD_TESTS_PUSH_TIMEOUT_MS,
+    },);
+  }
+  guest({
+    options,
+    script: zfsAddTestsGuestInstallLines({
+      pushedFolder: options.backend.pushedFolder,
+      digest,
+    },)
+      .join('\n',),
+    log: 'step10-add-tests-install.log',
+    timeout: RECORD_TIMEOUT_MS,
+  },);
+}
 
 /** The environment the add arms read inside the guest. */
 function step10Environment(options: Options): string {
@@ -1629,7 +1870,7 @@ const STEP10_PLANT_REFUSAL = 'no longer names the slot folder';
 function step10Pool(options: Options): void {
   const script = [
     'set -eu',
-    `export ${STEP10_OPENZFS}`,
+    `export ${step10OpenZfsOf(options,)}`,
     ...removeGuestPool(addPool,),
     ...worktreeAddModuleStep(options,),
     `mkdir --parents ${STEP10_FIXTURE_ROOT}`,
@@ -1688,13 +1929,17 @@ function runAddTests({
   /**
    Only these steps share the prepared checkout and its mounts.
    */
+  /**
+   Where this run's add tests enter, which environment they read and which runner starts them.
+   */
+  const run = step10TestRunOf(options,);
   const script = [
     'set -eu',
-    `cd ${STEP10_WRAPPER_DIR}`,
+    `cd ${run.directory}`,
     'export HOME=/root',
-    `export ${STEP10_OPENZFS}`,
+    `export ${run.environment}`,
     `export ${step10Environment(options)}`,
-    ...addTestSteps(role,),
+    ...addTestSteps(role, run.runner,),
   ].join('\n',);
   guest({
     options,
@@ -1712,16 +1957,20 @@ function runAddTests({
  @throws Error when the build or suite cannot finish
  */
 function step10Arms(options: Options): void {
+  if (options.addTestsBuildDir !== undefined)
+    installZfsAddTestsBuild(options,);
   guest({
     options,
     script: worktreeAddModuleStep(options,).join('\n',),
     log: 'step10-module.log',
     timeout: RECORD_TIMEOUT_MS,
   },);
-  host(wrapperTestsBuild({
-    chosen: options,
-    suite: 'add',
-  },),);
+  if (options.addTestsBuildDir === undefined) {
+    host(wrapperTestsBuild({
+      chosen: options,
+      suite: 'add',
+    },),);
+  }
   runAddTests({
     options,
     role: 'checkout',
@@ -1734,6 +1983,8 @@ function step10Arms(options: Options): void {
  @param options - guest with the wrapper build and prepared fixture
  */
 function step10Account(options: Options): void {
+  if (options.addTestsBuildDir !== undefined)
+    installZfsAddTestsBuild(options,);
   runAddTests({
     options,
     role: 'account',
@@ -1747,14 +1998,19 @@ function step10Account(options: Options): void {
  single invocation cannot hold either arm.
  */
 function step10SplitArm(options: Options, phase: string, test: string, log: string): void {
+  if (options.addTestsBuildDir !== undefined)
+    installZfsAddTestsBuild(options,);
+  /**
+   Where this arm enters, which environment it reads and which runner starts its one test.
+   */
+  const run = step10TestRunOf(options,);
   const script = [
     'set -eu',
-    `cd ${STEP10_WRAPPER_DIR}`,
-    'export PATH=/root/.cargo/bin:$PATH',
-    `export ${STEP10_OPENZFS}`,
+    `cd ${run.directory}`,
+    `export ${run.environment}`,
     `export ${step10Environment(options)}`,
     `export ${STEP10_PHASE_VARIABLE}=${phase}`,
-    `${addNextest} --filterset "test(zfs_add_guest::${test})" > /root/${log}.log 2>&1`,
+    `${run.runner} --filterset "test(zfs_add_guest::${test})" > /root/${log}.log 2>&1`,
     `tail --lines=40 /root/${log}.log`,
     `grep --quiet "^test zfs_add_guest::${test}" /root/${log}.log`,
     `grep --quiet "^MEASUREMENT " /root/${log}.log`,
@@ -1768,15 +2024,20 @@ function step10SplitArm(options: Options, phase: string, test: string, log: stri
  because a run that failed for another reason would otherwise pass this control.
  */
 function step10SplitArmRed(options: Options, test: string, log: string, refusal: string): void {
+  if (options.addTestsBuildDir !== undefined)
+    installZfsAddTestsBuild(options,);
+  /**
+   Where this refusing arm enters, which environment it reads and which runner starts its one test.
+   */
+  const run = step10TestRunOf(options,);
   const script = [
     'set -eu',
-    `cd ${STEP10_WRAPPER_DIR}`,
-    'export PATH=/root/.cargo/bin:$PATH',
-    `export ${STEP10_OPENZFS}`,
+    `cd ${run.directory}`,
+    `export ${run.environment}`,
     `export ${step10Environment(options)}`,
     `export ${STEP10_PHASE_VARIABLE}=${STEP10_AFTER}`,
     `export CLI_GIT_ZFS_ADD_PLANT=1`,
-    `if ${addNextest} --filterset "test(zfs_add_guest::${test})" > /root/${log}.log 2>&1; then status=0; else status=$?; fi`,
+    `if ${run.runner} --filterset "test(zfs_add_guest::${test})" > /root/${log}.log 2>&1; then status=0; else status=$?; fi`,
     `tail --lines=40 /root/${log}.log`,
     'test "$status" != 0',
     `grep --quiet ${shellQuote(refusal)} /root/${log}.log`,
@@ -1873,6 +2134,8 @@ function step10WaitForTheGuest(options: Options, log: string): void {
  exit status the reboot destroyed.
  */
 function step10PowerBefore(options: Options): void {
+  if (options.addTestsBuildDir !== undefined)
+    installZfsAddTestsBuild(options,);
   const log = 'step10-power-before.log';
   const kept = `${STEP10_KEPT}/power.binding`;
   const bootOfTheCut = `${STEP10_KEPT}/power.boot-id`;
@@ -1883,17 +2146,20 @@ function step10PowerBefore(options: Options): void {
     log: 'step10-power-cleared.log',
     timeout: RECORD_TIMEOUT_MS,
   });
+  /**
+   Where this half enters, which environment it reads and which runner starts its one test.
+   */
+  const run = step10TestRunOf(options,);
   const script = [
     'set -eu',
-    `cd ${STEP10_WRAPPER_DIR}`,
-    'export PATH=/root/.cargo/bin:$PATH',
-    `export ${STEP10_OPENZFS}`,
+    `cd ${run.directory}`,
+    `export ${run.environment}`,
     `export ${step10Environment(options)}`,
     `export ${STEP10_PHASE_VARIABLE}=${STEP10_BEFORE}`,
     `export ${STEP10_CUT_VARIABLE}=1`,
     // The guest reboots under this command, so nothing after it runs and its own output is not judged here: what the
     // half kept on the guest's root disk is judged instead.
-    `${addNextest} --filterset "test(zfs_add_guest::${STEP10_POWER_TEST})" || true`,
+    `${run.runner} --filterset "test(zfs_add_guest::${STEP10_POWER_TEST})" || true`,
   ].join('\n');
   guestThroughTheCut({ options, script, log, timeout: SUITE_TIMEOUT_MS });
   step10WaitForTheGuest(options, 'step10-power-wait.log');
@@ -1915,6 +2181,8 @@ function step10PowerAfter(options: Options): void {
 
 /** The log-only draft arm's first half: a flushed draft in an interrupted clone, then the power cut. */
 function step10LogDraftBefore(options: Options): void {
+  if (options.addTestsBuildDir !== undefined)
+    installZfsAddTestsBuild(options,);
   const log = 'step10-log-draft-before.log';
   const kept = `${STEP10_KEPT}/log-draft.bytes`;
   const bootOfTheCut = `${STEP10_KEPT}/log-draft.boot-id`;
@@ -1924,15 +2192,18 @@ function step10LogDraftBefore(options: Options): void {
     log: 'step10-log-draft-cleared.log',
     timeout: RECORD_TIMEOUT_MS,
   });
+  /**
+   Where this half enters, which environment it reads and which runner starts its one test.
+   */
+  const run = step10TestRunOf(options,);
   const script = [
     'set -eu',
-    `cd ${STEP10_WRAPPER_DIR}`,
-    'export PATH=/root/.cargo/bin:$PATH',
-    `export ${STEP10_OPENZFS}`,
+    `cd ${run.directory}`,
+    `export ${run.environment}`,
     `export ${step10Environment(options)}`,
     `export ${STEP10_PHASE_VARIABLE}=${STEP10_BEFORE}`,
     `export ${STEP10_CUT_VARIABLE}=1`,
-    `${addNextest} --filterset "test(zfs_add_guest::${STEP10_LOG_DRAFT_TEST})" || true`,
+    `${run.runner} --filterset "test(zfs_add_guest::${STEP10_LOG_DRAFT_TEST})" || true`,
   ].join('\n');
   guestThroughTheCut({ options, script, log, timeout: SUITE_TIMEOUT_MS });
   step10WaitForTheGuest(options, 'step10-log-draft-wait.log');
@@ -1954,7 +2225,7 @@ function step10LogDraftAfter(options: Options): void {
 function step10Teardown(options: Options): void {
   const script = [
     'set -eu',
-    `export ${STEP10_OPENZFS}`,
+    `export ${step10OpenZfsOf(options,)}`,
     ...removeGuestPool(addPool,),
     '{ echo "pools after the step 10 arms:"',
     'zpool list -H -o name || true',
@@ -1969,25 +2240,42 @@ function step10Teardown(options: Options): void {
 
 /** Record the add arm's versions and pull its logs. */
 function step10Record(options: Options): void {
+  /**
+   The environment the versions script reads: the prebuilt route prints the pushed nextest rather than the guest's
+   Cargo toolchain, which a `prepare-zfs` guest does not have.
+   */
+  const versionEnvironment = step10OpenZfsOf(options,);
+  /**
+   The compiler and runner version lines: the in-guest build prints the Rust toolchain and Cargo nextest, and the
+   prebuilt route prints the nextest binary installed with its archive.
+   */
+  const toolLines = (options.addTestsBuildDir === undefined)
+    ? ['/root/.cargo/bin/rustc --version', '/root/.cargo/bin/cargo nextest --version',]
+    : [`${ZFS_ADD_TESTS_GUEST_FOLDER}/${ZFS_ADD_TESTS_NEXTEST_NAME} --version`,];
+  /**
+   The logs the guest wrote under `/root` that this run copies into its pushed folder and pulls.
+   */
+  const logNames: readonly string[] = (options.addTestsBuildDir === undefined)
+    ? ['step10-suite', 'step10-teardown', 'step10-versions', 'step10-wrapper-build',]
+    : ['step10-suite', 'step10-teardown', 'step10-versions',];
   const versions = [
     'set -eu',
-    `export ${STEP10_OPENZFS}`,
+    `export ${versionEnvironment}`,
     '{ uname --kernel-release',
     'cat /sys/module/zfs/version',
     'zfs version',
     'git --version',
-    '/root/.cargo/bin/rustc --version',
-    '/root/.cargo/bin/cargo nextest --version',
+    ...toolLines,
     '} | tee /root/step10-versions.log',
   ].join('\n');
   guest({ options, script: versions, log: 'step10-versions.log', timeout: RECORD_TIMEOUT_MS });
   const share = [
     'set -eu',
     `test -d ${options.backend.pushedFolder}`,
-    `for name in step10-suite step10-teardown step10-versions step10-wrapper-build; do if test -f /root/$name.log; then cp /root/$name.log ${options.backend.pushedFolder}/; fi; done`,
+    `for name in ${logNames.join(' ',)}; do if test -f /root/$name.log; then cp /root/$name.log ${options.backend.pushedFolder}/; fi; done`,
   ].join('\n');
   guest({ options, script: share, log: 'step10-guest-share-logs.log', timeout: RECORD_TIMEOUT_MS });
-  for (const name of ['step10-suite', 'step10-teardown', 'step10-versions', 'step10-wrapper-build',] as const) {
+  for (const name of logNames) {
     host({
       options,
       command: 'mvm',
@@ -2448,6 +2736,7 @@ const commands: ReadonlyMap<string, (checked: Options) => void> = new Map(Object
   ...gateSteps,
   ...step7Steps,
   ...step16Steps,
+  'zfs-add-build': buildZfsAddTestsOutsideTheGuest,
   'zfs-add': step10,
   'zfs-add-arm': step10Arms,
   'zfs-batch-arm': step16,

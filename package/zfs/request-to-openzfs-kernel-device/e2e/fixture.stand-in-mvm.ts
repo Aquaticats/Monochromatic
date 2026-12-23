@@ -60,6 +60,8 @@ const VERBS: readonly string[] = [
   'create',
   'destroy',
   'exec',
+  'push',
+  'pull',
 ];
 
 /**
@@ -365,6 +367,11 @@ const held = machines.find(function sameName(machine: Machine,): boolean {
   return machine.name === name;
 },);
 
+if ((verb === 'push') || (verb === 'pull')) {
+  // A push or pull writes or reads one file on a provider; the check only needs to see the call it was given.
+  process.exit(0,);
+}
+
 if (verb === 'list') {
   /**
    A failed listing before a run can claim a guest.
@@ -587,6 +594,12 @@ if (verb === 'exec') {
   const execSaid = await control({ controlName: 'exec-message', },);
   if (execSaid !== '')
     console.error(execSaid,);
+  /**
+   What this command prints on standard output, which a scenario sets for a step that reads a probe answer back.
+   */
+  const execStdout = await control({ controlName: 'exec-stdout', },);
+  if (execStdout !== '')
+    process.stdout.write(`${execStdout}\n`,);
   process.exit(await controlNumber({
     controlName: 'exec-exit',
     fallback: 0,

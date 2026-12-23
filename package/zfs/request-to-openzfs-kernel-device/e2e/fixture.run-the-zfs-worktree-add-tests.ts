@@ -108,6 +108,8 @@ export function checkAddLog(role: 'checkout' | 'account',): readonly string[] {
 
  @param role - fixture owner for this invocation
 
+ @param runner - the nextest invocation, the in-guest build's or the prebuilt archive's
+
  @returns guest shell lines after entering the wrapper's crate and setting the guest variables
 
  @example
@@ -115,7 +117,7 @@ export function checkAddLog(role: 'checkout' | 'account',): readonly string[] {
  addTestSteps('account');
  ```
  */
-export function addTestSteps(role: 'checkout' | 'account',): readonly string[] {
+export function addTestSteps(role: 'checkout' | 'account', runner: string = addNextest,): readonly string[] {
   /**
    The two invocations leave separate logs even when one of them fails.
    */
@@ -128,7 +130,7 @@ export function addTestSteps(role: 'checkout' | 'account',): readonly string[] {
     account ? 'export CLI_GIT_ZFS_ADD_ACCOUNT_ARM=1' : 'unset CLI_GIT_ZFS_ADD_ACCOUNT_ARM',
     'unset CLI_GIT_ZFS_ADD_PHASE CLI_GIT_ZFS_ADD_PLANT',
     account ? 'log=/root/step10-account.log' : 'log=/root/step10-suite.log',
-    `if ${addNextest} --no-fail-fast --status-level pass --filterset "${selection}" > "$log" 2>&1; then status=0; else status=$?; fi`,
+    `if ${runner} --no-fail-fast --status-level pass --filterset "${selection}" > "$log" 2>&1; then status=0; else status=$?; fi`,
     'tail --lines=100 "$log"',
     'test "$status" = 0',
     ...checkAddLog(role,),
