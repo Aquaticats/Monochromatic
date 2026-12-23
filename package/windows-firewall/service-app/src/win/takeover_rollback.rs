@@ -13,7 +13,7 @@
 ///     `Path` is the standard library's borrowed file-system path and `PathBuf` is its owned sibling,
 ///     as `&str` and `String` are for text.
 /// Why:
-///     `remove_staged_files` and `stop_new_service_if_running` take borrowed `&Path` folders,
+///     `stop_new_service_if_running` takes a borrowed `&Path` folder,
 ///     and `rollback_journal` builds the program and data folders as owned `PathBuf` values
 ///     from the journal's folder texts.
 ///
@@ -27,19 +27,17 @@ use std::path::{
 };
 
 /// What:
-///     `SERVICE_PROGRAM_FILE` and `COMMAND_PROGRAM_FILE` are the service and command program file names,
-///     and `kept_older_name` appends the kept suffix to one of them.
+///     `SERVICE_PROGRAM_FILE` is the service program file name,
+///     and `kept_older_name` appends the kept suffix to it.
 /// Why:
-///     `remove_staged_files` removes the staged `.new` copy of each program,
-///     and `stop_new_service_if_running` joins `kept_older_name(SERVICE_PROGRAM_FILE)`
+///     `stop_new_service_if_running` joins `kept_older_name(SERVICE_PROGRAM_FILE)`
 ///     to find the kept old service program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { COMMAND_PROGRAM_FILE, SERVICE_PROGRAM_FILE, keptOlderName } from './takeover_files.ts';
+/// import { SERVICE_PROGRAM_FILE, keptOlderName } from './takeover_files.ts';
 /// ```
 use crate::takeover_files::{
-    COMMAND_PROGRAM_FILE,
     SERVICE_PROGRAM_FILE,
     kept_older_name,
 };
@@ -60,6 +58,21 @@ use crate::takeover_journal::{
     TakeoverJournal,
     TakeoverPhase,
     write_journal,
+};
+/// What:
+///     `restore_binaries` deletes new programs and leftovers and puts the older binaries back;
+///     `restore_old_data_files` deletes new data leftovers and restores the older data files.
+/// Why:
+///     `rollback_journal` calls both after stopping the new service
+///     so only the older installation and the journal remain.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { restoreBinaries, restoreOldDataFiles } from './takeover_rollback_files.ts';
+/// ```
+use crate::takeover_rollback_files::{
+    restore_binaries,
+    restore_old_data_files,
 };
 /// What:
 ///     `restore_service_configuration` writes one stored service configuration back to the service.
@@ -87,22 +100,15 @@ use crate::win::service_configuration::restore_service_configuration;
 /// ```
 use crate::win::takeover_acl::apply_old_data_acl;
 /// What:
-///     `mark_rollback_in_progress` best-effort marks a folder whose rollback is in progress;
-///     `restore_binaries` moves the new program files aside and puts the older binaries back;
-///     `restore_old_data_files` moves the new data files aside and restores the older data files.
+///     `mark_rollback_in_progress` best-effort marks a folder whose rollback is in progress.
 /// Why:
-///     `rollback_journal` calls both after stopping the new service
-///     so the older version's programs and data files are back in place.
+///     `rollback_journal` attempts that hint before restoring files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { markRollbackInProgress, restoreBinaries, restoreOldDataFiles } from './takeover_files_windows.ts';
+/// import { markRollbackInProgress } from './takeover_files_windows.ts';
 /// ```
-use crate::win::takeover_files_windows::{
-    mark_rollback_in_progress,
-    restore_binaries,
-    restore_old_data_files,
-};
+use crate::win::takeover_files_windows::mark_rollback_in_progress;
 /// What:
 ///     `rollback_takeover_rules` adds back the older rules the take-over removed and removes
 ///     the new rules it added,
@@ -132,27 +138,6 @@ use crate::win::takeover_service::{
     start_service_quiet,
     stop_old_service,
 };
-
-/// What:
-///     `remove_staged_files` deletes leftover `.new` program copies from a rollback before swap.
-/// Why:
-///     Rollback from a staged but not swapped attempt leaves no new files beside the old ones.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function removeStagedFiles(programFolder: string): void
-/// ```
-fn remove_staged_files(program_folder: &Path) -> Result<(), String> {
-    for name in [SERVICE_PROGRAM_FILE, COMMAND_PROGRAM_FILE] {
-        let staged: PathBuf = program_folder.join(format!("{name}.new"));
-        if staged.is_file() {
-            std::fs::remove_file(staged.as_path()).map_err(|error| {
-                return format!("cannot remove staged {}: {error}", staged.display());
-            })?;
-        }
-    }
-    return Ok(());
-}
 
 /// What:
 ///     `stop_new_service_if_running` stops the service only after its old binary was kept aside.
@@ -204,8 +189,8 @@ pub(crate) fn rollback_journal(
         program_folder.as_path(),
         journal.installed_command_binary,
         journal.installed_popup_binary,
+        journal.old_popup_binary,
     )?;
-    remove_staged_files(program_folder.as_path())?;
     restore_service_configuration(&journal.old_service_configuration)?;
     apply_old_data_acl(data_folder.as_path())?;
     if journal.old_service_was_running && !service_is_running()? {

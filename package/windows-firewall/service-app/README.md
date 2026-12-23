@@ -340,7 +340,14 @@ and only then is automatic start written and the new service started.
 A kill or restart at any phase resumes from the recorded phase on the next `takeover`;
 a manually started service is stopped and rules are applied again before continuing.
 The end checks the running service program path and its SHA-256 file fingerprint against the staged new program before writing `done`.
-A caught failure records `rolling_back` and restores the older version.
+A caught failure records `rolling_back` and restores the older version,
+except while Windows is shutting down:
+then every step failure stops at the saved step,
+nothing is put back,
+and the next `wfwc` continues with one question and one permission window.
+Starting the service waits while Windows reports it starting,
+counts the wait in the progress line up to a reasoned limit,
+and fails at once when the service stops.
 New rules exist before covered old rules are removed,
 and an old rule is removed only when its fields match a new answer.
 Rule progress prints values such as `adding 0 of N rules`,
@@ -420,9 +427,16 @@ service display name,
 start type,
 failure actions and flag,
 dependencies and binary path,
-moves the new program files aside as `.new-wfwc` instead of deleting them,
+deletes the new pop-up program,
+state and report files,
+layout marker,
+staged `.new` files and old `.new-wfwc` leftovers,
 and restarts the older service when it was running.
-A killed rollback resumes on the next `takeover-rollback` or `takeover`.
+Only the older installation and the takeover journal remain;
+the journal records whether an older `wfwc-popup.exe` existed (`old_popup_binary`).
+A leftover that cannot be deleted because it is held open is ignored and does not fail going back.
+A killed rollback resumes on the next `takeover-rollback` or `takeover`,
+and repeating a finished rollback from any state leaves the same files.
 
 `wfwc` integrates through the same command line:
 

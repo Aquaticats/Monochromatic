@@ -19,10 +19,12 @@ use crate::takeover_start_wait::{
 /// A service that says starting is waited for past twenty seconds, up to the reasoned limit.
 #[test]
 fn starting_is_waited_for_past_twenty_seconds_and_times_out_at_the_limit() {
-    assert!(
-        SERVICE_START_WAIT_LIMIT_SECONDS > 20,
-        "the limit must cover a service starting slower than the old twenty seconds"
-    );
+    const {
+        assert!(
+            SERVICE_START_WAIT_LIMIT_SECONDS > 20,
+            "the limit must cover a service starting slower than the old twenty seconds"
+        )
+    };
     let after_restart: StartWaitOutcome = start_wait_outcome(
         ServiceStartState::Starting,
         25,

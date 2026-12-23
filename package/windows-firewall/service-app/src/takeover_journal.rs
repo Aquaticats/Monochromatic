@@ -227,6 +227,9 @@ pub struct TakeoverJournal {
     /// Whether a new `wfwc-popup.exe` was staged and swapped beside the new service program.
     #[serde(default)]
     pub installed_popup_binary: bool,
+    /// Whether an older `wfwc-popup.exe` existed before the take-over started.
+    #[serde(default)]
+    pub old_popup_binary: bool,
     /// The fingerprint of the staged new service program.
     pub new_service_fingerprint: FileFingerprint,
     /// The new service state written before the switch.

@@ -31,17 +31,22 @@ use std::path::{
 };
 
 /// What:
-///     `SERVICE_PROGRAM_FILE` is the service program's file name `wfwc-svc.exe` from `src/takeover_files.rs`.
+///     `SERVICE_PROGRAM_FILE` is the service program's file name `wfwc-svc.exe`,
+///     and `POPUP_PROGRAM_FILE` is `wfwc-popup.exe`, both from `src/takeover_files.rs`.
 /// Why:
-///     `resume_forward` joins that name for the staged `.new` program,
-///     for the configured binary path
-///     and for the installed active program the fingerprint check reads.
+///     `resume_forward` joins those names for the staged programs,
+///     the configured binary path,
+///     the installed active program the fingerprint check reads,
+///     and the older pop-up check recorded in the journal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SERVICE_PROGRAM_FILE } from './takeover_files.ts';
+/// import { POPUP_PROGRAM_FILE, SERVICE_PROGRAM_FILE } from './takeover_files.ts';
 /// ```
-use crate::takeover_files::SERVICE_PROGRAM_FILE;
+use crate::takeover_files::{
+    POPUP_PROGRAM_FILE,
+    SERVICE_PROGRAM_FILE,
+};
 /// What:
 ///     `fingerprint_file` reads one file and returns its length and SHA-256 fingerprint.
 /// Why:
@@ -410,6 +415,8 @@ fn resume_forward(
                 journal.new_service_fingerprint = fingerprint_file(staged.as_path())?;
                 journal.installed_command_binary = staged_binaries.installed_command;
                 journal.installed_popup_binary = staged_binaries.installed_popup;
+                let old_popup: PathBuf = target.join(POPUP_PROGRAM_FILE);
+                journal.old_popup_binary = std::fs::symlink_metadata(old_popup.as_path()).is_ok();
                 journal.phase = TakeoverPhase::Staged;
                 write_journal(journal_path, journal)?;
             }

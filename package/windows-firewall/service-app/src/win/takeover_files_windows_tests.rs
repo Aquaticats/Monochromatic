@@ -1,9 +1,9 @@
 //! Windows tests for replacing the install marker without deleting it first.
 
+use crate::takeover_rollback_files::restore_binaries;
 use crate::win::takeover_files_windows::{
     mark_rollback_in_progress,
     read_layout_marker,
-    restore_binaries,
     write_final_layout_marker,
     write_layout_marker,
 };
@@ -82,7 +82,7 @@ fn marker_write_failure_does_not_stop_the_older_program_returning() {
     std::fs::write(folder.join("wfwc-svc.exe.older-wfwc"), b"old")
         .expect("the kept older service program is written");
     mark_rollback_in_progress(folder.as_path());
-    restore_binaries(folder.as_path(), false, false)
+    restore_binaries(folder.as_path(), false, false, false)
         .expect("the older programs come back despite the blocked marker");
     assert_eq!(
         std::fs::read(folder.join("wfwc-svc.exe")).expect("the active service program is read"),

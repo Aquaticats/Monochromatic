@@ -523,6 +523,16 @@ mod takeover_programs;
 /// ```
 pub mod takeover_report;
 /// What:
+///     `pub mod takeover_rollback_files` declares restoring old files and deleting leftovers.
+/// Why:
+///     Going back from every state twice is pure filesystem work tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_rollback_files from './takeover_rollback_files.ts';
+/// ```
+pub mod takeover_rollback_files;
+/// What:
 ///     `pub mod takeover_service_settings` declares the shared service configuration and old settings.
 /// Why:
 ///     Fresh install and takeover write one setup and rollback restores the old settings.

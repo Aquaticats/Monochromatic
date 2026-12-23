@@ -422,22 +422,34 @@ The answer and emphasis helpers are `Question::interpret`,
   `takeover_progress_screen(line, rolling_back)`,
   `takeover_still_working_screen(last, rolling_back)`,
   `setup_step_progress_screen(step, position, total)`,
+  `service_start_text(rolling_back, seconds, limit)`,
   `takeover_failure_phrase(what)`,
   `takeover_safely_phrase()`,
   `takeover_done_screen(plan)`,
   `setup_still_working_screen()`,
-  `takeover_put_back_done_screen(older)`,
-  `takeover_put_back_failed_screen(older, old_was_running)`,
-  `takeover_run_failed_screen(report, plan)`,
-  `takeover_plan_changed_screen()`,
-  `takeover_service_changed_screen()`,
-  `takeover_interrupted_screen()` and
-  `takeover_unknown_ending_screen(older)`:
-  the running take-over's and put-back's progress and heartbeat lines,
+  `takeover_put_back_done_screen(older, program)`,
+  `takeover_put_back_failed_screen(older, old_was_running, program)`,
+  `takeover_run_failed_screen(report, program)`,
+  `takeover_plan_changed_screen(program)`,
+  `takeover_service_changed_screen(program)`,
+  `takeover_interrupted_screen(program)` and
+  `takeover_unknown_ending_screen(older, program)`:
+  the running take-over's and put-back's progress,
+  counted service-start waiting and heartbeat lines,
   the done and put-back-finished screens,
   the failure screens with the looked-up older-version state,
   the refusals,
-  the interruption and the screen saying the service gave no ending.
+  the interruption and the screen saying the service gave no ending;
+  retry lines use the full-path started program where the older programs may be back.
+- `program_invocation(program, arguments_text)`:
+  one started program as a typable command,
+  quoted when its path contains spaces.
+- `TakeoverFailureReason` and `TakeoverFailureReport.reason`:
+  the structured why below `What failed`,
+  naming an open file and its holders,
+  a service start failure,
+  a Windows shutdown,
+  or what Windows said.
 - `TakeoverProgressLine` and `TakeoverProgressState`:
   one parsed service progress line and the screen state that counts in place,
   begins rollback wording and produces heartbeats.
@@ -449,6 +461,7 @@ The answer and emphasis helpers are `Question::interpret`,
   `TAKEOVER_ENDING_WHAT`,
   `format_takeover_ending_line`,
   `format_takeover_ending_line_with_state`,
+  `format_takeover_ending_line_with_details`,
   `TakeoverEndingDetails`,
   `parse_takeover_ending_details` and
   `parse_takeover_ending_line`:
