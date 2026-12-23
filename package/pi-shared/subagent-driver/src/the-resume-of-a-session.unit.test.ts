@@ -90,6 +90,7 @@ async function writeFinishedRun({
     join(runFolder, 'summary.json',),
     JSON.stringify({ endStats: { sessionFile, }, sessionStats: { sessionFile, }, },),
   );
+  await writeFile(sessionFile, '',);
 }
 
 /**

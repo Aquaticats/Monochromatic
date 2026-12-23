@@ -9,7 +9,10 @@
  */
 
 import { writeFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  basename,
+  join,
+} from 'node:path';
 import type {
   NO_CLOCK,
   OwnWorkProcess,
@@ -78,7 +81,8 @@ export async function resumeTheSession({
      */
     const sessionFile = await sessionFileOfRun({
       runsFolder,
-      runFolder,
+      // The session lookup joins this name onto the runs folder, so it takes the folder's name rather than its full path.
+      runFolder: basename(runFolder,),
     },);
     /**
      Where the note the resumed agent reads is written.

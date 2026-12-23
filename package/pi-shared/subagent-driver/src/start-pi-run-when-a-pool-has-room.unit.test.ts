@@ -1478,7 +1478,7 @@ await describe({
           gateFolder.path,
           WAKE_TEST_SESSION_FILE_NAME,
         )}`,);
-        expect(fromTheGate,).toContain('--wall=6000',);
+        expect(fromTheGate,).toContain('--wall-seconds=6000',);
         expect(fromTheGate,).toContain(TASK_TIME_LIMIT_NOT_ENFORCED_WORD,);
         expect(fromTheGate,).toContain('--run-folder=',);
         expect(fromTheGate,).toContain(`${WAKE_TEST_RUN_NAME}-2`,);
