@@ -351,7 +351,8 @@ and retries preload at the next save.
 
 `MusicPlayerApplication` starts the cache service on its process-start worker right after the native library
 loads,
-by calling `TruePeakGain.startEarly` in `MusicPlayerApplication.startCacheService`.
+the saved memory limit is applied,
+and `startCacheService` calls `TruePeakGain.startEarly`.
 That creates the shared native service and starts its quiet keystore ask off the main thread,
 whether a window,
 a media button,
@@ -378,12 +379,23 @@ tap,
 or pause bumps the request number and wins over a waiting request,
 which logs `play request superseded while waiting for the cached selection`;
 `BrainPlayer` then ignores media3's follow-up play after the empty resumption marker.
+A newer request that starts no playback also logs `newer request starts no playback; removing the waiting notice`
+and removes the media-button `Resuming playback` foreground notice;
+a newer Play that is waiting or about to play keeps that notice in place while media3 replaces it.
 While a media-button start waits,
 `MediaButtonForeground` promotes the service to a media-playback foreground with the notice `Resuming playback`.
 
-`PlaybackService` opens the sealed selection on `Dispatchers.IO` while the library scans,
-logs `library load found the cache locked; keeping the stored selection` when it stays locked,
-and saves with the stored selection kept.
+`LibraryLoadSession` resolves the saved selection without waiting for the keystore,
+so the library load finishes and `sessionRestored` flips even when the cache stays locked for the retry window or
+the keystore call never returns.
+When the selection is still locked at that moment,
+`SessionStore.save` keeps both the stored sealed selection and its saved position across saves.
+After unlock,
+the saved selection is restored paused at its saved second unless a newer choice or playback exists,
+which logs `library load restored the saved track after the cache unlocked` or
+`library load skipped the saved track because a newer choice exists`.
+A wait that ends locked logs `library load kept the stored selection because the cache stayed locked` and keeps
+saving with the stored selection preserved.
 `PeakSweepService` refuses to plan or start when its ledger read stays locked,
 logs `PeakSweepService keeps the stored ledger because the cache stayed locked` or
 `PeakSweepService not started; the cache stayed locked`,
@@ -392,6 +404,7 @@ A gain lookup before the library views register waits for unlock on `Dispatchers
 so a measured track starts at its saved level while its file opens.
 
 `SavedSessionResumeLockedTest`,
+`LibraryLoadSessionTest`,
 `LockedCacheLoadTest`,
 `BrainPlayerEmptyResumptionTest`,
 `MediaButtonForegroundTest`,
