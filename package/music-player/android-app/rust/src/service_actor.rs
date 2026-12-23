@@ -60,6 +60,9 @@ mod read_ahead;
 /// retries and answer handling for the actor.
 #[path = "service_actor_keystore.rs"]
 mod keystore;
+/// Reseal worker scheduling and completion for lock-recovered cache secrets.
+#[path = "service_actor_keystore_reseal.rs"]
+mod keystore_reseal;
 /// Save scheduling and flushing for the actor.
 #[path = "service_actor_saving.rs"]
 mod saving;
