@@ -42,11 +42,13 @@ use crate::remote_verdict_script_constants::{
 /// Import the verdict readers that turn the checks log into the printed answer lines and the gate's final status.
 use crate::remote_verdict_verdict::{
     checks_answer_lines_of,
-    gate_verdict_of,
+    gate_verdict_with_btrfs_not_run_of,
 };
 /// Import the summary readers that pick the stage,
 /// control and failed-tail lines out of a log.
 use crate::rented_options_summary::{
+    btrfs_not_run_controls_of,
+    btrfs_not_run_verdict_lines_of,
     gate_tail_of,
     not_run_control_lines_of,
     pid_namespace_control_lines_of,
@@ -289,6 +291,9 @@ pub fn finish_rented_gate_call<Machine: RemoteGateMachineOperations + ?Sized>(
         for line in not_run_control_lines_of(files.log.as_str()) {
             console.stdout_line(line.as_str());
         }
+        for line in btrfs_not_run_verdict_lines_of(files.log.as_str()) {
+            console.stdout_line(line.as_str());
+        }
     }
     let checks = checks_answer_lines_of(checks_text.as_str(), checks_deadline_seconds);
     for line in &checks.lines {
@@ -302,10 +307,11 @@ pub fn finish_rented_gate_call<Machine: RemoteGateMachineOperations + ?Sized>(
         }
     }
     let final_status: i32 = match &gate {
-        Some(files) => gate_verdict_of(
+        Some(files) => gate_verdict_with_btrfs_not_run_of(
             status,
             pid_namespace_controls_ran(files.log.as_str()),
             checks.every_check_passed,
+            btrfs_not_run_controls_of(files.log.as_str()).unacknowledged_controls,
         ),
         None => {
             if status == 0 && checks.every_check_passed {

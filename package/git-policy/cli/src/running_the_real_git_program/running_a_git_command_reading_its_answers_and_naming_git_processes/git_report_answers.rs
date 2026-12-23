@@ -25,6 +25,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames
 };
 /// Failure text of one Git start the layout reports as unusable.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitFailure;
+/// The ref storage backend named by one Git answer.
+use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::RefFormat;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,
@@ -127,5 +129,28 @@ pub(crate) fn object_format_of(answer: &[u8]) -> Result<String, GitFailure> {
     return match std::str::from_utf8(required_answer(answer)?) {
         Ok(text) => Ok(String::from(text)),
         Err(_) => Err(GitFailure(String::from("Git returned non-UTF-8 output."))),
+    };
+}
+
+/// What:
+///  The ref storage backend one `rev-parse --show-ref-format` answer names,
+///  whether Git prints the format alone or the configured URI with its payload.
+/// Why:
+///  Git 2.56 prints `reftable`,
+///  while Git 2.98 prints `reftable://<payload>` when `extensions.refStorage` names a payload;
+///  both name the reftable backend,
+///  and treating the URI as the files backend would hand a commit the wrong shadow layout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = withoutTheTerminator(bytes);
+/// return answer === 'reftable' || answer.startsWith('reftable://') ? RefFormat.Reftable : RefFormat.Files;
+/// ```
+pub(crate) fn ref_format_of(answer: &[u8]) -> RefFormat {
+    let value: &[u8] = without_the_terminator(answer);
+    let reftable: bool = value == b"reftable" || value.starts_with(b"reftable://");
+    return match reftable {
+        true => RefFormat::Reftable,
+        false => RefFormat::Files,
     };
 }

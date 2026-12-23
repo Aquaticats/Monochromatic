@@ -475,8 +475,7 @@ fn a_first_keystore_call_that_never_returns_answers_both_waiting_requests_locked
 }
 
 /// What:
-///     `a_retry_call_that_never_returns_answers_both_waiting_requests_locked_at_the_window`
-///     starts the retry schedule,
+///     `a_retry_call_that_never_returns_answers_both_waiting_requests_locked_at_the_window` starts the retry schedule,
 ///     leaves attempt one in flight unanswered,
 ///     and advances to the window.
 /// Why:

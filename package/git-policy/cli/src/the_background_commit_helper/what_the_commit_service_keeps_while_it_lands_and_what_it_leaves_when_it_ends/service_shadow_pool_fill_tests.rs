@@ -75,6 +75,52 @@ fn the_facts_a_fill_reads_are_the_facts_a_capture_reads() {
     remove(root.as_path());
 }
 
+/// A moved reftable store named by `extensions.refStorage` as a URI is read as the reftable backend.
+/// Why:
+///  Git 2.98 prints `reftable://<payload>` from `rev-parse --show-ref-format`,
+///  where Git 2.56 printed only `reftable`,
+///  and the service's reading of the facts must still name the reftable backend.
+#[test]
+fn a_moved_reftable_store_named_with_a_payload_is_read_as_reftable() {
+    let root: PathBuf = fixture("service-pool-fill-moved-reftable");
+    let repo: PathBuf = root.join("repo");
+    std::fs::create_dir(&repo).expect("directory");
+    git(
+        repo.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--ref-format=reftable",
+            "--initial-branch=main",
+        ],
+    );
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=initial"],
+    );
+    let store: PathBuf = root.join("store");
+    std::fs::create_dir(&store).expect("store");
+    std::fs::rename(repo.join(".git/reftable"), store.join("reftable")).expect("move tables");
+    git(
+        repo.as_path(),
+        &[
+            "config",
+            "--local",
+            "extensions.refstorage",
+            format!("reftable://{}", store.display()).as_str(),
+        ],
+    );
+    let filled: ShadowTemplate = template_of(
+        &git_context(),
+        repo.join(".git").as_path(),
+        repo.join(".git").as_path(),
+        repo.as_path(),
+    )
+    .expect("the service's facts");
+    assert_eq!(filled.ref_format, RefFormat::Reftable);
+    remove(root.as_path());
+}
+
 /// A fill from a request's facts makes a member a commit takes,
 ///  and the commit's own facts accept it.
 #[test]

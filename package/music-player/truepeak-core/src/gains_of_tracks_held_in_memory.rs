@@ -309,8 +309,7 @@ const RESERVED_BYTES_PER_TRACK: usize = 13;
 ///     `pub fn track_gain_key_from_bytes(bytes: &[u8]) -> TrackGainKey` derives one track's eight-byte key
 ///     from the exact bytes of its path or address.
 ///     `&[u8]` (sibling `&str`) borrows the caller's bytes without requiring valid UTF-8,
-///     so two paths whose text
-///     differs only in invalid bytes still get different keys.
+///     so two paths whose text differs only in invalid bytes still get different keys.
 /// Why:
 ///     Desktop paths may contain arbitrary bytes on Unix,
 ///     and the cache table must never hand one track another track's gain because two names had the same lossy text.

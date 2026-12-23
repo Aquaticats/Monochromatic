@@ -131,13 +131,14 @@ const OTHER_FILESYSTEM_REASON: &str = "needs a filesystem that is not btrfs";
 ///  `NOT_RUN_MARKER` is the text a control prints when it found nothing to check.
 ///  `&'static str` is searched in captured output lines without allocating.
 /// Why:
-///  Any such line from a control other than the one off-btrfs skip refuses the release.
+///  Any such line from a control other than the one off-btrfs skip refuses the release,
+///  and the rented gate verdict reads the same marker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const notRunMarker = 'BTRFS CONTROL NOT RUN';
 /// ```
-const NOT_RUN_MARKER: &str = "BTRFS CONTROL NOT RUN";
+pub const NOT_RUN_MARKER: &str = "BTRFS CONTROL NOT RUN";
 
 /// What:
 ///  `REQUIRED_SOURCE_LINES` holds the status-line pairs a green run must show,

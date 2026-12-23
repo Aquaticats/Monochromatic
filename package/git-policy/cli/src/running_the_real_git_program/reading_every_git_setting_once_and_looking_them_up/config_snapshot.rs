@@ -481,7 +481,8 @@ impl ConfigSnapshot {
     /// What:
     ///  Whether the ref storage is proven to be the files backend.
     /// Why:
-    ///   `git rev-parse --show-ref-format` prints `reftable` only when `extensions.refStorage` is set,
+    ///   `git rev-parse --show-ref-format` prints `reftable` or `reftable://<payload>` only when
+    ///   `extensions.refStorage` is set,
     /// so a listing without that key,
     /// read without global options,
     /// proves `files`;

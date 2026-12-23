@@ -9604,7 +9604,7 @@ a ref store the configuration or the environment moves away
 (`extensions.refStorage` other than exactly `files`,
 including a `files://` or `reftable://` payload,
 a `reftable` folder in the common directory or a linked worktree's,
-`GIT_REFERENCE_BACKEND` other than exactly `files`,
+`GIT_REF_STORAGE_FORMAT` or its older name `GIT_REFERENCE_BACKEND` other than exactly `files`,
 an unparseable or over-large configuration),
 an object store or replacement base the environment moves away
 (`GIT_OBJECT_DIRECTORY`,
@@ -10489,9 +10489,16 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   whose sampler record is not kept here,
   read 916.4 MiB of `memory.peak` and a 221.4 MiB sampled fixture peak,
   of which the ceiling is 3.47 times.
-- The controls that need a btrfs filesystem cannot run in the gate container,
+- The controls that need a btrfs filesystem cannot run in the workstation gate container,
   whose fixture root is that tmpfs and never a btrfs filesystem:
   each one prints `BTRFS CONTROL NOT RUN: <control> (<what its fixture root is on>)` and passes there.
+  The rented gate's suite container bind-mounts the Btrfs folder the machine preparation mounted at
+  `RENTED_BTRFS_ROOT` as its `CLI_GIT_TEST_ROOT`
+  and sets `CLI_GIT_REAL_BTRFS_ROOT` to the same folder
+  (`package/git-policy/cli.container-tests/src/remote_verdict_program_bounds.rs`),
+  so the btrfs and real-subvolume controls run on a real btrfs filesystem there;
+  where a machine has no btrfs folder its gate verdict names the count of controls that did not run and is not green
+  unless every skip is the acknowledged off-btrfs control.
   `native.test.host.btrfs` is the other half of that bargain.
   It points `CLI_GIT_TEST_ROOT` at `${HOME}/temp/agent/cli-git-btrfs-fixtures`
   (or at the directory that variable already names),
@@ -11312,10 +11319,16 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   a file past that bound would be read as one that stops early,
   and the end mark is the last line a gate's log holds.
   The four lengths the call prints are read from the texts it already has.
-- What cannot run there is what cannot run in the gate's own containers anywhere:
-  the suite acknowledges the absence of a btrfs and a ZFS fixture root in the image it runs in
+- What cannot run in the gate's own containers anywhere is the control that needs a ZFS fixture root:
+  the suite acknowledges the absence of ZFS in the image it runs in
   (`package/git-policy/cli.container-tests/src/container_image_containerfile.rs`),
-  so the controls that need one print a line naming themselves and pass.
+  so that control prints a line naming itself and passes.
+  The rented gate's suite container bind-mounts the machine's btrfs fixture folder as its fixture root,
+  so its btrfs controls run for real;
+  the image still carries `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1`,
+  so a gate run without a btrfs fixture names each btrfs control that did not run,
+  names their count in its verdict,
+  and is not green unless every skip is the acknowledged off-btrfs control.
   The verdict names every control its gate log printed as `CONTROL NOT RUN` as not run,
   one line each,
   and counts none of them as passed

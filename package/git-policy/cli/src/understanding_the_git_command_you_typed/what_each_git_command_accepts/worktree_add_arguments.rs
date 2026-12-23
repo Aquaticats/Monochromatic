@@ -78,7 +78,7 @@ fn is_valued_global_with_equals(word: &[u8]) -> bool {
 ///  and this release fact is read by the control and by anyone comparing the tables with a Git,
 ///  so it is part of this module's API and not a private constant the release holds unused.
 /// Source:
-///  `git.c` at tag `v2.56.0` of `git/git`,
+///  `git.c` at tag `v2.98.0` of `git/git`,
 ///  `handle_options`,
 ///  lines 157 to 370,
 ///  and the same arms in that file at `v2.56.1`.
@@ -103,10 +103,10 @@ fn is_valued_global_with_equals(word: &[u8]) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const COPIED_GLOBAL_OPTION_TABLE_GIT_RELEASE: [number, number] = [2, 56];
+/// const COPIED_GLOBAL_OPTION_TABLE_GIT_RELEASE: [number, number] = [2, 98];
 /// ```
 #[cfg(test)]
-pub(crate) const COPIED_GLOBAL_OPTION_TABLE_GIT_RELEASE: (u64, u64) = (2, 56);
+pub(crate) const COPIED_GLOBAL_OPTION_TABLE_GIT_RELEASE: (u64, u64) = (2, 98);
 
 /// The global options that take no value and change nothing about where a relative destination lies.
 const COPY_NEUTRAL_GLOBALS: &[&[u8]] = &[
@@ -127,7 +127,7 @@ const COPY_NEUTRAL_GLOBALS: &[&[u8]] = &[
 ];
 
 /// The global options that take a value in the next token or after `=`,
-/// and change nothing about where a relative destination lies (`git.c` of Git 2.56.0,
+/// and change nothing about where a relative destination lies (`git.c` of Git 2.98.0,
 /// `handle_options`:
 /// `--git-dir`,
 /// `--work-tree`,
