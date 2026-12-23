@@ -1356,28 +1356,31 @@ fn a_library_that_cannot_be_opened_is_measured_all_the_same() {
     wait_until(&mut controller, |_state| return a_track_was_measured(&reports), "a measured track");
 }
 
-/// One device's file that cannot be read keeps this device neither from writing nor from measuring.
+/// Measuring waits for the first answer about a write.
+/// A hidden folder that cannot be listed at the look,
+/// as on a drive with a short failure,
+/// must not swallow that answer.
 #[cfg(unix)]
 #[test]
-fn an_unreadable_file_of_another_device_stops_neither_writing_nor_measuring() {
+fn a_hidden_folder_that_cannot_be_listed_at_the_look_stops_no_measuring() {
     use std::os::unix::fs::PermissionsExt;
-    let tree = TempTree::new("mf-unreadable-other");
+    let tree = TempTree::new("mf-unlisted-at-look");
     let root = tree.path("library");
     let app = tree.path("app");
-    let other_app = tree.path("other-app");
     let home = tree.path("home");
     std::fs::create_dir_all(&root).expect("library");
     std::fs::create_dir_all(&home).expect("home");
     put_fixture(&root.join("a.flac"), "tone.flac");
-    seed_cache(&root, &other_app, &home, &[("a.flac", Some(0.42))]);
+    seed_cache(&root, &app, &home, &[("a.flac", None)]);
     let cache_folder = root.join(crate::music_folder_cache::CACHE_FOLDER_NAME);
-    for entry in std::fs::read_dir(&cache_folder).expect("cache folder") {
-        let path = entry.expect("entry").path();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0)).expect("unreadable");
-    }
+    let hidden = cache_folder.clone();
     let (mut controller, _updates) = test_controller(&app, &home);
     let reports = listen_to_sweeps(&mut controller);
+    // Files in it can still be opened by name, but it cannot be listed.
+    controller.music_folder_start.look_gate = Some(Arc::new(move || {
+        std::fs::set_permissions(&hidden, std::fs::Permissions::from_mode(0o300)).expect("no listing");
+    }));
     controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: false });
-    wait_until(&mut controller, |state| return state.music_folder_start.folder_writable == Some(true), "the first write");
     wait_until(&mut controller, |_state| return a_track_was_measured(&reports), "a measured track");
+    std::fs::set_permissions(&cache_folder, std::fs::Permissions::from_mode(0o700)).expect("listing again");
 }

@@ -67,7 +67,7 @@ mod bench;
 /// // No runtime statement; the bundler discovers ./decode.ts when it is imported.
 /// // Mentally: `import * as decode from "./decode";` makes `decode.open` reachable.
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod decode;
 /// What:
 ///      `mod engine;` declares the `engine` child module,
@@ -175,7 +175,7 @@ mod engine_worker_late_gain;
 /// ```ts
 /// import * as error from "./error";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod error;
 /// What:
 ///      `mod fingerprint;` declares the `fingerprint` child module
@@ -283,7 +283,7 @@ mod logging;
 /// ```ts
 /// import * as opus from "./opus";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod opus;
 /// What:
 ///      `mod output;` declares the `output` child module (`output.rs`),
