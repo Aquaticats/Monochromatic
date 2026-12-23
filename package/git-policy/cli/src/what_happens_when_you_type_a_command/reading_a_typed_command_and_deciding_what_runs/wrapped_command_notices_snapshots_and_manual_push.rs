@@ -428,6 +428,15 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
         //  written stays for the next command.
         let _written = notice.show(&mut notes);
     }
+    // A proof-refused clone whose worktree is gone is said once, with what is missing and what a person
+    //  can do, because the service runs with nobody watching and this is the command that shows it.
+    for notice in
+        &crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_a_proof_refused_clone_whose_worktree_is_gone::settling_clone_notices::settling_clone_notices(common_dir.as_path())
+    {
+        // A closed terminal is not a reason to stop the command the person asked for, and a record whose words could not be
+        //  written stays for the next command.
+        let _written = notice.show(&mut notes);
+    }
     // A worktree the commit service removed after a merge has ended is named on the next command,
     //  as a worktree it kept is, because the merge returned before the examination finished.
     for notice in
