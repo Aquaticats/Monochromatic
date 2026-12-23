@@ -94,33 +94,33 @@ fn assert_notice(
 /// ```ts
 /// const SNAPSHOT_TEXT = "This is a snapshot, ...";
 /// ```
-const SNAPSHOT_TEXT: &str = "This is a snapshot,\nso nothing in it can change.\nTrack levels and your place stay in this app,\non this computer.";
+const SNAPSHOT_TEXT: &str = "This is a snapshot, so nothing in it can change.\nTrack levels and your place stay in this app, on this computer.";
 
 /// The design's text for a disk image,
 /// with "disk image" in the first words.
-const DISK_IMAGE_TEXT: &str = "This is a disk image,\nso nothing in it can change.\nTrack levels and your place stay in this app,\non this computer.";
+const DISK_IMAGE_TEXT: &str = "This is a disk image, so nothing in it can change.\nTrack levels and your place stay in this app, on this computer.";
 
 /// The design's text for a shared folder.
-const SHARED_FOLDER_TEXT: &str = "This shared folder is read-only for you.\nTrack levels and your place stay in this app,\non this computer.\nIf whoever shares it lets you add files,\nthe levels are kept with the music,\nfor everyone who plays from it.";
+const SHARED_FOLDER_TEXT: &str = "This shared folder is read-only for you.\nTrack levels and your place stay in this app, on this computer. If whoever shares it lets you add files, the levels are kept with the music, for everyone who plays from it.";
 
 /// The design's text for a drive connected read-only.
-const DRIVE_CONNECTED_READ_ONLY_TEXT: &str = "This drive is connected read-only.\nTrack levels and your place stay in this app,\non this computer.\nOnce it is connected with write access,\nthey are kept with your music.";
+const DRIVE_CONNECTED_READ_ONLY_TEXT: &str = "This drive is connected read-only.\nTrack levels and your place stay in this app, on this computer. Once it is connected with write access, they are kept with your music.";
 
 /// The design's text for another account's folder.
-const ANOTHER_ACCOUNTS_FOLDER_TEXT: &str = "This folder belongs to another account.\nTrack levels and your place stay in this app,\nin your account.";
+const ANOTHER_ACCOUNTS_FOLDER_TEXT: &str = "This folder belongs to another account.\nTrack levels and your place stay in this app, in your account.";
 
 /// The design's text for a drive that turned read-only while in use.
-const DRIVE_BECAME_READ_ONLY_TEXT: &str = "This drive has just become read-only.\nYour music keeps playing,\nand new track levels stay in this app for now.\nSystems can do this when a drive reports errors,\nso it is worth checking the drive and your backup.";
+const DRIVE_BECAME_READ_ONLY_TEXT: &str = "This drive has just become read-only.\nYour music keeps playing, and new track levels stay in this app for now. Systems can do this when a drive reports errors, so it is worth checking the drive and your backup.";
 
 /// The design's text for a folder that could be written before.
-const FOLDER_COULD_BE_WRITTEN_BEFORE_TEXT: &str = "The app can no longer add files to this folder.\nIt still uses the track levels that are there.\nNew ones,\nand your place,\nstay in this app until it can.";
+const FOLDER_COULD_BE_WRITTEN_BEFORE_TEXT: &str = "The app can no longer add files to this folder.\nIt still uses the track levels that are there. New ones, and your place, stay in this app until it can.";
 
 /// The design's text for a full drive.
 const FULL_DRIVE_TEXT: &str = "This drive is full.\nNew track levels and your place stay in this app until there is room.";
 
 /// The design's text for anything else,
 /// with the system's own reason filled in.
-const ANYTHING_ELSE_PERMISSION_DENIED_TEXT: &str = "The app can't add files to this folder.\nTrack levels and your place stay in this app,\non this device.\nThe system's reason:\nPermission denied.";
+const ANYTHING_ELSE_PERMISSION_DENIED_TEXT: &str = "The app can't add files to this folder.\nTrack levels and your place stay in this app, on this device. The system's reason: Permission denied.";
 
 /// An ISO 9660 loop image refuses creation with EROFS and has no disc drive.
 #[test]
@@ -245,7 +245,7 @@ fn an_input_output_error_without_an_earlier_write_is_anything_else() {
     assert_notice(
         &facts,
         FolderWriteFailureSituation::AnythingElse,
-        "The app can't add files to this folder.\nTrack levels and your place stay in this app,\non this device.\nThe system's reason:\nInput/output error.",
+        "The app can't add files to this folder.\nTrack levels and your place stay in this app, on this device. The system's reason: Input/output error.",
     );
 }
 
@@ -399,7 +399,7 @@ fn anything_else_puts_the_systems_own_reason_at_its_end() {
     assert_notice(
         &facts,
         FolderWriteFailureSituation::AnythingElse,
-        "The app can't add files to this folder.\nTrack levels and your place stay in this app,\non this device.\nThe system's reason:\nOperation not permitted.",
+        "The app can't add files to this folder.\nTrack levels and your place stay in this app, on this device. The system's reason: Operation not permitted.",
     );
 }
 
@@ -429,7 +429,7 @@ fn a_system_reason_that_already_ends_a_sentence_gets_no_second_period() {
     assert_notice(
         &facts,
         FolderWriteFailureSituation::AnythingElse,
-        "The app can't add files to this folder.\nTrack levels and your place stay in this app,\non this device.\nThe system's reason:\nDenied.",
+        "The app can't add files to this folder.\nTrack levels and your place stay in this app, on this device. The system's reason: Denied.",
     );
 }
 

@@ -84,10 +84,66 @@ const BTRFS_SUBVOL_RDONLY: u64 = 1 << 1;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const BTRFS_IOC_SUBVOL_GETFLAGS = 0x80089401;
+/// const BTRFS_IOC_SUBVOL_GETFLAGS = (2 << 30) | (8 << 16) | (0x94 << 8) | 25;
 /// ```
 #[cfg(target_os = "linux")]
-const BTRFS_IOC_SUBVOL_GETFLAGS: libc::Ioctl = 0x8008_9401 as libc::Ioctl;
+const BTRFS_IOC_SUBVOL_GETFLAGS: libc::Ioctl = libc::_IOR::<u64>(BTRFS_IOCTL_MAGIC, 25);
+
+/// What:
+/// `BTRFS_IOCTL_MAGIC` is the number btrfs puts into each of its requests (`linux/btrfs.h`).
+/// Why:
+/// building the request from its parts keeps a mistyped number from asking for something else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BTRFS_IOCTL_MAGIC = 0x94;
+/// ```
+#[cfg(target_os = "linux")]
+const BTRFS_IOCTL_MAGIC: u32 = 0x94;
+
+/// What:
+/// `BTRFS_SUBVOLUME_ROOT_INODE` is the inode number of the top folder of every btrfs subvolume.
+/// Why:
+/// only that folder answers the question for the flags,
+/// and a music folder usually lies further down.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BTRFS_SUBVOLUME_ROOT_INODE = 256;
+/// ```
+#[cfg(target_os = "linux")]
+const BTRFS_SUBVOLUME_ROOT_INODE: u64 = 256;
+
+/// What:
+/// `subvolume_root_of` goes up from a folder to the top of the btrfs subvolume it lies in.
+/// Why:
+/// btrfs refuses the question for the flags everywhere else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (let at = realpathSync(folder); ; at = dirname(at)) if (statSync(at).ino === 256) return at;
+/// ```
+#[cfg(target_os = "linux")]
+fn subvolume_root_of(folder: &Path) -> Option<std::path::PathBuf> {
+    // What:     `canonicalize` resolves symbolic links and relative parts; `.ok()?` gives up on an error.
+    // Why:      going up from a link would leave the drive the folder is really on.
+    //
+    // In TS you'd write (pseudocode):
+    // const resolved = realpathSync(folder);
+    let resolved: std::path::PathBuf = std::fs::canonicalize(folder).ok()?;
+    for ancestor in resolved.ancestors() {
+        // What:     Read the inode number of this folder; an error gives up.
+        // Why:      the top folder of a subvolume has a fixed number.
+        //
+        // In TS you'd write (pseudocode):
+        // if (statSync(ancestor).ino === BTRFS_SUBVOLUME_ROOT_INODE) return ancestor;
+        let metadata: std::fs::Metadata = std::fs::metadata(ancestor).ok()?;
+        if metadata.ino() == BTRFS_SUBVOLUME_ROOT_INODE {
+            return Some(ancestor.to_path_buf());
+        }
+    }
+    return None;
+}
 
 /// What:
 /// `MountEntry` is one line of `/proc/self/mountinfo` that the decision needs.
@@ -643,13 +699,19 @@ fn read_btrfs_subvolume_read_only(
     if file_system != Some("btrfs") {
         return None;
     }
-    // What:     Open the folder read-only to get a descriptor for the ioctl.
+    // What:     Find the top folder of the subvolume; `?` answers `None` without one.
+    // Why:      btrfs tells the flags only there.
+    //
+    // In TS you'd write (pseudocode):
+    // const top = subvolumeRootOf(folder); if (top === undefined) return undefined;
+    let top: std::path::PathBuf = subvolume_root_of(folder)?;
+    // What:     Open that folder read-only to get a descriptor for the ioctl.
     // Why:      the ioctl takes a file descriptor, not a path.
     //
     // In TS you'd write (pseudocode):
     // let file;
-    // try { file = fs.openSync(folder, "r"); } catch { return undefined; }
-    let file = match std::fs::File::open(folder) {
+    // try { file = fs.openSync(top, "r"); } catch { return undefined; }
+    let file = match std::fs::File::open(&top) {
         Ok(handle) => handle,
         Err(_) => return None,
     };

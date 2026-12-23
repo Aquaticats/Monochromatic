@@ -55,7 +55,7 @@ pub use facts::gather_folder_write_failure_facts;
 /// ```ts
 /// const SNAPSHOT_TEXT = "This is a snapshot, ...";
 /// ```
-const SNAPSHOT_TEXT: &str = "This is a snapshot,\nso nothing in it can change.\nTrack levels and your place stay in this app,\non this computer.";
+const SNAPSHOT_TEXT: &str = "This is a snapshot, so nothing in it can change.\nTrack levels and your place stay in this app, on this computer.";
 
 /// What:
 /// `DISK_IMAGE_TEXT` is the design's text for an ISO 9660 or SquashFS image.
@@ -66,7 +66,7 @@ const SNAPSHOT_TEXT: &str = "This is a snapshot,\nso nothing in it can change.\n
 /// ```ts
 /// const DISK_IMAGE_TEXT = "This is a disk image, ...";
 /// ```
-const DISK_IMAGE_TEXT: &str = "This is a disk image,\nso nothing in it can change.\nTrack levels and your place stay in this app,\non this computer.";
+const DISK_IMAGE_TEXT: &str = "This is a disk image, so nothing in it can change.\nTrack levels and your place stay in this app, on this computer.";
 
 /// What:
 /// `SHARED_FOLDER_TEXT` is the design's text for a network file system refusing a write.
@@ -77,7 +77,7 @@ const DISK_IMAGE_TEXT: &str = "This is a disk image,\nso nothing in it can chang
 /// ```ts
 /// const SHARED_FOLDER_TEXT = "This shared folder is read-only for you. ...";
 /// ```
-const SHARED_FOLDER_TEXT: &str = "This shared folder is read-only for you.\nTrack levels and your place stay in this app,\non this computer.\nIf whoever shares it lets you add files,\nthe levels are kept with the music,\nfor everyone who plays from it.";
+const SHARED_FOLDER_TEXT: &str = "This shared folder is read-only for you.\nTrack levels and your place stay in this app, on this computer. If whoever shares it lets you add files, the levels are kept with the music, for everyone who plays from it.";
 
 /// What:
 /// `DRIVE_CONNECTED_READ_ONLY_TEXT` is the design's text for a read-only connection to a writable device.
@@ -88,7 +88,7 @@ const SHARED_FOLDER_TEXT: &str = "This shared folder is read-only for you.\nTrac
 /// ```ts
 /// const DRIVE_CONNECTED_READ_ONLY_TEXT = "This drive is connected read-only. ...";
 /// ```
-const DRIVE_CONNECTED_READ_ONLY_TEXT: &str = "This drive is connected read-only.\nTrack levels and your place stay in this app,\non this computer.\nOnce it is connected with write access,\nthey are kept with your music.";
+const DRIVE_CONNECTED_READ_ONLY_TEXT: &str = "This drive is connected read-only.\nTrack levels and your place stay in this app, on this computer. Once it is connected with write access, they are kept with your music.";
 
 /// What:
 /// `ANOTHER_ACCOUNTS_FOLDER_TEXT` is the design's text for a folder owned by another account.
@@ -100,7 +100,7 @@ const DRIVE_CONNECTED_READ_ONLY_TEXT: &str = "This drive is connected read-only.
 /// ```ts
 /// const ANOTHER_ACCOUNTS_FOLDER_TEXT = "This folder belongs to another account. ...";
 /// ```
-const ANOTHER_ACCOUNTS_FOLDER_TEXT: &str = "This folder belongs to another account.\nTrack levels and your place stay in this app,\nin your account.";
+const ANOTHER_ACCOUNTS_FOLDER_TEXT: &str = "This folder belongs to another account.\nTrack levels and your place stay in this app, in your account.";
 
 /// What:
 /// `DRIVE_BECAME_READ_ONLY_TEXT` is the design's text for a drive that turned read-only after writes worked.
@@ -111,7 +111,7 @@ const ANOTHER_ACCOUNTS_FOLDER_TEXT: &str = "This folder belongs to another accou
 /// ```ts
 /// const DRIVE_BECAME_READ_ONLY_TEXT = "This drive has just become read-only. ...";
 /// ```
-const DRIVE_BECAME_READ_ONLY_TEXT: &str = "This drive has just become read-only.\nYour music keeps playing,\nand new track levels stay in this app for now.\nSystems can do this when a drive reports errors,\nso it is worth checking the drive and your backup.";
+const DRIVE_BECAME_READ_ONLY_TEXT: &str = "This drive has just become read-only.\nYour music keeps playing, and new track levels stay in this app for now. Systems can do this when a drive reports errors, so it is worth checking the drive and your backup.";
 
 /// What:
 /// `FOLDER_COULD_BE_WRITTEN_BEFORE_TEXT` is the design's text for a folder that took writes before.
@@ -122,7 +122,7 @@ const DRIVE_BECAME_READ_ONLY_TEXT: &str = "This drive has just become read-only.
 /// ```ts
 /// const FOLDER_COULD_BE_WRITTEN_BEFORE_TEXT = "The app can no longer add files to this folder. ...";
 /// ```
-const FOLDER_COULD_BE_WRITTEN_BEFORE_TEXT: &str = "The app can no longer add files to this folder.\nIt still uses the track levels that are there.\nNew ones,\nand your place,\nstay in this app until it can.";
+const FOLDER_COULD_BE_WRITTEN_BEFORE_TEXT: &str = "The app can no longer add files to this folder.\nIt still uses the track levels that are there. New ones, and your place, stay in this app until it can.";
 
 /// What:
 /// `FULL_DRIVE_TEXT` is the design's text for a full drive or exceeded quota.
@@ -142,9 +142,9 @@ const FULL_DRIVE_TEXT: &str = "This drive is full.\nNew track levels and your pl
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ANYTHING_ELSE_PREFIX = "The app can't add files to this folder. ...\nThe system's reason:\n";
+/// const ANYTHING_ELSE_PREFIX = "The app can't add files to this folder. ... The system's reason: ";
 /// ```
-const ANYTHING_ELSE_PREFIX: &str = "The app can't add files to this folder.\nTrack levels and your place stay in this app,\non this device.\nThe system's reason:\n";
+const ANYTHING_ELSE_PREFIX: &str = "The app can't add files to this folder.\nTrack levels and your place stay in this app, on this device. The system's reason: ";
 
 /// What:
 /// `FolderWriteFailureSituation` names the situations that have a text built from a real system.
@@ -329,6 +329,8 @@ pub struct FolderWriteFailureFacts {
 
 /// What:
 /// `FolderWriteFailureNotice` is the decided situation and its text.
+/// The text's first line says what is the case and is shown bold;
+/// the rest is one paragraph.
 /// Why:
 /// the caller needs both the variant to route a notice and the words to show.
 ///
