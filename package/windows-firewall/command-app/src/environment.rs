@@ -115,6 +115,7 @@ use wfwc_service_messages::{
     SeenTarget,
     ServiceStateView,
     StoppedView,
+    TakeoverKeptView,
 };
 
 /// What:
@@ -500,4 +501,6 @@ pub trait Environment {
         word: &str,
         last_shown: Vec<RefusedProgram>,
     ) -> ReadAnswer<ResolvedWord>;
+    /// Reads the older rules and folders the take-over left alone from the service.
+    fn service_takeover_kept(&mut self) -> ReadAnswer<TakeoverKeptView>;
 }

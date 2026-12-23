@@ -39,6 +39,19 @@ use crate::environment::{
     ReadAnswer,
 };
 /// What:
+///     `crate::kept_reasons::{ left_alone_count, read_takeover_kept }` count and read kept reasons.
+/// Why:
+///     The sentence at the end of `wfwc rules` says how many the take-over left alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { leftAloneCount, readTakeoverKept } from './kept_reasons.ts';
+/// ```
+use crate::kept_reasons::{
+    left_alone_count,
+    read_takeover_kept,
+};
+/// What:
 ///     `crate::output::{ ask_question, show_screen }` print and ask through the environment.
 /// Why:
 ///     The list asks for a number and prints its hint after Enter.
@@ -80,7 +93,6 @@ use wfwc_rule_core::screen::{
     Screen,
     change_failed_screen,
     nothing_changed_screen,
-    rules_empty_screen,
     rules_list_screen,
     rules_search_hint_screen,
     service_not_answering_screen,
@@ -194,6 +206,7 @@ fn build_rules_list(
     env: &mut dyn Environment,
     answers: &AnswersView,
     recording: bool,
+    left_alone: usize,
 ) -> RulesList {
     // `Vec::new()` starts the rule row list empty.
     let mut entries: Vec<RuleEntry> = Vec::new();
@@ -208,7 +221,7 @@ fn build_rules_list(
     return RulesList {
         entries,
         notices,
-        left_alone_count: 0,
+        left_alone_count: left_alone,
     };
 }
 
@@ -341,12 +354,21 @@ pub fn run_rules_list(
         other_rules: Vec::new(),
     };
     env.save_rules_list(&saved);
+    let kept = read_takeover_kept(env);
+    // `unwrap_or_default` treats unreadable Windows rules as none still left alone.
+    let current = env.all_other_rules().unwrap_or_default();
+    let left_alone: usize = left_alone_count(current.as_slice(), &kept);
     if answers.answers.is_empty() {
-        let screen: Screen = rules_empty_screen();
+        let empty_list: RulesList = RulesList {
+            entries: Vec::new(),
+            notices: wfwc_rule_core::screen::StatusNotices::all_good(),
+            left_alone_count: left_alone,
+        };
+        let screen: Screen = rules_list_screen(&empty_list, now);
         show_screen(env, &screen);
         return 0;
     }
-    let list: RulesList = build_rules_list(env, &answers, state.recording);
+    let list: RulesList = build_rules_list(env, &answers, state.recording, left_alone);
     let screen: Screen = rules_list_screen(&list, now);
     let meaning: AnswerMeaning = ask_question(env, &screen);
     let AnswerMeaning::Choose {

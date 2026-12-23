@@ -128,7 +128,7 @@ impl Default for LeftAloneReason {
 ///     `person_reason` turns one left-alone reason into one sentence a person can act on.
 /// Why:
 ///     The report's inside wording must never reach a person;
-///     each sentence says what happened and, where useful, what the person can do now.
+///     each sentence says what happened and what the person can now do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -390,16 +390,6 @@ pub mod takeover_files;
 /// ```
 pub mod takeover_fingerprint;
 /// What:
-///     `pub mod takeover_kept` declares the trusted report reader and reason mapping.
-/// Why:
-///     The service hands the signed-in person the reasons the private report holds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as takeover_kept from './takeover_kept.ts';
-/// ```
-pub mod takeover_kept;
-/// What:
 ///     `pub mod takeover_journal` declares the resumable takeover journal.
 /// Why:
 ///     A killed takeover continues from its recorded phase and rollback restores removed rules.
@@ -409,6 +399,16 @@ pub mod takeover_kept;
 /// export * as takeover_journal from './takeover_journal.ts';
 /// ```
 pub mod takeover_journal;
+/// What:
+///     `pub mod takeover_kept` declares the trusted report reader and reason mapping.
+/// Why:
+///     The service hands the signed-in person the reasons the private report holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_kept from './takeover_kept.ts';
+/// ```
+pub mod takeover_kept;
 /// What:
 ///     `pub mod takeover_old` declares the older watch list and metadata readers.
 /// Why:

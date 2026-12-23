@@ -1,6 +1,5 @@
 //! Controls for turning the trusted takeover report into read-channel reasons.
 
-use serde_json::json;
 use wfwc_rule_core::Action;
 use wfwc_rule_core::Direction;
 use wfwc_rule_core::Networks;
@@ -90,31 +89,54 @@ fn sample_rule() -> FirewallRule {
 fn report_with_full_rule_and_folder_parses_for_the_read_channel() {
     let plain: FirewallRule = sample_rule();
     let stored: StoredFirewallRule = StoredFirewallRule::from(&plain);
-    let report = json!({
-        "trusted": true,
-        "older": true,
-        "kept": [{
-            "name": plain.name,
-            "program": plain.application_name,
-            "reason": RULE_SERVICE_REASON,
-            "rule": stored,
-        }],
-        "kept_folders": [{
-            "id": "aaaaaaaaaaaa",
-            "root": r"C:\Old\Folder",
-            "reason": FOLDER_EXCLUDES_REASON,
-        }],
-    });
-    let text = serde_json::to_string(&report).expect("report encodes");
+    let stored_value: serde_json::Value =
+        serde_json::to_value(&stored).expect("stored rule encodes");
+    let mut kept_map: serde_json::Map<String, serde_json::Value> = serde_json::Map::new();
+    kept_map.insert(
+        "name".to_string(),
+        serde_json::Value::String(plain.name.clone()),
+    );
+    kept_map.insert(
+        "program".to_string(),
+        serde_json::Value::String(plain.application_name.clone()),
+    );
+    kept_map.insert(
+        "reason".to_string(),
+        serde_json::Value::String(RULE_SERVICE_REASON.to_string()),
+    );
+    kept_map.insert("rule".to_string(), stored_value);
+    let mut folder_map: serde_json::Map<String, serde_json::Value> = serde_json::Map::new();
+    folder_map.insert(
+        "id".to_string(),
+        serde_json::Value::String("aaaaaaaaaaaa".to_string()),
+    );
+    folder_map.insert(
+        "root".to_string(),
+        serde_json::Value::String(r"C:\Old\Folder".to_string()),
+    );
+    folder_map.insert(
+        "reason".to_string(),
+        serde_json::Value::String(FOLDER_EXCLUDES_REASON.to_string()),
+    );
+    let mut root_map: serde_json::Map<String, serde_json::Value> = serde_json::Map::new();
+    root_map.insert("trusted".to_string(), serde_json::Value::Bool(true));
+    root_map.insert("older".to_string(), serde_json::Value::Bool(true));
+    root_map.insert(
+        "kept".to_string(),
+        serde_json::Value::Array(vec![serde_json::Value::Object(kept_map)]),
+    );
+    root_map.insert(
+        "kept_folders".to_string(),
+        serde_json::Value::Array(vec![serde_json::Value::Object(folder_map)]),
+    );
+    let report: serde_json::Value = serde_json::Value::Object(root_map);
+    let text: String = serde_json::to_string(&report).expect("report encodes");
     let view = trusted_takeover_kept(&trusted(), Some(text.as_str()));
     assert_eq!(view.rules.len(), 1);
     assert_eq!(view.rules[0].name, "wfwc bbbb old.exe");
     assert_eq!(view.rules[0].program, r"C:\Tools\old.exe");
     assert_eq!(view.rules[0].reason, LeftAloneReason::ServiceTied);
-    assert_eq!(
-        view.rules[0].rule,
-        Some(other_rule_from_firewall(&plain))
-    );
+    assert_eq!(view.rules[0].rule, Some(other_rule_from_firewall(&plain)));
     assert_eq!(view.folders.len(), 1);
     assert_eq!(view.folders[0].root, r"C:\Old\Folder");
     assert_eq!(view.folders[0].reason, LeftAloneReason::FolderExceptions);
@@ -175,9 +197,7 @@ fn every_report_reason_and_short_alias_maps_to_a_known_kind() {
 fn untrusted_missing_and_made_up_reports_give_no_reasons() {
     let valid = r#"{"kept":[{"name":"old","program":"C:\\Tools\\old.exe","reason":"incoming-only"}],"kept_folders":[{"id":"aaaaaaaaaaaa","root":"C:\\Old","reason":"folder-exceptions"}]}"#;
     assert_eq!(
-        trusted_takeover_kept(&trusted(), Some(valid))
-            .rules
-            .len(),
+        trusted_takeover_kept(&trusted(), Some(valid)).rules.len(),
         1
     );
     assert!(trusted_takeover_kept(&trusted(), None).rules.is_empty());
@@ -207,9 +227,5 @@ fn untrusted_missing_and_made_up_reports_give_no_reasons() {
     );
     let mut link = trusted();
     link.file_is_link = true;
-    assert!(
-        trusted_takeover_kept(&link, Some(valid))
-            .rules
-            .is_empty()
-    );
+    assert!(trusted_takeover_kept(&link, Some(valid)).rules.is_empty());
 }

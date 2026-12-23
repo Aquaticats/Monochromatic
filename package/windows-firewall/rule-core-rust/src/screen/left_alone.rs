@@ -27,6 +27,16 @@ use crate::left_alone::{
     person_reason,
 };
 /// What:
+///     `crate::screen::Screen` is the lines and optional question this builder returns.
+/// Why:
+///     Every builder in the screen place returns one Screen value without printing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Screen } from '../screen.ts';
+/// ```
+use crate::screen::Screen;
+/// What:
 ///     `crate::screen::layout::Line` builds the screen lines and their wrapping.
 /// Why:
 ///     Each reason line wraps under its own indent instead of scrolling off the terminal.
@@ -72,16 +82,6 @@ use crate::screen::values::{
     LeftAloneFolder,
     LeftAloneList,
 };
-/// What:
-///     `crate::screen::Screen` is the lines and optional question this builder returns.
-/// Why:
-///     Every builder in the screen place returns one Screen value without printing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Screen } from '../screen.ts';
-/// ```
-use crate::screen::Screen;
 
 /// The spaces before a reason line under a numbered choice row.
 const REASON_INDENT: usize = 7;
@@ -126,9 +126,7 @@ pub(super) fn left_alone_summary_lines(count: usize) -> Vec<Line> {
 /// function leftAloneFolderRows(folders: LeftAloneFolder[]): Line[]
 /// ```
 pub(super) fn left_alone_folder_rows(folders: &[LeftAloneFolder]) -> Vec<Line> {
-    let mut lines: Vec<Line> = Vec::from([Line::plain(
-        "  Folders left alone by the older wfwc:",
-    )]);
+    let mut lines: Vec<Line> = Vec::from([Line::plain("  Folders left alone by the older wfwc:")]);
     for folder in folders {
         let path_text: String = sanitize_external(folder.path.as_str());
         lines.push(Line::empty());

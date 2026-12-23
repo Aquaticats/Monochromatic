@@ -41,8 +41,7 @@ use wfwc_windows_access::{
 ///     `RULE_UNREADABLE_NAME_REASON` says an older rule's name carries no twelve-hex id.
 /// Why:
 ///     Coverage and the later reason translation name this same report reason.
-pub const RULE_UNREADABLE_NAME_REASON: &str =
-    "its display name does not carry an older wfwc id";
+pub const RULE_UNREADABLE_NAME_REASON: &str = "its display name does not carry an older wfwc id";
 /// What:
 ///     `RULE_UNREADABLE_DESCRIPTION_REASON` says an older rule's description is not older metadata.
 /// Why:

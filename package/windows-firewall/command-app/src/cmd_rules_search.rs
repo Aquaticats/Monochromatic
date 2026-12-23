@@ -35,6 +35,23 @@ use crate::cmd_rules_list::show_own_rules;
 /// ```
 use crate::environment::Environment;
 /// What:
+///     `crate::kept_reasons::{ folders_matching_words, is_left_alone_search, kept_reason_for, left_alone_list, read_takeover_kept }`
+///     match kept reasons and build the left-alone search results.
+/// Why:
+///     The search shows why a rule stayed and finds kept folders and all kept things at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { foldersMatchingWords, isLeftAloneSearch, keptReasonFor, leftAloneList, readTakeoverKept } from './kept_reasons.ts';
+/// ```
+use crate::kept_reasons::{
+    folders_matching_words,
+    is_left_alone_search,
+    kept_reason_for,
+    left_alone_list,
+    read_takeover_kept,
+};
+/// What:
 ///     `crate::other_rules::matching_other_rules` filters rules by words in their names.
 /// Why:
 ///     The same words find rules regardless of order and letter case.
@@ -113,6 +130,7 @@ use wfwc_rule_core::screen::{
     RuleChoiceList,
     Screen,
     change_failed_screen,
+    left_alone_screen,
     nothing_changed_screen,
     other_rules_empty_screen,
     rule_choices_screen,
@@ -183,9 +201,12 @@ fn own_answer_matches(
             ..
         } => format!("port {port}"),
     };
-    return lowered_words
-        .iter()
-        .all(|word| return text.contains(word.as_str()));
+    for word in lowered_words {
+        if !text.contains(word.as_str()) {
+            return false;
+        }
+    }
+    return true;
 }
 
 /// What:
@@ -197,19 +218,19 @@ pub fn run_rules_search(
     words: &str,
     yes: bool,
 ) -> i32 {
-    let lowered_words: Vec<String> = words
-        .split_whitespace()
-        .map(|word| return word.to_lowercase())
-        .collect();
+    let mut lowered_words: Vec<String> = Vec::new();
+    for word in words.split_whitespace() {
+        lowered_words.push(word.to_lowercase());
+    }
     if !lowered_words.is_empty() {
         let answers_answer = env.service_answers();
         if let crate::environment::ReadAnswer::Value(answers) = answers_answer {
-            let matched: Vec<AnswerView> = answers
-                .answers
-                .iter()
-                .filter(|view| return own_answer_matches(view, lowered_words.as_slice()))
-                .cloned()
-                .collect();
+            let mut matched: Vec<AnswerView> = Vec::new();
+            for view in &answers.answers {
+                if own_answer_matches(view, lowered_words.as_slice()) {
+                    matched.push(view.clone());
+                }
+            }
             if !matched.is_empty() {
                 let recording: bool = match env.service_state() {
                     crate::environment::ReadAnswer::Value(state) => state.recording,
@@ -228,8 +249,18 @@ pub fn run_rules_search(
             return 1;
         }
     };
+    let kept = read_takeover_kept(env);
+    if is_left_alone_search(words) {
+        let list = left_alone_list(rules.as_slice(), &kept);
+        if !list.rules.is_empty() || !list.folders.is_empty() {
+            let screen: Screen = left_alone_screen(&list);
+            show_screen(env, &screen);
+            return 0;
+        }
+    }
     let matches: Vec<OtherRule> = matching_other_rules(rules.as_slice(), words);
-    if matches.is_empty() {
+    let folders_left_alone = folders_matching_words(kept.folders.as_slice(), words);
+    if matches.is_empty() && folders_left_alone.is_empty() {
         let screen: Screen = other_rules_empty_screen(words);
         show_screen(env, &screen);
         return 0;
@@ -241,8 +272,11 @@ pub fn run_rules_search(
     };
     // `Vec::new()` starts the choice list empty.
     let mut choices: Vec<RuleChoice> = Vec::new();
+    // `Vec::new()` starts the one reason per choice list empty.
+    let mut reasons: Vec<Option<wfwc_rule_core::left_alone::LeftAloneReason>> = Vec::new();
     for rule in &group {
         choices.push(rule_choice_from_other(rule));
+        reasons.push(kept_reason_for(rule, &kept));
     }
     let saved: SavedRulesList = SavedRulesList {
         kind: RulesListKind::Other,
@@ -253,10 +287,14 @@ pub fn run_rules_search(
     let list: RuleChoiceList = RuleChoiceList {
         name: name.clone(),
         choices: choices.clone(),
-        left_alone_reasons: Vec::new(),
-        folders_left_alone: Vec::new(),
+        left_alone_reasons: reasons,
+        folders_left_alone,
     };
     let screen: Screen = rule_choices_screen(&list);
+    if group.is_empty() {
+        show_screen(env, &screen);
+        return 0;
+    }
     let meaning: AnswerMeaning = ask_question(env, &screen);
     let AnswerMeaning::Choose {
         index,

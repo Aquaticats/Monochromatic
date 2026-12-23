@@ -2,23 +2,14 @@
 //!     Reading the private takeover report through the same trust checks its journal uses.
 //! Why:
 //!     The service alone may read the data folder,
-//!     and a missing, unreadable or made-up report must leave the service running with no reasons shown.
+//!     and a missing,
+//!     unreadable or made-up report must leave the service running with no reasons shown.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function loadTakeoverKept(): TakeoverKeptView
 //! ```
 
-/// What:
-///     `PathBuf` is an owned file path under the protected data folder.
-/// Why:
-///     The report sits beside the journal in the data folder the service already checks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PathBuf } from 'std::path';
-/// ```
-use std::path::PathBuf;
 /// What:
 ///     `TAKEOVER_REPORT_FILE` is the report file name the take-over writes.
 /// Why:
@@ -39,6 +30,16 @@ use crate::takeover_files::TAKEOVER_REPORT_FILE;
 /// import { trustedTakeoverKept } from 'crate::takeover_kept';
 /// ```
 use crate::takeover_kept::trusted_takeover_kept;
+/// What:
+///     `WatchFileTrust` holds the file and folder trust facts the pure decision reads.
+/// Why:
+///     The Windows loader fills these facts by inspection before any report text is parsed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WatchFileTrust } from 'crate::takeover_trust';
+/// ```
+use crate::takeover_trust::WatchFileTrust;
 /// What:
 ///     `data_folder` names the protected folder the service owns.
 /// Why:
@@ -64,15 +65,15 @@ use crate::win::takeover_check::{
     read_trusted_record,
 };
 /// What:
-///     `WatchFileTrust` holds the file and folder trust facts the pure decision reads.
+///     `PathBuf` is an owned file path under the protected data folder.
 /// Why:
-///     The Windows loader fills these facts by inspection before any report text is parsed.
+///     The report sits beside the journal in the data folder the service already checks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { WatchFileTrust } from 'crate::takeover_trust';
+/// import { PathBuf } from 'std::path';
 /// ```
-use crate::takeover_trust::WatchFileTrust;
+use std::path::PathBuf;
 /// What:
 ///     `TakeoverKeptView` is the read reply value the service core stores.
 /// Why:
@@ -99,10 +100,11 @@ pub(crate) fn load_takeover_kept() -> TakeoverKeptView {
     let data: PathBuf = data_folder();
     let report_path: PathBuf = data.join(TAKEOVER_REPORT_FILE);
     // `match` turns any inspection failure or missing folder into empty reasons.
-    let trust: WatchFileTrust = match inspect_takeover_record_trust(data.as_path(), report_path.as_path()) {
-        Ok(Some(value)) => value,
-        Ok(None) | Err(_) => return TakeoverKeptView::default(),
-    };
+    let trust: WatchFileTrust =
+        match inspect_takeover_record_trust(data.as_path(), report_path.as_path()) {
+            Ok(Some(value)) => value,
+            Ok(None) | Err(_) => return TakeoverKeptView::default(),
+        };
     // `match` turns a missing, unreadable or link report into absent text.
     let text: Option<String> = match read_trusted_record(report_path.as_path()) {
         Ok(value) => Some(value),

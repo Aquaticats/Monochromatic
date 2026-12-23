@@ -28,6 +28,16 @@ use serde::{
     Serialize,
 };
 /// What:
+///     `wfwc_rule_core::left_alone::LeftAloneReason` names why one older rule or folder stayed unchanged.
+/// Why:
+///     The read reply carries the plain reason kind and the command's screens write its sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LeftAloneReason } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::left_alone::LeftAloneReason;
+/// What:
 ///     `wfwc_rule_core::{ Direction, PortProtocol, ResolvedWord, Rule, WindowsPath }`
 ///     are the stored answer and the lookup result values every message carries.
 /// Why:
@@ -44,16 +54,6 @@ use wfwc_rule_core::{
     Rule,
     WindowsPath,
 };
-/// What:
-///     `wfwc_rule_core::left_alone::LeftAloneReason` names why one older rule or folder stayed unchanged.
-/// Why:
-///     The read reply carries the plain reason kind and the command's screens write its sentence.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { LeftAloneReason } from 'wfwc_rule_core';
-/// ```
-use wfwc_rule_core::left_alone::LeftAloneReason;
 
 /// What:
 ///     `ClientMessage` is one request sent to the service with the protocol version it speaks.

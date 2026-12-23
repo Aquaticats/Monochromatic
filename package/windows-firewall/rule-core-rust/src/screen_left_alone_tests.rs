@@ -119,7 +119,10 @@ fn full_left_alone_list_matches_the_file() {
             reason: LeftAloneReason::FolderExceptions,
         }],
     };
-    assert_screen_matches_section(&left_alone_screen(&list), "wfwc rules left alone, all kept things");
+    assert_screen_matches_section(
+        &left_alone_screen(&list),
+        "wfwc rules left alone, all kept things",
+    );
 }
 
 /// Every reason says a plain sentence and never repeats the report's inside wording.
@@ -152,9 +155,21 @@ fn every_reason_has_a_person_sentence_without_inside_words() {
     ]);
     for reason in reasons {
         let sentence: &str = person_reason(reason);
-        assert!(!sentence.trim().is_empty(), "reason {reason:?} has a sentence");
-        assert!(!sentence.contains('\n'), "reason {reason:?} stays on one line");
-        for inside in ["orphan-watch", "incoming-only", "unexpressible", "_", "watch_id"] {
+        assert!(
+            !sentence.trim().is_empty(),
+            "reason {reason:?} has a sentence"
+        );
+        assert!(
+            !sentence.contains('\n'),
+            "reason {reason:?} stays on one line"
+        );
+        for inside in [
+            "orphan-watch",
+            "incoming-only",
+            "unexpressible",
+            "_",
+            "watch_id",
+        ] {
             assert!(
                 !sentence.contains(inside),
                 "reason {reason:?} does not show inside word {inside}: {sentence}"

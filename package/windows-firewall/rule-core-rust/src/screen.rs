@@ -48,18 +48,18 @@ mod doctor_screen;
 ///     Changing how long an answer lasts asks once with both durations named.
 mod duration_confirmation;
 /// What:
-///     `screen::left_alone` builds the summary,
-///     folder and full-list screens for rules the take-over left alone.
-/// Why:
-///     The person finds those rules in the rules list and search screens in one voice.
-mod left_alone;
-/// What:
 ///     `screen::layout` holds spans,
 ///     lines,
 ///     wrapping and colouring.
 /// Why:
 ///     Emphasis and width layout happen here before any screen words are joined.
 mod layout;
+/// What:
+///     `screen::left_alone` builds the summary,
+///     folder and full-list screens for rules the take-over left alone.
+/// Why:
+///     The person finds those rules in the rules list and search screens in one voice.
+mod left_alone;
 /// What:
 ///     `screen::outcomes` builds screens after an answer:
 ///     permission,
@@ -246,6 +246,18 @@ pub use layout::{
     SpanKind,
 };
 /// What:
+///     The rules-list,
+///     rule-choice and rule-deletion screen builders re-exported here.
+/// Why:
+///     `wfwc rules` and its follow-up screens are part of the one screen module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { deleteRuleConfirmationScreen, ruleActionScreen, ruleChoicesScreen, rulesEmptyScreen,
+///   rulesListScreen, rulesSearchHintScreen } from './rules.ts';
+/// ```
+pub use left_alone::left_alone_screen;
+/// What:
 ///     The outcome screen builders re-exported here.
 /// Why:
 ///     Permission,
@@ -317,18 +329,6 @@ pub use rule_changes::{
     other_rule_change_screen,
     own_rule_change_screen,
 };
-/// What:
-///     The rules-list,
-///     rule-choice and rule-deletion screen builders re-exported here.
-/// Why:
-///     `wfwc rules` and its follow-up screens are part of the one screen module.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { deleteRuleConfirmationScreen, ruleActionScreen, ruleChoicesScreen, rulesEmptyScreen,
-///   rulesListScreen, rulesSearchHintScreen } from './rules.ts';
-/// ```
-pub use left_alone::left_alone_screen;
 pub use rules::{
     delete_rule_confirmation_screen,
     rule_action_screen,

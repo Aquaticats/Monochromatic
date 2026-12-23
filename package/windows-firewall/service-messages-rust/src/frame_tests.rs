@@ -280,8 +280,7 @@ fn takeover_kept_reply_round_trips() {
         },
     };
     let body: Vec<u8> = encode_server_message(&message).expect("the reply encodes");
-    let decoded: ServerMessage =
-        decode_server_message(body.as_slice()).expect("the reply decodes");
+    let decoded: ServerMessage = decode_server_message(body.as_slice()).expect("the reply decodes");
     assert_eq!(decoded, message);
 }
 

@@ -11,16 +11,6 @@
 //! ```
 
 /// What:
-///     `serde::Deserialize` turns the report JSON into the report entries after trust passed.
-/// Why:
-///     A missing or made-up report must become no reasons rather than stop the service or a command.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // `JSON.parse` with a schema.
-/// ```
-use serde::Deserialize;
-/// What:
 ///     `crate::other_rule::other_rule_from_firewall` copies a plain Windows rule into the message shape.
 /// Why:
 ///     The report stores the rule in its plain JSON fields and the read reply carries the shared rule shape.
@@ -111,16 +101,6 @@ use crate::takeover_report::{
     KeptRuleReport,
 };
 /// What:
-///     `crate::takeover_stored_rule::StoredFirewallRule` converts back to a plain Windows rule.
-/// Why:
-///     The kept rule's exact fields become the shared message rule for matching.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { StoredFirewallRule } from './takeover_stored_rule.ts';
-/// ```
-use crate::takeover_stored_rule::StoredFirewallRule;
-/// What:
 ///     `crate::takeover_trust::{ WatchFileTrust, check_takeover_record_trust }` are the pure trust facts and decision.
 /// Why:
 ///     The report counts only when its owner,
@@ -134,6 +114,16 @@ use crate::takeover_trust::{
     WatchFileTrust,
     check_takeover_record_trust,
 };
+/// What:
+///     `serde::Deserialize` turns the report JSON into the report entries after trust passed.
+/// Why:
+///     A missing or made-up report must become no reasons rather than stop the service or a command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `JSON.parse` with a schema.
+/// ```
+use serde::Deserialize;
 /// What:
 ///     `wfwc_rule_core::left_alone::LeftAloneReason` is the plain reason kind the command screens render.
 /// Why:
@@ -235,7 +225,9 @@ pub fn left_alone_reason_from_report(reason: &str) -> LeftAloneReason {
         RULE_UNREADABLE_NAME_REASON | "unreadable-name" | "unreadable_name" => {
             return LeftAloneReason::UnreadableName;
         }
-        RULE_UNREADABLE_DESCRIPTION_REASON | "unreadable-description" | "unreadable_description" => {
+        RULE_UNREADABLE_DESCRIPTION_REASON
+        | "unreadable-description"
+        | "unreadable_description" => {
             return LeftAloneReason::UnreadableDescription;
         }
         FOLDER_OFF_REASON | "folder-off" | "folder_off" => {

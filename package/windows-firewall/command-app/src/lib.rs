@@ -164,6 +164,11 @@ pub mod environment;
 ///     The stopped list speaks elapsed time from Windows' ISO text.
 pub mod iso_time;
 /// What:
+///     `mod kept_reasons` declares matching the take-over report against current rules.
+/// Why:
+///     The rules list and search show reasons only for unchanged kept rules and kept folders.
+pub mod kept_reasons;
+/// What:
 ///     `mod other_rules` declares searching and blocking checks over other rules.
 /// Why:
 ///     Both the rule search and the allowed-but-refused check use these filters.
@@ -223,6 +228,14 @@ mod doctor_tests;
 #[cfg(test)]
 #[path = "fake_environment_tests.rs"]
 mod fake_environment_tests;
+/// What:
+///     `mod left_alone_tests` declares the left-alone reason and search controls.
+/// Why:
+///     These controls cover the rules list sentence,
+///     the search reasons and the all-at-once list.
+#[cfg(test)]
+#[path = "left_alone_tests.rs"]
+mod left_alone_tests;
 /// What:
 ///     `mod open_undo_tests` declares Open port and undo command controls.
 /// Why:

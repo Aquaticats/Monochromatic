@@ -323,6 +323,11 @@ unexpressible,
 non-program,
 uncovered,
 changed and orphan-watch rules stay untouched with a reason in `kept`.
+The service reads `takeover-report.json` with the same owner,
+rights and link checks as its own record and hands each kept rule and folder reason over the read pipe,
+translated to plain reason kinds;
+a missing,
+unreadable or made-up report gives no reasons and never stops the service.
 
 Old files are renamed with `.older-wfwc` appended and named in `old_files_kept`:
 `watches.json`,

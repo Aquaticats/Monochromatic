@@ -441,16 +441,16 @@ mod takeover_files_windows;
 ///     Dry-run and apply plan from one observation of the PC.
 mod takeover_observe;
 /// What:
-///     `mod takeover_report_reader` declares the trusted takeover report reader for the read channel.
-/// Why:
-///     The service hands the signed-in person the reasons only after the report passes trust.
-mod takeover_report_reader;
-/// What:
 ///     `mod takeover_record` declares the trusted record loader and folder checks.
 /// Why:
 ///     No record is parsed before its folder and file owner,
 ///     rights and links pass.
 mod takeover_record;
+/// What:
+///     `mod takeover_report_reader` declares the trusted takeover report reader for the read channel.
+/// Why:
+///     The service hands the signed-in person the reasons only after the report passes trust.
+mod takeover_report_reader;
 /// What:
 ///     `mod takeover_rollback` declares the rollback steps.
 /// Why:

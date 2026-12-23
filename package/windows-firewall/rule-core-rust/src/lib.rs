@@ -115,16 +115,6 @@
 //! ```
 
 /// What:
-///     `pub mod left_alone` declares the left-alone reason kinds and their person sentences.
-/// Why:
-///     The service sends one reason kind over its read channel and the screens turn it into words.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as leftAlone from './left_alone.ts';
-/// ```
-pub mod left_alone;
-/// What:
 ///     `mod answer_name` declares the file `src/answer_name.rs`,
 ///     which builds the safe Windows rule name one stored answer gives its Windows rules.
 /// Why:
@@ -146,6 +136,16 @@ pub mod answer_name;
 /// export * as answer_replacement from './answer_replacement.ts';
 /// ```
 pub mod answer_replacement;
+/// What:
+///     `pub mod left_alone` declares the left-alone reason kinds and their person sentences.
+/// Why:
+///     The service sends one reason kind over its read channel and the screens turn it into words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as leftAlone from './left_alone.ts';
+/// ```
+pub mod left_alone;
 /// What:
 ///     `mod precedence` declares the file `src/precedence.rs`,
 ///     which returns the answers that apply for one present file.

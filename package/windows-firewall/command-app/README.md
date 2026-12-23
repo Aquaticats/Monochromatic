@@ -18,6 +18,8 @@ with their decisions kept apart from everything that touches Windows.
 - `wfwc open <port>` lets friends at home reach a server on this PC and names the rule that still blocks it.
 - `wfwc rules [words]` shows your own answers,
   or finds a rule of Windows or another program to change or delete.
+  A rule or folder the take-over left alone shows one short line with the reason,
+  and the end of `wfwc rules` says how many there are and names `wfwc rules left alone`.
 - `wfwc undo` takes back your last change,
   from a command or from the pop-up window,
   from any terminal,

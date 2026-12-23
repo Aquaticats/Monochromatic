@@ -9,6 +9,16 @@
 //! ```
 
 /// What:
+///     `StoredFirewallRule` is the plain JSON copy of one older Windows rule as the take-over left it.
+/// Why:
+///     Keeping the exact rule lets the service show a reason only while that same rule still exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StoredFirewallRule } from './takeover_stored_rule.ts';
+/// ```
+use crate::takeover_stored_rule::StoredFirewallRule;
+/// What:
 ///     `serde::{ Deserialize, Serialize }` turn the plan report into JSON and read it back.
 /// Why:
 ///     The command line prints one machine-readable JSON document before the person confirms.
@@ -21,16 +31,6 @@ use serde::{
     Deserialize,
     Serialize,
 };
-/// What:
-///     `StoredFirewallRule` is the plain JSON copy of one older Windows rule as the take-over left it.
-/// Why:
-///     Keeping the exact rule lets the service show a reason only while that same rule still exists.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { StoredFirewallRule } from './takeover_stored_rule.ts';
-/// ```
-use crate::takeover_stored_rule::StoredFirewallRule;
 
 /// What:
 ///     `KeptRuleReport` names one older Windows rule takeover leaves exactly as it is and why.

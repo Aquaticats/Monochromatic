@@ -85,14 +85,15 @@ fn state_reply_reports_counts() {
 #[test]
 fn read_takeover_kept_reports_stored_reasons_and_defaults_empty() {
     let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let first_reply = core.read_request(&Request::ReadTakeoverKept, LookupInput::default(), 100, 7);
     let Reply::TakeoverKept {
-        list,
-    } = core.read_request(&Request::ReadTakeoverKept, LookupInput::default(), 100, 7)
+        list: first_list,
+    } = first_reply
     else {
         panic!("expected a takeover kept reply");
     };
-    assert!(list.rules.is_empty());
-    assert!(list.folders.is_empty());
+    assert!(first_list.rules.is_empty());
+    assert!(first_list.folders.is_empty());
     core.takeover_kept = TakeoverKeptView {
         rules: vec![KeptRuleView {
             name: "wfwc bbbb old.exe".to_string(),
@@ -106,14 +107,16 @@ fn read_takeover_kept_reports_stored_reasons_and_defaults_empty() {
             reason: wfwc_rule_core::left_alone::LeftAloneReason::FolderExceptions,
         }],
     };
+    let second_reply =
+        core.read_request(&Request::ReadTakeoverKept, LookupInput::default(), 100, 7);
     let Reply::TakeoverKept {
-        list,
-    } = core.read_request(&Request::ReadTakeoverKept, LookupInput::default(), 100, 7)
+        list: second_list,
+    } = second_reply
     else {
         panic!("expected a takeover kept reply");
     };
-    assert_eq!(list.rules.len(), 1);
-    assert_eq!(list.folders.len(), 1);
+    assert_eq!(second_list.rules.len(), 1);
+    assert_eq!(second_list.folders.len(), 1);
 }
 
 /// Answers report seconds,
