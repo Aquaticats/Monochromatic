@@ -715,8 +715,9 @@ object SafTreeSource {
         return path.substringAfterLast('/')
     }
 
-    // What:     `private suspend fun scanDirectory( resolver, treeUri, frame, pending, tracks, files, onBatch, gate, folderLocks ): Boolean`
-    //           declares a private helper with named parameters and answers whether this folder was listed completely.
+    // What:     `private suspend fun scanDirectory(...)` takes the resolver, tree, frame, pending stack,
+    //           tracks, files, onBatch, gate and folderLocks, and answers whether this folder was listed
+    //           completely. Its sibling returned Unit, which could not report a failed folder.
     //           `suspend` marks it a coroutine function because it may emit a streamed batch, which awaits.
     // Why:      List one directory's children: push subdirectories onto `pending`, append
     //           audio files to `tracks`, and (when streaming) emit the tracks found since the
@@ -899,14 +900,19 @@ object SafTreeSource {
             // ```
             // What:     `val cursor = resolver.query(...)` keeps the nullable cursor so a null answer can be told from
             //           an empty folder; a null cursor marks this directory unlistable and returns false.
-            // Why:      a folder whose query failed must make the walk incomplete, not look like a folder without music.
+            // Why:      a folder whose query failed must make the walk incomplete, not look like a folder without
+            //           music.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // const cursor = resolver.query(childrenUri, PROJECTION, null, null, null);
-            // if (cursor === null) { Log.w(SOURCE_TAG, `directory ${frame.documentId} answered no cursor`); return false; }
+            // if (cursor === null) {
+            //   Log.w(SOURCE_TAG, `directory ${frame.documentId} answered no cursor`);
+            //   return false;
+            // }
             // cursor.use((cursor) => { ... });
             // ```
+            /** Cursor of this directory's children, or null when the provider answered none. */
             val cursor = resolver.query(childrenUri, PROJECTION, null, null, null)
             if (cursor == null) {
                 Log.w(SOURCE_TAG, "directory ${frame.documentId} answered no cursor")
@@ -1117,7 +1123,9 @@ object SafTreeSource {
                         //
                         // In TS you'd write (pseudocode):
                         // ```ts
-                        // files.push({ pathBelowFolder: childPath, sizeBytes: child.size, modifiedMs: child.modifiedMs });
+                        // files.push({
+                        //   pathBelowFolder: childPath, sizeBytes: child.size, modifiedMs: child.modifiedMs,
+                        // });
                         // ```
                         files.add(
                             WalkedFile(
