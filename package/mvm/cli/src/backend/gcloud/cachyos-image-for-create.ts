@@ -32,13 +32,12 @@ export const GCLOUD_IMAGE_WAIT_POLL_ENV: string = 'MVM_GCLOUD_IMAGE_WAIT_POLL_MS
 const IMAGE_WAIT_POLL_MS = 15_000;
 
 /**
- What a create says before a wait for the image. mvm has not timed this bake on
- a real machine; the figure it names is the dev-tools bake's, measured on
- 2026-12-23 (`doc/what-a-baked-dev-tools-image-in-google-cloud-is.md`, "The
- live run"), which does more work.
+ What a create says before a wait for the image. Measured on real machines on
+ 2026-12-23: a create that made the image took 294 seconds, 248 of them for the
+ image (`README.md`, "The Google Cloud backend").
  */
 const HOW_LONG =
-  'expect up to about 10 minutes (mvm has not timed this yet; the longer dev-tools image bake took 9 minutes 51 seconds)';
+  'expect about 5 minutes for the whole create (measured: 294 seconds, 248 of them for the image)';
 
 //endregion Constants
 

@@ -1024,15 +1024,36 @@ the life of an image and the cited Google Cloud pages are in
 
 `mvm --backend gcloud create <name> --image cachyos-plain` starts a machine that runs plain CachyOS Server Edition,
 logged into as `cachyos`.
-No real machine has run this yet:
-unit tests with the stand-in for `gcloud` show it.
+It ran on real machines on 2026-12-23:
+a `c3-highcpu-4` (gVNIC,
+NVMe disk) booted CachyOS,
+the first `exec` right after `create` answered,
+`cloud-init` was done,
+`sudo` and `pacman` worked,
+the root partition had grown to the 50 GB disk,
+and `destroy` took the machines away.
+The N1 family,
+virtio-net and SCSI disks were not tried.
 Google Cloud has no CachyOS image,
 so when no CachyOS image under 24 hours old is stored,
-the create makes one before it starts the machine and prints how long to expect:
+the create makes one before it starts the machine and says to expect about 5 minutes for the whole create
+(measured:
+294 seconds,
+248 of them for the image;
+42 seconds from the stored image).
+To make it,
 a small spot machine from the plain Ubuntu family downloads CachyOS's published `.raw.zst`,
 checks its SHA-256 against the release's `SHA256SUMS`,
 writes it onto a second disk,
 and an image is made from that disk.
+Google Cloud deletes that small machine and its disks by itself
+(`--max-run-duration`)
+once the bounds of all its steps have passed,
+so a create that is killed leaves no machine standing.
+The small machine is never stopped,
+because Compute Engine drops that limit from a stopped machine,
+so the image is made from the second disk while the machine runs (`--force`);
+that way of making it was not tried on a real machine.
 The create fails when the image cannot be made or is refused;
 it never starts another system.
 Another create on the same computer waits for the one making the image.

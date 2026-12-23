@@ -35,6 +35,7 @@ import {
   CACHYOS_BAKE_LOCK_NAME,
   CACHYOS_DISK_SIZE_GB,
   CACHYOS_DISK_WRITE_SCRIPT,
+  CACHYOS_HELPER_MAX_RUN_SECONDS,
   CACHYOS_IMAGE_LABEL_VALUE,
   CACHYOS_IMAGE_NAME_PREFIX,
   cachyosImageLabels,
@@ -670,7 +671,7 @@ await describe({
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
-        expect(result.stdout,).toContain('this create makes one before it starts your machine: expect up to about 10 minutes',);
+        expect(result.stdout,).toContain('this create makes one before it starts your machine: expect about 5 minutes for the whole create',);
         const calls = await gcloudCalls({ state, },);
         const [helper, machine, ...more] = callsOf({
           calls,
@@ -683,6 +684,8 @@ await describe({
         expect(helper,).toContain(
           `--create-disk=name=${helperName}-image,device-name=mvm-cachyos,size=${String(CACHYOS_DISK_SIZE_GB,)}GB,type=pd-balanced,auto-delete=yes`,
         );
+        expect(helper,).toContain(`--max-run-duration=${String(CACHYOS_HELPER_MAX_RUN_SECONDS,)}s`,);
+        expect(helper,).toContain('--instance-termination-action=DELETE',);
         const script = callsOf({
           calls,
           words: ['compute', 'ssh',],
@@ -705,6 +708,12 @@ await describe({
         expect(image,).toContain(`--source-disk=${helperName}-image`,);
         expect(image,).toContain('--guest-os-features=UEFI_COMPATIBLE,GVNIC',);
         expect(image,).toContain('--architecture=X86_64',);
+        // A stopped machine loses its run limit, so the image is made while the machine runs.
+        expect(image,).toContain('--force',);
+        expect(callsOf({
+          calls,
+          words: ['compute', 'instances', 'stop',],
+        },),).toHaveLength(0,);
         expect((image ?? []).join(' ',),).toContain(`--labels=mvm=${CACHYOS_IMAGE_LABEL_VALUE},`,);
         expect(machine,).toContain(`--image=${imageName}`,);
         const world = await readGcloudWorld({ state, },);

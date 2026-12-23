@@ -66,6 +66,7 @@ export { CACHYOS_DISK_WRITE_SCRIPT, } from './cachyos-disk-write-script.ts';
 export {
   CACHYOS_BAKE_LOCK_NAME,
   CACHYOS_DISK_SIZE_GB,
+  CACHYOS_HELPER_MAX_RUN_SECONDS,
 } from './cachyos-image-bake.ts';
 export { GCLOUD_IMAGE_WAIT_POLL_ENV, } from './cachyos-image-for-create.ts';
 export {

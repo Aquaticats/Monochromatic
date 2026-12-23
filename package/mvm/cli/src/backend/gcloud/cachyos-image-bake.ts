@@ -2,8 +2,8 @@
  Making the plain CachyOS image at Google Cloud, which has none of its own: one
  small spot machine from the plain Ubuntu family with a second disk, the
  published raw image downloaded, checked and written onto that disk
- (`cachyos-disk-write-script.ts`), the machine stopped, an image made from the
- disk, and the machine and both disks deleted.
+ (`cachyos-disk-write-script.ts`), an image made from the disk while the machine
+ runs, and the machine and both disks deleted.
 
  One such bake runs per computer at a time, under a lock of its own, so a
  dev-tools bake never holds a CachyOS create up. A bake that fails or is
@@ -24,12 +24,16 @@
 import { createHash, } from 'node:crypto';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { MS_PER_SECOND, } from '@monochromatic-dev/const-core/ts';
 
 import { CACHYOS_PLAIN_IMAGES, } from '../../cachyos-server-edition.ts';
 import { VM_PREFIX, } from '../../config.ts';
 import { claimStoredImageBake, } from '../stored-cloud-images/index.ts';
 import { CACHYOS_DISK_WRITE_SCRIPT, } from './cachyos-disk-write-script.ts';
-import { gcloudNetworkRoute, } from './config.ts';
+import {
+  gcloudNetworkRoute,
+  LIST_TIMEOUT_MS,
+} from './config.ts';
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import type { GcloudLog, } from './machine-presence.ts';
@@ -37,7 +41,12 @@ import {
   runGcloud,
   type GcloudProject,
 } from './runner.ts';
+import {
+  GCLOUD_SSH_READY_TIMEOUT_MS,
+  READY_PROBE_TIMEOUT_MS,
+} from './run-commit-ssh-ready.ts';
 import { streamGcloudCommand, } from './run-commit-stream.ts';
+import { GCLOUD_EXEC_TIMEOUT_MS, } from './ssh.ts';
 import {
   gcloudDataDir,
   readGcloudPublicKey,
@@ -53,7 +62,6 @@ import {
 } from './stored-image-bake-removal.ts';
 import {
   chooseBakeZone,
-  stopBakeMachine,
   waitForBakeMachine,
 } from './stored-image-bake-steps.ts';
 import {
@@ -91,6 +99,26 @@ export const CACHYOS_DISK_SIZE_GB: number = 10;
  `gve` driver.
  */
 const GUEST_OS_FEATURES = 'UEFI_COMPATIBLE,GVNIC';
+
+/**
+ How long Google Cloud lets the small machine run before deleting it and its
+ disks, in seconds, so a create that is killed leaves nothing running. It is
+ the sum of the bounds of the steps the machine has to outlive, so a bake that
+ is within every one of them never loses its machine: the create, the two
+ listings that find the machine, the wait for SSH and its last probe, the
+ script that writes the disk, and making the image. The machine is never
+ stopped before it is deleted: Compute Engine clears the run limit of a stopped
+ machine
+ (`https://docs.cloud.google.com/compute/docs/instances/limit-vm-runtime`, read
+ 2026-12-23), which would leave its disks standing.
+ */
+export const CACHYOS_HELPER_MAX_RUN_SECONDS: number = (GCLOUD_CREATE_TIMEOUT_MS
+  + LIST_TIMEOUT_MS
+  + LIST_TIMEOUT_MS
+  + GCLOUD_SSH_READY_TIMEOUT_MS
+  + READY_PROBE_TIMEOUT_MS
+  + GCLOUD_EXEC_TIMEOUT_MS
+  + GCLOUD_CREATE_TIMEOUT_MS) / MS_PER_SECOND;
 
 //endregion Constants
 
@@ -304,6 +332,8 @@ export async function bakeGcloudCachyosImage({
         zone: progress.zone,
       },),
       `--create-disk=name=${diskName},device-name=${TARGET_DEVICE_NAME},size=${String(CACHYOS_DISK_SIZE_GB,)}GB,type=pd-balanced,auto-delete=yes`,
+      // The spot arguments already name the delete action, which this limit needs.
+      `--max-run-duration=${String(CACHYOS_HELPER_MAX_RUN_SECONDS,)}s`,
     ],
     deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
     signal,
@@ -367,13 +397,6 @@ export async function bakeGcloudCachyosImage({
   if (exitCode !== 0) {
     throw new Error(`writing CachyOS onto the disk failed on ${fullName} with exit status ${String(exitCode,)}`,);
   }
-  await stopBakeMachine({
-    fullName,
-    project,
-    rl,
-    signal,
-    zone: progress.zone,
-  },);
   checkpoint('making the image',);
   rl.info(`CachyOS image: making ${imageName} from the written disk`,);
   progress.imageCreated = true;
@@ -388,6 +411,8 @@ export async function bakeGcloudCachyosImage({
       imageName,
       `--source-disk=${diskName}`,
       `--source-disk-zone=${progress.zone}`,
+      // The disk is attached to a running machine but was never mounted, and the script synced it.
+      '--force',
       `--labels=${cachyosImageLabels({
         digest,
         madeAtMs: nowMs,
