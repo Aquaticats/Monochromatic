@@ -2591,14 +2591,14 @@ await describe({
           timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
         it({
-          name: 'stops without waiting when run-commit options are refused by a family quota and by capacity',
+          name: 'waits after a family quota refusal and a capacity refusal and takes the machine the second pass offers in run-commit',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const fixture = await gitFixture({ sandbox, },);
             const state = await prepareGcloudWorld({
               sandbox,
               world: {
-                familyQuotaRefusals: [{ limit: 24, metric: 'C3_CPUS', region: 'us-central1', },],
+                familyQuotaRefusals: [{ limit: 24, metric: 'C3_CPUS', region: 'us-central1', times: 2, },],
                 machineTypes: [
                   { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
                   { guestCpus: 4, memoryMb: 16_384, name: 'e2-standard-4', zone: 'northamerica-northeast1-a', },
@@ -2618,11 +2618,91 @@ await describe({
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stderr,).toContain('waiting for room on Google Cloud',);
+            expect(result.stderr,).toContain("Quota 'C3_CPUS'",);
+            expect(result.stderr,).toContain('other options had no place',);
+            expect(result.stderr,).toContain('Google Cloud accepted mvm-',);
+            const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+            expect(creates.length,).toBeGreaterThan(4,);
+            expect(creates.at(-1,)?.join(' ',),).toContain('--machine-type=c3-highcpu-4',);
+            expect(creates.at(-1,)?.join(' ',),).toContain('--zone=us-central1-a',);
+            expect(creates.at(-1,)?.join(' ',),).toContain('--provisioning-model=SPOT',);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toHaveLength(1,);
+            expect(world.disks?.at(0,)?.zone,).toBe('us-central1-a',);
+          },
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
+        },),
+        it({
+          name: 'ends at once at zero when run-commit options are refused by a family quota and by capacity',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                familyQuotaRefusals: [{ limit: 24, metric: 'C3_CPUS', region: 'us-central1', times: 2, },],
+                machineTypes: [
+                  { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
+                  { guestCpus: 4, memoryMb: 16_384, name: 'e2-standard-4', zone: 'northamerica-northeast1-a', },
+                ],
+                spotCapacityZones: ['northamerica-northeast1-a',],
+                standardCapacityZones: ['northamerica-northeast1-a',],
+                zones: [
+                  { name: 'us-central1-a', region: 'us-central1', status: 'UP', },
+                  { name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },
+                ],
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
             expect(result.exitCode,).not.toBe(0,);
-            expect(result.stderr,).toContain("Quota 'C3_CPUS' is full in region us-central1",);
+            expect(result.stderr,).toContain("Google Cloud's project quota refused the request",);
+            expect(result.stderr,).toContain("Quota 'C3_CPUS' exceeded",);
+            expect(result.stderr,).toContain('The wait was zero seconds',);
             expect(result.stderr,).not.toContain('waiting for room on Google Cloud',);
             const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
             expect(creates,).toHaveLength(4,);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toEqual([],);
+          },
+          timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
+        },),
+        it({
+          name: 'stops without waiting when every run-commit option is refused for capacity alone',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: [
+                  { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
+                ],
+                spotCapacityZones: ['us-central1-a',],
+                standardCapacityZones: ['us-central1-a',],
+                zones: [{ name: 'us-central1-a', region: 'us-central1', status: 'UP', },],
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--quota-wait-seconds', '5', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).not.toBe(0,);
+            expect(result.stderr,).not.toContain('waiting for room on Google Cloud',);
+            const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+            expect(creates,).toHaveLength(2,);
           },
           timeout: RUN_COMMIT_CASE_TIMEOUT_MS,
         },),
