@@ -12,7 +12,7 @@ use super::*;
 /// import { clientUserKey } from './pipe_user_key';
 /// ```
 use crate::win::pipe_connection::create_pipe_instance;
-use crate::win::pipe_user_key::client_user_key;
+use crate::win::pipe_user_key::client_connection_key;
 use std::fs::OpenOptions;
 use std::time::Instant as PipeInstant;
 use wfwc_service_messages::{
@@ -50,15 +50,28 @@ fn first_pipe_instance_flag_refuses_second_instance() {
     }
 }
 
-/// A client that asks for anonymous impersonation gets no user key at all.
+/// A client at the anonymous level is still keyed by its process owner with a small cap.
 #[test]
-fn anonymous_level_client_has_no_user_key() {
+fn anonymous_level_client_gets_process_owner_key() {
     let name: &str = r"\\.\pipe\wfwc-review-anonymous-key-test";
     let key: Option<String> = connect_and_read_key(
         name,
         windows::Win32::Storage::FileSystem::SECURITY_ANONYMOUS,
     );
-    assert!(key.is_none(), "anonymous client must not get a user bucket");
+    let found: String = key.expect("anonymous client must still have a process owner key");
+    assert!(found.starts_with("untrusted:"), "got {found}");
+}
+
+/// A plain client opening with dynamic tracking is also keyed by its process owner.
+#[test]
+fn plain_dynamic_tracking_client_gets_process_owner_key() {
+    let name: &str = r"\\.\pipe\wfwc-review-dynamic-key-test";
+    let key: Option<String> = connect_and_read_key(
+        name,
+        windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES(0),
+    );
+    let found: String = key.expect("dynamic tracking client must still have a process owner key");
+    assert!(found.starts_with("untrusted:"), "got {found}");
 }
 
 /// A client asking for identification only still shares the key of the same user at impersonation level.
@@ -122,7 +135,7 @@ fn connect_and_read_key(
     // SAFETY: connects one waiting server instance to the test client.
     let connected = unsafe { windows::Win32::System::Pipes::ConnectNamedPipe(server_handle, None) };
     assert!(connected.is_ok());
-    let key: Option<String> = client_user_key(server_handle);
+    let key: Option<String> = Some(client_connection_key(server_handle));
     let _ = client_thread.join();
     // SAFETY: the server instance was created by this test and is closed once.
     unsafe {
@@ -172,4 +185,75 @@ fn read_channel_sddl_grants_no_append_data() {
     assert!(READ_CHANNEL_SDDL.contains("0x00120183"));
     assert!(!READ_CHANNEL_SDDL.contains("GRGW"));
     assert!(!READ_CHANNEL_SDDL.contains("GA;;;AU"));
+}
+
+/// Forty dynamic-tracking and forty anonymous-level held connections leave an honest client answered within a second.
+#[test]
+fn hidden_identity_flood_leaves_room_for_honest_client() {
+    let pipe_name: &'static str = READ_PIPE_NAME;
+    let (sender, receiver) = std::sync::mpsc::channel::<crate::win::runtime::RuntimeEvent>();
+    start_pipe_server(pipe_name, false, sender);
+    let _runtime = std::thread::spawn(move || {
+        for event in receiver {
+            if let crate::win::runtime::RuntimeEvent::Pipe {
+                job,
+            } = event
+            {
+                let _ = job.reply.send(crate::win::pipe::JobReply::Final {
+                    reply: wfwc_service_messages::Reply::Refused {
+                        reason: "test stub".to_string(),
+                    },
+                });
+            }
+        }
+    });
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let mut held: Vec<HANDLE> = Vec::new();
+    let plain: u32 = 0;
+    let anonymous: u32 = windows::Win32::Storage::FileSystem::SECURITY_SQOS_PRESENT.0
+        | windows::Win32::Storage::FileSystem::SECURITY_ANONYMOUS.0;
+    for flags in [plain, anonymous] {
+        for _ in 0..40 {
+            if let Some(handle) = open_connection_holding(pipe_name, flags) {
+                held.push(handle);
+            }
+        }
+    }
+    let started: PipeInstant = PipeInstant::now();
+    let reply = wfwc_service_messages::client::call_read(Request::ReadState);
+    let elapsed = started.elapsed();
+    let _ = reply;
+    for handle in held {
+        // SAFETY: each held handle was opened by this test and is closed once.
+        unsafe {
+            let _ = CloseHandle(handle);
+        }
+    }
+    assert!(reply.is_ok(), "honest client must be served: {reply:?}");
+    assert!(
+        elapsed < std::time::Duration::from_secs(1),
+        "honest client waited {elapsed:?}"
+    );
+}
+
+/// Opens one held connection with chosen security flags or returns None.
+fn open_connection_holding(
+    name: &str,
+    flags: u32,
+) -> Option<HANDLE> {
+    let wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
+    // SAFETY: the wide name and flags are valid and the returned handle is closed by the caller.
+    let opened = unsafe {
+        windows::Win32::Storage::FileSystem::CreateFileW(
+            windows::core::PCWSTR(wide.as_ptr()),
+            windows::Win32::Storage::FileSystem::FILE_READ_DATA.0
+                | windows::Win32::Storage::FileSystem::FILE_WRITE_DATA.0,
+            windows::Win32::Storage::FileSystem::FILE_SHARE_NONE,
+            None,
+            windows::Win32::Storage::FileSystem::OPEN_EXISTING,
+            windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES(flags),
+            None,
+        )
+    };
+    return opened.ok();
 }

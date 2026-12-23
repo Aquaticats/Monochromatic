@@ -47,6 +47,16 @@ use windows::Win32::System::Threading::{
 /// ```
 use crate::pipe_instance_order::replace_before_action;
 /// What:
+///     `crate::win::pipe_user_key::client_connection_key` keys honest and hidden clients.
+/// Why:
+///     Honest users keep their cap while hidden clients get a small per-user cap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { clientConnectionKey } from './pipe_user_key';
+/// ```
+use crate::win::pipe_user_key::client_connection_key;
+/// What:
 ///     `crate::win::{ eventlog, pipe, pipe_connection, pipe_io }` are the listener pieces.
 /// Why:
 ///     The listener creates instances,
@@ -72,7 +82,6 @@ use crate::win::{
     pipe_connection::create_pipe_instance,
     pipe_io::{
         ConnectOutcome,
-        client_user_key,
         connect_overlapped_until,
         drain_before_close,
     },
@@ -88,10 +97,6 @@ use crate::win::{
 /// ```
 use std::sync::{
     Arc,
-    atomic::{
-        AtomicU64,
-        Ordering,
-    },
     mpsc::Sender,
 };
 /// What:
@@ -241,17 +246,6 @@ fn create_replacement(
     }
 }
 /// What:
-///     `NEXT_UNKNOWN_USER` numbers fallback buckets for clients with no identity.
-/// Why:
-///     Each unidentified connection gets its own place.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Monotonic fallback bucket number.
-/// ```
-static NEXT_UNKNOWN_USER: AtomicU64 = AtomicU64::new(1);
-
-/// What:
 ///     `hand_connected_to_worker` claims a slot and hands one connected pipe to a worker.
 /// Why:
 ///     Refused connections close at once while accepted ones work on their own thread.
@@ -266,10 +260,7 @@ fn hand_connected_to_worker(
     sender: Sender<crate::win::runtime::RuntimeEvent>,
     limits: Arc<crate::connection_limits::ConnectionLimits>,
 ) {
-    let user_key: String = client_user_key(handle).unwrap_or_else(|| {
-        let sequence: u64 = NEXT_UNKNOWN_USER.fetch_add(1, Ordering::SeqCst);
-        return crate::user_key_fallback::unknown_user_key(sequence);
-    });
+    let user_key: String = client_connection_key(handle);
     let Some(slot) = limits.try_acquire(user_key.as_str()) else {
         // SAFETY: the refused connection is closed at once.
         unsafe {

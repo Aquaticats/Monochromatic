@@ -42,3 +42,32 @@ fn second_user_gets_answer_while_first_holds_places() {
     drop(_a2);
     assert!(limits.try_acquire("alice").is_some());
 }
+
+/// Hidden-identity clients take only a small cap and leave an honest user all eight places.
+#[test]
+fn hidden_identity_clients_take_small_caps_and_leave_honest_places() {
+    let limits = ConnectionLimits::new(32, 8);
+    let mut untrusted = Vec::new();
+    for _ in 0..10 {
+        if let Some(slot) = limits.try_acquire("untrusted:alice") {
+            untrusted.push(slot);
+        }
+    }
+    assert_eq!(
+        untrusted.len(),
+        crate::connection_keys::MAX_UNTRUSTED_CLIENTS
+    );
+    let mut unknown = Vec::new();
+    for _ in 0..40 {
+        if let Some(slot) = limits.try_acquire(crate::connection_keys::UNIDENTIFIED_KEY) {
+            unknown.push(slot);
+        }
+    }
+    assert_eq!(unknown.len(), crate::connection_keys::MAX_UNTRUSTED_CLIENTS);
+    let mut honest = Vec::new();
+    for _ in 0..8 {
+        let slot = limits.try_acquire("alice").expect("honest alice slot");
+        honest.push(slot);
+    }
+    assert!(limits.try_acquire("alice").is_none());
+}

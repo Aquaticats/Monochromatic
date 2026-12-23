@@ -67,14 +67,15 @@ mod changes_other;
 /// ```
 mod changes_types;
 /// What:
-///     `mod data` declares the file `src/data.rs` with the persisted state records.
+///     `mod connection_keys` declares connection keys and caps for hidden-identity clients.
 /// Why:
-///     Every other module reads or writes those records.
+///     Anonymous clients cannot bypass the per-user place limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * as data from './data.ts';
+/// export * as connection_keys from './connection_keys.ts';
 /// ```
+pub mod connection_keys;
 /// What:
 ///     `mod connection_limits` declares the global and per-user pipe connection counters.
 /// Why:
@@ -238,16 +239,6 @@ pub mod state_store;
 /// export * as trouble from './trouble.ts';
 /// ```
 pub mod trouble;
-/// What:
-///     `pub mod user_key_fallback` declares the unique fallback connection keys.
-/// Why:
-///     Unidentified clients never share a bucket with honest users.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as user_key_fallback from './user_key_fallback.ts';
-/// ```
-pub mod user_key_fallback;
 
 /// What:
 ///     `pub use core::ServiceCore` passes the pure decision core at the crate root.

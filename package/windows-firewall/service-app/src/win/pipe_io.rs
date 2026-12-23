@@ -401,16 +401,6 @@ pub(crate) fn drain_before_close(
 }
 
 /// What:
-///     `client_user_key` lives in the sibling `pipe_user_key` module.
-/// Why:
-///     The token inspection keeps its own file under the repository line limit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { clientUserKey } from './pipe_user_key';
-/// ```
-pub(crate) use crate::win::pipe_user_key::client_user_key;
-/// What:
 ///     `raw_handle_connected` peeks a stored pipe handle to see whether its client is still there.
 /// Why:
 ///     A client that left just before a slow change is applied must leave nothing changed.
