@@ -106,7 +106,7 @@ pub(crate) fn between_last_look_and_exchange(destination: &Path) {
 pub(crate) fn filesystem_refuses_exchange() -> bool {
     #[cfg(test)]
     {
-        return THE_FILESYSTEM_REFUSES_EXCHANGE.with(|flag| flag.get());
+        return THE_FILESYSTEM_REFUSES_EXCHANGE.with(|flag| return flag.get());
     }
     // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
     #[cfg(not(test))]
@@ -128,7 +128,7 @@ pub(crate) fn filesystem_refuses_exchange() -> bool {
 fn account_cannot_set_an_attribute() -> bool {
     #[cfg(test)]
     {
-        return THE_ACCOUNT_CANNOT_SET_AN_ATTRIBUTE.with(|flag| flag.get());
+        return THE_ACCOUNT_CANNOT_SET_AN_ATTRIBUTE.with(|flag| return flag.get());
     }
     // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
     #[cfg(not(test))]
