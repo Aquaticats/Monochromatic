@@ -3225,7 +3225,7 @@ the sentence on standard error is what does.
    Ubuntu 24.04 LTS (Noble Numbat) with the repository's dev tools baked in,
    user:
    `ubuntu`
-   (see [Dev tools in the Ubuntu images](#dev-tools-in-the-ubuntu-images))
+   (see [Dev tools in the Ubuntu and CachyOS images](#dev-tools-in-the-ubuntu-and-cachyos-images))
 - **ubuntu-plain**:
    plain Ubuntu 24.04 LTS (Noble Numbat) without the repository's dev tools,
    user:
@@ -3239,14 +3239,19 @@ the sentence on standard error is what does.
    Alpine 3.23 with cloud-init,
    user:
    `alpine`
+- **cachyos**:
+   CachyOS Server Edition from CachyOS's own Server Edition image for the
+   x86-64 level this computer's processor runs,
+   with the repository's dev tools baked in,
+   user:
+   `cachyos`
+   (see [Dev tools in the Ubuntu and CachyOS images](#dev-tools-in-the-ubuntu-and-cachyos-images))
 - **cachyos-plain**:
    plain CachyOS Server Edition from CachyOS's own Server Edition image for the
    x86-64 level this computer's processor runs,
    user:
    `cachyos`;
-   ask for it with `--image cachyos-plain`.
-   The dev-tools name `cachyos` is not built yet,
-   and asking for it answers with a sentence naming `cachyos-plain`
+   ask for it with `--image cachyos-plain`
 - **windows**:
    Windows Server 2025 evaluation ISO with the repository's dev tools baked in
    as a layer,
@@ -3291,6 +3296,9 @@ under a dated name such as `template-ubuntu-<date>.qcow2` and `template-fedora-<
 A CachyOS template keeps its processor level in its name,
 `template-cachyos-plain-v4-<date>.qcow2` and `template-cachyos-plain-v3-<date>.qcow2`,
 while the baseline image uses `template-cachyos-plain-<date>.qcow2`.
+A CachyOS dev-tools template adds its recipe digest after the date,
+`template-cachyos-plain-v4-<date>-<digest>.qcow2`,
+so it is never mistaken for a plain template.
 A new guest uses the newest template of its image.
 An undated `template-ubuntu.qcow2` an earlier mvm baked is used when it is the only one,
 and it counts as the oldest beside dated ones.
@@ -3377,7 +3385,7 @@ account names or host paths are written into the image.
 The tools live under `C:\mvm-dev-tools`,
 and the install workspace is removed after a successful bake.
 
-### Dev tools in the Ubuntu images
+### Dev tools in the Ubuntu and CachyOS images
 
 `ubuntu` carries the repository's dev tools in every image and template mvm bakes.
 The tools live in `/opt/mvm-dev-tools`,
@@ -3393,9 +3401,16 @@ static Podman,
 git-lfs,
 Git and OpenSSH.
 Git and OpenSSH are built from source in the pinned releases,
-and the full set of Ubuntu packages is installed.
+and the full set of Ubuntu packages is installed on Ubuntu,
+or of pacman packages on CachyOS.
 Rust's toolchain is shared in `/opt/mvm-dev-tools/rustup`,
 while each account keeps its own Cargo folder in `$HOME/.cargo`.
+
+On CachyOS the same recipe prepares the system with pacman,
+upgrading the whole system in the install transaction and cleaning the pacman caches afterwards.
+A CachyOS dev-tools create uses the same plain-template fallback as Ubuntu,
+and starts its bake in the background unit `mvm-libvirt-dev-tools-template-bake-cachyos.service`.
+The daily update does not renew CachyOS templates yet.
 
 Read the marker in a guest with `cat /opt/mvm-dev-tools/manifest`.
 Its first line is `digest=<32 lower-case hex characters>`,
@@ -3405,7 +3420,7 @@ The following lines name each release,
 such as `node=`,
 `rust=`,
 `git=` and `openssh=`,
-and the last line lists the Ubuntu packages.
+and the last line lists the packages of the system the template prepares.
 The same marker is inside the local Podman images,
 `localhost/mvm-dev-tools:<digest>` for Ubuntu and
 `localhost/mvm-dev-tools-cachyos:<digest>` for CachyOS.
@@ -3455,8 +3470,8 @@ mvm uses the plain template or image,
 logs one line saying so,
 and starts no bake.
 
-Other image writers can call `devToolsRecipeOf({ root })` from [the recipe](src/dev-tools-recipe.ts)
-to get the same script and digest,
+Other image writers can call `devToolsRecipeOf({ root, system })` from [the recipe](src/dev-tools-recipe.ts)
+to get the same script and digest for `ubuntu` or `cachyos`,
 and run `machineTracesRemovalScript()` right before a bake shuts down
 to remove machine identity,
 host keys and account traces.

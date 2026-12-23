@@ -46,7 +46,9 @@ assertMvmFoldersInsideHome({
   mvmFolders: mvm,
 },);
 const {
+  CACHYOS_DEV_TOOLS_IMAGES,
   CACHYOS_PLAIN_IMAGES,
+  cachyosDevToolsImageForHost,
   cachyosPlainImageForHost,
   CachyosServerEditionUnsupportedHostError,
   IMAGE_FILE_NAMES_MVM_MADE,
@@ -223,24 +225,81 @@ await describe({
     },),
 
     describe({
-      name: resolveRegistryImage.name,
+      name: 'the CachyOS Server Edition images with the dev tools',
       children: [
         it({
-          name: 'answers the unbuilt dev-tools name cachyos with a sentence naming cachyos-plain',
+          name: 'set devTools and the cachyos recipe system on the plain image of every level',
           fn: async () => {
-            let caught: unknown;
-            try {
-              await resolveRegistryImage('cachyos',);
+            for (const level of ['plain', 'v3', 'v4',] as const) {
+              /**
+               Plain specification of this level.
+               */
+              const plain = CACHYOS_PLAIN_IMAGES[level];
+              /**
+               Dev-tools specification of this level.
+               */
+              const devTools = CACHYOS_DEV_TOOLS_IMAGES[level];
+              expect(devTools.fileName,).toBe(plain.fileName,);
+              expect(devTools.url,).toBe(plain.url,);
+              expect(devTools.templateFileName,).toBe(plain.templateFileName,);
+              expect(devTools.defaultUser,).toBe(plain.defaultUser,);
+              expect(devTools.devTools,).toBe(true,);
+              expect(devTools.devToolsSystem,).toBe('cachyos',);
             }
-            catch (error) {
-              caught = error;
-            }
-            expect(caught,).toBeInstanceOf(Error,);
-            expect((caught as Error).message,).toContain(PLAIN_CACHYOS_IMAGE_NAME,);
           },
         },),
         it({
-          name: 'lists cachyos-plain among the built-in images of an unknown identifier refusal',
+          name: 'keeps every level dev-tools image and template in the names mvm may move from the old images folder',
+          fn: async () => {
+            for (const spec of Object.values(CACHYOS_DEV_TOOLS_IMAGES,)) {
+              expect(IMAGE_FILE_NAMES_MVM_MADE.has(spec.fileName,),).toBe(true,);
+              expect(TEMPLATE_FILE_NAMES_MVM_BAKES.has(spec.templateFileName,),).toBe(true,);
+            }
+          },
+        },),
+        it({
+          name: 'picks the dev-tools specification of the level the loader reports',
+          fn: async () => {
+            /**
+             Dev-tools choice for a processor reporting v3.
+             */
+            const choice = await cachyosDevToolsImageForHost({
+              arch: 'x64',
+              readLoader: async () => LOADER_V3,
+            },);
+            expect(choice.level,).toBe('v3',);
+            expect(choice.spec,).toBe(CACHYOS_DEV_TOOLS_IMAGES.v3,);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: resolveRegistryImage.name,
+      children: [
+        it({
+          name: 'answers cachyos with the dev-tools CachyOS image for this host',
+          skip: (process.arch !== 'x64')
+            ? 'CachyOS publishes Server Edition images for x86-64 only'
+            : false,
+          fn: async () => {
+            /**
+             Resolved registry image for the name cachyos.
+             */
+            const resolved = await resolveRegistryImage('cachyos',);
+            expect(resolved.kind,).toBe('registry',);
+            if (resolved.kind !== 'registry')
+              return;
+            expect(resolved.spec.osFamily,).toBe('linux',);
+            if (resolved.spec.osFamily !== 'linux')
+              return;
+            expect(resolved.spec.devTools,).toBe(true,);
+            expect(resolved.spec.devToolsSystem,).toBe('cachyos',);
+            expect(Object.values(CACHYOS_DEV_TOOLS_IMAGES,),).toContain(resolved.spec,);
+          },
+        },),
+        it({
+          name: 'lists cachyos and cachyos-plain among the built-in images of an unknown identifier refusal',
           fn: async () => {
             let caught: unknown;
             try {
@@ -250,6 +309,7 @@ await describe({
               caught = error;
             }
             expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain('cachyos',);
             expect((caught as Error).message,).toContain(PLAIN_CACHYOS_IMAGE_NAME,);
           },
         },),

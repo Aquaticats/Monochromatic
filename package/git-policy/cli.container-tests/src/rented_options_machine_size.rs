@@ -23,6 +23,96 @@
 /// // import type { GuestBackendKind } from './rented_options_guest_backend_kind.rs';
 /// ```
 use crate::rented_options_guest_backend_kind::GuestBackendKind;
+/// Import the builder of the deletion words.
+/// What:
+///     `delete_after_words_of` turns a backend and a length of time into `--delete-after` words,
+///     capped at the longest time Google Cloud accepts.
+/// Why:
+///     the gate and the other rented actions say the deletion time the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { deleteAfterWordsOf } from './rented_machine_delete_after.rs';
+/// ```
+use crate::rented_machine_delete_after::delete_after_words_of;
+/// Import the default checks deadline used when a call names none,
+/// so the default create words and the kept machine's following call share one value.
+/// What:
+///     `DEFAULT_CHECKS_DEADLINE_SECONDS` is the whole-second deadline a call gives each check
+///     when the command line names none.
+/// Why:
+///     the following call of a kept machine may also name no deadline,
+///     so its reserved time reads the same constant as the option parser.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DEFAULT_CHECKS_DEADLINE_SECONDS } from './rented_options_command_line.rs';
+/// ```
+use crate::rented_options_command_line::DEFAULT_CHECKS_DEADLINE_SECONDS;
+/// Import the destroy recipe step bound,
+/// which covers the guest recipe's destroy command for a gate or checks call.
+/// What:
+///     `RECIPE_STEP_TIMEOUT_MS` is the milliseconds one guest recipe step may run.
+/// Why:
+///     the destroy of a gate machine is one guest recipe step,
+///     so the machine must stay alive at least that long after the call starts destructing it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RECIPE_STEP_TIMEOUT_MS } from './guest_options_bounds.rs';
+/// ```
+use crate::guest_options_bounds::RECIPE_STEP_TIMEOUT_MS;
+/// Import the log follower's bound for repeated unreadable reads,
+/// which is part of following the machine's log before the call gives up.
+/// What:
+///     `UNREADABLE_LOG_BOUND_MS` is how long log reads may fail one after another before the follower stops.
+/// Why:
+///     a machine whose log stays unreadable is followed for this bound,
+///     so its provider deletion time includes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UNREADABLE_LOG_BOUND_MS } from './remote_machine_log_follow.rs';
+/// ```
+use crate::remote_machine_log_follow::UNREADABLE_LOG_BOUND_MS;
+/// Import the machine preparation and log-follow bounds,
+/// which the gate and checks calls run under before and beside their action.
+/// What:
+///     `PREPARE_TIMEOUT_MS` bounds the machine preparation script and
+///     `FOLLOW_FINISH_MARGIN_MS` is how much longer the log follower waits past an action's timeout.
+/// Why:
+///     both are existing bounds of a rented gate or checks call,
+///     so the provider's deletion time must cover them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FOLLOW_FINISH_MARGIN_MS, PREPARE_TIMEOUT_MS } from './remote_machine_steps.rs';
+/// ```
+use crate::remote_machine_steps::{
+    FOLLOW_FINISH_MARGIN_MS,
+    PREPARE_TIMEOUT_MS,
+};
+/// Import the gate preparation and action timeouts,
+/// which bound the gate scratch preparation,
+/// the whole gate and the checks script.
+/// What:
+///     `GATE_PREPARE_TIMEOUT_MS` bounds the gate pieces preparation,
+///     `CHECKS_ACTION_TIMEOUT_MS` bounds the checks-only script and
+///     `GATE_ACTION_TIMEOUT_MS` bounds the whole-gate script.
+/// Why:
+///     each one is a deadline the rented gate or checks call already runs under,
+///     so the Google Cloud deletion time sums them all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CHECKS_ACTION_TIMEOUT_MS, GATE_ACTION_TIMEOUT_MS, GATE_PREPARE_TIMEOUT_MS } from './remote_verdict_script_constants.rs';
+/// ```
+use crate::remote_verdict_script_constants::{
+    CHECKS_ACTION_TIMEOUT_MS,
+    GATE_ACTION_TIMEOUT_MS,
+    GATE_PREPARE_TIMEOUT_MS,
+};
+
 
 /// What:
 ///  `RENTED_GATE_DEFAULT_OVH_FLAVOR` is the catalogue flavor used when neither the call nor environment names one.
@@ -165,6 +255,100 @@ pub fn gate_machine_size_words(backend: GuestBackendKind) -> Vec<String> {
             ]
         }
     };
+}
+
+/// What:
+///  `GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS` is the sum of every bound a rented gate or checks call's steps already have.
+/// Why:
+///  Google Cloud counts `--max-run-duration` from when the machine enters `RUNNING`,
+///  so the machine must outlive both preparation phases,
+///  the checks and gate action bounds,
+///  the caller's checks deadline,
+///  following the log and destroying the machine;
+///  every term is an existing constant rather than a number of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS = PREPARE_TIMEOUT_MS + GATE_PREPARE_TIMEOUT_MS + CHECKS_ACTION_TIMEOUT_MS + GATE_ACTION_TIMEOUT_MS + FOLLOW_FINISH_MARGIN_MS + UNREADABLE_LOG_BOUND_MS + RECIPE_STEP_TIMEOUT_MS;
+/// ```
+pub const GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS: i64 = PREPARE_TIMEOUT_MS
+    + GATE_PREPARE_TIMEOUT_MS
+    + CHECKS_ACTION_TIMEOUT_MS
+    + GATE_ACTION_TIMEOUT_MS
+    + FOLLOW_FINISH_MARGIN_MS
+    + UNREADABLE_LOG_BOUND_MS
+    + RECIPE_STEP_TIMEOUT_MS;
+/// What:
+///  `gate_machine_delete_after_milliseconds_of` derives how long one gate or checks machine may be needed.
+/// Why:
+///  a gate or checks call sets it from the step bounds plus its checks deadline,
+///  and a kept machine also reserves one following call because a later create does not extend its life.
+///  The answer is an `f64` (TS's `number`) because the deadline is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gateMachineDeleteAfterMillisecondsOf({ checksDeadlineSeconds, keepMachine }) {
+///   const current = GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS + checksDeadlineSeconds * 1000;
+///   return keepMachine
+///     ? current + GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS + Math.max(checksDeadlineSeconds, DEFAULT_CHECKS_DEADLINE_SECONDS) * 1000
+///     : current;
+/// }
+/// ```
+fn gate_machine_delete_after_milliseconds_of(
+    checks_deadline_seconds: f64,
+    keep_machine: bool,
+) -> f64 {
+    // What: `current_milliseconds` is the step-bound sum plus this call's checks deadline in milliseconds.
+    // Why:  the machine must live through this call's own steps and its checks deadline.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const current = GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS + checksDeadlineSeconds * 1000;
+    // ```
+    let current_milliseconds: f64 = GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS as f64
+        + checks_deadline_seconds * 1_000.0;
+    // What: `total_milliseconds` adds a following call's bounds when the machine is kept.
+    // Why:  a next call reuses the listed machine and cannot extend the creation time,
+    //  so the next call must also be covered; it may name the default deadline when this one named a shorter one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const total = keepMachine ? current + GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS + Math.max(checksDeadlineSeconds, DEFAULT_CHECKS_DEADLINE_SECONDS) * 1000 : current;
+    // ```
+    return if keep_machine {
+        let following_deadline_seconds: f64 = checks_deadline_seconds.max(
+            DEFAULT_CHECKS_DEADLINE_SECONDS as f64,
+        );
+        current_milliseconds
+            + GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS as f64
+            + following_deadline_seconds * 1_000.0
+    } else {
+        current_milliseconds
+    };
+}
+
+/// What:
+///  `gate_machine_delete_after_words` returns the `--delete-after` words for a backend's create step.
+/// Why:
+///  only Google Cloud's provider has `--max-run-duration` with the delete termination action;
+///  the virtual provider refuses the option in `mvm` and every other backend keeps the words it had.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gateMachineDeleteAfterWords({ backend, checksDeadlineSeconds, keepMachine }) {
+///   return deleteAfterWordsOf(backend.kind, gateMachineDeleteAfterMillisecondsOf({ checksDeadlineSeconds, keepMachine }));
+/// }
+/// ```
+pub fn gate_machine_delete_after_words(
+    backend: GuestBackendKind,
+    checks_deadline_seconds: f64,
+    keep_machine: bool,
+) -> Vec<String> {
+    let milliseconds: f64 = gate_machine_delete_after_milliseconds_of(
+        checks_deadline_seconds,
+        keep_machine,
+    );
+    return delete_after_words_of(backend, milliseconds);
 }
 
 /// What:

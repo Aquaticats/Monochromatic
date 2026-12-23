@@ -25,6 +25,7 @@ import {
 } from './host-commands.ts';
 import {
   runTheCreateStep,
+  runTheGuestRecipe,
   SHORT_BOUNDS,
   type Scenario,
 } from './running-the-create-step.ts';
@@ -327,6 +328,44 @@ const sizedRun = await runTheCreateStep({ scenario: SIZED, },);
 hold({
   claim: 'a create forwards the size words its caller gave after the image word and before the name',
   holds: sizedRun.calls.includes('--backend beam create --needs-vm kernel-modules --image Ubuntu 24.04 --vcpus 8 --memory 16 guest-a',),
+},);
+
+/**
+ What a run of the recipe's own `create` asked `mvm` for, when its caller says when the provider deletes the machine.
+ The words travel through `run-fixture.ts`, which has to know each option it hands on.
+ */
+const endedRun = await runTheGuestRecipe({
+  scenario: {
+    name: 'a create of a machine the provider deletes by itself',
+    backend: 'gcloud',
+    controls: { 'create-records-machine': 'yes', },
+  },
+  step: 'create',
+  extraArguments: ['--vcpus', '8', '--memory', '32', '--delete-after', '27840s',],
+},);
+hold({
+  claim: `the recipe's create hands --delete-after to mvm create, before the machine's name`,
+  holds: endedRun.calls.some(function isTheCreate(call: string,): boolean {
+    return call.startsWith('--backend gcloud create ',)
+      && call.endsWith(' --vcpus 8 --memory 32 --delete-after 27840s guest-a',);
+  },),
+},);
+
+/**
+ What a run of the recipe's own `create` did with an option it does not know.
+ */
+const unknownOptionRun = await runTheGuestRecipe({
+  scenario: {
+    name: 'a create with an option the recipe does not know',
+    backend: 'gcloud',
+    controls: { 'create-records-machine': 'yes', },
+  },
+  step: 'create',
+  extraArguments: ['--an-option-nobody-knows', '1',],
+},);
+hold({
+  claim: 'the recipe names an option it does not know and asks mvm for nothing',
+  holds: unknownOptionRun.said.includes('--an-option-nobody-knows',) && (unknownOptionRun.calls.length === 0),
 },);
 
 //endregion A create that works

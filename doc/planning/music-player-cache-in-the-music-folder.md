@@ -159,6 +159,12 @@ and the rules here answer them.
   and the device's own before another's.
 - A file is recognized by path,
   size and time.
+  Two times are compared as finely as the coarser of them was given:
+  the desktop sees a file's time in nanoseconds,
+  Android's document providers in milliseconds,
+  a FAT drive or an archive in seconds.
+  Compared exactly,
+  no level of the desktop would count on the phone.
   Where the time does not fit,
   the rules of the private cache hold,
   which are built and tested:
