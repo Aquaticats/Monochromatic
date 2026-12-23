@@ -14,6 +14,7 @@ import {
   requiredText,
 } from './required-option-values.ts';
 import { runFolderOfAnOptionValue, } from './run-folder-of-an-option-value.ts';
+import { TASK_TIME_LIMIT_NOT_ENFORCED_OPTION, } from './the-time-limit-of-one-task.ts';
 
 /**
  The gate's command line, as the pool gate reads it: the launcher's own options, plus the ones only this command reads.
@@ -208,6 +209,7 @@ export function parsePoolGateOptions(commandLine: readonly string[],): PoolGateO
       memory: { type: 'string', },
       tasks: { type: 'string', },
       wall: { type: 'string', },
+      [TASK_TIME_LIMIT_NOT_ENFORCED_OPTION]: { type: 'boolean', },
       run: { type: 'string', },
       session: { type: 'string', },
       provider: { type: 'string', },

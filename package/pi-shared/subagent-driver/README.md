@@ -5336,7 +5336,7 @@ so the review waits for a slot of the review pool instead of refusing.
 The run's words are fixed here,
 with the reasons beside them in `src/reviews-of-finished-branches.ts`:
 its worktree starts at the branch's tip;
-its wall is six hours;
+its wall is the time one task has to fit in (`TASK_TIME_LIMIT_SECONDS`);
 its turn cap is a quarter above the longest review measured on 2026-11-11,
 156 turns of the 172 reviews that ended on their own terms (median 51),
 so the cap is 195;
@@ -5378,7 +5378,7 @@ the package the fix changes;
 `--reviews-folder`;
 `--runs-folder`;
 `--wall-seconds`,
-six hours by default;
+the time one task has to fit in by default (`TASK_TIME_LIMIT_SECONDS`);
 and `--batch-file`,
 which,
 when given,
@@ -8549,7 +8549,7 @@ The command continues an ended agent in its own conversation under its own run n
   `--cpu-percent=400`,
   `--memory=6G`,
   `--tasks=2048`,
-  `--wall=21600`,
+  `--wall` with the time one task has to fit in (`TASK_TIME_LIMIT_SECONDS`),
   `--provider=rate-limit-fallback`,
   `--model=writer` and the cap.
 - The cap,

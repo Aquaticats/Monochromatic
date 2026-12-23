@@ -18,6 +18,8 @@ import {
   launcherArgumentsOf,
   TASK_TIME_LIMIT_NOT_ENFORCED_WORD,
   parseDriverOptions,
+  parsePoolGateOptions,
+  parseRetryStartOptions,
   parseWorktreeLauncherOptions,
   retryWordsOf,
   REVIEW_WALL_SECONDS,
@@ -140,6 +142,20 @@ await describe({
         expect(retryWordsOf({ entry, runsFolder: '/runs', deadlineSeconds: 1, },),).toContain(TASK_TIME_LIMIT_NOT_ENFORCED_WORD,);
         expect(retryWordsOf({ entry: { name: 'a', branch: 'feat/a', }, runsFolder: '/runs', deadlineSeconds: 1, },),).not
           .toContain(TASK_TIME_LIMIT_NOT_ENFORCED_WORD,);
+      },
+    },),
+    it({
+      name: 'keeps the flag of a batch entry through every command between the list and the worktree launcher',
+      fn: async () => {
+        const words = retryWordsOf({
+          entry: { name: 'a', branch: 'feat/a', wall: ABOVE_THE_LIMIT, noEnforceTaskTimeLimit: true, },
+          runsFolder: '/runs',
+          deadlineSeconds: 1,
+        },);
+        const retried = parseRetryStartOptions(words,);
+        const gated = parsePoolGateOptions(retried.words,);
+        const launched = launcherArgumentsOf({ commandLine: gated.commandLine, movesTheRun: false, runsFolder: '/runs', },);
+        expect(parseWorktreeLauncherOptions({ commandLine: launched.words, checkoutFolder: '/repo', },).wallSeconds,).toBe(ABOVE_THE_LIMIT,);
       },
     },),
     it({
