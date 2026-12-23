@@ -42,6 +42,7 @@ import {
 } from './dev-tools-image-choice.ts';
 import { startGcloudDevToolsImageBake, } from './stored-image-bake-start.ts';
 import { gcloudLabelsOf, } from './create-arguments.ts';
+import { sweepGcloudFoldersOfGoneMachines, } from './leftover-folders.ts';
 import { readyLine, } from '../../ready-line.ts';
 import { runGcloudCreateAttempts, } from './create-attempts.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
@@ -75,6 +76,8 @@ const l = tagged({ tag: 'mvm', },);
  option for a quota or the whole-project quota is full, immediate refusal when
  no option refused for a quota, and cleanup of anything a failed, interrupted
  or unreadable create left.
+
+ @param deleteAfter - how long Google Cloud lets the machine run before deleting it, or omitted
 
  @param image - image the fresh machine boots, or omitted for the default Ubuntu family
 
@@ -111,6 +114,7 @@ const l = tagged({ tag: 'mvm', },);
  ```
  */
 export async function gcloudCreate({
+  deleteAfter,
   image,
   location,
   memoryGiB,
@@ -123,6 +127,7 @@ export async function gcloudCreate({
   vcpus,
 }: {
   readonly name: string;
+  readonly deleteAfter?: string;
   readonly image?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
@@ -138,6 +143,16 @@ export async function gcloudCreate({
     ...(network === undefined ? {} : { network, }),
   },);
   validateGcloudName(name,);
+  if ((deleteAfter !== undefined) && (deleteAfter.trim() === '')) {
+    throw new Error(
+      '--delete-after needs a duration such as 30m or 1d2h3m4s, and the one given was empty',
+    );
+  }
+  /**
+   How long Google Cloud lets the machine run before deleting it, trimmed, or
+   omitted when the caller named none.
+   */
+  const deleteAfterValue = deleteAfter?.trim();
   /**
    Logger scoped to this create so its steps are namespaced.
    */
@@ -180,6 +195,17 @@ export async function gcloudCreate({
     ...((location === undefined) ? {} : { location, }),
     project,
   },);
+  try {
+    await sweepGcloudFoldersOfGoneMachines({
+      project,
+      rl,
+      zones,
+    },);
+  }
+  catch (error: unknown) {
+    // A failed folder sweep must not stop a create: the next listing or create sweeps it again.
+    rl.warn(`could not remove the folders of machines Google Cloud no longer lists: ${String(error)}`,);
+  }
   /**
    Network route chosen by the owner's answer of 2026-12-19.
    */
@@ -275,6 +301,7 @@ export async function gcloudCreate({
    The machine this create made, with the line naming its size and price.
    */
   const made = await runGcloudCreateAttempts({
+    ...((deleteAfterValue === undefined) ? {} : { deleteAfter: deleteAfterValue, }),
     fullName,
     iapNatGate,
     ...((imageChoice.bootImage === undefined)
