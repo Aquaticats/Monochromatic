@@ -16,6 +16,7 @@ import {
   NO_NUMBER,
   numberOf,
 } from './record-fields.ts';
+import { CACHYOS_IMAGE_LABEL_VALUE, } from './cachyos-image-labels.ts';
 import {
   MVM_IMAGE_LABEL_KEY,
   STORED_IMAGE_DIGEST_LABEL,
@@ -116,7 +117,8 @@ export function storedImageOfRecord({
     madeAtMs: ready
       ? storedImageMadeAtMsOf(labels,)
       : Number.NaN,
-    madeByMvm: labels[MVM_IMAGE_LABEL_KEY] === 'true',
+    ...((labels[MVM_IMAGE_LABEL_KEY] === CACHYOS_IMAGE_LABEL_VALUE) ? { guestSystem: 'cachyos-plain' as const, } : {}),
+    madeByMvm: (labels[MVM_IMAGE_LABEL_KEY] === 'true') || (labels[MVM_IMAGE_LABEL_KEY] === CACHYOS_IMAGE_LABEL_VALUE),
     name,
   };
 }

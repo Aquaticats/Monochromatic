@@ -156,7 +156,7 @@ export async function gcloudLeftovers(): Promise<readonly Leftover[]> {
     ].map(function storedImageEntry(image,) {
       return storedImageLeftover({
         backend: 'gcloud',
-        display: `stored dev-tools image ${image.name} (digest ${image.digest}, ${storedImageAgeWords({
+        display: `stored ${(image.guestSystem === 'cachyos-plain') ? 'plain CachyOS' : 'dev-tools'} image ${image.name} (digest ${image.digest}, ${storedImageAgeWords({
           image,
           nowMs,
         },)}${

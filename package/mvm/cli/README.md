@@ -997,11 +997,11 @@ When no predefined type meets the floors,
 a custom E2 type is made at the floors and the line names its published 5% premium.
 
 A create with no `--image` also reads one
-`gcloud compute images list --no-standard-images --filter=labels.mvm=true` call
+`gcloud compute images list --no-standard-images --filter="labels.mvm=true OR labels.mvm=cachyos-plain"` call
 started beside its machine-type plan,
 and boots the newest mvm-labelled dev-tools image under 24 hours old when its
 disk fits the 50 GiB boot disk;
-the image carries `mvm=true`,
+a dev-tools image carries `mvm=true`,
 `mvm-image-made-at` and `mvm-image-digest`.
 Otherwise it boots the plain `ubuntu-2404-lts-amd64` family,
 says so in one line,
@@ -1021,6 +1021,52 @@ neither that command nor any other touches an image without mvm's label.
 The rules,
 the life of an image and the cited Google Cloud pages are in
 [what a baked dev-tools image in Google Cloud is](doc/what-a-baked-dev-tools-image-in-google-cloud-is.md).
+
+`mvm --backend gcloud create <name> --image cachyos-plain` starts a machine that runs plain CachyOS Server Edition,
+logged into as `cachyos`.
+It ran on real machines on 2026-12-23:
+a `c3-highcpu-4` (gVNIC,
+NVMe disk) booted CachyOS,
+the first `exec` right after `create` answered,
+`cloud-init` was done,
+`sudo` and `pacman` worked,
+the root partition had grown to the 50 GB disk,
+and `destroy` took the machines away.
+The N1 family,
+virtio-net and SCSI disks were not tried.
+Google Cloud has no CachyOS image,
+so when no CachyOS image under 24 hours old is stored,
+the create makes one before it starts the machine and says to expect about 5 minutes for the whole create
+(measured:
+294 seconds,
+248 of them for the image;
+42 seconds from the stored image).
+To make it,
+a small spot machine from the plain Ubuntu family downloads CachyOS's published `.raw.zst`,
+checks its SHA-256 against the release's `SHA256SUMS`,
+writes it onto a second disk,
+and an image is made from that disk.
+Google Cloud deletes that small machine and its disks by itself
+(`--max-run-duration`)
+once the bounds of all its steps have passed,
+so a create that is killed leaves no machine standing.
+The small machine is never stopped,
+because Compute Engine drops that limit from a stopped machine,
+so the image is made from the second disk while the machine runs (`--force`);
+that way of making it was not tried on a real machine.
+The create fails when the image cannot be made or is refused;
+it never starts another system.
+Another create on the same computer waits for the one making the image.
+Interrupting the create while the image is being made removes what it made.
+The image is the baseline `x86-64` one on every machine type,
+because N1 machines can run on processors without the AVX2 that `x86-64-v3` needs.
+It carries the label `mvm=cachyos-plain`,
+so no create takes it for the Ubuntu dev-tools image,
+and `leftovers`,
+`update` and `remove-image` handle it like the others.
+`--image cachyos`,
+the one with the dev tools,
+is refused on Google Cloud.
 
 `mvm --backend gcloud list` reads `gcloud compute instances list --format=json`,
 prints each `mvm-` machine with its state,
@@ -3248,7 +3294,9 @@ the sentence on standard error is what does.
    (see [Dev tools in the Ubuntu and CachyOS images](#dev-tools-in-the-ubuntu-and-cachyos-images))
 - **cachyos-plain**:
    plain CachyOS Server Edition from CachyOS's own Server Edition image for the
-   x86-64 level this computer's processor runs,
+   x86-64 level this computer's processor runs
+   (on Google Cloud the baseline level,
+   see [The Google Cloud backend](#the-google-cloud-backend)),
    user:
    `cachyos`;
    ask for it with `--image cachyos-plain`
