@@ -1,22 +1,45 @@
 //! The injected program runner,
 //! its bounded CLI adapter and step command logs.
 
+/// Import the POSIX join helper so a step's log path is built the captured way.
 use crate::guest_script_host_paths::join_posix;
+/// Import the guest script refusal type the step runner answers on failure.
 use crate::guest_script_refusal::GuestScriptRefusal;
+/// Import the step request record and the step-ending helpers that spell a timeout or failed-start refusal.
 use crate::guest_script_step_ending::{
     GuestStepCommandRequest, step_text_of, timeout_refusal,
 };
+/// Import the command outcome record and its runner that the adapter executes real commands through.
 use crate::release_smoke_running_a_command::{CommandOutcome, run_command};
+/// Import `OpenOptions` to create the step log file that keeps a step's output.
 use std::fs::OpenOptions;
+/// Import the `Write` trait:
+/// the step's log text is written through its `write_all` method.
 use std::io::Write;
+/// Import the Unix extension that sets the step log file's owner-only mode when it is created.
 use std::os::unix::fs::OpenOptionsExt;
+/// Import the owned path type the runner's program directory is stored as.
 use std::path::PathBuf;
+/// Import the duration type the adapter converts the caller's millisecond timeout into.
 use std::time::Duration;
 
+/// The owner-only mode a step log file has,
+/// so no other account on the machine reads a step's output.
 const LOG_FILE_MODE: u32 = 0o600;
 
 /// The injected boundary for every external command a machine action runs.
 pub trait RemoteMachineProgramRunner {
+    /// What:
+    ///  `fn run_command` runs one program with its arguments inside the given millisecond bound and answers its outcome and streams.
+    /// Why:
+    ///  every step,
+    ///  listing and sample read takes this one method,
+    ///  so tests replay answers without a process.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// runCommand(program: string, args: string[], timeoutMilliseconds: number): CommandOutcome;
+    /// ```
     fn run_command(
         &mut self,
         program: &str,
@@ -27,9 +50,12 @@ pub trait RemoteMachineProgramRunner {
 
 /// The actual bounded adapter over the shared program supervisor.
 pub struct CliRemoteMachineProgramRunner {
+    /// Where named programs are looked up instead of `PATH`;
+    /// absent means `PATH`.
     program_directory: Option<PathBuf>,
 }
 
+/// Builds the production adapter that finds programs on `PATH` or in one named directory.
 impl CliRemoteMachineProgramRunner {
     /// Build the production adapter that finds programs on PATH.
     pub fn new() -> Self {
@@ -46,13 +72,38 @@ impl CliRemoteMachineProgramRunner {
     }
 }
 
+/// Builds the production adapter that finds programs on `PATH`,
+/// as `Default` implementations are expected to.
 impl Default for CliRemoteMachineProgramRunner {
+    /// What:
+    ///  `fn default` builds the same adapter `new` builds,
+    ///  with no program directory set.
+    /// Why:
+    ///  callers and tests can construct the adapter through the standard `Default` trait.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// new CliRemoteMachineProgramRunner();
+    /// ```
     fn default() -> Self {
         return Self::new();
     }
 }
 
+/// Runs one real command through the shared supervisor under the caller's bound,
+/// resolving the program in the set directory when one was given.
 impl RemoteMachineProgramRunner for CliRemoteMachineProgramRunner {
+    /// What:
+    ///  `fn run_command` resolves the program,
+    ///  converts the millisecond bound to a duration and runs the command through the shared runner.
+    /// Why:
+    ///  every machine command takes the one bounded,
+    ///  shell-free path.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const outcome = runCommand(resolved, args, Duration.fromMillis(Math.max(0, timeoutMilliseconds)));
+    /// ```
     fn run_command(
         &mut self,
         program: &str,

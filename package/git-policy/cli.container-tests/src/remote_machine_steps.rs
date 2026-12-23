@@ -1,29 +1,57 @@
 //! Per-step orchestration of a rented machine call.
 
+/// Import the guest backend record that spells the machine's `mvm` words.
 use crate::guest_options_backend::GuestBackend;
+/// Import the guest facts record naming the guest and log folder each step works for.
 use crate::guest_options_guest_facts::GuestFacts;
+/// Import the rented action type and the cargo words builder the action script starts with.
 use crate::remote_machine_action_words::{RentedAction, cargo_words_of};
+/// Import the detached script start that runs a step and returns once its launcher ran.
 use crate::remote_machine_detached::start_detached_machine_script;
+/// Import the failure type these steps answer with and the rented machine refusal it wraps.
 use crate::remote_machine_error::{
     RemoteMachineFailure, RentedMachineError,
 };
+/// Import the builder of a person's delete command so a refusal names how to remove the machine.
 use crate::remote_machine_interrupt_notice::delete_request_of;
+/// Import the log follower that streams a running step's guest log to this call's output.
 use crate::remote_machine_log_follow::follow_guest_log;
+/// Import the log name builders that name each step's log for this call's token.
 use crate::remote_machine_log_names::{
     action_log_of, call_token_of, fetch_log_of, prepare_log_of,
 };
+/// Import the action timeout and the account wrapper the machine's commands run with.
 use crate::remote_machine_options::{ACTION_TIMEOUT_MS, as_the_account};
+/// Import the pin types and reader that decide the tools a rented machine installs.
 use crate::remote_machine_pins::{PinsFailure, RentedMachinePins, rented_machine_pins};
+/// Import the injectable program runner trait every step command runs through.
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
+/// Import the action script builder that the machine runs for one action.
 use crate::remote_machine_script::action_script_of;
+/// Import the machine layout paths and the snapshot archive name the steps refer to.
 use crate::remote_machine_layout::{RENTED_REPOSITORY_DIR, SNAPSHOT_ARCHIVE};
+/// Import the commit fetch script builder that the fetch step runs inside the machine.
 use crate::rented_commit_checkout::commit_fetch_script_of;
+/// Import the Git deadline the commit fetch inside the machine runs under.
 use crate::rented_commit_git_query::GIT_DEADLINE_MILLISECONDS;
+/// Import the fetched commit record that the later steps check out inside the machine.
 use crate::rented_commit_source::RentedFetchedCommit;
 
+/// How much longer the log follower waits past an action's own timeout,
+/// so the step's own timeout refusal is read before the follower gives up.
 const FOLLOW_FINISH_MARGIN_MS: i64 = 120_000;
+/// The bound the prepare script runs inside the machine under.
 const PREPARE_TIMEOUT_MS: i64 = 1_800_000;
 
+/// What:
+///  `fn failure_of_pins` turns a pins read failure into the rented machine failure of the same class.
+/// Why:
+///  the fetch and prepare steps answer one failure type whether the lockfile read or their command failed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function failureOfPins(failure: PinsFailure): RemoteMachineFailure { ... }
+/// ```
 fn failure_of_pins(failure: PinsFailure) -> RemoteMachineFailure {
     return match failure {
         PinsFailure::Io(message) => RemoteMachineFailure::Plain(message),
