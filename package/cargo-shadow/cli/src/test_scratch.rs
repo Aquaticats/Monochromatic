@@ -110,6 +110,21 @@ pub(crate) mod in_a_private_mount_namespace;
 pub(crate) mod a_folder_whose_mount_records_reads;
 
 /// What:
+/// `mod fixture_root_taking_a_huge_sparse_length;` declares the question whether this fixture root's file system takes
+/// a sparse file of `i64::MAX` bytes,
+/// and the re-execution that mounts a tmpfs there when it does not.
+/// Why:
+/// The kept-files overflow control needs three entries of that length;
+/// ext4's `ext4_max_size` (`fs/ext4/super.c`) is 16 TiB less one block with 4 KiB blocks,
+/// while tmpfs's maximum is `MAX_LFS_FILESIZE` (`include/linux/fs.h:1325`, `LLONG_MAX` on 64-bit).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test-scratch/fixture-root-taking-a-huge-sparse-length.test-support.ts
+/// ```
+pub(crate) mod fixture_root_taking_a_huge_sparse_length;
+
+/// What:
 /// `mod stated_state_directory;` declares the state directory a test states for its own process,
 /// and the guard that refuses a test which lets the tool resolve it from the environment.
 /// Why:
