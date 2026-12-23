@@ -28,6 +28,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::CandidateVersion;
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::MarkdownRule;
+use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter::embedded_linter;
 use crate::running_every_check_in_order::fixing_markdown_in_process::markdown_linter_output::{
     LintRun,
     RemainingFinding,
@@ -856,5 +857,67 @@ fn a_linter_failure_becomes_a_note_and_other_candidates_continue() {
         }]
     );
     assert_eq!(log.borrow().len(), 3);
+    remove(root.as_path());
+}
+
+/// The example Markdown file whose Rustdoc line comment makes the linked linter fail with status 2.
+/// Why:
+///  The policy must leave a file it cannot check as it was typed at a commit,
+///  even though the linter reported warnings that would otherwise be fixed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unprocessable = readFileSync('unprocessable_markdown_example.txt', 'utf8');
+/// ```
+const UNPROCESSABLE_MARKDOWN: &str = include_str!("unprocessable_markdown_example.txt");
+
+/// A commit notes a Markdown file the linked linter cannot process once,
+///  proposes no correction to it,
+///  and leaves its bytes as they were.
+#[test]
+fn an_unprocessable_markdown_file_is_noted_and_left_as_typed_at_a_commit() {
+    let root: PathBuf = fixture("markdown-semantic-unprocessable-policy");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("f01318.md"), UNPROCESSABLE_MARKDOWN).expect("f01318.md");
+    let mut state: MarkdownState = markdown_state(Box::new(embedded_linter()));
+    state.options.rules = vec![MarkdownRule::SemanticLineBreaks];
+    let mut content: ContentState = ContentState::new();
+    let outcome: PolicyOutcome = check_markdown(
+        &mut content,
+        &add_all(),
+        &mut facts_for(repo.as_path()),
+        &mut state,
+        Trigger::PreForward,
+        true,
+    );
+    match outcome {
+        PolicyOutcome::FindingsWithNotes {
+            findings,
+            notes,
+        } => {
+            assert!(findings.is_empty(), "{findings:?}");
+            assert_eq!(notes.len(), 1, "{notes:?}");
+            assert_eq!(
+                notes[0].path,
+                Some(EventPath::from_git_bytes(b"f01318.md"))
+            );
+            assert!(
+                notes[0].message.contains("could not finish (exit status 2)"),
+                "{}",
+                notes[0].message
+            );
+            assert!(
+                notes[0].message.contains("as it was typed"),
+                "{}",
+                notes[0].message
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(content.take_proposals(), Vec::<Correction>::new());
+    assert_eq!(
+        std::fs::read(repo.join("f01318.md")).expect("f01318.md"),
+        UNPROCESSABLE_MARKDOWN.as_bytes()
+    );
     remove(root.as_path());
 }

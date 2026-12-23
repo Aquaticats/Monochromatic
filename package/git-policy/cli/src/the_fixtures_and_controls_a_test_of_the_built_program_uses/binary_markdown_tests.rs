@@ -524,6 +524,19 @@ const CHANGED_OR_DISAPPEARED: &str =
 const LONG_MARKDOWN: &[u8] = b"One sentence. Two sentence.\n";
 const FIXED_MARKDOWN: &[u8] = b"One sentence.\nTwo sentence.\n";
 
+/// The example Markdown file whose Rustdoc line comment makes the linked linter fail with status 2.
+/// Why:
+///  A commit must land it as typed,
+///  because the owner's decision is that a commit sets missing line breaks and never refuses over them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unprocessable = readFileSync('unprocessable_markdown_example.txt', 'utf8');
+/// ```
+const UNPROCESSABLE_MARKDOWN: &str = include_str!(
+    "../running_every_check_in_order/fixing_markdown_in_process/unprocessable_markdown_example.txt"
+);
+
 /// Run one wrapped commit in `repo` under the commit bound and return what the caller saw.
 fn run_commit_with(
     fixture: &Fixture,
@@ -1190,6 +1203,52 @@ fn a_file_the_engine_cannot_handle_lands_as_typed_with_one_line_naming_it() {
         .collect();
     assert_eq!(named.len(), 1, "{stderr}");
     assert!(named[0].contains("not valid UTF-8"), "{named:?}");
+    remove(&fixture);
+}
+
+/// A Markdown file the linked linter cannot process is committed as it was typed,
+///  named by one line,
+///  and its worktree copy keeps every byte.
+#[test]
+fn a_commit_with_an_unprocessable_markdown_file_goes_through_and_keeps_it_as_typed() {
+    let fixture: Fixture = fixture("markdown-semantic-unprocessable");
+    let path: OsString = plain_path(&fixture);
+    let repo: PathBuf = semantic_repository(&fixture, SEMANTIC_SETTING);
+    let unprocessable: &[u8] = UNPROCESSABLE_MARKDOWN.as_bytes();
+    std::fs::write(repo.join("f01318.md"), unprocessable).expect("f01318.md");
+    git(&fixture, repo.as_path(), &["add", "--", "f01318.md"]);
+    let committed: Observed = run_commit_with(
+        &fixture,
+        &path,
+        &repo,
+        &["commit", "--no-only", "--quiet", "--message=unprocessable"],
+    );
+    assert_eq!(
+        committed.code,
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&committed.stderr)
+    );
+    assert_eq!(
+        git(&fixture, repo.as_path(), &["show", "HEAD:f01318.md"]).stdout,
+        unprocessable
+    );
+    assert_eq!(
+        std::fs::read(repo.join("f01318.md")).expect("worktree"),
+        unprocessable
+    );
+    let stderr: String = String::from_utf8_lossy(&committed.stderr).into_owned();
+    let named: Vec<&str> = stderr
+        .lines()
+        .filter(|line| {
+            return line.contains("\"policy-incomplete\"") && line.contains("\"path\":\"f01318.md\"");
+        })
+        .collect();
+    assert_eq!(named.len(), 1, "{stderr}");
+    assert!(
+        named[0].contains("could not finish (exit status 2)"),
+        "{named:?}"
+    );
     remove(&fixture);
 }
 
