@@ -41,8 +41,7 @@ use std::path::{
 
 /// Import the exact command record and checked runner helper.
 /// What:
-///     `RepositoryCommand` carries one command and `run_checked` enforces
-///     zero exit with the captured failure text.
+///     `RepositoryCommand` carries one command and `run_checked` enforces zero exit with the captured failure text.
 /// Why:
 ///     `ssh-keygen` runs as one exact command under the injected runner.
 ///
@@ -70,7 +69,8 @@ use crate::commit_helper_hook_program::config_hook_arguments;
 
 /// Import repository option and model types.
 /// What:
-///     `RepositoryHooks`, `ScenarioRepository` and `SeedFile` describe what setup reads.
+///     `RepositoryHooks`,
+/// `ScenarioRepository` and `SeedFile` describe what setup reads.
 /// Why:
 ///     Setup branches on options and writes into the scenario root.
 ///
@@ -87,7 +87,8 @@ use crate::concurrent_repository_model::{
 
 /// Import real-Git command and configuration helpers.
 /// What:
-///     `RealGitTarget`, `configure` and `real_git` run Git through the runner.
+///     `RealGitTarget`,
+/// `configure` and `real_git` run Git through the runner.
 /// Why:
 ///     Both the bootstrap repository and hook registration use real Git.
 ///

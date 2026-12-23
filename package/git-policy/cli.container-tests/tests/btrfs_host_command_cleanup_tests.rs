@@ -91,8 +91,7 @@ use std::time::{
 ///  `Pid`,
 ///  `Signal`,
 ///  `getpid`,
-///  `kill_process` and `test_kill_process` name and end
-///  only the helper processes this test recorded;
+///  `kill_process` and `test_kill_process` name and end only the helper processes this test recorded;
 ///  the sibling signalling by process name could reach another user process.
 /// Why:
 ///  a recorded pid from a case file is the only number this test signals.

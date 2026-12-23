@@ -2,11 +2,9 @@
 //!  The package names a lifted package may not depend on,
 //!  and the path a file writes the program crate's name by.
 //! Why:
-//!  A lifted package stands alone only when its manifest names neither the
-//!  program's own package nor a folded crate,
+//!  A lifted package stands alone only when its manifest names neither the program's own package nor a folded crate,
 //!  and its files write no program crate path.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-what-the-program-may-take.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-what-the-program-may-take.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

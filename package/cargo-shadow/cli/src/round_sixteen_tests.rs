@@ -348,7 +348,7 @@ fn moved_wrapper_fixture() {
         Ok(seen) => seen,
         Err(reason) => {
             fs::write(directory.join("skip-reason"), &reason).expect("write the skip reason");
-            crate::test_scratch::skip_or_fail(&reason);
+            return;
         }
     };
     fs::write(
@@ -390,11 +390,11 @@ fn a_wrapper_moved_before_the_spawn_puts_the_launcher_in_the_wrong_group_which_t
         .status()
         .expect("the helper");
 
-    assert!(status.success(), "the helper failed: {status:?}");
     if let Ok(reason) = fs::read_to_string(directory.path().join("skip-reason")) {
         assert!(!reason.is_empty(), "the helper wrote an empty skip reason");
-        return;
+        crate::test_scratch::skip_or_fail(&reason);
     }
+    assert!(status.success(), "the helper failed: {status:?}");
     let seen: String =
         fs::read_to_string(directory.path().join("seen")).expect("what the helper saw");
     let lines: Vec<&str> = seen.lines().collect();

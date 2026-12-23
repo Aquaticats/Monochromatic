@@ -1,7 +1,6 @@
 //! What:
 //!  Round 7 of the crate split:
-//!  every release file stands at the whole path
-//!  its placement names,
+//!  every release file stands at the whole path its placement names,
 //!  every target folder has its shelf,
 //!  every sidecar follows a subject and no old index file is left behind.
 //! Why:

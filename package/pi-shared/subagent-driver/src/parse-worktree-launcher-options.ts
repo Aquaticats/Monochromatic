@@ -6,12 +6,22 @@
 
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
-import { IDLE_SECONDS_OF_A_RUN, } from './driver-constants.ts';
-import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
+  TASK_TIME_LIMIT_NOT_ENFORCED_OPTION,
+  secondsWithinTheTaskTimeLimit,
+} from './the-time-limit-of-one-task.ts';
+import {
+  type OptionSpecs,
+  parseCommandLine,
+} from './parse-command-line-options.ts';
+import {
+  BASE_OF_A_RUN_NAMING_NONE,
+  DEFAULT_RUNS_FOLDER_IN_HOME,
+  IDLE_SECONDS_OF_A_RUN,
   MODEL_OF_A_RUN_NAMING_NONE,
   PROVIDER_OF_A_RUN_NAMING_NONE,
-} from './pool-limits.ts';
+  SHARED_START_OPTION_SPECS,
+} from './run-settings-of-one-run.ts';
 import {
   cpuPercentIsTooSmall,
   cpuPercentTooSmallOf,
@@ -26,17 +36,20 @@ import {
   requiredText,
 } from './required-option-values.ts';
 
-import {
-  BASE_OF_A_RUN_NAMING_NONE,
-} from './worktree-of-a-run.ts';
-
 /**
  The launcher's command line, for the error message.
  */
 export const WORKTREE_LAUNCHER_USAGE: string =
   'start-pi-run-in-a-worktree --name=<run name> --branch=<branch> --prompt=<file> --cpu-percent=<percent> --memory=<size> --tasks=<count> --wall=<seconds> '
     + '[--base=<commit or branch>] [--run=<number>] [--session=<file>] [--provider=<name>] [--model=<name>] [--turn-cap=<n>] '
-    + '[--idle-seconds=<n>] [--runs-folder=<folder>] [--checkout-folder=<folder>] [--wait-for-the-git-wrapper]';
+    + '[--no-enforce-task-time-limit] [--idle-seconds=<n>] [--runs-folder=<folder>] [--checkout-folder=<folder>] [--wait-for-the-git-wrapper]';
+
+/**
+ The options the worktree launcher takes: the shared start options and no option of its own.
+ */
+export const WORKTREE_LAUNCHER_OPTION_SPECS: OptionSpecs = {
+  ...SHARED_START_OPTION_SPECS,
+};
 
 /**
  The branch name that tells the launcher to run in the checkout itself, without making a worktree.
@@ -55,15 +68,6 @@ const WORKTREE_FOLDER_IN_CHECKOUT: readonly string[] = [
  The prefix every worktree of a Pi run carries, so the folder says which run works there.
  */
 export const WORKTREE_PREFIX = 'pi-';
-
-/**
- The parts of the coordinator's runs folder below the home directory of whoever runs this.
- */
-const DEFAULT_RUNS_FOLDER_IN_HOME: readonly string[] = [
-  'temp',
-  'agent',
-  'pi-runs',
-];
 
 /**
  A command line the launcher cannot use.
@@ -293,10 +297,13 @@ export function parseWorktreeLauncherOptions({
       value: parsed.tasks,
       name: 'tasks',
     },),),
-    wallSeconds: requiredSeconds(optionOf({
-      value: parsed.wall,
-      name: 'wall',
-    },),),
+    wallSeconds: secondsWithinTheTaskTimeLimit({
+      option: optionOf({
+        value: parsed.wall,
+        name: 'wall',
+      },),
+      notEnforced: parsed[TASK_TIME_LIMIT_NOT_ENFORCED_OPTION] === true,
+    },),
     ...(parsed.run === undefined ? {} : { runNumber: requiredPositiveNumber(optionOf({
       value: parsed.run,
       name: 'run',
@@ -367,6 +374,7 @@ type WrittenValues = {
   readonly memory?: string;
   readonly tasks?: string;
   readonly wall?: string;
+  readonly [TASK_TIME_LIMIT_NOT_ENFORCED_OPTION]?: boolean;
   readonly run?: string;
   readonly session?: string;
   readonly provider?: string;
@@ -406,25 +414,7 @@ function writtenValuesIn(commandLine: readonly string[],): WrittenValues {
      */
     const { values, } = parseCommandLine({
       commandLine,
-      options: {
-        name: { type: 'string', },
-        branch: { type: 'string', },
-        base: { type: 'string', },
-        prompt: { type: 'string', },
-        'cpu-percent': { type: 'string', },
-        memory: { type: 'string', },
-        tasks: { type: 'string', },
-        wall: { type: 'string', },
-        run: { type: 'string', },
-        session: { type: 'string', },
-        provider: { type: 'string', },
-        model: { type: 'string', },
-        'turn-cap': { type: 'string', },
-        'idle-seconds': { type: 'string', },
-        'runs-folder': { type: 'string', },
-        'checkout-folder': { type: 'string', },
-        'wait-for-the-git-wrapper': { type: 'boolean', },
-      },
+      options: WORKTREE_LAUNCHER_OPTION_SPECS,
       usage: WORKTREE_LAUNCHER_USAGE,
       errorOf: worktreeLauncherOptionsErrorOf,
     },);

@@ -11,19 +11,101 @@
 //! // HOLDING_EDITOR_PROGRAM in './hook-program-fixture.ts'
 //! ```
 
+/// What:
+///  `HelperEnvironment` is the snapshot of environment values one helper invocation reads:
+///  the token,
+///  the marker and log folders,
+///  the Git index and work tree,
+///  the hook mode,
+///  the editor trailer and maximum wait,
+///  and the current directory.
+///  Its sibling `HelperEnvironment::from_process` reads those values from this process.
+/// Why:
+///  `run_holding_editor_with_clock` below reads the token,
+///  the marker folder and the maximum wait word from this record,
+///  so a test can drive the editor without setting real environment variables.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { HelperEnvironment } from './commit-helper-program-environment.ts';
+/// ```
 use crate::commit_helper_program_environment::HelperEnvironment;
+/// What:
+///  `write_marker` writes an empty marker file,
+///  `release_path` and `hold_path` name a point's release and hold files,
+///  `barrier_elapsed_milliseconds` reads the milliseconds since a monotonic start,
+///  and `wait_until_released_or_deadline` waits for a release file without an error.
+///  Their sibling `wait_until_released` in the same module fails at its deadline instead of returning.
+/// Why:
+///  the holding editor below writes its one marker and then waits for the release file or its maximum wait,
+///  so a scenario can hold Git's editor call open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { barrierElapsedMilliseconds, releasePath, waitUntilReleasedOrDeadline, writeMarker } from './commit-helper-marker-barrier.ts';
+/// ```
 use crate::commit_helper_marker_barrier::{
     barrier_elapsed_milliseconds,
     release_path,
     wait_until_released_or_deadline,
     write_marker,
 };
+/// What:
+///  `trim_javascript_whitespace` removes from both ends of a string the whitespace
+///  JavaScript's `String.prototype.trim` removes,
+///  and it is visible across this crate only.
+///  Its sibling `trim_javascript` in the wrapper library also trims the same characters.
+/// Why:
+///  `javascript_number` below trims the maximum wait word the way `Number(text)` does
+///  before it reads a number from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { trimJavascriptWhitespace } from './seeded-random-number-text.ts';
+/// ```
 use crate::seeded_random_number_text::trim_javascript_whitespace;
+/// What:
+///  `io` is the standard input/output module,
+///  which holds `io::Result` for fallible file work and `io::Error` with its error kinds.
+///  Its sibling `std::fs` holds the read and write functions the helper uses.
+/// Why:
+///  the two editor entry points below answer `io::Result`,
+///  and the missing message file earns an `io::Error` of kind `InvalidInput`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFileSync, writeFileSync } from 'node:fs';
+/// ```
 use std::io;
+/// What:
+///  `Path` is a borrowed filesystem path slice and `PathBuf` is an owned,
+///  growable path.
+///  Their sibling `String` is plain text with no path rules.
+/// Why:
+///  the entry points take the message file as a borrowed `Path`,
+///  and the resolved marker folder and message path are owned `PathBuf` values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolve, type Path } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+///  `Instant` is a moment on the monotonic clock that only moves forward,
+///  and `Duration` is a span of time a thread can sleep for.
+///  Their sibling `SystemTime` is the wall clock,
+///  which a clock change can step backwards.
+/// Why:
+///  `run_holding_editor` below captures one `Instant` at start and turns the elapsed time into milliseconds,
+///  and the sleeps are `Duration` values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // performance.now() is monotonic; Date.now() is a wall clock.
+/// ```
 use std::time::{
     Duration,
     Instant,

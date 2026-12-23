@@ -2,14 +2,60 @@
 //!  Runs plan step 8's sweep arms inside the guest against its own pool.
 //! Why:
 //!  The sweep needs root-made layouts and its refusals,
-//!  and its markers and
-//!  measurements prove every arm ran.
+//!  and its markers and measurements prove every arm ran.
 
+/// Import the resolved adoption guest target.
+///
+/// What:
+///     `AdoptionGuestTarget` pairs the backend record with the script words resolved for it;
+///     its sibling a bare `GuestBackend` lacks the hostname rule the sweep script exports.
+/// Why:
+///     the sweep arm exports the guest hostname from the target's words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AdoptionGuestTarget } from './check-guest-adoption-backend.ts';
+/// ```
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
+/// Import this package's detached-step starter and its log puller.
+///
+/// What:
+///     `detached_step` starts one script that outlives its start command and waits for its status line,
+///     and `pull_log` copies one guest log into the host's log folder;
+///     their sibling `guest_script` would hold the host command open for the sweep's whole runtime.
+/// Why:
+///     the sweep arms run as a detached step and their log is pulled after the step ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { detachedStep, pullLog } from './check-guest-adoption-detached.ts';
+/// ```
 use crate::check_guest_adoption_detached::{
     detached_step,
     pull_log,
 };
+/// Import the sweep arm's fixture constants and expected markers.
+///
+/// What:
+///     `ARM_TIMEOUT_MILLISECONDS` bounds the arm and `CRATE_DIRECTORY` is where the crate sits in the guest,
+///     `FINISH_MARGIN_MILLISECONDS` the host's extra wait,
+///     `OPEN_ZFS_PATH` the guest's OpenZFS userspace path,
+///     `STORE_POOL` the pool the sweep destroys layouts in,
+///     `SWEEP_CHECKOUT` and `SWEEP_STALE_CHECKOUT` the two checkouts the arms mount at,
+///     `SWEEP_GUEST_VARIABLE` the variable the sweep test reads,
+///     `expected_sweep_markers` and `expected_sweep_measurements` the lines and measurements the log must hold;
+///     their sibling literals here would drift from the adoption fixture.
+/// Why:
+///     the sweep script exports and cleans those paths and the pulled log is judged by those lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import {
+///   ARM_TIMEOUT_MILLISECONDS, CRATE_DIRECTORY, FINISH_MARGIN_MILLISECONDS, OPEN_ZFS_PATH, STORE_POOL,
+///   SWEEP_CHECKOUT, SWEEP_GUEST_VARIABLE, SWEEP_STALE_CHECKOUT, expectedSweepMarkers,
+///   expectedSweepMeasurements,
+/// } from './check-guest-adoption-fixture.ts';
+/// ```
 use crate::check_guest_adoption_fixture::{
     ARM_TIMEOUT_MILLISECONDS,
     CRATE_DIRECTORY,
@@ -22,11 +68,83 @@ use crate::check_guest_adoption_fixture::{
     expected_sweep_markers,
     expected_sweep_measurements,
 };
+/// Import the injectable process boundary the guest commands run through.
+///
+/// What:
+///     `ProgramRunner` is the trait whose real implementation starts host processes and whose fake records them;
+///     its sibling calling the operating system directly would make the arm untestable without a guest.
+/// Why:
+///     the sweep's detached step and log pull run through the passed runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
+/// Import the check that refuses a log lacking an expected line.
+///
+/// What:
+///     `require_markers` refuses a log that misses an expected line;
+///     its sibling a substring search anywhere in the log would accept a marker in the wrong place.
+/// Why:
+///     the pulled sweep log must prove every arm and measurement ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { requireMarkers } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_arm_log::require_markers;
+/// Import the record of the guest name and log folder this run chose.
+///
+/// What:
+///     `GuestChosen` holds the guest's name and the folder its host logs go in;
+///     its sibling passing the two strings separately would let them drift apart.
+/// Why:
+///     the arm's script and log pull read the guest name and log folder from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestChosen } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+/// Import the refusal type this arm answers on a failed step or a bad log.
+///
+/// What:
+///     `GuestScriptRefusal` carries the refusal's class name and its sentence;
+///     its sibling a bare `String` would lose the class name captured refusals compare.
+/// Why:
+///     the arm's errors leave this function in that shared type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestScriptRefusal } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+/// Import the quoting helper for one single-quoted shell word.
+///
+/// What:
+///     `shell_quote` quotes one text as one single-quoted shell word;
+///     its sibling raw interpolation would let a marker's spaces split the `grep` pattern.
+/// Why:
+///     each expected marker and measurement is pasted into a `grep` line of the sweep script.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellQuote } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_script_text::shell_quote;
+/// Import the shared-folder preparation state the detached step hands on.
+///
+/// What:
+///     `PreparedGuests` records which guests already have a shared folder so it is made once;
+///     its sibling passing a fresh value each step would re-create the folder.
+/// Why:
+///     the detached step makes the guest's shared folder only once through this state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PreparedGuests } from '@monochromatic-dev/git-policy-cli-container-tests';
+/// ```
 use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 
 /// The log the sweep arm writes inside the guest's shared folder.

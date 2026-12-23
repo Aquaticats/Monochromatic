@@ -1,8 +1,7 @@
 //! What:
 //!  Pure request dispatch for the split lifted path claims corpus.
 //! Why:
-//!  The path-shape and sentence cases call the pure public operations
-//!  directly over captured request records.
+//!  The path-shape and sentence cases call the pure public operations directly over captured request records.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,8 +30,7 @@ use super::request_values::{
 /// What:
 ///  Dispatch one captured pure request.
 /// Why:
-///  Each pure case calls the same public operation the TypeScript capture
-///  called.
+///  Each pure case calls the same public operation the TypeScript capture called.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

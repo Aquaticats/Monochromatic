@@ -3,8 +3,7 @@
 ## Status
 
 Unapproved and non-final reference capture for issue 6360.
-It records the TypeScript behavior before the Rust port of
-`git-read-fixture.ts`,
+It records the TypeScript behavior before the Rust port of `git-read-fixture.ts`,
 `landed-commit-fixture.ts`,
 `push-notice-fixture.ts`,
 `push-rejection-fixture.ts`
@@ -15,8 +14,7 @@ checked and what stays open is stated in this file.
 
 ## Boundary
 
-These files are the durable oracle for the named TypeScript modules of
-`package/git-policy/cli/e2e`.
+These files are the durable oracle for the named TypeScript modules of `package/git-policy/cli/e2e`.
 They cover read-only real-Git history,
 tree and blob reads,
 ancestry,
@@ -33,8 +31,7 @@ No live checkout,
 service,
 network,
 credentials or real user state is used.
-Every Git command runs in a disposable fixture under the capture run's own scratch tree
-with its own `HOME`,
+Every Git command runs in a disposable fixture under the capture run's own scratch tree with its own `HOME`,
 isolated `XDG_RUNTIME_DIR`,
 `GIT_CONFIG_NOSYSTEM=1`,
 `LANG=C`,
@@ -43,8 +40,7 @@ and no session bus address.
 
 ## Captured revision
 
-Captured from the checked-out tree at
-`81589f916c16595794644238140737a1ffa9cd73`.
+Captured from the checked-out tree at `81589f916c16595794644238140737a1ffa9cd73`.
 The last changes to the captured TypeScript files are
 `75e8c15fd5999d391e687bddd43bc32b76a2be4a` for `git-read-fixture.ts`,
 `cb72400c00836a76cfc8d3cf4cce97a66eb006c3` for `landed-commit-fixture.ts`,
@@ -56,8 +52,7 @@ The capture ran with Node v26.15.1 and Git 2.56.1.
 ## Files
 
 - `git-read-cases.json`:
-  the deterministic repository recipe and the captured answers of
-  `readHistory`,
+  the deterministic repository recipe and the captured answers of `readHistory`,
   `stateOf`,
   `treeBytes`,
   `isAncestor`,
@@ -65,8 +60,7 @@ The capture ran with Node v26.15.1 and Git 2.56.1.
   `firstParentChain`,
   `mergeOnto`
   and `landedCommit`.
-  The recipe builds one main repository with
-  a root commit,
+  The recipe builds one main repository with a root commit,
   a modifying commit with a leading newline in its message,
   a feature branch commit,
   a main-only commit,
@@ -102,8 +96,7 @@ The capture ran with Node v26.15.1 and Git 2.56.1.
   and multiple later attempts.
   Inputs use the ledger `AttemptRecord` and `AuxiliaryRecord` JSON shapes.
 - `push-notice-cases.json`:
-  the captured behavior of `showPushNotices`
-  on absent notice and Git directories,
+  the captured behavior of `showPushNotices` on absent notice and Git directories,
   an empty notice directory,
   one notice file,
   a file and a directory entry,
@@ -129,8 +122,7 @@ so the recipe makes each commit wait until the wall-clock second has advanced be
 That keeps the commit-time order of `git log --branches` stable without setting date variables.
 The following fields are normalized:
 
-- Every commit object ID is replaced by `commit:<recipe name>`
-  using the name of the recipe operation that created it.
+- Every commit object ID is replaced by `commit:<recipe name>` using the name of the recipe operation that created it.
   This applies to history,
   ancestry inputs and results,
   chain results,
@@ -138,8 +130,7 @@ The following fields are normalized:
   changed path inputs
   and rejection messages.
   Blob and tree object IDs are content-only and stay exact.
-- Absolute capture paths in error messages and stand-in wrapper working directories
-  are replaced by `<root>`,
+- Absolute capture paths in error messages and stand-in wrapper working directories are replaced by `<root>`,
   `<caseRoot>`,
   `<worktree>`
   and `<gitDir>`.
@@ -162,8 +153,7 @@ host or machine identifier appears in a fixture.
 
 At revision `81589f916c16595794644238140737a1ffa9cd73`:
 
-1. Run Node v26.15.1
-   with a TypeScript capture script kept outside the repository.
+1. Run Node v26.15.1 with a TypeScript capture script kept outside the repository.
 2. Import `treeBytes`,
    `stateOf`,
    `readHistory`,

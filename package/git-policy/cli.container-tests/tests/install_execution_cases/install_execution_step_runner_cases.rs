@@ -144,8 +144,7 @@ fn step_environment(
 /// What:
 ///  `step_runner_corpus_matches_captured_cases` runs every captured step case.
 /// Why:
-///  Each accepted and rejected step-runner branch is held to the TypeScript
-///  oracle.
+///  Each accepted and rejected step-runner branch is held to the TypeScript oracle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

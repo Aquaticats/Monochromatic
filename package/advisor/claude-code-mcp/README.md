@@ -143,12 +143,15 @@ with the calling folder as its working directory and these arguments:
 ```
 
 The flag set comes from `doc/planning/claude-code-mcp-advisor.md`,
-"Starting the reviewer" and "Model choice, fallback and the answer text",
+"Starting the reviewer" and "Model choice,
+fallback and the answer text",
 and from the request captures in
 `doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-reviewer-run.md`:
 the probe record measured that `--setting-sources ''` removes the owner's auto-mode rules and additional folder,
 and that the built-in advisor is removed by the environment variable below.
-`--fallback-model`, `--max-budget-usd`, `--bare` and resume flags are never passed;
+`--fallback-model`,
+`--max-budget-usd`,
+`--bare` and resume flags are never passed;
 the server drives the ordered fallback itself so it can name why an earlier model did not answer,
 and a call has no money cap,
 as the owner decided (Q43 in `doc/handover/claude-code-mcp-advisor-grilling.md`).
@@ -162,15 +165,18 @@ passed to every attempt;
 the entry file passes the named constant `ADVISOR_REVIEWER_EFFORT` (`xhigh`) beside the deadline constant;
 one comparison of `high` and `xhigh` is recorded beside it,
 and the spread between repeated runs that would let it decide is not measured.
-When no effort is given, no `--effort` argument is passed.
+When no effort is given,
+no `--effort` argument is passed.
 
 The reviewer's environment is built from the base environment,
 with every inherited variable whose name starts with `CLAUDE` removed
 (probe four measured a run with every Claude variable removed answering normally),
 then with:
 
-- `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, which the probe record measured removing the built-in `advisor` tool and guidance from a reviewer request;
-- `MONOCHROMATIC_DEV_ADVISOR_REVIEWER_RUN=1`, the exported recursion-guard marker whose exact name is this package's choice.
+- `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`,
+  which the probe record measured removing the built-in `advisor` tool and guidance from a reviewer request;
+- `MONOCHROMATIC_DEV_ADVISOR_REVIEWER_RUN=1`,
+  the exported recursion-guard marker whose exact name is this package's choice.
 
 The text is written to standard input with backpressure and no shell,
 so quotes,
@@ -182,28 +188,50 @@ and an input larger than a pipe buffer arrives whole.
 Each attempt is classified from the fields a real `claude -p --output-format json` result printed,
 as recorded in `doc/handover/claude-code-mcp-advisor-grilling-evidence/`:
 
-- an answer: `is_error: false`, a non-blank string `result` and a `modelUsage` object naming one model (real runs, `long-conversation-review-by-fable-result.txt` and probe record question six);
-- input too large, recognized by fields rather than one exact sentence: either the pre-send shape with `terminal_reason: blocking_limit` and `api_error: prompt_too_long`, or the API shape with `terminal_reason: prompt_too_long`, `api_error_status: 400` and `api_error_type: invalid_request_error` (both shapes in the record [`doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt`](../../../doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt)); either returns at once as `status: 'input-too-large'` because cutting the text is the caller's job, not a reason to ask the next model;
-- an answer cut at the output limit: `api_error: max_output_tokens` or `stop_reason: max_tokens` (real run, probe record question five);
-- an empty answer: a blank `result` string (a stand-in boundary fixture);
-- output that is not the expected JSON: malformed stdout or a JSON result missing its required fields (stand-in fixtures);
-- a plan-limit refusal: `is_error: true`, `terminal_reason: api_error`,
-  `api_error: usage_limit_reached`, `api_error_status: 429` and `api_error_type: rate_limit_error`
+- an answer:
+  `is_error: false`,
+  a non-blank string `result` and a `modelUsage` object naming one model (real runs,
+  `long-conversation-review-by-fable-result.txt` and probe record question six);
+- input too large,
+  recognized by fields rather than one exact sentence:
+  either the pre-send shape with `terminal_reason: blocking_limit` and `api_error: prompt_too_long`,
+  or the API shape with `terminal_reason: prompt_too_long`,
+  `api_error_status: 400` and `api_error_type: invalid_request_error` (both shapes in the record [`doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt`](../../../doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt));
+  either returns at once as `status: 'input-too-large'` because cutting the text is the caller's job,
+  not a reason to ask the next model;
+- an answer cut at the output limit:
+  `api_error: max_output_tokens` or `stop_reason: max_tokens` (real run,
+  probe record question five);
+- an empty answer:
+  a blank `result` string (a stand-in boundary fixture);
+- output that is not the expected JSON:
+  malformed stdout or a JSON result missing its required fields (stand-in fixtures);
+- a plan-limit refusal:
+  `is_error: true`,
+  `terminal_reason: api_error`,
+  `api_error: usage_limit_reached`,
+  `api_error_status: 429` and `api_error_type: rate_limit_error`
   (real capture in "The plan-limit refusal" of
   [`doc/handover/claude-code-mcp-advisor-grilling-evidence/measurements-of-the-reviewer-on-recorded-long-sessions.md`](../../../doc/handover/claude-code-mcp-advisor-grilling-evidence/measurements-of-the-reviewer-on-recorded-long-sessions.md));
   it becomes `plan-limit-reached` with a reason saying the plan's usage limit
   for that model is reached and naming no reset time,
   because the reset times the harness gives are unreliable,
   and the server still asks the next model;
-- an error result: `is_error: true` after the cases above,
+- an error result:
+  `is_error: true` after the cases above,
   including a `usage_limit_reached` refusal missing any of the recorded fields
   (other rate-limit fields copied from the probe's local-endpoint stand-in in question six);
-- a failed start: the process never spawned (Node spawn error);
-- a run that outlived the shared deadline, or a cancelled call: the runner sends `SIGKILL` to the detached reviewer process group and waits for the process to close.
+- a failed start:
+  the process never spawned (Node spawn error);
+- a run that outlived the shared deadline,
+  or a cancelled call:
+  the runner sends `SIGKILL` to the detached reviewer process group and waits for the process to close.
 
 An answer returns `status: 'answered'` with the answer,
 the reported model name from `modelUsage`,
-the model's reported `contextWindow` in tokens when the JSON named one (`OLR`: read from the owner, never typed),
+the model's reported `contextWindow` in tokens when the JSON named one (`OLR`:
+read from the owner,
+never typed),
 the requested model,
 why each earlier model did not answer,
 and every attempt with its token counts and timing.
@@ -220,10 +248,16 @@ The tool handler composes the package pieces in this order:
 - refuse when the recursion marker variable is present in the server environment;
 - read the settings file and refuse when it is invalid or `enabled` is false;
 - refuse when the session id or tool-call id is missing;
-- find the calling conversation with `findCallingConversation`, refusing with the finder's plain reason and a fix when it cannot be traced to a file;
+- find the calling conversation with `findCallingConversation`,
+  refusing with the finder's plain reason and a fix when it cannot be traced to a file;
 - read the conversation with `readConversationContext` and write it with `serializeConversation`;
-- send the full text to `runReviewer`, and after each `input-too-large` refusal send again with a whole-message fit from `fitWholeMessages`;
-- format the answer with `formatAdvisorAnswer`, whose last line names the answering model, earlier fallback reasons, any unknown record kinds the parser skipped, and any cut conversation;
+- send the full text to `runReviewer`,
+  and after each `input-too-large` refusal send again with a whole-message fit from `fitWholeMessages`;
+- format the answer with `formatAdvisorAnswer`,
+  whose last line names the answering model,
+  earlier fallback reasons,
+  any unknown record kinds the parser skipped,
+  and any cut conversation;
 - append one ledger line for the call however it ended.
 
 ### Size refusals and whole-message cuts
@@ -234,13 +268,18 @@ the next fit scales the refused fit's characters by that limit over that request
 less a named margin because the recorded API shape prints both numbers as estimates
 (`~751246 tokens (limit 200000)` in shape two of
 [`doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt`](../../../doc/handover/claude-code-mcp-advisor-grilling-evidence/two-shapes-of-a-size-refusal-from-claude-print.txt)).
-A refusal that names no sizes, such as the measured nine-megabyte refusal of shape one,
+A refusal that names no sizes,
+such as the measured nine-megabyte refusal of shape one,
 is answered by halving the previous fit's characters.
-The server then calls `fitWholeMessages` with the room, bounded by the reported context window in tokens as a conservative one-character-per-token cap when the refusal JSON reports one.
+The server then calls `fitWholeMessages` with the room,
+bounded by the reported context window in tokens as a conservative one-character-per-token cap when the refusal JSON reports one.
 This is written beside the rule in `src/advisor-review-with-fitting.ts`.
-Attempts remain bounded by the logarithm of the conversation's size, not its message count.
-The final fit's `cut`, `omittedItems` and `omittedChars` become the answer's cut notice.
-When no whole-message fit can be shorter, the tool refuses with the reason and a fix.
+Attempts remain bounded by the logarithm of the conversation's size,
+not its message count.
+The final fit's `cut`,
+`omittedItems` and `omittedChars` become the answer's cut notice.
+When no whole-message fit can be shorter,
+the tool refuses with the reason and a fix.
 
 ### Refusals the calling model sees
 
@@ -267,8 +306,11 @@ There is no project file.
 `enabled` is `true` and `reviewerModels` is `["fable", "opus"]`.
 A present file is JSON with comments and trailing commas and holds only these keys:
 
-- `enabled`: `true` or `false`;
-- `reviewerModels`: an ordered list of one or more non-empty model names, each tried in turn until one answers.
+- `enabled`:
+  `true` or `false`;
+- `reviewerModels`:
+  an ordered list of one or more non-empty model names,
+  each tried in turn until one answers.
 
 `parseAdvisorSettings` checks text directly.
 A file that does not parse,
@@ -289,16 +331,45 @@ or under an absolute `XDG_STATE_HOME` in `monochromatic-dev/advisor/calls.jsonl`
 The writer creates the folder when it is absent.
 Each line is a JSON object with:
 
-- `time`: ISO 8601 finish time, defaulting to the moment of writing;
-- `sessionId` and `toolCallId`: the calling session and tool call identifiers, with `(unknown)` when a refusal arrived without one;
-- `model`: the reported model that answered, when one did;
-- `fallbackReason`: why an earlier model did not answer, when one failed;
-- `serializedTextBytes`: size of the full serialized conversation text in UTF-8 bytes before any size cut, zero when the call refused before serialization;
-- `tokens`: total tokens the call used, each attempt counted once, including size-refusal retries and fallback attempts; input, cache-creation, cache-read and output counts are summed and thinking is not counted twice inside output;
-- `seconds`: wall-clock seconds the call took;
-- `outcome`: how the call ended, one of `answered`, `disabled`, `settings-invalid`, `recursion-refused`, `missing-call-metadata`, `conversation-not-found`, `input-too-large`, `reviewer-exhausted`, `reviewer-deadline`, `cancelled` or `error`.
+- `time`:
+  ISO 8601 finish time,
+  defaulting to the moment of writing;
+- `sessionId` and `toolCallId`:
+  the calling session and tool call identifiers,
+  with `(unknown)` when a refusal arrived without one;
+- `model`:
+  the reported model that answered,
+  when one did;
+- `fallbackReason`:
+  why an earlier model did not answer,
+  when one failed;
+- `serializedTextBytes`:
+  size of the full serialized conversation text in UTF-8 bytes before any size cut,
+  zero when the call refused before serialization;
+- `tokens`:
+  total tokens the call used,
+  each attempt counted once,
+  including size-refusal retries and fallback attempts;
+  input,
+  cache-creation,
+  cache-read and output counts are summed and thinking is not counted twice inside output;
+- `seconds`:
+  wall-clock seconds the call took;
+- `outcome`:
+  how the call ended,
+  one of `answered`,
+  `disabled`,
+  `settings-invalid`,
+  `recursion-refused`,
+  `missing-call-metadata`,
+  `conversation-not-found`,
+  `input-too-large`,
+  `reviewer-exhausted`,
+  `reviewer-deadline`,
+  `cancelled` or `error`.
 
-One line is written for every call, however it ended.
+One line is written for every call,
+however it ended.
 
 A line holds neither the conversation nor the advice.
 `appendAdvisorLedgerEntry` opens the ledger in append mode and writes one line and its newline in one write,
@@ -315,10 +386,16 @@ Other malformed complete lines are logged and skipped so one damaged line leaves
 that made one MCP tool call and at which assistant record that conversation ends.
 Its inputs are what an MCP server knows when its tool is called:
 
-- `sessionId`: the value of `CLAUDE_CODE_SESSION_ID`;
-- `projectFolder`: the caller's project folder from `CLAUDE_PROJECT_DIR`, or the server's working folder;
-- `toolUseId`: the value of `_meta['claudecode/toolUseId']` from the `tools/call` request;
-- optional `homeFolder` (defaulting to the runtime's home folder), `logger`, `waitLimitMs` and `pollIntervalMs`.
+- `sessionId`:
+  the value of `CLAUDE_CODE_SESSION_ID`;
+- `projectFolder`:
+  the caller's project folder from `CLAUDE_PROJECT_DIR`,
+  or the server's working folder;
+- `toolUseId`:
+  the value of `_meta['claudecode/toolUseId']` from the `tools/call` request;
+- optional `homeFolder` (defaulting to the runtime's home folder),
+  `logger`,
+  `waitLimitMs` and `pollIntervalMs`.
 
 The project folder is resolved to an absolute path
 and its session folder sits under `<homeFolder>/.claude/projects`,
@@ -327,9 +404,10 @@ as `doc/handover/claude-code-mcp-advisor-grilling-evidence/probe-seven-server-so
 Candidate root session files in that folder are the file named `<sessionId>.jsonl`
 and every other `.jsonl` file whose records carry `sessionId`
 as their top-level `session_id` field.
-Choosing among files reads only each file's metadata, one look per file.
-A file whose modification time is older than `CALLING_CONVERSATION_RECENT_FILE_WINDOW_MS` (120000 ms, two minutes)
-is never opened.
+Choosing among files reads only each file's metadata,
+one look per file.
+A file whose modification time is older than `CALLING_CONVERSATION_RECENT_FILE_WINDOW_MS` (120000 ms,
+two minutes) is never opened.
 That window is sized from the measured run of 2026-12-20:
 a real project's session folder held 170 files of about 18 GB together,
 the largest 6.7 GB,
@@ -343,16 +421,19 @@ The file written last by modification time is tried first;
 equal times fall back to path order.
 The finder does not rely on `derived-from` records:
 probe eight measured that after a second `/clear` the new file's `derived-from` names only the file before it,
-while its `assistant`, `user` and `attachment` records still carry the calling process's id as `session_id`.
+while its `assistant`,
+`user` and `attachment` records still carry the calling process's id as `session_id`.
 
 File content is read from its end through `readSessionTranscript` with `tailBytes`.
-The first window is `CALLING_CONVERSATION_TAIL_WINDOW_BYTES` (262144 bytes, 256 KiB),
+The first window is `CALLING_CONVERSATION_TAIL_WINDOW_BYTES` (262144 bytes,
+256 KiB),
 the same last-262144-byte window the cost-dismissal reader uses;
 the measured example assistant records in
 `doc/handover/claude-code-mcp-advisor-grilling-evidence/shapes-of-the-records-in-an-interactive-code-mode-session.txt`
 carry strings at most 3,784 characters long.
 When the answer is absent the window doubles until it covers the whole file or reaches
-`CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES` (4194304 bytes, 4 MiB).
+`CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES` (4194304 bytes,
+4 MiB).
 That bound is sized from the measured workload:
 one file was 6.7 GB and a whole-file read exhausted a four-gigabyte heap after 24 seconds,
 the longest string in the measured example records is 51,099 characters,
@@ -370,7 +451,8 @@ from the end of each candidate root file first and then from the end of its rece
 A subagent call is found in its own file under the selected root session's `subagents` folder,
 as probe one and probe eight measured.
 A subagent file older than the recent-file window is not opened.
-A partial trailing line is ignored by the session-transcript reader, so it cannot match by substring.
+A partial trailing line is ignored by the session-transcript reader,
+so it cannot match by substring.
 
 The session file is still being written while the tool runs,
 so the finder polls until the record exists,
@@ -381,7 +463,8 @@ probe two saw the assistant record absent at 1 ms and present at 51 ms,
 probe four saw it absent at 201 ms and present at 1005 ms,
 probe one saw a subagent call's record absent at 54 ms and present at 202 ms,
 and probe six saw a script's assistant record present at 11 ms.
-Unchanged files are not reread; the reader caches a file's tail window by size and modification time.
+Unchanged files are not reread;
+the reader caches a file's tail window by size and modification time.
 
 For a call made from a script in Code Mode,
 the request's `toolUseId` starts `repl_` and no record holds it while the call runs,
@@ -389,26 +472,37 @@ as probe six measured.
 The finder selects the newest candidate root file (the file written last),
 reads its newest `call-started` record from the end,
 and waits for the complete assistant record holding that started call's `toolUseId`.
-That assistant record is the model's message holding the script, and the conversation ends there.
+That assistant record is the model's message holding the script,
+and the conversation ends there.
 
-The result carries `transcriptPath`, `endRecord`, `endRecordUuid` when the record has one,
+The result carries `transcriptPath`,
+`endRecord`,
+`endRecordUuid` when the record has one,
 `foundBy` (`call-record` or `newest-started-call`) and `foundIn` (`environment-named-file` or `environment-naming-file`,
-naming the selected root file; a subagent transcript sits under that root session's `subagents` folder).
+naming the selected root file;
+a subagent transcript sits under that root session's `subagents` folder).
 
 Refusals are `CallingConversationFinderError` instances with plain messages naming what was looked for and where
 and one of these kinds:
-`invalid-input`, `session-folder-not-found` (a session started with `--no-session-persistence` leaves no folder),
-`session-folder-unreadable`, `session-file-not-found`, `session-file-search-bound-reached`,
-`call-record-not-found`, `started-call-not-found` and `started-call-record-not-found`.
+`invalid-input`,
+`session-folder-not-found` (a session started with `--no-session-persistence` leaves no folder),
+`session-folder-unreadable`,
+`session-file-not-found`,
+`session-file-search-bound-reached`,
+`call-record-not-found`,
+`started-call-not-found` and `started-call-record-not-found`.
 The finder also exports `CALLING_CONVERSATION_RECENT_FILE_WINDOW_MS`,
 `CALLING_CONVERSATION_TAIL_WINDOW_BYTES` and `CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES`
 as the stated bounds.
 
 What the finder does not cover:
 
-- a resume inside one process, which the probe record did not measure;
-- a subagent that calls the tool from a script, since the script path reads only the active root session file;
-- several scripts running at once, since the newest `call-started` record cannot identify which script made the call;
+- a resume inside one process,
+  which the probe record did not measure;
+- a subagent that calls the tool from a script,
+  since the script path reads only the active root session file;
+- several scripts running at once,
+  since the newest `call-started` record cannot identify which script made the call;
 - nested subagents or several subagent files holding the same tool-call id,
   where only direct `subagents` files are searched and the first in name order wins.
 
@@ -417,28 +511,49 @@ because probe eight measured all cleared files carrying the calling process's id
 
 ## Exports
 
-- `readAdvisorSettings`, `parseAdvisorSettings`, `AdvisorSettingsError` and
-  `DEFAULT_ADVISOR_SETTINGS` from `src/advisor-settings.ts`;
-- `appendAdvisorLedgerEntry`, `readAdvisorLedger` and `AdvisorLedgerError`
+- `readAdvisorSettings`,
+  `parseAdvisorSettings`,
+  `AdvisorSettingsError` and `DEFAULT_ADVISOR_SETTINGS` from `src/advisor-settings.ts`;
+- `appendAdvisorLedgerEntry`,
+  `readAdvisorLedger` and `AdvisorLedgerError`
   from `src/advisor-call-ledger.ts`;
-- `advisorSettingsFilePath`, `advisorLedgerFilePath` and the
+- `advisorSettingsFilePath`,
+  `advisorLedgerFilePath` and the
   `AdvisorUserPathOptions` type from `src/advisor-user-paths.ts`;
 - `createAdvisorServer` and `CreateAdvisorServerOptions` from `src/advisor-server.ts`,
-  which takes the call deadline in milliseconds and optional effort, environment,
-  home, working folder and executable overrides;
-- the server name, title, tool name, instructions, description, question description and `_meta` constants from `src/advisor-server-text.ts`;
+  which takes the call deadline in milliseconds and optional effort,
+  environment,
+  home,
+  working folder and executable overrides;
+- the server name,
+  title,
+  tool name,
+  instructions,
+  description,
+  question description and `_meta` constants from `src/advisor-server-text.ts`;
 - the `AdvisorCallOutcome` type from `src/advisor-call-types.ts`;
-- the `AdvisorSettings`, `AdvisorLedgerEntry`, `AdvisorLedgerEntryInput`,
+- the `AdvisorSettings`,
+  `AdvisorLedgerEntry`,
+  `AdvisorLedgerEntryInput`,
   `AdvisorLedgerRead` and `AppendAdvisorLedgerEntryOptions` types;
 - `runReviewer` from `src/reviewer-run.ts`;
 - `AdvisorReviewerError` from `src/reviewer-error.ts`;
 - `reviewerArguments` and `reviewerEnvironment` from `src/reviewer-environment.ts`;
-- `ADVISOR_REVIEWER_MARKER_VARIABLE`, `ADVISOR_REVIEWER_MARKER_VALUE`, `REVIEWER_DISABLE_ADVISOR_VARIABLE` and `REVIEWER_DISABLE_ADVISOR_VALUE` from `src/reviewer-environment.ts`;
-- the result, attempt, usage, fallback, option and error-kind types from `src/reviewer-types.ts`;
+- `ADVISOR_REVIEWER_MARKER_VARIABLE`,
+  `ADVISOR_REVIEWER_MARKER_VALUE`,
+  `REVIEWER_DISABLE_ADVISOR_VARIABLE` and `REVIEWER_DISABLE_ADVISOR_VALUE` from `src/reviewer-environment.ts`;
+- the result,
+  attempt,
+  usage,
+  fallback,
+  option and error-kind types from `src/reviewer-types.ts`;
 - `findCallingConversation` from `src/find-calling-conversation.ts`;
 - `CallingConversationFinderError` from `src/calling-conversation-error.ts`;
 - `CALLING_CONVERSATION_WAIT_LIMIT_MS` and `CALLING_CONVERSATION_POLL_INTERVAL_MS` from `src/finding-call-record.ts`;
-- the finder option, result, found-by, found-in and error-kind types from `src/calling-conversation-types.ts`.
+- the finder option,
+  result,
+  found-by,
+  found-in and error-kind types from `src/calling-conversation-types.ts`.
 
 ## Tests
 
@@ -456,12 +571,14 @@ malformed settings,
 a call from inside a reviewer run,
 a conversation that cannot be found,
 a missing tool-call id,
-a size refusal followed by whole-message cuts and an answer with the cut notice and bounded attempts, including the API `prompt_too_long` shape that states its request size and limit,
+a size refusal followed by whole-message cuts and an answer with the cut notice and bounded attempts,
+including the API `prompt_too_long` shape that states its request size and limit,
 a first model failing and the second answering with reasons in the last line,
 a first model refusing for its plan usage limit with no reset time in the last line or ledger,
 every model failing,
 a deadline,
-passing the configured effort to the first attempt, the attempt after a size refusal and the second model,
+passing the configured effort to the first attempt,
+the attempt after a size refusal and the second model,
 passing no `--effort` when no effort is given,
 a cancel ending the reviewer process,
 two calls side by side each with its own answer and ledger line,
@@ -533,9 +650,15 @@ pants --no-pantsd export-codegen //package/advisor/claude-code-mcp:lint
 
 - The spread between repeated reviews is not measured,
   so the comparison of reviewer efforts decides nothing yet.
-- The finder does not cover a resume inside one process, a subagent calling from a script, several scripts at once,
-  or nested and duplicate-call-id subagent files, as the section above states.
-- Whether a size refusal reports a context window is unmeasured; the retry uses a reported window when present, the refusal's stated request size and limit when it names both, and halving when it names neither.
+- The finder does not cover a resume inside one process,
+  a subagent calling from a script,
+  several scripts at once,
+  or nested and duplicate-call-id subagent files,
+  as the section above states.
+- Whether a size refusal reports a context window is unmeasured;
+  the retry uses a reported window when present,
+  the refusal's stated request size and limit when it names both,
+  and halving when it names neither.
 
 ## Serializing the conversation for the reviewer
 
@@ -566,35 +689,61 @@ Every frame line begins with `<<< ADVISOR-SERIALIZED ` and ends with ` >>>`,
 and carries `nonce=<JSON string>` followed by ordered JSON-encoded fields.
 Metadata field values from session records are JSON encoded so a newline or control character cannot break a frame line.
 Conversation message text and the focus question are left unescaped inside their frames,
-so code, logs and control characters reach the reviewer as written.
-Conversation content that holds the writer's labels, frame-shaped lines with another nonce,
+so code,
+logs and control characters reach the reviewer as written.
+Conversation content that holds the writer's labels,
+frame-shaped lines with another nonce,
 or the cutter's marker text stays inside its own item frame and cannot pass for a frame of this text.
 
 ### Items and what each says
 
-There is one framed item per parser message, in conversation order.
-The item header states `what`, `kind`, and the provenance fields the parser gave:
+There is one framed item per parser message,
+in conversation order.
+The item header states `what`,
+`kind`,
+and the provenance fields the parser gave:
 
-- `user-message`: `what` is `owner's words` for a non-meta `human` origin,
+- `user-message`:
+  `what` is `owner's words` for a non-meta `human` origin,
   `harness text` for meta text,
-  and `user-role text` for another origin; `from` and `isMeta` follow the parser's record-derived values.
-- `attachment`: `what` is `harness text`, with `attachmentType`, `from`, `renderedRole` and `isMeta`;
+  and `user-role text` for another origin;
+  `from` and `isMeta` follow the parser's record-derived values.
+- `attachment`:
+  `what` is `harness text`,
+  with `attachmentType`,
+  `from`,
+  `renderedRole` and `isMeta`;
   an absent optional field is written as `null`.
-- `project-instructions`: `what` is `project instructions`, with `from`, `renderedRole` and `isMeta`.
-- `compaction-summary`: `what` is `compaction summary`, with `from`.
-- `model-thinking`: `what` is `model thinking`.
-- `model-text`: `what` is `model text`.
-- `tool-call`: `what` is not repeated; the header carries `name`, `toolUseId`, `madeBy` and `resultKind`, then a `TOOL INPUT` frame holds the parsed JSON input as text,
+- `project-instructions`:
+  `what` is `project instructions`,
+  with `from`,
+  `renderedRole` and `isMeta`.
+- `compaction-summary`:
+  `what` is `compaction summary`,
+  with `from`.
+- `model-thinking`:
+  `what` is `model thinking`.
+- `model-text`:
+  `what` is `model text`.
+- `tool-call`:
+  `what` is not repeated;
+  the header carries `name`,
+  `toolUseId`,
+  `madeBy` and `resultKind`,
+  then a `TOOL INPUT` frame holds the parsed JSON input as text,
   and a `TOOL RESULT` frame holds the joined result in full when one is present.
 
 Tool result frames cover every parser result kind:
-`inline` holds its text and, when an attachment delivered poll events beside it,
+`inline` holds its text and,
+when an attachment delivered poll events beside it,
 a `TOOL RESULT EVENTS` block with one framed `TOOL EVENT` per envelope;
 `file` names its path and holds the whole file text;
 `missing-file` names its path with `readable=false` and holds the record text;
 `encrypted` names its content type when present with `readable=false` and holds the parser's statement that it cannot be read.
 A tool call with no joined result carries `resultKind=null` and no result frame.
-A message kind, tool result kind or skip reason outside the parser's types throws `AdvisorSerializedConversationError` naming the value, never dropping it silently.
+A message kind,
+tool result kind or skip reason outside the parser's types throws `AdvisorSerializedConversationError` naming the value,
+never dropping it silently.
 
 ### Closing, question and what was left out
 
@@ -604,10 +753,13 @@ The closing frames `CLOSING BEGIN` to `CONVERSATION END` and holds:
 - the focus question inside `FOCUS QUESTION` frames when it is present and not blank,
   or `No focus question was supplied.` otherwise;
 - a line for an empty conversation when the parser returned no messages;
-- one line for every parser skip, with its counts and reason:
+- one line for every parser skip,
+  with its counts and reason:
   unknown record kinds by raw type and count,
   unreadable lines by count,
-  missing, unreadable and refused tool result files by path, tool identifier and error,
+  missing,
+  unreadable and refused tool result files by path,
+  tool identifier and error,
   missing preserved records by identifier,
   script-made tool calls with both the record count and the result count and the note that the worker saw only the script's result,
   missing parent records and parent loops by identifier,
@@ -632,7 +784,9 @@ only the join tests call `fitWholeMessages` to show the two fit together.
 
 - `serializeConversation` and `joinSerializedConversation` from `src/serialized-conversation.ts` and `src/serialized-conversation-join.ts`;
 - `AdvisorSerializedConversationError` and its `AdvisorSerializedConversationErrorKind` from `src/serialized-conversation-error.ts`;
-- `SerializedConversation`, `SerializedConversationItem`, `SerializeConversationOptions` and `JoinSerializedConversationOptions` from `src/serialized-conversation-types.ts`.
+- `SerializedConversation`,
+  `SerializedConversationItem`,
+  `SerializeConversationOptions` and `JoinSerializedConversationOptions` from `src/serialized-conversation-types.ts`.
 
 ### Serialization tests
 
@@ -640,8 +794,15 @@ only the join tests call `fitWholeMessages` to show the two fit together.
 with compile-time union comparisons so a new kind fails a test,
 every skip reason with its counts,
 an empty conversation,
-the question present, absent and blank,
+the question present,
+absent and blank,
 a generated nonce per text and an injected one,
-refusals for unknown message, result and skip kinds,
-hostile content holding labels, frame lines with another nonce, the cutter's marker text, quotes, newlines and control characters,
-and a `fitWholeMessages` call whose joined text holds the opening, the framed marker and the closing.
+refusals for unknown message,
+result and skip kinds,
+hostile content holding labels,
+frame lines with another nonce,
+the cutter's marker text,
+quotes,
+newlines and control characters,
+and a `fitWholeMessages` call whose joined text holds the opening,
+the framed marker and the closing.

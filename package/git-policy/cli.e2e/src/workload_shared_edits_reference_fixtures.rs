@@ -23,7 +23,16 @@
 /// ```
 use serde::Deserialize;
 
+/// What:
+/// `ExpectationObservation` is one named expectation with its holds flag and detail text.
+/// Why:
+/// the captured reference document stores its expected expectations as these records.
 use crate::commit_invariants_observation::ExpectationObservation;
+/// What:
+/// `CapturedBytes` is the newtype that reads the Node Buffer wire shape (a list of byte numbers);
+/// its sibling `Vec<u8>` would not read the captured JSON shape.
+/// Why:
+/// each captured seed file carries its bytes in that shape.
 use crate::concurrent_report_ledger_model::CapturedBytes;
 
 /// What:

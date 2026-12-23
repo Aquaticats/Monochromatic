@@ -142,8 +142,7 @@ fn standing_rows_of(request: &Value) -> Vec<SplitRow> {
 /// What:
 ///  Materialize one tree case and compare its placement data outcome.
 /// Why:
-///  Every tree case runs against a disposable copy of its committed base and
-///  overlay,
+///  Every tree case runs against a disposable copy of its committed base and overlay,
 ///  never the host checkout.
 ///
 /// In TS you'd write (pseudocode):

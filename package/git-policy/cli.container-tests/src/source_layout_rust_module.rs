@@ -1,10 +1,11 @@
 //! What:
-//!  The file that declares one Rust module of a crate, found by the module's own
-//!  name through the crate's declarations.
+//!  The file that declares one Rust module of a crate,
+//!  found by the module's own name through the crate's declarations.
 //! Why:
-//!  A split moves files between folders, so a test that names a folder reads nothing
-//!  on the moved tree.  One file must declare the name, and zero or several are refused
-//!  by a sentence naming what was searched and where each declaration stands.
+//!  A split moves files between folders,
+//!  so a test that names a folder reads nothing on the moved tree.
+//!   One file must declare the name,
+//!  and zero or several are refused by a sentence naming what was searched and where each declaration stands.
 //!  Captured from `package/git-policy/cli/bin/rust-source-file-of-module.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -37,7 +38,8 @@ use std::path::{
 };
 
 /// What:
-///  One module a crate declares: its module path and the file that holds it.
+///  One module a crate declares:
+///  its module path and the file that holds it.
 /// Why:
 ///  A caller names a module by its last segment and gets both back.
 ///
@@ -47,9 +49,11 @@ use std::path::{
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct DeclaredModule {
-    // The module path from its target's root.
+    /// The module path from its target's root,
+    /// segment by segment as the declaration names it.
     pub path: Vec<String>,
-    // The absolute path of the file that holds the module.
+    /// The absolute path of the file that holds the module,
+    /// found by following the declarations from the target's root.
     pub file: String,
 }
 
@@ -64,10 +68,21 @@ pub struct DeclaredModule {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RustModuleFileError {
-    // The refusal sentence.
+    /// The refusal sentence,
+    /// which names the module searched and every file that declares that name.
     message: String,
 }
 
+/// What:
+///  `impl RustModuleFileError` holds the module refusal's constructor and its two readers.
+/// Why:
+///  every missing or duplicated declaration reports one class name and sentence,
+///  and fixtures compare both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RustModuleFileError { constructor(message: string) {} }
+/// ```
 impl RustModuleFileError {
     /// What:
     ///  Build the refusal from its sentence.
@@ -111,6 +126,15 @@ impl RustModuleFileError {
     }
 }
 
+/// What:
+///  `impl fmt::Display for RustModuleFileError` prints the module refusal as its stored sentence alone.
+/// Why:
+///  the failing test prints this sentence and compares it with the captured one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(error.message);
+/// ```
 impl fmt::Display for RustModuleFileError {
     /// What:
     ///  Write the refusal sentence.
@@ -124,13 +148,23 @@ impl fmt::Display for RustModuleFileError {
     }
 }
 
+/// What:
+///  `impl std::error::Error for RustModuleFileError` makes the module refusal a standard error.
+///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed class.
+/// Why:
+///  the module finder's `Result` values and the `?` operator expect a type that implements `Error`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RustModuleFileError extends Error {}
+/// ```
 impl std::error::Error for RustModuleFileError {}
 
 /// What:
 ///  A failure before the module reader can pick a file.
 /// Why:
-///  The manifest read, the shared scanner and the module name refusal are
-///  distinct TypeScript error classes.
+///  The manifest read,
+///  the shared scanner and the module name refusal are distinct TypeScript error classes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,17 +174,37 @@ impl std::error::Error for RustModuleFileError {}
 pub enum RustModuleReadError {
     /// The manifest could not be read.
     ManifestRead {
-        // The manifest's path.
+        /// The manifest's path as the reader asked for it,
+        /// quoted back in the sentence beside the reason.
         path: String,
-        // The operating system's reason.
+        /// The operating system's own reason the manifest could not be read,
+        /// kept verbatim so a reader sees what the kernel said.
         reason: String,
     },
     /// The shared scanner refused the manifest or a source file.
-    Tooling(CargoMutantsToolingError),
+    Tooling(
+        /// The shared module scanner's own refusal,
+        /// passed on unchanged so its class name and sentence reach the caller.
+        CargoMutantsToolingError,
+    ),
     /// No single file declares the requested module name.
-    ModuleFile(RustModuleFileError),
+    ModuleFile(
+        /// The refusal that counts the files declaring the name and names each one,
+        /// kept typed so its class name reaches the caller.
+        RustModuleFileError,
+    ),
 }
 
+/// What:
+///  `impl RustModuleReadError` answers the TypeScript class name and sentence of one module-read failure.
+/// Why:
+///  the three cases report three JavaScript class names,
+///  and captured rejections compare the name as well as the sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RustModuleReadError extends Error {}
+/// ```
 impl RustModuleReadError {
     /// What:
     ///  The TypeScript error class name.
@@ -190,6 +244,15 @@ impl RustModuleReadError {
     }
 }
 
+/// What:
+///  `impl fmt::Display for RustModuleReadError` prints the failure as its sentence alone.
+/// Why:
+///  logs show the same sentence as the TypeScript error message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(error.message);
+/// ```
 impl fmt::Display for RustModuleReadError {
     /// What:
     ///  Write the refusal sentence.
@@ -203,18 +266,49 @@ impl fmt::Display for RustModuleReadError {
     }
 }
 
+/// What:
+///  `impl std::error::Error for RustModuleReadError` makes the module-read failure a standard error.
+///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed enum.
+/// Why:
+///  the finder's `Result` values and the `?` operator expect a type that implements `Error`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RustModuleReadError extends Error {}
+/// ```
 impl std::error::Error for RustModuleReadError {}
 
-// The targets and modules one crate folder answered, kept for repeat lookups.
+/// What:
+///  `CrateModules` is the result of scanning one crate folder once:
+///  its target roots and every module they declare.
+///  Its sibling scanning again per lookup would rescan the crate for each module name.
+/// Why:
+///  a finder that is asked several module names of one crate keeps this record instead of rescanning.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CrateModules = { roots: string[]; modules: DeclaredModule[] };
+/// ```
 #[derive(Debug, Clone)]
 struct CrateModules {
-    // The target roots the scan read.
+    /// The target roots the scan read,
+    /// the library's root followed by each test target's root.
     roots: Vec<String>,
-    // Every module every target declares, the roots left out.
+    /// Every module every target declares,
+    /// the roots themselves left out because they hold no name of their own.
     modules: Vec<DeclaredModule>,
 }
 
-// Read the targets and module tree of one crate folder.
+/// What:
+///  `crate_modules` reads one crate folder's manifest and scans every target's module tree.
+/// Why:
+///  a caller names a module by its last segment only,
+///  so the reader needs the roots the scan searched and every module they declare.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const manifest = readFileSync(join(crateDirectory, 'Cargo.toml'), 'utf8'); const targets = parseCargoTargets(manifest, crateDirectory); const scanned = roots.map((root) => scanTargetModules(root, referenceRoots));
+/// ```
 fn crate_modules(crate_directory: &str) -> Result<CrateModules, RustModuleReadError> {
     // The crate's manifest path and text.
     let manifest_path: PathBuf = join_paths(Path::new(crate_directory), &["Cargo.toml"]);
@@ -260,7 +354,16 @@ fn crate_modules(crate_directory: &str) -> Result<CrateModules, RustModuleReadEr
     });
 }
 
-// The sentence naming the searched roots and every file that declares a name.
+/// What:
+///  `refusal_sentence` builds the sentence for a module name that no file or several files declare.
+/// Why:
+///  a reader must see the count and which roots were searched,
+///  and for a duplicate which file and module path each candidate holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// found.length === 0 ? `no file ... declares a module named "${module}": searched ...` : `${places.length} files ... declare a module named "${module}": ...`;
+/// ```
 fn refusal_sentence(
     module: &str,
     crate_directory: &str,
@@ -313,10 +416,21 @@ fn refusal_sentence(
 /// ```
 #[derive(Debug, Default)]
 pub struct RustModuleFileFinder {
-    // The scans already made, by crate folder text.
+    /// The scans already made,
+    /// keyed by the crate folder text and kept across lookups so one crate is scanned once.
     remembered: HashMap<String, CrateModules>,
 }
 
+/// What:
+///  `impl RustModuleFileFinder` answers the one file declaring a module name,
+///  reusing a scan of the same crate folder.
+/// Why:
+///  a caller asking several names of one crate would otherwise walk its sources again for each name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RustModuleFileFinder { find({ crateDirectory, module }) { ... } }
+/// ```
 impl RustModuleFileFinder {
     /// What:
     ///  An empty finder with no crate scanned.
@@ -398,7 +512,8 @@ impl RustModuleFileFinder {
 /// What:
 ///  Find the one file that declares a module name in one fresh scan.
 /// Why:
-///  A one-shot caller needs no cache, and every refusal matches the shared reader.
+///  A one-shot caller needs no cache,
+///  and every refusal matches the shared reader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

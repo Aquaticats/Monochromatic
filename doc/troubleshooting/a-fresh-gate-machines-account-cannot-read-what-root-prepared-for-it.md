@@ -67,7 +67,9 @@ drwxr-xr-x 10 root root 4096 Dec  2 12:11 ~/git-policy-cli-rented/repository/nod
 ```
 
 - The shared preparation installs the toolchain as root and then `chown --recursive`s
-  the account's home, which holds `~/.cargo` and `~/.rustup`, to the account
+  the account's home,
+  which holds `~/.cargo` and `~/.rustup`,
+  to the account
   (`package/git-policy/cli.container-tests/src/remote_prepare_prepare_script.rs`,
   `prepare_script_of`),
   which is why `.cargo` itself is the account's.

@@ -15,7 +15,6 @@
  @module
  */
 
-import { NEURALWATT_DEEPSEEK_STANDARD_MODEL, } from '@monochromatic-dev/pi-shared-model-pool/ts';
 import {
   CLOSED_POOL_LIMIT,
   NEURALWATT_KIMI_FLEX,
@@ -223,17 +222,10 @@ function closedReasonOf({ pool, }: { readonly pool: ProviderPool },): string {
   return `${byTheCaller}, and ${byTheOwner}`;
 }
 
-/**
- The provider a run gets when its command line names none, which is what the launcher the coordinator used wrote into every run
- it started itself.
- */
-export const PROVIDER_OF_A_RUN_NAMING_NONE: string = NEURALWATT_DEEPSEEK_STANDARD_MODEL.provider;
-
-/**
- The model a run gets when its command line names none. Standard Neuralwatt's model still reads as a default run although that
- pool is closed, so a run naming nothing lands on the first pool with room.
- */
-export const MODEL_OF_A_RUN_NAMING_NONE: string = NEURALWATT_DEEPSEEK_STANDARD_MODEL.id;
+export {
+  MODEL_OF_A_RUN_NAMING_NONE,
+  PROVIDER_OF_A_RUN_NAMING_NONE,
+} from './run-settings-of-one-run.ts';
 
 /**
  The start of the run name of an audit. Audits run on other accounts and are in no pool, so a counted pool never holds one.

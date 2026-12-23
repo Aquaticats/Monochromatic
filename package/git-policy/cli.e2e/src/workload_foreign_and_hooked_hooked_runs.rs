@@ -4,25 +4,197 @@
 //! Runs the configured-hooks,
 //! SSH-signing and lint-staged scenario bodies through the existing worker helpers.
 
+/// Import the scenario's worker count from its parent module.
+///
+/// What:
+///     `HOOKED_WORKERS` is the number of explicit-path agents each hooked scenario runs;
+///     its sibling a literal here would drift from the scenario's own fixture value.
+/// Why:
+///     the hooked scenarios build their worker plans with this count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HOOKED_WORKERS } from './workload-foreign-and-hooked.ts';
+/// ```
 use super::HOOKED_WORKERS;
+/// Import the hooks-ignored judge and its record shapes.
+///
+/// What:
+///     `hooks_ignored` judges each attempt's warning line against the repository's hooks log,
+///     `AttemptWarningFields` holds one attempt's label and stderr for that judge,
+///     and `HookExpectation` is the named expectation it answers;
+///     their sibling checking the log here would repeat the shared hook rules.
+/// Why:
+///     the configured-hooks scenario judges its attempts through these helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AttemptWarningFields, HookExpectation, hooksIgnored } from './commit-helper-hooks-ignored.ts';
+/// ```
 use crate::commit_helper_hooks_ignored::{
     AttemptWarningFields,
     HookExpectation,
     hooks_ignored,
 };
+/// Import the record of one named expectation and its verdict.
+///
+/// What:
+///     `ExpectationObservation` holds one expectation's name,
+///     whether it held and a detail text;
+///     its sibling a bare boolean would lose the name and the deciding detail.
+/// Why:
+///     `convert_hook_expectations` maps the hook helper's expectations into this record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ExpectationObservation } from './commit-invariants-observation.ts';
+/// ```
 use crate::commit_invariants_observation::ExpectationObservation;
+/// Import the shared all-commits-succeed expectation and its builder.
+///
+/// What:
+///     `ALL_COMMITS_SUCCEED_NAME` is the shared expectation name,
+///     and `all_succeeded` builds that expectation from the attempt exits;
+///     their sibling building it here would drift from the other scenarios' name.
+/// Why:
+///     each hooked scenario answers this expectation through them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ALL_COMMITS_SUCCEED_NAME, allSucceeded } from './concurrent-catalog-scenario-outcome.ts';
+/// ```
 use crate::concurrent_catalog_scenario_outcome::{
     ALL_COMMITS_SUCCEED_NAME,
     all_succeeded,
 };
+/// Import the scenario expectation list type.
+///
+/// What:
+///     `Expectations` is the named expectation list a workload answers;
+///     its sibling a single observation would lose the other expectations.
+/// Why:
+///     each hooked scenario returns its expectations as one list of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Expectations } from './concurrent-catalog-scenario-types.ts';
+/// ```
 use crate::concurrent_catalog_scenario_types::Expectations;
+/// Import the ledger the workload writes its harness intents to.
+///
+/// What:
+///     `WorkloadLedger` records harness writes and attempts for one scenario run;
+///     its sibling a plain list would lose the attempt records.
+/// Why:
+///     the hooked scenarios pass the ledger to their write and finish helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WorkloadLedger } from './concurrent-report-ledger.ts';
+/// ```
 use crate::concurrent_report_ledger::WorkloadLedger;
+/// Import the attempt mode the index attempt is launched with.
+///
+/// What:
+///     `AttemptMode` names how an attempt selected its content (`Explicit` or `Index`);
+///     its sibling a boolean flag would not name the two modes.
+/// Why:
+///     the lint-staged scenario starts its one index attempt with this mode.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AttemptMode } from './concurrent-report-ledger-model.ts';
+/// ```
 use crate::concurrent_report_ledger_model::AttemptMode;
+/// Import the scenario repository record.
+///
+/// What:
+///     `ScenarioRepository` supplies the worktree,
+///     common directory,
+///     log folder and environment for one scenario run;
+///     its sibling a bare path would lose the rest of the record.
+/// Why:
+///     each hooked scenario writes its files and judges its hooks against this repository.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ScenarioRepository } from './concurrent-repository-model.ts';
+/// ```
 use crate::concurrent_repository_model::ScenarioRepository;
+/// Import the launch helper of one wrapper commit attempt.
+///
+/// What:
+///     `start_attempt` starts one wrapper commit with its label,
+///     paths and mode and answers a started attempt;
+///     its sibling calling the wrapper directly would skip the shared attempt record.
+/// Why:
+///     the lint-staged scenario starts its partial index attempt through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startAttempt } from './concurrent-worker-attempt-launch.ts';
+/// ```
 use crate::concurrent_worker_attempt_launch::start_attempt;
+/// Import the injectable process boundary the scenarios start commits through.
+///
+/// What:
+///     `ConcurrentWorkerProcess` is the trait whose real implementation starts host processes and whose fake records them;
+///     its sibling calling the operating system directly would make these scenarios untestable without Git.
+/// Why:
+///     each hooked scenario starts its attempts through the passed boundary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ConcurrentWorkerProcess } from './concurrent-worker-process.ts';
+/// ```
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
+/// Import the worktree writer that records its intent in the ledger.
+///
+/// What:
+///     `write_worktree` writes bytes to a worktree path and records the harness intent in the ledger;
+///     its sibling `std::fs::write` would leave the ledger without the write's record.
+/// Why:
+///     the lint-staged scenario writes its seeded files through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeWorktree } from './concurrent-worker-worktree.ts';
+/// ```
 use crate::concurrent_worker_worktree::write_worktree;
+/// Import the partial-staging setup helper.
+///
+/// What:
+///     `stage_partially` stages one index attempt's file in part so the worktree differs from the index;
+///     its sibling staging the whole file would prove nothing about partial commits.
+/// Why:
+///     the lint-staged scenario sets up its partially staged index through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { stagePartially } from './scenario-preparation-partial-staging.ts';
+/// ```
 use crate::scenario_preparation_partial_staging::stage_partially;
+/// Import the worker plan and launch helpers.
+///
+/// What:
+///     `disjoint_plans` builds one plan per worker with disjoint paths,
+///     `finish_all` settles every started attempt and records them in the ledger,
+///     `run_disjoint_workers` runs a whole set of plans in parallel,
+///     `start_workers` starts every plan's worker,
+///     `WorkerPlan` holds one worker's label and paths,
+///     and `worker_paths` builds the tracked paths one prefix and count name;
+///     their sibling starting workers here would repeat the shared plan rules.
+/// Why:
+///     the hooked scenarios build,
+///     rewrite,
+///     start and finish their workers through these helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import {
+///   WorkerPlan, disjointPlans, finishAll, runDisjointWorkers, startWorkers, workerPaths,
+/// } from './scenario-worker-plans-workers.ts';
+/// ```
 use crate::scenario_worker_plans_workers::{
     WorkerPlan,
     disjoint_plans,
@@ -31,10 +203,49 @@ use crate::scenario_worker_plans_workers::{
     start_workers,
     worker_paths,
 };
+/// Import the seeded random source the scenarios fork their texts from.
+///
+/// What:
+///     `SeededRandom` is the reproducible random stream a scenario forks labelled sub-streams from;
+///     its sibling a global random source would make the captured expectations unreplayable.
+/// Why:
+///     the hooked scenarios fork their seeded texts from this source.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SeededRandom } from './seeded-random.ts';
+/// ```
 use crate::seeded_random::SeededRandom;
+/// Import the deterministic text generator.
+///
+/// What:
+///     `synthesize_text` builds fixed-length seeded bytes from a random source;
+///     its sibling a fresh random string would make the captured expectations unreplayable.
+/// Why:
+///     the lint-staged scenario builds its 500-byte worker texts through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { synthesizeText } from './trace-replay-content.ts';
+/// ```
 use crate::trace_replay_content::synthesize_text;
+/// Import the sorted map type the empty environment is made in.
+///
+/// What:
+///     `BTreeMap` is Rust's ordered map keyed by any comparable type;
+///     its sibling `HashMap` would store the empty environment in arbitrary order.
+/// Why:
+///     the lint-staged scenario passes an empty environment map to its index attempt.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a new Map<string, string>()
+/// ```
 use std::collections::BTreeMap;
 
+/// Text size in bytes of the files the lint-staged scenario writes.
+/// Why:
+///     `rewrite_lint_staged_plans` synthesizes each worker file at this captured size.
 const HOOKED_FILE_BYTES: f64 = 500.0;
 
 /// What:

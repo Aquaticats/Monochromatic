@@ -4,7 +4,8 @@
 //! required to be a regular file,
 //! and limited to a size bound.
 //! Why:
-//! Starship reads rustup's `settings.toml`, toolchain files and installed toolchain manual pages
+//! Starship reads rustup's `settings.toml`,
+//! toolchain files and installed toolchain manual pages
 //! through its bounded `read_file` (`src/utils/mod.rs:48-104`),
 //! and a prompt must not hang on a named pipe or a huge file where it reads files.
 //!
@@ -72,7 +73,8 @@ use std::path::Path;
 /// What:
 /// `OFlags::NONBLOCK` is the Unix open flag that makes opening a named pipe return without a writer.
 /// Why:
-/// The file is a path another program controls, and a named pipe there must not hang the prompt.
+/// The file is a path another program controls,
+/// and a named pipe there must not hang the prompt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,7 +90,8 @@ const MAX_FILE_SIZE: u64 = 100 * 1024 * 1024;
 /// What:
 /// Reads one bounded text file without blocking on a named pipe.
 /// Why:
-/// Starship's settings, toolchain files and manual pages all go through this check,
+/// Starship's settings,
+/// toolchain files and manual pages all go through this check,
 /// and a file the prompt controls must not hang it or exhaust memory.
 ///
 /// In TS you'd write (pseudocode):

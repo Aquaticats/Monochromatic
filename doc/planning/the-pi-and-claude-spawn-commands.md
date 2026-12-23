@@ -12,9 +12,13 @@ The comparison records the state before implementation.
 
 Both command packages already use [session discovery](../../package/agent-harness-shared/session-discovery/README.md).
 The catches the October brief calls silent now log the caught error.
-The two hosts still create state, claim it, publish a stopped result, consume it with a rename and format a report.
+The two hosts still create state,
+claim it,
+publish a stopped result,
+consume it with a rename and format a report.
 The [Pi writer][pi-state] and [Claude consumer][claude-consume] use different transcript field names.
-Pi has a `sessionFile`, a `parentSessionFile` and a working directory.
+Pi has a `sessionFile`,
+a `parentSessionFile` and a working directory.
 Claude Code uses `transcriptPath`.
 A shared reader must preserve existing pending records,
 including results produced by a running child before the new code loads.
@@ -37,18 +41,22 @@ Codex verified and removed the two links that overrode the workspace commands.
 ## Ownership
 
 Codex ranks a shared `agent-harness-shared/agent-spawn` package first.
-It can own state transitions, directory lookup, launching and result formatting and test races at one boundary.
+It can own state transitions,
+directory lookup,
+launching and result formatting and test races at one boundary.
 Its cost is another package and dependency in both hosts.
 Separate repairs rank next.
 They keep changes isolated but require both hosts to maintain the rules for concurrent writers.
 A direct dependency from the Claude hook on the Pi plugin ranks last.
 It would introduce a dependency on the other host's runtime for logic that uses neither host.
 
-Keep existing record fields, message labels and delivery mechanisms.
+Keep existing record fields,
+message labels and delivery mechanisms.
 A Pi child without a parent starts without forwarding.
 Claude Code refuses the same request.
 Keep both documented behaviors.
-Concurrent stop, claim and consume must preserve an already delivered result.
+Concurrent stop,
+claim and consume must preserve an already delivered result.
 Check this with real files and stand-ins before concluding there is a duplicate in either product.
 
 ## Command setup

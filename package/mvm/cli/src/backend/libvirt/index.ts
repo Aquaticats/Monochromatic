@@ -30,6 +30,7 @@ import { screenshot, } from '../../screenshot.ts';
 import { shell, } from '../../shell.ts';
 import { sizes, } from '../../sizes.ts';
 import type { Backend, } from '../types.ts';
+import { bakeDevToolsTemplate, } from '../../dev-tools-template-bake.ts';
 import { update, } from '../../update.ts';
 
 /**
@@ -43,6 +44,7 @@ import { update, } from '../../update.ts';
  ```
  */
 export const libvirtBackend: Backend = {
+  bakeDevToolsTemplate,
   clone,
   create,
   destroy,

@@ -305,9 +305,4 @@ export function placeholdersInTheFixBrief(): readonly string[] {
   return placeholdersIn({ template: FIX_THE_DEFECTS_A_REVIEW_FOUND_TEMPLATE, },);
 }
 
-/**
- Seconds a fix agent's run may last, which is what the scratch brief writers gave one: a fix reproduces each defect on a
- disposable fixture, writes the test that fails first, and runs the package's tests, so it lasts longer than the review it
- answers.
- */
-export const FIX_BRIEF_WALL_SECONDS = 21_600;
+export { FIX_BRIEF_WALL_SECONDS, } from './run-settings-of-one-run.ts';

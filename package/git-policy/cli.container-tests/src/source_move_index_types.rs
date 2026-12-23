@@ -73,13 +73,29 @@ pub const SOURCE_GUARD_FOLDER: &str = "source_guard";
 #[derive(Debug)]
 pub enum SourceMoveIndexError {
     /// A refusal matching TypeScript's `SourceFolderMoveRefusalError`.
-    Refusal(String),
+    Refusal(
+        /// The refusal sentence naming the index line or folder that cannot be rewritten,
+        /// printed as the whole answer.
+        String,
+    ),
     /// An operating-system read or stat failure.
-    Io(std::io::Error),
+    Io(
+        /// The operating system's own error from a failed read or stat,
+        /// passed on so its kind and message reach the caller.
+        std::io::Error,
+    ),
     /// A shared placement-data refusal.
-    PlacementData(PlacementDataError),
+    PlacementData(
+        /// The placement-data refusal with its own class name and sentence,
+        /// passed on unchanged rather than rebuilt as an index refusal.
+        PlacementDataError,
+    ),
     /// A path-kind failure matching TypeScript's `NativeGateError`.
-    Gate(String),
+    Gate(
+        /// The failure sentence the gate's error class carries,
+        /// reported as the native gate failure's message.
+        String,
+    ),
 }
 
 /// Helpers on the source-move index refusal.
@@ -263,7 +279,12 @@ pub enum OldTopDocsAnswer {
     /// so no page records one.
     NoPage,
     /// The page and the records it gained.
-    Page(OldTopDocsPage),
+    Page(
+        /// The old top-docs page with its path,
+        /// text and paragraph count,
+        /// which the move appends to.
+        OldTopDocsPage,
+    ),
 }
 
 /// The answer of rewriting the planning data's single-item rows.
@@ -272,7 +293,10 @@ pub enum ItemRowsAnswer {
     /// No row named a module this move renames.
     NoRowNamedARenamedModule,
     /// The data's new text.
-    Text(String),
+    Text(
+        /// The planning data file's whole new text once one or more rows were rewritten.
+        String,
+    ),
 }
 
 /// One target folder's index and the indexes its merge replaced.
@@ -294,7 +318,11 @@ pub enum OneTargetsIndexAnswer {
     /// The move lands no index in the target folder.
     NoIndexForThisFolder,
     /// The target folder's index.
-    Index(OneTargetsIndex),
+    Index(
+        /// The folder's index with its report,
+        /// its new text when the move changes it and each index the merge replaced.
+        OneTargetsIndex,
+    ),
 }
 
 /// The indexes written while some files leave a standing folder.

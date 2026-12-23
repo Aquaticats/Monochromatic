@@ -2,7 +2,8 @@
 //!  Checks the committed source-move allow-list corpus index against the files it names.
 //! Why:
 //!  The reference corpus is the durable proof oracle,
-//!  so its case list, revision and digest must match the committed bytes.
+//!  so its case list,
+//!  revision and digest must match the committed bytes.
 
 /// Import the image digest helper for fixture integrity.
 use git_policy_cli_container_tests::container_image_sha256::sha256_hex;

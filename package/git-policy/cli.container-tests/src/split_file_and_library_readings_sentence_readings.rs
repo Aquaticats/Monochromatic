@@ -1,12 +1,10 @@
 //! What:
-//!  The conversion from a lifted library reading into the sentence fields
-//!  rounds ten and eleven print.
+//!  The conversion from a lifted library reading into the sentence fields rounds ten and eleven print.
 //! Why:
 //!  The sentence helper reads only the fields a line names,
 //!  while the lift reading carries every path and dependency fact.
 //!  One conversion keeps both rounds from copying those fields by hand.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-the-sentence-a-librarys-line-prints.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-the-sentence-a-librarys-line-prints.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,8 +19,7 @@ use crate::split_lifted_crate_names_sentences::SentenceReading;
 /// What:
 ///  The sentence fields of one lifted library reading.
 /// Why:
-///  Round ten prints one library's sentence and round eleven prints all of
-///  them.
+///  Round ten prints one library's sentence and round eleven prints all of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

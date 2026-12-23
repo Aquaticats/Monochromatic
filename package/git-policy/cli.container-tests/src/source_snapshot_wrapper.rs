@@ -1,8 +1,7 @@
 //! What:
 //!  The wrapper source snapshot entries and their recursive copying port.
 //! Why:
-//!  Every gate and end-to-end image copies the wrapper and its path crates
-//!  into one repository-shaped build context,
+//!  Every gate and end-to-end image copies the wrapper and its path crates into one repository-shaped build context,
 //!  keeping relative symlinks verbatim and reporting every failed copy together.
 //!
 //! In TS you'd write (pseudocode):

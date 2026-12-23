@@ -9,21 +9,13 @@
  @module
  */
 
-import { QWEN_PLAN_QWEN4_MAX_MODEL, } from '@monochromatic-dev/pi-shared-model-pool/ts';
 import { join, } from 'node:path';
 
-/**
- The provider every review of a change runs on.
-
- The owner, 2026-11-11T19:27-05:00: "Make the Qwen 4 pool 18, and use it for reviews INSTEAD of Kimi." So reviews go to the
- qwen plan's Qwen 4 Max pool, whose provider and model are this pair.
- */
-export const REVIEWING_PROVIDER: string = QWEN_PLAN_QWEN4_MAX_MODEL.provider;
-
-/**
- The model every review of a change runs on, which only the qwen plan's `qwen-token-plan` pool takes.
- */
-export const REVIEWING_MODEL: string = QWEN_PLAN_QWEN4_MAX_MODEL.id;
+export {
+  DEFAULT_RUNS_FOLDER_IN_HOME,
+  REVIEWING_MODEL,
+  REVIEWING_PROVIDER,
+} from './run-settings-of-one-run.ts';
 
 /**
  The start of the run name of a review, so a review of the change `x` is the run `review-x`.
@@ -34,16 +26,6 @@ export const REVIEW_RUN_PREFIX = 'review-';
  The start of the branch name a review works on, so a review of the change `x` is on branch `test/review-x`.
  */
 export const REVIEW_BRANCH_PREFIX = 'test/review-';
-
-/**
- The parts below the home directory of whoever runs a command where the Pi runs live, which is the same folder every command of
- this package writes runs into.
- */
-export const DEFAULT_RUNS_FOLDER_IN_HOME: readonly string[] = [
-  'temp',
-  'agent',
-  'pi-runs',
-];
 
 /**
  The parts below the home directory of the session state folder the coordinating session's scratch scripts read, which holds

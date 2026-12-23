@@ -1,9 +1,20 @@
 //! What:
 //! the gate-skip and M9 busy-refusal arm scripts.
 //! Why:
-//! one checks the gate's skipped record without the device and the
-//! other checks the extra descriptor's EBUSY refusal.
+//! one checks the gate's skipped record without the device and the other checks the extra descriptor's EBUSY refusal.
 
+/// What:
+///  `probe_script` wraps an arm's own shell lines in the shared header that exports `PATH`,
+///  the handler words,
+///  the record path and the two shell helper functions.
+///  Its sibling `record_line_assertion` copies the M1 controls' shared assertion lines into owned strings.
+/// Why:
+///  both refusal scripts below read the handler word and the record path from that header.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { probeScript } from './check-guest-start-probe-scripts-base.ts';
+/// ```
 use crate::check_guest_start_probe_scripts_base::probe_script;
 
 /// The F10 gate-refusal script captured from `refusal-arms.ts`.

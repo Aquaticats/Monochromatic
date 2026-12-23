@@ -1,0 +1,17 @@
+{
+  "command": "git",
+  "entry": "target/release/monochromatic-git-policy-cli",
+  "build": [
+    {
+      "program": "node",
+      "arguments": [
+        "package/linter/monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "package/git-policy/cli/Cargo.toml"
+      ]
+    }
+  ]
+}

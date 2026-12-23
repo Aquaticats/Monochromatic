@@ -32,6 +32,21 @@ fn trim_javascript_whitespace(text: &str) -> &str {
     // ```ts
     // const isSpace = (c: string) => /[\t-\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]/.test(c);
     // ```
+    /// What:
+    ///  answer whether `character` is one of the code points ECMAScript's `String.prototype.trim` removes
+    ///  (space,
+    ///  tab,
+    ///  line breaks,
+    ///  no-break and the Unicode spacing separators,
+    ///  and the byte-order mark).
+    /// Why:
+    ///  Rust's own `char::is_whitespace` differs from JavaScript's set,
+    ///  and `Number(' 5 ')` accepts while `Number('\u{200b}5')` refuses.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// /[\t-\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]/.test(character);
+    /// ```
     fn is_space(character: char) -> bool {
         return matches!(
             character,

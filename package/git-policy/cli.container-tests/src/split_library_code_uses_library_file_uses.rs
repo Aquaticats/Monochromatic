@@ -14,8 +14,7 @@
 
 /// Import the crate-name path reader and its record.
 /// What:
-///     `crate_paths_in` finds paths written by another split crate's name and
-///     `CrateNamePath` carries the crate,
+///     `crate_paths_in` finds paths written by another split crate's name and `CrateNamePath` carries the crate,
 ///     written path and brace-list flag.
 /// Why:
 ///     A lifted library's file reaches another crate only by such a name.
@@ -31,8 +30,7 @@ use crate::split_library_code_uses_crate_names_in_a_text::{
 /// Import the counted path record and its use and beginning enums.
 /// What:
 ///     `CountedPath` is the typed answer record,
-///     `Use` names the five use categories and
-///     `LibraryPathBeginning` names each path beginning.
+///     `Use` names the five use categories and `LibraryPathBeginning` names each path beginning.
 /// Why:
 ///     Both counted-path functions return the shared record shape the count line consumes.
 ///
@@ -79,8 +77,7 @@ use crate::split_rust_path_tokens_characters::CHAIN_SEPARATOR;
 ///     `paths_in` finds every `crate::`,
 ///     `self::` and `super::` path,
 ///     `PathInText` carries one path,
-///     `PathBeginning` names its beginning and
-///     `path_text` spells it again.
+///     `PathBeginning` names its beginning and `path_text` spells it again.
 /// Why:
 ///     Every crate file path is read by the shared path-token reader rather than rescanned.
 ///

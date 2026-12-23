@@ -5,8 +5,7 @@
 //!  ending at the first refusal or failed check.
 //! Why:
 //!  A folder's move is whole or undone,
-//!  so the walk leaves every finished folder committed and every folder it
-//!  did not start untouched.
+//!  so the walk leaves every finished folder committed and every folder it did not start untouched.
 //!  Captured from `native-move-every-source-folder-walking-the-folders.ts`.
 
 /// Import the layout names.
@@ -31,7 +30,8 @@ use crate::source_placement::PlacementAnswer;
 /// Import paths for the crate root.
 use std::path::Path;
 
-/// One folder this run attempted, with the report its move answered.
+/// One folder this run attempted,
+/// with the report its move answered.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -55,7 +55,8 @@ pub struct AttemptedFolder<R> {
     pub report: R,
 }
 
-/// One folder a run found already at its target, with its placed file count.
+/// One folder a run found already at its target,
+/// with its placed file count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,7 +80,8 @@ pub struct AFolderAtItsTarget {
     pub files: usize,
 }
 
-/// One folder a run records, with the sentence that recorded it.
+/// One folder a run records,
+/// with the sentence that recorded it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -332,7 +334,8 @@ fn attempt_one_folder<R>(
     };
 }
 
-/// Walks the folders in the plan's order, one move at a time.
+/// Walks the folders in the plan's order,
+/// one move at a time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

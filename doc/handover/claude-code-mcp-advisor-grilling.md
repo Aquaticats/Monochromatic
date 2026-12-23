@@ -30,7 +30,8 @@ The owner's words on 2026-12-20:
 The owner's clarification the same day,
 after the session first read `claude -p` as the session that hosts the server:
 
-> No, I'm not saying the mcp server is under claude -p.
+> No,
+> I'm not saying the mcp server is under claude -p.
 > I'm saying the mcp server probably should invoke claude -p in of itself.
 
 ## Settled decisions
@@ -76,7 +77,8 @@ after the session first read `claude -p` as the session that hosts the server:
   and the Agent SDK's `getSessionMessages()` is not used.
 - Q5,
   rules for `AGENTS.md`:
-  the owner chose "QPJ (Recommended), XPK (Recommended)" and left the draft named RBH out.
+  the owner chose "QPJ (Recommended),
+  XPK (Recommended)" and left the draft named RBH out.
   QPJ tells a session to read a probe's output for the job before ranking on it.
   XPK tells a session to split a piece it can use out of a package whose dependencies it should not take.
   Both are in `AGENTS.md`,
@@ -100,14 +102,16 @@ after the session first read `claude -p` as the session that hosts the server:
   `fable` unless the owner changes it,
   and no model parameter on the tool.
   The owner's answer:
-  "Setting only, default fable (Recommended)".
+  "Setting only,
+  default fable (Recommended)".
 - Q9,
   a reviewer model that refuses or fails:
   the setting is an ordered list,
   `fable` then `opus` unless the owner changes it,
   and the result names the model that answered and why the first did not.
   The owner's answer:
-  "Fall back, and say who answered (Recommended)".
+  "Fall back,
+  and say who answered (Recommended)".
 - Q10,
   reviewer tools:
   none.
@@ -142,7 +146,8 @@ after the session first read `claude -p` as the session that hosts the server:
   and no project file.
   The owner's answer:
 
-  > ~/.config/monochromatic-dev, no project file support.
+  > ~/.config/monochromatic-dev,
+  > no project file support.
 
 - Q15,
   where the advisor packages go:
@@ -225,7 +230,8 @@ after the session first read `claude -p` as the session that hosts the server:
   user scope,
   with a permission rule in the owner's user settings that lets headless sessions call the tool.
   The owner's answer:
-  "User scope, every session (Recommended)".
+  "User scope,
+  every session (Recommended)".
 - Q26,
   a conversation too large for the reviewer:
   whole messages are cut from the middle around a marker that says how much was left out,
@@ -239,7 +245,8 @@ after the session first read `claude -p` as the session that hosts the server:
   on Fable and on its Opus fallback,
   and the exception is named where the rule lives.
   The owner's answer:
-  "Allowed, and name the exception (Recommended)".
+  "Allowed,
+  and name the exception (Recommended)".
   `doc/planning/claude-subagent-model-restrictions.md` carries the sentence,
   and Q31 settled what the owner's settings carry.
 - Q28,
@@ -267,7 +274,8 @@ after the session first read `claude -p` as the session that hosts the server:
   The owner was told that the lowered threshold does not shorten the wait of a call made from a script in Code Mode,
   and that a review in the background lets the model go on without the advice.
   The owner's answer:
-  "One minute, no waiting sentence",
+  "One minute,
+  no waiting sentence",
   against the session's recommendation of a sentence telling the model to wait with the decision.
 - Q31,
   where the Q27 exception stands beside the record:
@@ -322,7 +330,8 @@ after the session first read `claude -p` as the session that hosts the server:
   in the planning document's order,
   asking the owner only where a step says the choice is the owner's.
   The owner's answer:
-  "Start now, in that order (Recommended)".
+  "Start now,
+  in that order (Recommended)".
 - Q39 and Q40,
   the session's proposals:
   they stand,
@@ -341,13 +350,15 @@ after the session first read `claude -p` as the session that hosts the server:
   the middle one is read twice more for the spread between runs and once at effort `high`;
   the short one is read once by Opus.
   The owner's answer:
-  "Seven runs, about 3M tokens (Recommended)".
+  "Seven runs,
+  about 3M tokens (Recommended)".
 - Q42,
   how the cutter shares the room between the head and the tail of a conversation:
   as built,
   each next message goes to the end that so far holds fewer characters.
   The owner's answer:
-  "Half and half, as built (Recommended)".
+  "Half and half,
+  as built (Recommended)".
 - Q43,
   whether one call has a money cap:
   none.
@@ -385,7 +396,9 @@ That ranking is withdrawn.
 - Less code to write was the stated reason for first place.
   Rule `RBE` in `AGENTS.md` ranks options by how well each does the job.
 - A fresh run given the serialized conversation and a reviewer system prompt answered as a reviewer.
-  Its reply opened "I'm the Advisor, an independent reviewer for the primary agent. I don't do its task."
+  Its reply opened "I'm the Advisor,
+  an independent reviewer for the primary agent.
+  I don't do its task."
   The probe record holds the command.
 
 ## Dependencies the owner accepted
@@ -905,7 +918,8 @@ Started 2026-12-20.
   On the interview's own session the writer produced 736 items and about 1.7 million characters.
 - The finder as first merged read session files whole and ran out of memory on this repository's session folder
   (the probe record,
-  "The sizes of real session files, and what reading them whole costs").
+  "The sizes of real session files,
+  and what reading them whole costs").
   Its mend opens only files changed in the two minutes before the call and reads their ends
   (`git log --grep="read only recent session file ends"` finds the commit),
   and on the same folder it finds the interview's session file and the right end record in 11 to 14 ms,

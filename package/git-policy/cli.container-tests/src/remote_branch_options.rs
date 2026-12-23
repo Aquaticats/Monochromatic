@@ -3,8 +3,7 @@
 //!  clock,
 //!  sleep and default root of one branch check.
 //! Why:
-//!  Production passes real clock and sleep functions while tests replace them
-//!  with deterministic closures.
+//!  Production passes real clock and sleep functions while tests replace them with deterministic closures.
 //!
 //! In TS you would write (pseudocode):
 //! ```ts
@@ -15,6 +14,8 @@
 use crate::remote_branch_commands::BranchEnvironment;
 /// Import path helpers for the default repository root.
 use std::path::Path;
+/// Import the owned path type:
+/// the default repository root is resolved from the crate's manifest directory and stored in the options.
 use std::path::PathBuf;
 /// Import clock and sleep types for the production defaults.
 use std::time::{

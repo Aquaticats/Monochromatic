@@ -1,0 +1,124 @@
+/**
+ Reading Google Cloud's `compute images list` records into the stored-image
+ facts the lifetime rules read, keeping no project id, link, identifier or
+ address.
+
+ Only mvm's own labels, the disk size and the architecture are read out of an
+ image record; every other field Google Cloud prints is ignored.
+
+ @module
+ */
+
+import type { StoredCloudImage, } from '../stored-cloud-images/index.ts';
+import {
+  isRecord,
+  labelsOf,
+  NO_NUMBER,
+  numberOf,
+} from './record-fields.ts';
+import {
+  MVM_IMAGE_LABEL_KEY,
+  STORED_IMAGE_DIGEST_LABEL,
+  STORED_IMAGE_MADE_AT_LABEL,
+} from './stored-image-labels.ts';
+
+//region Constants
+
+/**
+ Status Google Cloud reports for an image that finished building.
+ */
+const READY_IMAGE_STATUS = 'READY';
+
+//endregion Constants
+
+//region Records
+
+/**
+ Reads the image labels' made-at time in milliseconds, or `NaN` when the label
+ is absent or not a number.
+
+ @param labels - image labels read from the record
+
+ @returns milliseconds since the Unix epoch, or `NaN`
+
+ @example
+ ```ts
+ storedImageMadeAtMsOf({ 'mvm-image-made-at': '1767000000000' }); // 1767000000000
+ ```
+ */
+function storedImageMadeAtMsOf(labels: Readonly<Record<string, string>>,): number {
+  /**
+   Label text, empty when absent.
+   */
+  const raw = labels[STORED_IMAGE_MADE_AT_LABEL] ?? '';
+  if ((raw.length === 0)
+    || (raw.split('',)
+      .some(function notDigit(c,) { return (c < '0') || (c > '9'); },))) {
+    return Number.NaN;
+  }
+  return Math.trunc(Number(raw,),);
+}
+
+/**
+ Reads one Compute Engine image record into the stored-image facts the rules
+ and the create use.
+
+ @param value - one record parsed from the command's JSON
+
+ @param what - operation named in the error
+
+ @returns the stored image's facts
+
+ @throws Error when the record is not an object or carries no name
+
+ @example
+ ```ts
+ const image = storedImageOfRecord({ value: record, what: 'images list' });
+ ```
+ */
+export function storedImageOfRecord({
+  value,
+  what,
+}: {
+  readonly value: unknown;
+  readonly what: string;
+},): StoredCloudImage {
+  if (!isRecord(value,)) {
+    throw new Error(`the gcloud command for ${what} answered a record that is not an object`,);
+  }
+  /**
+   Name, status and labels as Compute Engine printed them.
+   */
+  const {
+    name,
+    status,
+  } = value;
+  if ((typeof name) !== 'string') {
+    throw new Error(`the gcloud command for ${what} answered a record with no name`,);
+  }
+  /**
+   Labels the image carries.
+   */
+  const labels = labelsOf(value.labels,);
+  /**
+   Disk size Google Cloud reports, or the sentinel when it printed none.
+   */
+  const diskSizeGb = numberOf(value.diskSizeGb,);
+  /**
+   Whether the image finished building.
+   */
+  const ready = ((typeof status) !== 'string')
+    || (status.toUpperCase() === READY_IMAGE_STATUS);
+  return {
+    ...((typeof value.architecture) === 'string' ? { architecture: value.architecture, } : {}),
+    digest: labels[STORED_IMAGE_DIGEST_LABEL] ?? '',
+    ...((diskSizeGb === NO_NUMBER) ? {} : { diskSizeGb, }),
+    madeAtMs: ready
+      ? storedImageMadeAtMsOf(labels,)
+      : Number.NaN,
+    madeByMvm: labels[MVM_IMAGE_LABEL_KEY] === 'true',
+    name,
+  };
+}
+
+//endregion Records

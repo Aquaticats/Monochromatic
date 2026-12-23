@@ -1,9 +1,7 @@
 //! What:
-//!  Outcome envelopes and normalization for the split sidecar positions
-//!  corpus.
+//!  Outcome envelopes and normalization for the split sidecar positions corpus.
 //! Why:
-//!  Captured outcomes replace the disposable root and parser or operating
-//!  system detail while keeping names,
+//!  Captured outcomes replace the disposable root and parser or operating system detail while keeping names,
 //!  codes and paths.
 //!
 //! In TS you'd write (pseudocode):

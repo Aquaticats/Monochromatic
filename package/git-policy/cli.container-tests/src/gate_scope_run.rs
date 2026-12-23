@@ -1,4 +1,5 @@
-//! Bounded, shell-free program starts for the gate commands.
+//! Bounded,
+//! shell-free program starts for the gate commands.
 //!
 //! What:
 //!  Runs one complete argument array with the shared starting-and-watching-programs capture and wait,
@@ -237,7 +238,8 @@ fn captured_text(bytes: &[u8]) -> String {
 ///     returns the TypeScript maxBuffer problem sentence for a truncated standard output or standard error,
 ///     or none when no bytes were left out.
 /// Why:
-///     Node's execFile reports one stream's maxBuffer error as a problem, not as a timeout.
+///     Node's execFile reports one stream's maxBuffer error as a problem,
+///     not as a timeout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

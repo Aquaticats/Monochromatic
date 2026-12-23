@@ -7,11 +7,9 @@
 //!  a test target,
 //!  the binstall metadata and the release profile,
 //!  holds a line for every lifted library a file of the program names,
-//!  holds no line for a crate a lifted library took and no held program file
-//!  writes,
+//!  holds no line for a crate a lifted library took and no held program file writes,
 //!  and every lifted library stands as a package of its own.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-round-thirteen.ts`.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-round-thirteen.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -48,7 +46,7 @@ use crate::split_program_dependencies_types::{
 /// Import owned path types for the manifest path.
 use std::path::PathBuf;
 
-// The sections step 11 keeps in the program's manifest.
+/// The sections step 11 keeps in the program's manifest.
 const KEPT_SECTIONS: [&str; 4] = [
     "[[bin]]",
     "[[test]]",
@@ -56,11 +54,11 @@ const KEPT_SECTIONS: [&str; 4] = [
     "[profile.release]",
 ];
 
-// What every run ends with about what it did not read.
+/// What every run ends with about what it did not read.
 const UNREAD_LEFTOVERS: &str = "it does not read that the test target it finds is the one the built program's tests run in, nor what the sections it finds hold";
 
-// How many files name a library's crate,
-// in words a reader is not left counting.
+/// How many files name a library's crate,
+/// in words a reader is not left counting.
 fn files_of_the_program_saying(count: usize) -> String {
     if count == 1 {
         return "1 file of the program names it".to_string();
@@ -68,8 +66,8 @@ fn files_of_the_program_saying(count: usize) -> String {
     return format!("{count} files of the program name it");
 }
 
-// One dependency line that must go,
-// said as the printed reason writes it.
+/// One dependency line that must go,
+/// said as the printed reason writes it.
 fn line_to_lose_sentence_of(to_lose: &DependencyLineToLose) -> String {
     if to_lose.named_library.is_some() {
         return format!(
@@ -84,8 +82,8 @@ fn line_to_lose_sentence_of(to_lose: &DependencyLineToLose) -> String {
     );
 }
 
-// What one run found,
-// as one sentence before the unread sentence is appended.
+/// What one run found,
+/// as one sentence before the unread sentence is appended.
 fn found_of(
     missing: &[String],
     owed: &[DependencyLineOwed],

@@ -27,8 +27,39 @@ use crate::source_move_index_types::{
     LeavingFiles,
     SourceMoveIndexError,
 };
+/// What:
+///  `FilePlacement` is one placed file's source,
+///  target folder and module.
+///  Its sibling `PlacementAnswer` holds every placement of one read.
+/// Why:
+///  the crate root's text is rewritten for each placement the move makes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placement: FilePlacement = answer.placements[0];
+/// ```
 use crate::source_placement::FilePlacement;
+/// What:
+///  `TheGroupOfEachTargetFolder` is the recorded group of every target folder a move writes to.
+///  Its sibling `FilePlacement` carries one file's shelf rather than each folder's group.
+/// Why:
+///  a level the move declares gets its doc sentence from that group record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const group: TheGroupOfEachTargetFolder = { ... };
+/// ```
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
+/// What:
+///  `Path` is a borrowed filesystem path.
+///  Its sibling `PathBuf` is owned and would outlive the call that built it.
+/// Why:
+///  the input holds the crate root as a borrowed path for the one read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const crateRoot: string = '...';
+/// ```
 use std::path::Path;
 
 /// The inputs of the crate root's text after a move.

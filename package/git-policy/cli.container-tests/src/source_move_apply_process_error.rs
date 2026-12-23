@@ -1,7 +1,8 @@
 //! What:
 //!  The exit code and printed tail read from a failed child process.
 //! Why:
-//!  Git command failures, the check command refusal and the formatter refusal all name
+//!  Git command failures,
+//!  the check command refusal and the formatter refusal all name
 //!  the last twenty lines of the failed program's two streams and the exit code it gave.
 //!  The captured fixtures normalize Node's caught value into these three optional fields.
 //!  Captured from `native-source-folder-move-committing-a-move-the-git-command.ts` and
@@ -31,7 +32,8 @@ pub const OUTPUT_TAIL_LINES: usize = 20;
 pub struct ProcessFailure {
     /// What:
     ///  `exit_code` is the numeric exit status when the program ran and exited.
-    ///  Its siblings are `u32`, `i64` and an absent value.
+    ///  Its siblings are `u32`,
+    ///  `i64` and an absent value.
     /// Why:
     ///  Node reports only a number here and the captured text uses one for a start failure.
     ///
@@ -42,7 +44,8 @@ pub struct ProcessFailure {
     pub exit_code: Option<i32>,
     /// What:
     ///  `stdout` is the standard output text when the caught value carried a string.
-    ///  Its sibling is `&str`, which cannot own the child output.
+    ///  Its sibling is `&str`,
+    ///  which cannot own the child output.
     /// Why:
     ///  A refusal prints the last lines of this stream.
     ///
@@ -53,7 +56,8 @@ pub struct ProcessFailure {
     pub stdout: Option<String>,
     /// What:
     ///  `stderr` is the standard error text when the caught value carried a string.
-    ///  Its sibling is `&str`, which cannot own the child output.
+    ///  Its sibling is `&str`,
+    ///  which cannot own the child output.
     /// Why:
     ///  A Git command failure embeds this stream beside the exit code.
     ///

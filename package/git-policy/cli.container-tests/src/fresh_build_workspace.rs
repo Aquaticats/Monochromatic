@@ -65,8 +65,7 @@ pub struct CargoMember {
 ///  Its sibling shape would keep the whole JSON tree,
 ///  which would leak fields the step never reads.
 /// Why:
-///  the step names the workspace root in refusals and checks the target directory
-///  against the package's own.
+///  the step names the workspace root in refusals and checks the target directory against the package's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

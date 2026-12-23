@@ -2,8 +2,7 @@
 //!  The program files and the lifted libraries' files one placing gives.
 //! Why:
 //!  The placing reads each file's crate from the plan's data,
-//!  so a file the move placed in a library is the library's even while it
-//!  still stands under the program crate,
+//!  so a file the move placed in a library is the library's even while it still stands under the program crate,
 //!  and a crate name folded into the program is the program's.
 //!  The lifted library files come from the existing lifted source reader.
 //!

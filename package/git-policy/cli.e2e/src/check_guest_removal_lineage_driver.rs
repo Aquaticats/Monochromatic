@@ -19,6 +19,20 @@
 // ```ts
 // import type { GuestBackend } from '../bin/mvm-guest-backend.ts';
 // ```
+/// Import the backend record and the provider lookups.
+/// What:
+///     `GuestBackend` owns the backend kind and its `mvm` words;
+///     `GuestBackendKind` is its kind tag;
+///     `provider_records_folder(home, override)` resolves the folder holding virtual-provider records;
+///     `recorded_provider_of(name, folder)` reads one guest's recorded provider.
+/// Why:
+///     `hostname_of_run_backend` reads the provider record only for a `local-beam-gcloud` backend
+///     and returns the name unchanged for every other backend.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type GuestBackend, GuestBackendKind, providerRecordsFolder, recordedProviderOf } from '../bin/mvm-guest-backend.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_backend::{
     GuestBackend,
     GuestBackendKind,
@@ -33,6 +47,17 @@ use git_policy_cli_container_tests::guest_options_backend::{
 // ```ts
 // import type { GuestFacts } from '../bin/mvm-guest-guest-facts.ts';
 // ```
+/// Import the guest facts record the recipe step takes.
+/// What:
+///     `GuestFacts` holds the guest's name and log folder.
+/// Why:
+///     `create`,
+/// `prepare` and `destroy` hand the shared recipe helper one built from the chosen guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { GuestFacts } from '../bin/mvm-guest-guest-facts.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
 
 // What: The shared program runner and host-command recipe binding.
@@ -42,7 +67,28 @@ use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
 // ```ts
 // import { recipe } from '../bin/mvm-guest-host-command.ts';
 // ```
+/// Import the shared recipe step runner.
+/// What:
+///     `recipe(runner, facts, step, extraWords, backend)` runs one ZFS guest recipe step.
+/// Why:
+///     `create`,
+/// `prepare` and `destroy` each run their recipe step through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { recipe } from '../bin/mvm-guest-host-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_host_command::recipe;
+/// Import the injectable program boundary every command runs through.
+/// What:
+///     `ProgramRunner` is the trait a runner implements to run steps and host queries.
+/// Why:
+///     The recipe step functions are generic in `Runner: ProgramRunner` so tests pass a recording stand-in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ProgramRunner } from '../bin/mvm-guest-step-command.ts';
+/// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
 
 // What: The guest driver refusal class and its typed name.
@@ -52,6 +98,19 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 // ```ts
 // import { GuestDriverError } from '../bin/mvm-guest-error.ts';
 // ```
+/// Import the typed refusal every step answers with.
+/// What:
+///     `GuestScriptRefusal` keeps the original error class,
+///     `GuestDriverError` or a plain `Error`,
+///     beside the exact sentence a person reads.
+/// Why:
+///     The recipe steps and log-folder creation answer it,
+///     and `RemovalLineageStep::parse` returns `Option` so the CLI builds the refusal for an unknown word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new GuestDriverError('mvm exec exited 1; see guest-crate-build.log');
+/// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
 // What: The owner-only folder mode from the shared guest bounds.
@@ -61,6 +120,16 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 // ```ts
 // import { FOLDER_MODE } from '../bin/mvm-guest-bounds.ts';
 // ```
+/// Import the owner-only folder mode from the shared guest bounds.
+/// What:
+///     `FOLDER_MODE` is the octal mode `0o700` a created log folder receives.
+/// Why:
+///     `make_log_folder` creates the driver's log folder with that mode so its logs stay private to the account.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FOLDER_MODE } from '../bin/mvm-guest-bounds.ts';
+/// ```
 use git_policy_cli_container_tests::guest_options_bounds::FOLDER_MODE;
 
 // What: Folder creation and Unix mode support.
@@ -70,8 +139,43 @@ use git_policy_cli_container_tests::guest_options_bounds::FOLDER_MODE;
 // ```ts
 // import { mkdir } from 'node:fs/promises';
 // ```
+/// Import the directory builder the log folder is made with.
+/// What:
+///     `DirBuilder` creates a folder and its missing parents,
+///     with its options set before creation;
+///     the sibling `create_dir_all` takes no mode.
+/// Why:
+///     `make_log_folder` needs the recursive flag and the owner-only mode,
+///     which only `DirBuilder` takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdir } from 'node:fs/promises';
+/// ```
 use std::fs::DirBuilder;
+/// Import the Unix extension trait that states a directory builder's permission bits.
+/// What:
+///     `DirBuilderExt` is the trait whose `mode` sets the permission bits on a `DirBuilder` before it creates a folder.
+/// Why:
+///     `make_log_folder` calls `builder.mode(FOLDER_MODE)`,
+///     which does not compile unless this trait is in scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await mkdir(logDir, { recursive: true, mode: 0o700 });
+/// ```
 use std::os::unix::fs::DirBuilderExt;
+/// Import the borrowed and owned path types.
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` is an owned one.
+/// Why:
+///     `default_log_directory` and `hostname_of_run_backend` borrow paths,
+///     while the driver's package-root value is an owned `PathBuf`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
@@ -180,6 +284,17 @@ pub enum RemovalLineageStep {
     All,
 }
 
+/// What:
+///     `impl RemovalLineageStep` gives the step enum its lookup `parse(word)`,
+///     which maps one command word to its variant or answers `None` for any other word.
+/// Why:
+///     The CLI refuses a word outside the five steps before it makes the log folder,
+///     with the captured `unknown step '<word>'; use create, prepare, run, destroy, all` sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// steps.get(word); // undefined for an unknown word
+/// ```
 impl RemovalLineageStep {
     /// Parse one step word from the command line.
     ///

@@ -2,14 +2,29 @@
 //!  The fixture's own planted manager-wide reload and the reading of what it did.
 //! Why:
 //!  Without a reload shown to end the unrelated desktop,
-//!  the release's zero
-//!  reload count would prove nothing about a manager that reads every unit.
+//!  the release's zero reload count would prove nothing about a manager that reads every unit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! await plantedReload({ machine, steps, countedFrom });
 //! ```
 
+/// What:
+///  `DesktopState` holds the stand-in's unit states and bus name owner,
+///  `describe` prints it,
+///  `desktop` reads it,
+///  `is_alive` says whether it still runs,
+///  `reload_duration` reduces a manager reload line to its duration tail,
+///  and `reloads` lists the manager's finished-reload lines.
+///  Their sibling reading the same scripts here would repeat the reload proof's own desktop checks.
+/// Why:
+///  the planted reload reads the desktop before and after it,
+///  counts the reload records it added and prints the duration of each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const before = await reloads({ machine }); const state = await desktop({ machine });
+/// ```
 use crate::service_manager_proof_desktop::{
     DesktopState,
     describe,
@@ -18,9 +33,49 @@ use crate::service_manager_proof_desktop::{
     reload_duration,
     reloads,
 };
+/// What:
+///  `ProofContext` is the effectful handle the planted reload runs its commands through.
+///  Its sibling module globals would share one machine list between proof runs.
+/// Why:
+///  driving the manager to reload needs the context's injected command seam and sleeper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await context.inside({ machine, script });
+/// ```
 use crate::service_manager_proof_context::ProofContext;
+/// What:
+///  `ServiceManagerProofError` is the refusal returned when the planted reload cannot be read or asked.
+///  Its sibling a plain `String` would lose the class name the captured outcomes compare.
+/// Why:
+///  the planted reload returns it through `?` at every command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeVerificationError(message);
+/// ```
 use crate::service_manager_proof_error::ServiceManagerProofError;
+/// What:
+///  `Machine` names the one disposable container the planted reload runs in.
+///  Its sibling a bare container string would lose the unit count the proof holds.
+/// Why:
+///  every manager command names the machine it was started as.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Machine = { readonly container: string; readonly units: number };
+/// ```
 use crate::service_manager_proof_machine_types::Machine;
+/// What:
+///  `Duration` is a span of time.
+///  Its sibling a bare millisecond count would not match the sleeper's signature.
+/// Why:
+///  the pause between two reads of the desktop is passed to the sleeper as a `Duration`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await new Promise((resolve) => setTimeout(resolve, milliseconds));
+/// ```
 use std::time::Duration;
 
 /// How many times the fixture reads the desktop after its planted reload.

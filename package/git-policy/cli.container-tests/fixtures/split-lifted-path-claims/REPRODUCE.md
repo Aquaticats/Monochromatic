@@ -2,18 +2,15 @@
 
 The capture ran from the repository root at source commit
 `dd1ed45fcae67083bfa38884487ccf4a7385bdee` with Node `v26.15.1`.
-The five primary TypeScript files were last changed at
-`620864ef9052afb4ca69ff7abbe51b21b2e39c91`.
+The five primary TypeScript files were last changed at `620864ef9052afb4ca69ff7abbe51b21b2e39c91`.
 
 The steps that produced this corpus were:
 
 1. Start at the captured source revision in a clean checkout.
-2. Run a Node module script that imports the five live TypeScript modules
-   under `package/git-policy/cli/bin/`
+2. Run a Node module script that imports the five live TypeScript modules under `package/git-policy/cli/bin/`
    and their supporting modules,
    with `--input-type=module-typescript` semantics.
-3. Materialize each case's base and overlay files into a fresh disposable folder
-   under the run's scratch area,
+3. Materialize each case's base and overlay files into a fresh disposable folder under the run's scratch area,
    stripping the `.fixture` suffix,
    and invoke the public TypeScript operations with those inputs.
    Lower-level pure cases call the exported path functions directly.
@@ -22,8 +19,7 @@ The steps that produced this corpus were:
 5. Run the same capture a second time into a separate fresh directory.
 6. Compare the two directories with `diff --recursive`.
    Both captures matched byte for byte.
-7. Copy one capture directory to
-   `package/git-policy/cli.container-tests/fixtures/split-lifted-path-claims`
+7. Copy one capture directory to `package/git-policy/cli.container-tests/fixtures/split-lifted-path-claims`
    and add this page,
    `README.md` and `index.json`.
 

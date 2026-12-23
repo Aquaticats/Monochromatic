@@ -1,9 +1,7 @@
 //! What:
-//!  The Rust port compared against the committed split program dependencies
-//!  corpus.
+//!  The Rust port compared against the committed split program dependencies corpus.
 //! Why:
-//!  The corpus was captured from the live TypeScript implementation before the
-//!  Rust port,
+//!  The corpus was captured from the live TypeScript implementation before the Rust port,
 //!  and every named round thirteen test,
 //!  shape,
 //!  refusal and direct vector runs here.

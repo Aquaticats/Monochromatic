@@ -14,8 +14,7 @@
 
 /// What:
 ///  Imports filesystem reading and writing for the response and record files.
-///  The sibling `std::io::File` would need more boilerplate for whole-file
-///  reads and writes.
+///  The sibling `std::io::File` would need more boilerplate for whole-file reads and writes.
 /// Why:
 ///  Each invocation reads one JSON response and may write one invocation record.
 ///
@@ -41,8 +40,7 @@ use std::io::Write;
 ///  The sibling `&str` loses non-UTF-8 path bytes;
 ///  `PathBuf` owns the resolved response file path.
 /// Why:
-///  The response file sits beside the invoked symlink unless an environment
-///  override names it.
+///  The response file sits beside the invoked symlink unless an environment override names it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -68,8 +66,7 @@ use std::path::{
 use std::process::ExitCode;
 /// What:
 ///  Imports the shared response and invocation records.
-///  The sibling `serde_json::Value` lookups would spell each camelCase field
-///  again in this helper and in tests.
+///  The sibling `serde_json::Value` lookups would spell each camelCase field again in this helper and in tests.
 /// Why:
 ///  Both sides read the same typed fixture response schema.
 ///
@@ -131,8 +128,7 @@ use std::time::Duration;
 ///  `&'static str` is the fixed variable name;
 ///  the sibling `String` would allocate for one constant.
 /// Why:
-///  A wrapper unpacked from an archive has its response file outside the
-///  extraction folder.
+///  A wrapper unpacked from an archive has its response file outside the extraction folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -145,8 +141,7 @@ const ENVIRONMENT_RESPONSE_VARIABLE: &str = "SMOKE_EXECUTION_RESPONSE";
 ///  `usize` matches `Vec` and slice lengths;
 ///  the sibling `u32` would need a conversion at the slice boundary.
 /// Why:
-///  Chunking avoids allocating one multi-megabyte buffer while still writing
-///  the exact requested byte count.
+///  Chunking avoids allocating one multi-megabyte buffer while still writing the exact requested byte count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,8 +150,7 @@ const ENVIRONMENT_RESPONSE_VARIABLE: &str = "SMOKE_EXECUTION_RESPONSE";
 const HUGE_CHUNK_BYTES: usize = 65_536;
 
 /// What:
-///  `response_path_of` resolves the response JSON path from the environment
-///  override or the invoked program's folder.
+///  `response_path_of` resolves the response JSON path from the environment override or the invoked program's folder.
 ///  `&Path` borrows the invoked path because only its parent is read;
 ///  the sibling owned `PathBuf` would copy it for no gain.
 /// Why:
@@ -204,10 +198,8 @@ fn exit_code_of(status: i32) -> ExitCode {
 }
 
 /// What:
-///  `write_bytes` writes one byte slice to standard output or standard error and
-///  ignores a closed parent pipe.
-///  `to_stderr` chooses the stream because a helper parameter is simpler than a
-///  duplicate function;
+///  `write_bytes` writes one byte slice to standard output or standard error and ignores a closed parent pipe.
+///  `to_stderr` chooses the stream because a helper parameter is simpler than a duplicate function;
 ///  the sibling returning `Result` would make callers handle a pipe error the
 ///  TypeScript also ignores when a child is killed.
 /// Why:
@@ -237,8 +229,7 @@ fn write_bytes(
 /// What:
 ///  `flush_streams` flushes standard output and standard error before a normal
 ///  or signaled exit.
-///  It returns nothing because a flush error at process end has no caller to
-///  handle it.
+///  It returns nothing because a flush error at process end has no caller to handle it.
 /// Why:
 ///  The captured lines must reach the pipe before the helper reports its status.
 ///
@@ -278,8 +269,7 @@ fn signal_of(name: &str) -> Option<Signal> {
 /// What:
 ///  `write_invocation_record` writes the arguments and selected environment of
 ///  one invocation when the response names a record path.
-///  `&RecordedResponse` borrows the response because the helper still needs its
-///  output fields after recording.
+///  `&RecordedResponse` borrows the response because the helper still needs its output fields after recording.
 /// Why:
 ///  Host control fixture cases compare the arguments and nextest status levels.
 ///
@@ -324,8 +314,7 @@ fn write_invocation_record(
 
 /// What:
 ///  `run_wrapper_mode` answers the three captured wrapper routes.
-///  `&RecordedResponse` borrows the answers and `&[String]` borrows the route
-///  words;
+///  `&RecordedResponse` borrows the answers and `&[String]` borrows the route words;
 ///  the sibling owned values would move data the helper reads only.
 /// Why:
 ///  The release smoke CLI and archive fixtures need a program with the

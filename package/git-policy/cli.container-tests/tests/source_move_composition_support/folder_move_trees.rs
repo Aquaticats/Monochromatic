@@ -1,5 +1,6 @@
 //! Materialize each captured folder as a disposable crate and compare every path.
-//! Files and link targets are captured as text. Directories include empty folders.
+//! Files and link targets are captured as text.
+//! Directories include empty folders.
 //! A missing key in a change list means keep the original entry.
 //! An explicit JSON null removes the entry.
 

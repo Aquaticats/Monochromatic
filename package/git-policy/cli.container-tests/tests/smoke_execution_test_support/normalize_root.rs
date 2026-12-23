@@ -5,8 +5,7 @@
 
 /// What:
 ///  Imports `Path` for the borrowed disposable root.
-///  The sibling `&str` cannot join or spell native paths without lossy
-///  conversion;
+///  The sibling `&str` cannot join or spell native paths without lossy conversion;
 ///  `Path` names the root both in output and in file paths.
 /// Why:
 ///  The helper takes the root as a native path and replaces its text.

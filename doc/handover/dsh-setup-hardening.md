@@ -135,7 +135,8 @@ and the web profile then booted with no `skipping profile bundle` line.
 ## Open queue
 
 1.  Make the `engines.dsh` field stop pinning one exact version.
-    Advisor, NeuralWatt and Qwen Token Plan Individual each declare a single version,
+    Advisor,
+    NeuralWatt and Qwen Token Plan Individual each declare a single version,
     so every DSH upgrade makes DSH skip the bundles again,
     as the [DSH web activation check](../troubleshooting/dsh-0-3-0-rc-4-web-plugins.md) records.
     Whether a range is safe for plugins that call host APIs is the owner's call.

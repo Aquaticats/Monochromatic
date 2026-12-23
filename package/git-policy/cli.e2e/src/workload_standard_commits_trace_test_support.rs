@@ -8,28 +8,76 @@
 //! ```ts
 //! // trace test helpers
 //! ```
+/// What:
+/// `TEST_WAIT_LIMIT` is the bounded wait one trace adapter test allows a staged event,
+/// and `create_fixture_layout` creates the disposable fixture folders the adapters run against.
+/// Why:
+/// the trace adapter tests build the same minimal layout and bounded waits through this helper pair.
 use super::test_support::fixture_support::{
     TEST_WAIT_LIMIT,
     create_fixture_layout,
 };
+/// What:
+/// `NativeWorkerProcess` is the stand-in process the trace adapter tests configure;
+/// its sibling the production process would spawn real programs.
+/// Why:
+/// the trace adapter tests pass this stand-in into the executor.
 use super::test_support::process_support::NativeWorkerProcess;
+/// What:
+/// `RepositoryHooks`,
+/// `RepositoryOptions` and `RepositoryWorktree` are the option record and its hook and worktree words;
+/// their sibling the captured raw JSON stays untyped.
+/// Why:
+/// the empty options builder here returns one of these record types.
 use crate::concurrent_repository_model::{
     RepositoryHooks,
     RepositoryOptions,
     RepositoryWorktree,
 };
+/// What:
+/// `fresh_root` makes a disposable folder under the crate target;
+/// its sibling a fixed path would collide between tests.
+/// Why:
+/// the trace adapter tests create their fixture layout under a fresh root.
 use crate::concurrent_worker_test_support::fresh_root;
+/// What:
+/// `TraceReplayChangeKind` names the kind of shape change,
+/// `TraceReplayShapeChange` is one shape change record and `TraceReplayShapeMode` is its file mode word;
+/// their sibling the live trace text would need parsing each time.
+/// Why:
+/// the shape helper here builds one of these change records for the adapter controls.
 use crate::trace_replay_committed_shapes::{
     TraceReplayChangeKind,
     TraceReplayShapeChange,
     TraceReplayShapeMode,
 };
+/// What:
+/// `TraceOperation` is one planned trace operation and `TraceOperationChange` is one change inside it;
+/// their sibling a flat change list would lose the operation's shared settings.
+/// Why:
+/// the trace adapter tests build minimal operations of these recorded types.
 use crate::trace_replay_planning::{
     TraceOperation,
     TraceOperationChange,
 };
+/// What:
+/// `BTreeMap` is the sorted map type used here for the fixture environment maps;
+/// its sibling `HashMap` would not keep a fixed order.
+/// Why:
+/// the trace adapter tests build ordered environments for their stand-in process.
 use std::collections::BTreeMap;
+/// What:
+/// `Duration` is a span of time used here for the bounded event waits;
+/// its sibling a bare millisecond integer would lose the unit.
+/// Why:
+/// the trace adapter tests bound their event waits with this type.
 use std::time::Duration;
+/// What:
+/// `empty_options()` builds the minimal repository option record with main worktree,
+/// no hooks,
+/// unsigned commits and no seed files.
+/// Why:
+/// the trace adapter controls need a repository record without any fixtures.
 pub(super) fn empty_options() -> RepositoryOptions {
     return RepositoryOptions {
         worktree: RepositoryWorktree::Main,

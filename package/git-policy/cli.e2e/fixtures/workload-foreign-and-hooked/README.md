@@ -34,41 +34,32 @@ The captured files are the two scenario definition files and the TypeScript help
 `process-fixture.ts`,
 `scenario-expectation-fixture.ts`,
 `jsonl-event-fixture.ts`
-and
-`repository-fixture.ts`.
+and `repository-fixture.ts`.
 
 No live commit service,
 host repository,
 network or user state was used.
-Every disposable root lived under the capture run's own scratch folder with isolated
-`HOME`,
-`XDG_CONFIG_HOME` and
-`XDG_RUNTIME_DIR`,
-and unset
-`DBUS_SESSION_BUS_ADDRESS`.
+Every disposable root lived under the capture run's own scratch folder with isolated `HOME`,
+`XDG_CONFIG_HOME` and `XDG_RUNTIME_DIR`,
+and unset `DBUS_SESSION_BUS_ADDRESS`.
 
 ## Captured revision
 
-Captured at commit
-`63a2f3e1edf08e978d3cb8f015de90bc5863381d`
+Captured at commit `63a2f3e1edf08e978d3cb8f015de90bc5863381d`
 with the TypeScript sources of `package/git-policy/cli/e2e` at that revision.
 The capture ran with Node v26.15.1.
 The capture driver stayed in the run's scratch folder and is not committed.
 The Git version input is `2.56.1`,
-read from the existing
-[`current-service` reports](../concurrent-commit-suite/current-service/README.md).
+read from the existing [`current-service` reports](../concurrent-commit-suite/current-service/README.md).
 
 ## Files
 
 - `repository_options.json`:
-  the exported constants
-  `HOOKED_WORKERS` and `MAX_JITTER_MS`,
+  the exported constants `HOOKED_WORKERS` and `MAX_JITTER_MS`,
   the four scenario metadata entries,
   and the actual `repositoryOptions` value for each scenario at seeds `0`,
-  `1` and
-  `4294967295`.
-  Each case records
-  `scenarioSeed` from `deriveSeed({ seed, label: `${name}@2.56.1` })`,
+  `1` and `4294967295`.
+  Each case records `scenarioSeed` from `deriveSeed({ seed, label: `${name}@2.56.1` })`,
   `repositorySeed` from `root.fork('repository')`,
   `workloadSeed` from `root.fork('workload')`,
   and the complete options record.
@@ -95,8 +86,7 @@ read from the existing
     the canary log path is a directory,
     so the hooks expectation read rejects.
 
-  Each case records
-  the returned expectations,
+  Each case records the returned expectations,
   the normalized ledger snapshot,
   the final worktree file bytes,
   the complete recorded process invocations,
@@ -154,23 +144,20 @@ Normalization applied before writing:
 
 1. Import `scenario-hooked-fixture.ts`,
    `scenario-foreign-unproven-fixture.ts`,
-   `seeded-random-fixture.ts` and `ledger-fixture.ts`
-   from `package/git-policy/cli/e2e` with Node's type stripping.
+   `seeded-random-fixture.ts` and `ledger-fixture.ts` from `package/git-policy/cli/e2e` with Node's type stripping.
 2. For each scenario and each of the three seeds,
    derive the scenario source with `createSeededRandom(deriveSeed({ seed, label: `${name}@2.56.1` }))`,
    fork `repository`,
    call the scenario's `repository` function,
    and record its returned options.
 3. For each workload case,
-   create a fresh disposable root with
-   `home`,
+   create a fresh disposable root with `home`,
    `markers`,
    `logs`,
    `tools`,
    `standin`,
    `wrapbin`,
-   `repo` and
-   `runtime` folders,
+   `repo` and `runtime` folders,
    and write the configured stand-in executables.
 4. Build the repository record and context with a fresh ledger,
    the scenario's `workload` fork and the same options,

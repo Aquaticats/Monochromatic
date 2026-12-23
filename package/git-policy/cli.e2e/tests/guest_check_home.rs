@@ -1145,7 +1145,8 @@ fn the_environment_guard_rejects_missing_and_wrong_propagation() {
 }
 
 /// What:
-///  List every path below one home's machine store, or none when the store is absent.
+///  List every path below one home's machine store,
+///  or none when the store is absent.
 /// Why:
 ///  The store controls compare the exact folders a recipe step made under a home.
 ///

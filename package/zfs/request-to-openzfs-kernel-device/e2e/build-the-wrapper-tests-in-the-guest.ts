@@ -86,3 +86,36 @@ export function wrapperTestsBuild({
 }
 
 //endregion Compile the same target with the same features the tests use
+
+/**
+ Refuse a run that names another repository for the wrapper's add or batch steps.
+
+ Their build always pushes the checkout this recipe lives in, so another folder would be ignored and the guest would
+ pass or fail the wrong source.
+
+ @param step - step the run asked for
+
+ @param wrapperRepository - repository the run named, or this checkout when it named none
+
+ @throws Error naming the checkout that would be built and how to test another one
+
+ @example
+ ```ts
+ refuseAnotherRepositoryForTheWrapperTests({ step: 'zfs-add-arm', wrapperRepository: '/another/checkout' }); // throws
+ ```
+ */
+export function refuseAnotherRepositoryForTheWrapperTests({
+  step,
+  wrapperRepository,
+}: {
+  readonly step: string;
+  readonly wrapperRepository: string;
+},): void {
+  if ((!step.startsWith('zfs-add',)) && (!step.startsWith('zfs-batch',)))
+    return;
+  if (resolve(wrapperRepository,) === REPOSITORY_ROOT)
+    return;
+  throw new Error(
+    `step '${step}' builds the wrapper from ${REPOSITORY_ROOT}, the checkout this recipe lives in, and cannot build ${wrapperRepository}. Start the recipe that lives in that checkout, without --wrapper-repository.`,
+  );
+}

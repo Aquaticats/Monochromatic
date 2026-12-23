@@ -78,7 +78,8 @@ pub struct SweepReading {
     /// sweep.layout
     /// ```
     pub layout: LayoutNames,
-    /// The folders the order visits, each after every folder it uses.
+    /// The folders the order visits,
+    /// each after every folder it uses.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

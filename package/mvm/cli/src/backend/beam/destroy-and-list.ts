@@ -18,6 +18,7 @@ import type { VmInfo, } from '../../list.ts';
 import {
   machineFolderLeftover,
   runCommitTemplateLeftover,
+  storedImageLeftover,
 } from '../../leftover-removal.ts';
 import { machineFolder, } from '../../vm-folder.ts';
 import {
@@ -44,9 +45,20 @@ import {
   listBeamTemplates,
 } from './run-commit-template.ts';
 import {
+  storedImageAgeWords,
+  storedImagesAt,
+} from '../stored-cloud-images/index.ts';
+import {
   maskBeamText,
   runBeam,
 } from './runner.ts';
+import {
+  isBeamDevToolsTemplateName,
+  storedImageOfBeamTemplateRecord,
+} from './stored-image-names.ts';
+import {
+  listBeamTemplateRecords,
+} from './stored-image-store.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -163,8 +175,20 @@ export async function beamDestroy({
    */
   const templates = await listBeamTemplates();
   if (templates.includes(word,)) {
+    /**
+     Command that removes this kind of template.
+     */
+    const removeCommand = isBeamDevToolsTemplateName(word,)
+      ? `mvm --backend beam remove-image ${word}`
+      : `mvm --backend beam remove-template ${word}`;
+    /**
+     Kind of template the name holds.
+     */
+    const kind = isBeamDevToolsTemplateName(word,)
+      ? 'kept Beam dev-tools template'
+      : 'kept Beam run-commit template';
     throw new Error(
-      `the name ${word} is a kept Beam run-commit template, not a machine: remove it with \`mvm --backend beam remove-template ${word}\``,
+      `the name ${word} is a ${kind}, not a machine: remove it with \`${removeCommand}\``,
     );
   }
   /**
@@ -390,9 +414,26 @@ export async function beamLeftovers(): Promise<readonly Leftover[]> {
     },),
   },);
   /**
-   Kept Beam templates this account holds.
+   Time this listing ages templates at.
    */
-  const templates = await listBeamTemplates();
+  const nowMs = Date.now();
+  /**
+   Every kept Beam template this account holds, read without removing any.
+   */
+  const records = await listBeamTemplateRecords();
+  /**
+   Stored-image view of every template record.
+   */
+  const images = records.map(function toImage(record,) {
+    return storedImageOfBeamTemplateRecord(record,);
+  },);
+  /**
+   Fresh and expired dev-tools templates at this listing time.
+   */
+  const at = storedImagesAt({
+    images,
+    nowMs,
+  },);
   return [
     ...folders.map(function folderEntry(name,) {
       return machineFolderLeftover({
@@ -400,11 +441,36 @@ export async function beamLeftovers(): Promise<readonly Leftover[]> {
         name,
       },);
     },),
-    ...templates.map(function templateEntry(name,) {
+    ...records.map(function templateEntry(record,) {
+      /**
+       Stored-image view of this template record, carrying its made-at time,
+       description digest and whether it is mvm's dev-tools template.
+       */
+      const image = storedImageOfBeamTemplateRecord(record,);
+      if (isBeamDevToolsTemplateName(record.name,)) {
+        /**
+         Whether the lifetime rules count this template as expired.
+         */
+        const expired = at.expired
+          .some(function sameExpired(candidate,) {
+            return candidate.name === record.name;
+          },);
+        return storedImageLeftover({
+          backend: 'beam',
+          display: `stored dev-tools template ${record.name} (digest ${image.digest}, ${storedImageAgeWords({
+            image,
+            nowMs,
+          },)}${expired ? '; expired: the next create or `mvm update` removes it' : ''})`,
+          name: record.name,
+        },);
+      }
       return runCommitTemplateLeftover({
         backend: 'beam',
-        display: `run-commit template ${name} (a Beam template, a warm cache and not a machine)`,
-        name,
+        display: `run-commit template ${record.name} (a Beam template, a warm cache and not a machine, ${storedImageAgeWords({
+          image,
+          nowMs,
+        },)})`,
+        name: record.name,
       },);
     },),
   ];

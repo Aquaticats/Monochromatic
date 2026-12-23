@@ -26,8 +26,7 @@ use tokio::sync::Mutex;
 ///  The turn lock that runs staging commands one at a time.
 /// Why:
 ///  The TypeScript queue chains one promise tail per staging command;
-///  an async mutex is the same single-owner handoff and drops its guard when a
-///  staging command returns or panics,
+///  an async mutex is the same single-owner handoff and drops its guard when a staging command returns or panics,
 ///  releasing the next command.
 ///
 /// In TS you'd write (pseudocode):
@@ -66,6 +65,18 @@ impl Default for StagingQueue {
     }
 }
 
+/// What:
+///  This `impl` block gives `StagingQueue` its constructor,
+///  `new`,
+///  which starts one empty staging queue with a fresh turn lock.
+/// Why:
+///  callers name one constructor instead of spelling the mutex field,
+///  and a finished queue starts with no turn held.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new StagingQueue()
+/// ```
 impl StagingQueue {
     /// What:
     ///  Build an empty staging queue.

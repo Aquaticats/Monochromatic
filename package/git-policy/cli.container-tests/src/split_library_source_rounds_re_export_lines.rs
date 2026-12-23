@@ -1,13 +1,9 @@
 //! What:
-//!  Counting the re-export lines one file's text writes outside its inline
-//!  module bodies.
+//!  Counting the re-export lines one file's text writes outside its inline module bodies.
 //! Why:
-//!  Round six counts one kind of defect over the crate and every lifted
-//!  package,
-//!  blanking comments and literals first and excusing a path that stays inside
-//!  an inline module body.
-//!  Captured from
-//!  `package/git-policy/cli/bin/the-crate-split-rounds-left-code-readings.ts`.
+//!  Round six counts one kind of defect over the crate and every lifted package,
+//!  blanking comments and literals first and excusing a path that stays inside an inline module body.
+//!  Captured from `package/git-policy/cli/bin/the-crate-split-rounds-left-code-readings.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

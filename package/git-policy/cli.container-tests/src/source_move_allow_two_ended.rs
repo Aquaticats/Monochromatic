@@ -1,8 +1,9 @@
 //! What:
 //!  The allow-list branch whose two-ended line names a nested folder inside the moved folder.
 //! Why:
-//!  A nested folder's files move to target folders, so a `uses` or `missing-link` line becomes one line
-//!  per target folder, kept only when its proof stands.
+//!  A nested folder's files move to target folders,
+//!  so a `uses` or `missing-link` line becomes one line per target folder,
+//!  kept only when its proof stands.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -24,11 +25,32 @@ use crate::source_move_allow_model::{
 };
 /// Import the proof predicate and reader.
 use crate::source_move_allow_proof::line_may_stand;
+/// What:
+///  `target_path_under_src` names a target folder under `src/`,
+///  `targets_of` lists every target folder of a move and `without_the_src_prefix` drops a leading `src/`.
+///  Their sibling reading the placements here would repeat the folder-path lookup in every branch.
+/// Why:
+///  this branch writes one line per target folder with those path forms.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const named = `src/${folderPaths.get(target) ?? target}`;
+/// ```
 use crate::source_move_allow_text::{
     target_path_under_src,
     targets_of,
     without_the_src_prefix,
 };
+/// What:
+///  `use_proof` collects the files that prove one allow-list line's use before and after a move.
+///  Its sibling `names_group_proof` follows a group folder name rather than a `crate::` module path.
+/// Why:
+///  a rewritten line with a nested end is kept only where a file pair proves its use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const proof = useProof({ placements: nestedPlacements, oldSourceText, folder, target, movedEnd, splitIndexes, sourceRoot });
+/// ```
 use crate::source_move_allow_use_proof::use_proof;
 
 /// The index of a two-ended line's fourth word.

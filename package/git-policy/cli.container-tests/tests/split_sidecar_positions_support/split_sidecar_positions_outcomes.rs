@@ -1,10 +1,8 @@
 //! What:
 //!  Operation dispatch for the split sidecar positions cases.
 //! Why:
-//!  Every case materializes its committed tree and compares the round-seven
-//!  reading,
-//!  the sidecar leftover reading and the target folder set against the
-//!  captured TypeScript outcome.
+//!  Every case materializes its committed tree and compares the round-seven reading,
+//!  the sidecar leftover reading and the target folder set against the captured TypeScript outcome.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

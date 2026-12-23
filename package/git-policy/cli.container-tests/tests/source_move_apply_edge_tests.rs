@@ -89,7 +89,8 @@ impl TextDisagreements for NoDisagreements {
     }
 }
 
-/// A move failure records its class name, sentence and operating-system marker.
+/// A move failure records its class name,
+/// sentence and operating-system marker.
 #[test]
 fn error_kind_and_text_follow_the_two_error_classes() {
     let refusal: SourceMoveApplyError = SourceMoveApplyError::refusal(String::from("stopped"));
@@ -127,7 +128,8 @@ fn error_kind_predicates_cover_all_answers() {
     assert!(!answers_with_one_of(&other, kinds.as_slice()));
 }
 
-/// Path helpers answer a bare filename folder, a same path and a parent target.
+/// Path helpers answer a bare filename folder,
+/// a same path and a parent target.
 #[test]
 fn path_helpers_cover_root_and_same_path_edges() {
     assert_eq!(dirname_text("a.rs"), ".");

@@ -1,13 +1,10 @@
 //! What:
 //!  The file-name and production-text readers the rewrite steps share:
-//!  which files only tests compile and how the production text drops
-//!  `#[cfg(test)]` items.
+//!  which files only tests compile and how the production text drops `#[cfg(test)]` items.
 //! Why:
 //!  A layout rule reads production code only,
-//!  so a test file answers no text and every gated item is skipped with its
-//!  body.
-//!  Captured from `isATestFile` and `productionTextOf` in
-//!  `native-source-folder-move-the-files-a-move-rewrites.ts`.
+//!  so a test file answers no text and every gated item is skipped with its body.
+//!  Captured from `isATestFile` and `productionTextOf` in `native-source-folder-move-the-files-a-move-rewrites.ts`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,7 +34,16 @@ pub fn is_a_test_file(path: &str) -> bool {
     return parents.contains(&"tests");
 }
 
-// Read one line at a position, or return the refusal the TypeScript throws.
+/// What:
+///  `line_of` reads one line at a position,
+///  and refuses with the sentence the TypeScript throws when the text holds no such line.
+/// Why:
+///  the text reader walks the lines it was handed and must report a missing line rather than drop it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (position >= lines.length) throw new SourceFolderMoveRefusalError(`a text the mover read holds no line ${position}`); return lines[position];
+/// ```
 fn line_of(
     lines: &[String],
     position: usize,

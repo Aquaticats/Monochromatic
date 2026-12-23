@@ -2,8 +2,7 @@
 
 ## Source state
 
-Capture the TypeScript implementation at commit
-`b2d331183bd3312fb277dc2ac5c9ea1e42f05fec`.
+Capture the TypeScript implementation at commit `b2d331183bd3312fb277dc2ac5c9ea1e42f05fec`.
 The captured sources are listed in `command.json` with their SHA-256 digests and byte sizes.
 The capture used Node `v26.15.1`.
 

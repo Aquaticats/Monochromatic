@@ -13,11 +13,78 @@
 //! // An inert fake cargo and podman written for a disposable capture folder.
 //! ```
 
+/// Import the file calls of the call log and the response templates.
+///
+/// What:
+///     `OpenOptions` builds how a file is opened (here create and append),
+///     `read_to_string` reads one whole text file,
+///     and `remove_file` deletes one file;
+///     their sibling `std::fs::write` truncates a file and cannot append.
+/// Why:
+///     the stand-in appends each call to `calls.jsonl`,
+///     reads `responses.json`,
+///     and removes its own executable when a template asks that the next call fail to start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { appendFileSync, readFileSync, unlinkSync } from 'node:fs';
+/// ```
 use std::fs::{OpenOptions, read_to_string, remove_file};
+/// Import the stream writing trait.
+///
+/// What:
+///     `Write` is the trait whose `write_all` puts bytes on a stream;
+///     its sibling `println!` always writes the process's own standard output and adds a newline.
+/// Why:
+///     the stand-in writes the template's output and error text byte for byte,
+///     so the replay sees exactly the captured streams.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout.write(template.stdout ?? '');
+/// ```
 use std::io::Write;
+/// Import the borrowed and owned path types.
+///
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` is an owned growable one;
+///     their sibling `String` cannot join or split path components.
+/// Why:
+///     the case folder is joined with `calls.jsonl`,
+///     `responses.json` and the program's own path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::{Path, PathBuf};
+/// Import the process status type.
+///
+/// What:
+///     `ExitCode` is the status a program returns from `main`;
+///     its sibling `std::process::exit` ends the process at once and skips destructors.
+/// Why:
+///     `main` returns the template's status as the program's exit status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.exitCode = template.status ?? 0;
+/// ```
 use std::process::ExitCode;
 
+/// Import serde's writing and reading traits.
+///
+/// What:
+///     `Serialize` turns a record into JSON and `Deserialize` rebuilds one from JSON text;
+///     their sibling a hand-written parser would drift from the captured file shape.
+/// Why:
+///     `CallRecord` is written to `calls.jsonl`,
+///     and `ResponseTemplate` and `Responses` are read from `responses.json`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(call); JSON.parse(readFileSync('responses.json', 'utf8'));
+/// ```
 use serde::{Deserialize, Serialize};
 
 /// One recorded stand-in invocation.

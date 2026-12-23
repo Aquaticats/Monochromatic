@@ -1,8 +1,7 @@
 //! What:
 //!  The pants,
 //!  chromapm,
-//!  journalctl and step-program stand-ins of
-//!  `install_execution_program_stand_in`.
+//!  journalctl and step-program stand-ins of `install_execution_program_stand_in`.
 //! Why:
 //!  The install tests exercise the fake registry,
 //!  machine-global lock,
@@ -13,25 +12,33 @@
 //! // stand-in pants, chromapm, journalctl and step scripts
 //! ```
 
+/// Import the stand-in helpers:
+/// the lock record text,
+/// the argument-list recorder and the call recorder shared with the sibling stand-ins.
 use super::{
     lock_record_text,
     record_argument_list,
     record_call,
 };
+/// Import the process calls from `rustix` that end a step by signal,
+/// as the deadline and interrupted-step cases need.
 use rustix::process::{
     Signal,
     getpid,
     kill_process,
 };
+/// Import the two file calls:
+/// `read_to_string` reads the lock record back,
+/// and `write` creates the files the tests judge.
 use std::fs::{
     read_to_string,
     write,
 };
+/// Import the exit-code type the stand-in step programs return.
 use std::process::ExitCode;
 
 /// What:
-///  `apply_step_interruption` ends the pants stand-in by signal or sleeps past
-///  the deadline.
+///  `apply_step_interruption` ends the pants stand-in by signal or sleeps past the deadline.
 /// Why:
 ///  The install tests need timeout and signal-interrupted steps.
 ///
@@ -55,8 +62,7 @@ fn apply_step_interruption() {
 /// What:
 ///  `run_pants_stand_in` resolves or installs the fake tool registry release.
 /// Why:
-///  The install's update and install steps stay inert and only touch the
-///  disposable lockfile.
+///  The install's update and install steps stay inert and only touch the disposable lockfile.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -108,11 +114,9 @@ pub(super) fn run_pants_stand_in(args: &[String]) -> ExitCode {
 }
 
 /// What:
-///  `run_chromapm_stand_in` moves the wrapper row in the fixture machine-global
-///  lock.
+///  `run_chromapm_stand_in` moves the wrapper row in the fixture machine-global lock.
 /// Why:
-///  The install's global lock repair is tested without touching the account's
-///  lock.
+///  The install's global lock repair is tested without touching the account's lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -187,11 +191,9 @@ pub(super) fn run_chromapm_stand_in(args: &[String]) -> ExitCode {
 }
 
 /// What:
-///  `run_journalctl_stand_in` records the journal arguments and prints one
-///  fixed entry.
+///  `run_journalctl_stand_in` records the journal arguments and prints one fixed entry.
 /// Why:
-///  The install tests read the names and identifiers without reading the host
-///  journal.
+///  The install tests read the names and identifiers without reading the host journal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -208,8 +210,7 @@ pub(super) fn run_journalctl_stand_in(args: &[String]) -> ExitCode {
 /// What:
 ///  `run_step_program` answers the captured step-runner script cases.
 /// Why:
-///  The Rust step-runner tests run a native stand-in named `node` instead of a
-///  Node script.
+///  The Rust step-runner tests run a native stand-in named `node` instead of a Node script.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

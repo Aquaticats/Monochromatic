@@ -1,13 +1,10 @@
 //! What:
 //!  Building,
-//!  inspecting and cleaning up the gate's test image from one
-//!  prepared context.
+//!  inspecting and cleaning up the gate's test image from one prepared context.
 //! Why:
 //!  The TypeScript runs `podman build`,
-//!  reads the image ID from
-//!  `podman image inspect` and removes the untagged image the build replaced;
-//!  these steps share the already ported bounded command runner and retention
-//!  cleanup.
+//!  reads the image ID from `podman image inspect` and removes the untagged image the build replaced;
+//!  these steps share the already ported bounded command runner and retention cleanup.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -32,10 +29,35 @@ use crate::base_image_command_process::{
 };
 /// Import the gate live build cleanup and image name records.
 use crate::gate_live_build_error::GateLiveBuildError;
+/// Import the cleanup record and the bounded image removal.
+///
+/// What:
+///     `GateLiveBuildCleanup` is what the build step must remove when it finishes,
+///     and `remove_replaced_image_bounded` removes a replaced image under a deadline;
+///     their sibling an unbounded removal would hang the workflow on a busy image.
+/// Why:
+///     the workflow builds the gate image and removes the one it replaced.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { removeReplacedImageBounded, type GateLiveBuildCleanup } from './gate-live-build-image-cleanup.ts';
+/// ```
 use crate::gate_live_build_image_cleanup::{
     GateLiveBuildCleanup,
     remove_replaced_image_bounded,
 };
+/// Import the image name record.
+///
+/// What:
+///     `ImageName` is a validated container image name;
+///     its sibling a bare `String` would accept a name Podman refuses.
+/// Why:
+///     the image the workflow builds is named and removed by this record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ImageName } from './gate-scope-image-retention.ts';
+/// ```
 use crate::gate_scope_image_retention::ImageName;
 /// Import the image listing deadline constant.
 use crate::image_retention_image_names::PODMAN_LISTING_DEADLINE_MILLISECONDS;
@@ -51,8 +73,7 @@ use crate::test_container_workflow_error::TestContainerWorkflowError;
 ///  Every program,
 ///  path,
 ///  tag,
-///  limit and prior image listing stays in one
-///  borrowed record.
+///  limit and prior image listing stays in one borrowed record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,8 +99,7 @@ pub struct TestContainerWorkflowImageInput<'a> {
 ///  The built image ID and the cleanup line the build printed.
 /// Why:
 ///  The manifest and checks use the exact inspected image ID,
-///  and the cleanup
-///  sentence belongs in the workflow stdout order.
+///  and the cleanup sentence belongs in the workflow stdout order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -28,13 +28,24 @@ use std::fmt;
 pub enum RoundSevenError {
     /// The placement data,
     /// tree or manifest reader refused the tree.
-    PlacementData(SplitPlacementTreeError),
+    PlacementData(
+        /// The refusal naming the tree facts or data the reader could not read.
+        SplitPlacementTreeError,
+    ),
     /// One file's placement refused the tree.
-    Placement(PlacementError),
+    Placement(
+        /// The refusal naming the file and why no rule placed it.
+        PlacementError,
+    ),
     /// The manifest test target reader refused the tree.
-    Leftovers(LeftoversError),
+    Leftovers(
+        /// The refusal naming the manifest or test target the reader could not read.
+        LeftoversError,
+    ),
 }
 
+/// The inherent methods that name,
+/// print and describe the round seven refusal.
 impl RoundSevenError {
     /// The TypeScript error class name this refusal stands for.
     ///
@@ -65,6 +76,7 @@ impl RoundSevenError {
     }
 }
 
+/// Prints the refusal as its one sentence.
 impl fmt::Display for RoundSevenError {
     /// Write the refusal sentence.
     ///
@@ -80,8 +92,11 @@ impl fmt::Display for RoundSevenError {
     }
 }
 
+/// Marks the refusal as a standard error,
+/// so callers can propagate it with `?`.
 impl std::error::Error for RoundSevenError {}
 
+/// Wraps the placement data refusal in the round seven refusal.
 impl From<SplitPlacementTreeError> for RoundSevenError {
     /// Wrap the placement data refusal.
     ///
@@ -94,6 +109,7 @@ impl From<SplitPlacementTreeError> for RoundSevenError {
     }
 }
 
+/// Wraps the placement refusal in the round seven refusal.
 impl From<PlacementError> for RoundSevenError {
     /// Wrap the placement refusal.
     ///
@@ -106,6 +122,7 @@ impl From<PlacementError> for RoundSevenError {
     }
 }
 
+/// Wraps the sidecar reading refusal in the round seven refusal.
 impl From<LeftoversError> for RoundSevenError {
     /// Wrap the sidecar reading refusal.
     ///

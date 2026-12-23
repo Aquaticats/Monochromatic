@@ -19,7 +19,8 @@ use crate::source_layout_node_paths::{
 };
 
 /// What:
-///  The source root's path under `src/`, or empty text when sources stand at `src/` itself.
+///  The source root's path under `src/`,
+///  or empty text when sources stand at `src/` itself.
 /// Why:
 ///  The manifest's declared target paths decide where every moved file goes.
 ///

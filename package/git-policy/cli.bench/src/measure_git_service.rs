@@ -116,7 +116,9 @@ use std::os::unix::fs::DirBuilderExt;
 /// ```
 use std::os::unix::ffi::OsStrExt;
 /// What:
-///  `Path` and `PathBuf` name the runtime, root, program and sockets.
+///  `Path` and `PathBuf` name the runtime,
+///  root,
+///  program and sockets.
 /// Why:
 ///  every path is passed explicitly and no process directory changes.
 ///
@@ -129,7 +131,8 @@ use std::path::{
     PathBuf,
 };
 /// What:
-///  `Command`, `Stdio` and `OpenOptions` build and start one service process.
+///  `Command`,
+///  `Stdio` and `OpenOptions` build and start one service process.
 /// Why:
 ///  the service's streams and log descriptor follow the reference setup.
 ///

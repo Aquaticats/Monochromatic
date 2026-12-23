@@ -11,6 +11,7 @@ use crate::support::{
     SAMPLE_MANIFEST_FIXTURE,
     SAMPLE_RUST_FIXTURE,
 };
+use git_policy_cli_container_tests::container_image_base_image::locked_rust_toolchain_from_text;
 use std::collections::BTreeMap;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -32,7 +33,18 @@ pub fn work_root() -> PathBuf {
     };
 }
 
-/// Normalize one case path and the repository path.
+/// The Rust release the repository's `chromapm.lock.json` pins today.
+///
+/// The daily toolchain update moves it,
+/// so a recording names it `<lockedRust>` and the comparison puts the current one there.
+fn rust_release_of_the_repository_lock() -> String {
+    let lock_text: String =
+        fs::read_to_string(work_root().join("chromapm.lock.json")).expect("the repository lock is readable");
+    return locked_rust_toolchain_from_text(lock_text.as_str()).expect("the repository lock pins a Rust release");
+}
+
+/// Normalize one case path,
+/// the repository path and the Rust release the repository pins.
 pub fn normalize(
     text: &str,
     case_root: &Path,
@@ -41,7 +53,8 @@ pub fn normalize(
     let work_text: String = work_root().to_string_lossy().into_owned();
     return text
         .replace(case_text.as_str(), "<case>")
-        .replace(work_text.as_str(), "<work>");
+        .replace(work_text.as_str(), "<work>")
+        .replace(rust_release_of_the_repository_lock().as_str(), "<lockedRust>");
 }
 
 /// Read the JSON-line trace the inert stand-in wrote.

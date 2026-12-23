@@ -34,7 +34,8 @@ pub struct OrderedStringSet {
     seen: BTreeSet<String>,
 }
 
-/// Insertion, membership and iteration of an ordered string set.
+/// Insertion,
+/// membership and iteration of an ordered string set.
 impl OrderedStringSet {
     /// Build an empty set.
     ///
@@ -170,7 +171,8 @@ impl<V> Default for OrderedStringMap<V> {
     }
 }
 
-/// Insertion, lookup and iteration of an ordered string map.
+/// Insertion,
+/// lookup and iteration of an ordered string map.
 impl<V> OrderedStringMap<V> {
     /// Build an empty map.
     ///
@@ -185,7 +187,8 @@ impl<V> OrderedStringMap<V> {
         };
     }
 
-    /// Insert or replace one key's value, keeping its first position.
+    /// Insert or replace one key's value,
+    /// keeping its first position.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

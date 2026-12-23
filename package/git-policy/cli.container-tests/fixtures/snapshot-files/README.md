@@ -130,8 +130,7 @@ such as `/work/vendor`,
   which is the security-relevant value.
 - File text is recorded only for the UTF-8 fixture files.
 - The case working directory of Cargo is recorded relative to `<root>`.
-  The TypeScript capture placed `copySourceSnapshot` in the package directory
-  `<root>/package/git-policy/cli`,
+  The TypeScript capture placed `copySourceSnapshot` in the package directory `<root>/package/git-policy/cli`,
   which is the directory where the relative root entries resolve to `<root>`.
 - No timing,
   temporary host path,

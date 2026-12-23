@@ -239,7 +239,8 @@ use async_prompt::knowing_the_operating_system::operating_system::{
 use async_prompt::keeping_what_a_folder_needed::where_the_state_of_a_folder_lives::state_file_for;
 
 /// What:
-/// The folder mode the design requires: only the owner may enter it.
+/// The folder mode the design requires:
+/// only the owner may enter it.
 /// Why:
 /// The test compares the real folder's bits with this required value.
 ///
@@ -250,7 +251,8 @@ use async_prompt::keeping_what_a_folder_needed::where_the_state_of_a_folder_live
 const OWNER_ONLY_FOLDER_MODE: u32 = 0o700;
 
 /// What:
-/// The file mode the design requires: only the owner may read or write it.
+/// The file mode the design requires:
+/// only the owner may read or write it.
 /// Why:
 /// The test compares the real file's bits with this required value.
 ///
@@ -435,7 +437,8 @@ impl Drop for DisposableFolder {
     }
 }
 
-/// Two writes in a row leave the second state whole, never part of each.
+/// Two writes in a row leave the second state whole,
+/// never part of each.
 #[test]
 fn two_writers_in_a_row_replace_the_whole_state() {
     let fixture: DisposableFolder = DisposableFolder::new("two-writers");

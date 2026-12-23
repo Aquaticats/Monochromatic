@@ -14,12 +14,10 @@
 
 /// What:
 ///  Imports the typed run records and the runner error the gate catches.
-///  The sibling types are the requirement constants and the runner's process
-///  start;
+///  The sibling types are the requirement constants and the runner's process start;
 ///  neither carries one run's ending and output together.
 /// Why:
-///  The judge reads one `HostControlRun` and the gate handles a typed
-///  `HostControlRunError`.
+///  The judge reads one `HostControlRun` and the gate handles a typed `HostControlRunError`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -33,12 +31,10 @@ use crate::smoke_execution_host_control_records::{
 };
 /// What:
 ///  Imports the requirement readers and constants.
-///  `required_host_controls` is a function rather than a constant because its
-///  entries own `String` fields;
+///  `required_host_controls` is a function rather than a constant because its entries own `String` fields;
 ///  the sibling table of borrowed pairs is private to that module.
 /// Why:
-///  The gate compares observed lines against the same required table and prints
-///  its task and deadline.
+///  The gate compares observed lines against the same required table and prints its task and deadline.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -60,8 +56,7 @@ use crate::smoke_execution_host_control_requirements::{
 /// What:
 ///  Imports `BTreeSet` to count distinct passing tests.
 ///  Its sibling `HashSet` also counts unique keys,
-///  but `BTreeSet` needs no hasher state and keeps one deterministic
-///  collection type across this module.
+///  but `BTreeSet` needs no hasher state and keeps one deterministic collection type across this module.
 /// Why:
 ///  Nextest prints a passing line twice in a summary,
 ///  so the count must deduplicate binary and test pairs.
@@ -100,13 +95,11 @@ const REFUSAL_OPENING: &str =
     "REFUSED the wrapper release: the btrfs controls on this host did not pass, so nothing was dispatched.";
 
 /// What:
-///  `REFUSAL_REMEDIES` holds the two next-step sentences printed after every
-///  refusal.
+///  `REFUSAL_REMEDIES` holds the two next-step sentences printed after every refusal.
 ///  `&'static str` slices avoid allocating on each report;
 ///  the sibling `Vec<String>` would own constant text.
 /// Why:
-///  A person sees the host requirement and the dry-run alternative in the
-///  refusal itself.
+///  A person sees the host requirement and the dry-run alternative in the refusal itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -118,8 +111,7 @@ const REFUSAL_REMEDIES: [&str; 2] = [
 ];
 
 /// What:
-///  `OUTSIDE_FAILURES_NOTE` explains why failures outside the required controls
-///  do not hold the release.
+///  `OUTSIDE_FAILURES_NOTE` explains why failures outside the required controls do not hold the release.
 ///  `&'static str` is the fixed owner sentence printed once above notices;
 ///  the sibling `String` would allocate for one constant.
 /// Why:
@@ -137,8 +129,7 @@ const OUTSIDE_FAILURES_NOTE: &str =
 ///  green with the distinct test count and notices,
 ///  or refused with every reason line.
 ///  An enum keeps the two shapes exclusive;
-///  the sibling struct with optional fields would allow a green verdict with
-///  refusal lines.
+///  the sibling struct with optional fields would allow a green verdict with refusal lines.
 /// Why:
 ///  The report prints notices before the pass,
 ///  and prints every refusal line on failure.
@@ -166,10 +157,8 @@ pub enum HostControlVerdict {
 }
 
 /// What:
-///  `is_required_control` tells whether one observed test is in the required
-///  table.
-///  `&HostControlName` borrows the observed pair because the table comparison
-///  only reads it.
+///  `is_required_control` tells whether one observed test is in the required table.
+///  `&HostControlName` borrows the observed pair because the table comparison only reads it.
 /// Why:
 ///  A required failure refuses while another failure is only a notice.
 ///
@@ -226,11 +215,9 @@ fn distinct_failures(run: &HostControlRun) -> Vec<HostControlName> {
 }
 
 /// What:
-///  `failure_reasons` gives the reasons a failed run says nothing about the
-///  controls,
+///  `failure_reasons` gives the reasons a failed run says nothing about the controls,
 ///  excluding failures outside the required table.
-///  `Vec<String>` owns the lines because the caller combines them into the
-///  refusal;
+///  `Vec<String>` owns the lines because the caller combines them into the refusal;
 ///  the sibling borrowed slices would point into temporary formatted text.
 /// Why:
 ///  The deadline,
@@ -300,8 +287,7 @@ fn failure_reasons(run: &HostControlRun) -> Vec<String> {
 }
 
 /// What:
-///  `notices_of` returns the policy note and one line per failing test outside
-///  the required controls.
+///  `notices_of` returns the policy note and one line per failing test outside the required controls.
 ///  `Vec<String>` owns the notice lines for the green verdict;
 ///  the sibling borrowed slices would borrow temporary formatted text.
 /// Why:
@@ -394,8 +380,7 @@ fn problems_of(run: &HostControlRun) -> Vec<String> {
 
 /// What:
 ///  `distinct_test_count` counts distinct passing status pairs.
-///  `&[HostControlName]` borrows the passing list because counting only reads
-///  it.
+///  `&[HostControlName]` borrows the passing list because counting only reads it.
 /// Why:
 ///  Nextest prints a passing line again in its summary,
 ///  so counting lines would overstate the run.
@@ -418,8 +403,7 @@ fn distinct_test_count(passed: &[HostControlName]) -> usize {
 }
 
 /// What:
-///  `judge_host_control_run` decides whether one run is the evidence a release
-///  waits for.
+///  `judge_host_control_run` decides whether one run is the evidence a release waits for.
 ///  `&HostControlRun` borrows the finished run because judging only reads it.
 /// Why:
 ///  The gate and the captured cases call this one decision.
@@ -535,12 +519,10 @@ fn report_verdict(
 /// What:
 ///  `run_host_control_gate` says what it waits for,
 ///  calls the injected runner with the filters and reports the verdict.
-///  `&mut dyn FnMut(&[String]) -> Result<...>` injects the runner because the
-///  concrete runner starts `pants`;
+///  `&mut dyn FnMut(&[String]) -> Result<...>` injects the runner because the concrete runner starts `pants`;
 ///  the sibling hard-coded call would start the real task in every test.
 /// Why:
-///  The release calls one gate over either the full run or a narrowed filter
-///  list.
+///  The release calls one gate over either the full run or a narrowed filter list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

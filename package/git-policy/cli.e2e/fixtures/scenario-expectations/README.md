@@ -1,13 +1,11 @@
 # Scenario expectation reference fixtures
 
-These files are the TypeScript oracle for the scenario expectation helper
-`amendLandedSafely` in
+These files are the TypeScript oracle for the scenario expectation helper `amendLandedSafely` in
 `package/git-policy/cli/e2e/scenario-expectation-fixture.ts`.
 
 ## Boundary and revision
 
-The corpus was captured from TypeScript at revision
-`19c8ea515295aff8a610a5db84657ed54e8e2b7f`,
+The corpus was captured from TypeScript at revision `19c8ea515295aff8a610a5db84657ed54e8e2b7f`,
 the checkout from which the capture ran.
 The captured files are:
 
@@ -46,8 +44,7 @@ It holds 23 captured `amendLandedSafely` calls:
 
 Run Node with type stripping from the repository root and import
 `amendLandedSafely` from the captured TypeScript module.
-Build one disposable Git repository per case under the run's scratch folder
-with isolated `HOME`,
+Build one disposable Git repository per case under the run's scratch folder with isolated `HOME`,
 `XDG_CONFIG_HOME`,
 `XDG_RUNTIME_DIR`,
 `GIT_CONFIG_NOSYSTEM=1`,
@@ -57,8 +54,7 @@ an explicit `PATH`,
 and no session bus address.
 Run every Git command through `/usr/bin/git` with arguments,
 never a shell.
-The capture made the recipe commits with the host clock and
-never set `GIT_AUTHOR_DATE`,
+The capture made the recipe commits with the host clock and never set `GIT_AUTHOR_DATE`,
 `GIT_COMMITTER_DATE` or `--date`.
 Run the capture twice into separate folders and compare each output file with `cmp`.
 The two captures matched byte for byte.

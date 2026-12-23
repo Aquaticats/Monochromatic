@@ -32,6 +32,19 @@ use crate::commit_invariants_observation::ExpectationObservation;
 /// join(repository.markerDir, `${token}.${event}`)
 /// ```
 use crate::commit_helper_marker_barrier::marker_path;
+/// What:
+///  `hold_at` and `release_at` create and remove a point's hold file so a barrier can hold a program and let it go,
+///  and `BARRIER_TIMEOUT_MILLISECONDS` is the bound such a hold waits,
+///  the same value every hook barrier uses.
+///  Its sibling `marker_path` above names the marker file each point writes.
+/// Why:
+///  the branch-switch workload below holds its commit at the editor and later releases it,
+///  and waits no longer than this barrier bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// holdAt({ markers, token, point: 'editor-open' });
+/// ```
 use crate::concurrent_leftovers_barrier::{
     BARRIER_TIMEOUT_MILLISECONDS,
     hold_at,
@@ -81,6 +94,19 @@ use crate::concurrent_catalog_scenario_types::{
 /// import { realGit } from './repository-fixture.ts';
 /// ```
 use crate::concurrent_repository_model::ScenarioRepository;
+/// What:
+///  `RealGitTarget` borrows the real Git executable,
+///  environment and worktree of a ready repository,
+///  and `real_git` and `git_arguments` run a checked real-Git query with them.
+///  Its sibling `ScenarioRepository` above is the ready repository they are read from.
+/// Why:
+///  the branch setup and observation below talk to real Git,
+///  bypassing the wrapper the attempt under test uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { realGit } from './repository-fixture.ts';
+/// ```
 use crate::concurrent_repository_real_git::{
     RealGitTarget,
     git_arguments,
@@ -109,6 +135,19 @@ use crate::concurrent_observations_repository_reads::ObservationRepositoryReads;
 /// import type { ConcurrentWorkerProcess } from './worker-process.ts';
 /// ```
 use crate::concurrent_report_ledger_model::AttemptMode;
+/// What:
+///  `ConcurrentWorkerProcess` is the injectable boundary that starts one wrapper commit
+///  and answers its process handle,
+///  so a workload's commits run through the shared supervisor or a recording stand-in.
+///  Its sibling `AttemptMode` above names how the attempt selects its content.
+/// Why:
+///  the branch-switch workload below starts its held commit through this boundary,
+///  so the test can hold it at the editor point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ConcurrentWorkerProcess } from './worker-process.ts';
+/// ```
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// Import the attempt launcher and worktree writer.
 /// What:
@@ -121,6 +160,18 @@ use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// import { startAttempt, writeWorktree } from './worker-fixture.ts';
 /// ```
 use crate::concurrent_worker_attempt_launch::start_attempt;
+/// What:
+///  `write_worktree` writes one file's replacement bytes into the repository worktree
+///  and records them in the ledger,
+///  so the held commit captures exactly those bytes.
+///  Its sibling `start_attempt` above launches the commit that captures them.
+/// Why:
+///  the branch-switch workload below writes `a.txt` through it before it starts the held commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeWorktree({ path: 'a.txt', bytes })
+/// ```
 use crate::concurrent_worker_worktree::write_worktree;
 /// Import the editor options converted for worker attempts.
 /// What:

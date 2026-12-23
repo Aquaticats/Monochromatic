@@ -5,8 +5,7 @@
 //!  Every single quote is closed,
 //!  escaped and reopened so the shell reads the script byte for byte.
 //!  This matches `shellQuote` from the guest command-line helper;
-//!  the wrapper's printed-command
-//!  quoting deliberately leaves bare words unquoted,
+//!  the wrapper's printed-command quoting deliberately leaves bare words unquoted,
 //!  so it is not the same spelling.
 //!
 //! In TS you'd write (pseudocode):

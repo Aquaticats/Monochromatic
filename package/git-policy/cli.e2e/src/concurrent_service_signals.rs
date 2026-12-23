@@ -1,7 +1,11 @@
 //! What:
-//!  Signals, stopping and exit waiting for one scenario service.
+//!  Signals,
+//!  stopping and exit waiting for one scenario service.
 //! Why:
-//!  Stall, resume, kill, restart and disposal must reach only the pinned child and wait at bounded deadlines.
+//!  Stall,
+//!  resume,
+//!  kill,
+//!  restart and disposal must reach only the pinned child and wait at bounded deadlines.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,9 +26,11 @@ use crate::concurrent_service::ScenarioService;
 
 /// Import the shared running-process record and signal helper.
 /// What:
-///     `RunningService` carries the pinned pidfd, and `send_signal_to` delivers one signal through it.
+///     `RunningService` carries the pinned pidfd,
+/// and `send_signal_to` delivers one signal through it.
 /// Why:
-///     A signal by number could reach a reused process; the pin reaches this service child only.
+///     A signal by number could reach a reused process;
+/// the pin reaches this service child only.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -37,7 +43,8 @@ use crate::concurrent_service_state::{
 
 /// Import the shared signal delivery answer.
 /// What:
-///     `Delivered` says whether the signal was sent, the process was gone or no process proof existed.
+///     `Delivered` says whether the signal was sent,
+/// the process was gone or no process proof existed.
 /// Why:
 ///     Stall and resume report a missing process while stop and kill tolerate a gone process.
 ///
@@ -49,7 +56,9 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 
 /// Import the signal numbers used by the lifecycle.
 /// What:
-///     `Signal` names `SIGSTOP`, `SIGCONT`, `SIGTERM` and `SIGKILL` with their OS numbers.
+///     `Signal` names `SIGSTOP`,
+/// `SIGCONT`,
+/// `SIGTERM` and `SIGKILL` with their OS numbers.
 /// Why:
 ///     The pidfd signal call takes the raw number of the named signal.
 ///
@@ -108,7 +117,8 @@ impl ScenarioService {
     /// What:
     ///  Deliver one signal to the current process and turn a missing delivery into an error.
     /// Why:
-    ///  Stall and resume mirror `process.kill`, which throws when the process is gone or cannot be reached.
+    ///  Stall and resume mirror `process.kill`,
+    ///  which throws when the process is gone or cannot be reached.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -196,7 +206,8 @@ impl ScenarioService {
     }
 
     /// What:
-    ///  End the current process with `SIGCONT`, `SIGTERM` and finally `SIGKILL` after the stop deadline.
+    ///  End the current process with `SIGCONT`,
+    ///  `SIGTERM` and finally `SIGKILL` after the stop deadline.
     /// Why:
     ///  Restart and disposal stop a possibly frozen service politely before forcing it.
     ///

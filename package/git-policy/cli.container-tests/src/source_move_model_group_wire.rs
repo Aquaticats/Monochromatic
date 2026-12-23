@@ -12,13 +12,64 @@
 
 /// Import serialization traits and state.
 use serde::Serialize;
+/// What:
+///  `Serializer` is the trait that writes one value of a type into serde's output.
+///  Its sibling `Serialize` on the record says what to write rather than where to write it.
+/// Why:
+///  the custom serialiser below writes the group record's maps as plain JSON objects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (serializer) => serializer.serialize(plainObject);
+/// ```
 use serde::ser::Serializer;
 
 /// Import the group record's typed pieces.
 use crate::source_placement_group_record::Library;
+/// What:
+///  `Shelf` is one shelf of the group record,
+///  with its kind and its children.
+///  Its sibling `TargetRow` is one target folder's row rather than a shelf.
+/// Why:
+///  the group record's serialiser writes each shelf in the form the group file spells.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const shelf: Shelf = { kind, name, ... };
+/// ```
 use crate::source_placement_group_record::Shelf;
+/// What:
+///  `ShelfKind` says whether a shelf is a group of folders or an entry of one folder.
+///  Its sibling `Shelf` is the whole shelf the kind is part of.
+/// Why:
+///  the serialiser writes the kind by its own word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const kind: ShelfKind = shelf.kind;
+/// ```
 use crate::source_placement_group_record::ShelfKind;
+/// What:
+///  `TargetRow` is one target folder's row in the group file.
+///  Its sibling `Shelf` is one shelf above those rows.
+/// Why:
+///  the serialiser writes each row as the group file spells it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const row: TargetRow = { folder, ... };
+/// ```
 use crate::source_placement_group_record::TargetRow;
+/// What:
+///  `TheGroupOfEachTargetFolder` is the recorded group of every target folder a move writes to.
+///  Its sibling `Shelf` and `TargetRow` are the pieces it is made of.
+/// Why:
+///  `serialize_group` serialises that one record for the report records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(group);
+/// ```
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
 /// Import sorted maps for deterministic output keys.
 use std::collections::BTreeMap;

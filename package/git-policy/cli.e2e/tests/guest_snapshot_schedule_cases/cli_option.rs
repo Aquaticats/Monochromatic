@@ -1,8 +1,7 @@
 //! What:
 //!  Executable caller controls for raw option scanning and the arm output.
 //! Why:
-//!  The clap raw word capture must feed the same legacy scan the TypeScript
-//!  driver used,
+//!  The clap raw word capture must feed the same legacy scan the TypeScript driver used,
 //!  and the arm judgement prints one claim-count line.
 //!
 //! In TS you'd write (pseudocode):
@@ -78,8 +77,7 @@ use std::path::PathBuf;
 ///  leading separator,
 ///  unknown flag and flag-first terms.
 /// Why:
-///  The clap raw word capture must feed the same scan the TypeScript driver
-///  used.
+///  The clap raw word capture must feed the same scan the TypeScript driver used.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

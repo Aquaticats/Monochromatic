@@ -1,9 +1,28 @@
 //! What:
 //!  The migration layout script and its shared shell header.
 //! Why:
-//!  The page moves a real Git history with a linked worktree on a disposable
-//!  home dataset.
+//!  The page moves a real Git history with a linked worktree on a disposable home dataset.
 
+/// Import the migration fixture names the layout script spells.
+/// What:
+///     `MIGRATION_POOL`,
+///     `MIGRATION_IMAGE`,
+///     `MIGRATION_HOME_DATASET` and `MIGRATION_HOME_PATH` are the disposable migration pool,
+///     its file-backed image and the home dataset mounted from it;
+///     `MIGRATION_CHECKOUT`,
+///     `MIGRATION_STAGING` and `MIGRATION_NESTED` are the checkout folder the migration moves,
+///     its staging folder and the nested dataset inside it;
+///     `FIXTURE_ROOT` is the guest's fixture folder the image lives under;
+///     `OPEN_ZFS_PATH` and `OPEN_ZFS_LIBRARY` are the guest's OpenZFS program and library folders.
+/// Why:
+///     The script creates those datasets and prints the checkout path,
+///     and `the_nested_mount_path` builds the nested mountpoint from the checkout,
+///     so all the names come from the captured fixture constants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fixtureRoot, migrationCheckout, migrationHomeDataset, migrationHomePath, migrationImage, migrationNested, migrationPool, migrationStaging, openZfsLibrary, openZfsPath } from './migration-layout-names.ts';
+/// ```
 use crate::check_guest_checkout_boot_constants::{
     FIXTURE_ROOT,
     MIGRATION_CHECKOUT,
@@ -16,6 +35,18 @@ use crate::check_guest_checkout_boot_constants::{
     OPEN_ZFS_LIBRARY,
     OPEN_ZFS_PATH,
 };
+/// Import the fresh-pool refusal the layout runs before it creates anything.
+/// What:
+///     `require_fresh_pool(name, paths)` answers shell lines that refuse a pool already listed and any of the paths that
+///     already exists or is a dangling link.
+/// Why:
+///     The migration layout must not reuse another run's pool or image,
+///     so it starts with the same refusal the guest layout uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { requireFreshPool } from './layout.ts';
+/// ```
 use crate::check_guest_checkout_boot_layout_scripts::require_fresh_pool;
 
 /// The nested mount path inside the migrated checkout.

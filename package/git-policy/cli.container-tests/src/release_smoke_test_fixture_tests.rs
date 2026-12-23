@@ -21,8 +21,7 @@ use std::time::Duration;
 ///  A disposable folder under this crate's build directory,
 ///  removed on drop.
 ///  `PathBuf` owns the folder path;
-///  the sibling `&Path` cannot be stored by a
-///  value that outlives one test statement.
+///  the sibling `&Path` cannot be stored by a value that outlives one test statement.
 /// Why:
 ///  Every control needs its own fixture folder and must leave none behind.
 ///
@@ -40,8 +39,7 @@ impl ScratchFolder {
     /// What:
     ///  `new` makes a uniquely named folder under the crate's build directory.
     /// Why:
-    ///  Fixtures belong in the build directory and never in the system
-    ///  temporary directory,
+    ///  Fixtures belong in the build directory and never in the system temporary directory,
     ///  and two concurrent tests must not share one.
     ///
     /// In TS you'd write (pseudocode):
@@ -101,14 +99,11 @@ static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
 ///  `FixtureEntryKind` is the kind of one staged archive entry.
 ///  Its variants are the executable,
 ///  text,
-///  symlink and directory shapes the
-///  captured archive cases stage;
-///  the sibling shape would be a raw tar header
-///  written by the test,
+///  symlink and directory shapes the captured archive cases stage;
+///  the sibling shape would be a raw tar header written by the test,
 ///  which would hand-code an archive format.
 /// Why:
-///  One staging function can create each fixture entry safely from these typed
-///  branches.
+///  One staging function can create each fixture entry safely from these typed branches.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -129,12 +124,10 @@ pub(crate) enum FixtureEntryKind {
 /// What:
 ///  `FixtureEntry` is one entry a test stages inside the archive's top folder.
 ///  `String` owns the relative path and content;
-///  the sibling `&str` would tie
-///  the entry list to a caller's transient JSON value.
+///  the sibling `&str` would tie the entry list to a caller's transient JSON value.
 /// Why:
 ///  The archive cases are read from a JSON fixture at run time,
-///  so their strings
-///  must outlive the JSON value's borrow.
+///  so their strings must outlive the JSON value's borrow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

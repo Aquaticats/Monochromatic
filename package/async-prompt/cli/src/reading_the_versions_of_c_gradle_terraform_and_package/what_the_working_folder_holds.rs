@@ -21,8 +21,10 @@
 /// Import the set with no fixed order.
 /// What:
 /// `HashSet` is the standard table of unique values with no promise about their order.
-/// Its siblings are `BTreeSet`, which keeps values sorted,
-/// and `Vec`, which keeps repeated values in insertion order.
+/// Its siblings are `BTreeSet`,
+/// which keeps values sorted,
+/// and `Vec`,
+/// which keeps repeated values in insertion order.
 /// Why:
 /// Starship scans a folder into sets and only asks whether a name is present,
 /// so order is not needed and lookup is the operation.
@@ -340,7 +342,8 @@ impl WhatTheWorkingFolderHolds {
     /// What:
     /// Says whether any non-hidden direct file carries this extension or compound suffix.
     /// Why:
-    /// Gradle, C and nimble detection match through the extension set.
+    /// Gradle,
+    /// C and nimble detection match through the extension set.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

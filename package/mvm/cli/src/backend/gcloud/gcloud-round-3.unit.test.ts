@@ -379,12 +379,12 @@ await describe({
           '--image-family=ubuntu-2404-lts-amd64',
           '--image-project=ubuntu-os-cloud',
         ],);
-        expect(gcloudImageArgs('ubuntu',),).toEqual(gcloudImageArgs(),);
-        expect(gcloudImageArgs('debian-12',),).toEqual([
+        expect(gcloudImageArgs({ image: 'ubuntu', },),).toEqual(gcloudImageArgs(),);
+        expect(gcloudImageArgs({ image: 'debian-12', },),).toEqual([
           '--image=debian-12',
           '--image-project=ubuntu-os-cloud',
         ],);
-        expect(gcloudImageArgs('projects/p/global/images/i',),).toEqual(['--image=projects/p/global/images/i',],);
+        expect(gcloudImageArgs({ image: 'projects/p/global/images/i', },),).toEqual(['--image=projects/p/global/images/i',],);
         expect(gcloudNetworkArgs('iap-nat',),).toContain('--no-address',);
         expect(gcloudNetworkArgs('external-ip',),).not.toContain('--no-address',);
         expect(gcloudMetadataArg({ publicKey: STAND_IN_PUBLIC_KEY, },),).toBe(

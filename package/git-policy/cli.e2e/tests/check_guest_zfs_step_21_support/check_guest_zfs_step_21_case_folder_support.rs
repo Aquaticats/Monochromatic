@@ -5,7 +5,7 @@ use std::path::{
 };
 /// mkdtemp(join(packageTarget,
 /// 'check-guest-zfs-step-21-'));
-/// ```
+/// ```rust
 pub fn fresh_case() -> tempfile::TempDir {
     // Resolve and create the build-directory parent.
     // Why: Scratch stays in the crate target as the repository requires.

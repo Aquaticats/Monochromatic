@@ -3,7 +3,8 @@
 Two designs for the second round of `wfwc`,
 written from [the second brief](brief-second-round.md),
 [how other firewalls do it](how-other-firewalls-do-it.md),
-[the shortlist](shortlist.md), and [the first brief](brief.md).
+[the shortlist](shortlist.md),
+and [the first brief](brief.md).
 Each screen fits in 90 columns.
 Words a person types sit outside each screen block.
 Both designs have one kind of rule.
@@ -21,7 +22,8 @@ A screen after a command shows the result after wfwc reads the rules back.
 
 ## Sources the screens draw on
 
-- **Refusal log**: Security event log events with id 5157 for Filtering Platform Connection failures,
+- **Refusal log**:
+  Security event log events with id 5157 for Filtering Platform Connection failures,
   read through the Windows Event Log API.
   Each event gives the time,
   the full program path,
@@ -31,7 +33,8 @@ A screen after a command shows the result after wfwc reads the rules back.
   Reading it needs the background service or an elevated reader,
   and failure recording must be switched on.
   A refusal event has no field naming a Windows service.
-- **Windows rules**: every firewall rule read through the Windows Firewall API,
+- **Windows rules**:
+  every firewall rule read through the Windows Firewall API,
   with each rule's unique `InstanceID` read from the firewall's management provider,
   WMI class `MSFT_NetFirewallRule`.
   The API gives the display name,
@@ -45,37 +48,48 @@ A screen after a command shows the result after wfwc reads the rules back.
   profiles,
   enabled state,
   and description.
-- **File details**: the executable's version resource gives ProductName,
+- **File details**:
+  the executable's version resource gives ProductName,
   FileDescription,
   and CompanyName.
   Authenticode verification says whether Windows trusts the signature and who signed it.
-- **Listeners and processes**: the TCP and UDP listener tables give local port,
+- **Listeners and processes**:
+  the TCP and UDP listener tables give local port,
   protocol,
   listening address,
   and owning process id.
   The process list gives each process's full image path.
   The service manager gives active service names running in a process.
-- **Networks and policy**: NetworkListManager gives connected networks and their category.
+- **Networks and policy**:
+  NetworkListManager gives connected networks and their category.
   The firewall API gives each profile's default inbound and outbound action and the firewall on or off state.
-- **App Paths**: registry keys under `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths` and `HKCU`.
+- **App Paths**:
+  registry keys under `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths` and `HKCU`.
   A key named for an executable has the program path as its default value.
-- **Start menu shortcuts**: shortcut files in the current user's and all users' Start menu folders.
+- **Start menu shortcuts**:
+  shortcut files in the current user's and all users' Start menu folders.
   Their targets are read through the Windows shell link API.
-- **Service state and recording**: the Service Control Manager says whether wfwc's background service is
+- **Service state and recording**:
+  the Service Control Manager says whether wfwc's background service is
   installed and running.
   An audit policy query says whether refused connections are being recorded.
-- **Clock and event times**: the current system time and each event's own timestamp.
-- **wfwc's last change**: the single snapshot file in `%ProgramData%\wfwc` written by a changing command.
+- **Clock and event times**:
+  the current system time and each event's own timestamp.
+- **wfwc's last change**:
+  the single snapshot file in `%ProgramData%\wfwc` written by a changing command.
   It holds the time and the rules that command changed.
   There is no other change history.
-- **Folder contents**: the folder path from the command or rule and the program files found by walking
+- **Folder contents**:
+  the folder path from the command or rule and the program files found by walking
   that folder through the file system.
   Each candidate file is checked for a valid Windows executable header.
   The wall clock supplies creation times.
-- **Folder updates**: filesystem notifications delivered to the background service,
+- **Folder updates**:
+  filesystem notifications delivered to the background service,
   a slow periodic check by the service for missed notifications,
   and the service's own record of the last program it added to each folder rule.
-- **wfwc's saved rules** (E2 only): the file in `%ProgramData%\wfwc` holding the rules wfwc created.
+- **wfwc's saved rules** (E2 only):
+  the file in `%ProgramData%\wfwc` holding the rules wfwc created.
   A saved rule holds its path,
   coverage,
   scope,
@@ -83,13 +97,15 @@ A screen after a command shows the result after wfwc reads the rules back.
   follow condition,
   folder membership when it covers a folder,
   and the single path it last moved from.
-- **wfwc's own text**: command names,
+- **wfwc's own text**:
+  command names,
   prompts,
   option labels,
   examples,
   advice,
   and wfwc's own rules such as the one minute undo window.
-  These come from the program, not from a reading of the PC.
+  These come from the program,
+  not from a reading of the PC.
 
 ## Folder work and measured cost
 
@@ -244,24 +260,33 @@ The notification answers work as follows:
 
 Sources of each fact:
 
-- `Windows refused cargo.exe 12 times`: refusal log events for that file grouped in the last 7 days,
+- `Windows refused cargo.exe 12 times`:
+  refusal log events for that file grouped in the last 7 days,
   counted by the service.
-- The path and file details: the refusal event's program path,
+- The path and file details:
+  the refusal event's program path,
   the file's version resource,
   and Authenticode verification.
-- `It was trying to reach the internet`: the refusal event's direction field.
+- `It was trying to reach the internet`:
+  the refusal event's direction field.
   An incoming event supplies the port for the visitor line.
-- `Windows already refused the connection`: the event is Windows' record of a refused connection.
-- `If you allow it, try it again`: wfwc's own text,
+- `Windows already refused the connection`:
+  the event is Windows' record of a refused connection.
+- `If you allow it, try it again`:
+  wfwc's own text,
   from the fact that wfwc has no driver and cannot hold the connection.
-- The buttons: the direction field picks the word internet or visitors,
+- The buttons:
+  the direction field picks the word internet or visitors,
   and the rest is wfwc's own text.
-- `2 more programs were refused`: the service's queue of distinct refused files from the refusal log.
-- The promise about Windows' permission window and the update rule: wfwc's own behavior and service rights.
+- `2 more programs were refused`:
+  the service's queue of distinct refused files from the refusal log.
+- The promise about Windows' permission window and the update rule:
+  wfwc's own behavior and service rights.
 - The quiet period,
   collapse,
   one at a time order,
-  and no notification for folder coverage: wfwc's own service state and rules.
+  and no notification for folder coverage:
+  wfwc's own service state and rules.
 
 ### E1 situation 1: just wfwc
 
@@ -289,19 +314,27 @@ To act on one, type what you want, for example:
 
 Sources of each fact:
 
-- `Refused in the last 7 days`: the refusal log searched for events newer than seven days,
+- `Refused in the last 7 days`:
+  the refusal log searched for events newer than seven days,
   using each event's time and the system clock.
-- Each count: the number of refusal log events with that exact program path in that window.
-- Each program name and full path: the refusal log application path,
+- Each count:
+  the number of refusal log events with that exact program path in that window.
+- Each program name and full path:
+  the refusal log application path,
   converted from a kernel path to a drive-letter path and grouped by exact path.
-- `no product name, not signed`: the file's version resource has no ProductName,
+- `no product name, not signed`:
+  the file's version resource has no ProductName,
   and Authenticode verification finds no trusted signer.
-- `signed by Lenovo`: the Authenticode signer name on that file.
-- `ShareX`: the ProductName from the file's version resource.
-- `many Windows services share this file; the refusal did not name one`: the service manager lists
+- `signed by Lenovo`:
+  the Authenticode signer name on that file.
+- `ShareX`:
+  the ProductName from the file's version resource.
+- `many Windows services share this file; the refusal did not name one`:
+  the service manager lists
   multiple active services from that `svchost.exe`,
   and refusal events have no service field.
-- The example commands: wfwc's command syntax and the short names shown in this list.
+- The example commands:
+  wfwc's command syntax and the short names shown in this list.
 
 ### E1 situation 2: a program cannot reach the internet
 
@@ -318,7 +351,8 @@ file on all networks.
 [Enter] yes   [n] no
 ```
 
-After Enter and Windows' permission window, wfwc shows:
+After Enter and Windows' permission window,
+wfwc shows:
 
 ```text
 Allowed cargo.exe to reach the internet.
@@ -331,16 +365,27 @@ wfwc undo within one minute takes this rule back.
 
 Sources of each fact:
 
-- The name, path, count, and file details: the refusal log and file details as in E1 situation 1.
-- `cargo` resolving to this one file: the name lookup found one matching file in the PC's records.
-- The plan lines: the direction,
+- The name,
+  path,
+  count,
+  and file details:
+  the refusal log and file details as in E1 situation 1.
+- `cargo` resolving to this one file:
+  the name lookup found one matching file in the PC's records.
+- The plan lines:
+  the direction,
   profiles,
   and exact program path the new rule will carry.
-- `Allowed` and `Added`: read-back of the rule through the Windows Firewall API.
-- `No other rule blocks cargo.exe from the internet`: a full rule read after the add found no
+- `Allowed` and `Added`:
+  read-back of the rule through the Windows Firewall API.
+- `No other rule blocks cargo.exe from the internet`:
+  a full rule read after the add found no
   enabled outbound block rule covering this file.
-- `If Cargo is open now`: advice built into wfwc; the line makes no claim about whether the program is running.
-- `undo within one minute`: the snapshot's time and the system clock.
+- `If Cargo is open now`:
+  advice built into wfwc;
+  the line makes no claim about whether the program is running.
+- `undo within one minute`:
+  the snapshot's time and the system clock.
 
 ### E1 situation 3: a friend cannot reach a server
 
@@ -363,7 +408,8 @@ Do these two changes?
 [Enter] yes   [n] no
 ```
 
-After Enter and Windows' permission window, wfwc shows:
+After Enter and Windows' permission window,
+wfwc shows:
 
 ```text
 Removed Windows' rule "Java".
@@ -376,25 +422,43 @@ wfwc undo within one minute takes both changes back.
 
 Sources of each fact:
 
-- `Port 25565 (TCP)` and the `java.exe` path: the TCP listener table and the full image path of the owning process.
-- `waiting for visitors`: the listener table shows a TCP listener on that local port on a non-loopback address.
-- `Incoming connections are blocked unless a rule allows them`: the firewall API's default inbound
+- `Port 25565 (TCP)` and the `java.exe` path:
+  the TCP listener table and the full image path of the owning process.
+- `waiting for visitors`:
+  the listener table shows a TCP listener on that local port on a non-loopback address.
+- `Incoming connections are blocked unless a rule allows them`:
+  the firewall API's default inbound
   action for the active profile is block.
-- `no rule allows java.exe on port 25565 now`: a full rule read found no enabled inbound allow rule
+- `no rule allows java.exe on port 25565 now`:
+  a full rule read found no enabled inbound allow rule
   covering that program and port.
-- `Windows' own rule "Java"`, its action, direction, port, and profiles: the rule's fields from the
+- `Windows' own rule "Java"`,
+  its action,
+  direction,
+  port,
+  and profiles:
+  the rule's fields from the
   Windows Firewall API.
   Its group field references a Windows resource rather than wfwc.
-- Which exact rule is meant: the rule's `InstanceID` from the firewall's management provider.
-- The plan lines: that rule's fields and the allow rule wfwc will add.
+- Which exact rule is meant:
+  the rule's `InstanceID` from the firewall's management provider.
+- The plan lines:
+  that rule's fields and the allow rule wfwc will add.
   `home networks` names the rule's LocalSubnet remote address and private and domain profiles.
-- `Removed` and `Added`: read-back through the Windows Firewall API after the change.
-- `No rule blocks visitors on port 25565 now`: a full rule read after the change found no matching
+- `Removed` and `Added`:
+  read-back through the Windows Firewall API after the change.
+- `No rule blocks visitors on port 25565 now`:
+  a full rule read after the change found no matching
   inbound block rule.
-- `This covers visitors on your home network only`: the added rule's LocalSubnet remote scope and
+- `This covers visitors on your home network only`:
+  the added rule's LocalSubnet remote scope and
   private and domain profiles.
-- The router line: a general network fact about the LocalSubnet scope; wfwc read no router.
-- `undo within one minute`: the snapshot's stored change and time, and the system clock.
+- The router line:
+  a general network fact about the LocalSubnet scope;
+  wfwc read no router.
+- `undo within one minute`:
+  the snapshot's stored change and time,
+  and the system clock.
 
 ### E1 situation 4: keep a program off the internet
 
@@ -411,7 +475,8 @@ file on all networks.
 [Enter] yes   [n] no
 ```
 
-After Enter and Windows' permission window, wfwc shows:
+After Enter and Windows' permission window,
+wfwc shows:
 
 ```text
 Blocked Acrobat.exe from reaching the internet.
@@ -424,22 +489,31 @@ wfwc undo within one minute takes this rule back.
 
 Sources of each fact:
 
-- `Acrobat has not been refused in the last 7 days`: the refusal log has no event for that program path in that window.
-- `found Acrobat.exe in Windows' App Paths list`: the App Paths registry key whose key name matches `acrobat`.
-- The full path: the default value of that App Paths key,
+- `Acrobat has not been refused in the last 7 days`:
+  the refusal log has no event for that program path in that window.
+- `found Acrobat.exe in Windows' App Paths list`:
+  the App Paths registry key whose key name matches `acrobat`.
+- The full path:
+  the default value of that App Paths key,
   checked to exist as a file on disk.
-- The plan lines: the direction,
+- The plan lines:
+  the direction,
   profiles,
   and exact program path the new rule will carry.
-- `Blocked` and `Added`: read-back of the rule through the Windows Firewall API.
-- `Only this exact file is covered`: the added rule's program field names one file,
+- `Blocked` and `Added`:
+  read-back of the rule through the Windows Firewall API.
+- `Only this exact file is covered`:
+  the added rule's program field names one file,
   and wfwc added no other rule for this command.
-- `If Acrobat is open now`: advice built into wfwc with no claim about running state.
-- `undo within one minute`: the snapshot's time and the system clock.
+- `If Acrobat is open now`:
+  advice built into wfwc with no claim about running state.
+- `undo within one minute`:
+  the snapshot's time and the system clock.
 
 ### E1 situation 5: undo
 
-Within a minute of the block in E1 situation 4, the person types `wfwc undo`.
+Within a minute of the block in E1 situation 4,
+the person types `wfwc undo`.
 
 ```text
 The last change was 24 seconds ago:
@@ -450,7 +524,8 @@ Take it back?
 [Enter] yes   [n] no
 ```
 
-After Enter and Windows' permission window, wfwc shows:
+After Enter and Windows' permission window,
+wfwc shows:
 
 ```text
 Took back the last change.
@@ -458,7 +533,8 @@ Removed the block rule for Acrobat.exe.
   C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe
 ```
 
-Three minutes after the change, `wfwc undo` shows:
+Three minutes after the change,
+`wfwc undo` shows:
 
 ```text
 The last change was 3 minutes ago.
@@ -469,13 +545,20 @@ To remove the block on Acrobat.exe now:
 
 Sources of each fact:
 
-- `24 seconds ago` and `3 minutes ago`: the snapshot's stored time subtracted from the system clock.
-- `Added a block rule for Acrobat.exe` and its path: the rule fields stored in the snapshot,
+- `24 seconds ago` and `3 minutes ago`:
+  the snapshot's stored time subtracted from the system clock.
+- `Added a block rule for Acrobat.exe` and its path:
+  the rule fields stored in the snapshot,
   with the label derived from the exact file name.
-- The undo prompt and the minute limit: wfwc's own behavior.
-- `Took back`, `Removed`: read-back of the rules after the undo.
-- `wfwc delete acrobat`: the command built from the snapshot's stored rule and the file name.
-  The snapshot is the single last change, not a history list.
+- The undo prompt and the minute limit:
+  wfwc's own behavior.
+- `Took back`,
+  `Removed`:
+  read-back of the rules after the undo.
+- `wfwc delete acrobat`:
+  the command built from the snapshot's stored rule and the file name.
+  The snapshot is the single last change,
+  not a history list.
 
 ### E1 situation 6: two rules with one name
 
@@ -492,7 +575,8 @@ Two rules are named "File sharing". They are different:
 Type 1 or 2 to choose one, or press Enter to stop.
 ```
 
-The person types `2`. wfwc shows:
+The person types `2`.
+wfwc shows:
 
 ```text
 You chose rule 2, a Windows' own rule.
@@ -502,7 +586,8 @@ What do you want to change?
   3  stop
 ```
 
-The person types `1`. wfwc shows:
+The person types `1`.
+wfwc shows:
 
 ```text
 Windows' own rule 2, "File sharing", will change:
@@ -514,7 +599,8 @@ Change it?
 [Enter] yes   [n] no
 ```
 
-After Enter and Windows' permission window, wfwc shows:
+After Enter and Windows' permission window,
+wfwc shows:
 
 ```text
 Changed Windows' rule "File sharing" to block visitors on TCP port 139.
@@ -524,17 +610,31 @@ wfwc undo within one minute changes it back.
 
 Sources of each fact:
 
-- `Two rules are named "File sharing"`: a full rule read found two rules with the same display name
+- `Two rules are named "File sharing"`:
+  a full rule read found two rules with the same display name
   but different `InstanceID`s.
-- Each rule's action, direction, port, and profiles: that rule's fields from the Windows Firewall API.
-- `not made by wfwc`: the group field and description carry no wfwc tag.
-- `Windows' own rule`: the group field references a Windows resource.
-- The choice prompt: wfwc's own prompt over the two distinct rules.
-- The `from` and `to` lines: the chosen rule's fields before the change and the fields after the planned change.
-- `This rule was made by Windows`: the chosen rule's group field.
-- `Changed`: read-back of the same `InstanceID` through the firewall management provider.
-- `A block rule wins over an allow rule in Windows`: Windows firewall rule precedence, also used by `wfwc why`.
-- `undo within one minute`: the snapshot of the rule before the change and the system clock.
+- Each rule's action,
+  direction,
+  port,
+  and profiles:
+  that rule's fields from the Windows Firewall API.
+- `not made by wfwc`:
+  the group field and description carry no wfwc tag.
+- `Windows' own rule`:
+  the group field references a Windows resource.
+- The choice prompt:
+  wfwc's own prompt over the two distinct rules.
+- The `from` and `to` lines:
+  the chosen rule's fields before the change and the fields after the planned change.
+- `This rule was made by Windows`:
+  the chosen rule's group field.
+- `Changed`:
+  read-back of the same `InstanceID` through the firewall management provider.
+- `A block rule wins over an allow rule in Windows`:
+  Windows firewall rule precedence,
+  also used by `wfwc why`.
+- `undo within one minute`:
+  the snapshot of the rule before the change and the system clock.
 
 ### E1 situation 7: a program moves to a new version
 
@@ -557,17 +657,24 @@ wfwc will follow the next version in this folder signed by JetBrains.
 
 Sources of each fact:
 
-- `Rule for Junie`: the rule's program path,
+- `Rule for Junie`:
+  the rule's program path,
   with the label taken from the file name `junie.exe`.
-- `internet allowed`: the rule's outbound direction and allow action.
-- The current path: the rule's program field from the Windows Firewall API.
-- The `from` path: the single previous-path field stored in the rule record by the service when it moved the rule.
+- `internet allowed`:
+  the rule's outbound direction and allow action.
+- The current path:
+  the rule's program field from the Windows Firewall API.
+- The `from` path:
+  the single previous-path field stored in the rule record by the service when it moved the rule.
   The field is overwritten at each move and is not a history list.
-- `Only the version folder 4231.2 changed to 4327.10`: a comparison of the previous path and the current path,
+- `Only the version folder 4231.2 changed to 4327.10`:
+  a comparison of the previous path and the current path,
   with both version strings read from those paths.
-- `signed by JetBrains`: the signer stored when the rule was created,
+- `signed by JetBrains`:
+  the signer stored when the rule was created,
   and Authenticode verification of the new file now.
-- `will follow the next version`: the follow condition stored in the rule's record,
+- `will follow the next version`:
+  the follow condition stored in the rule's record,
   meaning the same parent folder and the same signer.
 
 ### E1 situation 8: no match, several matches, a typo
@@ -612,23 +719,33 @@ Press Enter to run that, or press n to stop.
 
 Sources of each fact:
 
-- The searched places in the first screen: the refusal log,
+- The searched places in the first screen:
+  the refusal log,
   the process list,
   the App Paths registry keys,
   and Start menu shortcuts,
   each read with no match for that name.
-- `start it once` and the path example: wfwc's own advice and command syntax.
-- `matches two programs` and each path: the name lookup matched two files named `cargo.exe`.
-- `Windows refused it 655 times`: the refusal log count for the nightly path.
-- `it is running now`: the process list has a running process whose full image path is the stable path.
-- The command suggestion `allow`: a spelling comparison against wfwc's built-in command names,
+- `start it once` and the path example:
+  wfwc's own advice and command syntax.
+- `matches two programs` and each path:
+  the name lookup matched two files named `cargo.exe`.
+- `Windows refused it 655 times`:
+  the refusal log count for the nightly path.
+- `it is running now`:
+  the process list has a running process whose full image path is the stable path.
+- The command suggestion `allow`:
+  a spelling comparison against wfwc's built-in command names,
   keeping the rest of the typed words.
-- The prompt lines: wfwc's own text.
+- The prompt lines:
+  wfwc's own text.
 
 ### E1 situation 9: a folder of programs
 
 A rule covers a folder the same way it covers a file:
-same `allow`, `block`, `edit`, and `delete`,
+same `allow`,
+`block`,
+`edit`,
+and `delete`,
 and the same rule list.
 
 #### E1 blocking a folder
@@ -646,7 +763,8 @@ Keep every program in this folder off the internet?
 [Enter] yes   [n] no
 ```
 
-After Enter and Windows' permission window, wfwc shows:
+After Enter and Windows' permission window,
+wfwc shows:
 
 ```text
 Looking through C:\Program Files\Adobe for programs.
@@ -665,15 +783,23 @@ The background service covers new programs in this folder by itself.
 
 Sources of each fact:
 
-- The path and that it is a folder: the command and the file system.
-- `Windows needs one rule for each program file in a folder`: the Windows Firewall rule model,
+- The path and that it is a folder:
+  the command and the file system.
+- `Windows needs one rule for each program file in a folder`:
+  the Windows Firewall rule model,
   where a rule names one exact program file.
-- `read this folder once`: wfwc's folder add behavior and the file system walk.
-- The count 266: the file system walk of that folder finding finished Windows executable files.
-- `Blocked`, `One rule now covers the folder`, and `Windows has 266 rules`: read-back of the Windows
+- `read this folder once`:
+  wfwc's folder add behavior and the file system walk.
+- The count 266:
+  the file system walk of that folder finding finished Windows executable files.
+- `Blocked`,
+  `One rule now covers the folder`,
+  and `Windows has 266 rules`:
+  read-back of the Windows
   rules through the firewall API,
   grouped by the folder path carried in their metadata.
-- `The background service covers new programs`: the installed service state and its filesystem notification design.
+- `The background service covers new programs`:
+  the installed service state and its filesystem notification design.
 
 #### E1 allowing a folder
 
@@ -690,7 +816,8 @@ Let every program in this folder reach the internet?
 [Enter] yes   [n] no
 ```
 
-After Enter and Windows' permission window, wfwc shows the same reading lines,
+After Enter and Windows' permission window,
+wfwc shows the same reading lines,
 then:
 
 ```text
@@ -702,10 +829,17 @@ The background service covers new programs in this folder by itself.
 
 Sources of each fact:
 
-- The path, folder check, per-program Windows rule need, one-time walk, and count: the same sources
+- The path,
+  folder check,
+  per-program Windows rule need,
+  one-time walk,
+  and count:
+  the same sources
   as E1 blocking a folder.
-- `Allowed` and the rule lines: read-back of the allow rules through the firewall API.
-- The service coverage line: the installed service state and its filesystem notification design.
+- `Allowed` and the rule lines:
+  read-back of the allow rules through the firewall API.
+- The service coverage line:
+  the installed service state and its filesystem notification design.
 
 #### E1 a new program appears in a folder
 
@@ -724,14 +858,21 @@ C:\Program Files\Adobe
 
 Sources of each fact:
 
-- `267 programs`: the count of Windows rules carrying this folder path in their metadata after the
+- `267 programs`:
+  the count of Windows rules carrying this folder path in their metadata after the
   service added the new file.
-- `blocked from the internet`: the action and direction fields of those Windows rules.
-- `Windows has one rule for each program file`: a read-back count of the Windows rules.
-- `Newest program added`: the program path in the rule whose creation time in its metadata is the newest.
-  The path is one field, not a history list.
-- No notification and automatic coverage: the service's notification rule and filesystem notification design.
-- The service's check of the new file: the file header check and the file system event.
+- `blocked from the internet`:
+  the action and direction fields of those Windows rules.
+- `Windows has one rule for each program file`:
+  a read-back count of the Windows rules.
+- `Newest program added`:
+  the program path in the rule whose creation time in its metadata is the newest.
+  The path is one field,
+  not a history list.
+- No notification and automatic coverage:
+  the service's notification rule and filesystem notification design.
+- The service's check of the new file:
+  the file header check and the file system event.
 
 #### E1 one program inside a folder differs
 
@@ -747,7 +888,8 @@ Allow Acrobat.exe to reach the internet?
 [Enter] yes   [n] no
 ```
 
-After Enter and Windows' permission window, wfwc shows:
+After Enter and Windows' permission window,
+wfwc shows:
 
 ```text
 Allowed Acrobat.exe to reach the internet with its own rule.
@@ -758,17 +900,24 @@ C:\Program Files\Adobe   265 programs, blocked from the internet
 
 Sources of each fact:
 
-- That the file is inside the folder rule: the file path lies under the folder path of the rule found
+- That the file is inside the folder rule:
+  the file path lies under the folder path of the rule found
   in the Windows rules.
-- The folder's action and scope: the folder rule's Windows rule fields.
-- Precedence of a file rule over the folder that contains it: wfwc's rule coverage order.
-- The plan and result lines: read-back of the Windows rules after wfwc removed the folder's rule for
+- The folder's action and scope:
+  the folder rule's Windows rule fields.
+- Precedence of a file rule over the folder that contains it:
+  wfwc's rule coverage order.
+- The plan and result lines:
+  read-back of the Windows rules after wfwc removed the folder's rule for
   that exact file and added one rule for that file alone.
-- `265 programs`: the count of Windows rules still carrying this folder path.
-- `not covered by this rule` and `it has its own rule`: the file rule's path,
+- `265 programs`:
+  the count of Windows rules still carrying this folder path.
+- `not covered by this rule` and `it has its own rule`:
+  the file rule's path,
   its fields,
   and the folder metadata on the remaining rules.
-- Windows' one rule per program file: the firewall API rule count after the change stays one rule for each program.
+- Windows' one rule per program file:
+  the firewall API rule count after the change stays one rule for each program.
 
 #### E1 a folder with hundreds of programs
 
@@ -784,11 +933,15 @@ C:\Program Files\ShareX\ShareX.exe
 
 Sources of each fact:
 
-- The folder row and the file row in one list: Windows rules read through the firewall API,
+- The folder row and the file row in one list:
+  Windows rules read through the firewall API,
   with rules carrying one folder path grouped into one row and rules naming one file shown on their own row.
-- `266 programs` and `Windows has one rule for each program file`: the grouped rule count from that read.
-- `blocked from the internet`: the action and direction fields of the grouped rules.
-- No folder walk in this command: wfwc's rule list reads Windows rules only.
+- `266 programs` and `Windows has one rule for each program file`:
+  the grouped rule count from that read.
+- `blocked from the internet`:
+  the action and direction fields of the grouped rules.
+- No folder walk in this command:
+  wfwc's rule list reads Windows rules only.
   Reading all 2483 rules measured 281 ms.
 
 ## E2: saved rules wfwc keeps, Windows rules it keeps in step
@@ -925,24 +1078,33 @@ The notification choices work as follows:
 
 Sources of each fact:
 
-- `Windows refused cargo.exe 12 times`: refusal log events for that file grouped in the last 7 days,
+- `Windows refused cargo.exe 12 times`:
+  refusal log events for that file grouped in the last 7 days,
   counted by the service.
-- The path and file details: the refusal event's program path,
+- The path and file details:
+  the refusal event's program path,
   the file's version resource,
   and Authenticode verification.
-- `It was trying to reach the internet`: the refusal event's direction field.
+- `It was trying to reach the internet`:
+  the refusal event's direction field.
   An incoming event supplies the port for the visitor line.
-- `Windows already refused the connection`: the event is Windows' record of a refused connection.
-- `If you allow it, try it again`: wfwc's own text,
+- `Windows already refused the connection`:
+  the event is Windows' record of a refused connection.
+- `If you allow it, try it again`:
+  wfwc's own text,
   from the fact that wfwc has no driver and cannot hold the connection.
-- The buttons: the direction field picks the word internet or visitors,
+- The buttons:
+  the direction field picks the word internet or visitors,
   and the rest is wfwc's own text.
-- `2 more programs were refused`: the service's queue of distinct refused files from the refusal log.
-- `wfwc saves this rule` and the permission window line: the saved-rule design and the service rights.
+- `2 more programs were refused`:
+  the service's queue of distinct refused files from the refusal log.
+- `wfwc saves this rule` and the permission window line:
+  the saved-rule design and the service rights.
 - The quiet period,
   collapse,
   one at a time order,
-  and no notification for folder coverage: wfwc's own service state and rules.
+  and no notification for folder coverage:
+  wfwc's own service state and rules.
 
 ### E2 situation 1: just wfwc
 
@@ -978,13 +1140,21 @@ To save a rule for one:
 
 Sources of each fact:
 
-- `Refused in the last 7 days`, each count, each path, and each file detail: the refusal log,
-  the file version resource, and Authenticode,
+- `Refused in the last 7 days`,
+  each count,
+  each path,
+  and each file detail:
+  the refusal log,
+  the file version resource,
+  and Authenticode,
   as in E1 situation 1.
-- `many Windows services share this file; the refusal did not name one`: the service manager and the
+- `many Windows services share this file; the refusal did not name one`:
+  the service manager and the
   absence of a service field in refusal events.
-- `saved rule: none`: the wfwc saved-rules file has no rule matching that program path.
-- The example commands: wfwc's command syntax and the short names in this list.
+- `saved rule: none`:
+  the wfwc saved-rules file has no rule matching that program path.
+- The example commands:
+  wfwc's command syntax and the short names in this list.
 
 ### E2 situation 2: a program cannot reach the internet
 
@@ -1001,7 +1171,8 @@ wfwc will keep one Windows rule for this exact file.
 [Enter] yes   [n] no
 ```
 
-After Enter and Windows' permission window, wfwc shows:
+After Enter and Windows' permission window,
+wfwc shows:
 
 ```text
 Saved this rule for cargo.exe: internet allowed.
@@ -1014,15 +1185,27 @@ wfwc undo within one minute takes the saved rule and Windows rule back.
 
 Sources of each fact:
 
-- The name, path, count, and file details: the refusal log and file details as in E1 situation 1.
-- `cargo` resolving to this one file: the name lookup found one matching file in the PC's records.
-- The plan lines: the rule scope and the exact program path its Windows rule will carry.
-- `Saved this rule`: read-back of the wfwc saved-rules file.
-- `Windows rule added`: read-back of the rule through the Windows Firewall API.
-- `No Windows rule blocks cargo.exe from the internet now`: a full rule read after the add found no
+- The name,
+  path,
+  count,
+  and file details:
+  the refusal log and file details as in E1 situation 1.
+- `cargo` resolving to this one file:
+  the name lookup found one matching file in the PC's records.
+- The plan lines:
+  the rule scope and the exact program path its Windows rule will carry.
+- `Saved this rule`:
+  read-back of the wfwc saved-rules file.
+- `Windows rule added`:
+  read-back of the rule through the Windows Firewall API.
+- `No Windows rule blocks cargo.exe from the internet now`:
+  a full rule read after the add found no
   enabled outbound block rule covering this file.
-- `If Cargo is open now`: advice built into wfwc; the line makes no claim about whether the program is running.
-- `undo within one minute`: the snapshot of the saved rule and Windows rule and the system clock.
+- `If Cargo is open now`:
+  advice built into wfwc;
+  the line makes no claim about whether the program is running.
+- `undo within one minute`:
+  the snapshot of the saved rule and Windows rule and the system clock.
 
 ### E2 situation 3: a friend cannot reach a server
 
@@ -1046,7 +1229,8 @@ Do these changes?
 [Enter] yes   [n] no
 ```
 
-After Enter and Windows' permission window, wfwc shows:
+After Enter and Windows' permission window,
+wfwc shows:
 
 ```text
 Removed Windows' rule "Java".
@@ -1062,21 +1246,39 @@ wfwc undo within one minute takes both changes back.
 
 Sources of each fact:
 
-- The port, program path, and waiting state: the TCP listener table and the owning process's full image path.
-- `Incoming connections are blocked unless a rule allows them`: the firewall API's default inbound action.
-- `no rule allows java.exe on port 25565 now`: a full rule read found no matching inbound allow rule.
-- `Windows' own rule "Java"`, its fields, and its `InstanceID`: the Windows Firewall API and the
+- The port,
+  program path,
+  and waiting state:
+  the TCP listener table and the owning process's full image path.
+- `Incoming connections are blocked unless a rule allows them`:
+  the firewall API's default inbound action.
+- `no rule allows java.exe on port 25565 now`:
+  a full rule read found no matching inbound allow rule.
+- `Windows' own rule "Java"`,
+  its fields,
+  and its `InstanceID`:
+  the Windows Firewall API and the
   firewall management provider.
-- `wfwc keeps no saved rule for this port`: the wfwc saved-rules file has no rule covering that program and port.
-- The plan lines: that Windows rule's fields and the rule wfwc will save.
-- `Removed`, `Saved a rule`, and `Windows rule added`: read-back of the Windows rules and the
+- `wfwc keeps no saved rule for this port`:
+  the wfwc saved-rules file has no rule covering that program and port.
+- The plan lines:
+  that Windows rule's fields and the rule wfwc will save.
+- `Removed`,
+  `Saved a rule`,
+  and `Windows rule added`:
+  read-back of the Windows rules and the
   saved-rules file after the change.
-- `No rule blocks visitors on port 25565 now`: a full rule read after the change found no matching
+- `No rule blocks visitors on port 25565 now`:
+  a full rule read after the change found no matching
   inbound block rule.
-- `This covers visitors on your home network only`: the added rule's LocalSubnet remote scope and
+- `This covers visitors on your home network only`:
+  the added rule's LocalSubnet remote scope and
   private and domain profiles.
-- The router line: a general network fact about the LocalSubnet scope; wfwc read no router.
-- `undo within one minute`: the snapshot of both the saved rule and the Windows rule and the system clock.
+- The router line:
+  a general network fact about the LocalSubnet scope;
+  wfwc read no router.
+- `undo within one minute`:
+  the snapshot of both the saved rule and the Windows rule and the system clock.
 
 ### E2 situation 4: keep a program off the internet
 
@@ -1093,7 +1295,8 @@ wfwc will keep one Windows rule for this exact file.
 [Enter] yes   [n] no
 ```
 
-After Enter and Windows' permission window, wfwc shows:
+After Enter and Windows' permission window,
+wfwc shows:
 
 ```text
 Saved this rule for Acrobat.exe: internet blocked.
@@ -1106,21 +1309,30 @@ wfwc undo within one minute takes the saved rule and Windows rule back.
 
 Sources of each fact:
 
-- `Acrobat has not been refused in the last 7 days`: the refusal log has no event for that path in that window.
-- `found Acrobat.exe in Windows' App Paths list` and the path: the matching App Paths registry key
+- `Acrobat has not been refused in the last 7 days`:
+  the refusal log has no event for that path in that window.
+- `found Acrobat.exe in Windows' App Paths list` and the path:
+  the matching App Paths registry key
   and its default value,
   checked to exist as a file on disk.
-- The plan lines: the rule scope and the exact program path its Windows rule will carry.
-- `Saved this rule`: read-back of the wfwc saved-rules file.
-- `Windows rule added`: read-back through the Windows Firewall API.
-- `Only this exact file is covered`: the added rule's program field names one file,
+- The plan lines:
+  the rule scope and the exact program path its Windows rule will carry.
+- `Saved this rule`:
+  read-back of the wfwc saved-rules file.
+- `Windows rule added`:
+  read-back through the Windows Firewall API.
+- `Only this exact file is covered`:
+  the added rule's program field names one file,
   and wfwc added no other rule for this command.
-- `If Acrobat is open now`: advice built into wfwc with no claim about running state.
-- `undo within one minute`: the snapshot of the saved rule and Windows rule and the system clock.
+- `If Acrobat is open now`:
+  advice built into wfwc with no claim about running state.
+- `undo within one minute`:
+  the snapshot of the saved rule and Windows rule and the system clock.
 
 ### E2 situation 5: undo
 
-Within a minute of the block in E2 situation 4, the person types `wfwc undo`.
+Within a minute of the block in E2 situation 4,
+the person types `wfwc undo`.
 
 ```text
 Your last change was 18 seconds ago:
@@ -1132,7 +1344,8 @@ Take it back?
 [Enter] yes   [n] no
 ```
 
-After Enter and Windows' permission window, wfwc shows:
+After Enter and Windows' permission window,
+wfwc shows:
 
 ```text
 Took back the last change.
@@ -1141,7 +1354,8 @@ Removed its Windows rule for:
   C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe
 ```
 
-Four minutes after the change, `wfwc undo` shows:
+Four minutes after the change,
+`wfwc undo` shows:
 
 ```text
 Your last change was 4 minutes ago.
@@ -1152,13 +1366,23 @@ To let Acrobat.exe use the internet again:
 
 Sources of each fact:
 
-- `18 seconds ago` and `4 minutes ago`: the snapshot's stored time subtracted from the system clock.
-- `Saved a rule`, `internet blocked`, and `Added a Windows rule`: the rule fields stored in the snapshot.
-- The undo prompt and the minute limit: wfwc's own behavior.
-- `Took back`, `Removed the saved rule`, and `Removed its Windows rule`: read-back of the saved-rules
+- `18 seconds ago` and `4 minutes ago`:
+  the snapshot's stored time subtracted from the system clock.
+- `Saved a rule`,
+  `internet blocked`,
+  and `Added a Windows rule`:
+  the rule fields stored in the snapshot.
+- The undo prompt and the minute limit:
+  wfwc's own behavior.
+- `Took back`,
+  `Removed the saved rule`,
+  and `Removed its Windows rule`:
+  read-back of the saved-rules
   file and the Windows rules after the undo.
-- `wfwc delete acrobat`: the command built from the snapshot's stored rule and file name.
-  The snapshot is the single last change, not a history list.
+- `wfwc delete acrobat`:
+  the command built from the snapshot's stored rule and file name.
+  The snapshot is the single last change,
+  not a history list.
 
 ### E2 situation 6: two rules with one name
 
@@ -1175,7 +1399,8 @@ Two rules are named "File sharing". They are different:
 Type 1 or 2 to choose one, or press Enter to stop.
 ```
 
-The person types `2`. wfwc shows:
+The person types `2`.
+wfwc shows:
 
 ```text
 You chose rule 2, a Windows' own rule.
@@ -1185,7 +1410,8 @@ What do you want to change?
   3  stop
 ```
 
-The person types `1`. wfwc shows:
+The person types `1`.
+wfwc shows:
 
 ```text
 Windows' own rule 2, "File sharing", will change:
@@ -1197,7 +1423,8 @@ Change it?
 [Enter] yes   [n] no
 ```
 
-After Enter and Windows' permission window, wfwc shows:
+After Enter and Windows' permission window,
+wfwc shows:
 
 ```text
 Changed Windows' rule "File sharing" to block visitors on TCP port 139.
@@ -1207,17 +1434,31 @@ wfwc undo within one minute changes it back.
 
 Sources of each fact:
 
-- `Two rules are named "File sharing"`: a full rule read found two rules with the same display name
+- `Two rules are named "File sharing"`:
+  a full rule read found two rules with the same display name
   but different `InstanceID`s.
-- Each rule's action, direction, port, and profiles: that rule's fields from the Windows Firewall API.
-- `not a saved rule from wfwc`: no saved rule points to that rule's `InstanceID` or path.
-- `Windows' own rule`: the group field references a Windows resource.
-- The choice prompt: wfwc's own prompt over the two distinct rules.
-- The `from` and `to` lines: the chosen rule's fields before the change and the fields after the planned change.
-- `This rule was made by Windows`: the chosen rule's group field.
-- `Changed`: read-back of the same `InstanceID` through the firewall management provider.
-- `A block rule wins over an allow rule in Windows`: Windows firewall rule precedence, also used by `wfwc why`.
-- `undo within one minute`: the snapshot of the rule before the change and the system clock.
+- Each rule's action,
+  direction,
+  port,
+  and profiles:
+  that rule's fields from the Windows Firewall API.
+- `not a saved rule from wfwc`:
+  no saved rule points to that rule's `InstanceID` or path.
+- `Windows' own rule`:
+  the group field references a Windows resource.
+- The choice prompt:
+  wfwc's own prompt over the two distinct rules.
+- The `from` and `to` lines:
+  the chosen rule's fields before the change and the fields after the planned change.
+- `This rule was made by Windows`:
+  the chosen rule's group field.
+- `Changed`:
+  read-back of the same `InstanceID` through the firewall management provider.
+- `A block rule wins over an allow rule in Windows`:
+  Windows firewall rule precedence,
+  also used by `wfwc why`.
+- `undo within one minute`:
+  the snapshot of the rule before the change and the system clock.
 
 ### E2 situation 7: a program moves to a new version
 
@@ -1240,15 +1481,21 @@ wfwc will follow the next version in this folder signed by JetBrains.
 
 Sources of each fact:
 
-- `Rule kept by wfwc for Junie` and `internet allowed`: the saved-rules file,
+- `Rule kept by wfwc for Junie` and `internet allowed`:
+  the saved-rules file,
   matched by the name `junie` and the saved rule's scope.
-- The current path: the saved rule's current path and the Windows rule's program field.
-- The `from` path: the single previous-path field on the saved rule,
+- The current path:
+  the saved rule's current path and the Windows rule's program field.
+- The `from` path:
+  the single previous-path field on the saved rule,
   overwritten by the service at each move and not a history list.
-- `Only the version folder changed`: a comparison of the previous path and the current path by the service.
-- `JetBrains signed both files`: the signer stored when the saved rule was made,
+- `Only the version folder changed`:
+  a comparison of the previous path and the current path by the service.
+- `JetBrains signed both files`:
+  the signer stored when the saved rule was made,
   and Authenticode verification of the new file now.
-- `will follow the next version`: the follow condition stored on the saved rule,
+- `will follow the next version`:
+  the follow condition stored on the saved rule,
   meaning the same parent folder and the same signer.
 
 ### E2 situation 8: no match, several matches, a typo
@@ -1293,24 +1540,35 @@ Press Enter to run that, or press n to stop.
 
 Sources of each fact:
 
-- The searched places in the first screen: the refusal log,
+- The searched places in the first screen:
+  the refusal log,
   the process list,
   the App Paths registry keys,
   and Start menu shortcuts,
   each read with no match for that name.
-- `wfwc keeps no saved rule for it`: the saved-rules file has no matching rule.
-- `start it once` and the path example: wfwc's own advice and command syntax.
-- `matches two programs` and each path: the name lookup matched two files named `cargo.exe`.
-- `Windows refused it 655 times`: the refusal log count for the nightly path.
-- `it is running now`: the process list has a running process whose full image path is the stable path.
-- The command suggestion `allow`: a spelling comparison against wfwc's built-in command names,
+- `wfwc keeps no saved rule for it`:
+  the saved-rules file has no matching rule.
+- `start it once` and the path example:
+  wfwc's own advice and command syntax.
+- `matches two programs` and each path:
+  the name lookup matched two files named `cargo.exe`.
+- `Windows refused it 655 times`:
+  the refusal log count for the nightly path.
+- `it is running now`:
+  the process list has a running process whose full image path is the stable path.
+- The command suggestion `allow`:
+  a spelling comparison against wfwc's built-in command names,
   keeping the rest of the typed words.
-- The prompt lines: wfwc's own text.
+- The prompt lines:
+  wfwc's own text.
 
 ### E2 situation 9: a folder of programs
 
 A saved rule covers a folder the same way it covers a file:
-same `allow`, `block`, `edit`, and `delete`,
+same `allow`,
+`block`,
+`edit`,
+and `delete`,
 and the same rule list.
 
 #### E2 blocking a folder
@@ -1328,7 +1586,8 @@ Block every program in this folder from the internet?
 [Enter] yes   [n] no
 ```
 
-After Enter and Windows' permission window, wfwc shows:
+After Enter and Windows' permission window,
+wfwc shows:
 
 ```text
 Looking through C:\Program Files\Adobe for programs.
@@ -1347,15 +1606,21 @@ The background service covers new programs in this folder by itself.
 
 Sources of each fact:
 
-- The path and that it is a folder: the command and the file system.
-- `Windows needs one rule for each program file in a folder`: the Windows Firewall rule model,
+- The path and that it is a folder:
+  the command and the file system.
+- `Windows needs one rule for each program file in a folder`:
+  the Windows Firewall rule model,
   where a rule names one exact program file.
-- `read this folder once` and the count 266: the file system walk of that folder finding finished
+- `read this folder once` and the count 266:
+  the file system walk of that folder finding finished
   Windows executable files,
   stored in the saved rule's folder membership.
-- `Saved rule`: read-back of the wfwc saved-rules file.
-- `Blocked` and `Windows has 266 rules`: read-back of the Windows rules through the firewall API.
-- `The background service covers new programs`: the installed service state and its filesystem notification design.
+- `Saved rule`:
+  read-back of the wfwc saved-rules file.
+- `Blocked` and `Windows has 266 rules`:
+  read-back of the Windows rules through the firewall API.
+- `The background service covers new programs`:
+  the installed service state and its filesystem notification design.
 
 #### E2 allowing a folder
 
@@ -1372,7 +1637,8 @@ Let every program in this folder reach the internet?
 [Enter] yes   [n] no
 ```
 
-After Enter and Windows' permission window, wfwc shows the same reading lines,
+After Enter and Windows' permission window,
+wfwc shows the same reading lines,
 then:
 
 ```text
@@ -1385,10 +1651,17 @@ The background service covers new programs in this folder by itself.
 
 Sources of each fact:
 
-- The path, folder check, per-program Windows rule need, one-time walk, count, and saved rule: the
-  same sources as E2 blocking a folder.
-- `Allowed` and `Windows has 266 rules`: read-back of the allow rules through the firewall API and the saved-rules file.
-- The service coverage line: the installed service state and its filesystem notification design.
+- The path,
+  folder check,
+  per-program Windows rule need,
+  one-time walk,
+  count,
+  and saved rule:
+  the same sources as E2 blocking a folder.
+- `Allowed` and `Windows has 266 rules`:
+  read-back of the allow rules through the firewall API and the saved-rules file.
+- The service coverage line:
+  the installed service state and its filesystem notification design.
 
 #### E2 a new program appears in a folder
 
@@ -1408,13 +1681,20 @@ Rule kept by wfwc for C:\Program Files\Adobe:
 
 Sources of each fact:
 
-- `Rule kept by wfwc` and `267 programs`: the saved rule's folder membership after the service added the new file.
-- `blocked from the internet`: the saved rule's action and direction fields.
-- `Windows has one rule for each program file`: a read-back count of the Windows rules matching the saved rule.
-- `Newest program`: the single newest path stored on the saved rule when the service adds a file.
-  The path is one field, not a history list.
-- No notification and automatic coverage: the service's notification rule and filesystem notification design.
-- The service's check of the new file: the file header check and the file system event.
+- `Rule kept by wfwc` and `267 programs`:
+  the saved rule's folder membership after the service added the new file.
+- `blocked from the internet`:
+  the saved rule's action and direction fields.
+- `Windows has one rule for each program file`:
+  a read-back count of the Windows rules matching the saved rule.
+- `Newest program`:
+  the single newest path stored on the saved rule when the service adds a file.
+  The path is one field,
+  not a history list.
+- No notification and automatic coverage:
+  the service's notification rule and filesystem notification design.
+- The service's check of the new file:
+  the file header check and the file system event.
 
 #### E2 one program inside a folder differs
 
@@ -1430,7 +1710,8 @@ Allow Acrobat.exe to reach the internet with its own saved rule?
 [Enter] yes   [n] no
 ```
 
-After Enter and Windows' permission window, wfwc shows:
+After Enter and Windows' permission window,
+wfwc shows:
 
 ```text
 Allowed Acrobat.exe to reach the internet with its own saved rule.
@@ -1442,14 +1723,21 @@ Saved rule for C:\Program Files\Adobe:
 
 Sources of each fact:
 
-- That the file is inside the folder rule: the file path lies under the folder path of a saved rule.
-- The folder's action and scope: the saved rule's fields.
-- Precedence of a file rule over the folder that contains it: wfwc's rule coverage order.
-- `Allowed` and the saved file rule: read-back of the saved-rules file after wfwc removed the file
+- That the file is inside the folder rule:
+  the file path lies under the folder path of a saved rule.
+- The folder's action and scope:
+  the saved rule's fields.
+- Precedence of a file rule over the folder that contains it:
+  wfwc's rule coverage order.
+- `Allowed` and the saved file rule:
+  read-back of the saved-rules file after wfwc removed the file
   from the folder rule's membership and saved a rule for that file.
-- `265 programs`: the folder rule's membership count after removing that file.
-- `not covered by this rule` and `it has its own saved rule`: the folder rule's membership and the file rule's fields.
-- The Windows rules: read-back of the removed folder rule for that file and the added file rule
+- `265 programs`:
+  the folder rule's membership count after removing that file.
+- `not covered by this rule` and `it has its own saved rule`:
+  the folder rule's membership and the file rule's fields.
+- The Windows rules:
+  read-back of the removed folder rule for that file and the added file rule
   through the firewall API.
 
 #### E2 a folder with hundreds of programs
@@ -1466,13 +1754,20 @@ C:\Program Files\ShareX\ShareX.exe
 
 Sources of each fact:
 
-- The folder row and the file row in one list: the saved-rules file and the Windows rules read through the firewall API,
+- The folder row and the file row in one list:
+  the saved-rules file and the Windows rules read through the firewall API,
   with one saved folder rule shown as one row and file rules shown on their own rows.
-- `266 programs`, `kept by wfwc`, and `Windows has one rule for each program file`: the saved rule's
+- `266 programs`,
+  `kept by wfwc`,
+  and `Windows has one rule for each program file`:
+  the saved rule's
   folder membership and the matching Windows rule count from the read.
-- `blocked from the internet`: the saved rule's action and direction fields.
-- No folder walk in this command: wfwc reads saved rules and Windows rules only.
-  Reading all 2483 rules measured 281 ms, and the folder walk happens only when the folder rule is added.
+- `blocked from the internet`:
+  the saved rule's action and direction fields.
+- No folder walk in this command:
+  wfwc reads saved rules and Windows rules only.
+  Reading all 2483 rules measured 281 ms,
+  and the folder walk happens only when the folder rule is added.
 
 ## What each design is bad at
 

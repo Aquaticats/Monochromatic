@@ -40,11 +40,12 @@ use std::collections::{BTreeMap, BTreeSet};
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlacementRow {
-    // The plan's name for the crate.
+    /// The plan's name for the crate the file moves into.
     pub crate_name: String,
-    // The target folder under that crate.
+    /// The target folder under that crate,
+    /// empty for the crate's own root.
     pub folder: String,
-    // The new file name without `.rs`.
+    /// The new file name without its `.rs` ending.
     pub file: String,
 }
 
@@ -56,9 +57,11 @@ pub struct PlacementRow {
 /// { folderOfFile: ReadonlyMap<string, string>; unplaced: readonly string[] };
 /// ```
 pub struct ReadFoldersResult {
-    // The folder of each placed file.
+    /// The folder of each placed file,
+    /// written `crate/folder`.
     pub folder_of_file: BTreeMap<String, String>,
-    // The release files no row places, in release order.
+    /// The release files no placement row covers,
+    /// in release order.
     pub unplaced: Vec<String>,
 }
 
@@ -72,11 +75,12 @@ pub struct ReadFoldersResult {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CountUsesResult {
-    // Uses whose both ends stand in placed folders.
+    /// The uses whose two ends both stand in placed folders,
+    /// in the order given.
     pub placed_uses: Vec<Use>,
-    // Uses naming a file no placement covers.
+    /// How many uses name a file no placement row covers.
     pub uses_naming_an_unplaced_file: usize,
-    // Uses naming a file outside the release build.
+    /// How many uses name a file outside the release build.
     pub uses_naming_a_test_only_file: usize,
 }
 

@@ -92,6 +92,19 @@ use std::process::ExitCode;
 /// // fs.writeFileSync(...); process.stdout.write(call.stdout);
 /// ```
 use std::fs;
+/// Import the stream writing trait.
+///
+/// What:
+///     `Write` is the trait whose `write_all` puts bytes on a stream;
+///     its sibling `println!` always writes the process's own standard output and adds a newline.
+/// Why:
+///     the stand-in writes the plan's recorded standard output and error text verbatim,
+///     so the fixture replay sees the bytes it expects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // process.stdout.write(call.stdout);
+/// ```
 use std::io::Write;
 
 /// Import rustix's signal call for the signal-ended case.

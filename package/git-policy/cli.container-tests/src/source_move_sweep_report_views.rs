@@ -181,7 +181,8 @@ pub trait IndexReportView {
     /// ```
     fn wrote_list(&self) -> bool;
 
-    /// The folder's job sentence, when the block gives one.
+    /// The folder's job sentence,
+    /// when the block gives one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -189,7 +190,8 @@ pub trait IndexReportView {
     /// ```
     fn job_sentence(&self) -> Option<&str>;
 
-    /// The block's `uses/` row, when the block has one.
+    /// The block's `uses/` row,
+    /// when the block has one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -613,7 +615,8 @@ pub trait MoveReportView {
     /// ```
     fn widening(&self) -> &Self::Widening;
 
-    /// The commit the move started from, when it knows one.
+    /// The commit the move started from,
+    /// when it knows one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -621,7 +624,8 @@ pub trait MoveReportView {
     /// ```
     fn start_commit(&self) -> Option<&str>;
 
-    /// The check the move ran, when it ran one.
+    /// The check the move ran,
+    /// when it ran one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -629,7 +633,8 @@ pub trait MoveReportView {
     /// ```
     fn check(&self) -> Option<&Self::Check>;
 
-    /// The commit the move made, when it made one.
+    /// The commit the move made,
+    /// when it made one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -637,7 +642,8 @@ pub trait MoveReportView {
     /// ```
     fn commit(&self) -> Option<&Self::Commit>;
 
-    /// The allow-list report, when the move changed the allow list.
+    /// The allow-list report,
+    /// when the move changed the allow list.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -645,7 +651,8 @@ pub trait MoveReportView {
     /// ```
     fn allow_list(&self) -> Option<&Self::AllowList>;
 
-    /// The published-name list report, when the move changed it.
+    /// The published-name list report,
+    /// when the move changed it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -653,7 +660,8 @@ pub trait MoveReportView {
     /// ```
     fn item_list(&self) -> Option<&Self::ItemList>;
 
-    /// How many source-root entries the level take moves, when it takes the level.
+    /// How many source-root entries the level take moves,
+    /// when it takes the level.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

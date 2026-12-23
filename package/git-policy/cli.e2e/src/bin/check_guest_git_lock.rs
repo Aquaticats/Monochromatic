@@ -17,8 +17,7 @@
 
 /// What:
 ///  The terminal output sink for the driver.
-///  `TerminalDriverOutput` is a zero-sized struct (sibling collecting sinks
-///  own buffers for tests).
+///  `TerminalDriverOutput` is a zero-sized struct (sibling collecting sinks own buffers for tests).
 /// Why:
 ///  The binary writes its progress and refusals directly to its streams.
 ///
@@ -41,11 +40,23 @@ use git_policy_cli_e2e::check_guest_git_lock_output::TerminalDriverOutput;
 /// await step(chosen);
 /// ```
 use git_policy_cli_e2e::check_guest_git_lock_cli::run_driver_cli;
+/// Import the runner a check environment names for this driver's children.
+///
+/// What:
+///     `supervisor_runner_from_environment` gives children the check-home environment
+///     when CHECK_HOME is named and otherwise inherits this process's;
+///     its sibling a bare runner would ignore the check home a test names.
+/// Why:
+///     a real run inherits the caller's environment unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { supervisorRunnerFromEnvironment } from './guest-check-home.ts';
+/// ```
 use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_environment;
 
 /// What:
-///  The production program runner that starts guest steps through the shared
-///  supervisor.
+///  The production program runner that starts guest steps through the shared supervisor.
 ///  `supervisor_runner_from_environment` gives children the check-home
 ///  environment when one is named and otherwise inherits this process's.
 /// Why:
@@ -61,8 +72,7 @@ use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorPr
 ///  The sorted map of this process's environment variables.
 ///  `BTreeMap` owns names and values (sibling `HashMap` is unordered).
 /// Why:
-///  Provider-record and backend resolution read the same environment the
-///  children inherit.
+///  Provider-record and backend resolution read the same environment the children inherit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -75,8 +85,7 @@ use std::collections::BTreeMap;
 ///  `Path` reads the manifest path and `PathBuf` owns the returned root
 ///  (sibling `&str` would lose path handling).
 /// Why:
-///  The default log path and snapshot source sit below the repository's
-///  `package` folder.
+///  The default log path and snapshot source sit below the repository's `package` folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

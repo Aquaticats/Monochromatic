@@ -5,8 +5,7 @@
 //!  create the disposable context and evidence folders,
 //!  build the instrumented targets and run the selected fuzzers.
 //! Why:
-//!  This is the Rust equivalent of `package/git-policy/cli.fuzz/bin/container.ts`
-//!  using the existing option parser,
+//!  This is the Rust equivalent of `package/git-policy/cli.fuzz/bin/container.ts` using the existing option parser,
 //!  wrapper snapshot and shared container limits.
 //!
 //! In TS you'd write (pseudocode):

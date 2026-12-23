@@ -57,8 +57,7 @@ use std::time::Duration;
 ///  `run_step_with` runs one step through the given command runner,
 ///  prints its exit line and summary lines,
 ///  and answers both streams combined with one newline between them.
-///  Its sibling `run_step` uses the real process runner and this process's
-///  environment.
+///  Its sibling `run_step` uses the real process runner and this process's environment.
 /// Why:
 ///  Tests can supply scripted outcomes without changing process-wide variables,
 ///  while the binary runs the real bounded commands.
@@ -220,12 +219,10 @@ pub fn run_step_with(
 }
 
 /// What:
-///  `run_step` runs one step through the real bounded process runner and this
-///  process's environment.
+///  `run_step` runs one step through the real bounded process runner and this process's environment.
 ///  Its sibling `run_step_with` takes an injected runner and explicit environment.
 /// Why:
-///  The captured `runStep` reads this process's environment and starts the real
-///  program.
+///  The captured `runStep` reads this process's environment and starts the real program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

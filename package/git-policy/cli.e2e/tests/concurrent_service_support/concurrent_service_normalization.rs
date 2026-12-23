@@ -1,7 +1,9 @@
 //! What:
-//!  Normalization of roots, runtime directories and process numbers for fixture comparison.
+//!  Normalization of roots,
+//!  runtime directories and process numbers for fixture comparison.
 //! Why:
-//!  The captured lifecycle fixture uses `<root>`, `<runtime>` and `<pidN>` placeholders.
+//!  The captured lifecycle fixture uses `<root>`,
+//!  `<runtime>` and `<pidN>` placeholders.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -76,9 +78,11 @@ impl Normalizer {
     }
 
     /// What:
-    ///  Return the placeholder token of one process number, registering it on first sight.
+    ///  Return the placeholder token of one process number,
+    ///  registering it on first sight.
     /// Why:
-    ///  The captured fixture numbers launches `<pid1>`, `<pid2>` and so on in launch order.
+    ///  The captured fixture numbers launches `<pid1>`,
+    ///  `<pid2>` and so on in launch order.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -139,7 +143,8 @@ impl Normalizer {
     /// What:
     ///  Recursively normalize one JSON value.
     /// Why:
-    ///  Helper events hold paths and process IDs at several nesting levels, including array pairs.
+    ///  Helper events hold paths and process IDs at several nesting levels,
+    ///  including array pairs.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -182,7 +187,8 @@ impl Normalizer {
     /// What:
     ///  Normalize every recorded helper event in order.
     /// Why:
-    ///  Fixture event arrays compare all launches so far with root, runtime and pid placeholders.
+    ///  Fixture event arrays compare all launches so far with root,
+    ///  runtime and pid placeholders.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

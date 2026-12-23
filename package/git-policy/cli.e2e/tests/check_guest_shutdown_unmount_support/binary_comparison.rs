@@ -59,8 +59,7 @@ use super::case_workspace::CaseWorkspace;
 /// What:
 ///  Parse a binary run's stderr into console lines and one refusal.
 /// Why:
-///  The corpus compares the console lines separately from the error name and
-///  message and excludes stack traces.
+///  The corpus compares the console lines separately from the error name and message and excludes stack traces.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

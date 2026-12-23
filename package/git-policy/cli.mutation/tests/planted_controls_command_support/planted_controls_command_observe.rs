@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 /// Import directory creation,
 /// permissions and symlinks.
 use std::fs;
-use std::os::unix::fs::symlink;
+use git_policy_cli_container_tests::stand_in_program_that_only_exits::write_a_program_that_only_exits;
 /// Import the Write trait for error output appends.
 use std::io::Write;
 /// Import paths.
@@ -191,8 +191,7 @@ pub fn observe_binary(case: &Value) -> ObservedCase {
     fs::create_dir_all(home_directory.as_path()).expect("binary home is made");
     fs::create_dir_all(runtime_directory.as_path()).expect("binary runtime is made");
     fs::create_dir_all(temp_directory.as_path()).expect("binary temp is made");
-    symlink("/bin/false", bin_directory.join("podman"))
-        .expect("native failing podman stand-in is linked");
+    write_a_program_that_only_exits(bin_directory.join("podman").as_path(), 1);
     let bin_text: String = bin_directory.to_string_lossy().into_owned();
     let path_value: String = format!("{bin_text}:/usr/bin:/bin");
     let argv: Vec<String> = string_list(&input["argv"]);

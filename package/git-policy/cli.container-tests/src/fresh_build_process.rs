@@ -136,6 +136,21 @@ use std::path::Path;
 /// // spawn(program, [...args], { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] })
 /// ```
 use std::os::unix::process::ExitStatusExt;
+/// Import the child process types.
+///
+/// What:
+///  `Command` builds a program and its complete argument array without a shell,
+///  `ExitStatus` holds the wait answer (and reads a signal-ended status through `ExitStatusExt`),
+///  and `Stdio` gives the query a null input or a piped stream;
+///  their sibling `std::process::Child` is the running child a spawn returns.
+/// Why:
+///  every program the build step starts is controlled directly,
+///  with no argument passed through a shell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// spawn(program, [...args], { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] })
+/// ```
 use std::process::{
     Command,
     ExitStatus,

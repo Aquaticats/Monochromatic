@@ -1,6 +1,5 @@
 //! What:
-//!  Fixture index integrity checks for the split file and library readings
-//!  corpus.
+//!  Fixture index integrity checks for the split file and library readings corpus.
 //! Why:
 //!  Every recorded digest,
 //!  byte count,
@@ -36,8 +35,7 @@ fn index_value() -> Value {
 /// What:
 ///  Every indexed fixture file matches its digest and byte count.
 /// Why:
-///  The committed corpus is the durable oracle only while its bytes stay
-///  fixed.
+///  The committed corpus is the durable oracle only while its bytes stay fixed.
 #[test]
 fn split_file_and_library_readings_fixture_index_digests_match() {
     // The committed fixture root.

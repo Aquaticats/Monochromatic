@@ -91,6 +91,8 @@ mod the_completion_marker;
 /// The process that made a hidden sibling,
 /// as the facts that no reuse repeats.
 mod the_owner_of_a_hidden_sibling;
+/// The parse of one process's start moment and the check on the boot field of a name.
+mod start_time_and_boot_id_format;
 
 /// Re-exports the marker file's name,
 /// the question whether a directory carries it,
@@ -164,11 +166,13 @@ pub(crate) use self::leftovers_of_a_killed_install::{
 pub(in crate::toolchain) use self::the_owner_of_a_hidden_sibling::{
     ForcedStart,
     ReaderView,
-    moment_in,
     read_as,
     read_as_a_proc_that_hides_records,
     start_time_of_a_process,
 };
+/// Re-exports the parse of one process's start moment from its `/proc` record.
+#[cfg(test)]
+pub(in crate::toolchain) use self::start_time_and_boot_id_format::moment_in;
 /// Imports the owner of a hidden sibling,
 /// and re-exports it and the reads of a process's record for a caller that builds one of these names itself,
 /// with the check on the boot field of a name.
@@ -176,8 +180,9 @@ pub(crate) use self::the_owner_of_a_hidden_sibling::{
     Liveness,
     Owner,
     WhyItCannotBeJudged,
-    is_boot_id,
 };
+/// Re-exports the check that a name's boot field is the kernel's boot-id form.
+pub(crate) use self::start_time_and_boot_id_format::is_boot_id;
 /// Re-exports the read of one process's start and its three answers,
 /// which the cleanup of the version directories makes for a process it cannot describe
 /// (`prune_cargo/what_the_running_processes_hold.rs`).

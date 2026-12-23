@@ -146,9 +146,23 @@ use crate::planted_units_parallel_plan::{
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PlantedImageResolution {
     /// Full content-addressed image ID.
-    Image(String),
+    Image(
+        /// What:
+        /// `String` is the owned full content-addressed image id text;
+        /// its sibling `&str` would borrow text that does not outlive the lookup.
+        /// Why:
+        /// a resolved tag answers this image id for the campaign record.
+        String,
+    ),
     /// Why the tag did not resolve to a full image ID.
-    Failure(String),
+    Failure(
+        /// What:
+        /// `String` is the owned refusal sentence text;
+        /// its sibling `&str` would borrow text that does not outlive the lookup.
+        /// Why:
+        /// a failed lookup reports this sentence and leaves its unit to plant the controls itself.
+        String,
+    ),
 }
 
 /// One unit start answer from the injected launcher.
@@ -277,9 +291,23 @@ fn evidence_root_of(root: &str) -> String {
 /// ```
 enum ImageDecision {
     /// A record already proves the image.
-    Proved(String),
+    Proved(
+        /// What:
+        /// `String` is the owned line naming the record that already proves the image;
+        /// its sibling `&str` would borrow text that does not outlive the decision.
+        /// Why:
+        /// the caller prints this line instead of starting a controls unit.
+        String,
+    ),
     /// No proof exists and the controls unit did not start.
-    StartRefused(String),
+    StartRefused(
+        /// What:
+        /// `String` is the owned systemd start line of the refused unit;
+        /// its sibling `&str` would borrow text that does not outlive the decision.
+        /// Why:
+        /// the caller reports this line when the controls unit could not start.
+        String,
+    ),
     /// The controls unit started and its exact invocation is running.
     Running {
         /// Line naming the unit,
@@ -289,7 +317,14 @@ enum ImageDecision {
         unit: PlantedUnit,
     },
     /// The controls unit started but is no longer the running invocation.
-    Ended(String),
+    Ended(
+        /// What:
+        /// `String` is the owned line naming the unit that is no longer running;
+        /// its sibling `&str` would borrow text that does not outlive the decision.
+        /// Why:
+        /// the caller reports this line when the started unit already ended.
+        String,
+    ),
 }
 
 /// Decide one image and record its line and optional started controls unit.

@@ -1,6 +1,5 @@
 //! What:
-//!  The production memory meter adapter from the sibling measurement module to the
-//!  gate container memory hook.
+//!  The production memory meter adapter from the sibling measurement module to the gate container memory hook.
 //! Why:
 //!  The container runner starts and stops one memory watch for each reported ID,
 //!  while the sibling measurement module owns the cgroup reader and kill wording.
@@ -40,8 +39,7 @@ use std::time::Duration;
 /// Import the container memory hook traits.
 ///
 /// What:
-///  `GateChildMemoryMeter` starts one watch and
-///  `GateChildMemoryWatch` stops it and answers a kill line;
+///  `GateChildMemoryMeter` starts one watch and `GateChildMemoryWatch` stops it and answers a kill line;
 ///  their siblings are the concrete measurement types below.
 /// Why:
 ///  This module adapts those hooks to the sibling measurement module.
@@ -73,8 +71,7 @@ use crate::gate_child_types::GateChildContainerRole;
 ///  `watch_container_memory` starts the cgroup watch,
 ///  `container_memory_killed_line` formats a kill,
 ///  `MemoryKillLine` distinguishes no kill from a line,
-///  `ContainerMemoryWatch` owns the thread and
-///  `GATE_MEMORY_POLL_MILLISECONDS` is the interval;
+///  `ContainerMemoryWatch` owns the thread and `GATE_MEMORY_POLL_MILLISECONDS` is the interval;
 ///  their siblings are the lower-level cgroup reader and counter types.
 /// Why:
 ///  The adapter reuses the measured poll interval and kill wording.
@@ -163,8 +160,7 @@ impl GateChildMemoryWatch for GateLivePairMemoryWatch {
 /// The production memory meter built on the sibling cgroup watch.
 ///
 /// What:
-///  `GateLivePairMemoryMeter` is a zero-sized implementation of
-///  `GateChildMemoryMeter`;
+///  `GateLivePairMemoryMeter` is a zero-sized implementation of `GateChildMemoryMeter`;
 ///  its sibling a no-op meter would hide memory kills in production.
 /// Why:
 ///  The container runner needs one typed provider that starts the real watch.

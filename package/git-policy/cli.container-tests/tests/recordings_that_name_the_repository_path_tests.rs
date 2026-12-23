@@ -10,7 +10,8 @@ use serde_json::Value;
 /// The placeholder the replays write for the checkout.
 const PLACEHOLDER: &str = "<repo>";
 
-/// A script that names the repository folder twice, as a recording holds it in a list.
+/// A script that names the repository folder twice,
+/// as a recording holds it in a list.
 fn script_naming(repository: &str) -> Value {
     return Value::Array(vec![Value::String(format!(
         "repository={repository}\ncd \"{repository}/package\""

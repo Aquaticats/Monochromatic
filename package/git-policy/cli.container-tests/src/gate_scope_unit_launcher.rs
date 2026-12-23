@@ -102,6 +102,7 @@ pub trait UnitLauncher {
 /// ```
 pub struct SharedUnitLauncher;
 
+/// Queues one transient unit through the shared bounded runner with the inherited environment and working directory.
 impl UnitLauncher for SharedUnitLauncher {
     /// Queue one transient unit through the shared runner.
     ///

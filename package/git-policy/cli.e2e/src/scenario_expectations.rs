@@ -24,8 +24,7 @@ use crate::commit_invariants_observation::ExpectationObservation;
 
 /// Import the existing amend verdict and its typed facts.
 /// What:
-///     `AmendLandingFacts` carries the observed landing and
-///     `amend_landing_verdict` decides whether it holds.
+///     `AmendLandingFacts` carries the observed landing and `amend_landing_verdict` decides whether it holds.
 /// Why:
 ///     The read path must delegate every acceptance rule to the existing pure verdict.
 ///

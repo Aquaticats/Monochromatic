@@ -39,7 +39,9 @@ The checkout path has an owner already.
 Test a root workspace dependency on the Pi launcher package.
 Let pnpm install its `pi` bin as it does the other root commands.
 Keep the launcher usable from a clean install and check it in both shells.
-Check the inactive checkout, the active checkout, a settings rollback and the Pi driver separately.
+Check the inactive checkout,
+the active checkout,
+a settings rollback and the Pi driver separately.
 Do not change the driver's own run limits or the user's project settings.
 No approval of the resulting implementation is cited here.
 
@@ -81,7 +83,8 @@ No acceptance of the additional link is recorded here.
 
 ## Command startup on 2026-12-21T18:14:05-05:00
 
-Codex tested the existing systemd, Node and Rust toolchain in a separate worktree.
+Codex tested the existing systemd,
+Node and Rust toolchain in a separate worktree.
 This applies the approved design and adds no external service or library.
 The [Codex limit helper](../../package/codex-plugin/bash-limit/README.md) manages one shared ceiling.
 The [nested session](../../package/nested-wayland-session/cli/src/systemd.rs) can start a transient scope.
@@ -96,16 +99,22 @@ The direct controls beside the fastest sample took 1.134 and 0.839 ms.
 Even that sample exceeded the added time limit before the full handshake.
 
 On the implementation branch with the controller formatted as in `03fbeb330d0`,
-the controller and native monitor verified the host, command and process profiles.
-The arguments included a literal environment name, quotes, a newline and a command separator.
-Each surface returned the exact argument, working directory, its own descriptor limit and the test exit code 27.
+the controller and native monitor verified the host,
+command and process profiles.
+The arguments included a literal environment name,
+quotes,
+a newline and a command separator.
+Each surface returned the exact argument,
+working directory,
+its own descriptor limit and the test exit code 27.
 The controller removed its sockets and the session slice.
 A temporary home works with the login's actual runtime directory.
 Replacing that directory without its user manager socket made `systemctl` report
 "Failed to connect to user scope bus via local transport".
 
 For the controller probe Codex ran `/usr/bin/true` directly three times,
-taking 1.285, 1.013 and 0.946 ms.
+taking 1.285,
+1.013 and 0.946 ms.
 Each of 50 scope launches sat between direct controls.
 The direct median was 0.798 ms and the controlled median was 8.295 ms.
 The controlled time divided by the adjacent control mean ranged from 6.275 to 21.535.

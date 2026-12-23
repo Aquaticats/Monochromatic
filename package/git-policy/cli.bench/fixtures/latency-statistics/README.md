@@ -1,8 +1,7 @@
 # Latency statistics reference fixtures
 
 Reference corpus for the pure latency statistics,
-aggregations and verdicts of the
-Git wrapper benchmark at revision `4f99689a7756fec443314b6917628f6f9f565143`.
+aggregations and verdicts of the Git wrapper benchmark at revision `4f99689a7756fec443314b6917628f6f9f565143`.
 
 ## Boundary
 
@@ -44,8 +43,7 @@ injected or rewritten.
 Inputs are fixed numbers,
 strings,
 sample objects and reports;
-outputs were computed by
-the TypeScript source at the recorded revision under Node `v26.15.1`.
+outputs were computed by the TypeScript source at the recorded revision under Node `v26.15.1`.
 No clock,
 random source,
 temporary path,
@@ -53,18 +51,15 @@ host name or other machine metadata appears in the corpus.
 
 ## Frozen boundaries
 
-- Empty sample sets reject with `SampleSetError` and the message
-  `Sample index -1 is outside a set of 0 samples.`.
+- Empty sample sets reject with `SampleSetError` and the message `Sample index -1 is outside a set of 0 samples.`.
 - Nearest-rank `percentile95` includes the maximum at ten samples and skips it at twenty,
   then takes the next rank at twenty-one samples.
 - Paired rounds keep wrapped order and match by `sample`,
-  so a failed round on either side
-  does not shift later rounds;
+  so a failed round on either side does not shift later rounds;
   unmatched samples stay in raw arrays but leave paired values out.
 - `commitDeltaBound` switches from the 5,000 ms floor to twice native time at a 2,500 ms native sample.
 - Forwarded commands fail at an added p95 of 2,000 ms or more;
-  commit rounds fail at their own
-  `max(5000, 2 * native)` bound or more,
+  commit rounds fail at their own `max(5000, 2 * native)` bound or more,
   including a round with native time 50 ms or 3,000 ms.
 - A commit arm over the forwarded bound still passes when every round is under its commit bound.
 - `judge` preserves report order and `pairedRounds` order,
@@ -77,8 +72,7 @@ host name or other machine metadata appears in the corpus.
 
 ## Limitations
 
-The asynchronous sampling runner in `native-perf-measure.ts` is not frozen here because it starts
-Git,
+The asynchronous sampling runner in `native-perf-measure.ts` is not frozen here because it starts Git,
 tracing,
 timers and fixtures;
 only `scenarioReport` is captured.
@@ -90,8 +84,7 @@ scratch removal and the top-level benchmark program are outside this statistics 
 `native-perf-record.ts` keeps module-level state,
 so its one sequence case needs a fresh process.
 `reportLine` uses JavaScript `Number.prototype.toFixed(1)`;
-the rounding cases record that
-behavior,
+the rounding cases record that behavior,
 including `1.25` to `1.3` and `1.05` to `1.1`.
 A port whose formatter rounds those ties differently changes printed output and needs a decision.
 `pairedDeltaSummary` on an empty set,

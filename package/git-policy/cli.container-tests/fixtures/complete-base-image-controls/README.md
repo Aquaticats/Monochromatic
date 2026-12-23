@@ -11,8 +11,7 @@ the Rust integration controls and their positive-control evidence.
 The captured source revision is `950d8f712f51c6169a13efc4af46a913f14fc39c`.
 `index.json` records the digest and byte count of every fixture file and the live source paths the capture read.
 
-This corpus completes the reference evidence for
-`package/git-policy/cli/bin/native-test-base.unit.test.ts`
+This corpus completes the reference evidence for `package/git-policy/cli/bin/native-test-base.unit.test.ts`
 beside `fixtures/container-image` and `fixtures/gate-checks`.
 
 It freezes these groups:
@@ -38,8 +37,7 @@ It freezes these groups:
   a missing shared module import and an empty folder.
   Each case records whether the current TypeScript test accepted it.
 - `source-sentinels.json`:
-  the source markers the TypeScript test reads from
-  `package/git-policy/cli/bin/native-test-base.ts`
+  the source markers the TypeScript test reads from `package/git-policy/cli/bin/native-test-base.ts`
   and one deliberately broken control text.
 
 ## Inputs
@@ -79,8 +77,7 @@ guest or mutation campaign ran while capturing or porting these controls.
   When the JavaScript readers are removed,
   the native-test-base source sentinel must be replaced by the runtime marker-lock case,
   and the fuzz sidecar source guard must cover the Rust sidecar sources or generated Containerfiles instead.
-- `generated_containerfiles_match_capture` in
-  `tests/fuzz_command_capture_tests/fuzz_command_pure_tests.rs`
+- `generated_containerfiles_match_capture` in `tests/fuzz_command_capture_tests/fuzz_command_pure_tests.rs`
   compares only the generated `cli.fuzz` build and run Containerfile texts;
   it does not cover the linter sidecar or the source imports this fixture guards.
 - The sidecar guard reads `.ts` scripts only,

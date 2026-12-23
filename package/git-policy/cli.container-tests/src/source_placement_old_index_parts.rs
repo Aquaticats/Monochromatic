@@ -162,10 +162,11 @@ pub struct OneIndexPerTargetFolderAnswer {
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Paragraph {
-    /// The paragraph's first line index,
-    /// or usize::MAX when absent.
+    /// The zero-based index of the paragraph's first line in the old index,
+    /// or `usize::MAX` when the run holds no paragraph at all.
     pub start: usize,
-    /// The line after the paragraph's last line.
+    /// The index of the blank doc line or fence that ended the paragraph,
+    /// so a caller scanning the paragraph stops before it.
     pub end: usize,
 }
 
@@ -224,9 +225,17 @@ pub struct OldUseItem {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OldItem {
     /// A carried `mod` declaration.
-    Mod(OldModItem),
+    Mod(
+        /// The declaration line,
+        /// the block above it and the module name it gives.
+        OldModItem,
+    ),
     /// A carried `use` item.
-    Use(OldUseItem),
+    Use(
+        /// The item's lines,
+        /// the block above it and the module it names first.
+        OldUseItem,
+    ),
 }
 
 /// One entry of the old top doc's file list with continuation lines.

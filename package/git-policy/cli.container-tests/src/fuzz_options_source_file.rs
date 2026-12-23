@@ -43,6 +43,19 @@ use std::path::{
 /// import { compare } from 'node:util';
 /// ```
 use std::cmp::Ordering;
+/// Import the hash map that keeps each crate's walked file list.
+///
+/// What:
+///  `HashMap` is an unordered map keyed by a tree root and a crate folder;
+///  its sibling `BTreeMap` keeps its keys sorted,
+///  which would cost an ordering nothing reads.
+/// Why:
+///  `FuzzSourceFileFinder` caches one crate walk per key and only looks entries up by key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sourceFilesByTree = new Map<string, Map<string, readonly string[]>>();
+/// ```
 use std::collections::HashMap;
 /// What:
 ///  `path_text` renders a relative path with forward slashes.
@@ -90,6 +103,17 @@ pub enum SourceFileError {
     },
 }
 
+/// What:
+///  `impl SourceFileError` names and explains a failed module file discovery:
+///  `name` gives the TypeScript class name and `message` the sentence without it.
+/// Why:
+///  the captured output prints both,
+///  and tests compare the class name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.name; error.message;
+/// ```
 impl SourceFileError {
     /// What:
     ///  Return the TypeScript error class name for this refusal.
@@ -105,6 +129,15 @@ impl SourceFileError {
     }
 }
 
+/// What:
+///  `impl Display for SourceFileError` writes the exact TypeScript refusal sentence for this error kind.
+/// Why:
+///  a caller or test comparing the message prints the error with `{}`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.message;
+/// ```
 impl fmt::Display for SourceFileError {
     /// What:
     ///  Write the exact TypeScript refusal sentence.
@@ -157,6 +190,15 @@ impl fmt::Display for SourceFileError {
     }
 }
 
+/// What:
+///  `impl Error for SourceFileError` makes the discovery refusal a standard Rust error so `?` accepts it.
+/// Why:
+///  file discovery answers `Result<_, SourceFileError>` and the fuzz command lifts it into its own refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NativeVerificationError extends Error {}
+/// ```
 impl std::error::Error for SourceFileError {}
 
 /// What:
@@ -475,6 +517,16 @@ pub struct FuzzSourceFileFinder {
     files_by_crate: HashMap<(PathBuf, String), Vec<String>>,
 }
 
+/// What:
+///  `impl FuzzSourceFileFinder` creates an empty finder and answers each module lookup from the cache or a fresh walk.
+/// Why:
+///  a campaign resolves several modules of one crate,
+///  and keeping the first walk's list avoids reading the same folders again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const finder = { filesByCrate: new Map() };
+/// ```
 impl FuzzSourceFileFinder {
     /// What:
     ///  Create an empty finder with no cached crate walks.

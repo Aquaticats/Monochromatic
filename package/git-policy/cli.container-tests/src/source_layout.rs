@@ -1,6 +1,7 @@
 //! What:
 //!  The two names a source move must not type and the edition it formats with,
-//!  read from the planning data, the libraries file and the crate's own manifest.
+//!  read from the planning data,
+//!  the libraries file and the crate's own manifest.
 //! Why:
 //!  The program crate's name and the source root are facts of the tree and its data,
 //!  never constants a move repeats.
@@ -36,13 +37,35 @@ use crate::source_layout_source_folder::source_folder;
 use crate::source_placement_reading_the_planning_data::read_placement_data;
 /// Import path types.
 use std::path::Path;
-/// Re-export the manifest path reader, the root path helper and the tree walk.
+/// Re-export the manifest path reader,
+/// the root path helper and the tree walk.
 pub use crate::source_layout_manifest_paths::manifest_paths as manifest_paths_of;
+/// What:
+///  `source_tree_files` walks one folder and lists every file in its code-unit order.
+///  Its sibling a plain recursive walk would follow links and order by locale.
+/// Why:
+///  a caller of this module lists a source tree without reaching the tree walk module itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { sourceTreeFiles } from './native-source-tree.ts';
+/// ```
 pub use crate::source_layout_source_tree::source_tree_files;
+/// What:
+///  `under_source_root` turns a path relative to the crate root into a path under the source root.
+///  Its sibling joining the strings here would repeat its separator and prefix rules.
+/// Why:
+///  a caller of this module names a placed file's path without reaching the placement module itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { underSourceRoot } from './native-source-placement.ts';
+/// ```
 pub use crate::source_placement_the_path_a_placed_file_takes::under_source_root;
 
 /// What:
-///  The program crate's name, the source root and the crate's edition.
+///  The program crate's name,
+///  the source root and the crate's edition.
 /// Why:
 ///  One read answers every name a source move must not type.
 ///
@@ -53,16 +76,20 @@ pub use crate::source_placement_the_path_a_placed_file_takes::under_source_root;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SourceLayout {
-    // The program crate's name as the placement data spells it.
+    /// The program crate's name as the placement data spells it,
+    /// which a moved source must not keep typing as its old crate name.
     pub program_crate: String,
-    // The source root's path under `src/`, empty at `src/` itself.
+    /// The source root's path under `src/`,
+    /// empty when the root is `src/` itself.
     pub source_folder: String,
-    // The crate's Rust edition.
+    /// The Rust edition the crate's manifest declares,
+    /// which decides what paths moved sources may write.
     pub edition: String,
 }
 
 /// What:
-///  Read the program crate's name, the source root and the edition.
+///  Read the program crate's name,
+///  the source root and the edition.
 /// Why:
 ///  The mover reads all three from one call over the data and the manifest.
 ///

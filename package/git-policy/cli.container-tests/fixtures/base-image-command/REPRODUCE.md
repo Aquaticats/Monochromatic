@@ -1,7 +1,6 @@
 # Reproducing the base image command fixtures
 
-Run the command from the repository root at the captured source revision
-`392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
+Run the command from the repository root at the captured source revision `392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`.
 It reads the repository's TypeScript sources,
 lock,
 Containerfiles and this fixture directory,

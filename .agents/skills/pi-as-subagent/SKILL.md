@@ -1,6 +1,7 @@
 ---
 name: pi-as-subagent
 description: >-
+  One agent gets one task and one hour: split the work before the start.
   On starting or resuming work, send independent side tasks to Pi that turn when they benefit
   from parallel work. Keep decisions, integration and edits cheaper to check directly in the main session.
   Use also before starting any subagent, fork or Pi run, arranging a review or audit, or calling a review
@@ -92,11 +93,33 @@ Quote the deciding lines and never contradict them.
 
 A1T:
 One agent gets one task:
-one deliverable one check shows done,
-projected under an hour.
-Building code,
-vetting a dependency and writing a record are separate tasks,
+one result that one check shows done.
+A brief that lists results,
+or joins two with "then" or "also",
+is several briefs:
+split it first,
 even when one waits on another.
+
+K1T:
+Building code,
+vetting a dependency,
+a trial on a real machine,
+clearing lint errors and writing a record are five tasks for five agents,
+also when they serve one feature.
+
+1HR:
+One agent gets one hour,
+projected from finished runs of the same kind.
+A longer start is refused:
+`--no-enforce-task-time-limit` is only for a task nobody can split.
+Never tell the agent the hour.
+
+H1R:
+A run that reaches its hour,
+or a finding that adds a second result,
+is split and never resumed whole:
+each open result gets a fresh agent,
+the branch and what stands on it.
 
 V1C:
 Each candidate of a vet is its own task and its own agent,
@@ -318,7 +341,15 @@ which `pants --no-pantsd run //:chromapm.install` makes.
     or the main checkout for a small change with nothing else in those packages.
     Tell the run not to run `pnpm install` in a new worktree:
     the wrapper's commit service relinks its `node_modules` after the add returns.
-3.  Write the prompt to a file.
+3.  Write the run's result and its check as one sentence,
+    such as "`mvm leftovers` deletes nothing,
+    shown by its unit test".
+    When it needs an "and",
+    split the run now.
+    Compare its size with finished runs of the same kind,
+    which `totalMilliseconds` in their `summary.json` gives,
+    and split again when it would pass an hour.
+    Then write the prompt to a file.
     Beside rules `ATH` and `NLD`,
     give it the owner's words as the requirement,
     quoted;
@@ -337,6 +368,8 @@ which `pants --no-pantsd run //:chromapm.install` makes.
     so the report survives its answer to a notice.
 4.  Start it as its own capped unit,
     in the background.
+    `--pipe` shows what the start says to you,
+    such as the refusal of a time limit no single task needs.
     `--wait` makes this one command end when the unit ends,
     print the unit's result,
     and exit with its status.
@@ -352,7 +385,7 @@ which `pants --no-pantsd run //:chromapm.install` makes.
 
     ```sh
     # run from ~/Monochromatic
-    systemd-run --user --wait --unit=pi-<task> --collect --slice=agent-work.slice \
+    systemd-run --user --wait --pipe --unit=pi-<task> --collect --slice=agent-work.slice \
       --property=RuntimeMaxSec=2500 --property=MemoryMax=3G --property=CPUQuota=200% --property=TasksMax=300 --property=IOWeight=1 \
       --setenv=PATH="$(./node_modules/.bin/launcher exec -- printenv PATH)" --setenv=HOME="$HOME" \
       "$(./node_modules/.bin/launcher exec -- bash --noprofile --norc -c 'command -v node')" \

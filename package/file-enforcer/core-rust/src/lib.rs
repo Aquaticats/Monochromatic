@@ -905,6 +905,29 @@ mod watch_changes;
 mod watch_round;
 
 /// What:
+///  `watch_cache_slot` registers one watch connection's cache in the server state and removes it when the watch ends.
+/// Why:
+///  Client requests share the cache only while a watch is attached,
+/// and the slot must be released on every return path of the watch loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class WatchCacheSlot { static register(shared: Shared, cache: Arc<Mutex<WatchCache>>): WatchCacheSlot }
+/// ```
+mod watch_cache_slot;
+
+/// What:
+///  `watch_pending_writes` decides which open writes hold a watch cycle back and prunes the ones that are gone.
+/// Why:
+///  Keeping the pending-path rules out of the watch loop lets both sides name their own job.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function blockedOpenWrites(pending: Set<string>, config: string | undefined, paths: WatchPaths): string[]
+/// ```
+mod watch_pending_writes;
+
+/// What:
 ///  `watch` is the server side of `watch`:
 /// it watches every path the last run read and re-runs when something changes.
 /// Why:

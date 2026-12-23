@@ -1,7 +1,8 @@
 //! What:
 //!  The one typed failure of the repair layout readers.
 //! Why:
-//!  The readers walk the tree, read the planning data and read the shared layout,
+//!  The readers walk the tree,
+//!  read the planning data and read the shared layout,
 //!  and each underlying failure keeps the class name its own module raised.
 //!
 //! In TS you'd write (pseudocode):
@@ -33,22 +34,50 @@ use crate::source_placement_reading_the_group_record::GroupRecordError;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RepairLayoutError {
     /// The planning data was refused.
-    PlacementData(PlacementDataError),
+    PlacementData(
+        /// The planning data refusal with its own class name and sentence,
+        /// passed on unchanged rather than rebuilt as a repair refusal.
+        PlacementDataError,
+    ),
     /// The source layout was refused.
-    SourceLayout(SourceLayoutError),
+    SourceLayout(
+        /// The layout refusal naming the file and shape that could not answer,
+        /// kept typed so its class name survives to the caller.
+        SourceLayoutError,
+    ),
     /// The group record file was refused.
-    GroupRecord(GroupRecordError),
+    GroupRecord(
+        /// The group record refusal naming the shelf or row that broke the shape,
+        /// kept typed so its class name survives to the caller.
+        GroupRecordError,
+    ),
     /// A file could not be read or written.
     Io {
-        // The path that failed.
+        /// The path of the file that failed,
+        /// quoted back in the sentence beside the reason.
         path: String,
-        // The operating system's reason.
+        /// The operating system's own reason for the failure,
+        /// kept verbatim so a reader sees what the kernel said.
         reason: String,
     },
     /// Any other refusal sentence.
-    Message(String),
+    Message(
+        /// The refusal sentence a reader composed,
+        /// reported under the plain JavaScript `Error` class.
+        String,
+    ),
 }
 
+/// What:
+///  `impl RepairLayoutError` answers the TypeScript class name and sentence of one repair failure.
+/// Why:
+///  each variant keeps the class name its own module raised,
+///  and the repair control compares that name as well as the sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RepairLayoutError extends Error {}
+/// ```
 impl RepairLayoutError {
     /// What:
     ///  The TypeScript error class name this failure stands for.
@@ -92,6 +121,15 @@ impl RepairLayoutError {
     }
 }
 
+/// What:
+///  `impl fmt::Display for RepairLayoutError` prints the failure as its sentence alone.
+/// Why:
+///  logs and test outcomes print one sentence that matches the captured message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(error.message);
+/// ```
 impl fmt::Display for RepairLayoutError {
     /// What:
     ///  Write the failure sentence.
@@ -105,8 +143,27 @@ impl fmt::Display for RepairLayoutError {
     }
 }
 
+/// What:
+///  `impl std::error::Error for RepairLayoutError` makes the repair failure a standard error.
+///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed enum.
+/// Why:
+///  the repair readers' `Result` values and the `?` operator expect a type that implements `Error`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RepairLayoutError extends Error {}
+/// ```
 impl std::error::Error for RepairLayoutError {}
 
+/// What:
+///  `From<PlacementDataError> for RepairLayoutError` converts a planning data refusal into its own variant.
+/// Why:
+///  the `?` operator in the repair readers then passes that refusal on with its class name kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (error) => error;
+/// ```
 impl From<PlacementDataError> for RepairLayoutError {
     /// What:
     ///  Keep the planning data refusal's class and sentence.
@@ -117,6 +174,15 @@ impl From<PlacementDataError> for RepairLayoutError {
     }
 }
 
+/// What:
+///  `From<SourceLayoutError> for RepairLayoutError` converts a layout refusal into its own variant.
+/// Why:
+///  the `?` operator in the repair readers then passes that refusal on with its class name kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (error) => error;
+/// ```
 impl From<SourceLayoutError> for RepairLayoutError {
     /// What:
     ///  Keep the layout refusal's class and sentence.
@@ -127,6 +193,15 @@ impl From<SourceLayoutError> for RepairLayoutError {
     }
 }
 
+/// What:
+///  `From<SourceLayoutReadError> for RepairLayoutError` maps a full layout read failure onto the matching repair variant.
+/// Why:
+///  the `?` operator in the repair readers then reports the same class name and sentence as the layout module does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (error) => error;
+/// ```
 impl From<SourceLayoutReadError> for RepairLayoutError {
     /// What:
     ///  Map a full layout read failure to the same class the layout module raises.

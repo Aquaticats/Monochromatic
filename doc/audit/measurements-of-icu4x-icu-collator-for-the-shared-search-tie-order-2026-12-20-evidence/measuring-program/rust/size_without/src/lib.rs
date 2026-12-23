@@ -1,6 +1,8 @@
-//! The same exported function without the candidate: an ASCII-lowercasing key.
+//! The same exported function without the candidate:
+//! an ASCII-lowercasing key.
 
-/// Writes the ASCII-lowercased bytes of `input` into `out`; returns its length
+/// Writes the ASCII-lowercased bytes of `input` into `out`;
+/// returns its length
 /// or `usize::MAX` when `out` is too small.
 #[unsafe(no_mangle)]
 pub extern "Rust" fn search_tie_order_key(input: &str, out: &mut [u8]) -> usize {
