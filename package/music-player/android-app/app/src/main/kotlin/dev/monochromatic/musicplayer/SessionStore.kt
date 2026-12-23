@@ -1093,6 +1093,7 @@ object SessionStore {
                 // ```ts
                 // if (writtenAt === null) storage.remove(KEY); else storage.setLong(KEY, writtenAt);
                 // ```
+                /** Time of the place being saved, or null. */
                 val writtenAt: Long? = session.placeWrittenAtNanos
                 if (writtenAt == null) {
                     remove(KEY_PLACE_WRITTEN_AT)

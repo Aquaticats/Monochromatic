@@ -1,5 +1,6 @@
 // What:     `package dev.monochromatic.musicplayer` places these values beside the code that uses them.
-// Why:      The choice between the two places runs beside the controller that loads it, and apart from the long service file.
+// Why:      The choice between the two places runs beside the controller that loads it,
+//           apart from the long service file.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -163,6 +164,7 @@ internal suspend fun chooseRestore(
     uriOfPath: (String) -> String?,
     graceMillis: Long = FOLDER_ANSWER_GRACE_MILLIS,
 ): RestoreOutcome {
+    /** The app's own storage as the start read it. */
     val read: StoredSessionRead = question.read
     // What:     `==` compares text, and `||`/`&&` work as in TS.
     // Why:      Another folder's save must not count here; a save from before libraries were stored still may.
@@ -171,7 +173,9 @@ internal suspend fun chooseRestore(
     // ```ts
     // const appCounts = (library === null || library === sha256(folder)) && hasTrack;
     // ```
+    /** Mark of the library the app saved its place for, or null. */
     val library: String? = read.session.placeLibrary
+    /** Whether the app's own place has a track and may count for this folder. */
     val appCounts: Boolean = (library == null || library == readOnlyFolderFingerprint(question.folder)) &&
         (read.sealedSelection != null || read.session.selected != null)
     // What:     `.await()` pauses until the deferred value is there; `withTimeoutOrNull` gives up with null.
@@ -181,11 +185,13 @@ internal suspend fun chooseRestore(
     // ```ts
     // const place = appCounts ? await withTimeout(answer) : await answer;
     // ```
+    /** The folder's place, or null when it has none or hangs while the app has its own. */
     val place: FolderPlace? = if (appCounts) {
         withTimeoutOrNull(graceMillis) { question.answer.await() }
     } else {
         question.answer.await()
     }
+    /** Which place is taken. */
     val source: PlaceSource = choosePlace(place, appCounts, read.session.placeWrittenAtNanos)
     if (source == PlaceSource.NONE) {
         return RestoreOutcome(session = null, keepStoredSelection = false)
@@ -206,6 +212,7 @@ internal suspend fun chooseRestore(
         // ```ts
         // const uri = uriOfPath(place.path) ?? place.trackUri; if (uri === null) return nothing;
         // ```
+        /** Address of the folder's track. */
         val uri: String = uriOfPath(place.path) ?: place.trackUri
             ?: return RestoreOutcome(session = null, keepStoredSelection = false)
         return RestoreOutcome(
@@ -220,6 +227,7 @@ internal suspend fun chooseRestore(
         )
     }
     // A save with a readable track, written before selections were sealed, needs no key store.
+    /** Sealed track of the app's own place. */
     val sealed: ByteArray = read.sealedSelection
         ?: return RestoreOutcome(session = read.session, keepStoredSelection = false)
     // What:     `withContext(Dispatchers.IO)` runs the call on a background pool; `is` tests a variant.
@@ -230,6 +238,7 @@ internal suspend fun chooseRestore(
     // ```ts
     // let open = openNow(sealed); if (open.kind === "locked") open = await awaitOpen(sealed);
     // ```
+    /** What the key store answered. */
     var open: SelectionOpen = withContext(Dispatchers.IO) { question.openNow(sealed) }
     if (open is SelectionOpen.Locked) {
         open = question.awaitOpen(sealed)
@@ -266,14 +275,18 @@ internal class FolderPlaceRestore(
     // ```
     /** Restores the chosen place unless the person has chosen something meanwhile. */
     suspend fun apply(question: FolderPlaceQuestion): RestoreOutcome {
+        /** Chosen place. */
         val outcome: RestoreOutcome = chooseRestore(
             question = question,
             uriOfPath = { path -> controller.libraryTracks().find { track -> track.displayPath == path }?.uri },
             graceMillis = graceMillis,
         )
         keeper.awaiting = false
+        /** What to restore. */
         val session: Session = outcome.session ?: return outcome
+        /** Address of the track to restore. */
         val uri: String = session.selected ?: return outcome
+        /** Whether the person asked for something since the start began. */
         val chosenMeanwhile: Boolean = controller.requestNumber != question.requestNumber ||
             controller.loadedUriSnapshot() != null ||
             controller.uiState.currentIndex != null

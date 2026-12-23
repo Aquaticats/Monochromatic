@@ -78,11 +78,12 @@ internal class MusicFolderCacheFacade(
         cache.look(walk)
     }
 
-    /** Address of the track at [path] below the folder. */
+    /** Sends the last track and position into the folder's file. */
     override fun keepPlace(trackUri: String, positionSecs: Double, writtenAtNanos: Long) {
         cache.writeListeningState(trackUri, positionSecs, writtenAtNanos)
     }
 
+    /** Address of the track at [path] below the folder. */
     override fun trackUriOf(path: String): String? = cache.trackUriOf(path)
 
     /** Ends the owner's work; a waiting [nextEvent] returns null. */
@@ -107,6 +108,7 @@ internal fun answerOf(event: MusicFolderEventResult): MusicFolderAnswer {
         // ```ts
         // const lastPlace = event.lastPath === null ? null : { path: event.lastPath, ... };
         // ```
+        /** The folder's last place, its track named by path, or null when it has none. */
         val lastPlace: FolderPlace? = event.lastPath?.let { path ->
             FolderPlace(null, path, event.lastPositionSeconds, event.lastWrittenAtNanos)
         }

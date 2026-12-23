@@ -105,14 +105,20 @@ class LastPlaceKeeper(
      * @return the save with its library and time
      */
     fun stamp(session: Session, playing: Boolean, leavingFront: Boolean): Session {
+        /** Whether playback has just paused or stopped. */
         val stopped: Boolean = wasPlaying && !playing
         wasPlaying = playing
         askForTheNextSecond(playing)
+        /** Selected track of this save. */
         val trackUri: String = session.selected ?: return session
+        /** Whether another track is selected than at the previous save. */
         val changedTrack: Boolean = previousTrack != trackUri
         previousTrack = trackUri
+        /** Library the track lies in. */
         val library: String = libraryOfTrackUri(trackUri)
+        /** Position in whole seconds. */
         val second: Long = wholeSeconds(session.positionSecs)
+        /** Place last written or restored. */
         val last: Written? = written
         // What:     Compares the present place with the last written one.
         // Why:      An unchanged place keeps its time, so both places tie and a start needs no key store.
@@ -121,8 +127,11 @@ class LastPlaceKeeper(
         // ```ts
         // const unchanged = last?.track === trackUri && last.second === second;
         // ```
+        /** Whether that place is the present one. */
         val unchanged: Boolean = last != null && last.trackUri == trackUri && last.second == second
+        /** Time this save carries. */
         val atNanos: Long = if (unchanged && last != null) last.atNanos else nowNanos()
+        /** Whether this moment is one that writes the folder. */
         val writes: Boolean = stopped || changedTrack || leavingFront
         if (writes && !unchanged && library != MEDIA_LIBRARY) {
             written = Written(trackUri, second, atNanos)

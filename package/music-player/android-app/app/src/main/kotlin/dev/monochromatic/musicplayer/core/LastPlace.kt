@@ -126,6 +126,7 @@ fun choosePlace(folder: FolderPlace?, appCounts: Boolean, appWrittenAtNanos: Lon
         return if (appCounts) PlaceSource.APP else PlaceSource.NONE
     }
     // Equal times come from one write, and then the folder's readable path spares the key store.
+    /** Whether the app's own place was written after the folder's. */
     val appIsNewer: Boolean = appCounts && (appWrittenAtNanos ?: Long.MIN_VALUE) > folder.writtenAtNanos
     return if (appIsNewer) PlaceSource.APP else PlaceSource.FOLDER
 }
