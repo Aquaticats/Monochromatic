@@ -25,8 +25,10 @@ import {
   jobsStillGoing,
   parseRunOutcome,
   type RunOutcome,
+  runPassed,
 } from './run-outcome.ts';
 import { buildRunViewArguments, } from './service-arguments.ts';
+import { startJobsWithoutMachineAgain } from './start-again-jobs-that-got-no-machine.ts';
 import type { WaitOptions, } from './wait-options.ts';
 
 /**
@@ -80,7 +82,43 @@ type FollowInput = {
   readonly print: (line: string) => void;
   readonly workflow: string;
   readonly runId: string;
+  /**
+   Whether the failed jobs of a run are started again when GitHub had no machine for each of them.
+   */
+  readonly startAgain: boolean;
 };
+
+/**
+ Say what a wait had done before it left a run.
+
+ @param runId - numeric identifier of the run
+
+ @param startedAfter - attempts after which the failed jobs were started again
+
+ @returns a sentence to add to the reason, or an empty text when nothing was started again
+
+ @example
+ ```ts
+ describeStarts({ runId: '77', startedAfter: [1] });
+ ```
+ */
+function describeStarts({
+  runId,
+  startedAfter,
+}: {
+  readonly runId: string;
+  readonly startedAfter: readonly number[];
+}): string {
+  /**
+   How many times the failed jobs were started again.
+   */
+  const starts = startedAfter.length;
+  return starts === 0
+    ? ''
+    : ` GitHub had no machine for some of its jobs, so this wait started the failed jobs again ${String(starts)} ${
+      starts === 1 ? 'time' : 'times'
+    }. Look with gh run view ${runId}, then run this command again.`;
+}
 
 /**
  Say why a run that never ended was left.
@@ -165,21 +203,26 @@ export async function readRunOutcome({
 
  @param alreadyRead - answer already read for this look, so a caller that checked it does not ask again
 
+ @param startedAfter - attempts after which the failed jobs were started again; an answer that still describes the
+ last of them is not taken as news
+
  @returns what the run said about itself once it ended, or a miss that says why it never did
 
  @example
  ```ts
- await followLook({ input: { options, run, sleep, print, workflow, runId }, look: 1 });
+ await followLook({ input: { options, run, sleep, print, workflow, runId, startAgain: true }, look: 1, startedAfter: [] });
  ```
  */
 async function followLook({
   input,
   look,
   alreadyRead,
+  startedAfter,
 }: {
   readonly input: FollowInput;
   readonly look: number;
   readonly alreadyRead?: Lookup<RunOutcome>;
+  readonly startedAfter: readonly number[];
 }): Promise<Lookup<RunOutcome>> {
   /**
    Parts of the input this look uses.
@@ -190,7 +233,8 @@ async function followLook({
     sleep,
     print,
     workflow,
-    runId
+    runId,
+    startAgain
   } = input;
   /**
    What the run says about itself, or why this look read nothing.
@@ -200,32 +244,94 @@ async function followLook({
     run,
     runId
   });
-  if (lookup.found && isRunCompleted(lookup.value))
-    return lookup;
   /**
    Seconds this wait may follow one run.
    */
   const boundSeconds = options.followAttempts * options.pollIntervalSeconds;
-  if (look >= options.followAttempts)
-    return lookup.found
-      ? missingValue(describeStillGoing({
-        outcome: lookup.value,
-        boundSeconds
-      }))
-      : missingValue(`The run could not be read within ${describeDuration(boundSeconds)}: ${lookup.reason}`);
+  /**
+   Attempt the answer describes; an answer that names none is taken for the first.
+   */
+  const attempt = lookup.found ? (lookup.value
+    .attempt ?? 1) : 1;
+  /**
+   Attempt after which the failed jobs were last started again, when they were.
+   */
+  const lastStarted = startedAfter.at(-1);
+  /**
+   True while GitHub still answers with the attempt that was already started again, whose conclusion is old news.
+   */
+  const oldAttempt = lookup.found && (lastStarted !== undefined) && (attempt <= lastStarted);
+  if (lookup.found && (!oldAttempt) && isRunCompleted(lookup.value)) {
+    if (!startAgain)
+      return lookup;
+    /**
+     Whether the run's verdict stands, or the wait goes on.
+     */
+    const after = await startJobsWithoutMachineAgain({
+      options,
+      run,
+      print,
+      workflow,
+      runId,
+      outcome: lookup.value,
+      timeLeft: look < options.followAttempts,
+      boundSeconds
+    });
+    if (after === 'verdict-stands') {
+      if ((startedAfter.length > 0) && (!runPassed(lookup.value)))
+        print(`${workflow} run ${runId}:${describeStarts({
+          runId,
+          startedAfter
+        })}`);
+      return lookup;
+    }
+    await sleep(options.pollIntervalSeconds * millisecondsPerSecond);
+    return await followLook({
+      input,
+      look: look + 1,
+      startedAfter: after === 'started-again' ? [
+        ...startedAfter,
+        attempt
+      ] : startedAfter
+    });
+  }
+  if (look >= options.followAttempts) {
+    /**
+     What the wait had done, for the reason it gives.
+     */
+    const starts = describeStarts({
+      runId,
+      startedAfter
+    });
+    if (!lookup.found)
+      return missingValue(`The run could not be read within ${describeDuration(boundSeconds)}: ${lookup.reason}${starts}`);
+    return missingValue(
+      oldAttempt
+        ? `No attempt after attempt ${String(lastStarted)} showed within ${describeDuration(boundSeconds)}.${starts}`
+        : `${describeStillGoing({
+          outcome: lookup.value,
+          boundSeconds
+        })}${starts}`,
+    );
+  }
   print(
     lookup.found
-      ? `${describeRunOutcome({
-        workflow,
-        runId,
-        outcome: lookup.value
-      })}; waiting up to ${describeDuration(boundSeconds)}`
+      ? `${
+        oldAttempt
+          ? `${workflow} run ${runId} still shows attempt ${String(attempt)}`
+          : describeRunOutcome({
+            workflow,
+            runId,
+            outcome: lookup.value
+          })
+      }; waiting up to ${describeDuration(boundSeconds)}`
       : `${workflow} run ${runId} could not be read (${lookup.reason}); waiting up to ${describeDuration(boundSeconds)}`,
   );
   await sleep(options.pollIntervalSeconds * millisecondsPerSecond);
   return await followLook({
     input,
-    look: look + 1
+    look: look + 1,
+    startedAfter
   });
 }
 
@@ -250,6 +356,9 @@ async function followLook({
 
  @param alreadyRead - answer already read for the first look, when the caller checked it before following
 
+ @param startAgain - true to start the failed jobs of the run again when GitHub had no machine for each of them; the
+ new attempt is followed within the same bound
+
  @returns what the run said when it ended, or a miss that says why it never did
 
  @example
@@ -265,6 +374,7 @@ export async function followRunOutcome({
   workflow,
   runId,
   alreadyRead,
+  startAgain = false,
 }: {
   readonly options: FollowInput['options'];
   readonly run: WaitRunner;
@@ -273,6 +383,7 @@ export async function followRunOutcome({
   readonly workflow: string;
   readonly runId: string;
   readonly alreadyRead?: Lookup<RunOutcome>;
+  readonly startAgain?: boolean;
 }): Promise<Lookup<RunOutcome>> {
   return await followLook({
     input: {
@@ -281,9 +392,11 @@ export async function followRunOutcome({
       sleep,
       print,
       workflow,
-      runId
+      runId,
+      startAgain
     },
     look: 1,
+    startedAfter: [],
     ...(alreadyRead === undefined ? {} : { alreadyRead })
   });
 }
