@@ -162,6 +162,16 @@ pub mod answer_replacement;
 /// ```
 pub mod file_fingerprint;
 /// What:
+///     `mod folder_permission_text` declares the sentences a person reads when wfwc checks who may change a folder.
+/// Why:
+///     The service and command share one owner of those words and one testdata file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folder_permission_text from './folder_permission_text.ts';
+/// ```
+pub mod folder_permission_text;
+/// What:
 ///     `mod install_layout` declares the install marker file name and texts this build owns.
 /// Why:
 ///     Setup and take-over write the same marker into the install folder.
