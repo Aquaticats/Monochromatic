@@ -1,26 +1,19 @@
 /**
- The time one agent's task has to fit in, and the refusal of a start whose limit passes it.
-
- The refusal is the owner's answer of 2026-12-23, "Use a flag instead. --no-enforce-... , otherwise refuse."
- (`doc/philosophy/agents.md`, "why the split is checked right before the start"). A start that names the flag goes ahead as it was
- asked for.
-
- The flag also travels where a program of this package has already checked the caller's own limit: a pool that answers more slowly
- gets a longer wall clock than the caller asked for, and that run is still one task that fits.
+ The time limit of one agent's task and the words that refuse a start above it.
 
  @module
  */
 
-import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
-import { durationTextOf, } from './duration-text-of.ts';
+import {
+  MILLISECONDS_PER_SECOND,
+} from './driver-constants.ts';
+import {
+  durationTextOf,
+} from './duration-text-of.ts';
 import {
   TASK_TIME_LIMIT_NOT_ENFORCED_WORD,
   TASK_TIME_LIMIT_SECONDS,
 } from './run-settings-of-one-run.ts';
-import {
-  requiredSeconds,
-  type RequiredOption,
-} from './required-option-values.ts';
 
 export {
   TASK_TIME_LIMIT_NOT_ENFORCED_OPTION,
@@ -29,7 +22,7 @@ export {
 } from './run-settings-of-one-run.ts';
 
 /**
- Whether a time limit passes the one of a task.
+ Says whether a time limit passes the one of a task.
 
  @param wallSeconds - the time limit in seconds
 
@@ -77,74 +70,29 @@ export function aboveTheTaskTimeLimitRefusalOf({
 }
 
 /**
- Reads a time limit and refuses one above the task's, unless the caller named the exception.
+ The sentence a start above the task's limit without its exception is refused with.
 
- @param option - the time limit's option as the command line wrote it
+ @param wallSeconds - the time limit the start was given
 
- @param notEnforced - whether the command line names `--no-enforce-task-time-limit`
+ @param limit - the time limit as its writer named it
 
- @returns the time limit in seconds
-
- @throws the error the option builds, when the limit is missing, unusable, or above the task's without the exception
+ @returns the refusal sentence with the shared exception named
 
  @example
  ```ts
- const wallSeconds = secondsWithinTheTaskTimeLimit({ option: { value: '3600', name: 'wall', usage, errorOf, }, notEnforced: false, },);
+ const refusal = taskTimeLimitRefusalOf({ wallSeconds: 7_200, limit: '--wall=7200', });
  ```
  */
-export function secondsWithinTheTaskTimeLimit({
-  option,
-  notEnforced,
+export function taskTimeLimitRefusalOf({
+  wallSeconds,
+  limit,
 }: {
-  readonly option: RequiredOption;
-  readonly notEnforced: boolean;
-}): number {
-  /**
-   The time limit as a number of seconds.
-   */
-  const wallSeconds = requiredSeconds(option,);
-  if (isAboveTheTaskTimeLimit(wallSeconds,) && (!notEnforced)) {
-    throw option.errorOf(`${
-      aboveTheTaskTimeLimitRefusalOf({
-        wallSeconds,
-        limit: `--${option.name}=${String(wallSeconds,)}`,
-        exception: TASK_TIME_LIMIT_NOT_ENFORCED_WORD,
-      },)
-    }\nUsage: ${option.usage}`,);
-  }
-  return wallSeconds;
-}
-
-/**
- Says why an entry of a batch list may not ask for the time it names.
-
- @param entry - the entry as the list holds it, of any shape
-
- @returns the one sentence of the refusal, or none when the entry names no limit, one that fits, or the exception
-
- @example
- ```ts
- const refusals = taskTimeLimitRefusalsOfABatchEntry({ name: 'a', branch: 'feat/a', wall: 60, },);
- ```
- */
-export function taskTimeLimitRefusalsOfABatchEntry(entry: object,): readonly string[] {
-  /**
-   The time limit the entry names, when it names one.
-   */
-  const wall = ('wall' in entry) ? entry.wall : undefined;
-  /**
-   Whether the entry says that its one task needs longer than the limit.
-   */
-  const notEnforced = ('noEnforceTaskTimeLimit' in entry) && (entry.noEnforceTaskTimeLimit === true);
-  if (((typeof wall) !== 'number')
-    || notEnforced
-    || (!isAboveTheTaskTimeLimit(wall,)))
-    return [];
-  return [
-    aboveTheTaskTimeLimitRefusalOf({
-      wallSeconds: wall,
-      limit: `"wall": ${String(wall,)}`,
-      exception: '"noEnforceTaskTimeLimit": true to its entry',
-    },),
-  ];
+  readonly wallSeconds: number;
+  readonly limit: string;
+}): string {
+  return aboveTheTaskTimeLimitRefusalOf({
+    wallSeconds,
+    limit,
+    exception: TASK_TIME_LIMIT_NOT_ENFORCED_WORD,
+  },);
 }
