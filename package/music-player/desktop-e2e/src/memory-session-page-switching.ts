@@ -22,6 +22,9 @@ import {
   expect,
 } from './errors.ts';
 import {
+  numbersBelow,
+} from './numbers-below.ts';
+import {
   press,
 } from './press.ts';
 import type {
@@ -82,7 +85,8 @@ function licensesPageOnText(state: UiState,): boolean {
  @throws CheckFailureError when Shift+Tab never reaches the Settings list
  */
 async function focusSettingsList(session: Session,): Promise<void> {
-  for (let attempt = 0; attempt < LIST_FOCUS_ATTEMPTS; attempt += 1) {
+  for (const _attempt of numbersBelow(LIST_FOCUS_ATTEMPTS,)) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each look at the focus decides whether the next Shift+Tab is sent
     if ((await session.last()).focus === 'settings-list')
       return;
     // oxlint-disable-next-line eslint/no-await-in-loop -- each Shift+Tab needs its focus line before the next look
@@ -129,6 +133,11 @@ async function moveListRow(
  @param session - the running launch, on the Memory page
 
  @throws CheckFailureError when a page does not open
+
+ @example
+ ```ts
+ await checkMemoryPageSwitching({ context, label: 'memory-dark-wide', session, },);
+ ```
  */
 export async function checkMemoryPageSwitching(
   {
