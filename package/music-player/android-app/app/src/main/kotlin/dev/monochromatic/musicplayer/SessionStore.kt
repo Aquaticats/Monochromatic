@@ -1382,6 +1382,35 @@ object SessionStore {
         }
     }
 
+    // What:     `fun clearReadOnlyFolderNoticeSituation(context, folderFingerprint)` forgets one folder's remembered
+    //           read-only situation.
+    // Why:      When a write works again the next failure must be told anew, so the remembered situation has to go.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function clearReadOnlyFolderNoticeSituation(context, fingerprint): void {
+    //   prefs(context).edit { remove(KEY_PREFIX + fingerprint); };
+    // }
+    // ```
+    /**
+     * Removes the remembered read-only situation for a folder fingerprint.
+     *
+     * @param context any context of this app
+     * @param folderFingerprint SHA-256 fingerprint of the folder, never its readable path
+     */
+    fun clearReadOnlyFolderNoticeSituation(context: Context, folderFingerprint: String) {
+        prefs(context).edit {
+            // What:     `remove(key)` deletes only this folder's remembered situation key.
+            // Why:      The next failed write of this folder posts its situation again after a working write.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // prefs.remove(KEY_PREFIX + fingerprint);
+            // ```
+            remove(KEY_READ_ONLY_FOLDER_NOTICE_PREFIX + folderFingerprint)
+        }
+    }
+
     // What:     `fun loadTemplate(context: Context, kind: TemplateKind): String` reads one template's stored text.
     // Why:      The rows, the deck line, and Settings all read a template, and each gets only a text that applies.
     //
