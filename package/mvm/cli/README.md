@@ -3374,28 +3374,40 @@ and a program reads no input.
 Desktop Experience from WIM image 2 of the same evaluation ISO `windows` uses,
 so a cached ISO serves both images and needs no second download.
 It bakes its own `template-windows-desktop-<date>.qcow2` and gives its guests a
-64G disk, the larger size the desktop edition's image needs, with the same
+64G disk,
+the larger size the desktop edition's image needs,
+with the same
 default 8 GiB of memory as every Windows guest.
 
 Its unattended answer file adds what the Server Core image has no use for:
 
 - Server Manager does not open at logon.
 - The built-in `Administrator` signs in automatically with `mvm` and runs with
-the filtered token (`FilterAdministratorToken`), so it is an administrator
+the filtered token (`FilterAdministratorToken`),
+  so it is an administrator
 without raised rights and a `runas` verb opens the consent window.
-- The ordinary local user `user` (password `mvm`, group `Users`) exists for the
+- The ordinary local user `user` (password `mvm`,
+  group `Users`) exists for the
 credential path and for tests that need a non-administrator desktop session.
-- The signed-in session does not lock or sleep: the lock-screen policy,
-inactivity timeout, screen saver, AC display sleep, standby and hibernation
-are turned off, so `mvm screenshot` and input events meet the desktop.
+- The signed-in session does not lock or sleep:
+  the lock-screen policy,
+inactivity timeout,
+  screen saver,
+  AC display sleep,
+  standby and hibernation
+are turned off,
+  so `mvm screenshot` and input events meet the desktop.
 - Automatic Administrator logon is allowed for 9,999 logons,
-so a guest stays signed in across its overlay's reboots. Logging off returns
+so a guest stays signed in across its overlay's reboots.
+  Logging off returns
 to Windows' secure sign-in screen (send Ctrl+Alt+Delete) where the `user` tile
 signs in with password `mvm`.
 
 The `windows` image and its `template-windows.qcow2` stay unchanged.
-`mvm screenshot` saves the desktop, and `input-send-event` through QEMU's
-monitor reaches the desktop and the consent window; the measurements and limits
+`mvm screenshot` saves the desktop,
+and `input-send-event` through QEMU's
+monitor reaches the desktop and the consent window;
+the measurements and limits
 are in [the desktop image record](doc/what-the-windows-desktop-image-adds.md).
 
 ### A guest's screen
@@ -3481,7 +3493,8 @@ Notes:
   `centos`,
    `alma`) to the newest non-deprecated Hetzner system image of that flavor;
    an unrecognised value is passed through as a literal Hetzner image slug.
-   `alpine`, `windows` and `windows-desktop` are not offered by Hetzner.
+   `alpine`,
+   `windows` and `windows-desktop` are not offered by Hetzner.
 - **Server types**:
    without `--server-type`,
   the smallest type that is not deprecated,
