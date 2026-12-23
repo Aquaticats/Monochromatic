@@ -167,7 +167,8 @@ async function writeFailure({
 }
 
 /**
- Runs `mvm --backend <backend> update` and records a failing exit status.
+ Runs `mvm --backend <backend> update --only-what-changed` and records a failing
+ exit status.
 
  @param argv - arguments after the program name
 
@@ -211,6 +212,7 @@ export async function main(argv: readonly string[],): Promise<number> {
       '--backend',
       backend,
       'update',
+      '--only-what-changed',
     ],
     { stdio: 'inherit', },
   );

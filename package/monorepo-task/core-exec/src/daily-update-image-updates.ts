@@ -2,9 +2,10 @@
  Renews the mvm images after the daily update's locks have landed, and removes
  expired cloud images.
 
- Each usable backend's `mvm update` starts in a transient user unit of its own,
- at the lowest priority an image bake takes, so the daily update never waits for
- a Windows bake and holds no lock on the checkout while the unit runs. The unit
+ Each usable backend's `mvm update --only-what-changed` starts in a transient
+ user unit of its own, at the lowest priority an image bake takes, so the daily
+ update never waits for a Windows bake and holds no lock on the checkout while
+ the unit runs. The unit
  keeps one fixed name per backend and `--collect` unloads it when it ends, so the
  next day's run starts another one.
 
@@ -231,7 +232,7 @@ export function imageUpdateUnitCommand({
         repository,
       },),
     ],
-    label: `mvm --backend ${backend} update`,
+    label: `mvm --backend ${backend} update --only-what-changed`,
     timeoutMs: IMAGE_UPDATE_START_TIMEOUT_MS,
   };
 }

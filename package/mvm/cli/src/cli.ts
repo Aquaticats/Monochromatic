@@ -283,7 +283,7 @@ async function dispatch(): Promise<void> {
     },);
   else if (args.cmd
     === 'update')
-    await backend.update();
+    await backend.update({ onlyWhatChanged: args.onlyWhatChanged, },);
   else if (args.cmd
     === 'destroy')
     await runDestroy({

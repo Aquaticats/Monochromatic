@@ -18,14 +18,20 @@ import {
 // TODO: deprecate Optique
 import { message, } from '@optique/core/message';
 // TODO: deprecate Optique
-import { map, } from '@optique/core/modifiers';
+import {
+  map,
+  withDefault,
+} from '@optique/core/modifiers';
 // TODO: deprecate Optique
 import {
   argument,
   command,
+  flag,
 } from '@optique/core/primitives';
 // TODO: deprecate Optique
-import { string, } from '@optique/core/valueparser';
+import {
+  string,
+} from '@optique/core/valueparser';
 
 import type {
   MvmArgs,
@@ -196,17 +202,36 @@ export const bakeDevToolsImageCmd: SubcommandParser = command(
 
 /**
  TODO: deprecate Optique
- Parser for `update` -- re-downloads and rebuilds all template images
+ Parser for `update` -- re-downloads and rebuilds all template images, or with
+ `--only-what-changed` renews only the images whose publisher, base image or
+ recipe changed
  */
 export const updateCmd: SubcommandParser = command(
   'update',
   map(
-    object({},),
-    function toUpdateArgs(): MvmArgs {
-      return { cmd: 'update', };
+    object({
+      'only-what-changed': withDefault(
+        flag(
+          '--only-what-changed',
+          {
+            description:
+              message`Renew only what changed: download a base image only when its publisher offers other bytes, rebuild a template only when its base image or its recipe changed, and renew an aged Windows evaluation template; without this flag every image is downloaded and every template rebuilt`,
+          },
+        ),
+        false,
+      ),
+    },),
+    function toUpdateArgs(v,): MvmArgs {
+      return {
+        cmd: 'update',
+        onlyWhatChanged: v['only-what-changed'],
+      };
     },
   ),
-  { brief: message`Re-download and rebuild all template images`, },
+  {
+    brief:
+      message`Re-download and rebuild all template images, or with --only-what-changed renew only the images whose source changed`,
+  },
 );
 
 //endregion Subcommands that make nothing

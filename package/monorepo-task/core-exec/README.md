@@ -575,7 +575,8 @@ After the groups have committed,
 the update renews the mvm images and removes expired cloud images.
 For each image-keeping backend (`libvirt`, `podman`, `gcloud`, `beam`)
 that this machine can use,
-it releases the checkout's run lock and starts `mvm --backend <kind> update`
+it releases the checkout's run lock and starts
+`mvm --backend <kind> update --only-what-changed`
 in a transient user unit named `mvm-daily-image-update-<kind>.service`,
 with `--collect`,
 the lowest bake priority from `package/mvm/cli/src/priority-of-an-image-bake.ts`,
@@ -589,7 +590,7 @@ not an error.
 A failure to start a unit,
 and a failure record a unit left beside the daily update's state files for the next run,
 are kept in the run's problems and do not change its exit status.
-A night that moved no lock still calls `mvm update`,
+A night that moved no lock still calls `mvm update --only-what-changed`,
 because expired cloud images still have to go.
 The controls are `src/daily-update-image-updates.unit.test.ts`
 and the whole-path fixture in `src/daily-update-whole-path.expensive.unit.test.ts`.

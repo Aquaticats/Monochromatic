@@ -211,7 +211,7 @@ await describe({
               },
               repository: '/repo',
             },);
-            expect(command.label,).toBe('mvm --backend libvirt update',);
+            expect(command.label,).toBe('mvm --backend libvirt update --only-what-changed',);
             expect(command.timeoutMs,).toBe(IMAGE_UPDATE_START_TIMEOUT_MS,);
             expect(command.argv.slice(0, 3,),).toEqual([
               'systemd-run',
@@ -294,9 +294,9 @@ await describe({
             },);
             expect(order[0],).toBe('release',);
             expect(commands.map((command,) => command.label,),).toEqual([
-              'mvm --backend libvirt update',
-              'mvm --backend podman update',
-              'mvm --backend gcloud update',
+              'mvm --backend libvirt update --only-what-changed',
+              'mvm --backend podman update --only-what-changed',
+              'mvm --backend gcloud update --only-what-changed',
             ],);
             expect(problems,).toEqual([],);
             expect(logLines.some((line,) => line.includes('beam is left out',)),).toBe(true,);
@@ -340,13 +340,13 @@ await describe({
               repository: '/repo',
             },);
             expect(ran,).toEqual([
-              'mvm --backend libvirt update',
-              'mvm --backend podman update',
-              'mvm --backend gcloud update',
-              'mvm --backend beam update',
+              'mvm --backend libvirt update --only-what-changed',
+              'mvm --backend podman update --only-what-changed',
+              'mvm --backend gcloud update --only-what-changed',
+              'mvm --backend beam update --only-what-changed',
             ],);
             expect(problems.length,).toBe(1,);
-            expect(problems[0],).toContain('mvm --backend podman update',);
+            expect(problems[0],).toContain('mvm --backend podman update --only-what-changed',);
             expect(problems[0],).toContain('exited with status 1',);
             expect(problems[0],).toContain('podman: the bake failed',);
             expect(logLines.some((line,) => line.includes('podman: the bake failed',)),).toBe(true,);

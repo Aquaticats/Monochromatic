@@ -198,12 +198,12 @@ await describe({
         expect(backends,).not.toContain('beam',);
         // Every call ran after the toolchain lock landed, with the daily update's run lock already released.
         for (const call of result.mvmCalls) {
-          expect(call.args,).toEqual(['--backend', call.backend, 'update',],);
+          expect(call.args,).toEqual(['--backend', call.backend, 'update', '--only-what-changed',],);
           expect(call.lockExists,).toBe(false,);
           expect(call.lockText,).toContain('nightly-2',);
         }
         expect(result.journal,).toContain('mvm images: beam is left out: no Beam credentials are configured in ~/.beam/config.ini',);
-        expect(result.journal,).toContain('mvm --backend podman update',);
+        expect(result.journal,).toContain('mvm --backend podman update --only-what-changed',);
         expect(result.journal,).toContain('mvm: the podman update failed in the fixture',);
         expect(result.notifications[0]?.body,).toContain('mvm images: mvm --backend podman update failed in its unit mvm-daily-image-update-podman.service with exit status 1',);
         // The units ran at the lowest bake priority through systemd-run.
