@@ -19,6 +19,17 @@ use std::path::Path;
 use crate::source_move_allow_collections::OrderedStringMap;
 /// Import path and sorting helpers.
 use crate::source_move_allow_paths::module_path_of_folder;
+/// What:
+///  `sort_code_units` sorts strings by their code units,
+///  as JavaScript's `toSorted` does.
+///  Its sibling Rust's default sort compares bytes and would order some non-ASCII names differently.
+/// Why:
+///  the proof lists and allow-list lines are compared as sorted JavaScript arrays in fixtures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// values.toSorted();
+/// ```
 use crate::source_move_allow_paths::sort_code_units;
 
 /// Whether one path is a file only tests compile.

@@ -99,6 +99,16 @@ pub trait RustFormatter {
 /// ```
 pub struct PlainRustFormatter;
 
+/// What:
+///  `impl RustFormatter for PlainRustFormatter` makes the real `rustfmt` runner usable behind the trait object.
+/// Why:
+///  the apply step takes a `&mut dyn RustFormatter`,
+///  so production passes this and a test passes a recorded one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class PlainRustFormatter implements RustFormatter { ... }
+/// ```
 impl RustFormatter for PlainRustFormatter {
     /// What:
     ///  `format` builds the formatter command and maps its status and streams.

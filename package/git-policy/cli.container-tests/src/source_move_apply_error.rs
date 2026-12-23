@@ -70,6 +70,16 @@ pub const SOURCE_FOLDER_MOVE_REFUSAL_ERROR_NAME: &str = "SourceFolderMoveRefusal
 /// The TypeScript name an ordinary failure throws.
 pub const ORDINARY_ERROR_NAME: &str = "Error";
 
+/// What:
+///  `impl SourceMoveApplyError` holds the apply failure's two constructors and its readers.
+/// Why:
+///  a refusal and an operating-system failure report different class names,
+///  and every apply step builds one through these constructors.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SourceMoveApplyError extends Error {}
+/// ```
 impl SourceMoveApplyError {
     /// What:
     ///  `refusal` builds an authored move refusal with its TypeScript class name.
@@ -161,6 +171,16 @@ impl SourceMoveApplyError {
     }
 }
 
+/// What:
+///  `impl fmt::Display for SourceMoveApplyError` prints the failure as its stored sentence alone.
+/// Why:
+///  callers print refusals without reading the field directly,
+///  and the printed text matches what fixtures compare.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// String(error.message);
+/// ```
 impl fmt::Display for SourceMoveApplyError {
     /// What:
     ///  `fmt` writes the failure sentence for `{}` formatting.
@@ -179,4 +199,14 @@ impl fmt::Display for SourceMoveApplyError {
     }
 }
 
+/// What:
+///  `impl std::error::Error for SourceMoveApplyError` makes the apply failure a standard error.
+///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed class.
+/// Why:
+///  the apply steps' `Result` values and the `?` operator expect a type that implements `Error`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SourceMoveApplyError extends Error {}
+/// ```
 impl std::error::Error for SourceMoveApplyError {}

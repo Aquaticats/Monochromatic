@@ -30,6 +30,16 @@ use crate::source_move_allow_text::{
     targets_of,
     uses_folder,
 };
+/// What:
+///  `use_proof` collects the files that prove one allow-list line's use before and after a move.
+///  Its sibling `names_group_proof` follows a group folder name rather than a `crate::` module path.
+/// Why:
+///  every rewritten link line this module writes carries the proof that a file pair uses it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const proof = useProof({ placements, oldSourceText, folder, target, movedEnd, splitIndexes, sourceRoot });
+/// ```
 use crate::source_move_allow_use_proof::use_proof;
 
 /// The `link` line whose first endpoint stands in the moved folder.
