@@ -244,3 +244,15 @@ fn a_pipe_at_a_cargo_configuration_is_no_base_and_does_not_hold_the_run() {
         "what could not be read is left untouched"
     );
 }
+
+/// A record is read whole when the workspace's name ends in a space,
+/// which the toolchain step's pins are read from.
+#[test]
+fn a_ledger_names_a_workspace_whose_name_ends_in_a_space() {
+    let root = scratch();
+    let folder: PathBuf = root.path().join("keyed");
+    let workspace: PathBuf = root.path().join("ws7 ");
+    fs::create_dir_all(&workspace).expect("the workspace whose name ends in a space");
+    leave_ledger(&folder, &workspace);
+    assert_eq!(read_ledger(&folder), Some(workspace));
+}
