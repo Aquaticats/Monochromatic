@@ -248,9 +248,16 @@ pub struct PlacementAnswer {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PlacementResult {
     /// The file's placement.
-    Placed(FilePlacement),
+    Placed(
+        /// The path,
+        /// module path and shelf the file takes after the move.
+        FilePlacement,
+    ),
     /// The sentence refusing the file.
-    Refused(String),
+    Refused(
+        /// The refusal sentence naming the file and the rule that refused it.
+        String,
+    ),
 }
 
 /// One file's placement row and the sentence naming its rule.
@@ -279,11 +286,21 @@ pub struct PlacementRowAnswer {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OneFilesPlacement {
     /// The row and rule that place the file.
-    Row(PlacementRowAnswer),
+    Row(
+        /// The row and the rule sentence that chose it.
+        PlacementRowAnswer,
+    ),
     /// A sentence refusing the file.
-    Refusal(String),
+    Refusal(
+        /// The refusal sentence naming the file and why no rule places it.
+        String,
+    ),
     /// The target folders an old index is split into.
-    SplitsInto(Vec<String>),
+    SplitsInto(
+        /// The `crate/folder` names of the target folders,
+        /// in sorted order.
+        Vec<String>,
+    ),
     /// The file takes the placement its own module's rules name.
     ByItsOwnRules,
 }
