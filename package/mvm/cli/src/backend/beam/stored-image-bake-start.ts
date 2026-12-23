@@ -77,7 +77,9 @@ const REPOSITORY_MARKER = 'chromapm.lock.json';
  @returns its absolute path, or empty text when no directory on `PATH` holds it
  */
 async function executableOnPath(name: string,): Promise<string> {
-  for (const directory of (process.env.PATH ?? '').split(delimiter,)) {
+  for (const directory of (process.env
+    .PATH
+    ?? '').split(delimiter,)) {
     if (directory === '')
       continue;
     /**
@@ -151,6 +153,11 @@ async function repositoryRootFrom(start: string,): Promise<string> {
 
  @returns whether a unit start was spawned; false when `systemd-run` is not on
  `PATH` or this command has no script path
+
+ @example
+ ```ts
+ await startBeamDevToolsImageBake({ rl, root: '/repo' });
+ ```
  */
 export async function startBeamDevToolsImageBake({
   rl,

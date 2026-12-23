@@ -57,9 +57,19 @@ const TEMPLATE_DIGEST_DIGITS = 8;
 const MACHINE_TIME_DIGITS = 6;
 
 /**
+ Milliseconds in one second, the unit a packed bake machine time is divided from.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ Longest recipe digest a template description may carry.
+ */
+const MAX_DIGEST_CHARS = 64;
+
+/**
  Returned when a template name carries no well-formed time and digest.
  */
-const NO_NAME_PARTS: unique symbol = Symbol('no parsed time and digest in this template name');
+const NO_NAME_PARTS: unique symbol = Symbol('template name carries an unparsed time and digest',);
 
 /**
  Maximum value a packed time of one width can hold.
@@ -129,8 +139,8 @@ function packedTimeOf({
   return Math.trunc(value,)
     .toString(TIME_RADIX,)
     .padStart(
-      digits,
-      '0',
+    digits,
+    '0',
     );
 }
 
@@ -219,7 +229,7 @@ export function beamBakeMachineNameOf({
    */
   const time = packedTimeOf({
     digits: MACHINE_TIME_DIGITS,
-    value: Math.floor(nowMs / 1_000,),
+    value: Math.floor(nowMs / MILLISECONDS_PER_SECOND,),
     what: 'the dev-tools bake time in seconds',
   },);
   return `mvm-bake-${digest.slice(
@@ -411,7 +421,7 @@ function descriptionDigestOf(description: string,): string {
    */
   const markerAt = description.toLowerCase()
     .indexOf(marker,);
-  if (markerAt === -1)
+  if (markerAt === (-1))
     return '';
   /**
    Text after the wording.
@@ -422,11 +432,12 @@ function descriptionDigestOf(description: string,): string {
    */
   let digest = '';
   for (const c of rest.toLowerCase()) {
-    if ((c < '0') || ((c > '9') && (c < 'a')) || (c > 'f'))
+    if ((c < '0') || ((c > '9') && (c < 'a'))
+      || (c > 'f'))
       break;
     digest += c;
   }
-  if ((digest.length < TEMPLATE_DIGEST_DIGITS) || (digest.length > 64))
+  if ((digest.length < TEMPLATE_DIGEST_DIGITS) || (digest.length > MAX_DIGEST_CHARS))
     return '';
   return digest;
 }

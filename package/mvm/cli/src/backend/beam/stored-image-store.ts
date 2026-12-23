@@ -248,6 +248,11 @@ function recordCreatedAtMsOf(record: ReadonlyDeep<Record<string, unknown>>,): nu
 
  @throws Error when the command fails, times out, prints something other than a
  JSON list, or a row has no readable name
+
+ @example
+ ```ts
+ const records = await listBeamTemplateRecords();
+ ```
  */
 export async function listBeamTemplateRecords({
   deadlineMs = BEAM_TEMPLATE_LIST_TIMEOUT_MS,
@@ -302,6 +307,11 @@ export async function listBeamTemplateRecords({
  @param deadlineMs - milliseconds the removal may take
 
  @throws Error when Beam refuses the removal or does not answer in time
+
+ @example
+ ```ts
+ await removeBeamTemplateRecord({ name: 'mvm-dt-00000001-01234567' });
+ ```
  */
 export async function removeBeamTemplateRecord({
   deadlineMs = BEAM_TEMPLATE_TIMEOUT_MS,
@@ -369,7 +379,9 @@ async function sweepBeamTemplateRecords({
   /**
    Template records turned into the stored-image shape the lifetime rules read.
    */
-  const images = records.map(storedImageOfBeamTemplateRecord,);
+  const images = records.map(function toImage(record,) {
+    return storedImageOfBeamTemplateRecord(record,);
+  },);
   /**
    Images split by the lifetime rules at this time.
    */

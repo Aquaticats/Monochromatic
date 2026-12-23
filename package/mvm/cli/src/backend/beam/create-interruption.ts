@@ -7,6 +7,39 @@
 
 import { discardFailedCreate, } from './create-failure.ts';
 import type { BeamLog, } from './machine-presence.ts';
+import type { BeamMachine, } from './records.ts';
+import type { BeamTier, } from './config.ts';
+
+//region Shapes
+
+/**
+ What one Beam create has done so far.
+
+ @example
+ ```ts
+ const state: BeamCreateRunState = { refusals: [], };
+ ```
+ */
+export type BeamCreateRunState = {
+  /**
+   Refusals each tried tier answered.
+   */
+  readonly refusals: string[];
+  /**
+   Machine a readable create answer named.
+   */
+  made?: BeamMachine;
+  /**
+   Tier the machine was made on.
+   */
+  madeTier?: BeamTier;
+  /**
+   Signal that interrupted this create.
+   */
+  interrupted?: NodeJS.Signals;
+};
+
+//endregion Shapes
 
 //region Interruption
 
@@ -21,6 +54,11 @@ import type { BeamLog, } from './machine-presence.ts';
  @param rl - logger the removal reports through
 
  @param signal - signal that interrupted the create
+
+ @example
+ ```ts
+ await finishInterruptedBeamCreate({ fullName: 'mvm-dev', name: 'dev', rl, signal: 'SIGINT' });
+ ```
  */
 export async function finishInterruptedBeamCreate({
   fullName,

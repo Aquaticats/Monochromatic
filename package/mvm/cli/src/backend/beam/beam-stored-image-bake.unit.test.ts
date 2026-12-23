@@ -10,7 +10,10 @@
  */
 
 import { access, } from 'node:fs/promises';
-import { join, resolve, } from 'node:path';
+import {
+  join,
+  resolve as resolvePath,
+} from 'node:path';
 
 import {
   describe,
@@ -55,7 +58,7 @@ const FIXED_NOW_MS = 1_766_500_000_000;
 /**
  Repository root holding the lock file a bake reads when no recipe is given.
  */
-const REPOSITORY_ROOT = resolve(
+const REPOSITORY_ROOT = resolvePath(
   process.cwd(),
   '../../..',
 );
@@ -217,7 +220,7 @@ function isBeamVmCommand({
    Position of the `vm` subcommand word in this vector.
    */
   const at = call.indexOf('vm',);
-  if (at === -1)
+  if (at === (-1))
     return false;
   return words.every(function matchesWord(word, index,) {
     return call[at + 1 + index] === word;
@@ -277,9 +280,9 @@ async function waitForCalls({
     if (check(await beamCalls({ state, },),))
       return true;
     // oxlint-disable-next-line no-await-in-loop -- one short poll interval between call-log reads
-    await new Promise(function waitTick(resolveTick,) {
+    await new Promise(function waitTick(resolve,) {
       setTimeout(
-        resolveTick,
+        resolve,
         20,
       );
     },);
@@ -405,11 +408,13 @@ await describe({
           return isBeamVmCommand({ call, words: ['rm'], },);
         },);
         expect(removeCall,).toContain(expectedMachine,);
-        expect(await fileExists(join(
-          sandbox.home,
-          'beam-data',
-          'stored-image-bake-beam.lock',
-        ),),).toBe(false,);
+        expect(
+          await fileExists(join(
+            sandbox.home,
+            'beam-data',
+            'stored-image-bake-beam.lock',
+          ),),
+        ).toBe(false,);
       },
       timeout: 30_000,
     },),
@@ -472,11 +477,13 @@ await describe({
         const world = await readBeamWorld({ state, },);
         expect(Object.keys(world.machines,),).toEqual([],);
         expect(Object.keys(world.templates ?? {},),).toHaveLength(1,);
-        expect(await fileExists(join(
-          sandbox.home,
-          'beam-data',
-          'stored-image-bake-beam.lock',
-        ),),).toBe(false,);
+        expect(
+          await fileExists(join(
+            sandbox.home,
+            'beam-data',
+            'stored-image-bake-beam.lock',
+          ),),
+        ).toBe(false,);
       },
       timeout: 30_000,
     },),
@@ -524,11 +531,13 @@ await describe({
         const world = await readBeamWorld({ state, },);
         expect(Object.keys(world.machines,),).toEqual([],);
         expect(Object.keys(world.templates ?? {},),).toEqual([],);
-        expect(await fileExists(join(
-          sandbox.home,
-          'beam-data',
-          'stored-image-bake-beam.lock',
-        ),),).toBe(false,);
+        expect(
+          await fileExists(join(
+            sandbox.home,
+            'beam-data',
+            'stored-image-bake-beam.lock',
+          ),),
+        ).toBe(false,);
       },
       timeout: 30_000,
     },),
@@ -586,11 +595,13 @@ await describe({
         const world = await readBeamWorld({ state, },);
         expect(Object.keys(world.machines,),).toEqual([],);
         expect(Object.keys(world.templates ?? {},),).toEqual([],);
-        expect(await fileExists(join(
-          sandbox.home,
-          'beam-data',
-          'stored-image-bake-beam.lock',
-        ),),).toBe(false,);
+        expect(
+          await fileExists(join(
+            sandbox.home,
+            'beam-data',
+            'stored-image-bake-beam.lock',
+          ),),
+        ).toBe(false,);
       },
       timeout: 30_000,
     },),
@@ -652,11 +663,13 @@ await describe({
         const world = await readBeamWorld({ state, },);
         expect(Object.keys(world.machines,),).toEqual([],);
         expect(Object.keys(world.templates ?? {},),).toEqual([],);
-        expect(await fileExists(join(
-          sandbox.home,
-          'beam-data',
-          'stored-image-bake-beam.lock',
-        ),),).toBe(false,);
+        expect(
+          await fileExists(join(
+            sandbox.home,
+            'beam-data',
+            'stored-image-bake-beam.lock',
+          ),),
+        ).toBe(false,);
       },
       timeout: 30_000,
     },),
@@ -713,9 +726,9 @@ await describe({
             break;
           }
           // oxlint-disable-next-line no-await-in-loop -- one short poll interval between call-log reads
-          await new Promise(function waitTick(resolveTick,) {
+          await new Promise(function waitTick(resolve,) {
             setTimeout(
-              resolveTick,
+              resolve,
               20,
             );
           },);

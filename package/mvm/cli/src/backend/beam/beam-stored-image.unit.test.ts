@@ -195,6 +195,7 @@ async function bakeUnitArgs({ sandbox, }: { readonly sandbox: Sandbox; },): Prom
     /**
      Recorded fake `systemd-run` calls so far.
      */
+    // oxlint-disable-next-line no-await-in-loop -- one short poll until the detached start arrives
     const calls = await systemdRunCalls(sandbox,);
     /**
      Start naming the Beam bake unit, when recorded.
@@ -205,9 +206,9 @@ async function bakeUnitArgs({ sandbox, }: { readonly sandbox: Sandbox; },): Prom
     if (found !== undefined)
       return found.args;
     // oxlint-disable-next-line no-await-in-loop -- one short poll until the detached fake records its start
-    await new Promise(function waitTick(resolveTick,) {
+    await new Promise(function waitTick(resolve,) {
       setTimeout(
-        resolveTick,
+        resolve,
         20,
       );
     },);
@@ -215,7 +216,7 @@ async function bakeUnitArgs({ sandbox, }: { readonly sandbox: Sandbox; },): Prom
   return [];
 }
 
-export function withEnvironment({
+function withEnvironment({
   name,
   value,
 }: {
@@ -291,7 +292,7 @@ function isBeamVmCommand({
    Position of the `vm` subcommand word in this vector.
    */
   const at = call.indexOf('vm',);
-  if (at === -1)
+  if (at === (-1))
     return false;
   return words.every(function matchesWord(word, index,) {
     return call[at + 1 + index] === word;

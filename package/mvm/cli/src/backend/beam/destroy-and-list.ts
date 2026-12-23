@@ -44,8 +44,14 @@ import {
 import {
   listBeamTemplates,
 } from './run-commit-template.ts';
-import { storedImageAgeWords, storedImagesAt, } from '../stored-cloud-images/index.ts';
-import { maskBeamText, runBeam, } from './runner.ts';
+import {
+  storedImageAgeWords,
+  storedImagesAt,
+} from '../stored-cloud-images/index.ts';
+import {
+  maskBeamText,
+  runBeam,
+} from './runner.ts';
 import {
   isBeamDevToolsTemplateName,
   storedImageOfBeamTemplateRecord,
@@ -418,7 +424,9 @@ export async function beamLeftovers(): Promise<readonly Leftover[]> {
   /**
    Stored-image view of every template record.
    */
-  const images = records.map(storedImageOfBeamTemplateRecord,);
+  const images = records.map(function toImage(record,) {
+    return storedImageOfBeamTemplateRecord(record,);
+  },);
   /**
    Fresh and expired dev-tools templates at this listing time.
    */
@@ -443,9 +451,10 @@ export async function beamLeftovers(): Promise<readonly Leftover[]> {
         /**
          Whether the lifetime rules count this template as expired.
          */
-        const expired = at.expired.some(function sameExpired(candidate,) {
-          return candidate.name === record.name;
-        },);
+        const expired = at.expired
+          .some(function sameExpired(candidate,) {
+            return candidate.name === record.name;
+          },);
         return storedImageLeftover({
           backend: 'beam',
           display: `stored dev-tools template ${record.name} (digest ${image.digest}, ${storedImageAgeWords({

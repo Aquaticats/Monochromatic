@@ -417,8 +417,10 @@ export async function bakeBeamDevToolsImage({
       digest: recipe.digest,
       madeAtMs: nowMs,
     },),
-    machineName: progress.fullName.startsWith(VM_PREFIX,)
-      ? progress.fullName.slice(VM_PREFIX.length,)
+    machineName: progress.fullName
+      .startsWith(VM_PREFIX,)
+      ? progress.fullName
+        .slice(VM_PREFIX.length,)
       : progress.fullName,
     templateName: progress.templateName,
   },);

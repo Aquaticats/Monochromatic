@@ -6,8 +6,10 @@
  @module
  */
 
-import type { DevToolsRecipe, } from '../../dev-tools-recipe.ts';
-import { machineTracesRemovalScript, } from '../../dev-tools-recipe.ts';
+import {
+  type DevToolsRecipe,
+  machineTracesRemovalScript,
+} from '../../dev-tools-recipe.ts';
 import { execResultOf, } from './beam-exec-answer.ts';
 import { beamFailureText, } from './failure.ts';
 import type { BeamLog, } from './machine-presence.ts';
@@ -23,6 +25,11 @@ import { runBeam, } from './runner.ts';
  @param step - step the bake was at
 
  @throws Error when the signal has fired
+
+ @example
+ ```ts
+ throwIfBeamBakeAborted({ signal, step: 'running the recipe' });
+ ```
  */
 export function throwIfBeamBakeAborted({
   signal,
@@ -106,7 +113,9 @@ async function runBakeGuestScript({
     }
   }
   catch (error: unknown) {
-    if (Error.isError(error,) && error.message.startsWith(`${step} failed`,))
+    if (Error.isError(error,)
+      && error.message
+        .startsWith(`${step} failed`,))
       throw error;
     throw new Error(
       `${step} failed on ${fullName}: ${beamFailureText(answer,)}`,
@@ -126,6 +135,11 @@ async function runBakeGuestScript({
  @param rl - logger the step reports through
 
  @param signal - abort signal that stops the command
+
+ @example
+ ```ts
+ await runRecipeOnBeamBakeMachine({ fullName: 'mvm-bake-x', recipe, rl });
+ ```
  */
 export async function runRecipeOnBeamBakeMachine({
   fullName,
@@ -158,6 +172,11 @@ export async function runRecipeOnBeamBakeMachine({
  @param rl - logger the step reports through
 
  @param signal - abort signal that stops the command
+
+ @example
+ ```ts
+ await clearBeamBakeMachine({ fullName: 'mvm-bake-x', rl });
+ ```
  */
 export async function clearBeamBakeMachine({
   fullName,

@@ -14,7 +14,10 @@ import {
   readFile,
   writeFile,
 } from 'node:fs/promises';
-import { dirname, join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import { DEFAULT_TTL_SECONDS, } from '../../../dist/final/node/index.mjs';
 import type { Sandbox, } from '../../fixture.cli-harness.ts';

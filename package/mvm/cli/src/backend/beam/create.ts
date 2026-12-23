@@ -32,7 +32,10 @@ import { prepareBeamCreate, } from './create-setup.ts';
 import {
   beamCreateStoredTemplateOf,
 } from './create-stored-template.ts';
-import { finishInterruptedBeamCreate, } from './create-interruption.ts';
+import {
+  type BeamCreateRunState,
+  finishInterruptedBeamCreate,
+} from './create-interruption.ts';
 import {
   acceptedMachineFromCreateAnswer,
   accountQuotaRefusalText,
@@ -54,7 +57,6 @@ import {
   isNameTakenRefusal,
   isSharedSizeRefusal,
 } from './failure.ts';
-import type { BeamMachine, } from './records.ts';
 import {
   accountQuotaAcceptedLine,
   type AccountQuotaWaitState,
@@ -208,12 +210,7 @@ export async function beamCreate({
   /**
    What this create has done so far.
    */
-  const state: {
-    readonly refusals: string[];
-    made?: BeamMachine;
-    madeTier?: BeamTier;
-    interrupted?: NodeJS.Signals;
-  } = { refusals: [], };
+  const state: BeamCreateRunState = { refusals: [], };
   /**
    What the account processor quota wait has done so far: when it began, when
    its caller's deadline passes, and whether it printed its one waiting line.
@@ -308,6 +305,7 @@ export async function beamCreate({
         state.madeTier = tier;
         break;
       }
+      // oxlint-disable-next-line no-await-in-loop -- one bounded fallback check before retrying the same tier on the plain image
       if (await fallBackFromRefusedBeamTemplate({
         answer,
         fullName,
@@ -439,7 +437,10 @@ export async function beamCreate({
    The machine this create made and the tier it was made on, once one tier took
    the request.
    */
-  const { made, madeTier, } = state;
+  const {
+    made,
+    madeTier,
+  } = state;
   if ((made === undefined) || (madeTier === undefined)) {
     throwNoTierFailure({
       allocation,

@@ -11,8 +11,8 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import { storedImageBakeRemovals, } from '../stored-cloud-images/index.ts';
 import { beamFailureText, } from './failure.ts';
-import type { BeamLog, } from './machine-presence.ts';
 import {
+  type BeamLog,
   listBeamMachines,
   RM_TIMEOUT_MS,
   waitUntilBeamGone,
@@ -107,6 +107,11 @@ async function removeBeamBakeMachine({
  still tried
 
  @throws Error when a removal fails and failures are not tolerated
+
+ @example
+ ```ts
+ await removeBeamBakeResources({ completed: true, fullName: 'mvm-bake-x', machineCreated: true, rl, templateCreated: true, templateName: 'mvm-dt-x', tolerateFailures: false });
+ ```
  */
 export async function removeBeamBakeResources({
   completed,

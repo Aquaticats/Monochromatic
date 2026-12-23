@@ -51,7 +51,9 @@ type FakeState = {
 /**
  Directory holding the stand-in's state, from the environment.
  */
-const stateDir = process.env.MVM_FAKE_PODMAN_DIR ?? '';
+const stateDir = process.env
+  .MVM_FAKE_PODMAN_DIR
+  ?? '';
 
 /**
  Function name marker used by the TS compiler while this fixture is loaded as a
@@ -159,7 +161,8 @@ async function record(args: readonly string[],): Promise<void> {
  @param text - text to print
  */
 function print(text: string,): void {
-  process.stdout.write(`${text}\n`,);
+  process.stdout
+    .write(`${text}\n`,);
 }
 
 /**
@@ -186,11 +189,15 @@ async function run(args: readonly string[],): Promise<number> {
      Reference inspected.
      */
     const reference = args[2] ?? '';
-    if (imageIndex({ reference, state, },) >= 0) {
+    if (imageIndex({
+      reference,
+      state,
+    },) >= 0) {
       print('[{}]',);
       return 0;
     }
-    process.stderr.write(`Error: image ${reference} not known\n`,);
+    process.stderr
+      .write(`Error: image ${reference} not known\n`,);
     return 1;
   }
   if ((command === 'image') && (args[1] === 'rm')) {
@@ -201,15 +208,20 @@ async function run(args: readonly string[],): Promise<number> {
     /**
      Index of the image in the state.
      */
-    const index = imageIndex({ reference, state, },);
+    const index = imageIndex({
+      reference,
+      state,
+    },);
     if (index < 0) {
-      process.stderr.write(`Error: image ${reference} not known\n`,);
+      process.stderr
+        .write(`Error: image ${reference} not known\n`,);
       return 1;
     }
-    state.images.splice(
+    state.images
+      .splice(
       index,
       1,
-    );
+      );
     await writeState(state,);
     return 0;
   }
@@ -228,16 +240,18 @@ async function run(args: readonly string[],): Promise<number> {
       args,
       state,
     },);
-  if ((command === 'start') || ((command === 'rm') && (args[1] ?? '') !== '--force'))
+  if ((command === 'start') || ((command === 'rm') && ((args[1] ?? '') !== '--force')))
     return 0;
   if ((command === 'rm') && (args[1] === '--force')) {
     /**
      Container name removed.
      */
     const name = args[2] ?? '';
-    state.containers = state.containers.filter(function kept(container,) {
-      return !container.Names.includes(name,);
-    },);
+    state.containers = state.containers
+      .filter(function kept(container,) {
+        return !container.Names
+          .includes(name,);
+      },);
     await writeState(state,);
     return 0;
   }
@@ -272,9 +286,11 @@ function imageIndex({
   readonly reference: string;
   readonly state: ReadonlyDeep<FakeState>;
 },): number {
-  return state.images.findIndex(function named(image,) {
-    return image.RepoTags.includes(reference,);
-  },);
+  return state.images
+    .findIndex(function named(image,) {
+      return image.RepoTags
+        .includes(reference,);
+    },);
 }
 
 /**
@@ -300,13 +316,20 @@ async function buildOf({
   /**
    Reference built, or empty when no tag was given.
    */
-  const reference = (tagAt >= 0) ? (args[tagAt + 1] ?? '') : '';
-  state.builds.push(args.join(' ',),);
-  if ((reference !== '') && (imageIndex({ reference, state, },) < 0)) {
-    state.images.push({
-      Created: state.images.length + 1,
-      RepoTags: [reference,],
-    },);
+  const reference = (tagAt !== (-1)) ? (args[tagAt + 1] ?? '') : '';
+  state.builds
+    .push(args.join(' ',),);
+  if ((reference !== '') && (imageIndex({
+    reference,
+    state,
+  },) < 0)) {
+    state.images
+      .push({
+        Created: state.images
+          .length
+          + 1,
+        RepoTags: [reference,],
+      },);
   }
   await writeState(state,);
   print(`built ${reference}`,);
@@ -341,15 +364,18 @@ function psOf({
   /**
    Rows matching every filter.
    */
-  const rows = state.containers.filter(function matches(container,) {
-    return filters.every(function one(filter,) {
-      if (filter === 'label=mvm=true')
-        return container.Labels.mvm === 'true';
-      if (filter.startsWith('ancestor=',))
-        return container.Image === filter.slice('ancestor='.length,);
-      return true;
+  const rows = state.containers
+    .filter(function matches(container,) {
+      return filters.every(function one(filter,) {
+        if (filter === 'label=mvm=true')
+          return container.Labels
+            .mvm
+            === 'true';
+        if (filter.startsWith('ancestor=',))
+          return container.Image === filter.slice('ancestor='.length,);
+        return true;
+      },);
     },);
-  },);
   print(JSON.stringify(rows,),);
   return 0;
 }
@@ -377,7 +403,7 @@ async function createOf({
   /**
    Name given, or an empty one.
    */
-  const name = (nameAt >= 0) ? (args[nameAt + 1] ?? '') : '';
+  const name = (nameAt !== (-1)) ? (args[nameAt + 1] ?? '') : '';
   /**
    Labels collected from `--label k=v`.
    */
@@ -402,19 +428,23 @@ async function createOf({
   /**
    Last argument is the idle command; the image sits before it.
    */
-  const image = (args.length >= 2) ? (args[args.length - 2] ?? '') : '';
-  state.containers.push({
-    Image: image,
-    Labels: labels,
-    Names: (name === '') ? [] : [name,],
-    State: 'created',
-  },);
+  const image = (args.length >= 2) ? (args.at(-2) ?? '') : '';
+  state.containers
+    .push({
+      Image: image,
+      Labels: labels,
+      Names: (name === '') ? [] : [name,],
+      State: 'created',
+    },);
   await writeState(state,);
   return 0;
 }
 
 //endregion Commands
 
-await run(process.argv.slice(2,),).then(function finish(status,) {
-  process.exitCode = status;
-},);
+await run(process.argv
+  .slice(2,),)
+  .then(function finish(status,) {
+    process.exitCode = status;
+    return status;
+  },);

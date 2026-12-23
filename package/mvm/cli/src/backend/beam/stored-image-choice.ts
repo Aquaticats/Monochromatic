@@ -198,7 +198,8 @@ export function beamBootImageOf({
       startBake: false,
     };
   }
-  if ((image !== undefined) && (image !== '') && (image !== 'ubuntu')) {
+  if ((image !== undefined) && (image !== '')
+    && (image !== 'ubuntu')) {
     return {
       notes: [],
       startBake: false,
@@ -221,12 +222,15 @@ export function beamBootImageOf({
   /**
    Newest template the lifetime rules allow, when one stands.
    */
-  const usable = listing.state.usable;
+  const {usable} = listing.state;
   if (usable === undefined) {
     /**
      Whether the listing met any template that expired.
      */
-    const anyExpired = listing.state.expired.length > 0;
+    const anyExpired = listing.state
+      .expired
+      .length
+      > 0;
     return {
       notes: [
         `${anyExpired ? 'every stored dev-tools template is 24 hours old or older' : 'no dev-tools template is stored'}, so this create boots Beam's plain Ubuntu image and starts a dev-tools template bake beside itself`,

@@ -724,7 +724,9 @@ async function vmNew(args: readonly string[],): Promise<void> {
     return;
   }
   if ((words.template !== '')
-    && (world.refuseTemplates?.includes(words.template,) === true)) {
+    && (world.refuseTemplates
+      ?.includes(words.template,)
+      === true)) {
     process.stderr
       .write(`Error: template ${words.template} was not found\n`,);
     process.exitCode = 1;
@@ -896,7 +898,7 @@ async function vmTemplate({
     /**
      Description text passed after the option, empty when none was.
      */
-    const description = (descriptionAt === -1) ? '' : (args[descriptionAt + 1] ?? '');
+    const description = (descriptionAt === (-1)) ? '' : (args[descriptionAt + 1] ?? '');
     await writeWorld({
       ...world,
       templates: {

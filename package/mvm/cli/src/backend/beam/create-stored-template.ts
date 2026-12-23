@@ -28,6 +28,11 @@ import type { BeamBootTemplateState, } from './stored-image-fallback.ts';
  itself and never failing the create when the start cannot be arranged.
 
  @param rl - logger the start reports through
+
+ @example
+ ```ts
+ await startBeamBakeBesideCreate({ rl });
+ ```
  */
 export async function startBeamBakeBesideCreate({
   rl,
@@ -68,6 +73,11 @@ export async function startBeamBakeBesideCreate({
  @param template - explicit run-commit template the caller asked for, if any
 
  @returns mutable boot state with the bake start and whether a bake was requested
+
+ @example
+ ```ts
+ const state = await beamCreateStoredTemplateOf({ rl });
+ ```
  */
 export async function beamCreateStoredTemplateOf({
   image,
@@ -95,7 +105,8 @@ export async function beamCreateStoredTemplateOf({
    named no image or Beam's default one and no explicit run-commit template.
    */
   const wantsStoredTemplate = (template === undefined)
-    && ((image === undefined) || (image === '') || (image === 'ubuntu'));
+    && ((image === undefined) || (image === '')
+      || (image === 'ubuntu'));
   if (!wantsStoredTemplate)
     return state;
   try {
@@ -126,7 +137,9 @@ export async function beamCreateStoredTemplateOf({
     }
   }
   catch (error: unknown) {
-    rl.info(`the stored Beam dev-tools template could not be chosen, so this create boots Beam's plain Ubuntu image: ${caughtValueText(error,)}`,);
+    rl.info(`the stored Beam dev-tools template could not be chosen, so this create boots Beam's plain Ubuntu image and starts a dev-tools template bake beside itself: ${caughtValueText(error,)}`,);
+    state.bakeRequested = true;
+    await state.startBakeBeside?.();
   }
   return state;
 }
