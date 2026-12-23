@@ -332,6 +332,7 @@ export {
 export {
   GUEST_AGENT_COMMAND_OOM_DROP_IN_PATH,
   GUEST_AGENT_DROP_IN_PATH,
+  GUEST_BAKE_READY_MARKER_PATH,
   vmAutologin,
 } from './cloud-init-init-systems.ts';
 /**

@@ -58,6 +58,7 @@ import {
 import {
   shutdownVm,
   waitForGuestAgent,
+  waitForGuestBakeReady,
   waitForShutdown,
 } from './virsh-wait.ts';
 import {
@@ -255,8 +256,14 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
       ? LINUX_TEMPLATE_AGENT_TIMEOUT_MS
       : DEV_TOOLS_TEMPLATE_AGENT_TIMEOUT_MS,
   },);
+  await waitForGuestBakeReady({
+    name: TEMPLATE_VM_NAME,
+    timeoutMs: (recipe === NO_DEV_TOOLS_RECIPE)
+      ? LINUX_TEMPLATE_AGENT_TIMEOUT_MS
+      : DEV_TOOLS_TEMPLATE_AGENT_TIMEOUT_MS,
+  },);
 
-  rl.info('guest agent ready, shutting down template VM...',);
+  rl.info('template bake finished, shutting down template VM...',);
   await shutdownVm({ name: TEMPLATE_VM_NAME, },);
   await waitForShutdown({ name: TEMPLATE_VM_NAME, },);
 

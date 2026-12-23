@@ -20,6 +20,7 @@
  - `shortWriteAtOffset`: a write at this offset stores only half of its data and says so.
  - `maxReadCount`: reads asking for more bytes fail the way an oversized answer does.
  - `silentCommandsAfterUnanswered`: after the scripted unanswered write or read, this many following file commands fail the way a guest agent that stopped answering does, and are not applied.
+ - `bakeReadyMarkerAfterOpens`: number of opens of the Linux template bake's ready marker answered as missing before the marker appears; omitted means it is there on the first open.
 
  @module
  */
@@ -44,6 +45,8 @@ import {
   errorCodeIn,
   isRecord,
 } from '@monochromatic-dev/type-guard-core/ts';
+
+import { GUEST_BAKE_READY_MARKER_PATH, } from '../dist/final/node/index.mjs';
 
 //region Shapes
 
@@ -447,6 +450,86 @@ async function consumeSilence(directory: string,): Promise<boolean> {
 //endregion Handles
 
 //region Commands
+
+/**
+ Makes the Linux template bake's ready marker appear after the scenario's
+ configured number of opens, so a test can watch the host wait for it.
+
+ @param directory - Fake's state directory
+
+ @param scenario - Scenario with the scripted missing-open count
+ */
+async function prepareBakeReadyMarker({
+  directory,
+  scenario,
+}: {
+  readonly directory: string;
+  readonly scenario: Readonly<Record<string, unknown>>;
+},): Promise<void> {
+  /**
+   File holding the number of marker opens so far, so the count survives one
+   fake virsh process per request.
+   */
+  const counterPath = join(
+    directory,
+    'bake-ready-opens',
+  );
+  /**
+   Opens of the marker counted before this one.
+   */
+  const previousOpens = await (async function readOpens(): Promise<number> {
+    try {
+      return Number(await readFile(
+        counterPath,
+        'utf8',
+      ),);
+    }
+    catch (error) {
+      if (!errorCodeIn({
+        codes: ABSENT_PATH_ERROR_CODES,
+        error,
+      },))
+        throw error;
+      return 0;
+    }
+  })();
+  /**
+   Opens of the marker counted after this one.
+   */
+  const opens = previousOpens + 1;
+  await writeFile(
+    counterPath,
+    String(opens,),
+  );
+  /**
+   Opens the scenario answers as missing before the marker stands.
+   */
+  const after = scenario.bakeReadyMarkerAfterOpens;
+  /**
+   Number of missing opens this scenario asks for, zero when unset.
+   */
+  const missingOpens = ((typeof after) === 'number') ? after : 0;
+  if (opens <= missingOpens)
+    return;
+  /**
+   Stand-in path of the marker file on the host.
+   */
+  const hostPath = hostPathOf({
+    guestPath: GUEST_BAKE_READY_MARKER_PATH,
+    root: join(
+      directory,
+      'guest',
+    ),
+  },);
+  await mkdir(
+    dirname(hostPath,),
+    { recursive: true, },
+  );
+  await writeFile(
+    hostPath,
+    'ready\n',
+  );
+}
 
 /**
  Handles `guest-file-open`.
@@ -861,6 +944,13 @@ export async function guestFileCommand({
 },): Promise<FileCommandOutcome> {
   if (await consumeSilence(directory,)) {
     return { failure: SILENT, };
+  }
+  if ((execute === 'guest-file-open')
+    && (String(request.path,) === GUEST_BAKE_READY_MARKER_PATH)) {
+    await prepareBakeReadyMarker({
+      directory,
+      scenario,
+    },);
   }
   if (execute === 'guest-file-open') {
     return await fileOpen({

@@ -18,6 +18,7 @@ import {
 import {
   GUEST_AGENT_COMMAND_OOM_DROP_IN_PATH,
   GUEST_AGENT_DROP_IN_PATH,
+  GUEST_BAKE_READY_MARKER_PATH,
   IMAGES,
   type LinuxImageSpec,
   templateUserData,
@@ -284,6 +285,48 @@ await describe({
             );
             expect(userData.indexOf('rm --force /etc/systemd/system/qemu-guest-agent.service.d/mvm-bake-gate.conf',),).toBeLessThan(
               userData.indexOf('systemctl enable --now qemu-guest-agent',),
+            );
+          },
+        },),
+        it({
+          name: 'writes the bake-ready marker only after the recipe, cleanup and agent start',
+          fn: async () => {
+            /**
+             User-data a dev-tools bake writes, with both scripts.
+             */
+            const userData = templateUserData({
+              devTools: {
+                script: '#!/bin/sh\nset -eu\necho recipe\n',
+                scriptPath: '/root/mvm-dev-tools-recipe.sh',
+              },
+              guest: UNCONFINED_GUEST,
+              machineTraces: {
+                script: '#!/bin/sh\nset -eu\necho cleanup\n',
+                scriptPath: '/root/mvm-machine-traces-removal.sh',
+              },
+              name: TEMPLATE_HOSTNAME,
+            },);
+            /**
+             Position of the marker write.
+             */
+            const markerAt = userData.indexOf(`touch ${GUEST_BAKE_READY_MARKER_PATH}`,);
+            expect(markerAt,).toBeGreaterThan(-1,);
+            expect(markerAt,).toBeGreaterThan(
+              userData.indexOf('/bin/sh /root/mvm-dev-tools-recipe.sh',),
+            );
+            expect(markerAt,).toBeGreaterThan(
+              userData.indexOf('/bin/sh /root/mvm-machine-traces-removal.sh',),
+            );
+            expect(markerAt,).toBeGreaterThan(
+              userData.indexOf('systemctl enable --now qemu-guest-agent',),
+            );
+            /**
+             User-data an OpenRC bake writes.
+             */
+            const openrcData = userDataFor(IMAGES.alpine as LinuxImageSpec,);
+            expect(openrcData,).toContain(`touch ${GUEST_BAKE_READY_MARKER_PATH}`,);
+            expect(openrcData.indexOf(`touch ${GUEST_BAKE_READY_MARKER_PATH}`,),).toBeGreaterThan(
+              openrcData.indexOf('service qemu-guest-agent start',),
             );
           },
         },),

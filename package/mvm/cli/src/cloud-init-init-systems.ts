@@ -113,6 +113,14 @@ export const GUEST_AGENT_BAKE_GATE_DROP_IN_PATH =
   '/etc/systemd/system/qemu-guest-agent.service.d/mvm-bake-gate.conf';
 
 /**
+ Guest path of the marker file a template bake writes once every bake step has
+ finished. The host waits for this file before shutting a bake down, so an
+ image that already starts the guest agent at boot, as CachyOS Server Edition
+ does, still finishes its recipe and cleanup first.
+ */
+export const GUEST_BAKE_READY_MARKER_PATH = '/run/mvm-bake-ready';
+
+/**
  Generates the `bootcmd` block that gates the guest agent's package-install
  start until the bake's `runcmd` chain removes the gate.
 
@@ -134,7 +142,7 @@ export function templateBootcmd({
     return '';
   return `bootcmd:
   - [ mkdir, --parents, /etc/systemd/system/qemu-guest-agent.service.d ]
-  - [ sh, -c, 'printf "%s\\n" "[Unit]" "ConditionPathExists=/run/mvm-bake-ready" > ${GUEST_AGENT_BAKE_GATE_DROP_IN_PATH}' ]
+  - [ sh, -c, 'printf "%s\\n" "[Unit]" "ConditionPathExists=${GUEST_BAKE_READY_MARKER_PATH}" > ${GUEST_AGENT_BAKE_GATE_DROP_IN_PATH}' ]
 `;
 }
 
@@ -235,6 +243,7 @@ function templateRuncmdSystemd({
     `rm --force ${GUEST_AGENT_BAKE_GATE_DROP_IN_PATH}`,
     'systemctl daemon-reload',
     'systemctl enable --now qemu-guest-agent',
+    `touch ${GUEST_BAKE_READY_MARKER_PATH}`,
   ];
   /**
    Commands that run the bake chain and then start the guest agent.
@@ -299,6 +308,7 @@ function templateRuncmdOpenrc(): string {
   return `runcmd:
   - rc-update add qemu-guest-agent
   - service qemu-guest-agent start
+  - touch ${GUEST_BAKE_READY_MARKER_PATH}
 `;
 }
 
