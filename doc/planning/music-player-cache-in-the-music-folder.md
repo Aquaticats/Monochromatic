@@ -513,6 +513,13 @@ the reader goes on at the next mark whose record holds,
 so a write cut short costs that record and nothing before or after it.
 The file starts with its format's version.
 An app that meets a newer version leaves that file alone and writes its own.
+If the start itself is damaged,
+which is twelve bytes,
+the device's file cannot be read.
+The app then leaves it where it is,
+starts a file under a new number,
+and takes back what it finds in the other devices' files and in the private cache.
+What nobody else has is measured again.
 
 It is written anew when more than half of it is records that a later one replaced.
 The older file is deleted only after the new one was read back whole.
