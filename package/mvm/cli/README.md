@@ -3458,7 +3458,8 @@ On CachyOS the same recipe prepares the system with pacman,
 upgrading the whole system in the install transaction and cleaning the pacman caches afterwards.
 A CachyOS dev-tools create uses the same plain-template fallback as Ubuntu,
 and starts its bake in the background unit `mvm-libvirt-dev-tools-template-bake-cachyos.service`.
-The daily update does not renew CachyOS templates yet.
+The daily update renews the CachyOS templates that stand
+(see [Renewing every image or only what changed](#renewing-every-image-or-only-what-changed)).
 
 Read the marker in a guest with `cat /opt/mvm-dev-tools/manifest`.
 Its first line is `digest=<32 lower-case hex characters>`,
@@ -3505,7 +3506,8 @@ so other work goes first.
 and renews the Ubuntu Podman dev-tools image when its recipe digest changed;
 `mvm --backend podman update` renews the Ubuntu Podman dev-tools image too,
 and the CachyOS one when one stands;
-the libvirt update does not renew the CachyOS one.
+the libvirt update does not renew the CachyOS Podman image.
+It renews a CachyOS dev-tools template only when one stands.
 Only those updates remove an older template or Podman image of the system they
 renew,
 after the new one
@@ -3558,7 +3560,8 @@ VirtIO ISO and serial drivers have separate checks.
 `mvm --backend libvirt update` without a flag renews every image it keeps:
 it downloads each base image again and bakes every template under a new dated
 name,
-even when nothing about them changed.
+even when nothing about them changed,
+except that an Ubuntu or CachyOS dev-tools template already carrying the current recipe digest is left as it is.
 `mvm --backend libvirt update --only-what-changed` renews only what changed:
 
 - a base image is downloaded only when its publisher offers other bytes,
@@ -3577,7 +3580,7 @@ even when nothing about them changed.
   just before the next renewal still has a month of use.
 
 When a publisher cannot be reached,
-that image and its templates stay as they
+`--only-what-changed` leaves that image and its templates as they
 are with one line,
 and the other images go on.
 A Windows evaluation template's age is read from its bake record,
@@ -3602,7 +3605,29 @@ it builds none,
 and the first `mvm --backend podman create --image cachyos` starts the bake.
 A renewal of one system that fails does not keep the other one from its turn;
 the command reports each failure and ends with status 1.
-A libvirt update does not renew the CachyOS image.
+A libvirt update does not renew the CachyOS Podman image.
+
+#### CachyOS guests in an update
+
+A libvirt update renews only what of CachyOS already stands on the computer,
+at the x86-64 level of this computer's processor:
+
+- with no CachyOS base image and no CachyOS template here,
+  it downloads nothing and bakes nothing;
+- a base image is renewed when it or a CachyOS template stands;
+- a plain template is renewed only when a plain one stands,
+  and a dev-tools template only when a dev-tools one stands;
+- where no `chromapm.lock.json` is found,
+  the dev-tools template stays as it is;
+- an older template is removed as for the other images,
+  and stays while a guest's disk is built on it.
+
+With `--only-what-changed`,
+the base image is downloaded only when CachyOS publishes other bytes,
+and a template is baked only when its base image or its recipe changed.
+A CachyOS renewal that fails keeps no other image from its turn,
+and the update ends with status 1 naming what failed.
+A computer that is not x86-64 has no CachyOS image to renew.
 
 ### Replacing an image or template
 
