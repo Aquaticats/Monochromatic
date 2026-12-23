@@ -404,6 +404,16 @@ with 40 invented files:
 - A media key for a loaded track,
   playing or paused,
   leaves the player's notification and its controls in place.
+- Play in the notification while a call holds the audio ended the app before `0df6734e148`,
+  in three of three presses with the app in the background,
+  about 40 s after the press:
+  media3 enters the foreground only for a player that is set to play.
+  With that commit the app lived through ten of ten,
+  its notification kept its controls,
+  and the service left the foreground again.
+  Without a call the same button played in ten of ten,
+  a notification swiped away stayed away in three of three,
+  and Play worked again after the call.
 - The Memory row stands in line at the usual and at the largest font,
   on both screens,
   light and dark,
