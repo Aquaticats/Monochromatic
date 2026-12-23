@@ -28,6 +28,7 @@ exclude = [
   "/.config",
   "/BUILD",
   "/DESIGN.md",
+  "/asset/readme",
   "/bin",
   "/doc",
   "/e2e",
