@@ -486,6 +486,34 @@ the next `mvm exec`,
 [What a paused Beam machine keeps and costs](doc/what-a-paused-beam-machine-keeps-and-costs.md)
 for the measurements and why the limit is not shorter).
 
+A create,
+a run,
+and every virtual-provider Beam offer boot the newest fresh saved dev-tools
+Beam template when one stands,
+passing `--template` instead of `--image`;
+a template is fresh while under 24 hours old
+(see [What a baked dev-tools template on Beam is and what it costs](doc/what-a-baked-dev-tools-template-on-beam-is.md)).
+When none is usable,
+the create boots Beam's plain Ubuntu image,
+prints one line saying why,
+and starts a detached `systemd-run --user` unit baking a fresh template beside
+itself,
+which neither delays the create nor dies with the command.
+`--image ubuntu-plain` boots the plain image and starts no bake;
+a named other image and an explicit `run-commit` template keep what they ask
+for.
+A create never fails because of a stored template:
+an unreadable listing or a refused template falls back to the plain image with
+a line naming the reason.
+A create and `mvm --backend beam update` remove expired dev-tools templates they
+meet;
+`mvm --backend beam leftovers` names fresh and expired dev-tools templates and
+worktree run-commit templates with their ages and removes nothing,
+marking an expired one as the next create's or update's removal;
+`mvm --backend beam remove-image <name>` removes one dev-tools template and
+refuses a run-commit template;
+run-commit templates stay until `remove-template` removes them.
+
 `mvm --backend beam destroy <name>` removes the machine by the name mvm gave it and
 returns only after two reads an interval apart find it gone from Beam's listing;
 a destroy that cannot confirm it gone says so,
