@@ -28,6 +28,12 @@ export const DEV_TOOLS_MANIFEST_PATH: string = `${DEV_TOOLS_ROOT}/manifest`;
 export const DEV_TOOLS_GUEST_SCRIPT_PATH = '/root/mvm-dev-tools-recipe.sh';
 
 /**
+ Path the machine-traces removal script is written to inside a bake's guest.
+ */
+export const DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH =
+  '/root/mvm-machine-traces-removal.sh';
+
+/**
  Temporary archive path the recipe downloads into and removes after each step.
  */
 export const DEV_TOOLS_DOWNLOAD_PATH = '/root/mvm-dev-tools-download';

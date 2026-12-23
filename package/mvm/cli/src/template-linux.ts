@@ -22,8 +22,14 @@ import {
   devToolsImageChoiceOf,
   isDevToolsImage,
 } from './dev-tools-image.ts';
-import { DEV_TOOLS_GUEST_SCRIPT_PATH, } from './dev-tools-recipe-paths.ts';
-import type { DevToolsRecipe, } from './dev-tools-recipe.ts';
+import {
+  DEV_TOOLS_GUEST_SCRIPT_PATH,
+  DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
+} from './dev-tools-recipe-paths.ts';
+import {
+  machineTracesRemovalScript,
+  type DevToolsRecipe,
+} from './dev-tools-recipe.ts';
 import {
   newDatedTemplatePath,
   newestFixedImageTemplate,
@@ -200,6 +206,10 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
       },
     }),
     guest: effectiveSpec,
+    machineTraces: {
+      script: machineTracesRemovalScript(),
+      scriptPath: DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
+    },
     name: TEMPLATE_VM_NAME,
     template: true,
     vmDir,
