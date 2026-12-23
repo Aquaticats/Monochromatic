@@ -24,23 +24,28 @@ use crate::changes_types::{
     refused,
 };
 /// What:
-///     `crate::core::ServiceCore` is the decision state these methods update.
+///     `ServiceCore` is the service decision state, with `data`, the open question and the queues.
 /// Why:
-///     The methods live beside the core type and use its public fields.
+///     These other-rule change and undo methods read and replace `self.data.undo`,
+///     edit `self.data.rules` and read `self.data.older_rule_count`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ServiceCore } from './core';
+/// import { ServiceCore } from './core.ts';
 /// ```
 use crate::core::ServiceCore;
 /// What:
-///     `crate::data::{ UNDO_WINDOW_SECONDS, UndoAction, UndoRecord }` hold the last change undo record.
+///     `UNDO_WINDOW_SECONDS` is the one-minute undo window, `UNDO_ASKED_MAX_AGE_SECONDS` the
+///     five-minute oldest accepted typed undo request and `UNDO_RECORD_LIFETIME_SECONDS` the
+///     six-minute record lifetime; `UndoAction` is what a change did and `UndoRecord` one undo.
 /// Why:
-///     Other-rule changes write undo records and undo restores them within one minute.
+///     The other-rule changes write `UndoRecord` values with an `UndoAction` and check an undo
+///     request against the three time limits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { UNDO_WINDOW_SECONDS, UndoAction, UndoRecord } from './data';
+/// import { UNDO_ASKED_MAX_AGE_SECONDS, UNDO_RECORD_LIFETIME_SECONDS, UNDO_WINDOW_SECONDS,
+///   UndoAction, UndoRecord } from './data.ts';
 /// ```
 use crate::data::{
     UNDO_ASKED_MAX_AGE_SECONDS,

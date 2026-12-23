@@ -27,13 +27,15 @@ use crate::changes_helpers::{
     rule_position,
 };
 /// What:
-///     `crate::changes_types::ChangeOutcome` is the reply and plan returned to the driver.
+///     `ChangeOutcome` is the reply, plan and undo record one change returns,
+///     and `not_as_seen` builds the outcome saying the stored answer is no longer what the person saw.
 /// Why:
-///     An answer change returns its reply and the plan to apply.
+///     The answer-edit undo methods return `ChangeOutcome` values
+///     and return `not_as_seen` when the answer changed since it was seen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ChangeOutcome } from './changes_types';
+/// import { ChangeOutcome, notAsSeen } from './changes_types.ts';
 /// ```
 use crate::changes_types::{
     ChangeOutcome,
