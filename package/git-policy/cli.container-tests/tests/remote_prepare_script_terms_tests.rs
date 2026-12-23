@@ -16,6 +16,7 @@ use git_policy_cli_container_tests::remote_prepare_gate_prepare_script::*;
 use git_policy_cli_container_tests::remote_prepare_gate_script_words::{
     GATE_END_MARK,
     LAUNCHER_PATH_NODE_SCRIPT,
+    RENTED_CHECK_CRATE_MANIFESTS,
     STAMP_FILTER,
     line_as_the_account,
 };
@@ -31,6 +32,7 @@ use git_policy_cli_container_tests::rented_options_shared_constants::GATE_END_MA
 use serde_json::Value;
 use std::fs;
 use std::path::PathBuf;
+use std::process::Command;
 #[test]
 fn gate_preparation_script_covers_linter_pants_launcher_and_path_order() {
     let fixture: Value = load_fixture("scripts.json");
@@ -80,6 +82,70 @@ fn gate_preparation_script_covers_linter_pants_launcher_and_path_order() {
         assert!(path_at > install_at);
         assert!(pants_at > path_at);
     }
+}
+
+/// What:
+///  Checks the ZFS guest recipe pins the same rustup release and digest as the rented preparation.
+/// Why:
+///  two guest tools that move apart would install different installers from the same lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(recipe).toContain(`const RUSTUP_VERSION = '${RUSTUP_INIT_RELEASE}';`);
+/// expect(recipe).toContain(`const RUSTUP_INIT_SHA256 = '${RUSTUP_INIT_SHA256}';`);
+/// ```
+#[test]
+fn zfs_guest_recipe_pins_the_same_rustup_release_digest_and_archive_url() {
+    // `root` is the repository root above this sidecar crate.
+    let root: PathBuf = repository_root();
+    // `recipe_path` is the ZFS guest recipe's Rust tools fixture file.
+    let recipe_path: PathBuf = root.join("package/zfs/request-to-openzfs-kernel-device/e2e/fixture.rust-tools-for-guest-builds.ts");
+    // `recipe` is the recipe file's whole text.
+    let recipe: String = fs::read_to_string(recipe_path.as_path()).expect("ZFS recipe reads");
+    assert!(recipe.contains(&format!("const RUSTUP_VERSION = '{RUSTUP_INIT_RELEASE}';")));
+    assert!(recipe.contains(&format!("const RUSTUP_INIT_SHA256 = '{RUSTUP_INIT_SHA256}';")));
+    assert!(recipe.contains("`https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init`"));
+}
+
+/// What:
+///  Runs the launcher path Node program and checks its printed search path entries.
+/// Why:
+///  both gate scripts read this path before Pants runs, so the declaration order and bin folder must hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const printed = spawnSync('node', ['--input-type=module-typescript', '-e', LAUNCHER_PATH_NODE_SCRIPT], { cwd: repositoryRoot });
+/// expect(printed.stdout.split(':').slice(0, expected.length)).toEqual(expected);
+/// ```
+#[test]
+fn launcher_path_program_prints_the_declared_entries_in_order() {
+    // `root` is the repository root the Node program runs in.
+    let root: PathBuf = repository_root();
+    // `output` is the Node program's captured status and streams.
+    let output = Command::new("node")
+        .args(["--input-type=module-typescript", "-e", LAUNCHER_PATH_NODE_SCRIPT])
+        .current_dir(root.as_path())
+        .output()
+        .expect("node starts");
+    assert_eq!(output.status.code(), Some(0), "node said {}", String::from_utf8_lossy(output.stderr.as_slice()));
+    // `stdout` is the program's printed search path.
+    let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+    // `entries` splits that path on colons.
+    let entries: Vec<String> = stdout.split(':').map(str::to_owned).collect();
+    // `declaration_text` is the committed launcher declaration JSON.
+    let declaration_text: String = fs::read_to_string(root.join("package/environment/launcher/repository-declaration.json"))
+        .expect("launcher declaration reads");
+    // `declaration` is the parsed declaration JSON.
+    let declaration: Value = serde_json::from_str(declaration_text.as_str()).expect("declaration is JSON");
+    // `expected` maps each declared path entry under the repository root.
+    let expected: Vec<String> = declaration["pathEntries"]
+        .as_array()
+        .expect("path entries list")
+        .iter()
+        .map(|entry| return root.join(entry.as_str().expect("path entry text")).to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(entries.get(..expected.len()), Some(expected.as_slice()));
+    assert!(entries.contains(&root.join("node_modules/.bin").to_string_lossy().into_owned()));
 }
 
 #[test]
@@ -279,4 +345,42 @@ fn containerfile_states_the_pid_namespace_controls_ran_elsewhere() {
         settings_file: "s",
     });
     assert!(text.contains("CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1"));
+}
+
+/// Both scripts download every crate the checks need before the first check starts.
+///
+/// The checks run Cargo offline,
+/// so a fresh machine without those crates fails them all.
+/// The crates are read from the package's own `test.unit` target,
+/// so a crate added there and not to the list fails here.
+#[test]
+fn both_scripts_download_the_crates_of_the_checks_before_they_start() {
+    let build: String = fs::read_to_string(repository_root().join("package/git-policy/cli/BUILD")).expect("BUILD reads");
+    let target: &str = build
+        .split("\n)\n")
+        .find(|block| return block.contains("name=\"test.unit\""))
+        .expect("the package has the target test.unit");
+    let mut wanted: Vec<String> = target
+        .split("\"//package/git-policy/")
+        .skip(1)
+        .filter_map(|rest| return rest.split_once(":test\"").map(|(name, _)| return name))
+        .map(|name| return format!("package/git-policy/{name}/Cargo.toml"))
+        .collect();
+    assert!(!wanted.is_empty(), "test.unit names the crates it tests: {target}");
+    wanted.push(String::from("package/git-policy/cli/Cargo.toml"));
+    wanted.sort();
+    let mut listed: Vec<String> = RENTED_CHECK_CRATE_MANIFESTS.iter().map(|path| return (*path).to_owned()).collect();
+    listed.sort();
+    assert_eq!(listed, wanted);
+    for script in [gate_script_of("subject.tar.gz", 60, None), checks_script_of("subject.tar.gz", 60, None)] {
+        let first_check: usize = script.find("( set -o pipefail").expect("the script starts a check");
+        let settings: usize = script.find("/.cargo/config.toml").expect("the script writes the account's Cargo settings");
+        assert!(settings < first_check, "the settings stand before the first check builds anything");
+        assert!(script.contains("incremental = false") && script.contains("debug = 0"), "{script}");
+        for manifest in RENTED_CHECK_CRATE_MANIFESTS {
+            let line: String = line_as_the_account(&format!("cargo fetch --locked --manifest-path {manifest}"));
+            let at: usize = script.find(line.as_str()).unwrap_or_else(|| panic!("no download of {manifest}: {script}"));
+            assert!(at < first_check, "{manifest} is downloaded before the first check starts");
+        }
+    }
 }

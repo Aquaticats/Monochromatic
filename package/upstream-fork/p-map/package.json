@@ -4,7 +4,7 @@
   "private": true,
   "description": "Fork of p-map (by Sindre Sorhus, MIT) rewritten to TypeScript: map over iterables concurrently with limited concurrency, stopOnError, abort signal, skip values, and a backpressured async iterable variant.",
   "type": "module",
-  "version": "0.0.76",
+  "version": "0.0.77",
   "module": "dist/final/neutral/index.mjs",
   "exports": {
     ".": {

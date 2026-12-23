@@ -250,7 +250,7 @@ fn unknown_step_refuses_before_making_logs() {
     assert_eq!(stream_text(output.stdout.as_slice()), "");
     assert_eq!(
         stream_text(output.stderr.as_slice()),
-        "Error: unknown step 'nope'; use create, prepare, destroy, layout, build, rebuild, harness, record, units, refusals, underlay, snapdir, boot, boot-install, boot-clone, boot-reboot, boot-read, boot-read-failed, migration, shutdown, changeover, refused-removal, enclosed-unit, claim-owner, built-removal, remove\n"
+        "Error: unknown step 'nope'; use create, prepare, destroy, layout, build, rebuild, harness, record, units, refusals, underlay, snapdir, boot, boot-install, boot-clone, boot-reboot, boot-read, boot-read-failed, migration, shutdown, refused-removal, enclosed-unit, claim-owner, built-removal, remove\n"
     );
     assert!(!Path::new(logs.as_str()).exists());
     drop(scratch);
@@ -279,5 +279,34 @@ fn all_create_failure_reports_no_guest_destroyed() {
         stream_text(output.stderr.as_slice()),
         "zfs step 19 guest: no guest was destroyed, because this run did not create 'guest-a'\nGuestDriverError: the guest recipe's create step exited 1\n"
     );
+    drop(scratch);
+}
+
+/// What:
+///  A driver command that names an unknown step and no backend refuses the run.
+/// Why:
+///  The missing backend must be reported before the unknown step,
+///  so a caller learns how to name a backend rather than which steps exist.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// spawnSync(node, ['e2e/zfs-step-19-guest.ts', 'no-such-step']);
+/// ```
+#[test]
+fn unknown_step_without_a_backend_refuses_with_the_missing_backend_message() {
+    let (scratch, case_dir, logs) = make_case();
+    let output: Output = run_binary(
+        case_dir.as_path(),
+        &["no-such-step", "--log-dir", logs.as_str()],
+        &[],
+    );
+    assert_eq!(output.status.code(), Some(1), "missing backend exit code");
+    assert_eq!(stream_text(output.stdout.as_slice()), "", "missing backend stdout");
+    assert_eq!(
+        stream_text(output.stderr.as_slice()),
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "missing backend stderr"
+    );
+    assert!(!Path::new(logs.as_str()).exists(), "missing backend leaves no log folder");
     drop(scratch);
 }

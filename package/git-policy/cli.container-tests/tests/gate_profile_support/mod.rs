@@ -55,7 +55,12 @@ pub fn read_fixture_text(relative_path: &str) -> String {
 /// Why:
 ///     all replay tests read one deterministic case list.
 pub fn read_cases_document() -> Value {
-    let text: String = read_fixture_text("cases.json");
+    // Only the source file a refusal points at is translated.
+    // The recorded text stays as the TypeScript printed it.
+    let text: String = read_fixture_text("cases.json").replace(
+        "bin/native-gate-syscall-profile.ts",
+        "package/git-policy/cli.container-tests/src/gate_profile_syscall_profile.rs",
+    );
     return serde_json::from_str(text.as_str()).expect("cases.json is JSON");
 }
 

@@ -60,7 +60,7 @@ pub enum CheckWrapperCommand {
         #[arg(last = true, allow_hyphen_values = true, num_args = 0..)]
         gate_arguments: Vec<String>,
     },
-    /// Start the package's TypeScript checks beside a gate.
+    /// Start the package's Rust checks beside a gate.
     StartChecks {
         /// Gate unit name without `.service`.
         #[arg(long)]

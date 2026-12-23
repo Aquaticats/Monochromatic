@@ -127,6 +127,16 @@ image pull,
 image build,
 network request or guest ran while capturing.
 
+## The check list without `lint.oxlint`
+
+On 2026-12-22 the package `package/git-policy/cli` held no TypeScript any more,
+so its task `lint.oxlint` was removed.
+`checks-start.json` was edited over its parsed JSON, not recaptured:
+every `started.json` record in `startCases` lost its third check,
+the `//package/git-policy/cli:lint.oxlint` task with label `package-git-policy-cli-lint-oxlint`,
+so each record lists the remaining `test.unit` and `lint.types` checks.
+No other field of this file changed.
+
 ## Limitations
 
 - Timing values are not compared beyond the fixed deadline and grace numbers.

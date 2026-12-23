@@ -136,6 +136,34 @@ fn spellings_that_disagree() {
     run_case("spellings-that-disagree");
 }
 
+/// Captured case spellings-that-disagree-absolute-path-argument-array:
+/// a multi-line argument array holding an absolute path names no path folders.
+#[test]
+fn spellings_that_disagree_absolute_path_argument_array() {
+    run_case("spellings-that-disagree-absolute-path-argument-array");
+}
+
+/// Captured case spellings-that-disagree-child-folder:
+/// the child folder inside the carried folder needs no child-folder list to stay unreached.
+#[test]
+fn spellings_that_disagree_child_folder() {
+    run_case("spellings-that-disagree-child-folder");
+}
+
+/// Captured case spellings-that-disagree-nested-run:
+/// a joined run whose file stands two names after the folder is refused.
+#[test]
+fn spellings_that_disagree_nested_run() {
+    run_case("spellings-that-disagree-nested-run");
+}
+
+/// Captured case spellings-that-disagree-single-line-absolute-path-array:
+/// a single-line argument array holding an absolute path beside the folder name names no path folders.
+#[test]
+fn spellings_that_disagree_single_line_absolute_path_array() {
+    run_case("spellings-that-disagree-single-line-absolute-path-array");
+}
+
 /// Captured case super-rewrites.
 #[test]
 fn super_rewrites() {

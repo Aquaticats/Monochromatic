@@ -181,6 +181,54 @@
       ]
     },
     {
+      "name": "more memory alone changes the key",
+      "operation": "campaign-key-parts",
+      "input": {
+        "controls": {
+          "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+          "names": [
+            "first guard",
+            "second guard"
+          ]
+        },
+        "harness": "harness-a",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 512
+        }
+      },
+      "expected": [
+        "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+        "harness-a",
+        "4294967296",
+        "512"
+      ]
+    },
+    {
+      "name": "more processes alone change the key",
+      "operation": "campaign-key-parts",
+      "input": {
+        "controls": {
+          "sha256": "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+          "names": [
+            "first guard",
+            "second guard"
+          ]
+        },
+        "harness": "harness-a",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": [
+        "731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3",
+        "harness-a",
+        "2147483648",
+        "1024"
+      ]
+    },
+    {
       "name": "bare byte count is accepted",
       "operation": "campaign-key-parts",
       "input": {

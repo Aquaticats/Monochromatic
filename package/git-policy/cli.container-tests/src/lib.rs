@@ -165,7 +165,7 @@ pub(crate) mod gate_proof_evidence;
 /// evidence decision and limit comparison.
 pub mod gate_proof;
 
-/// The records one gate's TypeScript checks leave beside its log.
+/// The records one gate's Rust checks leave beside its log.
 pub mod gate_verdict_check_answer_types;
 
 /// Exported constants and bounds of the gate verdict readers.
@@ -3971,3 +3971,10 @@ pub mod apply_source_move_commands;
 /// Why:
 ///  Fixture command runs exercise the Git boundary without running real Git.
 pub mod apply_source_move_git_stand_in_program;
+
+/// What:
+///  Reads Git's mount-point and root-folder not-a-repository sentences as one statement.
+/// Why:
+///  Recorded fixture errors keep the form captured on one file system layout
+///  while another machine prints the other form.
+pub mod git_not_a_repository_sentence;

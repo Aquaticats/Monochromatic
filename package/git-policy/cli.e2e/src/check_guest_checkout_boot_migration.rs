@@ -100,8 +100,10 @@ pub fn migrate_and_roll_back<Runner: ProgramRunner>(
         MigrationBootPlan::Reboot => install_the_plan(guest)?,
         MigrationBootPlan::Installed => {
             let mut lines: Vec<String> = shell_header();
+            // The boot arm's plan names two mounts more than this one,
+            // so on a guest that ran it the file stands with other bytes.
             lines.push(format!(
-                "{INSTALLED_PROGRAM} monochromatic-git-policy-cli zfs-root write-boot-units --checkout {CHECKOUT_PATH}"
+                "{INSTALLED_PROGRAM} monochromatic-git-policy-cli zfs-root write-boot-units --checkout {CHECKOUT_PATH} --replace"
             ));
             lines.push(String::from("systemctl daemon-reload"));
             lines.extend(require_loaded_checkout(CHECKOUT_PATH));

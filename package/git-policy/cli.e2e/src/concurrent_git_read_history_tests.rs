@@ -26,6 +26,7 @@ use crate::concurrent_git_read_history::{
 };
 use crate::concurrent_git_read_landed_commit::landed_commit;
 use crate::concurrent_git_read_target::WatchedRealGitRunner;
+use crate::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 use crate::concurrent_git_read_test_repository::{
     TestRepository,
     bytes_field,
@@ -155,7 +156,11 @@ fn assert_rejected(
     let expected_message: &str = expected["message"]
         .as_str()
         .expect("an error message is text");
-    assert_eq!(normalized, expected_message, "{name}");
+    assert_eq!(
+        normalize_git_not_a_repository_sentence(normalized.as_str()),
+        normalize_git_not_a_repository_sentence(expected_message),
+        "{name}"
+    );
 }
 
 /// What:

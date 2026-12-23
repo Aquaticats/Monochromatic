@@ -567,3 +567,34 @@ fn malformed_flag_is_refused_by_clap() {
     assert!(stderr.contains("--name"), "clap names --name: {stderr}");
     assert!(stderr.contains("value"), "clap says a value is required: {stderr}");
 }
+
+/// What:
+///  A driver command that names an unknown step and no backend refuses the run.
+/// Why:
+///  The missing backend must be reported before the unknown step,
+///  so a caller learns how to name a backend rather than which steps exist.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// spawnSync(node, ['e2e/zfs-step-21-guest.ts', 'no-such-step']);
+/// ```
+#[test]
+fn unknown_step_without_a_backend_refuses_with_the_missing_backend_message() {
+    let scratch: tempfile::TempDir = support_case_folder::fresh_case();
+    let case_dir: &Path = scratch.path();
+    let logs: std::path::PathBuf = case_dir.join("logs");
+    let logs_text: String = logs.to_string_lossy().into_owned();
+    let output: Output = run_binary(
+        case_dir,
+        &["no-such-step", "--log-dir", logs_text.as_str()],
+        &[],
+    );
+    assert_eq!(output.status.code(), Some(1), "missing backend status");
+    assert_eq!(stream_text(output.stdout.as_slice()), "", "missing backend stdout");
+    assert_eq!(
+        stream_text(output.stderr.as_slice()),
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "missing backend stderr"
+    );
+    assert!(!logs.exists(), "missing backend leaves no log folder");
+}

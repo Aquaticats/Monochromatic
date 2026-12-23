@@ -122,7 +122,7 @@ fn concurrent_image_arguments_match_the_captured_grammar() {
         assert_eq!(usage_error.message(), USAGE_MESSAGE);
     }
     let cli = ConcurrentImageCli::try_parse_from([
-        "e2e-native-container.ts",
+        "run_concurrent_suite",
         "image",
         "--memory",
         "4g",

@@ -644,11 +644,23 @@ jobs:
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Install the repository tools this job runs
-# The wrapper package's TypeScript unit tests start the repository linter on fixture trees, as the quick job's lint
-# check does, so this job installs it beside the tools its own steps run.
+# The tests of the wrapper's tools start the repository linter on fixture trees, as the quick job's lint check does, so
+# this job installs it beside the tools its own steps run.
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: cargo-shadow nextest monochromatic-lint
+      - name: Fetch the locked crates the tests of the wrapper's tools compile against
+        if: ${{ needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' }}
+# Those tests run offline and locked, so every crate their manifests lock must be in the registry cache first.
+# Three crates and their tests build here at once. With debugging data and incremental caches that filled a disk of 50 GB on
+# a rented machine, so Cargo's settings turn both off. A file carries them, because Pants hands a task only the environment
+# variables its target names.
+        run: |
+          mkdir --parents "${CARGO_HOME:-$HOME/.cargo}"
+          printf '%s\n' '[build]' 'incremental = false' '[profile.dev]' 'debug = 0' >> "${CARGO_HOME:-$HOME/.cargo}/config.toml"
+          cargo fetch --locked --manifest-path package/git-policy/cli.container-tests/Cargo.toml
+          cargo fetch --locked --manifest-path package/git-policy/cli.e2e/Cargo.toml
+          cargo fetch --locked --manifest-path package/git-policy/cli.mutation/Cargo.toml
       - name: Run the fast-subset tasks this push selected
 # One loop, not one job per task: a loop bills one rounded minute where a matrix bills one per leg. Every selected task
 # starts whatever the tasks before it did, and the step publishes which of them passed, so each task keeps its own

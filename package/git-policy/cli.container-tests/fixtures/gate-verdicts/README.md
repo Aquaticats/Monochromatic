@@ -121,6 +121,27 @@ and stay identical on every machine.
   exported constants and bounds,
   not a record.
 
+## The check list without `lint.oxlint`
+
+On 2026-12-22 the package `package/git-policy/cli` held no TypeScript any more,
+so its task `lint.oxlint` was removed.
+Four files were edited over their parsed JSON, not recaptured:
+
+- `verdict/constants.json`:
+  `noChecksStartedSentence` says no Rust checks were started,
+  and `recordedCheckTasks` lists the two remaining tasks.
+- `verdict/check-answer-paths.json`:
+  the default named-checks case lists the two remaining tasks.
+- `verdict/verdict-cli.json` and `verdict/check-answers.json`:
+  every start record and answer map lists the two remaining checks,
+  the checks header says the Rust checks started beside the gate,
+  the pending wrong lines no longer name `lint.oxlint`,
+  the case that reported a missing `lint.oxlint` answer now leaves `lint.types` unanswered and running,
+  and the case names say all checks rather than all three.
+
+The remaining TypeScript compiler wording in the failed lint.types answers is recorded answer data,
+not a sentence the programs print.
+
 ## Normalization
 
 Every fixture is stable across two captures with byte-identical output.

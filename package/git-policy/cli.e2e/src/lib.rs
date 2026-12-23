@@ -1127,6 +1127,13 @@ pub mod concurrent_catalog_consumer;
 pub mod concurrent_git_read_target;
 
 /// What:
+///  Reads Git's mount-point and root-folder not-a-repository sentences as one statement.
+/// Why:
+///  Recorded fixture errors keep the form captured on one file system layout
+///  while another machine prints the other form.
+pub mod git_not_a_repository_sentence;
+
+/// What:
 ///  Read-only real-Git history,
 ///  tree,
 ///  ancestry,
@@ -3726,8 +3733,6 @@ pub mod check_guest_checkout_boot_arm_scripts;
 /// built-removal and shutdown arm scripts.
 pub mod check_guest_checkout_boot_guest_test_arms;
 
-/// The root-copy changeover rehearsal scripts.
-pub mod check_guest_checkout_boot_changeover_scripts;
 
 /// One migration step record.
 pub mod check_guest_checkout_boot_migration_step;
@@ -3772,8 +3777,6 @@ pub mod check_guest_checkout_boot_build;
 /// The boot plan arms and failing-provider boots.
 pub mod check_guest_checkout_boot_boot;
 
-/// The root-copy changeover rehearsal.
-pub mod check_guest_checkout_boot_changeover;
 
 /// The shutdown stop-line arm.
 pub mod check_guest_checkout_boot_shutdown;
@@ -3782,7 +3785,6 @@ pub mod check_guest_checkout_boot_shutdown;
 pub mod check_guest_checkout_boot_migration;
 
 /// The step 19 arms other than boot,
-/// changeover,
 /// migration and shutdown.
 pub mod check_guest_checkout_boot_arms;
 

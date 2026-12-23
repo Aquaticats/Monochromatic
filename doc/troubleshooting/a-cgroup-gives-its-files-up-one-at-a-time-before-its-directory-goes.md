@@ -102,7 +102,8 @@ and `bin/native-gate-container-cgroup-memory.ts` reads a gate container's.
 The check scope's callers are `bin/native-check-scope-watch-accounting.ts` for the watch and
 `bin/native-capped-scope-command.ts` for its look after the check has ended;
 the container's are `bin/native-gate-container-memory.ts` for the watch the gate reports a kill from and
-`bin/native-gate-container-peaks.ts` for the recorder that writes one line per sample.
+`package/git-policy/cli.container-tests/src/gate_measurements_peaks_reading.rs`
+for the recorder that writes one line per sample.
 
 What `native:ts-checks` prints for a scope whose group loses `pids.events` and `cpu.stat` before the runner looks again,
 before and after that rule:
@@ -184,7 +185,8 @@ after is issue 6614's round):
    Both answer that the cgroup is not there,
    and the last whole reading is what a caller is judged on.
 
-A recorder writes one line per sample (`bin/native-gate-container-peaks.ts`):
+A recorder writes one line per sample
+(`package/git-policy/cli.container-tests/src/gate_measurements_peaks_reading.rs`):
 before,
 every order that answered a part of the group wrote a sample line,
 and the end line repeated the last one;
@@ -202,15 +204,18 @@ the second only says the reading is not one to keep.
 
 ## What the gate prints for such a container, before and after
 
-The fixture is a control group with a whole reading that counted one kill,
-held at `pids.peak` by a named pipe while the group loses `memory.events`
-(`holdStandInCgroupReading` in `package/git-policy/cli/bin/stand-in-cgroup-files-for-tests.ts`),
-so the loss happens at a chosen point of a reading and no pause decides it.
-The control that holds the fixture is the one in `package/git-policy/cli/bin/native-gate-container-memory.unit.test.ts`
-whose name says it keeps the whole reading a killed container gave when its group loses `memory.events` part way through
-the next,
-and it asks the printer the gate's own container run prints with,
-`containerMemoryKilledLine` in `bin/native-gate-container-memory.ts`.
+The fixture this record used was a control group with a whole reading that counted one kill,
+held at `pids.peak` by a named pipe while the group loses `memory.events`,
+so the loss happened at a chosen point of a reading and no pause decided it.
+The named-pipe hold lives in
+`package/git-policy/cli.container-tests/src/scope_accounting_watch_tests.rs`;
+the gate container memory control is
+`keeps_the_whole_reading_a_killed_container_gave_when_its_group_loses_memory_events_part_way_through_the_next_so_the_gate_still_names_the_kill`
+in `package/git-policy/cli.container-tests/tests/gate_measurements_ts_watch_terms.rs`,
+which removes `memory.events` and waits instead of holding the pipe,
+and it asks `container_memory_killed_line` in
+`package/git-policy/cli.container-tests/src/gate_measurements_memory.rs`.
+`containerMemoryKilledLine` in `bin/native-gate-container-memory.ts` prints the same line.
 
 - Before,
   the watch kept `{}` as the container's events,

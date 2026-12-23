@@ -112,6 +112,15 @@ machine identifier,
 address,
 random identifier or capture time appears in a fixture.
 
+## The check list without `lint.oxlint`
+
+On 2026-12-22 the package `package/git-policy/cli` held no TypeScript any more,
+so its task `lint.oxlint` was removed.
+`checks-start.json` and `main-tip.json` were edited over their parsed JSON, not recaptured:
+`recordedCheckTasks` and every `startedRecordText` lost the third check,
+and the checked answers lists in `checks-start.json` lost the third entry.
+The remaining `test.unit` and `lint.types` entries are unchanged.
+
 ## Limitations and gaps
 
 - The capture used a fake `systemd-run` and a fake `podman`.

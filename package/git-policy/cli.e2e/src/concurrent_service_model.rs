@@ -87,7 +87,10 @@ pub const SERVICE_MODE_WORDS: &[&str] = SERVICE_WORDS;
 /// What:
 ///  The environment variable that arms one service fault point.
 /// Why:
-///  The stand-in helper and the real wrapper service both read this one name.
+///  The stand-in helper and a wrapper built with `test-only-switches` both read this one name.
+///  The call that ends the service at a fault point stands in the release executable,
+///  and the read of the variable does not,
+///  so setting it changes nothing there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

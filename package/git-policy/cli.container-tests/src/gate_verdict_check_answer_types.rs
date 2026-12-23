@@ -1,4 +1,4 @@
-//! The records one gate's TypeScript checks leave beside its log.
+//! The records one gate's Rust checks leave beside its log.
 //!
 //! A `started.json` names the gate,
 //! unit,

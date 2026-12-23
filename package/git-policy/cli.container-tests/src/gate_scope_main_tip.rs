@@ -76,7 +76,7 @@ use crate::gate_scope_arguments::gate_caps_from_options;
 /// Import the checks start and its default caps.
 ///
 /// What:
-///     `default_checks_unit_caps` and `start_checks_beside_gate_with_launcher` start the three checks.
+///     `default_checks_unit_caps` and `start_checks_beside_gate_with_launcher` start the checks.
 /// Why:
 ///     main tip starts them only after the gate was queued.
 ///

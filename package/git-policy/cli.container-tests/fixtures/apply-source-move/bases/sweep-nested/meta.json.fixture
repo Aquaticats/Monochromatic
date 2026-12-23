@@ -1,0 +1,13 @@
+{
+  "directories": [
+    "decided",
+    "src/native/first_folder/uses",
+    "src/native/second_folder/uses"
+  ],
+  "links": [
+    {
+      "path": "src/native/second_folder/a_nested_folder/uses/second_folder",
+      "target": "../.."
+    }
+  ]
+}

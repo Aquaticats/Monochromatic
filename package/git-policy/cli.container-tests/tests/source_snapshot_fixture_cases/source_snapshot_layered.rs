@@ -251,6 +251,118 @@ fn metadata_target_for_kinds(
     ]);
 }
 
+/// What:
+///  Writes a small crate with a real lockfile, builds its stand-in tree with
+///  the real `cargo metadata`, and runs `cargo check` over the stand-ins alone.
+/// Why:
+///  The captured tree bytes must also be a crate Cargo resolves and checks, not only match a manifest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await writeDependencyStubs({ treeRoot: root.path, crates: ['fixture/crate'] });
+/// await runCommand({ command: 'cargo', args: ['check', '--offline', '--locked', '--lib', '--bins', '--manifest-path', join(stub, 'Cargo.toml')] });
+/// ```
+#[test]
+fn dependency_stubs_alone_let_cargo_check_the_crate() {
+    let scratch = scratch_dir("source-snapshot-layered-cargo-check-");
+    let root: PathBuf = scratch.path().to_path_buf();
+    let real: PathBuf = root.join("package/fixture/crate");
+    mkdir_mode(&real.join("src"), 0o755);
+    mkdir_mode(&real.join("tests"), 0o755);
+    // What: The manifest declares lib, bin, test and build targets inside an empty workspace.
+    // Why:  They are the target kinds a stand-in is written for, and the workspace stops Cargo finding an outer one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await writeFile(join(real, 'Cargo.toml'), '[package] ... [workspace]');
+    // ```
+    write_mode(
+        &real.join("Cargo.toml"),
+        "[package]\nname = \"layered-fixture\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[lib]\npath = \"src/root.rs\"\n[[bin]]\nname = \"entry\"\npath = \"src/entry.rs\"\n[[test]]\nname = \"probe\"\npath = \"tests/probe.rs\"\n[workspace]\n",
+        0o644,
+    );
+    write_mode(&real.join("src/root.rs"), "pub fn real_item() {}\n", 0o644);
+    write_mode(
+        &real.join("src/entry.rs"),
+        "fn main() { layered_fixture::real_item(); }\n",
+        0o644,
+    );
+    write_mode(
+        &real.join("tests/probe.rs"),
+        "#[test]\nfn uses_real() { layered_fixture::real_item(); }\n",
+        0o644,
+    );
+    write_mode(&real.join("build.rs"), "fn main() {}\n", 0o644);
+    // What: `generate-lockfile --offline` writes the lock the locked metadata and check calls need.
+    // Why:  Cargo's own lockfile is the only one `--locked` accepts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await runCommand({ command: 'cargo', args: ['generate-lockfile', '--offline', '--manifest-path', join(real, 'Cargo.toml')] });
+    // ```
+    let mut generate: Command = Command::new("cargo");
+    generate
+        .arg("generate-lockfile")
+        .arg("--offline")
+        .arg("--manifest-path")
+        .arg(real.join("Cargo.toml"));
+    generate.env_remove("CARGO_TARGET_DIR");
+    generate.stdin(std::process::Stdio::null());
+    let generated = output_of_within_bound(&mut generate, Duration::from_secs(60))
+        .expect("cargo generate-lockfile starts");
+    assert!(
+        generated.status.success(),
+        "cargo generate-lockfile exits zero: {}",
+        String::from_utf8_lossy(generated.stderr.as_slice())
+    );
+    let result = write_dependency_stubs_with_program(
+        root.as_path(),
+        &[String::from("fixture/crate")],
+        root.as_path(),
+        Path::new("cargo"),
+    );
+    assert!(
+        result.is_ok(),
+        "stand-ins are written from real cargo metadata: {:?}",
+        result.err()
+    );
+    let stub: PathBuf = root.join("image-root/package/fixture/crate");
+    assert_eq!(
+        std::fs::read_to_string(stub.join("src/root.rs")).expect("stub lib reads"),
+        ""
+    );
+    assert_eq!(
+        std::fs::read_to_string(stub.join("src/entry.rs")).expect("stub bin reads"),
+        "fn main() {}\n"
+    );
+    // What: `cargo check` over the stand-in tree alone.
+    // Why:  Missing or malformed stand-ins would fail here even when the captured tree bytes match.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await runCommand({ command: 'cargo', args: ['check', '--offline', '--locked', '--lib', '--bins', '--manifest-path', join(stub, 'Cargo.toml')] });
+    // ```
+    let mut check: Command = Command::new("cargo");
+    check
+        .arg("check")
+        .arg("--offline")
+        .arg("--locked")
+        .arg("--lib")
+        .arg("--bins")
+        .arg("--manifest-path")
+        .arg(stub.join("Cargo.toml"));
+    check.env_remove("CARGO_TARGET_DIR");
+    check.current_dir(root.as_path());
+    check.stdin(std::process::Stdio::null());
+    let checked =
+        output_of_within_bound(&mut check, Duration::from_secs(60)).expect("cargo check starts");
+    assert!(
+        checked.status.success(),
+        "the stand-ins alone let cargo check the crate: {}",
+        String::from_utf8_lossy(checked.stderr.as_slice())
+    );
+}
+
 #[test]
 fn touched_cargo_run_touches_sources_and_passes_arguments_unchanged() {
     let scratch = scratch_dir("source-snapshot-touched-run-");

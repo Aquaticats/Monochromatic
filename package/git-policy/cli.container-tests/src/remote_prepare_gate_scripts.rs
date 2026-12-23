@@ -50,6 +50,7 @@ use crate::remote_prepare_gate_script_words::{
     GATE_PROGRAM_BUILD_LINE,
     GATE_PROGRAM_WORDS,
     LAUNCHER_PATH_NODE_SCRIPT,
+    RENTED_CHECK_CRATE_MANIFESTS,
     RENTED_GATE_CHECKS_LOG,
     RENTED_GATE_LOG,
     STAMP_FILTER,
@@ -108,6 +109,41 @@ fn launcher_path_line() -> String {
 }
 
 /// What:
+///  `check_crates_lines_of` returns the line that writes the account's Cargo settings,
+///  then one download line per manifest the checks need.
+/// Why:
+///  The checks run Cargo offline,
+///  and a fresh machine holds none of their crates.
+///  They also build every crate and its tests at once.
+///  With debugging data and incremental caches that filled a disk of 50 GB,
+///  so the settings turn both off,
+///  as the gate's own containers do.
+///  A file carries them,
+///  because Pants hands a task only the environment variables its target names.
+///  The lines name the manifests from the repository folder,
+///  where both scripts stand at that point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const checkCratesLines = () => [settingsLine, ...RENTED_CHECK_CRATE_MANIFESTS.map((manifest) => lineAsTheAccount(`cargo fetch --locked --manifest-path ${manifest}`))];
+/// ```
+fn check_crates_lines_of() -> Vec<String> {
+    let settings: String = line_as_the_account(&format!(
+        "sh -c {}",
+        shell_quote(&format!(
+            "printf '%s\\n' '[build]' 'incremental = false' '[profile.dev]' 'debug = 0' > {RENTED_ACCOUNT_HOME}/.cargo/config.toml"
+        ))
+    ));
+    let mut lines: Vec<String> = vec![settings];
+    lines.extend(RENTED_CHECK_CRATE_MANIFESTS.iter().map(|manifest| {
+        return line_as_the_account(&format!(
+            "cargo fetch --locked --manifest-path {manifest}"
+        ));
+    }));
+    return lines;
+}
+
+/// What:
 ///  `gate_path_export` returns the PATH export the gate and checks scripts share.
 /// Why:
 ///  Pinned Node,
@@ -161,8 +197,9 @@ pub fn gate_script_of(
         line_as_the_account(
             "pants --no-pantsd export-codegen //package/environment/launcher:build",
         ),
-        mark_line_of("install-end"),
     ]);
+    lines.extend(check_crates_lines_of());
+    lines.push(mark_line_of("install-end"));
     lines.extend(sampler_lines_of());
     lines.push(mark_line_of("checks-start"));
     lines.extend(checks_start_lines_of(
@@ -205,7 +242,7 @@ pub fn gate_script_of(
 /// What:
 ///  `checks_script_of` returns the script a rented machine runs when only the checks are asked for.
 /// Why:
-///  A round mending a check lays the pushed tree down itself and reads back all three marks.
+///  A round mending a check lays the pushed tree down itself and reads back every check mark.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -233,8 +270,9 @@ pub fn checks_script_of(
         line_as_the_account(
             "pants --no-pantsd export-codegen //package/environment/launcher:build",
         ),
-        mark_line_of("checks-start"),
     ]);
+    lines.extend(check_crates_lines_of());
+    lines.push(mark_line_of("checks-start"));
     lines.extend(checks_start_lines_of(
         "checks_process",
         checks_deadline_seconds,

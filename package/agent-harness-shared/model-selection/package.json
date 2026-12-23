@@ -4,7 +4,7 @@
   "description": "Shared model selection logic for pi plugins and harness-neutral agent packages",
   "type": "module",
   "private": true,
-  "version": "0.0.12",
+  "version": "0.0.13",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

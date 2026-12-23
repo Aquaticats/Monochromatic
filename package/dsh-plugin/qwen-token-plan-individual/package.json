@@ -4,7 +4,7 @@
   "description": "Qwen Token Plan Individual provider for DSH: owns the qwen-token-plan-individual pi-ai route over the shipped llm-pi-ai adapter, serving every serviceable chat model the endpoint lists today against a curated facts table with sibling fallback, and a checked-in listing snapshot standing in while the endpoint is unreachable",
   "type": "module",
   "private": true,
-  "version": "0.0.110",
+  "version": "0.0.111",
   "engines": {
     "dsh": "0.3.0-rc.4"
   },

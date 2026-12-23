@@ -90,8 +90,11 @@ This page says in what order, and how each piece is shown to work.
   A second look at pictures: names, sentences and `doctor` are good, but setting up on the first run failed each time
   and said "nothing was changed" although programs and service were in place.
   That is mended: five first runs in a row worked from nothing, in about a second each.
-  The permission window of Windows is not shown yet: the test machine is Server Core and has none.
-  A test machine with a desktop is being added to `mvm` for it.
+  The permission window of Windows was looked at on the image `windows-desktop` of `mvm` (on `main` since `e0d9a09cd12`):
+  one window for the first run together with the first change, and one for each later change.
+  Saying no or closing it changes nothing and says so. It calls `wfwc.exe` an app from an unknown publisher, because it is not signed.
+  Being mended after reading the code: how the console and its raised part talk to each other,
+  because the last change to that breaks the first run, and another program of the same person could step in between.
   `wfwc doctor` is added: it checks everything `wfwc` depends on, changes nothing, and names the command that mends a trouble.
   It shares its checks with setting up.
 - The window of piece 6 is written on branch `feat/windows-firewall-pop-up`: it opens in under 0.1 s, uses 19 MB,
@@ -101,6 +104,12 @@ This page says in what order, and how each piece is shown to work.
   Shown in 100 of 100 starts, 99 of them within a second. It can be answered by touch and pen; a real finger was not shown.
   It asks only about programs going out; visitors stay in the list of `wfwc`.
   The service itself starts it, so questions for it do not go through the channel other programs can read.
+- The service starts the window of piece 6 by itself, on branch `feat/windows-firewall-pop-up-in-service`.
+  Seen on the test machine: the question, two programs one after the other, asking again after 30 seconds,
+  and Windows' permission window where it is needed. Not finished.
+- Undo has two faults in the service, being mended on the same branch:
+  it puts back a copy of the whole list, so a block that came in between is lost,
+  and it counts the minute until Windows' permission comes instead of until the person typed `wfwc undo`.
 - A block stops visitors too, not only going out, because the person is told that the program cannot use the internet.
 - For piece 5: a failed change says "nothing was changed", so a change that fails halfway has to be taken back first.
 - "Until the PC restarts" is recognised by the number Windows gives each start.
@@ -112,6 +121,23 @@ This page says in what order, and how each piece is shown to work.
 - A refused program is known to a listener about a second later:
   twelve tries took between 1005 and 1364 ms from the attempt to the event, on the same machine.
   That is soon enough for the pop-up, and it needs no repeated reading of the log.
+- Taking over is written on branch `feat/windows-firewall-take-over-older` and was sent back once.
+  Shown on the test machine: 49 folders and 2013 old rules taken over in about 95 s, an allowed program never lost its connection,
+  a kill in each phase was taken up again, and going back works in 18 s.
+  Found while reading it:
+  - The new service refuses to start on an ordinary PC, because it takes two rights that Windows itself sets on `C:\` for a danger.
+    One only allows reading, the other only counts for what is made inside.
+    The owner's PC has both. All three runs of 2026-12-22 had changed `C:\` on their test machines to get past it,
+    so whatever they showed there has to be shown again with the mended service.
+  - The record of an unfinished take-over was believed without checking who wrote it.
+  - A restart of the PC in the middle would have started the older service again.
+- The README of `wfwc` gets a true video of its window and commands,
+  made by the session that records every README:
+  [Terminal recordings in every CLI README](terminal-recordings-in-every-cli-readme.md).
+  Once `wfwc` is settled and on `main`, that session needs two answers from here:
+  how to put the built program into a fresh `windows-desktop` guest that has no network,
+  and which three or four moments a new user should see.
+  Its guests are named `readme-win-rec-*` and are not ours to stop.
 
 ## Testing on Windows
 

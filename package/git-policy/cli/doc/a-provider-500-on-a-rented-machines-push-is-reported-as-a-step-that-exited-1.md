@@ -86,8 +86,8 @@ so a listing that failed sent the call to the recipe's `create`,
 which refused a name that exists.
 Its own comment said so:
 the listing was "empty when it could not be read at all".
-Since issue 6829 that question is `machineListing`
-(`package/git-policy/cli/bin/native-rented-machine-listing.ts`),
+Since issue 6829 that question is `machine_listing`
+(`package/git-policy/cli.container-tests/src/remote_machine_listing.rs`),
 which answers three things:
 listed,
 not listed,

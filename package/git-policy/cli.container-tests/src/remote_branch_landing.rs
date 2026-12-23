@@ -118,7 +118,7 @@ pub fn run_landing_calls(
     let mut statuses: Vec<i32> = Vec::new();
     for entry in land_entries {
         // What: `land_settings_path` resolves the entry beside the settings file.
-        // Why:  the landing command receives the absolute path as its last word.
+        // Why:  the landing command reads that file from its standard input.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -155,7 +155,6 @@ pub fn run_landing_calls(
         for word in &landing_command[1..] {
             args.push(word.clone());
         }
-        args.push(land_settings_path.clone());
         // What: `request` is the bounded landing command request.
         // Why:  the command seam keeps program, arguments and working folder typed.
         //
@@ -166,6 +165,7 @@ pub fn run_landing_calls(
         let request = LandingCommandRequest {
             program,
             args,
+            settings_path: land_settings_path.clone(),
             cwd: repository_root.to_owned(),
             environment: environment.clone(),
         };

@@ -378,9 +378,16 @@ its readme can embed true video."
   because the attachment is only a published copy.
 - **Reduced motion**:
   GitHub's player starts only when the reader presses play.
-- **Not settled**:
-  how the weekly check notices an outdated video,
-  because its runner has no Windows guest.
+- **How the weekly check notices an outdated video**:
+  its runner has no Windows guest,
+  so it reads text and not the picture.
+  The scenario lists the sentences that a viewer reads in the video,
+  and the check looks for each of them in the tool's source on `main`;
+  a missing one makes the video outdated.
+  This suits `wfwc`,
+  whose screens stand in its source as exact text.
+  A changed layout,
+  an added line or another look of a window is not noticed.
 
 ## Limits
 

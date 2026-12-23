@@ -158,6 +158,39 @@ fn parses_copy_records_and_empty_change_commits() {
 }
 
 /// What:
+///  Check a rename record whose numstat line carries nonzero line counts.
+/// Why:
+///  The captured toy rename has zero counts,
+///  so a regression that drops or zeroes a rename's numstat pair would pass it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(parseCommitShapeLog(logText)[0].changes[0]).toMatchObject({ status: 'R', added: 1, deleted: 1 });
+/// ```
+#[test]
+fn keeps_nonzero_added_and_deleted_counts_on_a_rename_record() {
+    let a: String = "a".repeat(40);
+    let d: String = "d".repeat(40);
+    let text: String = format!(
+        "\u{1e}commit\u{0}\n:100644 100644 {a} {d} R087\u{0}src/one.ts\u{0}src/two.ts\u{0}1\t1\t\u{0}src/one.ts\u{0}src/two.ts\u{0}"
+    );
+    let commits: Vec<ParsedCommit> =
+        parse_commit_shape_log(&text).expect("the rename record parses");
+    assert_eq!(commits.len(), 1);
+    let change = commits
+        .first()
+        .and_then(|commit| {
+            return commit.changes.first();
+        })
+        .expect("one change");
+    assert_eq!(change.status, RawChangeStatus::R);
+    assert_eq!(change.from_path.as_deref(), Some("src/one.ts"));
+    assert_eq!(change.path, "src/two.ts");
+    assert_eq!(change.added, LineCount::Lines(1));
+    assert_eq!(change.deleted, 1);
+}
+
+/// What:
 ///  Check numstat lines with extra tabs and binary markers.
 /// Why:
 ///  JavaScript destructuring ignores fields after the third,

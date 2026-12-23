@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/test-harness-core",
   "description": "Test harness with Jest-style expect over chai, sinon sandbox with dispose, and concurrent describe/it runner.",
   "type": "module",
-  "version": "0.0.77",
+  "version": "0.0.78",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {

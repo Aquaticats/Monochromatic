@@ -38,6 +38,24 @@ rental,
 credential,
 installer or system state was used.
 
+## The changeover arm
+
+The recording held one arm more,
+`changeover`:
+it rehearsed the change of the installed root copy from release 0.6.1-alpha.106 to 0.6.1-alpha.110,
+which this machine made in December 2026.
+That change is finished and tests here cover current releases only,
+so the arm,
+its cases and its calls in the two whole runs were taken out by hand on 2026-12-22.
+
+A run of that day had stopped in the arm,
+which says nothing about either release:
+the shutdown arm before it had left a parent folder record without the checkout's dataset ID,
+and the build of that day refused the same record after a reboot that changed the checkout's device number.
+With the dataset ID added to that record,
+that build started and attached every clone.
+The shutdown arm writes the record as the release does since then.
+
 ## Captured revision
 
 Captured from the checked-out tree at commit
@@ -130,7 +148,6 @@ The capture ran with Node v26.15.1.
   `boot-read-failed`,
   `migration`,
   `shutdown`,
-  `changeover`,
   `refused-removal`,
   `enclosed-unit`,
   `claim-owner`,

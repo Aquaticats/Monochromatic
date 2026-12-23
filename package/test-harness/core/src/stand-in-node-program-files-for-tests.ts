@@ -71,7 +71,7 @@ const SHEBANG_LINE = `#!${process.execPath}\n`;
  Wrap one stand-in program so the process ends when its parent goes, through the pipe at its standard input.
 
  A stand-in started by a driver's step command has a pipe at standard input whose writing end the driver holds open
- (`bin/mvm-guest-step-command.ts`, `runStepCommand` and `runQuietStepCommand`; `bin/native-gate-run.ts`, `runGateCommand`).
+ (in the Git wrapper, `run_step_command` of `package/git-policy/cli.container-tests/src/guest_execution_step_commands.rs`).
  The stand-in reads that pipe; when the driver is killed, the kernel closes its writing end and the read reports the end,
  so the process exits without a signal and without a time limit. The program exits by itself once its own work is done,
  so the open pipe never keeps a stand-in alive while its parent waits for it.

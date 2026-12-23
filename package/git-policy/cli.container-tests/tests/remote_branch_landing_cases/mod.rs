@@ -7,7 +7,12 @@
 
 use crate::remote_branch_fixture_support as support;
 
-use git_policy_cli_container_tests::remote_branch_commands::BranchEnvironment;
+use git_policy_cli_container_tests::remote_branch_commands::{
+    BranchEnvironment,
+    LandingCommandRequest,
+    PlainRemoteBranchCommands,
+    RemoteBranchCommands,
+};
 use git_policy_cli_container_tests::remote_branch_error::RemoteBranchError;
 use git_policy_cli_container_tests::remote_branch_landing::{
     landing_command_words_of, landing_log_path_of, run_landing_calls,
@@ -35,7 +40,7 @@ fn landing_started_of(commands: &ScriptedCommands) -> Value {
             .map(|request| {
                 return object_of(vec![
                     ("program", Value::String(request.program.clone())),
-                    ("args", value_of_strings(request.args.as_slice())),
+                    ("args", value_of_strings(support::recorded_landing_words(request).as_slice())),
                     ("cwd", Value::String(request.cwd.clone())),
                 ]);
             })
@@ -160,4 +165,52 @@ fn landing_cases_match_the_captured_corpus() {
             other => panic!("unknown landing operation {other} in {id}"),
         }
     }
+}
+
+/// The real landing command gets the settings from its standard input.
+///
+/// The settings lack the field `find`,
+/// so the command refuses them by that name before it touches a repository.
+/// A settings file handed over as a word would be refused for the word instead.
+#[test]
+fn the_real_landing_command_reads_the_settings_file_it_is_handed() {
+    let root: std::path::PathBuf =
+        git_policy_cli_container_tests::container_image_base_image_constants::repository_root();
+    let root_text: String = root.to_string_lossy().into_owned();
+    let words: Vec<String> =
+        landing_command_words_of(root_text.as_str()).expect("the landing command stands");
+    let temp = scratch_root("landing-real-command");
+    let settings: std::path::PathBuf = temp.path().join("landing.json");
+    fs::write(settings.as_path(), "{\"subject\":\"a merge\"}\n").expect("settings are written");
+    let request = LandingCommandRequest {
+        program: words[0].clone(),
+        args: words[1..].to_vec(),
+        settings_path: settings.to_string_lossy().into_owned(),
+        cwd: root_text,
+        environment: BranchEnvironment::from_process(),
+    };
+    let outcome = PlainRemoteBranchCommands::new()
+        .landing(&request)
+        .expect("the landing command starts");
+    let said: String = format!("{}{}", outcome.stdout, outcome.stderr);
+    assert_eq!(outcome.status, 1, "{said}");
+    assert!(said.contains("the settings file's find is required"), "{said}");
+}
+
+/// A settings file that is not there is named before any command starts.
+#[test]
+fn a_missing_landing_settings_file_is_named() {
+    let temp = scratch_root("landing-missing-settings");
+    let settings: String = temp.path().join("absent.json").to_string_lossy().into_owned();
+    let request = LandingCommandRequest {
+        program: String::from("a-program-that-must-not-start"),
+        args: Vec::new(),
+        settings_path: settings.clone(),
+        cwd: temp.path().to_string_lossy().into_owned(),
+        environment: BranchEnvironment::empty(),
+    };
+    let error: RemoteBranchError = PlainRemoteBranchCommands::new()
+        .landing(&request)
+        .expect_err("a missing settings file is refused");
+    assert!(error.message().contains(settings.as_str()), "{}", error.message());
 }

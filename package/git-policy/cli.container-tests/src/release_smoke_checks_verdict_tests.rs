@@ -243,9 +243,7 @@ fn the_release_workflow_runs_the_smoke_with_the_detected_version() {
     // `read_to_string` reads the release workflow text.
     let workflow: String = std::fs::read_to_string(path.as_path()).expect("cargo-publish workflow");
     assert!(workflow.contains("name: Smoke-run the binaries"));
-    assert!(
-        workflow.contains("run: node package/git-policy/cli/bin/native-release-smoke.ts --binary")
-    );
+    assert!(workflow.contains("cli.container-tests/Cargo.toml --bin release_smoke -- --binary"));
     assert!(workflow.contains("--version \"$VERSION\""));
 }
 

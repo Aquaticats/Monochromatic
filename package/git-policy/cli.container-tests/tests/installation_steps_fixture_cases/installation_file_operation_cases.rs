@@ -32,6 +32,7 @@ use crate::installation_fixture_support::{
 /// ```ts
 /// // NativeGateError is the captured refusal class.
 /// ```
+use git_policy_cli_container_tests::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 use git_policy_cli_container_tests::installation_gate_error::InstallationGateError;
 /// Import the file reader under test.
 ///
@@ -795,7 +796,8 @@ fn replay_git_common_directory_case(
             // expect(rootedText).toBe(expectedMessage);
             // ```
             assert_eq!(
-                rooted_text, expected_message,
+                normalize_git_not_a_repository_sentence(rooted_text.as_str()),
+                normalize_git_not_a_repository_sentence(expected_message),
                 "{}",
                 case_name(item)
             );

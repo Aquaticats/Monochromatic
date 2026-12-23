@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/agent-harness-shared-session-discovery",
   "description": "Shared process-tree and PID-directory session discovery for agent harness spawners.",
   "type": "module",
-  "version": "0.0.80",
+  "version": "0.0.81",
   "private": false,
   "module": "dist/final/node/index.mjs",
   "exports": {

@@ -2,7 +2,7 @@
 //!  Runs one captured source-move-composition case and compares its normalized outcome.
 //! Why:
 //!  Every captured case exercises a real Git fixture under a sterile HOME and runtime directory,
-//!  with a native no-op formatter and the production Git and check implementations.
+//!  with the production formatter, Git and check implementations.
 
 /// Import collections for the sterile environment map and block map.
 use std::collections::BTreeMap;
@@ -49,17 +49,13 @@ use git_policy_cli_container_tests::source_move_composition_plan::plan_move;
 use git_policy_cli_container_tests::source_move_sweep_failure::SweepFailure;
 /// Import the production Git backend and check runner.
 use git_policy_cli_container_tests::source_move_apply_check::ShellCheckRunner;
-use git_policy_cli_container_tests::source_move_apply_format::{
-    FormatRequest,
-    RustFormatter,
-};
+use git_policy_cli_container_tests::source_move_apply_format::PlainRustFormatter;
 use git_policy_cli_container_tests::source_move_apply_git_command::PlainGitBackend;
 use git_policy_cli_container_tests::source_move_apply_options::GitContext;
-use git_policy_cli_container_tests::source_move_apply_process_error::ProcessFailure;
 use git_policy_cli_container_tests::source_move_apply_refuse_dirty_tree::refuse_dirty_tree;
 /// Import the fixture helpers from the support module.
 use super::source_move_composition_fixture::{
-    build_move_options,
+    build_move_options_from_spec,
     load_case,
     materialize_case,
 };
@@ -67,27 +63,6 @@ use super::source_move_composition_tree::{
     normalize_value,
     snapshot_tree,
 };
-
-/// What:
-///  A native formatter stand-in that performs no change.
-/// Why:
-///  The captured fixture sources are already rustfmt-stable and no test starts rustfmt.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const formatter = { format: async () => {} };
-/// ```
-struct NoOpFormatter;
-
-impl RustFormatter for NoOpFormatter {
-    /// Answer success without changing any selected file.
-    fn format(
-        &self,
-        _request: &FormatRequest,
-    ) -> Result<(), ProcessFailure> {
-        return Ok(());
-    }
-}
 
 /// Build one JSON object from ordered key and value pairs.
 ///
@@ -205,18 +180,13 @@ fn read_plan_inputs(options: &MoveOptions) -> Result<PlanInputs, SweepFailure> {
 /// switch (case.operation) { case 'moveSourceFolder': ...; }
 /// ```
 fn execute_operation(
-    case: &Value,
+    operation: &str,
     options: &MoveOptions,
     root: &str,
     environment: &BTreeMap<String, String>,
 ) -> Value {
-    // The captured operation name.
-    let operation: &str = case
-        .get("operation")
-        .and_then(Value::as_str)
-        .expect("case names its operation");
-    // The native formatter stand-in.
-    let formatter = NoOpFormatter;
+    // The production Rust formatter.
+    let formatter = PlainRustFormatter;
     // The production Git backend.
     let git_backend = PlainGitBackend;
     // The production check runner.
@@ -331,23 +301,18 @@ fn execute_operation(
     return normalize_value(&raw, root);
 }
 
-/// Replay one captured case and compare every expected outcome field.
+/// Compare one actual outcome with its captured expected outcome.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// assert.deepEqual(actual, expected);
 /// ```
-pub fn run_case(case_name: &str) {
-    // The committed case JSON.
-    let case: Value = load_case(case_name);
-    // The case's expected outcome.
-    let expected = case.get("expected").expect("case carries expected outcome");
-    // The disposable fixture, root text and sterile environment.
-    let (_temp, root, environment) = materialize_case(&case);
-    // The move options for this case.
-    let options: MoveOptions = build_move_options(&case, root.as_str(), &environment);
-    // The normalized actual outcome.
-    let actual = execute_operation(&case, &options, root.as_str(), &environment);
+fn assert_outcome_matches(
+    case_name: &str,
+    step_index: usize,
+    expected: &Value,
+    actual: &Value,
+) {
     // Whether the captured outcome succeeded.
     let expected_ok: bool = expected
         .get("ok")
@@ -356,7 +321,7 @@ pub fn run_case(case_name: &str) {
     assert_eq!(
         actual.get("ok").and_then(Value::as_bool),
         Some(expected_ok),
-        "case {case_name} outcome kind differs"
+        "case {case_name} step {step_index} outcome kind differs"
     );
     if expected_ok {
         for field in ["report", "made", "plan", "tree"] {
@@ -364,7 +329,7 @@ pub fn run_case(case_name: &str) {
                 assert_eq!(
                     actual.get(field),
                     Some(expected_field),
-                    "case {case_name} field {field} differs"
+                    "case {case_name} step {step_index} field {field} differs"
                 );
             }
         }
@@ -373,8 +338,63 @@ pub fn run_case(case_name: &str) {
             assert_eq!(
                 actual.get(field),
                 expected.get(field),
-                "case {case_name} field {field} differs"
+                "case {case_name} step {step_index} field {field} differs"
             );
         }
     }
+}
+
+/// Replay one captured case and compare every expected outcome field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// assert.deepEqual(actual, expected);
+/// ```
+pub fn run_case(case_name: &str) {
+    // What: The final tree of the replayed case.
+    // Why: Single-step tests ignore it while comparison tests read it.
+    let _tree: Value = tree_after_case(case_name);
+}
+
+/// Replay one captured case and answer the tree it leaves after its last step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return snapshotTree(root);
+/// ```
+pub fn tree_after_case(case_name: &str) -> Value {
+    // The committed case JSON.
+    let case: Value = load_case(case_name);
+    // The disposable fixture, root text and sterile environment.
+    let (_temp, root, environment) = materialize_case(&case);
+    // What: Every step this case runs.
+    // Why: Old cases run one operation while multi-call cases replay each call in order.
+    let steps: Vec<Value> = match case.get("steps").and_then(Value::as_array) {
+        Some(list) => list.clone(),
+        None => vec![case.clone()],
+    };
+    // What: The tree left by the last step.
+    // Why: Comparison tests compare the complete tree of two spellings.
+    let mut last_tree: Value = Value::Null;
+    for (step_index, step) in steps.iter().enumerate() {
+        // The captured operation name of this step.
+        let operation: &str = step
+            .get("operation")
+            .and_then(Value::as_str)
+            .expect("step names its operation");
+        // The options object of this step.
+        let spec: &Value = step.get("options").expect("step carries options");
+        // The move options for this step.
+        let options: MoveOptions =
+            build_move_options_from_spec(spec, root.as_str(), &environment);
+        // The normalized actual outcome.
+        let actual: Value = execute_operation(operation, &options, root.as_str(), &environment);
+        // The captured expected outcome.
+        let expected = step
+            .get("expected")
+            .expect("step carries expected outcome");
+        assert_outcome_matches(case_name, step_index, expected, &actual);
+        last_tree = actual.get("tree").cloned().unwrap_or(Value::Null);
+    }
+    return last_tree;
 }

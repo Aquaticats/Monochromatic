@@ -131,7 +131,7 @@ in the gate's own image and with the gate's own bounds,
 and the arms differ only in the run options named beside each of them:
 
 ```sh
-# the gate's own bounds, as bin/native-rented-gate-images.ts builds them, plus the fixture tmpfs
+# the gate's own bounds, as remote_verdict_program_bounds.rs builds them, plus the fixture tmpfs
 podman run --rm --init --network=none --security-opt "seccomp=<the gate's profile>" \
   --env CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1 \
   --memory=4g --cpus=4 --pids-limit=1024 --blkio-weight=10 --cgroup-conf=io.weight=10 \
@@ -208,8 +208,8 @@ podman run --security-opt apparmor=unconfined ...
 ```
 
 This is what the wrapper's rented gate does
-(`package/git-policy/cli/bin/native-rented-gate-images.ts`,
-`containerBoundsOf`).
+(`package/git-policy/cli.container-tests/src/remote_verdict_program_bounds.rs`,
+`container_bounds_of`).
 
 Tradeoffs:
 

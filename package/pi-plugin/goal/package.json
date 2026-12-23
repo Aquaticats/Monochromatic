@@ -4,7 +4,7 @@
   "description": "Repository-owned Pi stop hook for one independently reviewed active objective",
   "type": "module",
   "private": true,
-  "version": "0.0.85",
+  "version": "0.0.86",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

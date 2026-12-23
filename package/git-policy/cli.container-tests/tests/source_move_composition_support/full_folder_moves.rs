@@ -21,8 +21,18 @@ use git_policy_cli_container_tests::source_move_apply_check::ShellCheckRunner;
 use git_policy_cli_container_tests::source_move_apply_format::PlainRustFormatter;
 use git_policy_cli_container_tests::source_move_apply_git_command::PlainGitBackend;
 use git_policy_cli_container_tests::source_move_composition_apply::MoveRuntime;
+use git_policy_cli_container_tests::source_move_composition_boundaries::ConcreteMoveTargetChecks;
 use git_policy_cli_container_tests::source_move_composition_folder::move_source_folder;
+use git_policy_cli_container_tests::source_move_composition_layout::ConcreteLayoutReader;
+use git_policy_cli_container_tests::source_move_model_reading_the_placement::{
+    ReadPlacementInput,
+    read_placement,
+};
 use git_policy_cli_container_tests::source_move_model_records::MoveOptions;
+use git_policy_cli_container_tests::source_placement::{
+    FilePlacement,
+    PlacementAnswer,
+};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fs;
@@ -71,11 +81,29 @@ fn compare_report(expected: &Value, observed: &Value) {
     assert_eq!(expected, observed, "unexpected field in the report");
 }
 
-/// Each call starts with the exact tree that the original operation saw,
-/// including earlier successful moves when the control made more than one call.
+/// Run one captured move in a disposable folder of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const temp = await mkdtemp(join(scratchParent, 'move-'));
+/// await runMoveIn(temp, run);
+/// ```
 fn run_move(run: &Value) {
+    // The disposable folder that holds this run's fixture crate and Git log.
     let temp: TempDir = tempfile::tempdir_in(scratch_parent()).expect("move test folder");
+    run_move_in(&temp, run);
+}
+
+/// Run one captured move inside a disposable folder the caller keeps, so the caller can read the tree again after it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await moveSourceFolder(options);
+/// ```
+fn run_move_in(temp: &TempDir, run: &Value) {
+    // The fixture crate's Git call log, kept outside the crate tree.
     let log: PathBuf = temp.path().join("git.jsonl");
+    // The fixture crate's root inside the disposable folder.
     let root: PathBuf = temp.path().join("crate");
     fs::create_dir(&root).expect("fixture root");
     // The original TypeScript fixtures lived outside the checkout.
@@ -112,6 +140,46 @@ fn run_move(run: &Value) {
     assert_eq!(calls, run["git"], "Git arguments in call order");
     apply_changes(&mut tree, &run["changes"]);
     check_tree(&root, &tree, "after the move");
+}
+
+/// Read one source folder's placement from the tree a captured move left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await readPlacement({ crateRoot: root, sourceFolder, dataPath, decidedPath, liftsPath, groupPath });
+/// ```
+fn read_placement_in(
+    root: &Path,
+    source_folder: &str,
+) -> PlacementAnswer {
+    // The crate root text the placement reader receives.
+    let crate_root: String = root.to_string_lossy().into_owned();
+    // The fixture's planning data file path.
+    let data_path: String = root.join("data.json").to_string_lossy().into_owned();
+    // The fixture's decided rows folder path.
+    let decided_path: String = root.join("decided").to_string_lossy().into_owned();
+    // The fixture's libraries file path.
+    let lifts_path: String = root.join("lifts.json").to_string_lossy().into_owned();
+    // The fixture's target-folder group file path.
+    let group_path: String = root
+        .join("the-group-of-each-target-folder.json")
+        .to_string_lossy()
+        .into_owned();
+    // The placement answer the real reader gives or the error it raises.
+    let reading = read_placement(
+        &ReadPlacementInput {
+            crate_root: crate_root.as_str(),
+            source_folder,
+            data_path: data_path.as_str(),
+            decided_path: decided_path.as_str(),
+            lifts_path: Some(lifts_path.as_str()),
+            group_path: Some(group_path.as_str()),
+        },
+        &ConcreteLayoutReader,
+        &ConcreteMoveTargetChecks,
+    );
+    // The placement answer, refusing a thrown error.
+    return reading.expect("the moved tree's placement reads without a refusal");
 }
 
 /// Run every operation of the named control in the captured order.
@@ -240,3 +308,114 @@ folder_move_cases!(
     keeps_folder_names_in_code_distinct_from_prose,
     recognizes_every_file_on_the_second_move,
 );
+
+/// Reading the source folder again after the captured notes move proves the item row against the moved file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await moveSourceFolder(options);
+/// const answer = await readPlacement({ crateRoot, sourceFolder: 'native/source_folder', ... });
+/// expect(answer.refused).toEqual([]);
+/// ```
+#[test]
+fn reads_the_item_row_against_the_new_file_after_the_move() {
+    // The captured move whose item row names the module that stands at the target folder.
+    let case: Value = load_capture("checks-the-item-row-against-the-new-file");
+    // The one captured move the case runs.
+    let run: &Value = case["runs"]
+        .as_array()
+        .expect("move attempts")
+        .first()
+        .expect("one captured move");
+    // The disposable folder holding the moved crate.
+    let temp: TempDir = tempfile::tempdir_in(scratch_parent()).expect("move test folder");
+    run_move_in(&temp, run);
+    // The crate root the move wrote.
+    let root: PathBuf = temp.path().join("crate");
+    // The placement answer the second reading gives.
+    let answer: PlacementAnswer = read_placement_in(&root, "native/source_folder");
+    assert!(
+        answer.refused.is_empty(),
+        "the moved notes folder still refuses nothing: {:?}",
+        answer.refused
+    );
+}
+
+/// Reading the source folder again after the captured rename move proves the rewritten item row against the tree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await moveSourceFolder(options);
+/// const answer = await readPlacement({ crateRoot, sourceFolder: 'native/source_folder', ... });
+/// expect(answer.refused).toEqual([]);
+/// ```
+#[test]
+fn reads_the_item_row_after_a_module_rename() {
+    // The captured move that renames the notes folder's module and rewrites its item row.
+    let case: Value = load_capture("updates-item-rows-when-renaming-the-module");
+    // The one captured move the case runs.
+    let run: &Value = case["runs"]
+        .as_array()
+        .expect("move attempts")
+        .first()
+        .expect("one captured move");
+    // The disposable folder holding the moved crate.
+    let temp: TempDir = tempfile::tempdir_in(scratch_parent()).expect("move test folder");
+    run_move_in(&temp, run);
+    // The crate root the move wrote.
+    let root: PathBuf = temp.path().join("crate");
+    // The placement answer the second reading gives.
+    let answer: PlacementAnswer = read_placement_in(&root, "native/source_folder");
+    assert!(
+        answer.refused.is_empty(),
+        "the renamed module's row refuses nothing: {:?}",
+        answer.refused
+    );
+}
+
+/// Reading the target folder the captured move wrote again places every file at itself and refuses nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await moveSourceFolder(options);
+/// const answer = await readPlacement({ crateRoot, sourceFolder: 'native/target_folder', ... });
+/// expect(answer.refused).toEqual([]);
+/// ```
+#[test]
+fn rereads_the_folder_the_move_already_wrote() {
+    // The captured move that writes the folder's third module where its one target names.
+    let case: Value = load_capture("recognizes-every-file-on-the-second-move");
+    // The one captured move the case runs.
+    let run: &Value = case["runs"]
+        .as_array()
+        .expect("move attempts")
+        .first()
+        .expect("one captured move");
+    // The disposable folder holding the moved crate.
+    let temp: TempDir = tempfile::tempdir_in(scratch_parent()).expect("move test folder");
+    run_move_in(&temp, run);
+    // The crate root the move wrote.
+    let root: PathBuf = temp.path().join("crate");
+    // The placement answer the second reading gives for the target folder.
+    let answer: PlacementAnswer = read_placement_in(&root, "native/target_folder");
+    assert!(
+        answer.refused.is_empty(),
+        "the moved target folder refuses nothing: {:?}",
+        answer.refused
+    );
+    // The placement of the file no planning row names.
+    let third: &FilePlacement = answer
+        .placements
+        .iter()
+        .find(|placement| return placement.source == "native/target_folder/third_module.rs")
+        .expect("the unplaced third module is placed");
+    assert_eq!(third.target, "native/target_folder/third_module.rs");
+    // Every placement of the moved folder stands at its own source.
+    for placement in &answer.placements {
+        assert_eq!(
+            placement.source, placement.target,
+            "the placement at {} targets itself",
+            placement.source
+        );
+    }
+}
