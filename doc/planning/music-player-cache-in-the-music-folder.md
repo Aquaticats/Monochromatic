@@ -725,6 +725,34 @@ and we should always have fallbacks."
   and [rclone keeps 0.5 to 1 kB for each](https://rclone.org/faq/) in memory.
 - The phone holds about 250,000 tracks of 4 MB.
 
+The owner's choice from these figures on 2026-12-23:
+the player works well up to about one million tracks.
+A larger library still opens and plays,
+only slower and with more memory.
+
+### What is measured on a cloud mount or a phone
+
+Everything,
+in the background,
+as on a hard disk.
+The owner on 2026-12-23,
+against the proposal to measure there only what is about to play:
+"Everything,
+in the bg,
+and 'on a phone it also slows down what you want to hear' - not necessarily true if we are smart."
+
+So measuring must never be felt:
+
+- What is to be heard goes first.
+  Measuring reads in small pieces and lets go between them,
+  so a track that is clicked waits for one piece at most,
+  also where the storage answers one request at a time.
+- No file is fetched twice:
+  the playing track is measured from the bytes that are played,
+  and a track that is measured because it can come next stays in memory and starts from there.
+- The rest of the library follows when nothing else is wanted,
+  and goes on where it stopped.
+
 ### What a storage may not be able to do, and what the player does then
 
 - Add to a file (rclone with its defaults,
@@ -756,13 +784,12 @@ and we should always have fallbacks."
   the look goes on where it stopped at the next one.
 
 The last one and the waiting of the measuring are not built yet.
-At the size of the hard disk three things of this plan are too big as they are,
+At a million tracks two things of this plan may be too big as they are,
 by calculation and not yet by measurement:
-one look through some 330,000 folders at each start,
-one facts file of about 400 MB,
-which a cloud uploads whole after each batch,
-and the measuring of everything,
-which downloads a cloud whole.
+one look through some 100,000 folders at each start,
+and one facts file of about 120 MB,
+which a cloud uploads whole after each batch.
+The imitated storages will show it.
 
 ## Still to be tried
 
