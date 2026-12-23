@@ -176,6 +176,7 @@ class LockedCacheLoadTest {
             .putLong("position_bits", 7.25.toRawBits())
             .commit()
         SessionStore.save(context, Session(selected = null, positionSecs = 0.0, volume = 0.5f), keepLockedSelection = true)
+        SessionStore.awaitPendingSaves()
         /** Preferences after the save that kept the locked selection. */
         val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         assertEquals(KEPT_SEALED_TEXT, preferences.getString(KEY_SELECTED_SEALED, null))
@@ -187,6 +188,7 @@ class LockedCacheLoadTest {
         )
         assertEquals(0.5f, preferences.getFloat("volume", 1.0f), 0.0f)
         SessionStore.save(context, Session(selected = null), keepLockedSelection = false)
+        SessionStore.awaitPendingSaves()
         assertNull("a resolved empty selection clears the stored sealed bytes", preferences.getString(KEY_SELECTED_SEALED, null))
     }
 
@@ -201,6 +203,7 @@ class LockedCacheLoadTest {
         SessionStore.sealBytes = { _, _ -> null }
         try {
             SessionStore.save(context, Session(selected = savedUri))
+            SessionStore.awaitPendingSaves()
         } finally {
             SessionStore.sealBytes = previousSeal
         }

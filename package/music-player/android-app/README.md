@@ -386,7 +386,8 @@ opened with plaintext,
 locked for now,
 or unusable because an unlocked cache has no secret opening the bytes.
 `SessionStore.read` keeps the sealed selection bytes apart from the plain values,
-and `SessionStore.save` keeps a stored sealed selection when the cache stayed locked or sealing failed.
+and `SessionStore.save` captures the values on the calling thread and returns at once;
+it keeps a stored sealed selection when the cache stayed locked or sealing failed.
 A locked selection waits off the main thread in `SavedSessionResume.answerAsync`,
 which logs `play request waits for the cached selection to unlock`,
 and ends when the cache unlocks or when the keystore's final answer or shared retry schedule ends it.
@@ -433,6 +434,35 @@ and a rebuilt output continues from the level that was heard.
 A new load clears the heard state after the old output closed,
 so the old track's level never changes through the load of the next.
 
+## Session save never waits
+
+No session save waits on the main thread for the peak cache actor or for the disk.
+`SessionStore.save` captures the session values on the calling thread and returns at once:
+- A session with no selection,
+  or whose selection payload matches the sealed bytes already stored and remembered
+  from a seal or an opened selection,
+  writes its preference keys at once with `apply()`.
+  `apply()` updates the in-memory preference map before it returns and queues the disk write.
+- Any other selection is sealed and written by one daemon thread named `session-save`.
+  A newer capture replaces one still waiting,
+  and an older capture whose seal finishes after a newer capture arrived
+  is discarded,
+  so the newest state always wins.
+
+Android waits for queued `apply()` writes after `Activity.onStop`,
+`Service.onDestroy` and `Service.onTaskRemoved`
+(`QueuedWork.waitToFinish()` in `ActivityThread.handleStopActivity`,
+`handleStopService` and `handleServiceArgs`).
+`MainActivity.onStop`,
+`PlaybackService.onDestroy` and `PlaybackService.onTaskRemoved` all call `saveSession()`,
+and an unchanged selection's position is written with `apply()` before that callback returns.
+A selection whose seal is still blocked on the cache actor when the process is killed keeps the previously stored
+selection and its saved position;
+nothing waits on the main thread to avoid that.
+`SessionStore.awaitPendingSaves` is the bounded wait host tests use before reading the preference file;
+production code never calls it on the main thread.
+`SessionStoreBackgroundSaveTest` pins these cases.
+
 ## Starting gain of a track
 
 A start reads its gain from memory and never waits for the cache.
@@ -470,6 +500,7 @@ and the gain is restored when the cache unlocks.
 
 `StartingGainTest`,
 `SessionStoreSelectedGainTest`,
+`SessionStoreBackgroundSaveTest`,
 `PlayerControllerResumeTest`,
 `LibraryLoadSessionTest`,
 `LockedCacheLoadTest`,
