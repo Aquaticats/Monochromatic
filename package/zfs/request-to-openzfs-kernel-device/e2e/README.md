@@ -229,8 +229,7 @@ which `prepare` only asserts;
 `--vcpus <count>` and `--memory <gib>` are the two floors `mvm create` takes,
 forwarded for a backend that has no named catalogue size.
 `--kernel-release <release>` names the kernel the prepared guest must boot,
-and defaults to the release `libvirt`'s baked image carries,
-or to the release a cloud guest answers with,
+and defaults to the release the guest answers with,
 printed before anything is built against it.
 
 The steps whose subject is a reboot or a power cut refuse on a backend without that,
@@ -659,11 +658,14 @@ with the kernel release and the module release the template answered.
 
 The guest is Ubuntu 24.04 LTS from `mvm`'s cached cloud image,
 whose kernel is the image's own `linux-generic` release.
-The plan pins `6.8.0-147-generic`,
-which is the release the design's measurements ran.
-`prepare` refuses any other release rather than measure it;
-moving that constant is a plan change,
-not a recipe detail.
+`prepare` reads that release from the guest,
+prints it and builds against it,
+so each run's log says which kernel it measured.
+The design's measurements ran on `6.8.0-147-generic`,
+and the recipe refused any other release until 2026-12-23.
+Since then mvm bakes its Ubuntu image again whenever a pinned tool moves,
+and each bake takes the kernel Ubuntu ships that day.
+Only a prepared template (`--image`) still has to boot the release it was made for.
 
 - OpenZFS userspace and module:
   `2.4.4`,

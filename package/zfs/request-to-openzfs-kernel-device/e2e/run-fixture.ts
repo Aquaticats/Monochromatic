@@ -157,16 +157,10 @@ const STEP3_WRAPPER_PACKAGES: readonly string[] = [
 /** The `PATH` the guest's OpenZFS 2.4.4 userspace needs. */
 const OPENZFS_PATH = `${OPENZFS_PREFIX}/sbin:${OPENZFS_PREFIX}/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
 /**
- The guest kernel release the plan pins until step 23 supplies the host kernel.
- The `mvm` Ubuntu 24.04 image boots it,
- and the module BTF the kernel exposes at
- {@link MODULE_BTF} exists only for the
- kernel whose headers the module is built against,
- so a moved image is refused here rather than
- measured under an unrecorded release.
- `--kernel-release` names another release,
- which is what step 23's custom CachyOS template passes,
- and then the check below accepts that release instead of this one.
+ The kernel release a prepared template (`--image`) must boot when the run names none.
+ The module BTF the kernel exposes at {@link MODULE_BTF} exists only for the kernel whose headers the module is built
+ against, and such a template brings its module along, so another release is refused here.
+ `--kernel-release` names another one, which is what step 23's custom CachyOS template passes.
  */
 const EXPECTED_KERNEL_RELEASE = '6.8.0-147-generic';
 /** The running kernel's own BTF, which module BTF is built against. */
@@ -484,10 +478,10 @@ function prepareFromTemplate(options: Options): void {
 /**
  The kernel release this run prepares against and checks.
 
- A libvirt guest comes from the image this package bakes, so a moved image is refused rather than measured under an
- unrecorded release, and a run that says nothing gets {@link EXPECTED_KERNEL_RELEASE}. A cloud backend's guest comes
- from the provider's own catalogue, whose image OVHcloud moves without asking, so there the release is the one the
- guest answers with, read from the guest and printed before anything is built against it.
+ It is the release the guest answers with, read from the guest and printed before anything is built against it, so every
+ run records the kernel it measured. No backend keeps one release: a provider moves its catalogue's image without
+ asking, and mvm bakes its own Ubuntu image again whenever a pinned tool moves
+ (`doc/planning/mvm-default-images-carry-the-repositorys-dev-tools.md`).
 
  @param options - the run's options
 
@@ -498,8 +492,6 @@ function prepareFromTemplate(options: Options): void {
 function kernelReleaseOf(options: Options): string {
   if (options.kernelRelease !== undefined)
     return options.kernelRelease;
-  if (options.backend.imageIsBaked)
-    return EXPECTED_KERNEL_RELEASE;
   const answered = guestCapture({
     options,
     script: 'uname --kernel-release',
