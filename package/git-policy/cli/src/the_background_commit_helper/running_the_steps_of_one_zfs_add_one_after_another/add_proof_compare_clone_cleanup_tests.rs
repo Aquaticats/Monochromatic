@@ -10,10 +10,8 @@ use super::{
     clean_up_the_compare_clone,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
-use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_fresh_clone::{
-    clear_the_compare_clone_before_the_kept_tree_shortcut,
-    the_clone_holds_only_the_adds_changes_with_cleanup,
-};
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_fresh_clone::the_clone_holds_only_the_adds_changes_with_cleanup;
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_fresh_clone_cleanup_outcome::clear_the_compare_clone_before_the_kept_tree_shortcut;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_kept_path::{
     KeptPathFact,
     publish_kept_path,
