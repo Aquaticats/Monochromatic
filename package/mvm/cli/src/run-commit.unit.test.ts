@@ -2525,8 +2525,8 @@ await describe({
               cwd: fixture.work,
             },);
             expect(result.exitCode,).toBe(0,);
-            expect(result.stdout,).toContain("Quota 'C3_CPUS' is full in region us-central1",);
-            expect(result.stdout,).not.toContain('waiting for room on Google Cloud',);
+            expect(result.stderr,).toContain("Quota 'C3_CPUS' is full in region us-central1",);
+            expect(result.stderr,).not.toContain('waiting for room on Google Cloud',);
             const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
             expect(creates,).toHaveLength(2,);
             expect(creates.at(0,)?.join(' ',),).toContain('--machine-type=c3-highcpu-4',);

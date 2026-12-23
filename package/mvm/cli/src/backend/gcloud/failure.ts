@@ -135,6 +135,164 @@ export function isQuotaExceededRefusal(answer: GcloudAnswer,): boolean {
 }
 
 /**
+ One family-and-region quota refusal, naming the quota metric Google Cloud
+ quoted and the region or zone it refused when the answer named one.
+ */
+export type GcloudRegionQuotaRefusal = {
+  /**
+   Quota metric the refusal quoted, such as `C3_CPUS`.
+   */
+  readonly metric: string;
+  /**
+   Region the refusal named, or empty text when the answer named none.
+   */
+  readonly region: string;
+};
+
+/**
+ Reads the quota metric a refusal quotes between `Quota '` and the next quote,
+ keeping its original case.
+
+ @param text - the command's combined words
+
+ @returns the quoted metric, or empty text when none was quoted
+ */
+function quotedQuotaMetricIn(text: string,): string {
+  /**
+   Lower-cased text, used only to find the marker.
+   */
+  const lower = text.toLowerCase();
+  /**
+   Opening words Compute Engine wraps a quota metric in.
+   */
+  const marker = "quota '";
+  /**
+   Where the marker stands, or -1 when absent.
+   */
+  const start = lower.indexOf(marker,);
+  if (start === (-1))
+    return '';
+  /**
+   Where the closing quote stands after the marker.
+   */
+  const end = text.indexOf(
+    "'",
+    start + marker.length,
+  );
+  if (end === (-1))
+    return '';
+  return text.slice(
+    start + marker.length,
+    end,
+  )
+    .trim();
+}
+
+/**
+ Reads the region or zone a quota refusal names, with a zone reduced to its
+ region.
+
+ @param text - the command's combined words
+
+ @returns the region named, or empty text when none was named
+ */
+function regionNamedInQuotaRefusal(text: string,): string {
+  /**
+   Lower-cased text, so markers match however the answer capitalizes them.
+   */
+  const lower = text.toLowerCase();
+  for (const marker of ['in region ', 'in zone ',]) {
+    /**
+     Where the marker stands, or -1 when absent.
+     */
+    const at = lower.indexOf(marker,);
+    if (at === (-1))
+      continue;
+    /**
+     Cursor after the marker and any spaces before the location.
+     */
+    let cursor = at + marker.length;
+    while ((cursor < lower.length) && ((lower.charAt(cursor,) === ' ') || (lower.charAt(cursor,) === '\t')))
+      cursor += 1;
+    /**
+     Cursor at the end of the location token.
+     */
+    let end = cursor;
+    while (end < lower.length) {
+      /**
+       Character at the end cursor.
+       */
+      const c = lower.charAt(end,);
+      if (((c >= 'a') && (c <= 'z')) || ((c >= '0') && (c <= '9')) || (c === '-'))
+        end += 1;
+      else
+        break;
+    }
+    /**
+     Location token as printed.
+     */
+    const location = lower.slice(
+      cursor,
+      end,
+    );
+    if (location === '')
+      continue;
+    if (marker === 'in zone ')
+      return location.slice(
+        0,
+        location.lastIndexOf('-',),
+      );
+    return location;
+  }
+  return '';
+}
+
+/**
+ Reads the family-and-region quota a failed create refused, or answers
+ undefined for a project-wide quota such as `CPUS_ALL_REGIONS` or a failure
+ that names no quota metric.
+
+ A refusal for one family in one region leaves other families and regions with
+ room, so the caller moves to its next priced option. A refusal for the whole
+ project's processors, or one this code cannot attribute to a smaller quota,
+ keeps the project quota wait.
+
+ @param answer - what the failed command answered
+
+ @returns the metric and region named, or undefined for a project-wide quota
+
+ @example
+ ```ts
+ optionQuotaRefusalOf({ status: 1, stderr: "Quota 'C3_CPUS' exceeded. Limit: 24.0 in region asia-south2", stdout: '', timedOut: false });
+ // { metric: 'C3_CPUS', region: 'asia-south2' }
+ ```
+ */
+export function optionQuotaRefusalOf(answer: GcloudAnswer,): GcloudRegionQuotaRefusal | undefined {
+  if (!isQuotaExceededRefusal(answer,))
+    return undefined;
+  /**
+   Both streams as printed, read only for the quoted metric and its location.
+   */
+  const text = `${answer.stderr}${answer.stdout}`;
+  /**
+   Quota metric the refusal quoted.
+   */
+  const metric = quotedQuotaMetricIn(text,);
+  if (metric === '')
+    return undefined;
+  /**
+   Lower-cased metric, checked for the project-wide quota name.
+   */
+  const lowerMetric = metric.toLowerCase();
+  if (lowerMetric.includes('all_regions',))
+    return undefined;
+  return {
+    metric,
+    region: regionNamedInQuotaRefusal(text,),
+  };
+}
+
+/**
  Whether a failed create refused because an instance of that name already stands
  in the zone, which means the machine is another caller's and must not be
  removed.

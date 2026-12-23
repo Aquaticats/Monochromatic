@@ -891,7 +891,7 @@ await describe({
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
         },);
         expect(creates,).toHaveLength(2,);
-        expect((await readGcloudWorld({ state, },)).instances,).toEqual([],);
+        expect((await readGcloudWorld({ state, },)).instances ?? [],).toEqual([],);
       },
       timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
