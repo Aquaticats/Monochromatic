@@ -1,6 +1,6 @@
 /**
  Records `mvm` creating a Beam machine, listing it, running a command in it,
- and destroying it, against a labelled stand-in `beam` command.
+ and destroying it, against labelled stand-in `beam` and `systemd-run` commands.
 
  The recorder checks every field when it loads this file, see
  `package/terminal-recording/recorder/README.md`.
@@ -16,8 +16,8 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
 const PROMPT = 'recorder@recording:~$ ';
 
 /**
- Shell start-up that puts the stand-in `beam` first on `PATH` and writes the
- dated Beam price-list copy before the first prompt.
+ Shell start-up that puts the stand-in `beam` and `systemd-run` first on `PATH`
+ and writes the dated Beam price-list copy before the first prompt.
 
  @returns `.bashrc` text for the invented home folder
  */
@@ -25,8 +25,9 @@ function sampleBashrc(): string {
   return [
     'export PATH="$HOME/bin:$PATH"',
     'mkdir --parents "$HOME/bin"',
-    'chmod u+x "$HOME/stand-in/beam.ts"',
+    'chmod u+x "$HOME/stand-in/beam.ts" "$HOME/stand-in/systemd-run.ts"',
     'ln --symbolic --force -- "$HOME/stand-in/beam.ts" "$HOME/bin/beam"',
+    'ln --symbolic --force -- "$HOME/stand-in/systemd-run.ts" "$HOME/bin/systemd-run"',
     'node "$HOME/setup/write-beam-price-list.ts"',
     '',
   ].join('\n',);
@@ -48,6 +49,10 @@ const scenario: Scenario = {
     {
       path: 'stand-in/beam.ts',
       from: 'files/standin-beam.ts',
+    },
+    {
+      path: 'stand-in/systemd-run.ts',
+      from: 'files/standin-systemd-run.ts',
     },
     {
       path: 'setup/write-beam-price-list.ts',

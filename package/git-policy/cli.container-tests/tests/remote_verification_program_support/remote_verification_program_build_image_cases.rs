@@ -13,6 +13,7 @@ use git_policy_cli_container_tests::remote_verdict_program_operations::RemoteGat
 use serde_json::Value;
 
 use crate::fixture_support::{
+    expected_calls_with_this_machines_build_bounds,
     normalize_string,
     normalized_calls,
     object_value,
@@ -117,7 +118,10 @@ fn replay_build_image(
     assert_eq!(actual_result, expected["result"]);
     let calls: Value =
         normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), true);
-    assert_eq!(calls, expected["calls"]);
+    assert_eq!(
+        calls,
+        expected_calls_with_this_machines_build_bounds(&expected["calls"])
+    );
     let lines: Vec<String> = fixture.lines.borrow().clone();
     assert_eq!(
         Value::String(normalize_string(

@@ -15,8 +15,13 @@ import {
 import { availableParallelism, } from 'node:os';
 import { join, } from 'node:path';
 
+import {
+  resolveBaseImage,
+  type ResolveBaseImageOptions,
+} from '@monochromatic-dev/cachyos-image-core/ts';
 import { imageBuildLimitArguments, } from '@monochromatic-dev/container-limit-core/ts';
 
+import { CACHYOS_IMAGE_NAME, } from '../../cachyos-image-name.ts';
 import { CACHE_DIR, } from '../../config.ts';
 import {
   DEV_TOOLS_GUEST_SCRIPT_PATH,
@@ -27,6 +32,7 @@ import {
   machineTracesRemovalScript,
   type DevToolsRecipe,
 } from '../../dev-tools-recipe.ts';
+import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
 import { writeDevToolsReleasesFile, } from '../../dev-tools-template-releases.ts';
 import { ContainerRouteFailureError, } from '../route-failure.ts';
 import { PODMAN_BASE_IMAGE, } from './config.ts';
@@ -36,9 +42,33 @@ import { runPodman, } from './runner.ts';
 //region Constants
 
 /**
- Name prefix of every locally built dev-tools Podman image.
+ Name prefix of every locally built Ubuntu dev-tools Podman image.
  */
 export const PODMAN_DEV_TOOLS_IMAGE_NAME = 'localhost/mvm-dev-tools';
+
+/**
+ Name prefix of every locally built CachyOS dev-tools Podman image, beside the
+ Ubuntu one so removing an older image of one system leaves the other's alone.
+ */
+export const PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME = 'localhost/mvm-dev-tools-cachyos';
+
+/**
+ Image name prefix of one system's locally built dev-tools Podman image.
+
+ @param system - system the image prepares
+
+ @returns repository name the reference's tag follows
+
+ @example
+ ```ts
+ podmanDevToolsImageNameOf('cachyos'); // 'localhost/mvm-dev-tools-cachyos'
+ ```
+ */
+export function podmanDevToolsImageNameOf(system: DevToolsSystem,): string {
+  return system === 'cachyos'
+    ? PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME
+    : PODMAN_DEV_TOOLS_IMAGE_NAME;
+}
 
 /**
  Label every locally built dev-tools image carries, naming its recipe digest.
@@ -109,31 +139,99 @@ export type PodmanDevToolsImage = {
   readonly reference: string;
 };
 
+/**
+ Host inputs a caller may inject into the CachyOS image choice, for tests.
+ */
+export type PodmanCachyosImageOptions = Pick<ResolveBaseImageOptions, 'arch' | 'l' | 'readLoader'>;
+
 //endregion Shapes
+
+//region Base image
+
+/**
+ The plain image a system's dev-tools image stands on: the fixed Ubuntu base
+ image, or the CachyOS image for the x86-64 level this host runs.
+
+ @param system - system the image prepares
+
+ @param arch - host architecture in `process.arch` spelling, or the running process's when absent
+
+ @param l - logger the CachyOS choice logs to, or the shared logger when absent
+
+ @param readLoader - loader report reader, or the glibc loader when absent
+
+ @returns full repository:tag reference of the plain base image
+
+ @throws NoAlpineVariantError on a host that is not x86-64 when the system is CachyOS
+
+ @example
+ ```ts
+ await podmanBaseImageOf({ arch: 'x64', system: 'ubuntu' }); // docker.io/library/ubuntu:24.04
+ ```
+ */
+export async function podmanBaseImageOf({
+  arch,
+  l,
+  readLoader,
+  system,
+}: {
+  readonly system: DevToolsSystem;
+} & PodmanCachyosImageOptions,): Promise<string> {
+  if (system === 'ubuntu')
+    return PODMAN_BASE_IMAGE;
+  return (await resolveBaseImage({
+    ...(arch === undefined ? {} : { arch, }),
+    ...(l === undefined ? {} : { l, }),
+    ...(readLoader === undefined ? {} : { readLoader, }),
+    alpineVariant: false,
+    imageName: CACHYOS_IMAGE_NAME,
+  },)).image;
+}
+
+//endregion Base image
 
 //region The Containerfile
 
 /**
- The Containerfile text that bakes the dev-tools recipe into the plain Ubuntu
+ The Containerfile text that bakes the dev-tools recipe into one system's plain
  image.
 
+ @param baseImage - plain image the recipe stands on
+
  @param recipe - recipe to embed
+
+ @param system - system whose package manager cleans its caches after the bake
 
  @returns one Containerfile text
 
  @example
  ```ts
- const containerfile = containerfileOf(recipe);
+ const containerfile = containerfileOf({ baseImage: PODMAN_BASE_IMAGE, recipe });
  ```
  */
-export function containerfileOf(recipe: DevToolsRecipe,): string {
+export function containerfileOf({
+  baseImage,
+  recipe,
+  system = 'ubuntu',
+}: {
+  readonly baseImage: string;
+  readonly recipe: DevToolsRecipe;
+  readonly system?: DevToolsSystem;
+},): string {
+  /**
+   Package manager cache cleanup the system's own manager performs, after the
+   recipe and machine-traces scripts ran.
+   */
+  const cleanup = system === 'cachyos'
+    ? 'rm --recursive --force /var/cache/pacman/pkg/* /var/lib/pacman/sync/*'
+    : 'apt-get clean && rm --recursive --force /var/lib/apt/lists/*';
   return [
-    `FROM ${PODMAN_BASE_IMAGE}`,
+    `FROM ${baseImage}`,
     `LABEL ${PODMAN_DEV_TOOLS_LABEL}="${recipe.digest}"`,
-    'ENV DEBIAN_FRONTEND=noninteractive',
+    ...(system === 'ubuntu' ? ['ENV DEBIAN_FRONTEND=noninteractive',] : []),
     `COPY mvm-dev-tools-recipe.sh ${DEV_TOOLS_GUEST_SCRIPT_PATH}`,
     `COPY mvm-machine-traces-removal.sh ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH}`,
-    `RUN chmod 0755 ${DEV_TOOLS_GUEST_SCRIPT_PATH} ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && rm --force ${DEV_TOOLS_GUEST_SCRIPT_PATH} ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && apt-get clean && rm --recursive --force /var/lib/apt/lists/*`,
+    `RUN chmod 0755 ${DEV_TOOLS_GUEST_SCRIPT_PATH} ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && rm --force ${DEV_TOOLS_GUEST_SCRIPT_PATH} ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && ${cleanup}`,
     '',
   ].join('\n',);
 }
@@ -143,13 +241,21 @@ export function containerfileOf(recipe: DevToolsRecipe,): string {
 //region First-use build
 
 /**
- The locally built dev-tools image for one recipe, built on first use.
+ The locally built dev-tools image for one system's recipe, built on first use.
 
- The reference carries the recipe digest, so an image already built for the same
- recipe is reused without a build, and a lock change builds a new image beside
- it.
+ The reference carries the system's image name and the recipe digest, so an image
+ already built for the same recipe is reused without a build, and a lock change
+ builds a new image beside it.
 
  @param root - folder holding the repository's `chromapm.lock.json`
+
+ @param system - system the image prepares, Ubuntu when omitted
+
+ @param arch - host architecture in `process.arch` spelling, or the running process's when absent
+
+ @param l - logger the CachyOS image choice logs to, or the shared logger when absent
+
+ @param readLoader - loader report reader, or the glibc loader when absent
 
  @returns the recipe and the image reference a container is created from
 
@@ -161,18 +267,26 @@ export function containerfileOf(recipe: DevToolsRecipe,): string {
  ```
  */
 export async function ensurePodmanDevToolsImage({
+  arch,
+  l,
+  readLoader,
   root,
+  system = 'ubuntu',
 }: {
   readonly root: string;
-},): Promise<PodmanDevToolsImage> {
+  readonly system?: DevToolsSystem;
+} & PodmanCachyosImageOptions,): Promise<PodmanDevToolsImage> {
   /**
    The recipe the image holds.
    */
-  const recipe = await devToolsRecipeOf({ root, },);
+  const recipe = await devToolsRecipeOf({
+    root,
+    system,
+  },);
   /**
    Digest-named reference, reused when the image already exists.
    */
-  const reference = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:${recipe.digest}`;
+  const reference = `${podmanDevToolsImageNameOf(system,)}:${recipe.digest}`;
   /**
    What `podman image inspect` answered about the named image.
    */
@@ -194,6 +308,15 @@ export async function ensurePodmanDevToolsImage({
       reference,
     };
   }
+  /**
+   Plain image the Containerfile's first line names.
+   */
+  const baseImage = await podmanBaseImageOf({
+    ...(arch === undefined ? {} : { arch, }),
+    ...(l === undefined ? {} : { l, }),
+    ...(readLoader === undefined ? {} : { readLoader, }),
+    system,
+  },);
   await mkdir(
     CACHE_DIR,
     { recursive: true, },
@@ -225,7 +348,11 @@ export async function ensurePodmanDevToolsImage({
       buildDir,
       'Containerfile',
     ),
-    containerfileOf(recipe,),
+    containerfileOf({
+      baseImage,
+      recipe,
+      system,
+    },),
   );
   await writeFile(
     join(

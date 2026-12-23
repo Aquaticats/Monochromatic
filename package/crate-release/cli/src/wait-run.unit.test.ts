@@ -210,7 +210,7 @@ await describe({
                 args: ['run', 'list', '--workflow=cargo-publish.yml', '--limit=10', '--json=databaseId,headSha'],
                 cwd: '/repo',
               },
-              { program: 'gh', args: ['run', 'view', '42', '--json=createdAt,status,conclusion,jobs,workflowName'], cwd: '/repo' },
+              { program: 'gh', args: ['run', 'view', '42', '--json=attempt,createdAt,status,conclusion,jobs,workflowName'], cwd: '/repo' },
               {
                 program: 'curl',
                 args: [

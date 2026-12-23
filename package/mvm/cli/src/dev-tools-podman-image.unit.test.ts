@@ -77,6 +77,7 @@ assertMvmFoldersInsideHome({
   mvmFolders: mvm,
 },);
 const {
+  CACHYOS_IMAGE_NAME,
   DEFAULT_IMAGE,
   DEV_TOOLS_BUILD_MEMORY,
   LOWEST_CPU_SHARES,
@@ -89,14 +90,34 @@ const {
   listPodmanDevToolsImages,
   PODMAN_BASE_IMAGE,
   PODMAN_DEV_TOOLS_BAKE_UNIT,
+  PODMAN_DEV_TOOLS_CACHYOS_BAKE_UNIT,
+  PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME,
   PODMAN_DEV_TOOLS_IMAGE_NAME,
   PODMAN_DEV_TOOLS_LABEL,
   podmanCreate,
   podmanDevToolsImagesOf,
+  podmanDevToolsImageNameOf,
   podmanImageNamed,
   podmanImagePlainFallbackLine,
   updatePodmanDevToolsImage,
 } = mvm;
+
+/**
+ Loader report of a CPU with v4, v3 and v2, copied from the unit test fixture
+ of `package/cachyos-image/core` (captured from the Ryzen 9 7950X host).
+ */
+const LOADER_V4 = `Usage: /lib64/ld-linux-x86-64.so.2 [OPTION...] EXECUTABLE-FILE [ARGS-FOR-PROGRAM...]
+This program interpreter self-identifies as: /lib64/ld-linux-x86-64.so.2
+
+Subdirectories of glibc-hwcaps directories, in priority order:
+  x86-64-v4 (supported, searched)
+  x86-64-v3 (supported, searched)
+  x86-64-v2 (supported, searched)
+`;
+/**
+ Loader report reader the CachyOS choices use, so no case depends on the host.
+ */
+const readLoaderV4 = async (): Promise<string> => LOADER_V4;
 
 /**
  Folder holding the stand-in `systemd-run` executable.
@@ -255,18 +276,21 @@ async function writeFakeState(state: {
 
 await describe({
   name: 'Podman dev-tools image',
+  concurrency: 1,
   children: [
     it({
-      name: 'parses only dev-tools image tags newest first and runs both bake scripts from its Containerfile',
+      name: 'parses only one system\'s dev-tools image tags newest first and runs both bake scripts from its Containerfile',
       fn: async () => {
         /**
          Listing rows with mixed repositories and both Podman tag fields.
          */
-        const rows = podmanDevToolsImagesOf(JSON.stringify([
-          { Created: 10, RepoTags: [`${PODMAN_DEV_TOOLS_IMAGE_NAME}:old`,], },
-          { Created: 20, Names: [`${PODMAN_DEV_TOOLS_IMAGE_NAME}:new`,], },
-          { Created: 30, RepoTags: ['docker.io/library/ubuntu:24.04',], },
-        ],),);
+        const rows = podmanDevToolsImagesOf({
+          stdout: JSON.stringify([
+            { Created: 10, RepoTags: [`${PODMAN_DEV_TOOLS_IMAGE_NAME}:old`,], },
+            { Created: 20, Names: [`${PODMAN_DEV_TOOLS_IMAGE_NAME}:new`,], },
+            { Created: 30, RepoTags: ['docker.io/library/ubuntu:24.04',], },
+          ],),
+        },);
         expect(rows,).toEqual([
           { created: 20, reference: `${PODMAN_DEV_TOOLS_IMAGE_NAME}:new`, },
           { created: 10, reference: `${PODMAN_DEV_TOOLS_IMAGE_NAME}:old`, },
@@ -275,10 +299,38 @@ await describe({
          Recipe the image holds.
          */
         const recipe = await devToolsRecipeOf({ root: LOCK_ROOT, },);
+        expect(PODMAN_DEV_TOOLS_IMAGE_NAME,).toBe('localhost/mvm-dev-tools',);
+        expect(podmanDevToolsImageNameOf('ubuntu',),).toBe(PODMAN_DEV_TOOLS_IMAGE_NAME,);
+        expect(PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME,).not.toBe(PODMAN_DEV_TOOLS_IMAGE_NAME,);
+        expect(podmanDevToolsImageNameOf('cachyos',),).toBe(PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME,);
+        expect(
+          podmanDevToolsImagesOf({
+            stdout: JSON.stringify([
+              { Created: 10, RepoTags: [`${PODMAN_DEV_TOOLS_IMAGE_NAME}:old`,], },
+              { Created: 20, RepoTags: [`${PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME}:new`,], },
+            ],),
+            system: 'cachyos',
+          },),
+        ).toEqual([
+          { created: 20, reference: `${PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME}:new`, },
+        ],);
+        expect(
+          podmanDevToolsImagesOf({
+            stdout: JSON.stringify([
+              { Created: 10, RepoTags: [`${PODMAN_DEV_TOOLS_IMAGE_NAME}:old`,], },
+              { Created: 20, RepoTags: [`${PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME}:new`,], },
+            ],),
+          },),
+        ).toEqual([
+          { created: 10, reference: `${PODMAN_DEV_TOOLS_IMAGE_NAME}:old`, },
+        ],);
         /**
          Containerfile text generated for the recipe.
          */
-        const text = containerfileOf(recipe,);
+        const text = containerfileOf({
+          baseImage: PODMAN_BASE_IMAGE,
+          recipe,
+        },);
         expect(text,).toContain(`FROM ${PODMAN_BASE_IMAGE}`,);
         expect(text,).toContain(`LABEL ${PODMAN_DEV_TOOLS_LABEL}="${recipe.digest}"`,);
         expect(text,).toContain('COPY mvm-dev-tools-recipe.sh /root/mvm-dev-tools-recipe.sh',);
@@ -289,6 +341,26 @@ await describe({
         );
         expect(text,).toContain('rm --force /root/mvm-dev-tools-recipe.sh /root/mvm-machine-traces-removal.sh',);
         expect(text,).not.toContain('dd if=/dev/zero',);
+        /**
+         Recipe the CachyOS image holds, whose digest differs from Ubuntu's.
+         */
+        const cachyosRecipe = await devToolsRecipeOf({
+          root: LOCK_ROOT,
+          system: 'cachyos',
+        },);
+        expect(cachyosRecipe.digest,).not.toBe(recipe.digest,);
+        /**
+         CachyOS Containerfile text, standing on the resolved CachyOS base image.
+         */
+        const cachyosText = containerfileOf({
+          baseImage: 'docker.io/cachyos/cachyos-v4:latest',
+          recipe: cachyosRecipe,
+          system: 'cachyos',
+        },);
+        expect(cachyosText,).toContain('FROM docker.io/cachyos/cachyos-v4:latest',);
+        expect(cachyosText,).toContain(`LABEL ${PODMAN_DEV_TOOLS_LABEL}="${cachyosRecipe.digest}"`,);
+        expect(cachyosText,).toContain('rm --recursive --force /var/cache/pacman/pkg/* /var/lib/pacman/sync/*',);
+        expect(cachyosText,).not.toContain('apt-get',);
       },
     },),
     it({
@@ -345,10 +417,10 @@ await describe({
         expect(builds.length,).toBe(1,);
         expect((builds[0] ?? []).join(' ',),).toContain(`--cpu-shares ${LOWEST_CPU_SHARES}`,);
         expect(builds[0],).toContain(`--memory=${DEV_TOOLS_BUILD_MEMORY}`,);
-        expect(await podmanImageNamed('',),).toBe(current,);
-        expect(await podmanImageNamed(DEFAULT_IMAGE,),).toBe(current,);
-        expect(await podmanImageNamed(PLAIN_UBUNTU_IMAGE_NAME,),).toBe(PODMAN_BASE_IMAGE,);
-        expect(await podmanImageNamed('docker.io/library/alpine:3',),).toBe('docker.io/library/alpine:3',);
+        expect(await podmanImageNamed({ image: '', },),).toBe(current,);
+        expect(await podmanImageNamed({ image: DEFAULT_IMAGE, },),).toBe(current,);
+        expect(await podmanImageNamed({ image: PLAIN_UBUNTU_IMAGE_NAME, },),).toBe(PODMAN_BASE_IMAGE,);
+        expect(await podmanImageNamed({ image: 'docker.io/library/alpine:3', },),).toBe('docker.io/library/alpine:3',);
         await podmanCreate({ image: PLAIN_UBUNTU_IMAGE_NAME, name: 'plain-by-name', },);
         expect(
           (await podmanCalls()).some(function createsFromTheBaseImage(args,) {
@@ -425,6 +497,161 @@ await describe({
           },),
         ).toBe(true,);
         expect((await listPodmanDevToolsImages()).length,).toBeGreaterThan(0,);
+      },
+      timeout: WAIT_CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'starts a CachyOS bake when no image stands, takes the CachyOS image once built, and leaves the Ubuntu image and its name as they were',
+      fn: async () => {
+        await writeFakeState({},);
+        await writeFile(join(PODMAN_STATE, 'calls.jsonl',), '',);
+        process.env.MVM_DEV_TOOLS_LOCK_ROOT = LOCK_ROOT;
+        /**
+         Recipe the CachyOS image holds.
+         */
+        const recipe = await devToolsRecipeOf({
+          root: LOCK_ROOT,
+          system: 'cachyos',
+        },);
+        /**
+         Reference the CachyOS background build must produce.
+         */
+        const current = `${PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME}:${recipe.digest}`;
+        /**
+         Image chosen for the CachyOS name while no image stands.
+         */
+        const beforeBake = await podmanImageNamed({
+          arch: 'x64',
+          image: CACHYOS_IMAGE_NAME,
+          readLoader: readLoaderV4,
+        },);
+        expect(beforeBake,).toBe('docker.io/cachyos/cachyos-v4:latest',);
+        expect(await listPodmanDevToolsImages('cachyos',),).toEqual([],);
+        expect(
+          (await podmanCalls()).filter(function build(args,) {
+            return args[0] === 'build';
+          },).length,
+        ).toBe(0,);
+        /**
+         The recorded CachyOS unit start that bakes beside the create.
+         */
+        const unitCall = await waitForSystemdRunCalls({
+          readCalls: systemdRunCalls,
+          unitName: PODMAN_DEV_TOOLS_CACHYOS_BAKE_UNIT,
+        },);
+        expect(unitCall,).toContain('bake-dev-tools-image',);
+        expect(unitCall,).toContain('--system',);
+        expect(unitCall,).toContain('cachyos',);
+        expect(unitCall,).toContain(`--setenv=MVM_DEV_TOOLS_LOCK_ROOT=${LOCK_ROOT}`,);
+        /**
+         One-line fallback sentence naming the plain CachyOS image and its unit.
+         */
+        const line = podmanImagePlainFallbackLine({
+          plainImage: beforeBake,
+          root: LOCK_ROOT,
+          started: true,
+          unitName: PODMAN_DEV_TOOLS_CACHYOS_BAKE_UNIT,
+        },);
+        expect(line,).toContain(beforeBake,);
+        expect(line,).toContain(PODMAN_DEV_TOOLS_CACHYOS_BAKE_UNIT,);
+        await ensurePodmanDevToolsImage({
+          arch: 'x64',
+          readLoader: readLoaderV4,
+          root: LOCK_ROOT,
+          system: 'cachyos',
+        },);
+        /**
+         The one build of the CachyOS image.
+         */
+        const builds = (await podmanCalls()).filter(function build(args,) {
+          return args[0] === 'build';
+        },);
+        expect(builds.length,).toBe(1,);
+        expect(builds[0],).toContain(current,);
+        expect(builds[0],).toContain(`${PODMAN_DEV_TOOLS_LABEL}=${recipe.digest}`,);
+        expect(
+          await podmanImageNamed({
+            arch: 'x64',
+            image: CACHYOS_IMAGE_NAME,
+            readLoader: readLoaderV4,
+          },),
+        ).toBe(current,);
+        expect(
+          (await podmanCalls()).filter(function build(args,) {
+            return args[0] === 'build';
+          },).length,
+        ).toBe(1,);
+        expect(await listPodmanDevToolsImages(),).toEqual([],);
+        expect((await listPodmanDevToolsImages('cachyos',)).length,).toBe(1,);
+        /**
+         Ubuntu's default image still stands on its own name and base image.
+         */
+        expect(await ensureDefaultPodmanImage(),).toBe(PODMAN_BASE_IMAGE,);
+        await waitForSystemdRunCalls({
+          readCalls: systemdRunCalls,
+          unitName: PODMAN_DEV_TOOLS_BAKE_UNIT,
+        },);
+      },
+      timeout: WAIT_CASE_TIMEOUT_MS,
+    },),
+    it({
+      name: 'removing an older image of one system leaves the other system\'s images alone',
+      fn: async () => {
+        process.env.MVM_DEV_TOOLS_LOCK_ROOT = LOCK_ROOT;
+        /**
+         Ubuntu recipe digest and current reference.
+         */
+        const ubuntuRecipe = await devToolsRecipeOf({ root: LOCK_ROOT, },);
+        const ubuntuCurrent = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:${ubuntuRecipe.digest}`;
+        /**
+         CachyOS recipe digest and current reference.
+         */
+        const cachyosRecipe = await devToolsRecipeOf({
+          root: LOCK_ROOT,
+          system: 'cachyos',
+        },);
+        const cachyosCurrent = `${PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME}:${cachyosRecipe.digest}`;
+        /**
+         Older image references of both systems.
+         */
+        const ubuntuOld = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:older`;
+        const cachyosOld = `${PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME}:older`;
+        await writeFakeState({
+          images: [
+            { Created: 1, RepoTags: [ubuntuOld,], },
+            { Created: 2, RepoTags: [cachyosCurrent,], },
+            { Created: 3, RepoTags: [cachyosOld,], },
+          ],
+        },);
+        expect(await updatePodmanDevToolsImage({ system: 'cachyos', },),).toBe(cachyosCurrent,);
+        /**
+         References left in the stand-in after the CachyOS update.
+         */
+        const afterCachyosUpdate = (await fakeImages()).map(function tag(row,) {
+          return row.RepoTags[0];
+        },);
+        expect(afterCachyosUpdate,).toContain(cachyosCurrent,);
+        expect(afterCachyosUpdate,).not.toContain(cachyosOld,);
+        expect(afterCachyosUpdate,).toContain(ubuntuOld,);
+        await writeFakeState({
+          images: [
+            { Created: 1, RepoTags: [ubuntuOld,], },
+            { Created: 2, RepoTags: [ubuntuCurrent,], },
+            { Created: 3, RepoTags: [cachyosOld,], },
+            { Created: 4, RepoTags: [cachyosCurrent,], },
+          ],
+        },);
+        expect(await updatePodmanDevToolsImage(),).toBe(ubuntuCurrent,);
+        /**
+         References left in the stand-in after the Ubuntu update.
+         */
+        const afterUbuntuUpdate = (await fakeImages()).map(function tag(row,) {
+          return row.RepoTags[0];
+        },);
+        expect(afterUbuntuUpdate,).toContain(ubuntuCurrent,);
+        expect(afterUbuntuUpdate,).not.toContain(ubuntuOld,);
+        expect(afterUbuntuUpdate,).toContain(cachyosCurrent,);
+        expect(afterUbuntuUpdate,).toContain(cachyosOld,);
       },
       timeout: WAIT_CASE_TIMEOUT_MS,
     },),

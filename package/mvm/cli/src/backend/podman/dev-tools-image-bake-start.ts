@@ -6,6 +6,7 @@
 
 import { VM_PREFIX, } from '../../config.ts';
 import { DEV_TOOLS_LOCK_ROOT_ENV, } from '../../dev-tools-image.ts';
+import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
 import {
   imageBakeUnitCouldNotStartLine,
   startImageBakeInItsOwnUnit,
@@ -19,6 +20,31 @@ import { PODMAN_BASE_IMAGE, } from './config.ts';
  without `.service`.
  */
 export const PODMAN_DEV_TOOLS_BAKE_UNIT: string = `${VM_PREFIX}podman-dev-tools-image-bake`;
+
+/**
+ Name of the transient user unit one local CachyOS dev-tools image build runs
+ in, without `.service`, beside the Ubuntu unit so the two never share one
+ `--unit` name.
+ */
+export const PODMAN_DEV_TOOLS_CACHYOS_BAKE_UNIT: string = `${PODMAN_DEV_TOOLS_BAKE_UNIT}-cachyos`;
+
+/**
+ The unit name one system's local Podman dev-tools image build runs in.
+
+ @param system - system the image prepares
+
+ @returns transient user unit name without `.service`
+
+ @example
+ ```ts
+ podmanDevToolsBakeUnitOf('cachyos'); // 'mvm-podman-dev-tools-image-bake-cachyos'
+ ```
+ */
+export function podmanDevToolsBakeUnitOf(system: DevToolsSystem,): string {
+  return system === 'cachyos'
+    ? PODMAN_DEV_TOOLS_CACHYOS_BAKE_UNIT
+    : PODMAN_DEV_TOOLS_BAKE_UNIT;
+}
 
 /**
  Environment keys the create passes into the unit's process, because a user unit
@@ -51,6 +77,10 @@ const SUBJECT = 'the Podman dev-tools image build';
 
  @param started - whether the background build unit started
 
+ @param plainImage - plain image the create uses while no dev-tools image stands
+
+ @param unitName - unit name of the background build, the Ubuntu one when absent
+
  @returns one line with no newline
 
  @example
@@ -59,18 +89,22 @@ const SUBJECT = 'the Podman dev-tools image build';
  ```
  */
 export function podmanImagePlainFallbackLine({
+  plainImage = PODMAN_BASE_IMAGE,
   root,
   started,
+  unitName = PODMAN_DEV_TOOLS_BAKE_UNIT,
 }: {
   readonly root: string;
   readonly started: boolean;
+  readonly plainImage?: string;
+  readonly unitName?: string;
 },): string {
   /**
    What the line says about the plain image.
    */
-  const head = `no dev-tools Podman image stands for ${root}, so this create uses the plain image ${PODMAN_BASE_IMAGE}`;
+  const head = `no dev-tools Podman image stands for ${root}, so this create uses the plain image ${plainImage}`;
   return started
-    ? `${head} and started a dev-tools image build in the background unit ${PODMAN_DEV_TOOLS_BAKE_UNIT}.service`
+    ? `${head} and started a dev-tools image build in the background unit ${unitName}.service`
     : `${head}; the dev-tools image build could not start`;
 }
 
@@ -79,28 +113,32 @@ export function podmanImagePlainFallbackLine({
 //region Starting
 
 /**
- Starts one Podman dev-tools image build as a transient user unit and answers at
- once, never waiting for the build or for `systemd-run`.
+ Starts one Podman dev-tools image build for one system as a transient user unit
+ and answers at once, never waiting for the build or for `systemd-run`.
 
  @param root - folder holding the caller's lock; the built image is named for its recipe
 
  @param rl - logger the start reports failures through at debug level
 
+ @param system - system the image prepares, Ubuntu when omitted
+
  @returns whether a unit start was spawned; false when `systemd-run` or the entry path is missing
 
  @example
  ```ts
- await startPodmanDevToolsImageBake({ rl, root: '/work/monochromatic' });
+ await startPodmanDevToolsImageBake({ rl, root: '/work/monochromatic', system: 'cachyos' });
  ```
  */
 export async function startPodmanDevToolsImageBake({
   rl,
   root,
+  system = 'ubuntu',
 }: {
   readonly rl: {
     readonly debug: (message: string,) => void;
   };
   readonly root: string;
+  readonly system?: DevToolsSystem;
 },): Promise<boolean> {
   /**
    Environment settings the unit receives.
@@ -124,11 +162,13 @@ export async function startPodmanDevToolsImageBake({
       '--backend',
       'podman',
       'bake-dev-tools-image',
+      '--system',
+      system,
     ],
     environment,
     rl,
     subject: SUBJECT,
-    unitName: PODMAN_DEV_TOOLS_BAKE_UNIT,
+    unitName: podmanDevToolsBakeUnitOf(system,),
   },);
   if (!outcome.started) {
     rl.debug(imageBakeUnitCouldNotStartLine({

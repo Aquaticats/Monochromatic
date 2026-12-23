@@ -107,11 +107,13 @@ timestamp.
    with the create's environment keys,
    the repository root and the machine's zone
    passed by `--setenv=`.
-   The start is spawned detached and never awaited,
-   so it outlives a create that runs inside a guarded `systemd-run --scope` and
-   never holds that create up.
-   Without `systemd-run` on `PATH` the create prints why no bake was started and
-   goes on.
+   The start is spawned detached,
+   so it outlives a create that runs inside a guarded `systemd-run --scope`.
+   The create waits at most 300 ms to hear whether the unit started
+   and never for the bake.
+   Without `systemd-run` on `PATH`,
+   or when the user service manager refuses the unit,
+   the create prints why no bake was started and goes on.
 3. The bake claims the backend's lock file
    (`stored-image-bake-gcloud.lock` under the backend's data directory);
    a second bake that meets it answers `already-running` and does nothing.

@@ -51,7 +51,7 @@ use super::super::super::worktrees::KnownLocks;
 use super::super::the_known_locks_read_again::a_known_lock_names_this_now;
 /// Imports what a failed run says it removed.
 use super::super::what_a_failed_run_says_it_removed::{
-    after_removing,
+    after_removing_on,
     remove_a_version_directory,
 };
 /// Imports what the known locks name,
@@ -90,6 +90,7 @@ pub(super) fn prune_archives(
     dry_run: bool,
     removed: &mut Vec<PathBuf>,
     running: &WhatTheRunningProcessesHold,
+    held_back_room: &mut u64,
 ) -> Result<(), ToolchainError> {
     // What: the release archives of this repository some known lock names, which is the map this pass judges by.
     // Why: only those are judged here, and an archive directory nothing names cannot be told from a third-party
@@ -106,13 +107,17 @@ pub(super) fn prune_archives(
         // Why: it names the newest finished version, which is never one of the deletions below,
         // so moving the link first leaves a run killed at any later point with a link that resolves.
         for (id, archive) in named {
-            point_current_at_newest_archive(&scope.toolchain_root, id, &archive.first_bin)
-                .map_err(|error| return after_removing(error, removed))?;
+            after_removing_on(
+                point_current_at_newest_archive(&scope.toolchain_root, id, &archive.first_bin),
+                removed,
+            )?;
         }
     }
     for (id, version) in plan_archive_prune(&present) {
-        let directory: PathBuf = tool_install_dir(&scope.toolchain_root, &id, &version)
-            .map_err(|error| return after_removing(error, removed))?;
+        let directory: PathBuf = after_removing_on(
+            tool_install_dir(&scope.toolchain_root, &id, &version),
+            removed,
+        )?;
         // What: whether a running process holds this version.
         // Why: the files a running program reads are unlinked under it by a removal,
         // so a version a process holds is no version this pass deletes, and the next pass judges it again.
@@ -121,7 +126,7 @@ pub(super) fn prune_archives(
         // ```ts
         // if (running.keeps(directory)) continue;
         // ```
-        if running.keeps(&directory) {
+        if running.keeps_and_counts(&directory, held_back_room) {
             continue;
         }
         // What: the deletion this site is about, in the id the lock spells this repository's archive by.

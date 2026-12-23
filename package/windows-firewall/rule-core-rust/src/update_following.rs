@@ -131,6 +131,29 @@ fn paths_match_across_update(
 }
 
 /// What:
+///     `folder_follows_update` says whether `new_name` can be the folder `old_name` in another version,
+///     such as `2.0` for `1.0`.
+/// Why:
+///     Whoever looks for the new version of a program lists the folders beside the old one
+///     and goes into these only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function folderFollowsUpdate(oldName: string, newName: string, directlyUnderWindowsApps: boolean): boolean
+/// ```
+pub fn folder_follows_update(
+    old_name: &str,
+    new_name: &str,
+    directly_under_windows_apps: bool,
+) -> bool {
+    return folder_names_match_update(
+        old_name.to_lowercase().as_str(),
+        new_name.to_lowercase().as_str(),
+        directly_under_windows_apps,
+    );
+}
+
+/// What:
 ///     `folder_names_match_update` says whether two differing folder names are the same once a version is ignored.
 /// Why:
 ///     A plain version folder,
