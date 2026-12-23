@@ -182,8 +182,8 @@ pub struct PromptRenderAnswer {
     /// The encoded rows to print,
     /// one per output line.
     pub rows: Vec<String>,
-    /// The row count the layout produced,
-    /// which the state file records when it grows.
+    /// The content row count the layout needed before blank reserved rows,
+    /// which the state file records for the next prompt.
     pub needed_rows: usize,
 }
 

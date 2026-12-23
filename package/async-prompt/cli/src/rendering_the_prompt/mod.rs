@@ -22,8 +22,11 @@
 //! - `drawing_the_rows_from_the_parts.rs`:
 //!   lays out the segment texts and encodes the rows for the shell.
 //! - `rendering_the_prompt_from_the_command_line.rs`:
-//!   gathers the environment, configuration, results folder and state file,
-//!   records a larger row need, and prints the rows.
+//!   gathers the environment,
+//!   configuration,
+//!   results folder and state file,
+//!   records the rows the prompt needed,
+//!   and prints the rows.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -48,5 +51,5 @@ pub mod starships_look_of_each_segment;
 /// Lays out and encodes one prompt from known values, results and kept last values.
 pub mod drawing_the_rows_from_the_parts;
 
-/// Gathers the environment, files and state, records a larger row need, and prints the rows.
+/// Gathers the environment, files and state, records the rows the prompt needed, and prints the rows.
 pub mod rendering_the_prompt_from_the_command_line;

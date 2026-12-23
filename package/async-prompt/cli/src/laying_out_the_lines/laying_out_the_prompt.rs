@@ -123,10 +123,11 @@ use crate::laying_out_the_lines::what_the_layout_takes_and_gives::SegmentForLayo
 ///   if (windowWidth === 0) return { rows: [], neededRows: 0 };
 ///   const resolved = resolveLines(lines, segments);
 ///   let rows = layOutAll(resolved, windowWidth);
+///   const neededRows = rows.length;
 ///   if (reservedRows !== undefined && rows.length < reservedRows) {
 ///     rows = [...Array(reservedRows - rows.length).fill(''), ...rows];
 ///   }
-///   return { rows, neededRows: rows.length };
+///   return { rows, neededRows };
 /// }
 /// ```
 pub fn lay_out_lines(
@@ -156,6 +157,12 @@ pub fn lay_out_lines(
     // Why:
     // Every configured line contributes its rows in configuration order.
     let mut rows: Vec<String> = lay_out_all(&resolved, window_width);
+    // What:
+    // `needed_rows` is the count of content rows before any blank reserved rows are added.
+    // `usize` is the row count type the layout and state map use (siblings: `u32`, `u64`).
+    // Why:
+    // The state file records what the prompt actually needed, not the blank rows it inherited.
+    let needed_rows: usize = rows.len();
     // What:
     // `if let Some(reserved) = reserved_rows && rows.len() < reserved` runs only when a shell
     // remembered more rows than this layout's content takes, and `reserved - rows.len()` is the shortfall.
@@ -199,11 +206,6 @@ pub fn lay_out_lines(
         // `rows = padded` replaces the content-only rows with the reserved row list.
         rows = padded;
     }
-    // What:
-    // `rows.len()` copies the returned row count into `needed_rows`.
-    // Why:
-    // The state file records the rows the layout produced so the next prompt knows the larger count.
-    let needed_rows: usize = rows.len();
     // `return LaidOutLines { rows, needed_rows };` builds the answer record and returns it explicitly.
     return LaidOutLines {
         rows,

@@ -424,7 +424,9 @@ and paints the rows above the prompt row there.
 When the prompt sits on the window's bottom row,
 the screen scrolls first so inserting rows does not push the prompt off it,
 and the saved cursor follows the prompt row.
-The state file records the larger count for the next prompt in that folder.
+The state file records the rows this prompt ended up needing for the next prompt in that folder,
+smaller or larger,
+and an early draw before slow results arrive does not leave it below what the prompt ends up needing.
 zsh,
 fish and PowerShell on Windows draw their own prompt again when a result arrives,
 so their prompt grows or wraps instead of cutting.

@@ -260,9 +260,9 @@ It holds the rows each window width needed and the last shown value of each slow
 after that value's rewrites.
 The next prompt in that folder at the same width reserves the remembered row count in bash and PowerShell,
 with blank rows above the content when it draws fewer rows.
-In bash and PowerShell on Linux a late result that needs more rows than were reserved inserts them above the prompt row
-and records the larger count for the next prompt in that folder;
-a prompt that later needs fewer rows keeps the larger remembered count.
+In bash and PowerShell on Linux a late result that needs more rows than were reserved inserts them above the prompt row.
+The state records the rows the last prompt ended up needing, smaller or larger,
+so a later shorter prompt follows without keeping blank rows.
 A file that cannot be read is treated as missing.
 A prompt's fresh results live in a private folder under `$XDG_RUNTIME_DIR`
 until its worker ends.

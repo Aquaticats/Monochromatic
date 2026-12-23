@@ -1037,8 +1037,9 @@ fn reserved_rows_beyond_the_content_add_blank_rows_above_it() {
         "the layout must return every remembered reserved row"
     );
     assert_eq!(
-        padded.needed_rows, reserved,
-        "the returned reserved count matches the rows the layout produced"
+        padded.needed_rows,
+        content.rows.len(),
+        "needed rows count the content before blank reserved rows are added"
     );
     // `blank_count` is how many rows the layout adds above its content.
     let blank_count: usize = reserved - content.rows.len();

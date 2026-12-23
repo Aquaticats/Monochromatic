@@ -114,8 +114,8 @@ pub struct LaidOutLines {
     /// The shell prints these rows or the worker paints the rows above the prompt row.
     pub rows: Vec<String>,
     /// What:
-    /// How many rows the layout took.
+    /// How many content rows the layout needed before blank reserved rows were added.
     /// Why:
-    /// The next prompt in this folder records this larger count when it grows.
+    /// The state file records this count so the next prompt reserves what the last prompt needed.
     pub needed_rows: usize,
 }

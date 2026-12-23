@@ -6,7 +6,7 @@
 //! a fresh result replaces its dimmed kept last value,
 //! hostile text stays inert in every shell's encoding,
 //! real bash counts the rendered prompt width like its visible text,
-//! and the command line records a larger reserved row need in the state file.
+//! and the command line records the rows each prompt needed in the state file.
 //! Why:
 //! These are the render piece's promises in the accepted design,
 //! and only real layout,
@@ -995,7 +995,7 @@ fn render_command_line_raises_a_smaller_remembered_row_count() {
     );
 }
 
-/// A render keeps every wrapped row and records the larger count in the folder's state.
+/// A render keeps every wrapped row and records the count the prompt needed in the folder's state.
 #[test]
 fn render_command_line_keeps_a_larger_remembered_row_count() {
     // `scratch` owns this test's disposable folder.
@@ -1084,10 +1084,15 @@ fn render_command_line_keeps_a_larger_remembered_row_count() {
     assert_eq!(
         kept.rows_by_width.get(&40).copied(),
         Some(lines.len()),
-        "the state file records the larger row count for the next prompt"
+        "the state file records the content row count for the next prompt"
     );
 }
 
+/// Bash and PowerShell reserve the remembered rows even when the prompt draws fewer rows,
+/// and each draw records the smaller count it actually needed.
+/// Zsh and fish grow their own prompt,
+/// so they draw just the rows the content needs.
+#[test]
 fn render_command_line_reserves_remembered_rows_above_fewer_content_rows() {
     // `scratch` owns this test's disposable folder.
     let scratch: RenderScratch = RenderScratch::new("render-command-line-remembered-rows");
@@ -1112,10 +1117,8 @@ fn render_command_line_reserves_remembered_rows_above_fewer_content_rows() {
     let state_folder: PathBuf = state_root.join("monochromatic-dev").join("async-prompt");
     // `remembered_count` is the row count the folder remembered from an earlier prompt.
     let remembered_count: usize = 6;
-    // `remembered` is the seeded state with six remembered rows at width 40.
-    let mut remembered: KeptForFolder = KeptForFolder::default();
-    remembered.rows_by_width.insert(40, remembered_count);
-    write_kept_state(&folder, &state_folder, &remembered).expect("write remembered state");
+    // `content_count` is the two content rows this configuration draws at once.
+    let content_count: usize = 2;
     // `binary` is the built program's path Cargo chose for this test.
     let binary: &str = env!("CARGO_BIN_EXE_async-prompt");
     // What:
@@ -1139,6 +1142,10 @@ fn render_command_line_reserves_remembered_rows_above_fewer_content_rows() {
         ("fish", PromptShell::Fish, 2, "fi"),
     ];
     for (shell_word, shell, expected_rows, marker) in cases {
+        // `remembered` seeds six remembered rows at width 40 before this shell's render.
+        let mut remembered: KeptForFolder = KeptForFolder::default();
+        remembered.rows_by_width.insert(40, remembered_count);
+        write_kept_state(&folder, &state_folder, &remembered).expect("write remembered state");
         // `command` describes starting the built `async-prompt` program for one render.
         let mut command: Command = Command::new(binary);
         // `.args([...])` passes the render subcommand, the shell word and a 40-column width.
@@ -1191,16 +1198,107 @@ fn render_command_line_reserves_remembered_rows_above_fewer_content_rows() {
             last_visible_row.contains(marker) && last_visible_row.contains('❯'),
             "{shell_word} must keep the shell-and-character prompt row last: {stdout:?}"
         );
+        // `kept` is the state file after this render and records the smaller content count.
+        let kept = read_kept_state(&folder, &state_folder);
+        assert_eq!(
+            kept.rows_by_width.get(&40).copied(),
+            Some(content_count),
+            "{shell_word} must record the smaller content row count: {stdout:?}"
+        );
     }
-    // `kept` is the state file after every render and must keep the larger remembered count.
+}
+
+/// A prompt needing fewer rows lowers the remembered count,
+/// and the next prompt reserves the smaller count without blank rows.
+#[test]
+fn render_command_line_lowers_a_larger_remembered_row_count() {
+    // `scratch` owns this test's disposable folder.
+    let scratch: RenderScratch = RenderScratch::new("render-command-line-shrinking-rows");
+    // `folder` is the stand-in working folder the command runs in.
+    let folder: PathBuf = scratch.dir("work");
+    // `home` is the disposable home folder.
+    let home: PathBuf = scratch.dir("home");
+    // `config_root` is the XDG config folder root.
+    let config_root: PathBuf = scratch.dir("config-root");
+    // `config_folder` is the configuration folder `async-prompt` reads under `config_root`.
+    let config_folder: PathBuf = config_root.join("monochromatic-dev").join("async-prompt");
+    fs::create_dir_all(&config_folder).expect("make configuration folder");
+    // The clock line and the shell-and-character line always draw two content rows at once.
+    fs::write(
+        config_folder.join("prompt.jsonc"),
+        r#"{"lines": [{"start": ["clock"]}, {"start": ["shell", "character"]}]}"#,
+    )
+    .expect("write configuration");
+    // `state_root` is the XDG state folder root.
+    let state_root: PathBuf = scratch.dir("state-root");
+    // `state_folder` is the state folder `async-prompt` reads and writes under `state_root`.
+    let state_folder: PathBuf = state_root.join("monochromatic-dev").join("async-prompt");
+    // `remembered_count` is the tall count an earlier prompt left at width 40.
+    let remembered_count: usize = 6;
+    // `remembered` seeds that taller remembered count before the first render.
+    let mut remembered: KeptForFolder = KeptForFolder::default();
+    remembered.rows_by_width.insert(40, remembered_count);
+    write_kept_state(&folder, &state_folder, &remembered).expect("write remembered state");
+    // `binary` is the built program's path Cargo chose for this test.
+    let binary: &str = env!("CARGO_BIN_EXE_async-prompt");
+    // `render_once` runs one bash render at width 40 and returns its finished streams.
+    let render_once = || -> Output {
+        // `command` describes starting the built `async-prompt` program for one render.
+        let mut command: Command = Command::new(binary);
+        command.args([
+            "render",
+            "--shell",
+            "bash",
+            "--window-width",
+            "40",
+            "--exit-status",
+            "0",
+        ]);
+        command.env_clear();
+        command.env("HOME", &home);
+        command.env("XDG_CONFIG_HOME", &config_root);
+        command.env("XDG_STATE_HOME", &state_root);
+        command.env("PATH", "/usr/bin:/bin");
+        command.current_dir(&folder);
+        return command.output().expect("start async-prompt render");
+    };
+    // `first` is the render that still reserves the tall remembered count.
+    let first: Output = render_once();
+    assert!(first.status.success(), "first render failed");
+    // `first_lines` splits the first output into its printed rows.
+    let first_stdout: String = String::from_utf8_lossy(&first.stdout).into_owned();
+    let first_lines: Vec<&str> = first_stdout.trim_end_matches('\n').split('\n').collect();
+    assert_eq!(
+        first_lines.len(),
+        remembered_count,
+        "the first prompt reserves the remembered six rows: {first_stdout:?}"
+    );
+    // `kept` is the state after that smaller prompt and must now hold two rows.
     let kept = read_kept_state(&folder, &state_folder);
     assert_eq!(
         kept.rows_by_width.get(&40).copied(),
-        Some(remembered_count),
-        "a prompt needing fewer rows must leave the remembered larger count in place"
+        Some(2),
+        "the remembered count must shrink to the two rows the prompt needed"
+    );
+    // `second` is the next prompt and must reserve only two rows with no blank rows.
+    let second: Output = render_once();
+    assert!(second.status.success(), "second render failed");
+    // `second_lines` splits the second output into its printed rows.
+    let second_stdout: String = String::from_utf8_lossy(&second.stdout).into_owned();
+    let second_lines: Vec<&str> = second_stdout.trim_end_matches('\n').split('\n').collect();
+    assert_eq!(
+        second_lines.len(),
+        2,
+        "the next prompt must reserve the shrunk two rows: {second_stdout:?}"
+    );
+    assert!(
+        !visible_text_of_row(PromptShell::Bash, second_lines[0]).trim().is_empty(),
+        "the shrunk prompt must have no blank row above its content: {second_stdout:?}"
     );
 }
 
+/// `render` draws the clock and duration at the prompt appearance time it is given.
+#[test]
 fn render_command_line_uses_the_prompt_appearance_time() {
     // `scratch` owns this test's disposable folders.
     let scratch: RenderScratch = RenderScratch::new("render-command-line-appeared-at");
