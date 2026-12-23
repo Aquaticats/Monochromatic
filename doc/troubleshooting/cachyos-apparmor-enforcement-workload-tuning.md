@@ -6911,3 +6911,43 @@ to `/var/lib/apparmor-profile-backups/before-the-full-system-policy-2026-11-17`,
 because a folder of root there failed every clean of `~/temp`.
 The former local files stand beside them as `<name>.before-the-owner-s-widening-2026-12-23`;
 `pgrep` and `rg` had none.
+
+## Git in the second drive's repository folder, Helix as its editor, and the wrapper's clone results, loaded 2026-12-23T15:48:19-05:00
+
+The owner requested "Widen apparmor."
+for a refused clone,
+then "Set my git editor to helix if it isn't already.".
+Claude Code added these rules,
+made `/etc/apparmor.d/local/git_editor`,
+and reloaded the profile:
+
+```text
+# /etc/apparmor.d/local/git
+owner /mnt/encrypted/repository/ rw,
+owner /mnt/encrypted/repository/** rwlk -> /mnt/encrypted/repository/**,
+owner /mnt/encrypted/repository/**/.git/hooks/* rix,
+@{lib}/helix/hx cx -> editor,
+@{run}/git-worktree-clone-mount-results/{,*} r,
+```
+
+- The folder:
+  [the second drive's record](apparmor-git-profile-denies-a-clone-into-the-second-drives-repository-folder.md).
+- Helix,
+  with the rules of `local/git_editor`:
+  [the Helix record](apparmor-git-profile-refuses-helix-as-the-commit-editor.md).
+- The clone results:
+  root's handler files one result and one list of holders per ZFS worktree clone in `/run/git-worktree-clone-mount-results`
+  (`package/git-policy/cli/SPEC.md:10918`),
+  and the wrapper reads them.
+  Under this profile it was refused opening the folder about twice every half minute.
+  After the load the audit log held no refusal of `git` for over a minute.
+  The rule only reads,
+  and root owns the files.
+
+The file from before is
+`/etc/apparmor.d/local/git.before-the-second-drives-repository-folder-rule-2026-12-23`.
+To undo,
+put it back as `/etc/apparmor.d/local/git`,
+remove `/etc/apparmor.d/local/git_editor`,
+run `git config --global --unset core.editor`,
+and reload the profile.
