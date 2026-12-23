@@ -60,6 +60,17 @@ use crate::screen::values::StoppedEntry;
 /// ```
 use crate::windows_path::WindowsPath;
 /// What:
+///     `crate::windows_programs::is_windows_itself` recognizes `System`,
+///     the core of Windows reported without a path.
+/// Why:
+///     A row for Windows itself shows the note that says what it is instead of a product name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isWindowsItself } from '../windows_programs.ts';
+/// ```
+use crate::windows_programs::is_windows_itself;
+/// What:
 ///     `crate::word_lookup_types::ProgramMatch` is one program file found by lookup.
 /// Why:
 ///     Stopped and choice rows show a matched program's product name,
@@ -272,12 +283,44 @@ pub(crate) fn product_note(
 }
 
 /// What:
+///     `windows_itself_note` is the short line shown under System's name in lists.
+///     `&'static str` is text built into the program,
+///     where `String` would allocate a copy every time it is shown.
+/// Why:
+///     Somebody who never heard of System learns from this line that it is Windows itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function windowsItselfNote(): string { return 'Windows itself, which shares files and looks for other PCs'; }
+/// ```
+pub(crate) fn windows_itself_note() -> &'static str {
+    // The one wording is shared by the stopped list and the rules list.
+    return "Windows itself, which shares files and looks for other PCs";
+}
+
+/// What:
 ///     `program_product_note` returns the product note a program row shows under its path.
 /// Why:
-///     Shared hosts say a Windows service and other programs show their product name when it adds something.
+///     Shared hosts say a Windows service,
+///     `System` says it is Windows itself,
+///     and other programs show their product name when it adds something.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function programProductNote(program: ProgramMatch): string | undefined {
+///   if (program.runsManyServices) return 'a Windows service';
+///   if (isWindowsItself(program.path)) return windowsItselfNote();
+///   return productNote(programFileName(program.path), program.productName);
+/// }
+/// ```
 pub(crate) fn program_product_note(program: &ProgramMatch) -> Option<String> {
     if program.runs_many_services {
+        // `.to_string()` copies the borrowed literal into owned text for the row line.
         return Some("a Windows service".to_string());
+    }
+    if is_windows_itself(&program.path) {
+        // `.to_string()` copies the borrowed note into owned text for the row line.
+        return Some(windows_itself_note().to_string());
     }
     let file_name: String = program_file_name(&program.path);
     return product_note(&file_name, program.product_name.as_deref());

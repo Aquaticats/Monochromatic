@@ -13,6 +13,19 @@
 //! ```
 
 /// What:
+///     `crate::popup_types::PopupFileStamp` records a program file's real path,
+///     size,
+///     modification time and checked signer.
+/// Why:
+///     The pop-up question and its answer compare the same plain file stamp,
+///     and this file observes it along with every other target.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PopupFileStamp } from '../popup_types';
+/// ```
+use crate::popup_types::PopupFileStamp;
+/// What:
 ///     `std::path::Path` borrows a platform filesystem path for the Windows access calls.
 /// Why:
 ///     The Windows access helpers take paths as ordinary `Path` values.
@@ -46,6 +59,17 @@ use std::sync::atomic::{
 /// ```
 use std::time::UNIX_EPOCH;
 
+/// What:
+///     `wfwc_rule_core::is_windows_itself` recognizes `System`,
+///     which has no file path or signature.
+/// Why:
+///     Observation and signature reads skip file lookups for Windows itself and say so through this one test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isWindowsItself } from 'wfwc-rule-core';
+/// ```
+use wfwc_rule_core::is_windows_itself;
 /// What:
 ///     `wfwc_rule_core::{ PresentFile, WindowsPath }` are the scanned file rows passed to decisions.
 /// Why:
@@ -163,6 +187,11 @@ pub fn signer_with_cache(
     core: &mut ServiceCore,
     path: &WindowsPath,
 ) -> Result<Signature, String> {
+    // What: `is_windows_itself(path)` checks the one classifier for `System`.
+    // Why: Windows itself has no file to read a signature from and is treated as unsigned.
+    if is_windows_itself(path) {
+        return Ok(Signature::Unsigned);
+    }
     let metadata: std::fs::Metadata = std::fs::metadata(path.as_str()).map_err(|error| {
         return AccessError::io("reading file metadata", &error).to_string();
     })?;
@@ -302,6 +331,11 @@ pub fn observe_target_with_progress(
             ..
         } => {
             on_progress(0);
+            // What: `is_windows_itself(path)` checks the one classifier for `System`.
+            // Why: Windows itself is observed as no file, with no path lookup and no signature read.
+            if is_windows_itself(path) {
+                return Ok((ObservedTarget::WindowsItself, None));
+            }
             let metadata = match std::fs::metadata(path.as_str()) {
                 Ok(metadata) if metadata.is_file() => metadata,
                 Ok(_) => return Ok((ObservedTarget::Missing, None)),
@@ -399,6 +433,11 @@ pub fn refusal_present_file(
     program: &str,
 ) -> Option<PresentFile> {
     let path: WindowsPath = WindowsPath::new(program);
+    // What: `is_windows_itself(&path)` checks the one classifier for `System`.
+    // Why: A refusal of Windows itself has no file to read; its answer adds the present row.
+    if is_windows_itself(&path) {
+        return None;
+    }
     let exact_rule: bool = core.data.rules.iter().any(|rule| {
         return matches!(&rule.target, wfwc_rule_core::Target::Program { path: stored, .. } if *stored == path);
     });
@@ -419,6 +458,46 @@ pub fn refusal_present_file(
         path,
         real_path: WindowsPath::new(&real),
         signer: signature,
+    });
+}
+
+/// What:
+///     `observe_popup_file` reads the asked program's path,
+///     size,
+///     time and service-checked signer from one worker's core clone.
+/// Why:
+///     The file is looked at again before an answer is applied and its signer never comes from the window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function observePopupFile(core: ServiceCore, path: WindowsPath): PopupFileStamp
+/// ```
+pub(crate) fn observe_popup_file(
+    core: &mut ServiceCore,
+    path: &WindowsPath,
+) -> Result<PopupFileStamp, String> {
+    // What: `is_windows_itself(path)` checks the one classifier for `System`.
+    // Why: Windows itself never gets a window,
+    //      so its file must not be read as if it had one.
+    if is_windows_itself(path) {
+        return Err("Windows itself never gets a pop-up question".to_string());
+    }
+    let metadata: std::fs::Metadata = std::fs::metadata(path.as_str()).map_err(|error| {
+        return format!("cannot read the program file {}: {error}", path.as_str());
+    })?;
+    if !metadata.is_file() {
+        return Err(format!("the program {} is no longer a file", path.as_str()));
+    }
+    let real_text: String = real_path_text(path.as_str())?;
+    let signature = signer_with_cache(core, path)?;
+    let signer: Option<String> = signature
+        .company()
+        .map(|company| return company.to_string());
+    return Ok(PopupFileStamp {
+        real_path: WindowsPath::new(real_text.as_str()),
+        size: metadata.len(),
+        modified_seconds: modified_seconds(&metadata),
+        signer,
     });
 }
 

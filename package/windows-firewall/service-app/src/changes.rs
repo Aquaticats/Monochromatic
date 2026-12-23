@@ -307,6 +307,20 @@ impl ServiceCore {
                 self.store_signature(path, *size, *modified_seconds, signature);
             }
             (
+                Target::Program {
+                    path,
+                    ..
+                },
+                ObservedTarget::WindowsItself,
+            ) => {
+                // Windows itself has no file to read, so its present row names System twice and carries no signer.
+                self.update_present_file(PresentFile {
+                    path: path.clone(),
+                    real_path: path.clone(),
+                    signer: Signature::Unsigned,
+                });
+            }
+            (
                 Target::Folder {
                     path,
                 },

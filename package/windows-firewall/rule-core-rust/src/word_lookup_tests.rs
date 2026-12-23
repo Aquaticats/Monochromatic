@@ -740,3 +740,49 @@ fn candidate_order_breaks_equal_ties_by_product_name() {
         std::cmp::Ordering::Less
     );
 }
+
+/// System,
+/// Windows itself reported without a path,
+/// is found by its name and by its number.
+#[test]
+fn system_is_found_by_name_and_by_number_and_never_as_ordinary_role() {
+    let input: LookupInput = LookupInput {
+        refused: vec![refused("System", None, 17)],
+        last_shown: vec![refused("System", None, 17)],
+        ..LookupInput::default()
+    };
+    let expected: ResolvedWord =
+        program_answer(matched("System", None, ProgramSource::Refused, 17, false));
+    assert_eq!(resolve_word(&input, "System"), expected);
+    assert_eq!(resolve_word(&input, "system"), expected);
+    assert_eq!(resolve_word(&input, "1"), expected);
+    assert_eq!(resolve_word(&input, "system.exe"), ResolvedWord::NoMatch);
+}
+
+/// A real file called System in a folder is an ordinary program and not Windows itself.
+#[test]
+fn real_file_named_system_is_not_taken_for_windows_itself() {
+    let input: LookupInput = LookupInput {
+        refused: vec![refused(r"C:\Tools\System", Some("My System Tool"), 3)],
+        ..LookupInput::default()
+    };
+    let resolved: ResolvedWord = resolve_word(&input, "System");
+    assert!(
+        !matches!(resolved, ResolvedWord::Program { .. }),
+        "a file called System must not answer as Windows itself: {resolved:?}"
+    );
+    let exe_input: LookupInput = LookupInput {
+        refused: vec![refused(r"C:\Tools\system.exe", None, 4)],
+        ..LookupInput::default()
+    };
+    assert_eq!(
+        resolve_word(&exe_input, "system"),
+        program_answer(matched(
+            r"C:\Tools\system.exe",
+            None,
+            ProgramSource::Refused,
+            4,
+            false
+        ))
+    );
+}

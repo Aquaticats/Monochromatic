@@ -85,6 +85,11 @@ and what it cannot take over stays in Windows as it was.
 a name like `chrome`,
 a full path,
 or a folder.
+`System`,
+the core of Windows that shares files and looks for other PCs,
+is listed by that name and can be allowed or blocked like a program.
+A folder decision never covers it,
+and the window never asks about it.
 A decision about a folder also covers programs that appear in it later,
 and a decision about one program in the folder comes before it.
 

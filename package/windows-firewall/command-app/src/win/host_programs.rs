@@ -121,6 +121,14 @@ use wfwc_windows_access::{
 /// Why:
 ///     The stopped list and confirmations show a program's product name and signer.
 pub(super) fn describe_program(path: &WindowsPath) -> ProgramDescription {
+    // What: `wfwc_rule_core::is_windows_itself(path)` checks the one classifier for `System`.
+    // Why: Windows itself has no file to read a product name or signature from.
+    if wfwc_rule_core::is_windows_itself(path) {
+        return ProgramDescription {
+            product_name: None,
+            signer: None,
+        };
+    }
     let file: &Path = Path::new(path.as_str());
     let product: Option<String> = product_name(file).ok().flatten();
     let signer: Option<String> = signature_company(file).ok().flatten();
@@ -317,13 +325,16 @@ pub(super) fn find_program_on_path(word: &str) -> Option<wfwc_rule_core::Program
                 wfwc_windows_access::disk_case_path(candidate.to_string_lossy().as_ref());
             let path: WindowsPath = WindowsPath::new(disk_text.as_str());
             let details = crate::win::host_programs::describe_program(&path);
+            // What: `is_shared_service_host(&path)` checks the one classifier for `svchost.exe`.
+            // Why: The flag is read before the owned path moves into the program match.
+            let runs_many_services: bool = wfwc_rule_core::is_shared_service_host(&path);
             return Some(ProgramMatch {
                 path,
                 product_name: details.product_name,
                 signer: details.signer,
                 source: wfwc_rule_core::ProgramSource::GivenPath,
                 refused_count: 0,
-                runs_many_services: false,
+                runs_many_services,
             });
         }
         if !word.contains('.') {
@@ -335,13 +346,16 @@ pub(super) fn find_program_on_path(word: &str) -> Option<wfwc_rule_core::Program
                     wfwc_windows_access::disk_case_path(with_exe.to_string_lossy().as_ref());
                 let path: WindowsPath = WindowsPath::new(disk_text.as_str());
                 let details = crate::win::host_programs::describe_program(&path);
+                // What: `is_shared_service_host(&path)` checks the one classifier for `svchost.exe`.
+                // Why: The flag is read before the owned path moves into the program match.
+                let runs_many_services: bool = wfwc_rule_core::is_shared_service_host(&path);
                 return Some(ProgramMatch {
                     path,
                     product_name: details.product_name,
                     signer: details.signer,
                     source: wfwc_rule_core::ProgramSource::GivenPath,
                     refused_count: 0,
-                    runs_many_services: false,
+                    runs_many_services,
                 });
             }
         }

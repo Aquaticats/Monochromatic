@@ -392,7 +392,7 @@ impl FakeEnvironment {
             signer: signer.map(|text| return text.to_string()),
             source: wfwc_rule_core::ProgramSource::Refused,
             refused_count: count,
-            runs_many_services: path.to_lowercase().ends_with("svchost.exe"),
+            runs_many_services: wfwc_rule_core::is_shared_service_host(&WindowsPath::new(path)),
         };
     }
 

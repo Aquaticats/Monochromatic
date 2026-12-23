@@ -84,6 +84,8 @@ A trusted folder is left alone at every later install.
   direction,
   protocol and port from the log at start or from the state file,
   never both.
+  `System` is observed as no file with no signature or path lookup and no watched folder,
+  and its answer stores a present row naming System.
   Each stored program path is spelled as Windows writes it on disk without following links,
   remembered so one program is read from disk only once,
   and kept unchanged when its file is gone;
@@ -107,7 +109,7 @@ A trusted folder is left alone at every later install.
   An open question is kept inside the service,
   only for outgoing refusals with no answer covering that program,
   port and address,
-  never asked for `svchost.exe`,
+  never asked for `svchost.exe` or `System`,
   never asked for visitors or refusals from before the start,
   and only one question is open at a time.
   Each trouble writes one event log line when it begins and one when it ends.
@@ -175,7 +177,8 @@ an ordinary user,
 an inactive remote session and several active sessions get no window,
 and the refused program stays stopped and listed.
 Visitors,
-refusals recorded before the service started and `svchost.exe` are never asked about.
+refusals recorded before the service started,
+`svchost.exe` and `System` are never asked about.
 
 A person's answer is checked for size,
 shape,

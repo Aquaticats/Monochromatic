@@ -93,6 +93,17 @@ use crate::screen::text::{
 /// import { RuleEntry } from './values.ts';
 /// ```
 use crate::screen::values::RuleEntry;
+/// What:
+///     `crate::windows_programs::is_windows_itself` recognizes `System`,
+///     the core of Windows reported without a path.
+/// Why:
+///     A System rule row shows the note that says it is Windows itself under its name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isWindowsItself } from '../windows_programs.ts';
+/// ```
+use crate::windows_programs::is_windows_itself;
 
 /// The narrowest action column in a rule row;
 /// `visitors` plus two spaces fills it.
@@ -385,7 +396,14 @@ pub(crate) fn rule_rows_from(
                     file_name.as_str(),
                     entry.product_name.as_deref(),
                 );
+                // `Vec::new()` starts the list of product and signer notes empty.
                 let mut product_parts: Vec<String> = Vec::new();
+                // What: `is_windows_itself(path)` checks the one classifier for `System`.
+                // Why: A rule for System says under its path that it is Windows itself.
+                if is_windows_itself(path) {
+                    // `.to_string()` copies the shared note into owned text for the row line.
+                    product_parts.push(crate::screen::rows::windows_itself_note().to_string());
+                }
                 if let Some(note) = &product {
                     product_parts.push(note.clone());
                 }

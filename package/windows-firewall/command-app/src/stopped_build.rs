@@ -66,6 +66,7 @@ use wfwc_rule_core::{
     ProgramSource,
     RefusedProgram,
     WindowsPath,
+    is_shared_service_host,
 };
 /// What:
 ///     `wfwc_service_messages::StoppedView` is today's refused rows and recording state.
@@ -104,25 +105,6 @@ struct StoppedRow {
     /// The newest refusal time in Unix seconds,
     /// when known.
     last_seconds: Option<i64>,
-}
-
-/// What:
-///     `is_shared_host` says whether a path is `svchost.exe`.
-/// Why:
-///     Allowing that one file allows every Windows service it hosts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isSharedHost(path: WindowsPath): boolean { return path.fileName()?.toLowerCase() === 'svchost.exe'; }
-/// ```
-pub(crate) fn is_shared_host(path: &WindowsPath) -> bool {
-    // `file_name()` gives the last path part or nothing.
-    let name: Option<&str> = path.file_name();
-    // `match` checks the path part when present.
-    match name {
-        Some(text) => return text.eq_ignore_ascii_case("svchost.exe"),
-        None => return false,
-    }
 }
 
 /// What:
@@ -282,7 +264,7 @@ pub fn build_stopped_list(
             signer: description.signer.clone(),
             source: ProgramSource::Refused,
             refused_count: row.count,
-            runs_many_services: is_shared_host(&row.path),
+            runs_many_services: is_shared_service_host(&row.path),
         };
         screen_entries.push(StoppedEntry {
             program,

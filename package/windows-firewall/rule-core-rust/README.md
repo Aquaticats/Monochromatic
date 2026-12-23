@@ -182,6 +182,15 @@ When nothing has the typed name,
 `Suggestions` offers the programs whose file or product name contains the word as choices only,
 and `NoMatch` says there are none.
 `svchost.exe` carries `runs_many_services` because allowing it allows every service it hosts.
+[`windows_program_role`](src/windows_programs.rs) is the one classifier for the two programs that are Windows itself:
+`svchost.exe`,
+which runs many services,
+and `System`,
+the core of Windows reported without a file path.
+`System` matches the typed word `System`,
+while a real file called `System` or `system.exe` in a folder stays an ordinary program.
+A folder answer never covers `System`,
+and no pop-up question is asked about it.
 `WaitingProgram` keeps nothing waiting,
 an unnamed waiting program and a named one apart;
 `waiting_program_display_name` names the Windows service or services after `svchost.exe` when Windows tells them,

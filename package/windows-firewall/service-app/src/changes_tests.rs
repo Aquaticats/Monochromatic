@@ -1210,3 +1210,75 @@ fn changing_a_countdown_answer_makes_it_the_persons_decision() {
     );
     assert!(core.data.countdown_rule_ids.is_empty());
 }
+
+/// Putting an answer for System works without a file and adds a present row naming System.
+#[test]
+fn put_system_answer_stores_present_row_and_plans_windows_rule() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let answer: Rule = Rule::new(
+        "system-1",
+        Action::Allow,
+        Target::Program {
+            path: WindowsPath::new("System"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    );
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::PutAnswer {
+            seen: SeenTarget::Program {
+                path: WindowsPath::new("System"),
+                signer: None,
+            },
+            answer,
+        },
+        &ObservedTarget::WindowsItself,
+        None,
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::Changed { .. }));
+    assert_eq!(core.data.rules.len(), 1);
+    assert_eq!(core.data.present.len(), 1);
+    assert_eq!(core.data.present[0].path.as_str(), "System");
+    assert_eq!(core.data.present[0].real_path.as_str(), "System");
+    assert_eq!(core.data.present[0].signer, Signature::Unsigned);
+    let plan: FirewallPlan = outcome.plan.expect("a plan exists");
+    assert_eq!(plan.additions.len(), 1);
+    assert_eq!(plan.additions[0].application_name, "System");
+}
+
+/// System is not seen as a file,
+/// so a missing observation still refuses the change.
+#[test]
+fn system_answer_with_missing_observation_is_not_as_seen() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let answer: Rule = Rule::new(
+        "system-1",
+        Action::Block,
+        Target::Program {
+            path: WindowsPath::new("System"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    );
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::PutAnswer {
+            seen: SeenTarget::Program {
+                path: WindowsPath::new("System"),
+                signer: None,
+            },
+            answer,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[],
+        100,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::NotAsSeen { .. }));
+    assert!(core.data.rules.is_empty());
+}
