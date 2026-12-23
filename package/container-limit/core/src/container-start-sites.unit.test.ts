@@ -527,6 +527,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli.container-tests/src/service_manager_proof_context.rs',
     'package/git-policy/cli.container-tests/src/service_manager_proof_install_parts.rs',
     'package/git-policy/cli.container-tests/src/service_manager_proof_scenario.rs',
+    'package/git-policy/cli.container-tests/src/stand_in_program_that_only_exits.rs',
     'package/git-policy/cli.container-tests/src/test_container_workflow_base_layers.rs',
     'package/git-policy/cli.container-tests/src/test_container_workflow_driver.rs',
     'package/git-policy/cli.container-tests/src/test_container_workflow_standin_other_roles.rs',
