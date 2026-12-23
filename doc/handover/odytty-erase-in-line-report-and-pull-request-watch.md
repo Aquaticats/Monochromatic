@@ -1,67 +1,81 @@
 # Watching the OdyTTY erase-in-line report and pull request
 
 Open work only:
-OdyTTY issue [ghreprimand/odytty#11][issue] and pull request [ghreprimand/odytty#12][pr] are filed,
-and two watches wake the coordinating session when a maintainer acts on either.
+OdyTTY pull request [ghreprimand/odytty#12][pr] waits for its maintainer,
+who said on 2026-12-23 that CI starts once the requested update is in.
+Issue [ghreprimand/odytty#11][issue] stays open until the pull request lands.
 The report,
-its evidence and the posted text are in
+its evidence and what the maintainer asked for are in
 [the troubleshooting doc](../troubleshooting/odytty-erase-in-line-after-a-full-width-row-keeps-pending-wrap.md),
 section `Filed`.
 
 ## What the owner authorized
 
-Asked whether to file under the owner's account,
-the owner chose "File issue and PR (Recommended)" on 2026-12-21,
-an option whose text said the session "watches both for maintainer replies"
-([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-section `The OdyTTY erase-in-line report is filed with its fix`).
-That covers filing and watching.
-It authorizes no reply:
-anything to post on a wake is asked of the owner first.
+On 2026-12-23 the owner wrote "See https://github.com/ghreprimand/odytty/pull/12 through."
+The session reads that as covering what the pull request needs until it is merged or closed:
+commits to its branch,
+its description,
+and factual replies to the maintainer about the requested changes.
+It replaces the earlier limit,
+under which every post was asked of the owner first.
+A change of scope the maintainer did not ask for still goes to the owner.
 
-## The watches
+## Current state
 
-- Units `odytty-11-poller.service` and `odytty-12-poller.service`,
-  started 2026-12-21T16:57:19-05:00,
-  each ending by 2026-12-22T16:57:19-05:00
-  (`POLL_DEADLINE_SECONDS=86400`,
-  polling every 300 seconds).
-- Each runs `/home/user/temp/agent/poll-issue.ts`,
-  the script in the `troubleshooting-doc` skill's section `Watching a filing for a follow-up request`,
-  and writes its JSON line to `odytty-<number>-result.json`
-  and its log to `odytty-<number>-poller.log`
-  in `/home/user/temp/agent/odytty-11-and-12-watch-2026-12-21/keep/`.
-- Exit codes:
-  10 when a maintainer (owner,
-  member or collaborator,
-  not a bot or the poster) comments,
-  when the issue or pull request stops being open,
-  or when its assignees change;
-  0 at the deadline;
-  2 after 20 failed polls in a row.
-- Both paths were tested on 2026-12-21:
-  issue #7 with `POLL_BASELINE=none` exited 10 on the owner's comment,
-  and issue #11 with a 15-second deadline exited 0 with `{"trigger":"deadline"}`.
-- What it does not see:
-  review comments on lines of the pull request's diff and review verdicts,
-  which are not issue comments;
-  a closed or merged pull request still wakes it.
+- The update the maintainer asked for is on the branch `fix/erase-line-clears-pending-wrap` of `Aquaticat/odytty`,
+  in the commit "Clear pending wrap when erasing in display".
+- The description covers both controls,
+  and [a reply][reply] answers both requests.
+- CI has not started.
+  `scripts/ci-display.sh`,
+  macOS and Windows were not run locally,
+  so CI is their first run.
+- Commits to that branch use the author identity of the branch's first commit,
+  a GitHub noreply address,
+  with `--signoff`.
+  The sign-off must match the author.
+
+## The watch
+
+- Unit `odytty-12-pull-request-events.service`,
+  started 2026-12-23T15:32:19-05:00,
+  runs `gh event listen` with `--timeout 24h`.
+  It ends on the first comment,
+  review,
+  merge or close,
+  merge conflict,
+  or finished check suite.
+- It writes `pr-12-event.json`,
+  `pr-12-event.log` and `pr-12-event.exit` to
+  `~/temp/agent/odytty-pr-12-maintainer-requested-changes-2026-12-23/keep/`.
+  Exit 0 is an event,
+  and exit 8 is the time limit.
+- An event says only that something changed,
+  and changes made while it is not attached are not reported:
+  start it again first,
+  then read the pull request,
+  its comments and its checks.
 
 ## On a wake
 
-1.  Read the result file and the comment or change it names,
-    then the whole thread.
-2.  Report what the maintainer said to the owner.
-    Ask the owner before posting anything:
-    a reply,
-    a change to the pull request,
-    or a new commit.
-3.  When the work is done,
-    or the owner cancels it,
-    stop what is still running:
-    `systemctl --user stop odytty-11-poller.service odytty-12-poller.service`.
-4.  At the deadline with no wake,
-    ask the owner whether to watch longer.
+1.  Start the watch again,
+    then read the pull request,
+    both threads and the check runs.
+2.  A failed check:
+    compare it with `master` before changing anything.
+    `attached_cr_pastes_wait_for_confirmation_and_cancel_sends_no_input` fails now and then without this change.
+3.  A request from the maintainer:
+    make it,
+    run the steps of `CONTRIBUTING.md`,
+    section `Pre-commit gate`,
+    push,
+    and reply.
+4.  Merged or closed:
+    stop the watch with `systemctl --user stop odytty-12-pull-request-events.service`,
+    remove the images `localhost/odytty-pr-12-checks` and the scratch folder,
+    move what lasts to the troubleshooting doc,
+    and delete this handover.
 
 [issue]: https://github.com/ghreprimand/odytty/issues/11
 [pr]: https://github.com/ghreprimand/odytty/pull/12
+[reply]: https://github.com/ghreprimand/odytty/pull/12#issuecomment-8007806462
