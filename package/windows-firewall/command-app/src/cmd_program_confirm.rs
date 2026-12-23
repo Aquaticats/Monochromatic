@@ -18,6 +18,16 @@ use crate::change_flow::{
     perform_confirmed_change,
 };
 /// What:
+///     `crate::deletion_facts::programs_with_own_decision` counts folder programs with their own decision.
+/// Why:
+///     A folder confirmation says how many programs keep what the person decided about them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { programsWithOwnDecision } from './deletion_facts.ts';
+/// ```
+use crate::deletion_facts::programs_with_own_decision;
+/// What:
 ///     `crate::environment` supplies the names this file uses.
 /// Why:
 ///     This file keeps its decisions in one place and imports what it needs.
@@ -266,16 +276,33 @@ pub(crate) fn confirm_folder_change(
             return 1;
         }
     };
+    let answers_answer: ReadAnswer<AnswersView> = env.service_answers();
+    let answers: AnswersView = match answers_answer {
+        ReadAnswer::Value(value) => value,
+        ReadAnswer::Refused(reason) => {
+            let screen: Screen = change_failed_screen(reason.as_str());
+            show_screen(env, &screen);
+            return 1;
+        }
+        ReadAnswer::NoAnswer => {
+            let screen: Screen = service_not_answering_screen();
+            show_screen(env, &screen);
+            return 1;
+        }
+    };
+    let own: usize = programs_with_own_decision(answers.answers.as_slice(), &path);
     let screen: Screen = if action == Action::Allow {
         let request: FolderAllowRequest = FolderAllowRequest {
             path: path.clone(),
             program_count,
+            programs_with_own_decision: own,
         };
         folder_allow_confirmation_screen(&request)
     } else {
         let request: FolderBlockRequest = FolderBlockRequest {
             path: path.clone(),
             program_count,
+            programs_with_own_decision: own,
         };
         folder_block_confirmation_screen(&request)
     };

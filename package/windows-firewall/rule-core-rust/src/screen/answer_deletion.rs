@@ -125,29 +125,38 @@ fn action_word(action: Action) -> &'static str {
 /// ```
 fn program_forget_line(
     file_name: &str,
-    programs_without_answer_may_use_internet: bool,
+    programs_without_answer_may_use_internet: Option<bool>,
     wider_folder_action: Option<Action>,
 ) -> Line {
     if let Some(action) = wider_folder_action {
         return Line::plain(&format!(
-            "  This forgets your answer for {file_name}. Your answer for its folder decides again: {}.",
+            "  This forgets what you decided about {file_name}. What you decided about its folder counts again: {}.",
             action_word(action)
         ));
     }
-    if programs_without_answer_may_use_internet {
-        return Line::plain(&format!(
-            "  This forgets your answer for {file_name}. It can use the internet, like any program you did not decide on."
-        ));
+    match programs_without_answer_may_use_internet {
+        Some(true) => {
+            return Line::plain(&format!(
+                "  This forgets what you decided about {file_name}. It can use the internet, like any program you did not decide on."
+            ));
+        }
+        Some(false) => {
+            return Line::plain(&format!(
+                "  This forgets what you decided about {file_name}. It will be stopped again until you decide."
+            ));
+        }
+        None => {
+            return Line::plain(&format!(
+                "  This forgets what you decided about {file_name}. What Windows does with it then could not be read."
+            ));
+        }
     }
-    return Line::plain(&format!(
-        "  This forgets your answer for {file_name}. It will be stopped again until you decide."
-    ));
 }
 
 /// What:
-///     `folder_forget_line` writes which folder answer is forgotten and how many programs it covered.
+///     `folder_forget_line` writes which folder decision is forgotten and how many programs it covered.
 /// Why:
-///     A folder deletion keeps the whole folder path and states the program count in spoken plural words.
+///     A folder decision keeps the whole folder path and states the program count in spoken plural words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -160,7 +169,7 @@ fn folder_forget_line(
     let programs: String = format_plural(program_count, "program", "programs");
     let tail: String = format!(" and the {programs} in it.");
     let spans: Vec<Span> = Vec::from([
-        Span::plain("  This forgets your answer for "),
+        Span::plain("  This forgets what you decided about "),
         Span::unbreakable(path.as_str()),
         Span::plain(&tail),
     ]);
@@ -168,37 +177,69 @@ fn folder_forget_line(
 }
 
 /// What:
-///     `folder_after_line` writes what folder programs do once their folder answer is forgotten.
+///     `folder_after_line` writes what folder programs do once their folder decision is forgotten.
 /// Why:
-///     The same deletion says whether uncovered programs are stopped again or may use the internet.
+///     The same deletion says how many keep their own decision,
+///     whether uncovered programs are stopped again,
+///     or what Windows does when the decision is unknown.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function folderAfterLine(programsWithoutAnswerMayUseInternet: boolean): Line
+/// function folderAfterLine(programCount: number, programsWithoutAnswerMayUseInternet: boolean | null,
+///   programsWithOwnDecision: number): Line
 /// ```
 fn folder_after_line(
     program_count: usize,
-    programs_without_answer_may_use_internet: bool,
+    programs_without_answer_may_use_internet: Option<bool>,
+    programs_with_own_decision: usize,
 ) -> Line {
     if program_count == 0 {
         return Line::plain("  There are no programs in it now.");
     }
-    if programs_without_answer_may_use_internet {
-        if program_count == 1 {
-            return Line::plain(
-                "  With no other answer, it can use the internet, like any program you did not decide on.",
-            );
-        }
-        return Line::plain(
-            "  Unanswered programs in it can use the internet, like any program you did not decide on.",
-        );
+    let own: usize = programs_with_own_decision.min(program_count);
+    let without: usize = program_count.saturating_sub(own);
+    let mut sentences: Vec<String> = Vec::new();
+    if own > 0 {
+        let own_word: String = if own == 1 {
+            "1 program keeps what you decided about it.".to_string()
+        } else {
+            format!("{own} programs keep what you decided about them.")
+        };
+        sentences.push(own_word);
     }
-    if program_count == 1 {
-        return Line::plain("  With no other answer, it will be stopped again until you decide.");
+    if without > 0 {
+        let pronoun: &str = if without == 1 { "it" } else { "them" };
+        let subject: String = if own == 0 {
+            String::new()
+        } else if without == 1 {
+            "The other program ".to_string()
+        } else {
+            format!("The other {without} programs ")
+        };
+        let rest: String = match programs_without_answer_may_use_internet {
+            Some(true) => {
+                if own == 0 && without == 1 {
+                    "It can use the internet, like any program you did not decide on.".to_string()
+                } else if own == 0 {
+                    "They can use the internet, like any program you did not decide on.".to_string()
+                } else {
+                    format!(
+                        "{subject}can use the internet, like any program you did not decide on."
+                    )
+                }
+            }
+            Some(false) => match (own == 0, without == 1) {
+                (true, false) => "They will be stopped again until you decide.".to_string(),
+                (true, true) => "It will be stopped again until you decide.".to_string(),
+                (false, _) => format!("{subject}will be stopped again until you decide."),
+            },
+            None => format!("What Windows does with {pronoun} then could not be read."),
+        };
+        sentences.push(rest);
+    } else {
+        sentences.push("None of them follows this folder decision.".to_string());
     }
-    return Line::plain(
-        "  Programs in it without another answer will be stopped again until you decide.",
-    );
+    return Line::plain(&format!("  {}", sentences.join(" ")));
 }
 
 /// What:
@@ -234,19 +275,34 @@ pub fn delete_own_answer_confirmation_screen(deletion: &OwnAnswerDeletion) -> Sc
             path,
             program_count,
             programs_without_answer_may_use_internet,
+            programs_with_own_decision,
         } => {
             lines.push(folder_forget_line(path, *program_count));
             lines.push(folder_after_line(
                 *program_count,
                 *programs_without_answer_may_use_internet,
+                *programs_with_own_decision,
             ));
         }
         OwnAnswerDeletion::Port {
             port,
+            other_rule_name,
+            other_rules_read_failed,
         } => {
-            lines.push(Line::plain(&format!(
-                "  This forgets your answer for port {port}. Other rules and Windows decide who reaches it."
-            )));
+            if let Some(name) = other_rule_name {
+                let safe_name: String = crate::screen::text::sanitize_external(name);
+                lines.push(Line::plain(&format!(
+                    "  This forgets what you decided about port {port}. The rule \"{safe_name}\" still lets them in."
+                )));
+            } else if *other_rules_read_failed {
+                lines.push(Line::plain(&format!(
+                    "  This forgets what you decided about port {port}. What else lets visitors in could not be read."
+                )));
+            } else {
+                lines.push(Line::plain(&format!(
+                    "  This closes port {port} again. Visitors will be turned away."
+                )));
+            }
         }
     }
     lines.push(Line::empty());

@@ -75,6 +75,7 @@ fn approved_open_port_matches_the_file() {
             came_with_windows: true,
         }),
         blocked_program_rule: None,
+        other_rule_letting_visitors_in: None,
     };
     let screens: Vec<Screen> = vec![
         open_port_confirmation_screen(&request),
@@ -90,6 +91,7 @@ fn approved_block_folder_matches_the_file() {
     let request: FolderBlockRequest = FolderBlockRequest {
         path: path(r"C:\Program Files\Adobe"),
         program_count: 266,
+        programs_with_own_decision: 0,
     };
     let screens: Vec<Screen> = vec![
         folder_block_confirmation_screen(&request),
@@ -145,8 +147,9 @@ fn approved_allow_in_folder_and_undo_match_the_file() {
         done_after_undo_screen(),
     ];
     let mut expected: Vec<FixtureStep> = approved_steps("5");
-    let recorded_undo: &str = "  20 seconds ago you allowed Acrobat.exe. Your earlier decision comes back: it will be\n  blocked again until you change it.\n\n";
-    let new_undo: &str = "  20 seconds ago you allowed Acrobat.exe. Your earlier decision comes back: it will be\n  blocked again until you change it.\n  C:\\Program Files\\Adobe\\Acrobat DC\\Acrobat\\Acrobat.exe\n\n";
+    let recorded_undo: &str =
+        "  20 seconds ago you allowed Acrobat.exe. It will be blocked again.\n\n";
+    let new_undo: &str = "  20 seconds ago you allowed Acrobat.exe. It will be blocked again.\n  C:\\Program Files\\Adobe\\Acrobat DC\\Acrobat\\Acrobat.exe\n\n";
     let mut replaced: bool = false;
     for step in &mut expected {
         if step.text.contains(recorded_undo) {
@@ -265,6 +268,10 @@ fn approved_two_same_named_rules_and_delete_match_the_file() {
     let deletion: RuleDeletion = RuleDeletion {
         rule: public_rule,
         home_still_reaches: true,
+        other_visitors_rule: None,
+        other_allows_program: None,
+        other_blocks_program: false,
+        windows_allows_programs_out: Some(false),
     };
     let screens: Vec<Screen> = vec![
         rule_choices_screen(&list),

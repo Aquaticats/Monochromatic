@@ -25,6 +25,16 @@ use crate::change_flow::{
     perform_confirmed_change,
 };
 /// What:
+///     `crate::deletion_facts::other_incoming_allow_on_port` finds another rule letting visitors in.
+/// Why:
+///     Opening a port says when another rule still lets visitors in on that port.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { otherIncomingAllowOnPort } from './deletion_facts.ts';
+/// ```
+use crate::deletion_facts::other_incoming_allow_on_port;
+/// What:
 ///     `crate::environment::{ ConfirmedChange, Environment, ReadAnswer }` are the machine and change types.
 /// Why:
 ///     Looking reads the port and program through the environment trait.
@@ -220,11 +230,14 @@ pub fn run_open(
             came_with_windows: is_windows_builtin_other(rule),
         };
     });
+    let other_rule_letting_visitors_in: Option<String> =
+        other_incoming_allow_on_port(rules.as_slice(), port, true);
     let request: OpenPortRequest = OpenPortRequest {
         port,
         waiting_program,
         blocking_rule,
         blocked_program_rule: None,
+        other_rule_letting_visitors_in,
     };
     let screen: Screen = open_port_confirmation_screen(&request);
     if !confirm_screen(env, &screen, yes) {

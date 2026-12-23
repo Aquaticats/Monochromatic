@@ -13,7 +13,7 @@ fn added_own_answer_deletion_screens_match_the_file() {
     let acrobat_path: &str = r"C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe";
     let stopped_program: OwnAnswerDeletion = OwnAnswerDeletion::Program {
         path: path(cargo_path),
-        programs_without_answer_may_use_internet: false,
+        programs_without_answer_may_use_internet: Some(false),
         wider_folder_action: None,
     };
     assert_wrapped_screen_matches_section(
@@ -22,7 +22,7 @@ fn added_own_answer_deletion_screens_match_the_file() {
     );
     let default_allow_program: OwnAnswerDeletion = OwnAnswerDeletion::Program {
         path: path(cargo_path),
-        programs_without_answer_may_use_internet: true,
+        programs_without_answer_may_use_internet: Some(true),
         wider_folder_action: None,
     };
     assert_wrapped_screen_matches_section(
@@ -32,7 +32,8 @@ fn added_own_answer_deletion_screens_match_the_file() {
     let folder: OwnAnswerDeletion = OwnAnswerDeletion::Folder {
         path: path(r"C:\Program Files\Adobe"),
         program_count: 267,
-        programs_without_answer_may_use_internet: false,
+        programs_without_answer_may_use_internet: Some(false),
+        programs_with_own_decision: 0,
     };
     assert_wrapped_screen_matches_section(
         &delete_own_answer_confirmation_screen(&folder),
@@ -40,6 +41,8 @@ fn added_own_answer_deletion_screens_match_the_file() {
     );
     let port: OwnAnswerDeletion = OwnAnswerDeletion::Port {
         port: 25565,
+        other_rule_name: None,
+        other_rules_read_failed: false,
     };
     assert_wrapped_screen_matches_section(
         &delete_own_answer_confirmation_screen(&port),
@@ -47,7 +50,7 @@ fn added_own_answer_deletion_screens_match_the_file() {
     );
     let wider: OwnAnswerDeletion = OwnAnswerDeletion::Program {
         path: path(acrobat_path),
-        programs_without_answer_may_use_internet: false,
+        programs_without_answer_may_use_internet: Some(false),
         wider_folder_action: Some(Action::Block),
     };
     assert_wrapped_screen_matches_section(
@@ -57,7 +60,8 @@ fn added_own_answer_deletion_screens_match_the_file() {
     let one_stopped: OwnAnswerDeletion = OwnAnswerDeletion::Folder {
         path: path(r"C:\Apps"),
         program_count: 1,
-        programs_without_answer_may_use_internet: false,
+        programs_without_answer_may_use_internet: Some(false),
+        programs_with_own_decision: 0,
     };
     assert_wrapped_screen_matches_section(
         &delete_own_answer_confirmation_screen(&one_stopped),
@@ -66,7 +70,8 @@ fn added_own_answer_deletion_screens_match_the_file() {
     let one_allowed: OwnAnswerDeletion = OwnAnswerDeletion::Folder {
         path: path(r"C:\Apps"),
         program_count: 1,
-        programs_without_answer_may_use_internet: true,
+        programs_without_answer_may_use_internet: Some(true),
+        programs_with_own_decision: 0,
     };
     assert_wrapped_screen_matches_section(
         &delete_own_answer_confirmation_screen(&one_allowed),
@@ -80,11 +85,12 @@ fn folder_deletion_uses_the_second_wording_where_unanswered_programs_may_use_the
     let folder: OwnAnswerDeletion = OwnAnswerDeletion::Folder {
         path: path(r"C:\Program Files\Adobe"),
         program_count: 267,
-        programs_without_answer_may_use_internet: true,
+        programs_without_answer_may_use_internet: Some(true),
+        programs_with_own_decision: 0,
     };
     let expected: String = [
-        "  This forgets your answer for C:\\Program Files\\Adobe and the 267 programs in it.",
-        "  Unanswered programs in it can use the internet, like any program you did not decide on.",
+        "  This forgets what you decided about C:\\Program Files\\Adobe and the 267 programs in it.",
+        "  They can use the internet, like any program you did not decide on.",
         "",
         "  Type y to do it, or press Enter to leave it: ",
     ]
@@ -100,12 +106,12 @@ fn folder_deletion_uses_the_second_wording_where_unanswered_programs_may_use_the
 fn wider_folder_allow_says_allowed_again() {
     let wider: OwnAnswerDeletion = OwnAnswerDeletion::Program {
         path: path(r"C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe"),
-        programs_without_answer_may_use_internet: false,
+        programs_without_answer_may_use_internet: Some(false),
         wider_folder_action: Some(Action::Allow),
     };
     let expected: String = [
-        "  This forgets your answer for Acrobat.exe. Your answer for its folder decides again:",
-        "  allowed.",
+        "  This forgets what you decided about Acrobat.exe. What you decided about its folder",
+        "  counts again: allowed.",
         "  C:\\Program Files\\Adobe\\Acrobat DC\\Acrobat\\Acrobat.exe",
         "",
         "  Type y to do it, or press Enter to leave it: ",
@@ -115,4 +121,81 @@ fn wider_folder_allow_says_allowed_again() {
         rendered_block(&delete_own_answer_confirmation_screen(&wider)),
         expected
     );
+}
+
+/// Unknown Windows defaults and folder programs with own decisions have their own sentences.
+#[test]
+fn deletion_covers_unknown_default_and_own_decisions_in_folder() {
+    let unknown_program: OwnAnswerDeletion = OwnAnswerDeletion::Program {
+        path: path(r"C:\Apps\cargo.exe"),
+        programs_without_answer_may_use_internet: None,
+        wider_folder_action: None,
+    };
+    let unknown_program_text: String =
+        rendered_block(&delete_own_answer_confirmation_screen(&unknown_program))
+            .split_whitespace()
+            .collect::<Vec<&str>>()
+            .join(" ");
+    assert!(unknown_program_text.contains("What Windows does with it then could not be read."));
+    let mixed_stopped: OwnAnswerDeletion = OwnAnswerDeletion::Folder {
+        path: path(r"C:\Apps"),
+        program_count: 2,
+        programs_without_answer_may_use_internet: Some(false),
+        programs_with_own_decision: 1,
+    };
+    let stopped_text: String =
+        rendered_block(&delete_own_answer_confirmation_screen(&mixed_stopped))
+            .split_whitespace()
+            .collect::<Vec<&str>>()
+            .join(" ");
+    assert!(stopped_text.contains(
+        "1 program keeps what you decided about it. The other program will be stopped again until you decide."
+    ));
+    let all_own: OwnAnswerDeletion = OwnAnswerDeletion::Folder {
+        path: path(r"C:\Apps"),
+        program_count: 2,
+        programs_without_answer_may_use_internet: Some(true),
+        programs_with_own_decision: 2,
+    };
+    let own_text: String = rendered_block(&delete_own_answer_confirmation_screen(&all_own))
+        .split_whitespace()
+        .collect::<Vec<&str>>()
+        .join(" ");
+    assert!(own_text.contains(
+        "2 programs keep what you decided about them. None of them follows this folder decision."
+    ));
+    let mixed_unknown: OwnAnswerDeletion = OwnAnswerDeletion::Folder {
+        path: path(r"C:\Apps"),
+        program_count: 3,
+        programs_without_answer_may_use_internet: None,
+        programs_with_own_decision: 1,
+    };
+    let unknown_text: String =
+        rendered_block(&delete_own_answer_confirmation_screen(&mixed_unknown))
+            .split_whitespace()
+            .collect::<Vec<&str>>()
+            .join(" ");
+    assert!(unknown_text.contains("What Windows does with them then could not be read."));
+    let port_other: OwnAnswerDeletion = OwnAnswerDeletion::Port {
+        port: 25565,
+        other_rule_name: Some("Java".to_string()),
+        other_rules_read_failed: false,
+    };
+    let port_other_text: String =
+        rendered_block(&delete_own_answer_confirmation_screen(&port_other))
+            .split_whitespace()
+            .collect::<Vec<&str>>()
+            .join(" ");
+    assert!(port_other_text.contains("The rule \"Java\" still lets them in."));
+    let port_unknown: OwnAnswerDeletion = OwnAnswerDeletion::Port {
+        port: 25565,
+        other_rule_name: None,
+        other_rules_read_failed: true,
+    };
+    let port_unknown_text: String =
+        rendered_block(&delete_own_answer_confirmation_screen(&port_unknown))
+            .split_whitespace()
+            .collect::<Vec<&str>>()
+            .join(" ");
+    assert!(port_unknown_text.contains("What else lets visitors in could not be read."));
 }

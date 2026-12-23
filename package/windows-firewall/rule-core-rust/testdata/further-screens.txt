@@ -112,7 +112,7 @@
 === Allow a folder
   Looking for programs in C:\Users\user\.rustup ... 31 found.
 
-  This folder answer allows programs in it; your other answers still apply.
+  All of them will be able to use the internet.
   Programs that appear in this folder later are allowed too, by themselves.
 
   Type y to do it, or press Enter to leave it: 
@@ -125,8 +125,7 @@
   Type y to do it, or press Enter to leave it: 
 
 === Undo a program's answer (the path is a line of its own, after the approved line)
-  20 seconds ago you allowed Acrobat.exe. Your earlier decision comes back: it will be
-  blocked again until you change it.
+  20 seconds ago you allowed Acrobat.exe. It will be blocked again.
   C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe
 
 === Block a program
@@ -184,30 +183,30 @@
   Nothing was changed.
 
 === Delete your own answer for a program (programs without an answer are stopped on this PC)
-  This forgets your answer for cargo.exe. It will be stopped again until you decide.
+  This forgets what you decided about cargo.exe. It will be stopped again until you decide.
   C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
 
   Type y to do it, or press Enter to leave it: 
 
 === The same, where programs without an answer may use the internet
-  This forgets your answer for cargo.exe. It can use the internet, like any program you did not decide on.
+  This forgets what you decided about cargo.exe. It can use the internet, like any program you did not decide on.
   C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
 
   Type y to do it, or press Enter to leave it: 
 
 === Delete your own answer for a folder
-  This forgets your answer for C:\Program Files\Adobe and the 267 programs in it.
-  Programs in it without another answer will be stopped again until you decide.
+  This forgets what you decided about C:\Program Files\Adobe and the 267 programs in it.
+  They will be stopped again until you decide.
 
   Type y to do it, or press Enter to leave it: 
 
 === Delete your own answer for a port
-  This forgets your answer for port 25565. Other rules and Windows decide who reaches it.
+  This closes port 25565 again. Visitors will be turned away.
 
   Type y to do it, or press Enter to leave it: 
 
 === Delete an answer when a wider one takes over
-  This forgets your answer for Acrobat.exe. Your answer for its folder decides again: blocked.
+  This forgets what you decided about Acrobat.exe. What you decided about its folder counts again: blocked.
   C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe
 
   Type y to do it, or press Enter to leave it: 
@@ -586,53 +585,78 @@
 
 === Delete an outgoing allow rule
 
-  This removes the rule that let ace.exe use the internet. Then Windows decides.
+  ace.exe will no longer be able to use the internet.
 
   Type y to do it, or press Enter to leave it: 
 
 === Delete an outgoing block rule
 
-  This removes the rule that kept ace.exe off the internet. Then Windows decides.
+  This removes the rule that kept ace.exe off the internet. It will stay blocked until you decide.
 
   Type y to do it, or press Enter to leave it: 
 
 === Delete your own answer for a folder with one program (programs without an answer are stopped on this PC)
-  This forgets your answer for C:\Apps and the 1 program in it.
-  With no other answer, it will be stopped again until you decide.
+  This forgets what you decided about C:\Apps and the 1 program in it.
+  It will be stopped again until you decide.
 
   Type y to do it, or press Enter to leave it: 
 
 === Delete your own answer for a folder with one program (programs without an answer may use the internet)
-  This forgets your answer for C:\Apps and the 1 program in it.
-  With no other answer, it can use the internet, like any program you did not decide on.
+  This forgets what you decided about C:\Apps and the 1 program in it.
+  It can use the internet, like any program you did not decide on.
 
   Type y to do it, or press Enter to leave it: 
 
 === Undo a blocked program where nobody decided and Windows blocks
-  9 seconds ago you blocked app5.exe. After this, nobody has decided about it, and Windows blocks programs from going out by default on this PC.
+  9 seconds ago you blocked app5.exe. Nobody has decided about it then, and Windows goes on stopping it.
   C:\Apps\app5.exe
 
   Type y to do it, or press Enter to leave it: 
 
 === Undo a blocked program where nobody decided and Windows allows
-  9 seconds ago you blocked app5.exe. After this, nobody has decided about it, and Windows lets programs go out by default on this PC.
+  9 seconds ago you blocked app5.exe. It can use the internet again.
   C:\Apps\app5.exe
 
   Type y to do it, or press Enter to leave it: 
 
 === Undo a blocked program with an earlier decision for 12 more minutes
-  9 seconds ago you blocked ace.exe. Your earlier decision comes back: it will be allowed again for 12 more minutes.
+  9 seconds ago you blocked ace.exe. It will be allowed again for 12 more minutes.
   C:\Apps\ace.exe
 
   Type y to do it, or press Enter to leave it: 
 
 === Undo an older record without the outcome part
-  9 seconds ago you blocked ace.exe. Your decision is taken back; then an earlier decision of yours applies, or nobody has decided and Windows decides as usual.
+  9 seconds ago you blocked ace.exe. What you decided is taken back.
   C:\Apps\ace.exe
 
   Type y to do it, or press Enter to leave it: 
 
 === Undo a changed answer with its restored duration
   9 seconds ago you changed a rule that lets ace.exe use the internet on port 443. It goes back to what it did before for 12 more minutes.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Undo a port when another rule still lets visitors in
+  30 seconds ago you let in visitors on port 25565. The rule "Java" still lets them in.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Block a folder where one program keeps its own decision
+  Looking for programs in C:\Program Files\Adobe ... 2 found.
+
+  1 of them keeps what you decided about it. The rest will be stopped from using the internet.
+  Programs that appear in this folder later are blocked too, by themselves.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete your own answer for a port when another rule still lets visitors in
+  This forgets what you decided about port 25565. The rule "Java" still lets them in.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete a rule that lets visitors in when another rule still does
+
+  People on public networks will still reach port 445: the rule "File sharing home" lets them in. Home still can.
+  This rule came with Windows. An update of Windows may bring it back.
 
   Type y to do it, or press Enter to leave it: 

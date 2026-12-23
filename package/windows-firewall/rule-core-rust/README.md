@@ -339,7 +339,8 @@ The answer and emphasis helpers are `Question::interpret`,
 - `rule_choices_screen(list)`,
   `rule_action_screen()` and `delete_rule_confirmation_screen(deletion)`:
   choosing and deleting one existing rule,
-  with the deletion sentence leaving the outcome to Windows and the other rules instead of guessing from the rule's action.
+  with the deletion sentence naming another rule that still lets the same visitors in or the program out,
+  or what Windows does with the program when no rule remains.
 - `rules_search_hint_screen()`:
   the hint after leaving the rules list.
 - `program_change_confirmation_screen(change)`:
@@ -349,23 +350,27 @@ The answer and emphasis helpers are `Question::interpret`,
 - `folder_block_confirmation_screen(request)` and `folder_allow_confirmation_screen(request)`:
   blocking or allowing a whole folder,
   with its full path and an empty-folder variant;
-  each says the folder answer sets its programs while the person's other answers still apply.
+  each says that none or all of its programs follow the folder decision,
+  or how many keep what the person decided about them.
 - `delete_own_answer_confirmation_screen(deletion)`:
   forgetting one of the person's own program,
-  folder or port answers,
-  using whether unanswered programs may use the internet,
-  saying other answers still decide where they cover a folder or port.
+  folder or port decisions,
+  using whether programs without a decision may use the internet or that this could not be read,
+  saying how many folder programs keep their own decision,
+  and naming another rule that still lets visitors in or that other rules could not be read.
 - `open_port_confirmation_screen(request)`:
   opening a port,
-  with or without a waiting program and blocking rule.
+  with or without a waiting program and blocking rule,
+  naming another rule that also lets visitors in on that port.
 - `already_holds_screen(value)` and `block_conflict_screen(value)`:
   answers that change nothing and the block-over-allow conflict.
 - `undo_confirmation_screen(undo, now)`:
   the last change that `wfwc undo` would take back,
   with a program's full path on its own line,
   and `UndoAfter` saying whether the earlier decision returns with its action and duration,
-  whether nobody has decided and what Windows does by default on this PC,
-  or that an older record did not keep that part.
+  whether nobody has decided and what Windows does with such a program on this PC after removing an allow or a block,
+  whether another rule still lets visitors in on an undone port,
+  or that an older record did not keep that part and only says what you decided is taken back.
 - `own_rule_change_screen(change, now)` and `other_rule_change_screen(change)`:
   what follows `c` for the person's own rule or for a rule that came with Windows or another program.
 - `change_expiry_screen()`,

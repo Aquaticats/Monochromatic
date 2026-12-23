@@ -102,6 +102,16 @@ mod rule_changes;
 ///     Two same-named rules need their own descriptions and port details before either changes.
 mod rule_choices;
 /// What:
+///     `rule_deletion_text` writes what remains after one rule is deleted.
+/// Why:
+///     The rule deletion confirmation needs the sentence in a sibling module for the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { deletionConsequenceText } from './rule_deletion_text.ts';
+/// ```
+mod rule_deletion_text;
+/// What:
 ///     `screen::rule_order` chooses which stored answers the rules list shows and in what order.
 /// Why:
 ///     Own answers come first and the cap on unanswered answers keeps the screen usable.

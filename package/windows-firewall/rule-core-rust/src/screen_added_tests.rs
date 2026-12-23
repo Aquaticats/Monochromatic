@@ -68,6 +68,7 @@ fn added_folder_screens_match_the_file() {
     let adobe_block: FolderBlockRequest = FolderBlockRequest {
         path: path(r"C:\Program Files\Adobe"),
         program_count: 266,
+        programs_with_own_decision: 0,
     };
     assert_fragment_lines(
         &folder_block_confirmation_screen(&adobe_block),
@@ -77,6 +78,7 @@ fn added_folder_screens_match_the_file() {
     let rustup_allow: FolderAllowRequest = FolderAllowRequest {
         path: path(r"C:\Users\user\.rustup"),
         program_count: 31,
+        programs_with_own_decision: 0,
     };
     assert_screen_matches_section(
         &folder_allow_confirmation_screen(&rustup_allow),
@@ -85,6 +87,7 @@ fn added_folder_screens_match_the_file() {
     let empty_block: FolderBlockRequest = FolderBlockRequest {
         path: path(r"C:\Games\Empty"),
         program_count: 0,
+        programs_with_own_decision: 0,
     };
     assert_screen_matches_section(
         &folder_block_confirmation_screen(&empty_block),
@@ -110,7 +113,7 @@ fn added_lookup_and_program_screens_match_the_file() {
     assert_fragment_lines(
         &undo_confirmation_screen(&undo, NOW),
         "Undo a program's answer (the path is a line of its own, after the approved line)",
-        3,
+        2,
     );
     let sharex_path: &str = r"C:\Program Files\ShareX\ShareX.exe";
     let block_change: ProgramChange = ProgramChange {
@@ -266,4 +269,71 @@ fn lasting_answer_in_rules_list_shows_no_duration() {
     .join("\n");
     assert_eq!(text, expected);
     assert!(!text.contains("until you change it"));
+}
+
+/// Folder confirmations state counts of programs keeping their own decisions.
+#[test]
+fn folder_confirmations_count_programs_with_own_decisions() {
+    let block: FolderBlockRequest = FolderBlockRequest {
+        path: path(r"C:\Apps"),
+        program_count: 3,
+        programs_with_own_decision: 2,
+    };
+    let block_words: String = rendered_block(&folder_block_confirmation_screen(&block))
+        .split_whitespace()
+        .collect::<Vec<&str>>()
+        .join(" ");
+    assert!(block_words.contains(
+        "2 of them keep what you decided about them. The rest will be stopped from using the internet."
+    ));
+    let all: FolderBlockRequest = FolderBlockRequest {
+        path: path(r"C:\Apps"),
+        program_count: 1,
+        programs_with_own_decision: 1,
+    };
+    assert!(rendered_block(&folder_block_confirmation_screen(&all))
+        .split_whitespace()
+        .collect::<Vec<&str>>()
+        .join(" ")
+        .contains("1 of them keeps what you decided about it. None of them follows this folder decision."));
+    let allow: FolderAllowRequest = FolderAllowRequest {
+        path: path(r"C:\Apps"),
+        program_count: 3,
+        programs_with_own_decision: 1,
+    };
+    let allow_words: String = rendered_block(&folder_allow_confirmation_screen(&allow))
+        .split_whitespace()
+        .collect::<Vec<&str>>()
+        .join(" ");
+    assert!(
+        allow_words
+            .contains("1 of them keeps what you decided about it. The rest can use the internet.")
+    );
+    let all_allow: FolderAllowRequest = FolderAllowRequest {
+        path: path(r"C:\Apps"),
+        program_count: 1,
+        programs_with_own_decision: 1,
+    };
+    assert!(rendered_block(&folder_allow_confirmation_screen(&all_allow))
+        .split_whitespace()
+        .collect::<Vec<&str>>()
+        .join(" ")
+        .contains("1 of them keeps what you decided about it. None of them follows this folder decision."));
+}
+
+/// Opening a port names another rule that also lets visitors in.
+#[test]
+fn open_port_names_other_rule_letting_visitors_in() {
+    let request: OpenPortRequest = OpenPortRequest {
+        port: 25565,
+        waiting_program: None,
+        blocking_rule: None,
+        blocked_program_rule: None,
+        other_rule_letting_visitors_in: Some("Java".to_string()),
+    };
+    let words: String = rendered_block(&open_port_confirmation_screen(&request))
+        .split_whitespace()
+        .collect::<Vec<&str>>()
+        .join(" ");
+    assert!(words.contains("The rule \"Java\" also lets visitors in on port 25565."));
 }

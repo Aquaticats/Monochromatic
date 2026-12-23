@@ -54,7 +54,7 @@ One kind of rule, for a program or a whole folder. Enter never changes anything.
 
   Looking for programs in this folder ... 266 found.
 
-  This folder answer blocks programs in it; your other answers still apply.
+  None of them will be able to use the internet.
   Programs that appear in this folder later are blocked too, by themselves.
 
   Type y to do it, or press Enter to leave it: [y]
@@ -75,8 +75,7 @@ One kind of rule, for a program or a whole folder. Enter never changes anything.
 
 > wfwc undo
 
-  20 seconds ago you allowed Acrobat.exe. Your earlier decision comes back: it will be
-  blocked again until you change it.
+  20 seconds ago you allowed Acrobat.exe. It will be blocked again.
 
   Type y to do it, or press Enter to leave it: [y]
   Windows asks for your permission in its own window.  [you click Yes]
@@ -115,7 +114,7 @@ One kind of rule, for a program or a whole folder. Enter never changes anything.
   Type a number to change or delete one, or press Enter to leave: [2]
   Type d to delete it, c to change it, or press Enter to leave: [d]
 
-  This removes the rule that let people on public networks reach port 445. Home still can.
+  People on public networks will no longer reach port 445. Home still can.
   This rule came with Windows. An update of Windows may bring it back.
 
   Type y to do it, or press Enter to leave it: [y]

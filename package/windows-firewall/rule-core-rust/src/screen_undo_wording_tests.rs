@@ -46,7 +46,7 @@ fn every_undo_change_renders_full_sentences() {
         public: true,
     };
     let ace: &str = r"C:\Apps\ace.exe";
-    let fallback: &str = "Your decision is taken back; then an earlier decision of yours applies, or nobody has decided and Windows decides as usual.";
+    let fallback: &str = "What you decided is taken back.";
     let cases: Vec<(UndoneChange, Vec<String>)> = vec![
         (
             UndoneChange::ProgramBlocked {
@@ -160,7 +160,7 @@ fn undo_names_restored_decision_or_windows_default() {
                 action: Action::Block,
                 expiry: Some(Expiry::Forever),
             },
-            "  9 seconds ago you blocked ace.exe. Your earlier decision comes back: it will be blocked again until you change it.\n  C:\\Apps\\ace.exe",
+            "  9 seconds ago you blocked ace.exe. It will be blocked again.\n  C:\\Apps\\ace.exe",
         ),
         (
             UndoneChange::ProgramAllowed {
@@ -172,7 +172,7 @@ fn undo_names_restored_decision_or_windows_default() {
                     unix_seconds: NOW + 720,
                 }),
             },
-            "  9 seconds ago you allowed ace.exe. Your earlier decision comes back: it will be allowed again for 12 more minutes.\n  C:\\Apps\\ace.exe",
+            "  9 seconds ago you allowed ace.exe. It will be allowed again for 12 more minutes.\n  C:\\Apps\\ace.exe",
         ),
         (
             UndoneChange::ProgramBlocked {
@@ -184,7 +184,7 @@ fn undo_names_restored_decision_or_windows_default() {
                     boot_id: 4,
                 }),
             },
-            "  9 seconds ago you blocked ace.exe. Your earlier decision comes back: it will be allowed again until the PC restarts.\n  C:\\Apps\\ace.exe",
+            "  9 seconds ago you blocked ace.exe. It will be allowed again until the PC restarts.\n  C:\\Apps\\ace.exe",
         ),
         (
             UndoneChange::ProgramBlocked {
@@ -193,7 +193,7 @@ fn undo_names_restored_decision_or_windows_default() {
             UndoAfter::NobodyDecided {
                 windows_allows: false,
             },
-            "  9 seconds ago you blocked ace.exe. After this, nobody has decided about it, and Windows blocks programs from going out by default on this PC.\n  C:\\Apps\\ace.exe",
+            "  9 seconds ago you blocked ace.exe. Nobody has decided about it then, and Windows goes on stopping it.\n  C:\\Apps\\ace.exe",
         ),
         (
             UndoneChange::ProgramBlocked {
@@ -202,7 +202,7 @@ fn undo_names_restored_decision_or_windows_default() {
             UndoAfter::NobodyDecided {
                 windows_allows: true,
             },
-            "  9 seconds ago you blocked ace.exe. After this, nobody has decided about it, and Windows lets programs go out by default on this PC.\n  C:\\Apps\\ace.exe",
+            "  9 seconds ago you blocked ace.exe. It can use the internet again.\n  C:\\Apps\\ace.exe",
         ),
         (
             UndoneChange::FolderAllowed {
@@ -212,7 +212,7 @@ fn undo_names_restored_decision_or_windows_default() {
                 action: Action::Block,
                 expiry: Some(Expiry::Forever),
             },
-            "  9 seconds ago you allowed the folder C:\\Apps. Your earlier decision comes back: its programs will be blocked again until you change it.",
+            "  9 seconds ago you allowed the folder C:\\Apps. It will be blocked again.",
         ),
         (
             UndoneChange::FolderBlocked {
@@ -221,7 +221,7 @@ fn undo_names_restored_decision_or_windows_default() {
             UndoAfter::NobodyDecided {
                 windows_allows: false,
             },
-            "  9 seconds ago you blocked the folder C:\\Apps. After this, nobody has decided about it, and Windows blocks programs from going out by default on this PC.",
+            "  9 seconds ago you blocked the folder C:\\Apps. Nobody has decided about it then, and Windows goes on stopping it.",
         ),
     ];
     for (change, after, expected) in cases {
@@ -278,7 +278,7 @@ fn undo_of_own_rule_names_restored_duration() {
     };
     assert_eq!(
         normalized(&deleted_undo),
-        "9 seconds ago you deleted a rule that lets ace.exe use the internet on port 443. It comes back and stays until you change it. Type y to do it, or press Enter to leave it:",
+        "9 seconds ago you deleted a rule that lets ace.exe use the internet on port 443. It comes back. Type y to do it, or press Enter to leave it:",
     );
 }
 
@@ -364,5 +364,159 @@ fn undo_sentences_match_further_sections() {
     ];
     for (undo, section_name) in cases {
         assert_wrapped_screen_matches_section(&undo_confirmation_screen(&undo, NOW), section_name);
+    }
+}
+
+/// Undo distinguishes removing an allow from removing a block when nobody has decided.
+#[test]
+fn undo_after_allow_says_stopped_or_still_allowed_by_windows() {
+    let ace: &str = r"C:\Apps\ace.exe";
+    let cases: Vec<(UndoAfter, &str)> = vec![
+        (
+            UndoAfter::NobodyDecided {
+                windows_allows: false,
+            },
+            "  9 seconds ago you allowed ace.exe. It will be stopped again until you decide.\n  C:\\Apps\\ace.exe",
+        ),
+        (
+            UndoAfter::NobodyDecided {
+                windows_allows: true,
+            },
+            "  9 seconds ago you allowed ace.exe. Nobody has decided about it then, and it can still use the internet.\n  C:\\Apps\\ace.exe",
+        ),
+        (
+            UndoAfter::EarlierDecision {
+                action: Action::Allow,
+                expiry: Some(Expiry::UntilRestart {
+                    boot_id: 4,
+                }),
+            },
+            "  9 seconds ago you allowed ace.exe. It will be allowed again until the PC restarts.\n  C:\\Apps\\ace.exe",
+        ),
+        (
+            UndoAfter::EarlierDecision {
+                action: Action::Block,
+                expiry: Some(Expiry::Forever),
+            },
+            "  9 seconds ago you allowed ace.exe. It will be blocked again.\n  C:\\Apps\\ace.exe",
+        ),
+    ];
+    for (after, expected) in cases {
+        let undo: UndoConfirmation = UndoConfirmation {
+            changed_at_unix_seconds: NOW - 9,
+            change: UndoneChange::ProgramAllowed {
+                path: path(ace),
+            },
+            after,
+        };
+        let expected_words: String = expected.split_whitespace().collect::<Vec<&str>>().join(" ");
+        let full_expected: String =
+            format!("{expected_words} Type y to do it, or press Enter to leave it:");
+        assert_eq!(normalized(&undo), full_expected);
+    }
+}
+
+/// Undoing a port tells what other rules say or that their read failed.
+#[test]
+fn undo_port_names_another_rule_or_unknown_when_unreadable() {
+    let cases: Vec<(UndoAfter, &str)> = vec![
+        (
+            UndoAfter::PortVisitors {
+                other_rule_name: Some("Java".to_string()),
+                rules_read_failed: false,
+            },
+            "9 seconds ago you let in visitors on port 25565. The rule \"Java\" still lets them in.",
+        ),
+        (
+            UndoAfter::PortVisitors {
+                other_rule_name: None,
+                rules_read_failed: true,
+            },
+            "9 seconds ago you let in visitors on port 25565. Other rules could not be read, so what happens to visitors now is unknown.",
+        ),
+        (
+            UndoAfter::PortVisitors {
+                other_rule_name: None,
+                rules_read_failed: false,
+            },
+            "9 seconds ago you let in visitors on port 25565. They will be turned away again.",
+        ),
+        (
+            UndoAfter::NotRecorded,
+            "9 seconds ago you let in visitors on port 25565. They will be turned away again.",
+        ),
+    ];
+    for (after, expected) in cases {
+        let undo: UndoConfirmation = UndoConfirmation {
+            changed_at_unix_seconds: NOW - 9,
+            change: UndoneChange::PortOpened {
+                port: 25565,
+                restored_rule_name: None,
+            },
+            after,
+        };
+        let full_expected: String =
+            format!("{expected} Type y to do it, or press Enter to leave it:");
+        assert_eq!(normalized(&undo), full_expected);
+    }
+}
+
+/// Deleted and changed rules carry the restored duration for a stored end.
+#[test]
+fn rule_return_sentence_speaks_until_restart_and_forever() {
+    let home: Networks = Networks {
+        domain: false,
+        private: true,
+        public: false,
+    };
+    let ace: &str = r"C:\Apps\ace.exe";
+    let deleted: UndoneChange = UndoneChange::RuleDeleted {
+        name: None,
+        rule: rule_choice(Action::Allow, Direction::Outgoing, home, 443, Some(ace)),
+    };
+    let cases: Vec<(UndoneChange, Option<Expiry>, &str)> = vec![
+        (
+            deleted.clone(),
+            Some(Expiry::UntilRestart {
+                boot_id: 4,
+            }),
+            "9 seconds ago you deleted a rule that lets ace.exe use the internet on port 443. It comes back until the PC restarts.",
+        ),
+        (
+            deleted,
+            Some(Expiry::Forever),
+            "9 seconds ago you deleted a rule that lets ace.exe use the internet on port 443. It comes back.",
+        ),
+        (
+            UndoneChange::RuleChanged {
+                name: None,
+                rule: rule_choice(Action::Allow, Direction::Outgoing, home, 443, Some(ace)),
+            },
+            Some(Expiry::UntilRestart {
+                boot_id: 4,
+            }),
+            "9 seconds ago you changed a rule that lets ace.exe use the internet on port 443. It goes back to what it did before until the PC restarts.",
+        ),
+        (
+            UndoneChange::RuleChanged {
+                name: None,
+                rule: rule_choice(Action::Allow, Direction::Outgoing, home, 443, Some(ace)),
+            },
+            None,
+            "9 seconds ago you changed a rule that lets ace.exe use the internet on port 443. It goes back to what it did before.",
+        ),
+    ];
+    for (change, expiry, expected) in cases {
+        let undo: UndoConfirmation = UndoConfirmation {
+            changed_at_unix_seconds: NOW - 9,
+            change,
+            after: UndoAfter::EarlierDecision {
+                action: Action::Allow,
+                expiry,
+            },
+        };
+        let full_expected: String =
+            format!("{expected} Type y to do it, or press Enter to leave it:");
+        assert_eq!(normalized(&undo), full_expected);
     }
 }

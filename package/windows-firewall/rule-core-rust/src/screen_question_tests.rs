@@ -13,6 +13,7 @@ fn questions_carry_answers_and_enter_never_changes() {
         waiting_program: None,
         blocking_rule: None,
         blocked_program_rule: None,
+        other_rule_letting_visitors_in: None,
     };
     let confirmation: Screen = open_port_confirmation_screen(&request);
     let question: &Question = confirmation.question.as_ref().expect("confirmation asks");

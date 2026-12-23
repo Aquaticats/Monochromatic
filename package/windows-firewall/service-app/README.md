@@ -202,8 +202,8 @@ with what changed,
 when it was made,
 whether the one-minute window still allows undo,
 and what undo brings back.
-For an answer edit the service resolves the stored earlier decision or nobody-decided outcome
-against the PC's current Windows outbound default,
+For an answer edit the service resolves the stored earlier decision or nobody-decided result
+against the PC's current Windows outbound setting,
 so an answer given in the pop-up window counts like one given with a command.
 An older record without that part is reported as not recorded,
 which the command renders as a sentence true in every case.

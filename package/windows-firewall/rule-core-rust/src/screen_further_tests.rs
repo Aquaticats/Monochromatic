@@ -157,6 +157,7 @@ fn further_already_holds_conflict_and_open_port_match_the_file() {
         waiting_program: None,
         blocking_rule: None,
         blocked_program_rule: None,
+        other_rule_letting_visitors_in: None,
     };
     assert_screen_matches_section(
         &open_port_confirmation_screen(&request),
@@ -280,6 +281,10 @@ fn further_other_rule_deletions_say_windows_decides() {
             came_with_windows: false,
         },
         home_still_reaches: false,
+        other_visitors_rule: None,
+        other_allows_program: None,
+        other_blocks_program: false,
+        windows_allows_programs_out: Some(false),
     };
     assert_wrapped_screen_matches_section(
         &delete_rule_confirmation_screen(&incoming_block),
@@ -297,6 +302,10 @@ fn further_other_rule_deletions_say_windows_decides() {
             came_with_windows: false,
         },
         home_still_reaches: false,
+        other_visitors_rule: None,
+        other_allows_program: None,
+        other_blocks_program: false,
+        windows_allows_programs_out: Some(false),
     };
     assert_wrapped_screen_matches_section(
         &delete_rule_confirmation_screen(&outgoing_allow),
@@ -308,9 +317,229 @@ fn further_other_rule_deletions_say_windows_decides() {
             ..outgoing_allow.rule
         },
         home_still_reaches: false,
+        other_visitors_rule: None,
+        other_allows_program: None,
+        other_blocks_program: false,
+        windows_allows_programs_out: Some(false),
     };
     assert_wrapped_screen_matches_section(
         &delete_rule_confirmation_screen(&outgoing_block),
         "Delete an outgoing block rule",
     );
+}
+
+/// Facts about other rules and folder programs match their further fixture sections.
+#[test]
+fn further_other_rule_and_folder_facts_match_the_file() {
+    let block_folder: FolderBlockRequest = FolderBlockRequest {
+        path: path(r"C:\Program Files\Adobe"),
+        program_count: 2,
+        programs_with_own_decision: 1,
+    };
+    assert_wrapped_screen_matches_section(
+        &folder_block_confirmation_screen(&block_folder),
+        "Block a folder where one program keeps its own decision",
+    );
+    let own_port: OwnAnswerDeletion = OwnAnswerDeletion::Port {
+        port: 25565,
+        other_rule_name: Some("Java".to_string()),
+        other_rules_read_failed: false,
+    };
+    assert_wrapped_screen_matches_section(
+        &delete_own_answer_confirmation_screen(&own_port),
+        "Delete your own answer for a port when another rule still lets visitors in",
+    );
+    let deletion: RuleDeletion = RuleDeletion {
+        rule: RuleChoice {
+            action: Action::Allow,
+            direction: Direction::Incoming,
+            networks: Networks {
+                domain: false,
+                private: false,
+                public: true,
+            },
+            address: None,
+            local_port: Some(445),
+            remote_port: None,
+            program_path: None,
+            came_with_windows: true,
+        },
+        home_still_reaches: true,
+        other_visitors_rule: Some("File sharing home".to_string()),
+        other_allows_program: None,
+        other_blocks_program: false,
+        windows_allows_programs_out: Some(false),
+    };
+    assert_wrapped_screen_matches_section(
+        &delete_rule_confirmation_screen(&deletion),
+        "Delete a rule that lets visitors in when another rule still does",
+    );
+    let undo: UndoConfirmation = UndoConfirmation {
+        changed_at_unix_seconds: NOW - 30,
+        change: UndoneChange::PortOpened {
+            port: 25565,
+            restored_rule_name: None,
+        },
+        after: UndoAfter::PortVisitors {
+            other_rule_name: Some("Java".to_string()),
+            rules_read_failed: false,
+        },
+    };
+    assert_wrapped_screen_matches_section(
+        &undo_confirmation_screen(&undo, NOW),
+        "Undo a port when another rule still lets visitors in",
+    );
+}
+
+/// Deleting other rules covers every other allowing and blocking outcome.
+#[test]
+fn deletion_consequence_covers_other_rules_and_windows_defaults() {
+    let public: Networks = Networks {
+        domain: false,
+        private: false,
+        public: true,
+    };
+    let outgoing: RuleChoice = RuleChoice {
+        action: Action::Allow,
+        direction: Direction::Outgoing,
+        networks: public,
+        address: None,
+        local_port: None,
+        remote_port: Some(443),
+        program_path: Some(path(r"C:\Apps\ace.exe")),
+        came_with_windows: false,
+    };
+    let incoming: RuleChoice = RuleChoice {
+        action: Action::Allow,
+        direction: Direction::Incoming,
+        networks: public,
+        address: None,
+        local_port: Some(445),
+        remote_port: None,
+        program_path: None,
+        came_with_windows: false,
+    };
+    let cases: Vec<(RuleDeletion, &str)> = vec![
+        (
+            RuleDeletion {
+                rule: incoming,
+                home_still_reaches: false,
+                other_visitors_rule: None,
+                other_allows_program: None,
+                other_blocks_program: false,
+                windows_allows_programs_out: None,
+            },
+            "People on public networks will no longer reach port 445. Then Windows decides.",
+        ),
+        (
+            RuleDeletion {
+                rule: outgoing.clone(),
+                home_still_reaches: false,
+                other_visitors_rule: None,
+                other_allows_program: None,
+                other_blocks_program: true,
+                windows_allows_programs_out: Some(false),
+            },
+            "Another rule still keeps ace.exe off the internet.",
+        ),
+        (
+            RuleDeletion {
+                rule: outgoing.clone(),
+                home_still_reaches: false,
+                other_visitors_rule: None,
+                other_allows_program: Some("Other allow".to_string()),
+                other_blocks_program: false,
+                windows_allows_programs_out: Some(false),
+            },
+            "ace.exe can still use the internet: the rule \"Other allow\" still lets it out.",
+        ),
+        (
+            RuleDeletion {
+                rule: outgoing.clone(),
+                home_still_reaches: false,
+                other_visitors_rule: None,
+                other_allows_program: None,
+                other_blocks_program: false,
+                windows_allows_programs_out: Some(true),
+            },
+            "This removes the rule that let ace.exe use the internet. Nobody has decided about it then, and it can still use the internet.",
+        ),
+        (
+            RuleDeletion {
+                rule: outgoing.clone(),
+                home_still_reaches: false,
+                other_visitors_rule: None,
+                other_allows_program: None,
+                other_blocks_program: false,
+                windows_allows_programs_out: None,
+            },
+            "This removes the rule that let ace.exe use the internet. What Windows does with it then could not be read.",
+        ),
+        (
+            RuleDeletion {
+                rule: RuleChoice {
+                    action: Action::Block,
+                    ..outgoing.clone()
+                },
+                home_still_reaches: false,
+                other_visitors_rule: None,
+                other_allows_program: None,
+                other_blocks_program: true,
+                windows_allows_programs_out: Some(false),
+            },
+            "Another rule still keeps ace.exe off the internet.",
+        ),
+        (
+            RuleDeletion {
+                rule: RuleChoice {
+                    action: Action::Block,
+                    ..outgoing.clone()
+                },
+                home_still_reaches: false,
+                other_visitors_rule: None,
+                other_allows_program: Some("Other allow".to_string()),
+                other_blocks_program: false,
+                windows_allows_programs_out: Some(false),
+            },
+            "This removes the rule that kept ace.exe off the internet. The rule \"Other allow\" still lets it out.",
+        ),
+        (
+            RuleDeletion {
+                rule: RuleChoice {
+                    action: Action::Block,
+                    ..outgoing.clone()
+                },
+                home_still_reaches: false,
+                other_visitors_rule: None,
+                other_allows_program: None,
+                other_blocks_program: false,
+                windows_allows_programs_out: Some(true),
+            },
+            "This removes the rule that kept ace.exe off the internet. It can use the internet again, like any program you did not decide on.",
+        ),
+        (
+            RuleDeletion {
+                rule: RuleChoice {
+                    action: Action::Block,
+                    ..outgoing
+                },
+                home_still_reaches: false,
+                other_visitors_rule: None,
+                other_allows_program: None,
+                other_blocks_program: false,
+                windows_allows_programs_out: None,
+            },
+            "This removes the rule that kept ace.exe off the internet. What Windows does with it then could not be read.",
+        ),
+    ];
+    for (deletion, expected) in cases {
+        let rendered_text: String = rendered_block(&delete_rule_confirmation_screen(&deletion))
+            .split_whitespace()
+            .collect::<Vec<&str>>()
+            .join(" ");
+        assert!(
+            rendered_text.contains(expected),
+            "expected {expected} in {rendered_text}"
+        );
+    }
 }

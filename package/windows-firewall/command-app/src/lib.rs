@@ -19,6 +19,8 @@
 //!   the trait every command uses to reach the machine.
 //! - `other_rules.rs`:
 //!   searching and blocking detection over other programs' rules.
+//! - `deletion_facts.rs`:
+//!   facts from other rules and stored answers for change confirmations.
 //! - `confirmed_check.rs`:
 //!   the data the raised part receives and checks again.
 //! - `stopped_build.rs`:
@@ -174,6 +176,12 @@ pub mod confirm_question;
 /// Why:
 ///     The raised part validates every confirmed change before acting.
 pub mod confirmed_check;
+/// What:
+///     `mod deletion_facts` declares facts for deletion,
+///     opening and undo confirmations.
+/// Why:
+///     Screens name another rule that still lets traffic through and count folder programs with own decisions.
+pub mod deletion_facts;
 /// What:
 ///     `mod environment` declares the trait every command works through.
 /// Why:
