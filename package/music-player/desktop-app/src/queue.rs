@@ -194,16 +194,6 @@ pub struct Queue {
     /// private cycleStart: number;
     /// ```
     cycle_start: usize,
-    /// What:
-    ///      `tracks_generation: u64` counts every replacement of the track list.
-    /// Why:
-    ///       A visible-row answer requested from an older list is dropped instead of filling the rows of the new list.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// private tracksGeneration: bigint;
-    /// ```
-    tracks_generation: u64,
 }
 
 /// What:
@@ -302,14 +292,6 @@ impl Queue {
             // cycleStart: 0,
             // ```
             cycle_start: 0,
-            // What:     `tracks_generation: 0`. No track list was installed yet.
-            // Why:      The first replacement raises it before any visible-row lookup can refer to the list.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // tracksGeneration: 0n,
-            // ```
-            tracks_generation: 0,
         };
     }
 
@@ -633,14 +615,6 @@ impl Queue {
         &mut self,
         tracks: Vec<PathBuf>,
     ) {
-        // What:     Raise the list generation before replacing the tracks.
-        // Why:      A pending visible-row lookup for the old list must be dropped when its answer arrives.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.tracksGeneration += 1n;
-        // ```
-        self.tracks_generation = self.tracks_generation.wrapping_add(1);
         // What:     with no page selected there is nothing to carry over, so the new list is stored and the order rebuilt.
         // Why:      the carry-over below rebuilds the display names and the pages of the whole list, about a second at one
         //           million tracks, and its result is an empty scope when no page was selected.
@@ -738,39 +712,11 @@ impl Queue {
         &mut self,
         edited: Vec<PathBuf>,
     ) {
-        // What:     Raise the list generation before installing edited tracks.
-        // Why:      A lookup answer for the list before the edit must not fill the rows after it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.tracksGeneration += 1n;
-        // ```
-        self.tracks_generation = self.tracks_generation.wrapping_add(1);
         if self.page_scope.is_empty() {
             self.tracks = edited;
             return;
         }
         self.set_tracks(edited);
-    }
-
-    /// What:
-    ///     `pub(crate) fn tracks_generation(&self) -> u64` returns the counter raised on every track-list change.
-    /// Why:
-    ///     A visible-row answer can compare it with the list it was requested for and drop a stale answer.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// tracksGeneration(): bigint { return this.tracksGeneration; }
-    /// ```
-    pub(crate) fn tracks_generation(&self) -> u64 {
-        // What:     Return the stored generation counter.
-        // Why:      The controller compares it with the generation saved by a pending lookup.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.tracksGeneration;
-        // ```
-        return self.tracks_generation;
     }
 
     /// What:

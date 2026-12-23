@@ -570,8 +570,8 @@ fn visible_lookup_of_a_closed_cache_leaves_rows_unchanged() {
 }
 
 #[test]
-fn stale_visible_lookup_answer_for_an_older_list_is_dropped() {
-    let root = unique_visible_root("stale-list");
+fn a_visible_lookup_answer_fills_its_own_tracks_after_the_list_changed() {
+    let root = unique_visible_root("changed-list");
     let tracks = write_visible_tracks(&root, 3);
     let cache_dir = root.join("cache");
     let cache = CacheHandle::open_at(cache_dir);
@@ -589,11 +589,22 @@ fn stale_visible_lookup_answer_for_an_older_list_is_dropped() {
     controller.queue.set_tracks(reordered);
     assert!(
         controller.poll_visible_track_lookup(),
-        "the old answer was read and dropped"
+        "the answer was read"
     );
-    assert!(
-        recorded.lock().expect("the recorded measures lock").is_empty(),
-        "an answer for an older list filled no row"
+    let expected: Vec<(PathBuf, crate::track_measure::TrackMeasure)> = tracks
+        .iter()
+        .enumerate()
+        .map(|(index, path)| {
+            return (
+                path.clone(),
+                crate::track_measure::measure_from_decision(&visible_decision(index)),
+            );
+        })
+        .collect();
+    assert_eq!(
+        recorded.lock().expect("the recorded measures lock").clone(),
+        expected,
+        "each track keeps its own measure whatever its place in the new list"
     );
     drop(controller);
     drop(cache);

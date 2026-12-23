@@ -70,21 +70,19 @@ pub(crate) fn display_name_of(root: &Path) -> String {
 
 /// What:
 ///     `VisibleTrackLookupRequest` names one visible-row lookup:
-///     its identifier,
-///     the track-list generation,
-///     and the paths the rows asked for.
+///     its identifier and the paths the rows asked for.
 /// Why:
-///     The answer must belong to the newest request and the current list before its measures fill any row.
+///     A newer request replaces one that waits.
+///     The answer names its tracks by path,
+///     so it fills the right rows even when the list changed while it was on its way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type VisibleTrackLookupRequest = { id: number; tracksGeneration: bigint; paths: string[] };
+/// type VisibleTrackLookupRequest = { id: number; paths: string[] };
 /// ```
 pub(crate) struct VisibleTrackLookupRequest {
     /// Monotonic identifier of this request among the visible-row lookups.
     pub(crate) id: u64,
-    /// The track-list generation the row indices were read from.
-    pub(crate) tracks_generation: u64,
     /// The track paths of the visible rows,
     /// in requested order.
     pub(crate) paths: Vec<PathBuf>,
@@ -136,7 +134,7 @@ impl Controller {
         indices: &[usize],
     ) {
         // What:     Advance the visible-lookup identifier so any earlier answer becomes stale.
-        // Why:      A newer list, page or folder request must win over a lookup still waiting.
+        // Why:      A newer request must win over a lookup still waiting.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -145,7 +143,6 @@ impl Controller {
         // ```
         self.visible_lookup_generation = self.visible_lookup_generation.wrapping_add(1);
         let request_id: u64 = self.visible_lookup_generation;
-        let tracks_generation: u64 = self.queue.tracks_generation();
         // What:     Map the visible queue indices to their paths, skipping any index that left the queue.
         // Why:      The cache handle takes paths and the UI's indices may race a queue edit.
         //
@@ -171,16 +168,15 @@ impl Controller {
             self.queued_visible_lookup = None;
             return;
         }
-        // What:     Build the request that names its lookup order, list generation and row paths.
-        // Why:      The answer is checked against both identifiers before it may fill a row.
+        // What:     Build the request that names its lookup order and row paths.
+        // Why:      The answer is checked against the newest identifier before it fills rows.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const request = { id: requestId, tracksGeneration, paths };
+        // const request = { id: requestId, paths };
         // ```
         let request = VisibleTrackLookupRequest {
             id: request_id,
-            tracks_generation,
             paths,
         };
         if self.pending_visible_lookup.is_some() {
@@ -319,15 +315,16 @@ impl Controller {
         let Some(finished) = self.pending_visible_lookup.take() else {
             return false;
         };
-        // What:     Require the answer to belong to the newest request and the current track list.
-        // Why:      An answer for rows of an older list, page or folder must never fill the wrong rows.
+        // What:     Require the answer to belong to the newest request.
+        // Why:      A newer request waits right behind it and covers the rows now on screen. A list that
+        //           changed meanwhile is no reason to drop the answer: measures are kept by path, and
+        //           the window asks again only when its visible rows change.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const isCurrent = finished.request.id === this.visibleLookupGeneration && finished.request.tracksGeneration === this.queue.tracksGeneration();
+        // const isCurrent = finished.request.id === this.visibleLookupGeneration;
         // ```
-        let is_current: bool = finished.request.id == self.visible_lookup_generation
-            && finished.request.tracks_generation == self.queue.tracks_generation();
+        let is_current: bool = finished.request.id == self.visible_lookup_generation;
         if is_current {
             self.apply_visible_lookup(&finished.request.paths, &lookup);
         } else {
@@ -346,7 +343,6 @@ impl Controller {
         }
         if let Some(next) = self.queued_visible_lookup.take()
             && next.id == self.visible_lookup_generation
-            && next.tracks_generation == self.queue.tracks_generation()
         {
             self.start_visible_lookup(next);
         }
