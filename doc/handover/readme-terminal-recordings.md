@@ -14,7 +14,6 @@ their `README.md`,
 `asset/readme/`,
 `package.json` and `tsconfig.json` are being edited there:
 
-- `package/mvm/cli`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
@@ -69,7 +68,8 @@ and may change `package/terminal-recording`.
 `package/claude-code-plugin/source`,
 `package/crate-release/cli`,
 `package/pi-shared/subagent-driver`,
-`package/nested-wayland-session/cli` and `package/pi-plugin/spawn`.
+`package/nested-wayland-session/cli`,
+`package/pi-plugin/spawn` and `package/mvm/cli`.
 
 ## When you change the output of a recorded tool
 
