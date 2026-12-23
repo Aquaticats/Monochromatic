@@ -848,3 +848,81 @@ These still need work before their TypeScript can go:
   among them the marker guards of the guest checks.
 
 This record cites no owner acceptance of these changes.
+
+## Removing the TypeScript at 2026-12-22T20:38:17-05:00
+
+This work is on `refactor/git-policy-cli-remove-the-typescript-that-rust-replaced` and has not reached `main`.
+
+### What went
+
+`7c83fe020df` and `6097d5c2fc9` remove 650 TypeScript files.
+Before that,
+each title of their tests was matched with a Rust test that asserts the same,
+a program checked every quoted line,
+and the gaps were closed with new Rust tests.
+Each new test was seen failing with a planted fault.
+
+What other packages import moved to `package/test-container/core`.
+`.github/workflows/cargo-publish.yml` starts `release_smoke`.
+The ZFS package's guest recipe had loaded a wrapper file by its path at run time,
+which no compiler sees;
+it starts the wrapper's own guest command now.
+
+The four mutation tasks start Rust.
+Old and new were compared with stand-ins for `podman` and `systemd-run` on every call that starts no container:
+same status,
+same calls,
+and the same words except for an unknown option.
+No campaign ran,
+because the owner's hold in
+[issue 6359](https://github.com/Aquaticats/Monochromatic/issues/6359) stands.
+So these programs have not yet started a mutation container from their tasks.
+
+The checkout boot check still starts TypeScript.
+Its files go when its Rust program has passed on a real guest.
+
+### Guest checks
+
+Seventeen of the eighteen have passed in Rust on real guests.
+The checkout boot got through its reboots and the whole migration,
+and stopped at the doctor's report,
+which has a check more than the test knew.
+`4b90811f9ff` repairs the test;
+the run after it is under way.
+
+### Rented machines
+
+The third rented gate through Rust ran to its end:
+14,630 of 14,630 tests passed on `62d64669d92`,
+with the type check and the lint.
+`test.unit` failed,
+because three TypeScript tests expected Git where that machine has none;
+those tests are removed.
+A gate that passes whole is still owed.
+
+A gate call now destroys its machine when its run ends,
+as rule `RNT` in `AGENTS.md` asks.
+`--keep-machine` keeps it.
+
+### The tests on a push
+
+No push check ran the Rust tests of the wrapper's tools.
+`//package/git-policy/cli:test.unit` runs them now,
+in place of the TypeScript tests,
+and the push checks start that task.
+On a fresh machine,
+as an ordinary user,
+ten of 3,917 tests failed,
+eight of them over the words Git uses when a home folder is a mount of its own.
+A branch of its own repairs them.
+
+### A mount request that nobody served
+
+`git worktree add` once waited 30 seconds in vain while another worktree was being removed
+([issue 7242](https://github.com/Aquaticats/Monochromatic/issues/7242)).
+A trigger that stepped aside for a running sweep left no word that a request was waiting,
+and the sweep budget held the pass that should have served it.
+`6a3076c9e83` repairs that.
+The lost-event guest check passes with it.
+
+This record cites no owner acceptance of these changes.

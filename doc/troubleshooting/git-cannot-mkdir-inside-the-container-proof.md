@@ -36,10 +36,11 @@ fatal: could not create leading directories of '/work/two/.git': Permission deni
 
 ## What it blocked
 
-`package/git-policy/cli/bin/service-manager-install-proof.ts` could not run,
-and `package/git-policy/cli/bin/service-manager-proof.ts` stopped at the same step;
+`package/git-policy/cli.container-tests/src/bin/service_manager_install_proof.rs` could not run,
+and `package/git-policy/cli.container-tests/src/bin/service_manager_proof.rs` stopped at the same step;
 the fix is in the section `What fixed it, and what the proofs print now` below.
-Its `makeWorktrees` step (`bin/service-manager-worktrees.ts`) makes a second worktree with
+Its `make_worktrees` step (`package/git-policy/cli.container-tests/src/service_manager_proof_worktrees.rs`)
+makes a second worktree with
 `/usr/bin/git worktree add --quiet --detach /work/two`,
 and that call fails as above.
 A run on 2026-11-27 reached one container holding 257 transient units,
@@ -114,9 +115,10 @@ and no rule was added for them.
 ## What fixed it: the folder is given to the user Git runs as
 
 Issue 6587's fix is the proof's own.
-`makeWorktrees` (`bin/service-manager-worktrees.ts`)
+`make_worktrees` (`package/git-policy/cli.container-tests/src/service_manager_proof_worktrees.rs`)
 hands `/work` to the user every command inside the machine runs as,
-which is the container's root (`containerUser` in `bin/service-manager-machine.ts`),
+which is the container's root (`CONTAINER_USER` in
+`package/git-policy/cli.container-tests/src/service_manager_proof_constants.rs`),
 before its first Git call,
 so every Git call writes files whose owner is the user running it,
 and no call asks for a capability.
@@ -174,7 +176,7 @@ what a round can show is what the proofs print.
 
 ## What the proofs print now, from runs that started after the correction
 
-- `mise run //package/git-policy/cli:test:service-manager:install -- --image <this host's gate image> --older-wrapper <the 0.6.1-alpha.47 executable> --candidate-wrapper <the 0.6.1-alpha.48 executable>`
+- `pants --no-pantsd run //package/git-policy/cli:test.service-manager.install -- --image <this host's gate image> --older-wrapper <the 0.6.1-alpha.47 executable> --candidate-wrapper <the 0.6.1-alpha.48 executable>`
   runs to its end and passes.
   Its own lines,
   in order:
@@ -205,7 +207,7 @@ what a round can show is what the proofs print.
   and the pair of commits made at once added exactly two commits.
   Nothing about this refusal is in it:
   every Git step of both worktrees exits 0.
-- `mise run //package/git-policy/cli:test:service-manager -- --image <this host's gate image> --main-wrapper <the 0.6.1-alpha.48 executable>`
+- `pants --no-pantsd run //package/git-policy/cli:test.service-manager -- --image <this host's gate image> --main-wrapper <the 0.6.1-alpha.48 executable>`
   also runs every step of both arms,
   each machine holding 1557 units,
   with `commits that did not land: none` on both.
@@ -241,14 +243,18 @@ Nothing the proofs write was refused for a capability.
 ## What a failing proof leaves behind
 
 Every machine is removed however the run ends.
-`startMachine` and `stopMachine` are in `bin/service-manager-machine.ts`,
-and `removeKeptMachines` (`bin/service-manager-machine.ts:156`) removes every container this run started.
-`runArm` (`bin/service-manager-proof.ts`) holds its machine in an `await using`,
-whose value's `Symbol.asyncDispose` (`bin/service-manager-machine.ts:549`) is what `await using` calls when a step throws,
-and `main_` and `prove` hold `removeKeptMachines` the same way,
+`start_machine` is in `package/git-policy/cli.container-tests/src/service_manager_proof_machine.rs`,
+and `stop_machine` and `remove_kept_machines` are on `ProofContext` in
+`package/git-policy/cli.container-tests/src/service_manager_proof_context.rs`;
+`remove_kept_machines` removes every container this run started.
+`run_arm` in `package/git-policy/cli.container-tests/src/service_manager_proof_run.rs`
+starts its machine,
+and `run_proof` in the same file and `prove` in
+`package/git-policy/cli.container-tests/src/service_manager_proof_install_proof.rs`
+call `remove_kept_machines` however the steps end,
 so a throw removes the containers rather than leaving them to nobody.
-Since 2026-12-03 `startMachine` keeps its container from the moment it exists
-(`kept.push` before it waits for the system manager),
+Since 2026-12-03 `start_machine` keeps its container from the moment it exists
+(`context.keep` before it waits for the system manager),
 because the rounds of that day met twice a start that threw after `podman run` and before the machine was loaded,
 and a container the caller never received was in neither `kept` nor the caller's `await using`:
 the first attempt of the reload proof's machine on a rented host left
@@ -257,26 +263,25 @@ and the second left `gpc-reload-proof-55393-1796266640`,
 which the round removed with `podman rm --force` in a script of its own.
 A machine is a container whose init is a system manager,
 so a container left behind keeps a manager and its units running on this host,
-and the `/etc/machine-id` it was given is a file in this package's `node_modules/.monochromatic/`
-(`node_modules/.monochromatic/git-policy/` before 2026-12-14),
+and the `/etc/machine-id` it was given is a file in the proof's scratch base,
+which defaults to `package/git-policy/cli.container-tests/target/service-manager-proof-scratch`
+and is `GPC_PROOF_SCRATCH` when that variable is set,
 named `machine-id-<container>`,
-which `stopMachine` removes after `podman rm --force`.
+which `stop_machine` removes after `podman rm --force`.
 
 The shared scratch path avoids an [empty parent that can stop Cargo cleanup][empty-git-parent].
-See `package/git-policy/cli/bin/service-manager-machine.ts:457-460` at `9e75979fc9`.
+In `start_machine` in `package/git-policy/cli.container-tests/src/service_manager_proof_machine.rs`,
+the identity path is built as:
 
-```ts
-const identity = join(
-  nativeScratchBase,
-  `machine-id-${container}`,
-);
+```rust
+let identity: PathBuf = scratch_base.join(format!("machine-id-{container}"));
 ```
 
 [empty-git-parent]:
   ./cargo-cleanup-after-a-zfs-worktree-removal.md#two-independent-holds-on-2026-12-14
 
 Measured on 2026-11-27 with a planted failure:
-`mise run //package/git-policy/cli:test:service-manager -- --main-wrapper ~/temp/no-such-wrapper-for-the-planted-failure --units 5`
+`pants --no-pantsd run //package/git-policy/cli:test.service-manager -- --image <this host's gate image> --main-wrapper ~/temp/no-such-wrapper-for-the-planted-failure --units 5`
 starts the `main` arm's machine,
 then throws in `prepareArm` at
 `NativeVerificationError: podman cp failed (status 125, signal none). Error: ".../no-such-wrapper-for-the-planted-failure" could not be found on the host: no such file or directory`,

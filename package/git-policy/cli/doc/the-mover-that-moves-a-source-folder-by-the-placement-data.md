@@ -86,8 +86,12 @@ The command is beside each answer.
 - `git grep -l --fixed-strings 'layout-placement' -- package/`:
   printed nothing,
   and exited 1.
-  At the tip it names the three files this round added (`bin/native-move-source-folder.ts`,
-  `bin/native-source-folder-placement.ts` and its unit test),
+  At the tip it names the three files this round added,
+  now the Rust mover in `package/git-policy/cli.container-tests/src/source_move_*.rs`,
+  the placement module `package/git-policy/cli.container-tests/src/source_placement.rs`
+  and their controls under `package/git-policy/cli.container-tests/tests/source_move_*.rs`
+  and `source_placement_*.rs`
+  (moved 2026-12-22 in `7c83fe020df`),
   which is the difference this round makes.
 - `ls -a package/git-policy/cli/src/native/checkout_underlay_entry/`:
   `mod.rs`,
@@ -165,32 +169,29 @@ and no move can act on it.
 
 ## Step 2: the controls, red first and green after
 
-The controls are two unit test files beside the tool,
-each running it against a crate of its own under a folder the test makes with `mkdtempDisposable` under `~/temp/agent`:
+The controls are the Rust tests under `package/git-policy/cli.container-tests/tests/`,
+each replaying a committed fixture in a disposable folder under the crate's `target` directory:
 
-- `bin/native-source-folder-placement.unit.test.ts`:
-  ten controls over the placement order,
+- `package/git-policy/cli.container-tests/tests/source_placement_captured_cases.rs`:
+  the placement order,
   the sidecar rules,
-  and the three refusals a placement can make.
-- `bin/native-source-folder-move.unit.test.ts`:
-  eight controls over the dry run,
+  and the refusals a placement can make.
+- `package/git-policy/cli.container-tests/tests/source_move_composition_captured_cases.rs`
+  and `source_move_apply_captured_cases.rs`:
+  the dry run,
   the real run of a one-target folder,
   the file list an index keeps or is given,
   the several-target folder with its `super::` rewrite and its one added allow-list line,
   and the refusals a move makes.
 
-The fixture crate is the test's own,
-made under `~/temp/agent/` with a name `mkdtempDisposable` gives
-(`native-source-folder-placement-` or `native-source-folder-move-` and six random characters,
-so no two tests share one folder):
-its own `src/native/`,
-its own `layout-allow-list/folder-rule.txt`,
-its own `doc/planning`-shaped `data.json`,
-a `decided/` folder,
-a target tree's page,
-a `README.md`,
-a `SPEC.md`,
-a `bin/fixture_paths.ts` and a `source_guard` list.
+The fixture is the committed case under
+`package/git-policy/cli.container-tests/fixtures/source-placement` or
+`source-move-composition`,
+staged into a disposable folder under the crate's `target` directory:
+the placement fixture has its own `src/native/`, `data.json`, `group.json`, `Cargo.toml` and `decided/` folder,
+and the move fixture its own `src/native/`, `layout-allow-list/folder-rule.txt`, `data.json`,
+`decided/` folder, target tree's page, `README.md`,
+`bin/fixture_paths.ts` and `src/native/source_guard` list.
 `git` in it is a stand-in the fixture writes:
 it appends its words to `git.jsonl` and answers `rev-parse` with a made-up hash.
 The stand-in says nothing about a real repository,
@@ -257,9 +258,9 @@ Both files end with exit status 0 and no `[FAIL]` line.
 
 ## Step 3: the tool
 
-`package/git-policy/cli/bin/` gained three production files and two unit test files.
+The tool's Rust port stands under `package/git-policy/cli.container-tests/src/`.
 
-- `native-source-folder-placement.ts`:
+- `package/git-policy/cli.container-tests/src/source_placement.rs`, with its sibling `source_placement_*.rs` modules:
   reads `doc/planning/cli-git-source-layout-groups.json`,
   reads `layout-placement/decided/`,
   reads one source folder through `bin/source-tree-files.ts` (one visit per folder,
@@ -273,7 +274,8 @@ Both files end with exit status 0 and no `[FAIL]` line.
   A sidecar follows its subject,
   found from the `#[path]` line that declares it before its name,
   and a folder's index goes to the folder's one target.
-- `native-source-folder-move.ts`:
+- `package/git-policy/cli.container-tests/src/source_move_composition_folder.rs`,
+  with its sibling `source_move_*.rs` modules:
   works out every write before anything on disk changes,
   moves the files,
   rewrites every `crate::` module path,
@@ -285,14 +287,14 @@ Both files end with exit status 0 and no `[FAIL]` line.
   runs the check command it is given;
   stages its paths;
   and makes the folder's one commit with every path it wrote as a pathspec.
-- `native-move-source-folder.ts`:
+- `package/git-policy/cli.container-tests/src/bin/apply_source_move_source_folder.rs`:
   the command,
   with `--source-folder`,
   `--dry-run`,
   `--message` or `--message-file`,
   `--check-command`,
   and the five paths a fixture names.
-- One unit test file beside each reading module.
+- The controls are the Rust tests under `package/git-policy/cli.container-tests/tests/source_*.rs`.
 
 ## Step 4: the placement, one line a file, and the refusals
 
@@ -341,10 +343,12 @@ and no decided row stands for it.
 
 `refusals-by-hand-in-the-fixture-folder.log` holds the command and the exact message of each,
 each exiting 1.
-Each was run as
-`node bin/native-move-source-folder.ts --dry-run --source-folder native/split_folder --crate-root <fixture> --repository-root <fixture> --data <fixture>/data-<case>.json --decided <fixture>/decided --target-tree-files <fixture>/target-tree.md`,
-on a fixture crate in the round's scratch folder,
-and the log holds the three exact lines:
+Each was run through the Rust command
+`package/git-policy/cli.container-tests/src/bin/apply_source_move_source_folder.rs`,
+with `--dry-run --source-folder native/split_folder --crate-root <fixture> --repository-root <fixture> --data <fixture>/data-<case>.json --decided <fixture>/decided --target-tree-files <fixture>/target-tree.md`,
+on a fixture crate.
+The `//package/git-policy/cli:native.move.source-folder` task runs that binary with the default paths.
+The log holds the three exact lines:
 
 - a file no row and no rule places:
   `native-move-source-folder: 'native/split_folder/beta.rs' has no placement: no row of the planning data, no module of
@@ -359,7 +363,9 @@ and the log holds the three exact lines:
   in the fixture control:
   `'native/split_folder/mod.rs' is the index of a folder the data places into 2 target folders (target_one, target_two)`.
 
-Each of the first three has its own control in `native-source-folder-move.unit.test.ts`,
+The Rust controls replay these cases in
+`package/git-policy/cli.container-tests/tests/source_placement_captured_cases.rs`,
+`source_move_composition_captured_cases.rs` and `source_move_visibility_captured_cases.rs`,
 and each control's red is named in the section above.
 
 ## Step 6: the four checks the decision names
@@ -704,11 +710,15 @@ the guest fixture 1 and 1.
 
 The tool's own code is new code of the package and counts:
 3,516 lines of production TypeScript
-(`native-source-folder-placement.ts` 960,
-`native-source-folder-move.ts` 2,376,
-`native-move-source-folder.ts` 180) and 1,596 lines of unit test (`native-source-folder-placement.unit.test.ts` 491,
-`native-source-folder-move.unit.test.ts` 1,105),
+(the placement module 960,
+the mover 2,376,
+the command 180) and 1,596 lines of unit test (the placement controls 491,
+the mover controls 1,105),
 none removed.
+Those TypeScript files were ported to the Rust modules under
+`package/git-policy/cli.container-tests/src/source_placement*.rs` and `source_move_*.rs`,
+with their controls under `package/git-policy/cli.container-tests/tests/source_*.rs`,
+moved 2026-12-22 in `7c83fe020df`.
 Much of the production count is TSDoc,
 which this package's linter requires on every declaration and which the rule's examples and refusals need;
 the code without its comments is far smaller.

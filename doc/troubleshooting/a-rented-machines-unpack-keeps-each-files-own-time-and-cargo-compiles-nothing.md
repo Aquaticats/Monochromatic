@@ -64,7 +64,7 @@ Before this branch the only lines that distinguished them were the `Checking` li
 
 ### What the flow does to a file's time
 
-`package/git-policy/cli/bin/native-rented-machine-command.ts` (`treeStepsLinesOf`)
+`package/git-policy/cli.container-tests/src/remote_machine_script.rs` (`tree_steps_lines_of`)
 replaces the tree on the machine with the pushed archive:
 
 ```text
@@ -75,8 +75,9 @@ tar --extract --gzip --file '/mnt/shared/subject.tar.gz' --directory ~/git-polic
 
 `tar --extract` gives each file the modification time the archive holds,
 and the archive is made from the worktree itself with `tar --create`
-(`package/git-policy/cli/bin/native-rented-machine-worktree-snapshot.ts`,
-`snapshotTarWordsOf`),
+(`package/git-policy/cli.container-tests/src/remote_prepare_snapshot_entries.rs`,
+`snapshot_tar_words_of`, called by `push_the_worktree_snapshot` in
+`package/git-policy/cli.container-tests/src/remote_prepare_worktree_snapshot.rs`),
 so each file arrives with the time the round's own worktree last wrote it.
 The build folder is outside the tree
 (`CARGO_TARGET_DIR=~/git-policy-cli-rented/target`) and outlives the call,
@@ -202,12 +203,12 @@ and it needs a machine the round made.
 ```sh
 # package/git-policy/cli: on this machine, the first call makes, prepares and builds
 export MVM_BACKEND=ovh MVM_OVH_FLAVOR=c3-16-flex
-mise run //package/git-policy/cli:native:rented:check -- <the round's machine>
+pants --no-pantsd run //package/git-policy/cli:native.rented.check -- <the round's machine>
 
 # package/git-policy/cli: a source changed, with a time before the build the call above wrote
-printf '\n// a line no build has compiled\n' >> package/git-policy/cli/src/native/foundation/iso_time.rs
-touch --date='2026-12-01T11:40:00-05:00' package/git-policy/cli/src/native/foundation/iso_time.rs
-mise run //package/git-policy/cli:native:rented:check -- <the round's machine>
+printf '\n// a line no build has compiled\n' >> package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs
+touch --date='2026-12-01T11:40:00-05:00' package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs
+pants --no-pantsd run //package/git-policy/cli:native.rented.check -- <the round's machine>
 ```
 
 The catalogue that fails,
@@ -299,7 +300,7 @@ and a round that wants to know what changed reads the call's own line about the 
    It also compiles the crate *and every path crate* whose files were touched,
    which is the whole rebuild the mend below avoids.
 2. The mend this branch ships,
-   in the flow itself (`treeStepsLinesOf` and `treeManifestAdoptionLineOf`):
+   in the flow itself (`tree_steps_lines_of` and `tree_manifest_adoption_line_of`):
    after the unpack,
    a manifest of the tree's sha256 checksums is written beside it,
    the paths whose checksum differs from the manifest of the last unpack of **that action** are given this unpack's time,
@@ -310,7 +311,8 @@ and a round that wants to know what changed reads the call's own line about the 
    The call prints one line naming the files it gave a time to,
    or saying that none changed.
    Three things the first draft of this mend got wrong,
-   each with a control in `bin/native-rented-machine-command.unit.test.ts`:
+   each with a control in
+   `package/git-policy/cli.container-tests/tests/remote_machine_reference_corpus.rs`:
    one manifest shared by the four actions let a `test` call's build answer stand for `check`'s,
    because Cargo keeps a fingerprint per unit and each action builds a set of its own;
    a manifest adopted before the build let a call interrupted inside its build leave the next call answering fresh for

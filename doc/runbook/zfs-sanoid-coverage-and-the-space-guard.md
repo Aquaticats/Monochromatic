@@ -404,5 +404,6 @@ There is no confirmed remote backup of current checkout edits.
   The route keeps `use_template = home` and the project's policy for checkout underlays,
   clone snapshots and pinned origins is measured in plan step 22.
 - The values a run of Sanoid 2.3.0 with a zero hourly retention prunes.
-  The guest arm in `package/git-policy/cli/e2e/sanoid-coverage-guest.ts` measures them,
+  The guest arm in `package/git-policy/cli.e2e/src/bin/check_guest_snapshot_schedule.rs`
+  (the `//package/git-policy/cli:e2e.sanoid-coverage` task) measures them,
   and this page ships no number from it.

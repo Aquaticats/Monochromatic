@@ -156,9 +156,9 @@ adhoc_tool(
 
 adhoc_tool(
     name="_native.mutation_step_2",
-    runnable="//:node",
-    args=["bin/mutate-native-container.ts"],
-    execution_dependencies=[":sources", "//:gitignore", ":_native.mutation_step_1"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.mutation/Cargo.toml", "--bin", "run_git_container_campaign", "--"],
+    execution_dependencies=[":sources", "//:gitignore", ":_native.mutation_step_1", "//package/git-policy/cli.mutation:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -203,9 +203,9 @@ adhoc_tool(
 
 adhoc_tool(
     name="_native.mutation.scoped_step_1",
-    runnable="//:node",
-    args=["bin/mutate-native-container.ts"],
-    execution_dependencies=[":sources", "//:gitignore", ":_native.mutation.scoped_step_0"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.mutation/Cargo.toml", "--bin", "run_git_container_campaign", "--"],
+    execution_dependencies=[":sources", "//:gitignore", ":_native.mutation.scoped_step_0", "//package/git-policy/cli.mutation:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -218,8 +218,8 @@ adhoc_tool(
 
 run_shell_command(
     name="native.mutation.scoped",
-    command="exec node bin/mutate-native-container.ts \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore", ":_native.mutation.scoped_step_0"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.mutation/Cargo.toml --bin run_git_container_campaign -- \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", ":_native.mutation.scoped_step_0", "//package/git-policy/cli.mutation:sources"],
     workdir=".",
 )
 
@@ -227,8 +227,8 @@ run_shell_command(
 # Workspace: reads host session variables or host state from the workspace
 run_shell_command(
     name="native.mutation.parallel",
-    command="exec node bin/native-mutation-parallel.ts --task //package/git-policy/cli:native.mutation.scoped --tag-env GIT_POLICY_NATIVE_IMAGE_TAG --scope-prefix src/ --unit-prefix cli-git-mutpar \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.mutation/Cargo.toml --bin launch_git_workers -- --task //package/git-policy/cli:native.mutation.scoped --tag-env GIT_POLICY_NATIVE_IMAGE_TAG --scope-prefix src/ --unit-prefix cli-git-mutpar \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.mutation:sources"],
     workdir=".",
 )
 
@@ -251,9 +251,9 @@ adhoc_tool(
 
 adhoc_tool(
     name="_native.mutation.planted_step_1",
-    runnable="//:node",
-    args=["bin/native-planted-controls-only.ts"],
-    execution_dependencies=[":sources", "//:gitignore", ":_native.mutation.planted_step_0"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.mutation/Cargo.toml", "--bin", "check_planted_controls", "--"],
+    execution_dependencies=[":sources", "//:gitignore", ":_native.mutation.planted_step_0", "//package/git-policy/cli.mutation:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -283,9 +283,9 @@ adhoc_tool(
 # Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="native.mutation.reconcile",
-    runnable="//:node",
-    args=["bin/native-planted-controls-reconcile.ts"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.mutation/Cargo.toml", "--bin", "reconcile_planted_controls"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.mutation:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -1070,12 +1070,13 @@ run_shell_command(
 )
 
 # task //package/git-policy/cli:test:unit
+# The tests of the wrapper's tools, all of them Rust. The wrapper's own suite is native:test, which the gate runs.
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="test.unit",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "const { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'root-unit-test-discovery', [])"],
-    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:test.release-bins"],
+    args=["-e", ""],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:test", "//package/git-policy/cli.e2e:test", "//package/git-policy/cli.mutation:test"],
     workdir=".",
     environment="workspace",
     cache_scope="session",

@@ -83,8 +83,6 @@ not suppressions of live code.
     `package/plasma/systemtray-two-rows/rolldown.node.config.ts`,
     and `package/wc/app/rolldown.node.config.ts`.
   - One-pass scanners of bounded source text or command output in
-    `package/git-policy/cli/bin/native-source-folder-move-the-spellings-a-file-writes.ts`,
-    `package/git-policy/cli/bin/native-source-folder-move-widening-the-visibility.ts`,
     `package/hardware-error/watch/src/classify-patterns.ts`,
     `package/music-player/readme-gallery/src/android/driver.ts`,
     `package/pi-plugin/agent-settled-notification/src/bundle-imports.ts`,

@@ -113,7 +113,7 @@ fn every_name_a_producer_in_this_repository_writes_is_a_run_record() {
         ),
         (
             "native-mutation-abc123",
-            "package/git-policy/cli/bin/native-gate-proof.ts",
+            "package/git-policy/cli.container-tests/src/gate_proof.rs",
         ),
         (
             "git-image-abc123",

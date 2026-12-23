@@ -58,9 +58,8 @@ so a word meant as one argument is one argument.
 That is the fix for the round's `mvm exec <machine> -- bash -c '<several words>'`,
 which the guest's shell used to re-read as several commands.
 
-`package/git-policy/cli/bin/native-rented-machine-command.ts`,
-`tailWordsOf`,
-builds the one command a call makes to read the next page of an action's log as five words:
+The former `tailWordsOf`
+built the one command a call made to read the next page of an action's log as five words:
 
 ```text
 tail --lines=+<n> '<log path>' ; printf '%s' '<page end marker>'
@@ -76,7 +75,7 @@ the guest's `tail` receives `'/mnt/shared/<log>'`,
 `'%s'` and `'<marker>'` as file operands,
 writes five `tail: cannot open ...` lines to its standard error,
 writes nothing to its standard output,
-and `native-rented-machine-log-follow.ts`'s `aPageOfTheLog` reads one empty page after another.
+and the follower's page reader read one empty page after another.
 The status line the follower waits for is in a log it never sees.
 
 Read against `main` at `57d766a680`:
@@ -131,8 +130,7 @@ and the backend's own words that make the folder pushed files land in).
 
 The unit test of `tailWordsOf` pinned the array of words itself,
 so it stayed green.
-The one stand-in for `mvm` that really runs what it is handed,
-`package/git-policy/cli/bin/stand-in-mvm-that-runs-in-a-folder-for-tests.ts`,
+The one stand-in for `mvm` that really ran what it was handed
 joined the words after `--` with spaces,
 which is what `mvm` did before `b3116f58f8`.
 So the two controls that drive a real follower through it passed on words the real `mvm` ran none of.
@@ -223,8 +221,7 @@ one word is the whole line,
 and each of several words is quoted.
 With that and the old words,
 "two calls of one machine" and "a log another call left beside this call's"
-in `package/git-policy/cli/bin/native-rented-machine-log-names.unit.test.ts`
-failed after their 60 second bound with an empty answer,
+in the log-names controls failed after their 60 second bound with an empty answer,
 which is what a real call did.
 The rule is written out in the stand-in a second time,
 because this package does not depend on `mvm`'s source,

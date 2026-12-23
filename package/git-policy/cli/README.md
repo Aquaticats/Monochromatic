@@ -10951,6 +10951,10 @@ and the same account runs the work.
 # are refused on purpose, so a pasted example reaches no provider. Beam, Google Cloud and the virtual provider
 # take the four vCPUs and sixteen gibibytes the gate asks them for; OVHcloud takes its catalogue flavor.
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample sample-r1
+# Add --keep-machine when the next call will use the machine at once;
+# without it the call destroys the machine at its end.
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- \
+  --backend beam --prefix sample --keep-machine checks sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample checks sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample destroy sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
@@ -11080,8 +11084,17 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   Each call names the log it streams with a word of its own,
   as `gate_stream_log_of` in `package/git-policy/cli.container-tests/src/remote_machine_log_names.rs` builds it,
   so a `gate` call and a `checks` call of one machine at once never read each other's lines or status line.
-  A machine bills by the second until then,
-  and every call that ends prints the line that deletes it.
+  A call destroys its machine once its verdict is known and its logs are copied off,
+  for a green call, a red call and a call that stops with an error after the machine was made or found,
+  because a rented machine bills by the second until it is destroyed;
+  `--keep-machine` keeps it for a caller that will use it again at once,
+  and the call's last line says the machine is billed until it is destroyed.
+  A log whose pull fails twice keeps the machine because it holds the only copy,
+  and the call prints how to fetch the logs and destroy it and ends nonzero.
+  A destroy that cannot be proved gone leaves the gate's verdict as printed,
+  says the machine may still be billed with the command that destroys it,
+  and ends the call nonzero so a status reader does not lose sight of it;
+  a machine already gone counts as destroyed.
 - The report each call prints is read from three files the machine wrote:
   the gate's own log,
   which stamps every line with the machine's epoch second,

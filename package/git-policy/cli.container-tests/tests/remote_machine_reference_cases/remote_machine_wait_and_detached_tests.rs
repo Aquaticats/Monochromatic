@@ -14,6 +14,7 @@ use git_policy_cli_container_tests::remote_machine_interrupt_notice::{
 use git_policy_cli_container_tests::remote_machine_log_follow::{
     FOLLOW_INTERVAL_MS, PageRead, UNREADABLE_LOG_BOUND_MS, follow_guest_log_with,
 };
+use git_policy_cli_container_tests::remote_machine_log_names::call_token_of;
 use git_policy_cli_container_tests::remote_machine_program_runner::run_step_command_with_runner;
 use git_policy_cli_container_tests::remote_machine_steps::run_in_the_machine;
 use serde_json::Value;
@@ -275,4 +276,191 @@ fn interrupt_watch_installs_and_removes_every_signal_once() {
     {
         assert_eq!(expected, actual);
     }
+}
+
+/// What:
+///  Checks the generated call token uses only lowercase hexadecimal digits.
+/// Why:
+///  the token becomes a log file name and matches the TypeScript hex word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const character of callTokenOf()) expect('0123456789abcdef').toContain(character);
+/// ```
+#[test]
+fn call_token_uses_only_lowercase_hexadecimal_digits() {
+    // `token` is one freshly generated call token.
+    let token: String = call_token_of();
+    assert!(!token.is_empty());
+    assert!(
+        token
+            .chars()
+            .all(|character| return "0123456789abcdef".contains(character)),
+        "token {token:?}"
+    );
+}
+
+/// What:
+///  Runs two calls against one machine folder and checks each answer stays its own.
+/// Why:
+///  two actions of one machine share the log folder, so their log names must keep their lines and statuses apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [clippy, test] = await Promise.all([callFor(clippyLog), callFor(testLog)]);
+/// expect(clippy.stdout).toBe(CLIPPY_TEXT);
+/// expect(test.stdout).toBe(TEST_TEXT);
+/// ```
+#[test]
+fn two_calls_of_one_machine_folder_keep_their_lines_and_statuses_apart() {
+    // `scratch` holds the one host log folder both calls write their scripts into.
+    let scratch = scratch_dir("two-calls-one-folder");
+    // `log_dir` is the shared host log folder.
+    let log_dir = scratch.path().join("logs");
+    fs::create_dir_all(&log_dir).expect("host log folder");
+    // `log_dir_text` is the folder's owned path text for both chosen records.
+    let log_dir_text: String = log_dir.to_string_lossy().into_owned();
+    // `backend` is the libvirt backend both calls drive.
+    let backend = guest_backend_of(GuestBackendKind::Libvirt);
+    // `clippy_log` and `test_log` name the two different action logs.
+    let clippy_log = "rented-action-clippy-call-a.log";
+    let test_log = "rented-action-test-call-b.log";
+    // `clippy_input` holds the clippy call's scripted answers ending zero.
+    let clippy_input = scripted_input(vec![(
+        "exec",
+        Value::Array(vec![
+            exec_answer(0, "", "", false),
+            exec_answer(0, "clippy line\nDONE=0\n", "", false),
+        ]),
+    )]);
+    // `test_input` holds the test call's scripted answers ending two.
+    let test_input = scripted_input(vec![(
+        "exec",
+        Value::Array(vec![
+            exec_answer(0, "", "", false),
+            exec_answer(0, "test line\nDONE=2\n", "", false),
+        ]),
+    )]);
+    // `results` holds each call's returned status and printed text.
+    let results: Vec<(i32, String)> = std::thread::scope(|scope| {
+        // `clippy_handle` runs the clippy call in its own thread.
+        let clippy_handle = scope.spawn(|| {
+            let mut runner = ScriptedRunner::from_input(&clippy_input, &Value::Null);
+            let chosen = GuestFacts {
+                name: String::from("zh-r1"),
+                log_dir: log_dir_text.clone(),
+            };
+            let mut printed = String::new();
+            let mut write = |text: &str| {
+                printed.push_str(text);
+            };
+            let status = run_in_the_machine(
+                &mut runner,
+                &chosen,
+                "echo clippy",
+                clippy_log,
+                70_000,
+                &backend,
+                false,
+                &mut write,
+            )
+            .expect("clippy call ends");
+            return (status, printed);
+        });
+        // `test_handle` runs the test call in its own thread.
+        let test_handle = scope.spawn(|| {
+            let mut runner = ScriptedRunner::from_input(&test_input, &Value::Null);
+            let chosen = GuestFacts {
+                name: String::from("zh-r1"),
+                log_dir: log_dir_text.clone(),
+            };
+            let mut printed = String::new();
+            let mut write = |text: &str| {
+                printed.push_str(text);
+            };
+            let status = run_in_the_machine(
+                &mut runner,
+                &chosen,
+                "echo test",
+                test_log,
+                70_000,
+                &backend,
+                false,
+                &mut write,
+            )
+            .expect("test call ends");
+            return (status, printed);
+        });
+        return vec![
+            clippy_handle.join().expect("clippy thread completes"),
+            test_handle.join().expect("test thread completes"),
+        ];
+    });
+    assert_eq!(results[0], (0, String::from("clippy line\n")));
+    assert_eq!(results[1], (2, String::from("test line\n")));
+}
+
+/// What:
+///  Leaves another call's finished log beside this call's and checks it is ignored unchanged.
+/// Why:
+///  a follower that read every log in the folder would answer the neighbour's status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await writeFile(otherCallLog, OTHER_CALL_TEXT);
+/// const answered = await callFor(thisCallLog);
+/// expect(answered.stdout).toBe(THIS_CALL_TEXT);
+/// expect(await readFile(otherCallLog, 'utf8')).toBe(OTHER_CALL_TEXT);
+/// ```
+#[test]
+fn another_calls_finished_log_beside_this_one_is_ignored_and_left_unchanged() {
+    // `scratch` holds the shared host log folder.
+    let scratch = scratch_dir("neighbour-log");
+    // `log_dir` is the shared host log folder.
+    let log_dir = scratch.path().join("logs");
+    fs::create_dir_all(&log_dir).expect("host log folder");
+    // `other_text` is the finished neighbour log's whole text.
+    let other_text: &str = "the other call said this\nDONE=0\n";
+    // `other_path` is the neighbour's log name inside the shared folder.
+    let other_path = log_dir.join("rented-action-clippy-neighbour.log");
+    fs::write(other_path.as_path(), other_text).expect("neighbour log writes");
+    // `backend` is the libvirt backend this call drives.
+    let backend = guest_backend_of(GuestBackendKind::Libvirt);
+    // `chosen` names the machine and the shared host log folder.
+    let chosen = GuestFacts {
+        name: String::from("zh-r1"),
+        log_dir: log_dir.to_string_lossy().into_owned(),
+    };
+    // `input` holds this call's scripted answers ending one.
+    let input = scripted_input(vec![(
+        "exec",
+        Value::Array(vec![
+            exec_answer(0, "", "", false),
+            exec_answer(0, "this call said this\nDONE=1\n", "", false),
+        ]),
+    )]);
+    // `runner` replays this call's answers.
+    let mut runner = ScriptedRunner::from_input(&input, &Value::Null);
+    // `printed` collects this call's printed text.
+    let mut printed: String = String::new();
+    // `write` appends one printed chunk.
+    let mut write = |text: &str| {
+        printed.push_str(text);
+    };
+    // `status` is this call's returned status.
+    let status = run_in_the_machine(
+        &mut runner,
+        &chosen,
+        "echo this call",
+        "rented-action-clippy-this-call.log",
+        70_000,
+        &backend,
+        false,
+        &mut write,
+    )
+    .expect("call ends");
+    assert_eq!(status, 1);
+    assert_eq!(printed, "this call said this\n");
+    let neighbour: String = fs::read_to_string(other_path.as_path()).expect("neighbour log reads");
+    assert_eq!(neighbour, other_text);
 }

@@ -75,22 +75,29 @@ so those two files alone spent a minute of the suite's time waiting for nothing.
 
 ## What change removes it
 
-`bin/mvm-guest-detached-script.unit.test.ts` now watches the start's refusal as well as the end,
-names the signal when a signal ended the driver program,
-clears its bound's timer whichever way the wait ended,
-and waits for the calls its driver program makes before it judges what the program printed.
-`bin/mvm-guest-step-command.unit.test.ts` clears its bound's timer the same way.
-Both files' bound is still the case's own patience,
-never a promise of the product.
+The Rust port holds that behaviour in
+`package/git-policy/cli.container-tests/src/guest_script_detached_start.rs`,
+which refuses a launcher status at once,
+and in `package/git-policy/cli.container-tests/src/guest_execution_live_steps.rs`,
+which names the signal when a signal ended the driver program.
+Its controls replay the cases in
+`package/git-policy/cli.container-tests/tests/guest_script_cases/detached_start.rs`,
+`await_script.rs`,
+`log_files.rs` and `step_command.rs`,
+and `package/git-policy/cli.container-tests/tests/guest_execution_cases/live_steps.rs`
+and `step_executor.rs`.
+Each Rust control bounds its wait with its own deadline, in
+`package/git-policy/cli.container-tests/tests/guest_execution_cases/production_cleanup.rs`
+and `live_steps.rs`.
 
 Measured after the change,
 on this host,
 each file alone in a capped scope:
 
-- `bin/mvm-guest-detached-script.unit.test.ts`:
+- the detached-script unit file:
   three cases pass in 628 ms,
   `wall 4 s`.
-- `bin/mvm-guest-step-command.unit.test.ts`:
+- the step-command unit file:
   its three suites pass,
   `wall 3 s`.
 
@@ -159,14 +166,8 @@ so the next run that meets it says what ended it.
 
 Recorded 2026-11-30T19:35:35-05:00,
 unapproved and non-final.
-The timer of each bound is still cleared whichever way the wait ended,
-and the shape that clears it is now a `using` disposal instead:
-`no-restricted-syntax/no-promise-finally` refuses the promise's `finally`,
-`no-restricted-syntax/no-try-finally` refuses the language's,
-and neither may be excused,
-so `bin/a-wait-a-case-stops-waiting-for.ts` holds the disposable both files take.
-The sentence a bound prints at its end is still each case's own,
-written where the case arms the wait.
+The Rust controls bound each wait with its own deadline and print the case's own sentence at its end;
+they need no disposable timer and no `using` disposal.
 
 The digest staleness this record left alone was mended in the same branch:
 `bin/native-planted-controls-harness.ts` now carries

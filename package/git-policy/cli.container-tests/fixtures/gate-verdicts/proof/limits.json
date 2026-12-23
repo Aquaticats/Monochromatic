@@ -607,6 +607,25 @@
           "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         }
       }
+    },
+    {
+      "name": "rejected-trailing-bare-memory-option",
+      "operation": "container-limits-of",
+      "input": {
+        "limits": [
+          "--rm",
+          "--memory=4g",
+          "--pids-limit=512",
+          "--memory"
+        ]
+      },
+      "expected": {
+        "accepted": [],
+        "stdout": [],
+        "stderr": [
+          "The recorded container arguments hold \"--memory\", which the runners do not write, so the effective limits cannot be established."
+        ]
+      }
     }
   ]
 }

@@ -800,6 +800,30 @@
         ],
         "stderr": []
       }
+    },
+    {
+      "name": "rejected-manifest-trailing-bare-memory-option",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-trailing/manifest.json": "{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--rm\",\"--memory=4g\",\"--pids-limit=512\",\"--memory\"]}",
+          "native-trailing/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [
+          "Gate evidence <root>/native-trailing passed on this image but does not record its memory and process limits, so it is not used as proof."
+        ],
+        "stderr": [
+          "The recorded container arguments hold \"--memory\", which the runners do not write, so the effective limits cannot be established."
+        ]
+      }
     }
   ]
 }

@@ -47,13 +47,14 @@ use std::io;
 ///  unchanged;
 ///  its sibling built by `format!` would repeat the literal in two places.
 /// Why:
-///  the captured rejection cases compare this exact line including its script name.
+///  the recorded rejection cases compare this exact line,
+///  with the program's name put where the TypeScript printed its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const usage = 'usage: native-test-host-btrfs.ts <program> [words...]';
 /// ```
-pub const USAGE_MESSAGE: &str = "usage: native-test-host-btrfs.ts <program> [words...]";
+pub const USAGE_MESSAGE: &str = "usage: run_btrfs_host_tests <program> [words...]";
 
 /// One refusal the wrapper reports on standard error with status one.
 ///

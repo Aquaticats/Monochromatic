@@ -15,7 +15,11 @@ use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 use crate::guest_options_guest_facts::GuestFacts;
 use crate::guest_script_chosen_run::GuestChosen;
 use crate::remote_machine_create::make_the_machine_when_none_is_listed;
-use crate::remote_machine_destroy::destroy_the_machines_of_the_round;
+use crate::remote_machine_destroy::{
+    MachineDestroyOutcome,
+    destroy_one_machine,
+    destroy_the_machines_of_the_round,
+};
 use crate::remote_machine_peak_memory::write_to_this_call;
 use crate::remote_machine_program_runner::{
     CliRemoteMachineProgramRunner,
@@ -36,6 +40,7 @@ use crate::remote_prepare_machine_pins::repository_rented_machine_pins;
 use crate::remote_prepare_prepare_script::prepare_script_of;
 use crate::remote_verdict_error::RemoteVerdictError;
 use crate::remote_verdict_machine_operations::{
+    GateMachineDestroy,
     GateScriptRequest,
     HostCommandAnswer,
     HostCommandRequest,
@@ -285,6 +290,29 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
             &mut report,
         );
         return result.map_err(|error| return RemoteVerdictError::rented_machine(error.message()));
+    }
+
+    fn destroy_the_gate_machine(
+        &self,
+        chosen: &GuestFacts,
+        backend: &GuestBackend,
+    ) -> Result<GateMachineDestroy, RemoteVerdictError> {
+        let runner_cell = &self.runner;
+        let mut runner = runner_cell.borrow_mut();
+        let outcome: MachineDestroyOutcome = destroy_one_machine(
+            &mut *runner,
+            chosen,
+            backend,
+        );
+        return Ok(match outcome {
+            MachineDestroyOutcome::Destroyed => GateMachineDestroy::Destroyed,
+            MachineDestroyOutcome::AlreadyGone => GateMachineDestroy::AlreadyGone,
+            MachineDestroyOutcome::Failed {
+                reason,
+            } => GateMachineDestroy::Failed {
+                reason,
+            },
+        });
     }
 
     fn read_the_machines_kernel_release(

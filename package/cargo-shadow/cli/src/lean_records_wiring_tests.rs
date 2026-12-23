@@ -67,13 +67,13 @@ const PRODUCERS: [Producer; 16] = [
     },
     Producer {
         package: "package/git-policy/cli",
-        script: "bin/mutate-native-container.ts",
+        script: "run_git_container_campaign",
         prefixes: &["native-mutation-"],
         unless: &[],
     },
     Producer {
         package: "package/git-policy/cli",
-        script: "bin/native-planted-controls-only.ts",
+        script: "check_planted_controls",
         prefixes: &["native-mutation-"],
         unless: &[],
     },
@@ -175,7 +175,10 @@ fn repository_root() -> PathBuf {
 
 /// Where the Git wrapper's container tools keep their programs,
 /// from the root of the checkout.
-const RUST_PROGRAMS: &str = "package/git-policy/cli.container-tests/src/bin";
+const RUST_PROGRAMS: [&str; 2] = [
+    "package/git-policy/cli.container-tests/src/bin",
+    "package/git-policy/cli.mutation/src/bin",
+];
 
 /// The source file of a producing program.
 /// A script is named by its path in its package and a Rust program by the name `cargo run --bin` takes.
@@ -186,7 +189,16 @@ fn program_file(
     if producer.script.ends_with(".ts") {
         return root.join(producer.package).join(producer.script);
     }
-    return root.join(RUST_PROGRAMS).join(format!("{}.rs", producer.script));
+    let file_name: String = format!("{}.rs", producer.script);
+    for folder in RUST_PROGRAMS {
+        let candidate: PathBuf = root.join(folder).join(file_name.as_str());
+        if candidate.is_file() {
+            return candidate;
+        }
+    }
+    // A program that is in neither folder is named in the first one,
+    // so the reading that follows says which file is missing.
+    return root.join(RUST_PROGRAMS[0]).join(file_name);
 }
 
 /// Quoted strings in one text slice,
