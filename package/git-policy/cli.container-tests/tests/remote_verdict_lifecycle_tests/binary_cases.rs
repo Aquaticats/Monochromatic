@@ -87,6 +87,40 @@ fn binary_refuses_every_bad_line_before_a_machine_is_reached() {
         ),
         (
             vec![
+                "gate",
+                "--backend",
+                "gcloud",
+                "--prefix",
+                "zb-",
+                "--flavor",
+                "c3-16-flex",
+                "zb-r1",
+            ],
+            "--flavor names a size in a provider's catalogue",
+        ),
+        (
+            vec![
+                "gate",
+                "--backend",
+                "local-beam-gcloud",
+                "--prefix",
+                "zb-",
+                "--flavor",
+                "c3-16-flex",
+                "zb-r1",
+            ],
+            "--flavor names a size in a provider's catalogue",
+        ),
+        (
+            vec!["--prefix", "zb-", "checks", "zb-r1"],
+            "no backend named",
+        ),
+        (
+            vec!["--prefix", "zb-", "destroy", "zb-r1"],
+            "no backend named",
+        ),
+        (
+            vec![
                 "--prefix",
                 "zb-",
                 "--backend",

@@ -31,6 +31,7 @@ use git_policy_cli_container_tests::rented_options_shared_constants::GATE_END_MA
 use serde_json::Value;
 use std::fs;
 use std::path::PathBuf;
+use std::process::Command;
 #[test]
 fn gate_preparation_script_covers_linter_pants_launcher_and_path_order() {
     let fixture: Value = load_fixture("scripts.json");
@@ -80,6 +81,70 @@ fn gate_preparation_script_covers_linter_pants_launcher_and_path_order() {
         assert!(path_at > install_at);
         assert!(pants_at > path_at);
     }
+}
+
+/// What:
+///  Checks the ZFS guest recipe pins the same rustup release and digest as the rented preparation.
+/// Why:
+///  two guest tools that move apart would install different installers from the same lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(recipe).toContain(`const RUSTUP_VERSION = '${RUSTUP_INIT_RELEASE}';`);
+/// expect(recipe).toContain(`const RUSTUP_INIT_SHA256 = '${RUSTUP_INIT_SHA256}';`);
+/// ```
+#[test]
+fn zfs_guest_recipe_pins_the_same_rustup_release_digest_and_archive_url() {
+    // `root` is the repository root above this sidecar crate.
+    let root: PathBuf = repository_root();
+    // `recipe_path` is the ZFS guest recipe's Rust tools fixture file.
+    let recipe_path: PathBuf = root.join("package/zfs/request-to-openzfs-kernel-device/e2e/fixture.rust-tools-for-guest-builds.ts");
+    // `recipe` is the recipe file's whole text.
+    let recipe: String = fs::read_to_string(recipe_path.as_path()).expect("ZFS recipe reads");
+    assert!(recipe.contains(&format!("const RUSTUP_VERSION = '{RUSTUP_INIT_RELEASE}';")));
+    assert!(recipe.contains(&format!("const RUSTUP_INIT_SHA256 = '{RUSTUP_INIT_SHA256}';")));
+    assert!(recipe.contains("`https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init`"));
+}
+
+/// What:
+///  Runs the launcher path Node program and checks its printed search path entries.
+/// Why:
+///  both gate scripts read this path before Pants runs, so the declaration order and bin folder must hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const printed = spawnSync('node', ['--input-type=module-typescript', '-e', LAUNCHER_PATH_NODE_SCRIPT], { cwd: repositoryRoot });
+/// expect(printed.stdout.split(':').slice(0, expected.length)).toEqual(expected);
+/// ```
+#[test]
+fn launcher_path_program_prints_the_declared_entries_in_order() {
+    // `root` is the repository root the Node program runs in.
+    let root: PathBuf = repository_root();
+    // `output` is the Node program's captured status and streams.
+    let output = Command::new("node")
+        .args(["--input-type=module-typescript", "-e", LAUNCHER_PATH_NODE_SCRIPT])
+        .current_dir(root.as_path())
+        .output()
+        .expect("node starts");
+    assert_eq!(output.status.code(), Some(0), "node said {}", String::from_utf8_lossy(output.stderr.as_slice()));
+    // `stdout` is the program's printed search path.
+    let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+    // `entries` splits that path on colons.
+    let entries: Vec<String> = stdout.split(':').map(str::to_owned).collect();
+    // `declaration_text` is the committed launcher declaration JSON.
+    let declaration_text: String = fs::read_to_string(root.join("package/environment/launcher/repository-declaration.json"))
+        .expect("launcher declaration reads");
+    // `declaration` is the parsed declaration JSON.
+    let declaration: Value = serde_json::from_str(declaration_text.as_str()).expect("declaration is JSON");
+    // `expected` maps each declared path entry under the repository root.
+    let expected: Vec<String> = declaration["pathEntries"]
+        .as_array()
+        .expect("path entries list")
+        .iter()
+        .map(|entry| return root.join(entry.as_str().expect("path entry text")).to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(entries.get(..expected.len()), Some(expected.as_slice()));
+    assert!(entries.contains(&root.join("node_modules/.bin").to_string_lossy().into_owned()));
 }
 
 #[test]

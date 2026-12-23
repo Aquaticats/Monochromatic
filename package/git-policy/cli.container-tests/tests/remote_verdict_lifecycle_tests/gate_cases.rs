@@ -17,6 +17,10 @@ use git_policy_cli_container_tests::remote_verdict_script_constants::{
 };
 use git_policy_cli_container_tests::rented_options_guest_backend_kind::GuestBackendKind as SizingKind;
 use git_policy_cli_container_tests::rented_options_machine_image::gate_machine_create_words;
+use git_policy_cli_container_tests::rented_options_machine_size::{
+    GateFlavorVerdict,
+    gate_flavor_verdict,
+};
 
 use crate::remote_verdict_gate_fixtures::{
     call_of,
@@ -329,4 +333,71 @@ fn destroy_call_ends_the_round_without_creating_anything() {
     assert_eq!(calls.destroys.len(), 1);
     assert!(calls.creates.is_empty());
     assert!(calls.pushes.is_empty());
+}
+
+/// What:
+///  Runs refused backend and flavor calls and checks the catalogless backends take no flavor.
+/// Why:
+///  every refusal must happen before any provider or machine call,
+///  while gcloud and the virtual provider accept an absent flavor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(run.stderr).toContain("no backend named");
+/// expect(mvmCalls).toEqual([]);
+/// expect(gateFlavorVerdict({ backend: gcloud })).toEqual({ kind: 'allowed' });
+/// ```
+#[test]
+fn gate_refuses_missing_backend_and_named_flavor_and_allows_absent_flavor_on_gcloud_backends() {
+    // `corpus` is the committed remote verdict fixture, read for the missing backend sentence.
+    let corpus: serde_json::Value = crate::remote_verdict_support::load_corpus();
+    // `missing_backend_message` is the recorded refusal when neither place names a backend.
+    let missing_backend_message: &str = corpus["cases"]
+        .as_array()
+        .expect("cases list")
+        .iter()
+        .find(|case| return case["id"].as_str() == Some("main/refuse/missing-backend"))
+        .and_then(|case| return case["expected"]["errorMessage"].as_str())
+        .expect("missing backend fixture message");
+    for argv in [
+        vec!["--prefix", "zb-", "checks", "zb-r1"],
+        vec!["--prefix", "zb-", "destroy", "zb-r1"],
+    ] {
+        let scratch = scratch_dir("refuse-missing-backend-step");
+        let log_dir: PathBuf = scratch.path().join("logs-not-made");
+        let machine = FakeMachine::default();
+        let call = call_of(argv.as_slice(), scratch.path().join("root"), log_dir.clone(), None);
+        let mut console = RecordingConsole::new(Vec::new(), 0);
+        let error = remote_gate_main(&machine, &call, &mut console)
+            .expect_err("a call with no backend is refused");
+        assert_eq!(error.message(), missing_backend_message, "argv {argv:?}");
+        assert!(machine.calls.borrow().order.is_empty(), "argv {argv:?}");
+        assert!(!log_dir.exists(), "argv {argv:?}");
+    }
+    for backend_word in ["gcloud", "local-beam-gcloud"] {
+        // `sizing_kind` maps the backend word to the sizing enum the verdict reads.
+        let sizing_kind = SizingKind::from_name(backend_word).expect("known sizing kind");
+        assert_eq!(gate_flavor_verdict(sizing_kind, None), GateFlavorVerdict::Allowed);
+        let scratch = scratch_dir("refuse-flavor");
+        let log_dir: PathBuf = scratch.path().join("logs-not-made");
+        let machine = FakeMachine::default();
+        let argv = [
+            "--prefix",
+            "zb-",
+            "--backend",
+            backend_word,
+            "--flavor",
+            "c3-16-flex",
+            "gate",
+            "zb-r1",
+        ];
+        let call = call_of(argv.as_slice(), scratch.path().join("root"), log_dir.clone(), None);
+        let mut console = RecordingConsole::new(Vec::new(), 0);
+        let error = remote_gate_main(&machine, &call, &mut console)
+            .expect_err("a named flavor on this backend is refused");
+        assert!(error.message().contains("--flavor names a size in a provider's catalogue"), "{}", error.message());
+        assert!(error.message().contains(&format!("backend '{backend_word}' has no catalogue of named sizes")), "{}", error.message());
+        assert!(machine.calls.borrow().order.is_empty(), "backend {backend_word}");
+        assert!(!log_dir.exists(), "backend {backend_word}");
+    }
 }
