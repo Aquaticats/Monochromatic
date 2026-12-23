@@ -171,6 +171,9 @@ export async function replayOneScenario(
       ...manifest.installInHome === undefined
         ? {}
         : { installInHome: manifest.installInHome, },
+      ...manifest.stagePackageSource === undefined
+        ? {}
+        : { stagePackageSource: manifest.stagePackageSource, },
       ...task.signal === undefined ? {} : { signal: task.signal, },
     },);
     /**

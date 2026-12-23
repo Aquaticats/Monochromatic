@@ -321,6 +321,7 @@ function fakeEnvironment(
   replays: ReadonlyMap<string, string | Error>,
   requests?: {
     readonly installInHome?: boolean;
+    readonly stagePackageSource?: boolean;
     readonly commandAliases?: readonly string[];
   }[],
 ): RecordingEnvironment {
@@ -331,9 +332,11 @@ function fakeEnvironment(
       readonly imageReference: string;
     }> {
       if ((request.installInHome !== undefined)
+        || (request.stagePackageSource !== undefined)
         || (request.commandAliases !== undefined)) {
         requests?.push({
           ...request.installInHome === undefined ? {} : { installInHome: request.installInHome, },
+          ...request.stagePackageSource === undefined ? {} : { stagePackageSource: request.stagePackageSource, },
           ...request.commandAliases === undefined ? {} : { commandAliases: request.commandAliases, },
         },);
       }
@@ -542,6 +545,7 @@ await describe({
                 command: 'demo',
                 entry: 'dist/final/node/index.mjs',
                 installInHome: true,
+                stagePackageSource: true,
                 build: [
                   {
                     program: 'pants',
@@ -552,6 +556,7 @@ await describe({
               sourceName: 'recordings.json',
             },);
             expect(manifest.installInHome,).toBe(true,);
+            expect(manifest.stagePackageSource,).toBe(true,);
             expect(parseReplayManifest({
               value: {
                 command: 'demo',
@@ -586,6 +591,31 @@ await describe({
               caught = error;
             }
             expect((caught as Error).message,).toContain('installInHome',);
+            const invalidSource = await failureOf(async function invalidSourceManifest(): Promise<unknown> {
+              return parseReplayManifest({
+                value: {
+                  command: 'demo',
+                  entry: 'dist/final/node/index.mjs',
+                  installInHome: true,
+                  stagePackageSource: 'yes',
+                  build: [],
+                },
+                sourceName: 'recordings.json',
+              },);
+            },);
+            expect(invalidSource,).toContain('stagePackageSource',);
+            const sourceWithoutInstall = await failureOf(async function sourceWithoutInstallManifest(): Promise<unknown> {
+              return parseReplayManifest({
+                value: {
+                  command: 'demo',
+                  entry: 'dist/final/node/index.mjs',
+                  stagePackageSource: true,
+                  build: [],
+                },
+                sourceName: 'recordings.json',
+              },);
+            },);
+            expect(sourceWithoutInstall,).toContain('requires "installInHome"',);
           },
         },),
         it({
@@ -976,9 +1006,10 @@ await describe({
               manifest: {
                 ...manifestFor(),
                 installInHome: true,
+                stagePackageSource: true,
               },
             },);
-            const requests: { readonly installInHome?: boolean }[] = [];
+            const requests: { readonly installInHome?: boolean; readonly stagePackageSource?: boolean }[] = [];
             const report = await replayRecordings({
               repositoryRoot: directory.path,
               packagePaths: ['package/demo/cli',],
@@ -987,7 +1018,7 @@ await describe({
               environment: fakeEnvironment(new Map([['demo.cast', text,],]), requests,),
               scanOptions: FIXTURE_SCAN_OPTIONS,
             },);
-            expect(requests,).toEqual([{ installInHome: true, },]);
+            expect(requests,).toEqual([{ installInHome: true, stagePackageSource: true, },]);
             expect(resultFor(report.results, 'demo.cast',).kind,).toBe('match',);
             expect(fixture.castPaths,).toHaveLength(1,);
           },

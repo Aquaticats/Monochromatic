@@ -121,6 +121,16 @@ export const DEFAULT_DISK_SIZE: string = `${String(DEFAULT_LINUX_DISK_GIB,)}G`;
 export const WINDOWS_DISK_SIZE = '40G';
 
 /**
+ Root disk size for the Windows Server 2025 Desktop Experience image, in the
+ words `qemu-img` takes.
+
+ The desktop edition's WIM image is about 20 GiB uncompressed against about 9.5
+ GiB for Server Core, and a test desktop also installs its own programs, so it
+ keeps the same 64 GiB size Windows Server 2025 documentation recommends.
+ */
+export const WINDOWS_DESKTOP_DISK_SIZE = '64G';
+
+/**
  Disk size of a ReactOS template and of every guest made from it.
 
  The unattended install makes one partition over the whole disk it is given, so a

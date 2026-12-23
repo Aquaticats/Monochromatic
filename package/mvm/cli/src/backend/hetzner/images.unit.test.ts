@@ -92,11 +92,12 @@ await describe({
       },
     },),
     it({
-      name: 'throws for alpine and windows, which Hetzner does not offer',
+      name: 'throws for alpine, windows and windows-desktop, which Hetzner does not offer',
       fn: async () => {
         using _t = withToken();
         await expect(resolveHetznerImage({ shorthand: 'alpine', },),).rejects.toThrow('unsupported',);
         await expect(resolveHetznerImage({ shorthand: 'windows', },),).rejects.toThrow('unsupported',);
+        await expect(resolveHetznerImage({ shorthand: 'windows-desktop', },),).rejects.toThrow('unsupported',);
       },
     },),
   ],
