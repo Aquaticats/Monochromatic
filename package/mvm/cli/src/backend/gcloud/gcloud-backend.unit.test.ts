@@ -72,6 +72,7 @@ import {
   isIapNotReadyFailure,
   isNameTakenRefusal,
   isQuotaExceededRefusal,
+  optionQuotaRefusalOf,
   isZoneCapacityRefusal,
   listGcloudDisks,
   listGcloudMachines,
@@ -80,6 +81,7 @@ import {
   machineTypeOfRecord,
   machineTypesFromListAnswer,
   maskGcloudText,
+  NO_OPTION_QUOTA_REFUSAL,
   NO_PRICE_ROW,
   parseGcloudJson,
   parseGcloudZoneList,
@@ -721,6 +723,53 @@ await describe({
           stdout: '',
           timedOut: false,
         },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'classifies a family-and-region quota refusal apart from whole-project and unquoted quota refusals',
+      fn: async () => {
+        expect(optionQuotaRefusalOf({
+          stderr: "ERROR: (gcloud.compute.instances.create) Could not fetch resource: - Quota 'C3_CPUS' exceeded. Limit: 24.0 in region asia-south2",
+          status: 1,
+          stdout: '',
+          timedOut: false,
+        },),).toEqual({ metric: 'C3_CPUS', region: 'asia-south2', },);
+        expect(optionQuotaRefusalOf({
+          stderr: "Quota 'N4_CPUS' exceeded. Limit: 200.0 in zone us-central1-a",
+          status: 1,
+          stdout: '',
+          timedOut: false,
+        },),).toEqual({ metric: 'N4_CPUS', region: 'us-central1', },);
+        expect(optionQuotaRefusalOf({
+          stderr: "Quota 'CPUS_ALL_REGIONS' exceeded. Limit: 32.0",
+          status: 1,
+          stdout: '',
+          timedOut: false,
+        },),).toBe(NO_OPTION_QUOTA_REFUSAL,);
+        expect(optionQuotaRefusalOf({
+          stderr: 'code: QUOTA_EXCEEDED',
+          status: 1,
+          stdout: '',
+          timedOut: false,
+        },),).toBe(NO_OPTION_QUOTA_REFUSAL,);
+        expect(optionQuotaRefusalOf({
+          stderr: 'Quota "C3_CPUS" exceeded',
+          status: 1,
+          stdout: '',
+          timedOut: false,
+        },),).toBe(NO_OPTION_QUOTA_REFUSAL,);
+        expect(optionQuotaRefusalOf({
+          stderr: "Quota 'C3_CPUS exceeded. Limit: 24.0 in region asia-south2",
+          status: 1,
+          stdout: '',
+          timedOut: false,
+        },),).toBe(NO_OPTION_QUOTA_REFUSAL,);
+        expect(optionQuotaRefusalOf({
+          stderr: "Quota 'C3_CPUS' exceeded. Limit: 24.0",
+          status: 1,
+          stdout: '',
+          timedOut: false,
+        },),).toEqual({ metric: 'C3_CPUS', region: '', },);
       },
     },),
     it({

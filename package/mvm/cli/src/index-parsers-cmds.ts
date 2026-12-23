@@ -156,7 +156,7 @@ const memoryOption = optional(
 
 /**
  TODO: deprecate Optique
- Option parser for `--quota-wait-seconds SECONDS`, the longest a Beam create
+ Option parser for `--quota-wait-seconds SECONDS`, the longest a Beam or Google Cloud create
  refused by the account's processor quota waits for room before failing.
  */
 /**
@@ -180,7 +180,7 @@ const needsVmOption = multiple(
 
 /**
  TODO: deprecate Optique
- Option parser for `--quota-wait-seconds SECONDS`, the longest a Beam create
+ Option parser for `--quota-wait-seconds SECONDS`, the longest a Beam or Google Cloud create
  refused by the account's processor quota waits for room before failing.
  */
 const quotaWaitSecondsOption = optional(

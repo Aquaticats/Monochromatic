@@ -49,12 +49,23 @@ if ('refusal' in read) {
 }
 
 /**
+ The session file this run resumes, which the launcher's own parser read from its words, and the settings beside it.
+ */
+const {
+  session,
+  ...options
+} = read.options;
+/**
  The status the start sequence ended with.
  */
 const {
   status,
 } = await startAPiRunInAWorktree({
-  options: read.options,
-  commandLine: read.commandLine,
+  options,
+  ...(session === undefined ? {} : { session, }),
+  launcher: {
+    entry: argv[1] ?? '',
+    commandLine: read.commandLine,
+  },
 },);
 process.exitCode = status;

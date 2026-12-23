@@ -10,7 +10,6 @@
 
 import { join, } from 'node:path';
 import {
-  argv,
   env,
 } from 'node:process';
 
@@ -27,7 +26,10 @@ import { worktreeGoneIn, } from './file-system-of-a-run.ts';
 import { finishTheRun, } from './finish-a-run.ts';
 import { gitRunnerOf, } from './git-command.ts';
 import { quietWindowsOf, } from './quiet-windows-of-the-git-wrapper.ts';
-import { poolPlacementOfAWorktreeLaunch, } from './pool-placement-of-a-worktree-launch.ts';
+import {
+  type WorktreeRunPlacementRead,
+  worktreeRunPlacementOfAStart,
+} from './worktree-run-placement-of-a-start.ts';
 import { refuseUnlessTheWrapperAnswersGit, } from './git-wrapper-preflight.ts';
 import {
   makeTheRunFolderOfAStart,
@@ -35,7 +37,6 @@ import {
 } from './make-the-run-folder-of-a-start.ts';
 import {
   NO_WORKTREE_BRANCH,
-  type WorktreeLauncherOptions,
   worktreeFolderOf,
 } from './parse-worktree-launcher-options.ts';
 import { sessionPathOfAStart, } from './the-session-path-of-a-start.ts';
@@ -43,6 +44,10 @@ import { runCommandWithChildProcess, } from './run-command.ts';
 import { unitRequestOfAStart, } from './unit-request-of-a-start.ts';
 import { turnCapOfAStart, } from './turn-cap-of-finished-runs.ts';
 import { runUnitOf, } from './unit-command-of-a-run.ts';
+import type {
+  WorktreeStartRequest,
+  WorktreeStartResult,
+} from './worktree-start-request.ts';
 import { sayWhatEveryRunGoingNowHoldsOpen, } from './overdue-calls-of-running-runs.ts';
 import { makeWorktree, } from './worktree-of-a-run.ts';
 import { relinkQueueLineOf, } from './the-line-a-launcher-prints-about-a-relinks-queue-state.ts';
@@ -69,38 +74,13 @@ const git = gitRunnerOf({
 },);
 
 /**
- What one start in a worktree was asked for: the typed settings of the run and the launcher's own words.
- */
-export type WorktreeStartRequest = {
-  /**
-   What the command line asked for, checked in one place.
-   */
-  readonly options: WorktreeLauncherOptions;
-
-  /**
-   The launcher's own words, which a resumed run is started with again.
-   */
-  readonly commandLine: readonly string[];
-};
-
-/**
- What starting one run in a worktree answered.
- */
-export type WorktreeStartResult = {
-  /**
-   The status the launcher exits with.
-   */
-  readonly status: number;
-};
-
-/**
  Starts one Pi run in a worktree from its typed settings, and answers the status the command exits with.
 
  Nothing is made before these pass, in this order: the pool the run takes, the `git` the session would run is this repository's
  policy wrapper, a scratch folder may be named for the run, the prompt file can be read, the base names a commit, and no unit already
  holds the run's name. One line is printed per step, and the driver's own files land in the run folder.
 
- @param request - the run's typed settings and the launcher's own words
+ @param request - the run's typed settings, the session file it resumes, any placement chosen beforehand, and the launcher a wake starts again
 
  @returns the status the command exits with
 
@@ -108,16 +88,17 @@ export type WorktreeStartResult = {
 
  @example
  ```ts
- const { status } = await startAPiRunInAWorktree({ options, commandLine, },);
+ const { status } = await startAPiRunInAWorktree({ options, launcher: { entry: '/pkg/src/start-pi-run-in-a-worktree.ts', commandLine: [], }, },);
  ```
  */
 export async function startAPiRunInAWorktree(request: WorktreeStartRequest,): Promise<WorktreeStartResult> {
   /**
-   The typed settings of the run and the launcher's own words.
+   The run's typed settings, the session file it resumes and the launcher a wake starts again.
    */
   const {
     options,
-    commandLine,
+    launcher,
+    session,
   } = request;
   /**
    The folder every run's scratch lives in, which is `${HOME}/temp/agent`: this launcher makes each run's folder there, names it to the
@@ -152,36 +133,41 @@ export async function startAPiRunInAWorktree(request: WorktreeStartRequest,): Pr
   const readOnlyInMain = options.branch === NO_WORKTREE_BRANCH;
 
   /**
-   The provider, model and wall clock the run takes, or the refusal this start ends with.
+   Where the run goes, or the refusal this start ends with.
 
-   A run naming a pool that takes no new run is refused before the worktree and the unit, and before the questions this command
-   asks the session: a closed pool is no work a start should spend anything on, and its refusal names the pools a run that names no
-   model of its own may take. A command line that names no provider takes the first open pool in the owner's order instead, counted
-   the way the pool gate counts so the run holds the slot it took; a run no pool has room for is refused naming each pool and why.
+   A caller that already counted the pools and chose one hands the placement with the request, so this start does not count or
+   choose again; otherwise a run naming a pool that takes no new run is refused before the worktree and the unit, and before the
+   questions this command asks the session: a closed pool is no work a start should spend anything on. A command line that names no
+   provider takes the first open pool in the owner's order instead, counted the way the pool gate counts so the run holds the slot it
+   took; a run no pool has room for is refused naming each pool and why.
    */
-  const decided = await poolPlacementOfAWorktreeLaunch({
-    provider: options.provider,
-    model: options.model,
-    namedByTheCommandLine: options.namedByTheCommandLine,
-    resumes: options.session !== undefined,
-    runName: options.name,
-    wallSeconds: options.wallSeconds,
-    environment: env,
-    checkoutFolder: options.checkoutFolder,
-    processFolder,
-    run: runCommandWithChildProcess,
-  },);
-  if (decided.took === 'no-run') {
-    console.error(`${options.name}: refusing to start: ${decided.message}`,);
-    return { status: decided.status, };
-  }
-  for (const line of decided.lines) {
-    console.log(line,);
+  const placedRead: WorktreeRunPlacementRead = (request.placement === undefined)
+    ? await worktreeRunPlacementOfAStart({
+      options: request.options,
+      ...(session === undefined ? {} : { session, }),
+      environment: env,
+      processFolder,
+      run: runCommandWithChildProcess,
+    },)
+    : { placement: request.placement, };
+  if ('refused' in placedRead) {
+    /**
+     What the refusal says and the status it ends with.
+     */
+    const {
+      message,
+      status,
+    } = placedRead.refused;
+    console.error(`${options.name}: refusing to start: ${message}`,);
+    return { status, };
   }
   /**
    The provider, model and wall clock the run takes.
    */
-  const placed = decided;
+  const placed = placedRead.placement;
+  for (const line of placed.lines) {
+    console.log(line,);
+  }
 
   /**
    The worktree the run works in.
@@ -429,7 +415,8 @@ export async function startAPiRunInAWorktree(request: WorktreeStartRequest,): Pr
     idleSeconds: options.idleSeconds,
     turnCap,
     fileSystem,
-    ...(options.session === undefined ? {} : { session: options.session, }),
+    noEnforceTaskTimeLimit: placed.noEnforceTaskTimeLimit,
+    ...(session === undefined ? {} : { session, }),
   },),);
 
   // A merge can land between the check above and this line: the check runs before the worktree is made, and making one has taken half an
@@ -491,8 +478,8 @@ export async function startAPiRunInAWorktree(request: WorktreeStartRequest,): Pr
     checkoutFolder: options.checkoutFolder,
     base: options.base,
     processFolder,
-    commandLine,
-    launcherEntry: argv[1] ?? '',
+    commandLine: launcher.commandLine,
+    launcherEntry: launcher.entry,
     wakesSoFar: Number(env.PI_RUN_WAKES ?? '0',),
     // The clock this run started on, so the step after its unit ended can tell the work this run started from the work that merely
     // stands where it worked: a process older than this run is no work of its (`own-work-of-a-run.ts`).

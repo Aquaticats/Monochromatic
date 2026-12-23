@@ -105,6 +105,11 @@ export type GcloudIapNatGate = {
    answers that the project's router quota leaves no room.
    */
   readonly ensureRegion: (region: string,) => Promise<GcloudIapNatRegionAnswer>;
+  /**
+   Regions whose router and public NAT pair already stood when the gate was
+   built, or absent when this route needs no pair.
+   */
+  readonly standingPairRegions?: ReadonlySet<string>;
 };
 
 /**
@@ -299,7 +304,24 @@ export async function createGcloudIapNatGate({
     }
     return !alreadyExists;
   }
+  /**
+   Regions whose router and public NAT pair already stands, read from the
+   routers the gate read when it was built.
+   */
+  const standingPairRegions = new Set(
+    state.routers
+      .filter(function hasPair(router,) {
+        return routerHasPublicNatOnNetwork({
+          network: GCLOUD_NETWORK_NAME,
+          router,
+        },);
+      },)
+      .map(function regionOf(router,) {
+        return router.region;
+      },),
+  );
   return {
+    standingPairRegions,
     async ensureRegion(region: string,): Promise<GcloudIapNatRegionAnswer> {
       /**
        When this region's check began, for the timing in its creation line.

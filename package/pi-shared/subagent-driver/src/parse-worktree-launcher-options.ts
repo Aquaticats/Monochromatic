@@ -184,6 +184,12 @@ export type WorktreeLauncherOptions = {
    wrapper slow, and a launcher that refuses such a start spends a provider slot on a round that would have worked.
    */
   readonly waitForTheGitWrapper: boolean;
+
+  /**
+   Whether the command line named the exception that lets one run last longer than its task's time limit, which a slower pool's
+   wall clock may need when it stretches the caller's own.
+   */
+  readonly noEnforceTaskTimeLimit: boolean;
 };
 
 /**
@@ -280,6 +286,7 @@ export function parseWorktreeLauncherOptions({
     runsFolder: checked.runsFolder,
     checkoutFolder: checked.checkoutFolder ?? checkoutFolder,
     waitForTheGitWrapper: parsed['wait-for-the-git-wrapper'] === true,
+    noEnforceTaskTimeLimit: parsed[TASK_TIME_LIMIT_NOT_ENFORCED_OPTION] === true,
   };
 }
 

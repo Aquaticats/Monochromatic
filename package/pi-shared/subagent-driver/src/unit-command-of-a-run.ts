@@ -190,6 +190,12 @@ export type UnitCommandRequest = {
   readonly session?: string;
 
   /**
+   Whether the task time limit's exception was given for this run: a wall clock above the limit reaches the driver only with it.
+   When absent the exception is read from the wall clock alone, as every call that does not name it did before.
+   */
+  readonly noEnforceTaskTimeLimit?: boolean;
+
+  /**
    What the unit may and may not write: the checkout the launcher works in, kept read-only around the folders the run must
    write.
    */
@@ -271,7 +277,8 @@ export function unitCommandOf(request: UnitCommandRequest,): {
           wallSeconds: request.wallSeconds,
           // The launcher has checked the caller's own limit. What passes the task's limit here is the time a slower pool was given for
           // the same task, or a run whose caller named the exception.
-          noEnforceTaskTimeLimit: isAboveTheTaskTimeLimit(request.wallSeconds,),
+          noEnforceTaskTimeLimit: isAboveTheTaskTimeLimit(request.wallSeconds,)
+            && (request.noEnforceTaskTimeLimit ?? true),
           idleSeconds: request.idleSeconds,
           turnCap: request.turnCap,
           ...((request.session === undefined) ? {} : { session: request.session, }),
