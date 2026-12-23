@@ -4,6 +4,9 @@ The background service `wfwc-svc.exe` of piece 5
 ([the build plan](../../../doc/planning/windows-firewall-wfwc-build-of-design-g.md)),
 with its decisions separated from everything that touches Windows.
 
+[What was measured on Windows and how to measure it again](doc/what-was-measured-on-windows.md)
+has the numbers this service relies on.
+
 ## What the service owns and keeps
 
 One versioned state file under `%ProgramData%\wfwc`,
