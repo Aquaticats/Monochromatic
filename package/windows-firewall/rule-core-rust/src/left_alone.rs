@@ -125,10 +125,16 @@ impl Default for LeftAloneReason {
 }
 
 /// What:
-///     `person_reason` turns one left-alone reason into one sentence a person can act on.
+///     `person_reason` turns one left-alone reason into words a person understands:
+///     a phrase for a rule and a sentence for a folder.
 /// Why:
-///     The report's inside wording must never reach a person;
-///     each sentence says what happened and what the person can now do.
+///     The report's inside wording must never reach a person.
+///     The phrase for a rule stands as the heading over one rule or over a hundred,
+///     so it names no "it".
+///     A folder stands alone with its reason.
+///     None ends with a full stop:
+///     a heading has none,
+///     and whoever writes a line of its own adds it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -140,73 +146,73 @@ pub fn person_reason(reason: LeftAloneReason) -> &'static str {
     // `match` picks one fixed sentence per reason without allocating text at runtime.
     match reason {
         LeftAloneReason::ServiceTied => {
-            return "The older wfwc tied it to a Windows service.";
+            return "Tied to a Windows service";
         }
         LeftAloneReason::SwitchedOff => {
-            return "It is switched off in Windows Firewall.";
+            return "Switched off in Windows Firewall";
         }
         LeftAloneReason::SomeNetworks => {
-            return "It works on some networks only.";
+            return "For some networks only";
         }
         LeftAloneReason::IncomingOnly => {
-            return "It only covers traffic coming in.";
+            return "Only about visitors";
         }
         LeftAloneReason::Unexpressible => {
-            return "It has settings wfwc cannot copy.";
+            return "With settings wfwc cannot copy";
         }
         LeftAloneReason::NotSingleProgram => {
-            return "It is not for one program.";
+            return "Not about one program";
         }
         LeftAloneReason::NotCovered => {
-            return "Your decisions do not cover it.";
+            return "Not covered by what you decided";
         }
         LeftAloneReason::ChangedInWindows => {
-            return "It was changed in Windows after the older wfwc made it.";
+            return "Changed in Windows since the older wfwc";
         }
         LeftAloneReason::OrphanFolder => {
-            return "Its folder is not in the older watch list.";
+            return "From a folder the older wfwc no longer watched";
         }
         LeftAloneReason::ConflictingDecisions => {
-            return "The older wfwc made two rules for it that disagree.";
+            return "At odds with another rule of the older wfwc";
         }
         LeftAloneReason::UnreadableName => {
-            return "Its name is not the older wfwc's. wfwc shows what it does and its path.";
+            return "With a name the older wfwc does not use";
         }
         LeftAloneReason::UnreadableDescription => {
-            return "Its details are not ones the older wfwc wrote.";
+            return "With details the older wfwc did not write";
         }
         LeftAloneReason::FolderSwitchedOff => {
-            return "The older wfwc had the folder switched off.";
+            return "The older wfwc had the folder switched off";
         }
         LeftAloneReason::FolderExceptions => {
-            return "The older wfwc skipped some files in the folder.";
+            return "The older wfwc skipped some files in the folder";
         }
         LeftAloneReason::FolderDepthLimit => {
-            return "The older wfwc did not look through every subfolder.";
+            return "The older wfwc did not look through every subfolder";
         }
         LeftAloneReason::FolderTopOnly => {
-            return "The older wfwc covered only the top folder.";
+            return "The older wfwc covered only the top folder";
         }
         LeftAloneReason::FolderOtherFiles => {
-            return "The older wfwc watched more than programs in the folder.";
+            return "The older wfwc watched more than programs in the folder";
         }
         LeftAloneReason::FolderSomeNetworks => {
-            return "The older wfwc covered some networks only.";
+            return "The older wfwc covered some networks only";
         }
         LeftAloneReason::FolderIncomingOnly => {
-            return "The older wfwc covered traffic coming in only.";
+            return "The older wfwc covered visitors only";
         }
         LeftAloneReason::FolderNoDirection => {
-            return "The older wfwc set no direction.";
+            return "The older wfwc set no direction";
         }
         LeftAloneReason::FolderDuplicate => {
-            return "The older wfwc listed the folder twice.";
+            return "The older wfwc listed the folder twice";
         }
         LeftAloneReason::FolderNoId => {
-            return "The older wfwc kept no record of making the folder rule.";
+            return "The older wfwc kept no record of making the folder rule";
         }
         LeftAloneReason::Unknown => {
-            return "The older wfwc gave a reason this version does not know.";
+            return "For a reason this version does not know";
         }
     }
 }

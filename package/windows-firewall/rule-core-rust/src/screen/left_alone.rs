@@ -247,7 +247,7 @@ pub(super) fn left_alone_folder_rows(folders: &[LeftAloneFolder]) -> Vec<Line> {
             " ".repeat(FOLDER_PATH_INDENT)
         )));
         lines.push(Line::plain(&format!(
-            "{}{}",
+            "{}{}.",
             " ".repeat(FOLDER_REASON_INDENT),
             person_reason(folder.reason)
         )));
@@ -572,10 +572,13 @@ fn line_is_empty(line: &Line) -> bool {
 /// function leftAloneRuleLine(reason: LeftAloneReason): Line
 /// ```
 pub(super) fn left_alone_rule_line(reason: LeftAloneReason) -> Line {
-    let text: String = format!(
-        "{}Left alone: {}",
-        " ".repeat(REASON_INDENT),
-        person_reason(reason)
-    );
+    let phrase: &str = person_reason(reason);
+    // `split_at_checked(1)` cuts after the first letter and gives `None` when there is none.
+    // The phrase goes on inside this line, so its first letter is small here.
+    let words: String = match phrase.split_at_checked(1) {
+        Some((first, rest)) => format!("{}{rest}", first.to_lowercase()),
+        None => String::new(),
+    };
+    let text: String = format!("{}Left alone: {words}.", " ".repeat(REASON_INDENT));
     return Line::plain(text.as_str()).with_continuation(REASON_INDENT);
 }

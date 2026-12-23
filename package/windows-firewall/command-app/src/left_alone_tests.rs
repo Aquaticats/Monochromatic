@@ -98,7 +98,7 @@ fn search_shows_the_translated_reason_for_an_unchanged_kept_rule() {
     let (code, output) = run_words(&mut env, &["rules", "old.exe"]);
     assert_eq!(code, 1);
     assert!(
-        output.contains("Left alone: The older wfwc tied it to a Windows service."),
+        output.contains("Left alone: tied to a Windows service."),
         "output: {output}"
     );
     assert!(
@@ -228,7 +228,7 @@ fn searching_left_alone_lists_every_kept_rule_and_folder_at_once() {
     );
     assert!(output.contains(r"C:\Old\Folder"), "output: {output}");
     assert!(
-        output.contains("The older wfwc tied it to a Windows service."),
+        output.contains("Tied to a Windows service"),
         "output: {output}"
     );
     assert!(

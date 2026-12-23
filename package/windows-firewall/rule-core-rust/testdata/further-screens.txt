@@ -331,7 +331,7 @@
   One rule is listed below.
 
     1  old.exe is kept off the internet      C:\Tools\old.exe
-       Left alone: The older wfwc tied it to a Windows service.
+       Left alone: tied to a Windows service.
 
   Folders this wfwc left as they were:
 
@@ -355,11 +355,11 @@
 === wfwc rules left alone, all kept things
   Rules this wfwc left as they were:
 
-  The older wfwc tied it to a Windows service. (2 rules)
+  Tied to a Windows service (2 rules)
     1  old.exe is kept off the internet        C:\Tools\old.exe
     2  older.exe is kept off the internet      C:\Tools\older.exe
 
-  It works on some networks only. (1 rule)
+  For some networks only (1 rule)
     3  net.exe is kept off the internet        C:\Tools\net.exe
 
   Folders this wfwc left as they were:
@@ -374,11 +374,11 @@
 === wfwc rules left alone, several reasons
   Rules this wfwc left as they were:
 
-  The older wfwc tied it to a Windows service. (2 rules)
+  Tied to a Windows service (2 rules)
     1  old.exe is kept off the internet        C:\Tools\old.exe
     2  older.exe is kept off the internet      C:\Tools\older.exe
 
-  It works on some networks only. (1 rule)
+  For some networks only (1 rule)
     3  net.exe is kept off the internet        C:\Tools\net.exe
 
   Type a number to change or delete one, or press Enter to leave: 
@@ -386,7 +386,7 @@
 === wfwc rules left alone, about 150 rules
   Rules this wfwc left as they were:
 
-  The older wfwc tied it to a Windows service. (150 rules)
+  Tied to a Windows service (150 rules)
     1  old1.exe is kept off the internet      C:\Tools\old1.exe
     2  old2.exe is kept off the internet      C:\Tools\old2.exe
     3  old3.exe is kept off the internet      C:\Tools\old3.exe

@@ -248,8 +248,8 @@ fn every_reason_has_a_person_sentence_without_inside_words() {
             "reason {reason:?} stays on one line"
         );
         assert!(
-            sentence.ends_with('.'),
-            "reason {reason:?} is a sentence: {sentence}"
+            !sentence.ends_with('.'),
+            "whoever shows reason {reason:?} adds the full stop: {sentence}"
         );
         for inside in [
             "orphan-watch",
