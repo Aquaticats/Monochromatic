@@ -29,6 +29,10 @@ rechecked on 2026-12-22):
   evicting at memory bonds."
 - On caching in general:
   "We're supposed to measure and cache on disk and cache in memory aggressively and only evict what doesn't fit."
+- On the memory limit:
+  "Add a setting to the music player to allow users to tune the mem limit",
+  set with "Minus and plus buttons,
+  plus allow putting in a number."
 - On a gain that arrives after the start:
   "smooth out the level change so it's max 1dB/s".
 
@@ -127,6 +131,17 @@ Neither app calls it today.
   Search results and the analysis then find their records in memory.
 - `preload` reads nothing today when the records do not all fit.
   It changes to hold as many as fit.
+
+## The memory limit is a setting
+
+Settings on both apps lets people change the cap for the table and the cache together
+(`package/music-player/design/decisions.md`,
+D144).
+Automatic is the default and is the cap named in the section on the table.
+A change applies while the app runs:
+`truepeak-core` takes a new cap for an open cache and its table,
+evicts what no longer fits,
+and `preload` fills what a higher cap allows.
 
 ## How a late gain is applied
 

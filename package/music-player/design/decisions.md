@@ -5023,3 +5023,44 @@ no record shows the font chosen by itself.
 The Licenses page keeps its monospace face,
 because a license's tables need it,
 and this decision does not reach it.
+
+### D144. Settings lets people set the memory for track levels (2026-12-22)
+
+The human asked:
+"Add a setting to the music player to allow users to tune the mem limit."
+Asked how people set it,
+the human chose:
+"Minus and plus buttons,
+plus allow putting in a number."
+What follows is the implementer's reading of those two lines,
+open to a veto.
+
+- The setting is on both platforms,
+  in its own Settings group.
+  The draft text is "Memory for track levels",
+  with a supporting line that says Automatic or the chosen size.
+- It limits only the memory that keeps saved track levels:
+  the peak cache's records and the table of gains
+  ([the rule for that cache](../truepeak-core/README.md#peak-cache)).
+  Search and the rest of the app are not counted.
+- The default is Automatic:
+  the smaller of 100 MB and 1/128 of the device's memory,
+  as `cache_budget.rs` works it out.
+  A reset goes back to it.
+- Minus and plus go to the next smaller or larger power of two in MB.
+- The number between them can be typed:
+  whole MB,
+  from 1 to the memory the device has,
+  which the app reads from the system.
+  `Enter` or leaving the field applies it.
+  A number outside the range becomes the nearest allowed one,
+  and an empty field keeps the old value.
+- It applies at once and survives a restart.
+  A lower limit evicts at once,
+  and the tracks that can start next are kept longest.
+  A higher one is filled at idle.
+- It is stored in each platform's existing settings storage.
+  A missing value means Automatic.
+- The number,
+  both buttons and the reset have names of their own for a screen reader,
+  and the buttons say the new size.
