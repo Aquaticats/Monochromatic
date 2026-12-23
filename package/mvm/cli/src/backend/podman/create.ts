@@ -124,7 +124,7 @@ export async function podmanCreate({
    Image the container is made from: the caller's, or the dev-tools image the
    recipe builds when none is named.
    */
-  const chosenImage = await podmanImageNamed(image ?? '',);
+  const chosenImage = await podmanImageNamed({ image: image ?? '', },);
   /**
    Existing names Podman lists, which say whether the name is free.
    */

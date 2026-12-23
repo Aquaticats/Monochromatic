@@ -1,0 +1,31 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/cachyos-image-core",
+  "description": "Chooses the CachyOS container base image for the x86-64 level the host processor runs, and the Alpine fallback for hosts that are not x86-64.",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
+  },
+  "files": [
+    "src",
+    "LICENSES"
+  ],
+  "dependencies": {
+    "@monochromatic-dev/logger-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/cachyos-image/core"
+  },
+  "sideEffects": false,
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/cachyos-image/core"
+}
