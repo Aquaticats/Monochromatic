@@ -39,16 +39,39 @@ export const LIMITS = {
   typeIntervalMs: 40,
   enterPauseMs: 180,
   settlePauseMs: 1_500,
-  windowActionPauseMs: 400,
-  zoomPauseMs: 250,
-  terminalZoomPresses: 4,
   pollPauseMs: 250,
   setupTimeoutMs: 60_000,
+  screenWidth: 1_024,
+  screenHeight: 768,
+  pointerAxisMaximum: 32_767,
+  pointerMoves: 20,
+  pointerMovePauseMs: 25,
+  pointerRestMs: 900,
   clockToleranceSeconds: 120,
   minimumFrameMs: 1,
+  framesPerSecond: 30,
   millisecondsPerSecond: 1_000,
   decimalPlaces: 3,
 } as const;
+
+/**
+ Event of the guest's own mouse, in the words of QEMU's `input-send-event`.
+ */
+export type PointerEvent
+  = | {
+    readonly type: 'abs';
+    readonly data: {
+      readonly axis: 'x' | 'y';
+      readonly value: number
+    }
+  }
+    | {
+      readonly type: 'btn';
+      readonly data: {
+        readonly button: 'left';
+        readonly down: boolean
+      }
+    };
 
 /**
  Host guest operations a recording needs.
@@ -63,6 +86,7 @@ export type RecordingEnvironment = {
     readonly guestPath: string
   },) => Promise<void>;
   readonly sendKey: (qemuKey: string,) => Promise<void>;
+  readonly sendPointerEvents: (events: readonly PointerEvent[],) => Promise<void>;
   readonly screenshot: (file: string,) => Promise<void>;
 };
 
@@ -131,6 +155,18 @@ export function createRealEnvironment(): RecordingEnvironment {
         ],
       },);
     },
+    async sendPointerEvents(events: readonly PointerEvent[],): Promise<void> {
+      await virsh({
+        args: [
+          'qemu-monitor-command',
+          `${VM_PREFIX}${LIMITS.guestName}`,
+          JSON.stringify({
+            arguments: { events, },
+            execute: 'input-send-event',
+          },),
+        ],
+      },);
+    },
     async screenshot(file: string,): Promise<void> {
       await virsh({
         args: [
@@ -147,7 +183,10 @@ export function createRealEnvironment(): RecordingEnvironment {
 /**
  Encodes captured frames into an H.264 video.
 
- @param options - frames, end time, output and work folder
+ The poster is shown for one frame before the recording,
+ because a player shows a video's first picture until someone presses play.
+
+ @param options - frames, poster, end time, output and work folder
 
  @internal
  */
@@ -156,6 +195,9 @@ export async function encodeVideo(options: {
     readonly path: string;
     readonly timeMs: number
   }[];
+  readonly poster: {
+    readonly path: string
+  };
   readonly endMs: number;
   readonly outputPath: string;
   readonly workFolder: string;
@@ -168,6 +210,7 @@ export async function encodeVideo(options: {
     endMs,
     frames,
     outputPath,
+    poster,
     signal,
     workFolder,
   } = options;
@@ -190,6 +233,7 @@ export async function encodeVideo(options: {
     listPath,
     [
       'ffconcat version 1.0',
+      `file '${poster.path}'\nduration ${(1 / LIMITS.framesPerSecond).toFixed(LIMITS.decimalPlaces,)}`,
       ...frames.map(function entry(
         frame,
         index,
@@ -222,7 +266,7 @@ export async function encodeVideo(options: {
   const args = '-hide_banner -loglevel error -y -f concat -safe 0 -i'.split(' ',);
   args.push(
     listPath,
-    ...'-vf fps=30,format=yuv420p -c:v libx264 -crf 24 -movflags +faststart'.split(' ',),
+    ...`-vf fps=${String(LIMITS.framesPerSecond,)},format=yuv420p -c:v libx264 -crf 24 -movflags +faststart`.split(' ',),
     temporary,
   );
   try {

@@ -696,7 +696,7 @@ fn unmatched_quote_is_kept_in_the_word() {
 fn private_helper_edges_cover_empty_text_and_shared_host_path() {
     assert!(!is_all_ascii_digits(""));
     assert!(!looks_like_windows_path(""));
-    assert!(!runs_many_services(&WindowsPath::new(r"C:\")));
+    assert!(!is_shared_service_host(&WindowsPath::new(r"C:\")));
     assert!(!has_exe_extension(&WindowsPath::new(r"C:\")));
 }
 
@@ -738,5 +738,70 @@ fn candidate_order_breaks_equal_ties_by_product_name() {
     assert_eq!(
         unsigned_same_name.cmp(&signed_same_name),
         std::cmp::Ordering::Less
+    );
+}
+
+/// System,
+/// Windows itself reported without a path,
+/// is found by its name and by its number.
+#[test]
+fn system_is_found_by_name_and_by_number_and_never_as_ordinary_role() {
+    let input: LookupInput = LookupInput {
+        refused: vec![refused("System", None, 17)],
+        last_shown: vec![refused("System", None, 17)],
+        ..LookupInput::default()
+    };
+    let expected: ResolvedWord =
+        program_answer(matched("System", None, ProgramSource::Refused, 17, false));
+    assert_eq!(resolve_word(&input, "System"), expected);
+    assert_eq!(resolve_word(&input, "system"), expected);
+    assert_eq!(resolve_word(&input, "1"), expected);
+    assert_eq!(resolve_word(&input, "system.exe"), ResolvedWord::NoMatch);
+}
+
+/// System runs all the time,
+/// so it is found before anything of it was stopped,
+/// and no list of programs with "system" in their name is shown instead.
+#[test]
+fn system_is_found_before_anything_of_it_was_stopped() {
+    let input: LookupInput = LookupInput {
+        refused: vec![refused(
+            r"C:\Windows\System32\cmd.exe",
+            Some("Microsoft Windows Operating System"),
+            0,
+        )],
+        ..LookupInput::default()
+    };
+    let expected: ResolvedWord =
+        program_answer(matched("System", None, ProgramSource::Running, 0, false));
+    assert_eq!(resolve_word(&input, "System"), expected);
+    assert_eq!(resolve_word(&input, "SYSTEM"), expected);
+}
+
+/// A real file called System in a folder is an ordinary program and not Windows itself.
+#[test]
+fn real_file_named_system_is_not_taken_for_windows_itself() {
+    let input: LookupInput = LookupInput {
+        refused: vec![refused(r"C:\Tools\System", Some("My System Tool"), 3)],
+        ..LookupInput::default()
+    };
+    // The word alone means Windows itself, and never this file.
+    assert_eq!(
+        resolve_word(&input, "System"),
+        program_answer(matched("System", None, ProgramSource::Running, 0, false))
+    );
+    let exe_input: LookupInput = LookupInput {
+        refused: vec![refused(r"C:\Tools\system.exe", None, 4)],
+        ..LookupInput::default()
+    };
+    assert_eq!(
+        resolve_word(&exe_input, "system"),
+        program_answer(matched(
+            r"C:\Tools\system.exe",
+            None,
+            ProgramSource::Refused,
+            4,
+            false
+        ))
     );
 }

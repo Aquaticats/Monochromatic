@@ -3,8 +3,7 @@
 One Claude Code session records the command-line tools of this repository for their READMEs,
 about ten packages at a time,
 one branch each.
-The design and the whole list are in
-[the plan](../planning/terminal-recordings-in-every-cli-readme.md).
+The design and the whole list are in [the plan](../planning/terminal-recordings-in-every-cli-readme.md).
 
 ## Held now
 
@@ -62,7 +61,10 @@ No package is held.
 `package/pi-shared/subagent-driver`,
 `package/nested-wayland-session/cli`,
 `package/pi-plugin/spawn`,
-`package/mvm/cli` and `package/git-policy/cli`.
+`package/mvm/cli`,
+`package/git-policy/cli` and,
+with videos,
+`package/windows-firewall/command-app`.
 
 ## When you change the output of a recorded tool
 
@@ -84,25 +86,7 @@ A moved entry file or build command also needs a change in the package's `asset/
 ## Coming later
 
 A package that another session is rebuilding is recorded after that work lands.
-Known now:
-
-- `package/windows-firewall/cli` is not recorded:
-  the new package `package/windows-firewall/command-app` replaces it,
-  on branch `feat/windows-firewall-commands`.
-  The new one is recorded after its session says that its output has settled and that it is on `main`.
-  Its commands are not final;
-  that session named `wfwc`,
-  `allow`,
-  `block`,
-  `open`,
-  `rules`,
-  `undo` and `doctor`,
-  with no setup command because `wfwc` offers to set itself up on its first run.
-  It runs only on Windows and has windows of its own,
-  so its README gets a video from an `mvm` guest,
-  as "Videos of Windows tools" in the design says.
-  The `.cast` files in `doc/planning/windows-firewall-wfwc-design-round-2026-12-22/recording/` are mock-ups of designs
-  and go into no README.
+Nothing is waiting now.
 
 To move a package later in the queue,
 write it here or tell the session.

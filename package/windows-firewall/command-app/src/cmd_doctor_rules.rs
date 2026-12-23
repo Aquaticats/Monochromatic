@@ -36,6 +36,31 @@ use crate::cmd_doctor_older::{
     older_blocks_check,
 };
 /// What:
+///     `crate::cmd_doctor_places::{ has_a_rule, program_is_gone }` say whether Windows has a rule for an answer,
+///     and whether the program of an answer is not on this PC any more.
+/// Why:
+///     An answer about an uninstalled program has no rule,
+///     and none is missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hasARule, programIsGone } from './cmd_doctor_places.ts';
+/// ```
+use crate::cmd_doctor_places::{
+    has_a_rule,
+    program_is_gone,
+};
+/// What:
+///     `crate::environment::Environment` is everything a command asks of the PC.
+/// Why:
+///     The checks ask it rather than opening Windows themselves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Environment } from './environment.ts';
+/// ```
+use crate::environment::Environment;
+/// What:
 ///     `crate::environment::ReadAnswer` is the three-way reply from the service:
 ///     a value,
 ///     a refusal with its reason,
@@ -50,22 +75,17 @@ use crate::cmd_doctor_older::{
 /// ```
 use crate::environment::ReadAnswer;
 /// What:
-///     `crate::environment::{ Environment, FolderPresence }` are the machine boundary and the
-///     three answers about one decided folder:
-///     present,
-///     missing,
-///     or on an unplugged drive.
+///     `crate::other_rules::whole_program_blocking_rules` finds the rules that keep a program
+///     off the internet as a whole.
 /// Why:
-///     The folder check asks the environment rather than opening Windows paths itself.
+///     Allowing a program asks the same question,
+///     so doctor and `wfwc allow` cannot say different things.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Environment, FolderPresence } from './environment.ts';
+/// import { wholeProgramBlockingRules } from './other_rules.ts';
 /// ```
-use crate::environment::{
-    Environment,
-    FolderPresence,
-};
+use crate::other_rules::whole_program_blocking_rules;
 /// What:
 ///     `crate::setup_plan::SetupState` is what setup found on this PC.
 /// Why:
@@ -78,34 +98,49 @@ use crate::environment::{
 /// ```
 use crate::setup_plan::SetupState;
 /// What:
-///     `wfwc_rule_core::screen::DoctorCheck` is one doctor result:
+///     `wfwc_rule_core::screen::{ DoctorCheck, program_invocation }` are one doctor result:
 ///     a check name,
 ///     a result kind,
 ///     a reason,
-///     detail lines and an optional mending command.
+///     detail lines and an optional mending command,
+///     and the way a path is written so that it can be typed.
 /// Why:
-///     Every check returns this one shape for the doctor screen to print.
+///     Every check returns this one shape for the doctor screen to print,
+///     and a path with spaces in the mending command needs quotes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { DoctorCheck } from 'wfwc_rule_core';
+/// import { DoctorCheck, programInvocation } from 'wfwc_rule_core';
 /// ```
-use wfwc_rule_core::screen::DoctorCheck;
+use wfwc_rule_core::screen::{
+    DoctorCheck,
+    program_invocation,
+};
 /// What:
-///     `wfwc_rule_core::{ Action, Target }` are the allow/block action and the program or folder
-///     a stored rule applies to.
+///     `wfwc_rule_core::{ Action, Target, WindowsPath }` are the allow/block action,
+///     the program or folder a stored rule applies to and a path.
 /// Why:
-///     The folder check reads folder targets and the blocked-program check pairs
-///     an allowed program target with enabled block rules.
+///     The blocked-program check looks for rules about the path of an allowed program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Target } from 'wfwc_rule_core';
+/// import { Action, Target, WindowsPath } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     Action,
     Target,
+    WindowsPath,
 };
+/// What:
+///     `wfwc_service_messages::OtherRule` is a rule of Windows or another program.
+/// Why:
+///     The blocked-program check gets the ones that are in the way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OtherRule } from 'wfwc_service_messages';
+/// ```
+use wfwc_service_messages::OtherRule;
 /// What:
 ///     `wfwc_service_messages::PROTOCOL_VERSION` is the one service message version this build
 ///     reads and writes.
@@ -175,10 +210,8 @@ pub(super) fn check_rules(
             continue;
         }
         let id: &str = view.rule.id.as_str();
-        // `|rule| return ...` is a closure, the same as a TS arrow function `rule => ...`.
-        // `.any()` stops at the first rule whose name contains the answer id.
-        let found: bool = rules.iter().any(|rule| return rule.name.contains(id));
-        if !found && !id.is_empty() {
+        // A program that was uninstalled needs no rule either; `check_places` names it.
+        if !has_a_rule(rules.as_slice(), id) && !program_is_gone(env, &view.rule.target) {
             // `.to_string()` copies the borrowed id into an owned `String` for the list.
             missing.push(id.to_string());
         }
@@ -200,92 +233,10 @@ pub(super) fn check_rules(
 }
 
 /// What:
-///     `check_folders` reports decided folders that are missing now.
-/// Why:
-///     A folder answer does nothing while the folder is gone,
-///     and a folder on an unplugged drive is harmless because its rules are kept.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function checkFolders(env: Environment): DoctorCheck
-/// ```
-pub(super) fn check_folders(
-    env: &mut dyn Environment,
-    older_state: DoctorOlderState,
-) -> DoctorCheck {
-    if let Some(reason) = older_blocks_check(older_state) {
-        return unknown("Folders you decided on", reason.as_str());
-    }
-    // The rules half is unused here, so `_` discards it.
-    let (answers, _) = match answers_or_unknown(env) {
-        Ok(value) => value,
-        Err(message) if message.contains("service") => {
-            return unknown("Folders you decided on", "needs the service");
-        }
-        Err(message) => return unknown("Folders you decided on", message.as_str()),
-    };
-    let mut missing: Vec<String> = Vec::new();
-    let mut unplugged: Vec<String> = Vec::new();
-    for view in &answers.answers {
-        // `if let Target::Folder { path } = ...` runs only for folder targets and lends the path.
-        if let Target::Folder {
-            path,
-        } = &view.rule.target
-        {
-            // `.clone()` duplicates the owned path; `&` lends the copy to the environment,
-            // which is why the original stays in the rule.
-            match env.folder_presence(&path.clone()) {
-                FolderPresence::Present => {}
-                FolderPresence::Missing => missing.push(path.as_str().to_string()),
-                FolderPresence::DriveNotThere => unplugged.push(path.as_str().to_string()),
-            }
-        }
-    }
-    if !missing.is_empty() {
-        let count: usize = missing.len();
-        let noun: &str = if count == 1 {
-            "folder is"
-        } else {
-            "folders are"
-        };
-        let mut details: Vec<String> = Vec::new();
-        let first: String = missing[0].clone();
-        details.push(format!(
-            "{first} is not there, so its answer has no effect."
-        ));
-        // `.iter().skip(1)` walks the list after the first item, like `list.slice(1)`.
-        for other in missing.iter().skip(1) {
-            details.push(other.clone());
-        }
-        let mut check: DoctorCheck = trouble(
-            "Folders you decided on",
-            &format!("{count} {noun} not there now"),
-            details,
-        );
-        // `Option::Some(...)` means the check has a mending command to show.
-        check.mend_command = Some("wfwc rules".to_string());
-        return check;
-    }
-    if !unplugged.is_empty() {
-        return fine(
-            "Folders you decided on",
-            &format!(
-                "{} is on a drive that is not plugged in; its rules are kept, which is harmless",
-                unplugged[0]
-            ),
-        );
-    }
-    return fine(
-        "Folders you decided on",
-        "every folder you decided on is there",
-    );
-}
-
-/// What:
 ///     `check_allowed_blocked` reports programs the person allowed that an enabled block rule still blocks.
 /// Why:
 ///     Both a stored allow answer and a Windows block rule can exist,
-///     so doctor names the blocking rule and the command that changes it.
+///     so doctor names the blocking rule and the command that takes it out of the way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -305,9 +256,9 @@ pub(super) fn check_allowed_blocked(
         }
         Err(message) => return unknown("Allowed programs still blocked", message.as_str()),
     };
-    // `(String, String)` is a tuple, a fixed pair of two owned strings:
-    // the program's file name and the blocking rule's name.
-    let mut blocked: Vec<(String, String)> = Vec::new();
+    // `(WindowsPath, String)` is a tuple,
+    // a fixed pair of the program and the name of the rule that blocks it.
+    let mut blocked: Vec<(WindowsPath, String)> = Vec::new();
     for view in &answers.answers {
         if view.rule.action != Action::Allow {
             continue;
@@ -321,22 +272,14 @@ pub(super) fn check_allowed_blocked(
         else {
             continue;
         };
-        for rule in &rules {
-            if rule.action != Action::Block || !rule.enabled {
-                continue;
-            }
-            // `.trim().eq_ignore_ascii_case(...)` compares paths without case or padding.
-            if rule
-                .application_name
-                .trim()
-                .eq_ignore_ascii_case(path.as_str())
-            {
-                // `.unwrap_or(...)` takes the file name when the path has one and
-                // otherwise falls back to the whole path text.
-                let name: String = path.file_name().unwrap_or(path.as_str()).to_string();
-                blocked.push((name, rule.name.clone()));
-                break;
-            }
+        // A rule for one port or address leaves the program working,
+        // and so does one about visitors.
+        // Neither is a trouble.
+        let real_path: WindowsPath = env.program_real_path(path);
+        let in_the_way: Vec<OtherRule> =
+            whole_program_blocking_rules(rules.as_slice(), path, &real_path);
+        if let Some(rule) = in_the_way.first() {
+            blocked.push((path.clone(), rule.name.clone()));
         }
     }
     if !blocked.is_empty() {
@@ -348,18 +291,23 @@ pub(super) fn check_allowed_blocked(
         };
         let mut details: Vec<String> = Vec::new();
         let (program, rule) = &blocked[0];
-        details.push(format!(
-            "{program} is allowed, but rule \"{rule}\" blocks it."
-        ));
+        // `file_name()` is `None` only for a path that ends in nothing,
+        // and then the whole path is shown.
+        let name: &str = program.file_name().unwrap_or(program.as_str());
+        details.push(format!("{name} is allowed, but rule \"{rule}\" blocks it."));
         for (other, _) in blocked.iter().skip(1) {
-            details.push(other.clone());
+            details.push(other.as_str().to_string());
         }
         let mut check: DoctorCheck = trouble(
             "Allowed programs still blocked",
             &format!("{count} {noun} still blocked"),
             details,
         );
-        check.mend_command = Some(format!("wfwc rules {}", blocked[0].1));
+        // Allowing it once more names the rule and deletes it with one yes.
+        check.mend_command = Some(format!(
+            "wfwc allow {}",
+            program_invocation(program.as_str(), "")
+        ));
         return check;
     }
     return fine(

@@ -42,18 +42,20 @@ use crate::data::StoppedState;
 /// ```
 use crate::refusal_cause::classify_connection;
 /// What:
-///     `crate::refusals_questions::{ entry_is_explained, question_allowed }` decide hiding and questions.
+///     `crate::refusals_questions::{ question_allowed, question_is_quiet, stays_off_the_list, what_blocks }`
+///     decide what is listed and what is asked.
 /// Why:
 ///     The refusal recorder uses these pure rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { entryIsExplained, questionAllowed } from './refusals_questions';
+/// import { questionAllowed, questionIsQuiet, staysOffTheList, whatBlocks } from './refusals_questions';
 /// ```
 use crate::refusals_questions::{
-    entry_is_explained,
     question_allowed,
     question_is_quiet,
+    stays_off_the_list,
+    what_blocks,
 };
 /// What:
 ///     `wfwc_rule_core::{ Expiry, Rule, Target, answers_for_file, remove_ended }` decide active answers and expiry.
@@ -81,13 +83,15 @@ use wfwc_service_messages::{
     UndecidedEvent,
 };
 /// What:
-///     `wfwc_windows_access::{ ConnectionProtocol, RefusedConnection }` is one refusal read from the event log.
+///     `wfwc_windows_access::{ BlockCause, ConnectionProtocol, RefusedConnection }`
+///     are one refusal read from the event log,
+///     its protocol and the cause of its block.
 /// Why:
 ///     The service records each new refusal as a counted stopped entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ConnectionProtocol, RefusedConnection } from 'wfwc_windows_access';
+/// import { BlockCause, ConnectionProtocol, RefusedConnection } from 'wfwc-windows-access';
 /// ```
 use wfwc_windows_access::{
     BlockCause,
@@ -118,20 +122,21 @@ pub const MAX_STOPPED_ENTRIES: usize = 500;
 pub const MAX_STOPPED_PORTS: usize = 16;
 
 /// What:
-///     `is_svchost` says whether a program path is Windows' shared service host.
+///     `is_never_asked_about` says whether a refused program never opens a pop-up question,
+///     asking the one classifier in `wfwc_rule_core`.
 /// Why:
-///     svchost.exe runs many Windows services and never gets a pop-up question.
+///     `svchost.exe` and `System` are Windows itself and never get a question,
+///     while an ordinary file named System or system.exe still does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function isSvchost(path: string): boolean
+/// function isNeverAskedAbout(path: string): boolean
 /// ```
-pub(crate) fn is_svchost(path: &str) -> bool {
+pub(crate) fn is_never_asked_about(path: &str) -> bool {
+    // `WindowsPath::new` wraps the refused path text for the shared classifier.
     let wrapped: wfwc_rule_core::WindowsPath = wfwc_rule_core::WindowsPath::new(path);
-    return match wrapped.file_name() {
-        Some(name) => name.eq_ignore_ascii_case("svchost.exe"),
-        None => false,
-    };
+    // The classifier in rule core owns both names, so the service keeps no spelling of its own.
+    return wfwc_rule_core::is_never_asked_about(&wrapped);
 }
 
 /// What:
@@ -202,6 +207,7 @@ pub fn stopped_entry_from_connection(connection: &RefusedConnection) -> StoppedE
         last_time: connection.time.clone(),
         remote_address: connection.remote_address.clone(),
         blocked_by_rule: None,
+        nobody_answered: false,
     };
 }
 
@@ -321,7 +327,7 @@ impl ServiceCore {
     ) -> RefusalOutcome {
         self.reset_day_if_needed(day);
         let mut entry: StoppedEntry = stopped_entry_from_connection(connection);
-        if entry_is_explained(self, &entry, now_unix_seconds, current_boot_id)
+        if stays_off_the_list(self, &entry, now_unix_seconds, current_boot_id)
             || self.is_refusal_from_before_an_allow(
                 &entry,
                 now_unix_seconds,
@@ -332,12 +338,20 @@ impl ServiceCore {
             return RefusalOutcome::Explained;
         }
         // `classify_connection` names a Windows, other-program or policy rule that stopped this refusal.
-        let cause: BlockCause = classify_connection(
-            connection,
-            &self.refusal.context,
-            self.refusal.rules.as_slice(),
-            self.refusal.names.as_slice(),
-        );
+        // After a question without an answer it was the rule of `wfwc` itself,
+        // which the list says in its own words.
+        let nobody_answered: bool =
+            what_blocks(self, &entry, now_unix_seconds, current_boot_id).is_some();
+        let cause: BlockCause = if nobody_answered {
+            BlockCause::NothingAllows
+        } else {
+            classify_connection(
+                connection,
+                &self.refusal.context,
+                self.refusal.rules.as_slice(),
+                self.refusal.names.as_slice(),
+            )
+        };
         // `match` stores the blocking rule name and policy flag on the stopped row.
         match &cause {
             BlockCause::Rule {
@@ -434,7 +448,7 @@ impl ServiceCore {
         if self.open_question.is_some() {
             return false;
         }
-        if is_svchost(event.program.as_str()) {
+        if is_never_asked_about(event.program.as_str()) {
             return false;
         }
         self.data.last_question_number = self.data.last_question_number.saturating_add(1);
@@ -489,7 +503,7 @@ impl ServiceCore {
     ) {
         let mut kept_entries: Vec<StoppedEntry> = Vec::new();
         for entry in &self.data.stopped.entries {
-            if !entry_is_explained(self, entry, now_unix_seconds, current_boot_id) {
+            if !stays_off_the_list(self, entry, now_unix_seconds, current_boot_id) {
                 kept_entries.push(entry.clone());
             }
         }
@@ -507,8 +521,10 @@ impl ServiceCore {
                     last_time: event.time.clone(),
                     remote_address: event.remote_address.clone(),
                     blocked_by_rule: None,
+                    nobody_answered: false,
                 };
-                entry_is_explained(self, &entry, now_unix_seconds, current_boot_id)
+                // A block that nobody decided ends the question as well.
+                what_blocks(self, &entry, now_unix_seconds, current_boot_id).is_some()
             }
             None => false,
         };

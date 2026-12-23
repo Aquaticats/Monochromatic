@@ -335,28 +335,32 @@ pub fn takeover_offer_screen(
             "  An older version of wfwc is on this PC. This one can take its place.",
         ));
     }
-    lines.push(Line::empty());
-    let kept: String = format_plural(offer.folder_answers, "folder", "folders");
-    let programs: String = format_plural(offer.single_programs, "program", "programs");
-    lines.push(
-        Line::plain(&format!("{OFFER_KEEP_LABEL}{kept} and {programs}."))
+    if !offer.plan_unknown {
+        lines.push(Line::empty());
+        let kept: String = format_plural(offer.folder_answers, "folder", "folders");
+        let programs: String = format_plural(offer.single_programs, "program", "programs");
+        lines.push(
+            Line::plain(&format!("{OFFER_KEEP_LABEL}{kept} and {programs}."))
+                .with_continuation(OFFER_VALUE_COLUMN),
+        );
+        let left_alone: String = left_alone_counted_phrase(offer.folders_kept, offer.rules_kept);
+        lines.push(
+            Line::plain(&format!(
+                "{OFFER_LEAVE_LABEL}{left_alone} it cannot take over. They stay in Windows as they are."
+            ))
             .with_continuation(OFFER_VALUE_COLUMN),
-    );
-    let left_alone: String = left_alone_counted_phrase(offer.folders_kept, offer.rules_kept);
-    lines.push(
-        Line::plain(&format!(
-            "{OFFER_LEAVE_LABEL}{left_alone} it cannot take over. They stay in Windows as they are."
-        ))
-        .with_continuation(OFFER_VALUE_COLUMN),
-    );
-    lines.push(Line::empty());
-    let duration: String = takeover_duration_phrase(offer.old_rules);
-    lines.push(Line::plain(&format!(
-        "  This takes {duration}. Your programs stay connected meanwhile."
-    )));
-    lines.push(Line::plain(
-        "  If something goes wrong, the older version comes back.",
-    ));
+        );
+        lines.push(Line::empty());
+        let duration: String = takeover_duration_phrase(offer.old_rules);
+        lines.push(Line::plain(&format!(
+            "  This takes {duration}. Your programs stay connected meanwhile."
+        )));
+        lines.push(Line::plain(
+            "  If something goes wrong, the older version comes back.",
+        ));
+    } else {
+        lines.push(Line::empty());
+    }
     if offer.half_done {
         lines.push(Line::plain("  Going on finishes what was started."));
     }

@@ -107,6 +107,7 @@ fn widths_wrap_prose_and_keep_long_paths_whole() {
         action: Action::Allow,
         program,
         blocked_folder: None,
+        blocking_rules: Vec::new(),
     };
     let question_screen: Screen = program_change_confirmation_screen(&change);
     let question_narrow: String = question_screen.render(RenderOptions::plain(MIN_SCREEN_WIDTH));

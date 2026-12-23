@@ -36,6 +36,7 @@ fn other_rule_round_trips_through_firewall_rule() {
         name: "Java".to_string(),
         description: "A rule Windows made".to_string(),
         grouping: "Windows".to_string(),
+        managed: false,
         application_name: r"C:\Java\bin\java.exe".to_string(),
         service_name: "SharedAccess".to_string(),
         protocol: 6,

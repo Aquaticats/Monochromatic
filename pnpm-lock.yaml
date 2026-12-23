@@ -6938,6 +6938,15 @@ importers:
         specifier: 'catalog:'
         version: 26.6.12
 
+  package/windows-firewall/command-app:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-windows-desktop-video':
+        specifier: workspace:*
+        version: link:../../terminal-recording/windows-desktop-video
+
   package/zfs/request-to-openzfs-kernel-device.fuzz:
     dependencies:
       '@monochromatic-dev/mutation-test-cli-cargo-mutants':

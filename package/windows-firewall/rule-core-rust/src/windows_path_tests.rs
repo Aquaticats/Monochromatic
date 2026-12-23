@@ -100,3 +100,51 @@ fn hash_and_order_follow_case_insensitive_key() {
     assert!(first < second);
     assert_eq!(first.part_count(), 2);
 }
+
+/// Greek has two small letters for one capital,
+/// and Windows takes all three for the same.
+/// The German `ß` is a letter of its own there.
+#[test]
+fn letters_with_more_than_one_small_form_are_compared_as_windows_does() {
+    let capital: WindowsPath = WindowsPath::new(r"C:\ΟΔΟΣ\a.exe");
+    let end_of_word: WindowsPath = WindowsPath::new(r"C:\οδος\a.exe");
+    let inside_word: WindowsPath = WindowsPath::new(r"C:\οδοσ\a.exe");
+    assert_eq!(capital, end_of_word);
+    assert_eq!(capital, inside_word);
+    assert_eq!(end_of_word.comparison_key(), inside_word.comparison_key());
+    assert!(capital.is_in_folder(&WindowsPath::new(r"c:\οδος")));
+    assert_ne!(
+        WindowsPath::new(r"C:\Straße\a.exe"),
+        WindowsPath::new(r"C:\Strasse\a.exe")
+    );
+}
+
+/// Equality looks at the names one by one and the key joins them.
+/// Both must say the same,
+/// or a path could be found in a list and missing from a set.
+#[test]
+fn equality_and_key_agree() {
+    let texts: [&str; 10] = [
+        "",
+        r"\",
+        r"C:\",
+        r"C:\Games\a.exe",
+        "c:/games//A.EXE",
+        r"C:\Games\a.exe\",
+        r"C:\Games\b.exe",
+        r"C:\Games2\a.exe",
+        r"C:\Café\a.exe",
+        r"c:\CAFÉ\A.exe",
+    ];
+    for first in texts {
+        for second in texts {
+            let one: WindowsPath = WindowsPath::new(first);
+            let other: WindowsPath = WindowsPath::new(second);
+            assert_eq!(
+                one == other,
+                one.comparison_key() == other.comparison_key(),
+                "{first} and {second}"
+            );
+        }
+    }
+}

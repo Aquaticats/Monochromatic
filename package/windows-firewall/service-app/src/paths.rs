@@ -15,6 +15,18 @@
 //! ```
 
 /// What:
+///     `wfwc_rule_core::is_windows_itself` recognizes `System`,
+///     which has no folder path.
+/// Why:
+///     A rule for Windows itself watches no folder,
+///     and that one classifier says so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isWindowsItself } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::is_windows_itself;
+/// What:
 ///     `wfwc_rule_core::{ Rule, Target, WindowsPath }` are the stored rule and path values.
 /// Why:
 ///     Watch roots come from folder targets and program target paths.
@@ -201,6 +213,11 @@ pub fn watch_roots_for_rule(rule: &Rule) -> Vec<WindowsPath> {
             path,
             ..
         } => {
+            // What: `is_windows_itself(path)` checks the one classifier for `System`.
+            // Why: Windows itself has no file folder to watch.
+            if is_windows_itself(path) {
+                return roots;
+            }
             if let Some(folder) = parent_folder(path) {
                 roots.push(folder);
             }

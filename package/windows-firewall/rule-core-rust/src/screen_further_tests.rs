@@ -114,6 +114,7 @@ fn further_lookup_problems_and_svchost_match_the_file() {
         action: Action::Allow,
         program: svchost,
         blocked_folder: None,
+        blocking_rules: Vec::new(),
     };
     assert_screen_matches_section(
         &program_change_confirmation_screen(&change),
@@ -130,6 +131,7 @@ fn further_signed_program_note_matches_the_file() {
         action: Action::Allow,
         program: program_match(lenovo_path, None, Some("Lenovo"), 48, false),
         blocked_folder: None,
+        blocking_rules: Vec::new(),
     };
     let screen: Screen = program_change_confirmation_screen(&change);
     let expected: String = further_section("A signed program, extra line in the question");
@@ -673,4 +675,266 @@ fn deletion_consequence_covers_other_rules_and_windows_defaults() {
             "expected {expected} in {rendered_text}"
         );
     }
+}
+
+/// A program whose question nobody answered stays in the list with its number,
+/// and a note says why it is blocked.
+#[test]
+fn further_stopped_list_with_an_unanswered_program_matches_the_file() {
+    let mut entry: StoppedEntry = stopped_entry(
+        program_match(r"C:\Tools\photo-backup.exe", None, None, 1, false),
+        Some(NOW - 300),
+    );
+    entry.nobody_answered = true;
+    let list: StoppedList = StoppedList {
+        entries: vec![entry],
+        notices: StatusNotices::all_good(),
+        left_out_count: 0,
+        outbound_allows_by_default: false,
+    };
+    assert_screen_matches_section(
+        &stopped_list_screen(&list, NOW),
+        "The stopped list with a program whose question nobody answered",
+    );
+}
+
+/// The stopped list shows System with the note that it is Windows itself.
+#[test]
+fn further_stopped_list_with_system_matches_the_file() {
+    let entries: Vec<StoppedEntry> = vec![stopped_entry(
+        program_match("System", None, None, 17, false),
+        None,
+    )];
+    let list: StoppedList = StoppedList {
+        entries,
+        notices: StatusNotices::all_good(),
+        left_out_count: 0,
+        outbound_allows_by_default: false,
+    };
+    assert_screen_matches_section(
+        &stopped_list_screen(&list, NOW),
+        "The stopped list with System, the core of Windows",
+    );
+}
+
+/// Allowing or blocking System asks with its own words and the anyway question.
+#[test]
+fn further_system_confirmations_match_the_file() {
+    let allow_change: ProgramChange = ProgramChange {
+        action: Action::Allow,
+        program: program_match("System", None, None, 17, false),
+        blocked_folder: None,
+        blocking_rules: Vec::new(),
+    };
+    assert_screen_matches_section(
+        &program_change_confirmation_screen(&allow_change),
+        "System (wfwc allow 1)",
+    );
+    let block_change: ProgramChange = ProgramChange {
+        action: Action::Block,
+        program: program_match("System", None, None, 17, false),
+        blocked_folder: None,
+        blocking_rules: Vec::new(),
+    };
+    assert_screen_matches_section(
+        &program_change_confirmation_screen(&block_change),
+        "Block System",
+    );
+}
+
+/// A System answer in wfwc rules shows the note that it is Windows itself.
+#[test]
+fn further_system_rule_row_matches_the_file() {
+    let entries: Vec<RuleEntry> = vec![rule_entry(
+        program_rule("System", Action::Allow, None, None, Expiry::Forever),
+        None,
+        None,
+        None,
+        None,
+        false,
+    )];
+    let rows: Vec<Line> = super::rule_rows::rule_rows(&entries, NOW, false);
+    let screen: Screen = Screen::new(rows, None);
+    assert_screen_matches_section(&screen, "A System rule in wfwc rules");
+}
+
+/// The allow questions that name blocking rules and the undo wording match their further sections.
+#[test]
+fn further_allow_over_rules_screens_match_the_file() {
+    let chrome: &str = r"C:\Program Files\Google\Chrome\Application\chrome.exe";
+    let program: ProgramMatch = program_match(chrome, None, None, 0, false);
+    let one_rule: ProgramChange = ProgramChange {
+        action: Action::Allow,
+        program: program.clone(),
+        blocked_folder: None,
+        blocking_rules: vec![BlockingRule {
+            name: "Block Chrome".to_string(),
+            came_with_windows: false,
+        }],
+    };
+    assert_screen_matches_section(
+        &program_change_confirmation_screen(&one_rule),
+        "Allow a program a rule keeps off the internet",
+    );
+    let windows_rule: ProgramChange = ProgramChange {
+        action: Action::Allow,
+        program: program.clone(),
+        blocked_folder: None,
+        blocking_rules: vec![BlockingRule {
+            name: "File sharing".to_string(),
+            came_with_windows: true,
+        }],
+    };
+    assert_screen_matches_section(
+        &program_change_confirmation_screen(&windows_rule),
+        "Allow a program a rule of Windows keeps off the internet",
+    );
+    let policy_names: Vec<String> = vec!["policy-block-gpo".to_string()];
+    assert_screen_matches_section(
+        &program_blocked_by_policy_screen(&program, policy_names.as_slice()),
+        "Allow a program a policy rule keeps off the internet",
+    );
+    let several_policy: Vec<String> = vec!["policy-one".to_string(), "policy-two".to_string()];
+    let several_text: String = rendered_block(&program_blocked_by_policy_screen(
+        &program,
+        several_policy.as_slice(),
+    ));
+    assert!(
+        several_text
+            .contains("Whoever manages this PC set those rules, so allowing changes nothing."),
+        "text: {several_text}"
+    );
+    let one_folder: FolderAllowRequest = FolderAllowRequest {
+        path: path(r"C:\Games"),
+        program_count: 1,
+        programs_with_own_decision: 0,
+        programs_blocked_by_other_rules: 1,
+        blocking_rules: vec![BlockingRule {
+            name: "Block One".to_string(),
+            came_with_windows: false,
+        }],
+        all_blocking_rules_came_with_windows: false,
+        more_blocking_rules: 0,
+        blocked_program_path: Some(path(r"C:\Games\one.exe")),
+    };
+    assert_screen_matches_section(
+        &folder_allow_confirmation_screen(&one_folder),
+        "Allow a folder with its only program kept blocked by a rule",
+    );
+    let windows_folder: FolderAllowRequest = FolderAllowRequest {
+        path: path(r"C:\Games"),
+        program_count: 3,
+        programs_with_own_decision: 0,
+        programs_blocked_by_other_rules: 1,
+        blocking_rules: vec![BlockingRule {
+            name: "File sharing".to_string(),
+            came_with_windows: true,
+        }],
+        all_blocking_rules_came_with_windows: true,
+        more_blocking_rules: 0,
+        blocked_program_path: Some(path(r"C:\Games\one.exe")),
+    };
+    assert_screen_matches_section(
+        &folder_allow_confirmation_screen(&windows_folder),
+        "Allow a folder with one program kept blocked by a rule of Windows",
+    );
+    let several_folder: FolderAllowRequest = FolderAllowRequest {
+        path: path(r"C:\Games"),
+        program_count: 3,
+        programs_with_own_decision: 0,
+        programs_blocked_by_other_rules: 2,
+        blocking_rules: vec![
+            BlockingRule {
+                name: "Block One".to_string(),
+                came_with_windows: false,
+            },
+            BlockingRule {
+                name: "Block Two".to_string(),
+                came_with_windows: false,
+            },
+        ],
+        all_blocking_rules_came_with_windows: false,
+        more_blocking_rules: 0,
+        blocked_program_path: Some(path(r"C:\Games\one.exe")),
+    };
+    assert_screen_matches_section(
+        &folder_allow_confirmation_screen(&several_folder),
+        "Allow a folder with several programs kept blocked by rules",
+    );
+    let all_blocked: FolderAllowRequest = FolderAllowRequest {
+        path: path(r"C:\Games"),
+        program_count: 2,
+        programs_with_own_decision: 0,
+        programs_blocked_by_other_rules: 2,
+        blocking_rules: vec![BlockingRule {
+            name: "Block One".to_string(),
+            came_with_windows: false,
+        }],
+        all_blocking_rules_came_with_windows: false,
+        more_blocking_rules: 0,
+        blocked_program_path: Some(path(r"C:\Games\one.exe")),
+    };
+    assert_screen_matches_section(
+        &folder_allow_confirmation_screen(&all_blocked),
+        "Allow a folder with every program kept blocked by a rule",
+    );
+    let more_rules: FolderAllowRequest = FolderAllowRequest {
+        path: path(r"C:\Games"),
+        program_count: 5,
+        programs_with_own_decision: 0,
+        programs_blocked_by_other_rules: 4,
+        blocking_rules: vec![
+            BlockingRule {
+                name: "Block One".to_string(),
+                came_with_windows: false,
+            },
+            BlockingRule {
+                name: "Block Two".to_string(),
+                came_with_windows: false,
+            },
+            BlockingRule {
+                name: "Block Three".to_string(),
+                came_with_windows: false,
+            },
+        ],
+        all_blocking_rules_came_with_windows: false,
+        more_blocking_rules: 1,
+        blocked_program_path: Some(path(r"C:\Games\one.exe")),
+    };
+    assert_screen_matches_section(
+        &folder_allow_confirmation_screen(&more_rules),
+        "Allow a folder with more blocking rules than it names",
+    );
+    let undo: UndoConfirmation = UndoConfirmation {
+        changed_at_unix_seconds: NOW - 20,
+        change: UndoneChange::ProgramAllowed {
+            path: path(chrome),
+            restored_rule_names: vec!["Block Chrome".to_string(), "Windows block".to_string()],
+        },
+        after: UndoAfter::EarlierDecision {
+            action: Action::Block,
+            expiry: Some(Expiry::Forever),
+        },
+    };
+    assert_screen_matches_section(
+        &undo_confirmation_screen(&undo, NOW),
+        "Undo a program that was allowed over blocking rules",
+    );
+}
+
+/// A rule for some connections that stays after an allow is named under "Done."
+#[test]
+fn further_note_about_a_limited_rule_matches_the_file() {
+    let chrome: ProgramMatch = program_match(
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        None,
+        None,
+        4,
+        false,
+    );
+    let done: Screen = done_after_program_change_screen(Action::Allow, &chrome);
+    assert_screen_matches_section(
+        &with_a_rule_that_blocks_some(done, &chrome, "No mail from here"),
+        "A program was allowed and a rule still blocks some of its connections",
+    );
 }

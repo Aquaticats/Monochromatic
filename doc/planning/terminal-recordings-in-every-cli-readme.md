@@ -253,8 +253,7 @@ Probed on 2026-12-22.
   `up` and `down` were reported outdated at line 2
   because a parent process and its privileged child print the start notice,
   two logger fallback notices and the logger append error concurrently in varying order.
-  Scenarios now declare `unorderedLines` for whole lines whose relative order has no
-  meaning to a viewer;
+  Scenarios now declare `unorderedLines` for whole lines whose relative order has no meaning to a viewer;
   the comparison still checks their counts and every other line's order.
   On the [next weekly run](https://github.com/Aquaticats/Monochromatic/actions/runs/51058334453)
   `up` and `down` were reported outdated at line 5
@@ -372,12 +371,16 @@ its readme can embed true video."
   and 206 KB for 25 seconds.
 - **How a README shows it**:
   GitHub removes a `<video>` that names a file of the repository,
-  and plays a file of its own attachment store whose address stands alone on a line;
+  and plays a file of its own attachment store whose address stands alone on a line,
+  also in angle brackets;
   both were seen in the answer of its Markdown API.
   `gh issue comment --attach` uploads the file,
   and [a free plan allows 10 MB for each video](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files).
   The video file stays in this repository as well,
   because the attachment is only a published copy.
+  [Issue #7260](https://github.com/Aquaticats/Monochromatic/issues/7260) holds the published copies;
+  a new recording gets a new comment there,
+  and its address replaces the old one in the README.
 - **Reduced motion**:
   GitHub's player starts only when the reader presses play.
 - **How the weekly check notices an outdated video**:
@@ -390,6 +393,46 @@ its readme can embed true video."
   whose screens stand in its source as exact text.
   A changed layout,
   an added line or another look of a window is not noticed.
+- **What the video of `wfwc` needs**:
+  - The three programs `wfwc.exe`,
+    `wfwc-svc.exe` and `wfwc-popup.exe` in one folder of the guest,
+    built as [its README](../../package/windows-firewall/command-app/README.md) says.
+  - The firewall on and set to stop what goes out,
+    and a pretend network card,
+    because Windows refuses nothing in a guest without any.
+    Both stand under
+    ["A machine to try it on"](../../package/windows-firewall/service-app/doc/what-was-measured-on-windows.md#a-machine-to-try-it-on).
+  - A program that wants to go out.
+    A copy of `C:\Windows\System32\curl.exe` under an invented name,
+    such as `photo-backup.exe`,
+    does.
+- **What the videos of `wfwc` show**.
+  One long video had half a minute in which only a countdown moved,
+  so there are three short ones,
+  each beside the text it shows:
+  1.  `first-start`:
+      `.\wfwc` typed for the first time,
+      its question and the permission window of Windows.
+  2.  `answer-the-window`:
+      a program is stopped,
+      and the window in the corner asks about it.
+      The pointer picks one hour and clicks Allow,
+      and `wfwc rules` shows the decision.
+  3.  `allow-from-the-list`:
+      nobody answered the window,
+      which happens before the video starts.
+      `wfwc` lists what was stopped.
+      `wfwc allow 1`,
+      `y`,
+      the permission window and "Done."
+      Then `wfwc rules` shows the decision,
+      and `wfwc undo` takes it back.
+- **Clicks** go through the mouse of the virtual machine.
+  The window of `wfwc` refuses clicks made by a program and accepts these.
+- **The first picture**:
+  a player shows it until someone presses play,
+  so each scenario names a picture that tells something,
+  and the video opens with it for one frame.
 
 ## Limits
 

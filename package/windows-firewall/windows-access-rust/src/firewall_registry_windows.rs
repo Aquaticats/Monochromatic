@@ -45,6 +45,26 @@ use crate::com::win32_error;
 /// ```
 use crate::error::AccessError;
 /// What:
+///     `crate::firewall_rule::FirewallRule` is every property of one firewall rule as plain values.
+/// Why:
+///     The combined reader returns each local and policy rule in that plain shape with its policy flag.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirewallRule } from './firewall_rule.ts';
+/// ```
+/// What:
+///     `crate::firewall_registry_rule` parses registry rule text
+///     and `same_policy_rule` matches a local rule with its policy copy.
+/// Why:
+///     Policy rules are read from registry text and must not be listed twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { samePolicyRule } from './firewall_registry_rule.ts';
+/// ```
+use crate::firewall_registry_rule::same_policy_rule;
+/// What:
 ///     `crate::firewall_registry_rule::{blocking_rule_from_registry_data, display_name_from_registry_data}`
 ///     turn one registry value's text into a rule or a display name.
 /// Why:
@@ -58,6 +78,16 @@ use crate::firewall_registry_rule::{
     blocking_rule_from_registry_data,
     display_name_from_registry_data,
 };
+/// What:
+///     `crate::firewall_rule::FirewallRule` is every property of one firewall rule as plain values.
+/// Why:
+///     The combined reader returns each local and policy rule in that plain shape with its policy flag.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirewallRule } from './firewall_rule.ts';
+/// ```
+use crate::firewall_rule::FirewallRule;
 /// What:
 ///     `crate::registry_bytes::wide_text_from_bytes` decodes a UTF-16 registry string value.
 /// Why:
@@ -403,4 +433,39 @@ pub fn read_firewall_registry() -> Result<FirewallRegistry, AccessError> {
         }
     }
     return Ok(registry);
+}
+
+/// What:
+///     `firewall_rules_with_policy` reads every local rule and every policy rule,
+///     marking each with whether policy owns it.
+/// Why:
+///     Policy rules are absent from the local COM collection on the probed build,
+///     and commands must name them and refuse to change them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function firewallRulesWithPolicy(): [FirewallRule, boolean][]
+/// ```
+pub fn firewall_rules_with_policy() -> Result<Vec<(FirewallRule, bool)>, AccessError> {
+    let local: Vec<FirewallRule> = crate::firewall_windows::firewall_rules()?;
+    let registry: FirewallRegistry = read_firewall_registry()?;
+    // What: `Vec::new()` starts the empty owned list of rule and policy-flag pairs.
+    // Why: Every local rule comes first and missing policy rules follow once.
+    let mut rules: Vec<(FirewallRule, bool)> = Vec::new();
+    for rule in local {
+        let managed: bool = registry
+            .policy_rules
+            .iter()
+            .any(|policy| return same_policy_rule(&policy.firewall_rule, &rule));
+        rules.push((rule, managed));
+    }
+    for policy in registry.policy_rules {
+        let listed: bool = rules
+            .iter()
+            .any(|(rule, _)| return same_policy_rule(&policy.firewall_rule, rule));
+        if !listed {
+            rules.push((policy.firewall_rule, true));
+        }
+    }
+    return Ok(rules);
 }

@@ -60,8 +60,9 @@ Do not repeat the migration or roll back the home dataset.
   ZFS verifies reads against each dataset's own checksums.
   The comparison established that the paths and bytes in two independently written trees agreed.
 - At 22:11 UTC the original went into root-only custody.
-  Its recovery snapshot is `zpcachyos/ROOT/cos/home@before-checkout-migration-2026-12-13`.
-  Keep both.
+  Its recovery snapshot was `zpcachyos/ROOT/cos/home@before-checkout-migration-2026-12-13`.
+  Both were deleted on 2026-12-23 by the owner's decision
+  ([answers of that day](../decision/owner-answers-of-2026-12-23-on-the-full-home-drive.md)).
   The immutable flag was checked on the empty directory before mounting over it.
   A mounted checkout hides that flag from `doctor`.
 - All 29 Git registrations and 149 administration file digests matched.

@@ -111,3 +111,6 @@ Stated on 2026-12-21.
 - The code keeps the full comment rule (2026-12-22,
   "Keep the full rule").
 - The program on the owner's PC is replaced only when the owner says so.
+  On 2026-12-23 it was replaced by the finished one over SSH,
+  "Do it all from here".
+  We had recommended that the owner starts it at the PC.

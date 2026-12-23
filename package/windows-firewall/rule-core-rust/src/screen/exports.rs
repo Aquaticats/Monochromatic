@@ -9,6 +9,17 @@
 //! ```
 
 /// What:
+///     `super::allow_over_rules_lines` with the note about a rule that still blocks some connections.
+/// Why:
+///     The command adds it to "Done."
+///     after an allow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { withARuleThatBlocksSome } from './allow_over_rules_lines.ts';
+/// ```
+pub use super::allow_over_rules_lines::with_a_rule_that_blocks_some;
+/// What:
 ///     `super::answer_deletion::delete_own_answer_confirmation_screen` builds the screen
 ///     before forgetting one of the person's own program,
 ///     folder or port answers.
@@ -187,6 +198,16 @@ pub use super::outcomes::{
     undo_too_late_screen,
 };
 /// What:
+///     `super::own_block_wins` with what is said when an earlier block still holds after an allow.
+/// Why:
+///     The command shows it in place of "Done."
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ownBlockWinsScreen } from './own_block_wins.ts';
+/// ```
+pub use super::own_block_wins::own_block_wins_screen;
+/// What:
 ///     `super::takeover_run_screens` builders for progress lines,
 ///     the start and end screens and failure phrases re-exported here.
 /// Why:
@@ -203,6 +224,17 @@ pub use super::outcomes::{
 ///   takeoverUnknownEndingScreen } from './takeover_run_screens.ts';
 /// ```
 pub use super::program_command::program_invocation;
+/// What:
+///     `super::program_policy_refusal::program_blocked_by_policy_screen` names the policy rule
+///     that keeps a program off the internet and says allowing changes nothing.
+/// Why:
+///     `wfwc allow` shows this refusal through the one `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { programBlockedByPolicyScreen } from './program_policy_refusal.ts';
+/// ```
+pub use super::program_policy_refusal::program_blocked_by_policy_screen;
 /// What:
 ///     The question types re-exported for the command loop that reads answers.
 /// Why:
@@ -434,7 +466,11 @@ pub use super::takeover_ending_screens::{
 /// ```ts
 /// export { takeoverFailurePhrase } from './takeover_failure_phrase.ts';
 /// ```
-pub use super::takeover_failure_phrase::takeover_failure_phrase;
+pub use super::takeover_failure_phrase::{
+    takeover_failure_phrase,
+    takeover_failure_phrase_with_direction,
+    takeover_other_build_phrase,
+};
 /// What:
 ///     `super::takeover_offer::takeover_duration_phrase` and `takeover_offer_screen`
 ///     say how long a take-over takes and ask the one offer question.
@@ -645,4 +681,19 @@ pub use super::values::{
     UndoneChange,
     UpdateFollowed,
     WaitingProgram,
+};
+/// What:
+///     `super::what_a_folder_is` with the two facts about a folder and how they are added to a question.
+/// Why:
+///     `wfwc allow` and `wfwc block` add them to the question about a folder,
+///     through the `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { WhatAFolderIs, whatAFolderIs, withWhatTheFolderIs } from './what_a_folder_is.ts';
+/// ```
+pub use super::what_a_folder_is::{
+    WhatAFolderIs,
+    what_a_folder_is,
+    with_what_the_folder_is,
 };

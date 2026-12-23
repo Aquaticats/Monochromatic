@@ -100,6 +100,17 @@ use crate::screen::text::{
 /// ```
 use crate::screen::values::ThisNetwork;
 /// What:
+///     `crate::windows_programs::is_never_asked_about` says whether a program is `svchost.exe` or `System`.
+/// Why:
+///     Nobody starts these two,
+///     so nobody can be told to try them again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isNeverAskedAbout } from '../windows_programs.ts';
+/// ```
+use crate::windows_programs::is_never_asked_about;
+/// What:
 ///     `crate::word_lookup_types::ProgramMatch` is the program a finished change applied to.
 /// Why:
 ///     The done screen needs its file name and refusal count to decide whether to say to try again.
@@ -248,6 +259,9 @@ pub fn change_failed_screen(message: &str) -> Screen {
 /// Why:
 ///     An allowed program that was refused says `Try again in cargo.`,
 ///     while a program that was never refused only says done and undo.
+///     So do `svchost.exe` and `System`:
+///     they are parts of Windows that nobody starts,
+///     and Windows tries again by itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -257,8 +271,9 @@ pub fn done_after_program_change_screen(
     action: Action,
     program: &ProgramMatch,
 ) -> Screen {
-    // `&&` joins two conditions: the action is Allow and the program was refused at least once.
-    if action == Action::Allow && program.refused_count > 0 {
+    let somebody_starts_it: bool = !is_never_asked_about(&program.path);
+    // Only a program that was stopped has something to try again.
+    if action == Action::Allow && program.refused_count > 0 && somebody_starts_it {
         let file_name: String = program_file_name(&program.path);
         // `strip_exe_extension` returns the name without its `.exe` suffix for the retry sentence.
         let stem: String = strip_exe_extension(&file_name);

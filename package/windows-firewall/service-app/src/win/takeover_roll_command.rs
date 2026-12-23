@@ -185,7 +185,7 @@ pub(crate) fn rollback_command(
         write_journal(journal_path.as_path(), &journal)?;
     }
     rollback_journal(&mut journal, journal_path.as_path(), progress)
-        .map_err(TakeoverFailure::rollback_failed)?;
+        .map_err(|error| return TakeoverFailure::rollback_failed(error).with_putting_back(true))?;
     return Ok(TakeoverOutcome::RolledBack {
         old_service_was_running: journal.old_service_was_running,
     });
