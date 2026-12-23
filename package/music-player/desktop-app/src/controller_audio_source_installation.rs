@@ -118,8 +118,6 @@ impl Controller {
         // ```ts
         // if (this.sourceRoot) { ... }
         // ```
-        // A folder is being opened: whatever was asked about the one before is dropped.
-        self.forget_folder_questions();
         if let Some(root) = self.source_root.clone() {
             // What:     `if let Some(watcher) = self.watcher.as_mut() { watcher.watch(&root); }`.
             //           Mutably borrow the watcher and re-point it.
