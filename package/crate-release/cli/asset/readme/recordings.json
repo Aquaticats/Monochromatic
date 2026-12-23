@@ -1,0 +1,31 @@
+{
+  "command": "node",
+  "entry": "dist/readme-dispatch.mjs",
+  "installInHome": true,
+  "build": [
+    {
+      "program": "./node_modules/.bin/rolldown",
+      "arguments": [
+        "package/crate-release/cli/bin/dispatch-release.ts",
+        "--platform",
+        "node",
+        "--format",
+        "esm",
+        "--file",
+        "package/crate-release/cli/dist/readme-dispatch.mjs"
+      ]
+    },
+    {
+      "program": "./node_modules/.bin/rolldown",
+      "arguments": [
+        "package/crate-release/cli/bin/await-release.ts",
+        "--platform",
+        "node",
+        "--format",
+        "esm",
+        "--file",
+        "package/crate-release/cli/dist/readme-await.mjs"
+      ]
+    }
+  ]
+}

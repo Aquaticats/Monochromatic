@@ -72,6 +72,7 @@ export {
   FS_ID_MASK,
   LOG_FILE_MASK,
   PROCESS_MASK,
+  SPAWN_ID_MASK,
   stagedCommandPositionMask,
   VERSION_MASK,
   type TextMask,
