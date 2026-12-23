@@ -493,8 +493,11 @@ fn first_run_declined_says_nothing_changed_and_will_offer_again() {
     });
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 1);
-    assert!(output.contains("Nothing was changed."));
-    assert!(output.contains("wfwc will offer this again."));
+    assert!(output.contains("Nothing was changed."), "output: {output}");
+    assert!(
+        output.contains("wfwc will offer this again."),
+        "output: {output}"
+    );
     assert!(env.setup_steps_seen.is_empty());
 }
 

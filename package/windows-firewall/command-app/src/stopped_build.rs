@@ -134,6 +134,7 @@ fn is_shared_host(path: &WindowsPath) -> bool {
 /// ```
 fn add_refused_row(
     rows: &mut Vec<StoppedRow>,
+    index_by_path: &mut std::collections::HashMap<String, usize>,
     path: &WindowsPath,
     count: u32,
     ports: &[u16],
@@ -142,29 +143,29 @@ fn add_refused_row(
     last_time: &str,
 ) {
     let parsed: Option<i64> = parse_iso8601_to_unix_seconds(last_time);
-    // `Vec::iter_mut` finds a row for the same path without case questions.
-    for row in rows.iter_mut() {
-        if row.path == *path {
-            row.count = row.count.saturating_add(count);
-            for port in ports {
-                if !row.ports.contains(port) && row.ports.len() < 16 {
-                    row.ports.push(*port);
-                }
+    let key: String = path.as_str().to_lowercase();
+    if let Some(index) = index_by_path.get(key.as_str()).copied() {
+        let row: &mut StoppedRow = &mut rows[index];
+        row.count = row.count.saturating_add(count);
+        for port in ports {
+            if !row.ports.contains(port) && row.ports.len() < 16 {
+                row.ports.push(*port);
             }
-            row.ports_truncated = row.ports_truncated || ports_truncated;
-            if row.blocked_by_rule.is_none() {
-                row.blocked_by_rule = blocked_by_rule.clone();
-            }
-            if let (Some(new_time), Some(old_time)) = (parsed, row.last_seconds)
-                && new_time > old_time
-            {
-                row.last_seconds = Some(new_time);
-            } else if row.last_seconds.is_none() {
-                row.last_seconds = parsed;
-            }
-            return;
         }
+        row.ports_truncated = row.ports_truncated || ports_truncated;
+        if row.blocked_by_rule.is_none() {
+            row.blocked_by_rule = blocked_by_rule;
+        }
+        if let (Some(new_time), Some(old_time)) = (parsed, row.last_seconds)
+            && new_time > old_time
+        {
+            row.last_seconds = Some(new_time);
+        } else if row.last_seconds.is_none() {
+            row.last_seconds = parsed;
+        }
+        return;
     }
+    index_by_path.insert(key, rows.len());
     rows.push(StoppedRow {
         path: path.clone(),
         count,
@@ -186,28 +187,17 @@ fn add_refused_row(
 /// function sortStoppedRows(rows: StoppedRow[]): void
 /// ```
 fn sort_stopped_rows(rows: &mut [StoppedRow]) {
-    let mut index: usize = 1;
-    while index < rows.len() {
-        let mut position: usize = index;
-        while position > 0 {
-            let left: &StoppedRow = &rows[position - 1];
-            let right: &StoppedRow = &rows[position];
-            let left_key: (std::cmp::Reverse<u32>, String) = (
-                std::cmp::Reverse(left.count),
-                left.path.as_str().to_lowercase(),
-            );
-            let right_key: (std::cmp::Reverse<u32>, String) = (
-                std::cmp::Reverse(right.count),
-                right.path.as_str().to_lowercase(),
-            );
-            if left_key <= right_key {
-                break;
-            }
-            rows.swap(position - 1, position);
-            position -= 1;
-        }
-        index += 1;
-    }
+    rows.sort_by(|left, right| {
+        let left_key: (std::cmp::Reverse<u32>, String) = (
+            std::cmp::Reverse(left.count),
+            left.path.as_str().to_lowercase(),
+        );
+        let right_key: (std::cmp::Reverse<u32>, String) = (
+            std::cmp::Reverse(right.count),
+            right.path.as_str().to_lowercase(),
+        );
+        return left_key.cmp(&right_key);
+    });
 }
 
 /// What:
@@ -230,26 +220,39 @@ pub fn build_stopped_list(
     let report: crate::environment::FirewallReport = env.firewall_report().unwrap_or_default();
     let other_rules: Vec<wfwc_service_messages::OtherRule> =
         env.all_other_rules().unwrap_or_default();
-    let mut rows: Vec<StoppedRow> = Vec::new();
-    for entry in &view.entries {
-        let mut block_rule: Option<String> = None;
-        for rule in &other_rules {
-            if rule.action != wfwc_rule_core::Action::Block || !rule.enabled {
-                continue;
-            }
-            let same_program: bool = rule
-                .application_name
-                .trim()
-                .eq_ignore_ascii_case(entry.program.as_str());
-            let same_port: bool = rule
-                .local_ports
-                .split(',')
-                .any(|part| return part.trim() == entry.port.to_string());
-            if same_program || same_port {
-                block_rule = Some(rule.name.clone());
-                break;
+    let mut rules_by_program: std::collections::HashMap<String, String> =
+        std::collections::HashMap::new();
+    let mut rules_by_port: std::collections::HashMap<String, String> =
+        std::collections::HashMap::new();
+    for rule in &other_rules {
+        if rule.action != wfwc_rule_core::Action::Block || !rule.enabled {
+            continue;
+        }
+        let program_key: String = rule.application_name.trim().to_lowercase();
+        if !program_key.is_empty() {
+            rules_by_program
+                .entry(program_key)
+                .or_insert_with(|| return rule.name.clone());
+        }
+        for port in rule.local_ports.split(',') {
+            let key: String = port.trim().to_string();
+            if !key.is_empty() {
+                rules_by_port
+                    .entry(key)
+                    .or_insert_with(|| return rule.name.clone());
             }
         }
+    }
+    let mut rows: Vec<StoppedRow> = Vec::new();
+    let mut index_by_path: std::collections::HashMap<String, usize> =
+        std::collections::HashMap::new();
+    for entry in &view.entries {
+        let program_key: String = entry.program.as_str().to_lowercase();
+        let port_key: String = entry.port.to_string();
+        let block_rule: Option<String> = rules_by_program
+            .get(program_key.as_str())
+            .or_else(|| return rules_by_port.get(port_key.as_str()))
+            .cloned();
         let (ports, ports_truncated): (&[u16], bool) =
             if entry.direction == wfwc_rule_core::Direction::Incoming {
                 (entry.ports.as_slice(), entry.ports_truncated)
@@ -258,6 +261,7 @@ pub fn build_stopped_list(
             };
         add_refused_row(
             &mut rows,
+            &mut index_by_path,
             &entry.program,
             entry.refused_count,
             ports,

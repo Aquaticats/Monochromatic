@@ -25,6 +25,7 @@ use crate::environment::{
 /// Why:
 ///     This file keeps its documentation beside the code.
 use crate::output::{
+    ask_question,
     confirm_screen,
     show_screen,
 };
@@ -193,7 +194,8 @@ pub fn offer_setup(
     let mut steps: Vec<SetupStep> = plan.steps.clone();
     if has_firewall {
         let firewall_screen: Screen = switch_firewall_confirmation_screen();
-        if !confirm_screen(env, &firewall_screen, yes) {
+        let meaning = ask_question(env, &firewall_screen);
+        if meaning != wfwc_rule_core::screen::AnswerMeaning::Confirm {
             steps.retain(|step| return !matches!(step, SetupStep::SwitchOnFirewall));
         }
     }

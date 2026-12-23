@@ -83,6 +83,13 @@ pub fn change_answer_from_reply(reply: Reply) -> ChangeAnswer {
                 reason,
             };
         }
+        Reply::ServiceState {
+            ..
+        } => {
+            return ChangeAnswer::Changed {
+                undo_remaining_seconds: 0,
+            };
+        }
         Reply::Undone => return ChangeAnswer::Undone,
         Reply::NothingToUndo => return ChangeAnswer::NothingToUndo,
         Reply::UndoTooLate => return ChangeAnswer::UndoTooLate,

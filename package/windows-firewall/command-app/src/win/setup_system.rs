@@ -99,6 +99,7 @@ use windows::Win32::System::Services::{
     SERVICE_RUNNING,
     SERVICE_START,
     SERVICE_STATUS,
+    SERVICE_STOP,
     StartServiceW,
 };
 /// What:
@@ -251,7 +252,7 @@ pub fn stop_service_and_wait() -> Result<(), String> {
         OpenServiceW(
             manager,
             PCWSTR(name.as_ptr()),
-            SERVICE_QUERY_STATUS | SERVICE_CONTROL_STOP,
+            SERVICE_QUERY_STATUS | SERVICE_STOP,
         )
     };
     let service: SC_HANDLE = match service_result {

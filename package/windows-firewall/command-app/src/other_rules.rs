@@ -108,30 +108,19 @@ pub fn matching_other_rules(
 /// function sortOtherRules(rules: OtherRule[]): void
 /// ```
 fn sort_other_rules(rules: &mut [OtherRule]) {
-    let mut index: usize = 1;
-    while index < rules.len() {
-        let mut position: usize = index;
-        while position > 0 {
-            let left: &OtherRule = &rules[position - 1];
-            let right: &OtherRule = &rules[position];
-            let left_key: (bool, String, String) = (
-                is_windows_builtin_other(left),
-                left.name.to_lowercase(),
-                left.description.clone(),
-            );
-            let right_key: (bool, String, String) = (
-                is_windows_builtin_other(right),
-                right.name.to_lowercase(),
-                right.description.clone(),
-            );
-            if left_key <= right_key {
-                break;
-            }
-            rules.swap(position - 1, position);
-            position -= 1;
-        }
-        index += 1;
-    }
+    rules.sort_by(|left, right| {
+        let left_key: (bool, String, String) = (
+            is_windows_builtin_other(left),
+            left.name.to_lowercase(),
+            left.description.to_lowercase(),
+        );
+        let right_key: (bool, String, String) = (
+            is_windows_builtin_other(right),
+            right.name.to_lowercase(),
+            right.description.to_lowercase(),
+        );
+        return left_key.cmp(&right_key);
+    });
 }
 
 /// What:

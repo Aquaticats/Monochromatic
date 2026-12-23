@@ -347,6 +347,7 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
     }
     let probe_before = setup_system::service_probe();
     let mut service_was_running: bool = probe_before.running;
+    let mut restart_after_copy: bool = false;
     std::fs::create_dir_all(folder.as_path())
         .map_err(|error| return format!("cannot create the install folder: {error}"))?;
     for step in steps {
@@ -358,6 +359,7 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
                 if service_was_running {
                     setup_system::stop_service_and_wait()?;
                     service_was_running = false;
+                    restart_after_copy = true;
                 }
                 let current: PathBuf = std::env::current_exe()
                     .map_err(|error| return format!("cannot find the program path: {error}"))?;
@@ -373,6 +375,9 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
                 setup_system::set_folder_permissions(folder.as_path())?;
                 std::fs::write(folder.join(MARKER_FILE), MARKER_TEXT)
                     .map_err(|error| return format!("cannot write the setup marker: {error}"))?;
+                if restart_after_copy {
+                    setup_system::start_service_and_wait()?;
+                }
             }
             ScreenSetupStep::InstallService => {
                 run_service_command("install")?;

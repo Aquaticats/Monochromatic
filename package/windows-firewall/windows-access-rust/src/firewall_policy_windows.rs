@@ -34,7 +34,8 @@ use crate::error::AccessError;
 use windows::Win32::Foundation::VARIANT_BOOL;
 /// What:
 ///     `windows::Win32::NetworkManagement::WindowsFirewall::{ INetFwPolicy2, NET_FW_ACTION_BLOCK, NET_FW_MODIFY_STATE_OK, NET_FW_PROFILE2_DOMAIN, NET_FW_PROFILE2_PRIVATE, NET_FW_PROFILE2_PUBLIC, NET_FW_PROFILE_TYPE2, NetFwPolicy2 }`
-///     are the firewall policy object, profiles and enum values.
+///     are the firewall policy object,
+///     profiles and enum values.
 /// Why:
 ///     The policy object reports the active profile,
 ///     whether the firewall is enabled and the default outbound action.

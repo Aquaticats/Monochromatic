@@ -244,6 +244,13 @@ mod rules_setup_tests;
 #[path = "stopped_tests.rs"]
 mod stopped_tests;
 /// What:
+///     `mod timing_tests` declares timing controls with 2000 rules.
+/// Why:
+///     Commands must answer within a second when nothing has to be searched.
+#[cfg(test)]
+#[path = "timing_tests.rs"]
+mod timing_tests;
+/// What:
 ///     `pub mod win` declares the Windows-only driver folder.
 /// Why:
 ///     The crate root compiles on Linux while every Windows call lives behind this module.

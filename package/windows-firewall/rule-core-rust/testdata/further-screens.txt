@@ -3,11 +3,11 @@
 === The service is not installed or not running (first lines of wfwc, before anything else)
   The background part of wfwc is not running.
   New programs in your folders are not covered, and no questions appear.
-  To start it:  wfwc setup
+  Type wfwc, it offers to repair this.
 
 === Refusals are not recorded
   Windows is not recording what it stops, so this list may be empty or old.
-  To switch that on:  wfwc setup
+  Type wfwc, it offers to repair this.
 
 === wfwc, nothing was stopped
   Nothing was stopped today.
@@ -88,8 +88,11 @@
 
 === How long an answer still lasts, in wfwc rules
     blocked   LenovoVantageService.exe    until the PC restarts, nobody answered
-    allowed   ShareX                      for 12 more minutes
+              C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78\LenovoVantageService.exe
+    allowed   ShareX.exe                  for 12 more minutes
+              C:\Program Files\ShareX\ShareX.exe
     allowed   chrome.exe                  only port 443
+              C:\Program Files\Google\Chrome\Application\chrome.exe
 
 === wfwc undo, nothing to undo
   There is nothing to undo.
@@ -217,12 +220,12 @@
 
 === The service did not answer
   The background part of wfwc did not answer.
-  To start or repair it:  wfwc setup
+  Type wfwc, it offers to repair this.
 
 === An allowed program is still refused
   chrome.exe was allowed, but it is still refused.
   A rule named "File sharing" blocks it, and Windows lets a block win over an allow.
-  To find that rule:  wfwc rules
+  To find that rule:  wfwc rules File sharing
 
 === A change without a terminal and without --yes
   Nothing was asked because this is not a terminal, so nothing was changed.
@@ -237,21 +240,21 @@
   See what was stopped:  wfwc
 
 === An older version of wfwc is installed
-  An older version of wfwc is installed on this PC.
-  This build leaves it alone and changes nothing.
-  Remove the older version first if you want to replace it.
+  An older wfwc is installed on this PC.
+  It goes on working, and nothing was changed.
+  Taking over its folders and programs comes in a later version.
 
 === wfwc setup, with nothing wrong
   Everything is already set up.
 
 === wfwc setup, what it will do
-  wfwc setup will:
+  wfwc will:
 
     1  put the programs in C:\Program Files\wfwc
     2  install the background service
     3  start the background service
-    4  switch on recording of refused connections
-    5  put C:\Program Files\wfwc on the PATH
+    4  remember what Windows stops, so wfwc can list it
+    5  make the word wfwc work in every terminal
 
   Type y to do it, or press Enter to leave it: 
 
@@ -259,15 +262,17 @@
   wfwc is set up.
   The programs are in C:\Program Files\wfwc.
   The background service is installed and running.
-  Refused connections are recorded.
-  wfwc is on the PATH. Open a new terminal to use it.
+  wfwc remembers what Windows stops.
+  The word wfwc works in every new terminal.
+  Windows Firewall is on.
 
 === wfwc setup, something did not hold
   wfwc setup finished, but not everything holds.
   The programs are in C:\Program Files\wfwc.
   The background service is installed and running.
-  Refused connections are not recorded.
-  wfwc is on the PATH. Open a new terminal to use it.
+  wfwc does not remember what Windows stops.
+  The word wfwc works in every new terminal.
+  Windows Firewall is on.
 
 === Changing how long one of your own answers lasts
   Blocked: C:\Program Files\Adobe will now last 1 hour.
@@ -281,7 +286,8 @@
 === The stopped list with one entry covering several ports
   Stopped today, because nothing allows them yet:
 
-    1  a Windows service    91 times, on 3 ports, Windows does not say which one
+    1  svchost.exe (a Windows service)    91 times, on ports 445, 5353, 5355, open it with
+                                          wfwc open 445, Windows does not say which one
        C:\Windows\System32\svchost.exe
 
   Let one use the internet:   wfwc allow 1
@@ -290,8 +296,8 @@
 === The stopped list with more left out
   Stopped today, because nothing allows them yet:
 
-    1  ShareX    12 times
-       C:\Program Files\ShareX
+    1  ShareX.exe    12 times
+       C:\Program Files\ShareX\ShareX.exe
   5 programs were left out because the list is full.
 
   Let one use the internet:   wfwc allow 1

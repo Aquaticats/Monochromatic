@@ -304,10 +304,7 @@ pub fn setup_offer_screen(
 /// function setupDeclinedAgainScreen(): Screen
 /// ```
 pub fn setup_declined_again_screen() -> Screen {
-    let lines: Vec<Line> = Vec::from([
-        Line::plain("  Nothing was changed."),
-        Line::plain("  wfwc will offer this again."),
-    ]);
+    let lines: Vec<Line> = Vec::from([Line::plain("  wfwc will offer this again.")]);
     return Screen::new(lines, None);
 }
 
