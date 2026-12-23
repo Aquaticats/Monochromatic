@@ -1,7 +1,8 @@
 //! What:
 //! The downloads that sit directly inside `<toolchain root>/downloads`,
 //! which is the flat layout,
-//! and the removal of every one of them that no install is writing and no process holds.
+//! and the removal of every one of them that no install is writing,
+//! whatever processes there are.
 //! Why:
 //! The flat names are what an earlier release wrote,
 //! `<tool id>-<version>-<file>` directly inside that folder instead of under
@@ -20,12 +21,13 @@
 //! whether anything shows an install is still writing the file
 //! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //! lines 8214 to 8221).
-//! Three facts therefore keep a file:
+//! Two facts therefore keep an entry here:
 //! a name an install writes before it renames (the `.download` suffix),
-//! a descriptor a running process holds on it,
 //! and a folder,
-//! which is a version's own downloads and is judged with that version.
+//! which is a version's own downloads and is judged by the pass over version downloads.
 //! Every other entry that is a regular file goes,
+//! whatever processes there are,
+//! because the owner decided on 2026-12-23 that a downloaded and unpacked archive is no copy a program can be using.
 //! and each path this pass removes is named by the command's own report,
 //! because the removal answers with the paths it took.
 //! A caller imports from `prune_cargo` and never from this file.
@@ -33,7 +35,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the-flat-downloads-a-finished-install-left.ts
-//! export function pruneFlatDownloads(toolchainRoot: string, dryRun: boolean, removed: string[], running: WhatTheRunningProcessesHold): void;  // throws
+//! export function pruneFlatDownloads(toolchainRoot: string, dryRun: boolean, removed: string[]): void;  // throws
 //! function theNameIsAnInstallsTemporaryName(path: string): boolean;
 //! ```
 
@@ -69,10 +71,6 @@ use super::super::util::file_name_text;
 /// Imports the restatement of a failure that follows a removal,
 /// which says what this run had already removed.
 use super::what_a_failed_run_says_it_removed::after_removing;
-/// Imports the one read of this account's processes,
-/// which keeps a file a running process holds.
-use super::what_the_running_processes_hold::WhatTheRunningProcessesHold;
-
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
@@ -142,28 +140,29 @@ fn the_name_is_an_installs_temporary_name(path: &Path) -> bool {
 /// What:
 /// Removes (or,
 /// with `dry_run`,
-/// lists) every flat download under `toolchain_root` that nothing shows an install is still writing or reading,
+/// lists) every flat download under `toolchain_root` that nothing shows an install is still writing,
 /// and adds each path it took to `removed`.
 /// Why:
 /// This is the removal the owner asked for,
 /// and it runs as a step of the pass a person already starts,
 /// so one `store prune` takes every one of them and a `--dry-run` names them without touching one.
 /// A folder directly inside `downloads` is a version's own downloads,
-/// which go with their version and are never this step's;
-/// a file a process holds is one a program is reading right now;
+/// which the pass over version downloads judges and is never this step's;
 /// and a name ending in the suffix an install writes before it renames belongs to that install.
+/// A process holding the file open does not keep it:
+/// an unpacked archive is no copy a program can be using,
+/// and the kernel keeps the bytes readable through the open descriptor after the path is unlinked.
 /// A listing this run cannot read is a failure and names the folder,
 /// because a pass that removed nothing and said nothing would read as a folder with no flat download in it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function pruneFlatDownloads(toolchainRoot: string, dryRun: boolean, removed: string[], running: WhatTheRunningProcessesHold): void  // throws
+/// export function pruneFlatDownloads(toolchainRoot: string, dryRun: boolean, removed: string[]): void  // throws
 /// ```
 pub(super) fn prune_flat_downloads(
     toolchain_root: &Path,
     dry_run: bool,
     removed: &mut Vec<PathBuf>,
-    running: &WhatTheRunningProcessesHold,
 ) -> Result<(), ToolchainError> {
     // What: the folder the flat downloads sit in, `<toolchain root>/downloads`.
     // Why: the listing below reads exactly one level of it, so this is the one path the step is about.
@@ -220,10 +219,10 @@ pub(super) fn prune_flat_downloads(
         // ```ts
         // const isARegularFile = lstatSync(path).isFile();
         // ```
-        let is_a_regular_file: bool = entry
-            .file_type()
-            .map(|kind| return kind.is_file())
-            .unwrap_or(false);
+        let is_a_regular_file: bool = match entry.file_type() {
+            Ok(kind) => kind.is_file(),
+            Err(_) => false,
+        };
         if !is_a_regular_file {
             continue;
         }
@@ -235,17 +234,6 @@ pub(super) fn prune_flat_downloads(
         // if (theNameIsAnInstallsTemporaryName(path)) continue;
         // ```
         if the_name_is_an_installs_temporary_name(&path) {
-            continue;
-        }
-        // What: whether a running process holds this file, as the one read of the process table answered it.
-        // Why: a program reading a download right now is the install or the unpacking that file is for,
-        //  and a removal would unlink it under that program.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (running.keeps(path)) continue;
-        // ```
-        if running.keeps(&path) {
             continue;
         }
         flat.push(path);

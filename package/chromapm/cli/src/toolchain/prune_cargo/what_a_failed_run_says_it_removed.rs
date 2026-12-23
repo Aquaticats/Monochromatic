@@ -89,6 +89,27 @@ pub(crate) fn after_removing(
 }
 
 /// What:
+/// `result` on success,
+/// or its refusal restated with what this run has already removed.
+/// Why:
+/// Every removal site wraps a fallible call the same way,
+/// so one helper keeps the restatement in one place without a closure capturing the removed list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function afterRemovingOn<T>(result: Result<T, ToolchainError>, removed: string[]): Result<T, ToolchainError>
+/// ```
+pub(super) fn after_removing_on<T>(
+    result: Result<T, ToolchainError>,
+    removed: &[PathBuf],
+) -> Result<T, ToolchainError> {
+    return match result {
+        Ok(value) => Ok(value),
+        Err(error) => Err(after_removing(error, removed)),
+    };
+}
+
+/// What:
 /// The failure of a recursive removal,
 /// which may already have unlinked part of the tree,
 /// with what else this run removed.
@@ -112,12 +133,27 @@ pub(super) fn partly_removed(
     return ToolchainError::failure(message);
 }
 
+/// What:
+/// One removed path as the text a report names it by.
+/// Why:
+/// A report joins the removed paths with commas,
+/// and a named helper keeps that join free of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pathText(path: PathBuf): string { return String(path); }
+/// ```
+fn path_text(path: &Path) -> String {
+    return path.display().to_string();
+}
+
 /// The removed directories as one list of paths,
 /// for a report.
 fn paths_named(removed: &[PathBuf]) -> String {
     return removed
         .iter()
-        .map(|path| return path.display().to_string())
+        .map(PathBuf::as_path)
+        .map(path_text)
         .collect::<Vec<String>>()
         .join(", ");
 }

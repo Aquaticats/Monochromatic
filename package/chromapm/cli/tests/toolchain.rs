@@ -383,8 +383,7 @@ fn text(bytes: &[u8]) -> String {
 
 /// What:
 /// The test build's `test-seams` feature,
-/// which the controls of this file need to hand the built program a process table
-/// of their own.
+/// which the controls of this file need to hand the built program a process table of their own.
 /// Why:
 /// Every case here that drives `store prune` names a table through `CHROMAPM_TEST_PROCESS_TABLE`,
 /// and a test build without the feature ignores that variable and reads `/proc` again,
@@ -2326,19 +2325,6 @@ const THE_PID_OF_A_PROCESS_THAT_SHOWS_NOTHING: &str = "4242";
 const THE_PID_OF_A_PROCESS_THAT_HIDES_WHAT_IT_RUNS: &str = "4243";
 
 /// What:
-/// The process number of a second process that hides what it runs,
-/// for the case whose table holds both reasons at once.
-/// Why:
-/// A table's entries are told apart by the numbers the kernel gives processes,
-/// and the two reasons need one process each in one table.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const THE_PID_OF_A_SECOND_PROCESS_THAT_HIDES_WHAT_IT_RUNS = '4244';
-/// ```
-const THE_PID_OF_A_SECOND_PROCESS_THAT_HIDES_WHAT_IT_RUNS: &str = "4244";
-
-/// What:
 /// A process table a control owns,
 /// in the fixture's own folder,
 /// holding no process yet.
@@ -2384,140 +2370,97 @@ fn a_process_that_shows_nothing(
 }
 
 /// What:
-/// One process of that table that hides what it runs and whose start cannot be read.
+/// One process of that table that hides what it runs while the kernel still answers its name,
+/// command line and start record.
 /// Why:
-/// These are the two states the prune's rule is written for and this machine cannot be made to hold:
-/// the machine's own table refuses the four records of a process that made itself non-dumpable,
-/// and it keeps answering `stat` for that process,
-/// while the arm that keeps every copy is the one a start nobody can read reaches.
-/// A plain file where the machine's table holds a link is a record this walk cannot read (`EINVAL`),
-/// and bytes that are no `stat` record are a start it cannot place,
-/// so the entry is the state of a table mounted to hide the records of the processes it lists.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function aProcessThatHidesWhatItRunsAndWhoseStartCannotBeRead(table: string, pid: string): void { const process = join(table, pid); mkdirSync(process, { recursive: true }); writeFileSync(join(process, 'exe'), ''); writeFileSync(join(process, 'stat'), 'not a record of a process\n'); }
-/// ```
-fn a_process_that_hides_what_it_runs_and_whose_start_cannot_be_read(
+/// This is the state a process that made itself non-dumpable leaves on a real machine:
+/// its executable,
+/// working folder,
+/// descriptors and mappings are refused,
+/// and its name,
+/// command line and stat record stay readable.
+/// Its command line names no path in the store,
+/// so under the evidence rule it keeps no copy.
+fn a_hidden_process_showing_what_the_kernel_answers(
     table: &Path,
     pid: &str,
 ) {
     let process: PathBuf = table.join(pid);
     fs::create_dir_all(&process).expect("make the process's folder");
-    // What: a plain file where the machine's table holds a link to the program the process runs.
-    // Why: a read of it is refused with `EINVAL`, which is the arm the walk answers as "this process hides what it
-    //  runs" for a refusal that is not the process's own absence.
     fs::write(process.join("exe"), "").expect("make a record the walk cannot read");
-    // What: bytes that are no `/proc/<pid>/stat` record, where the machine's table holds the twenty-second field the
-    //  start is counted in.
-    // Why: a record that cannot be understood is the start this run cannot read, which keeps every copy.
-    fs::write(process.join("stat"), "not a record of a process\n")
-        .expect("write a start record the walk cannot place");
+    fs::write(process.join("comm"), "kwin_wayland\n").expect("write the process's name");
+    fs::write(
+        process.join("cmdline"),
+        b"/usr/bin/kwin_wayland\0--wayland\0",
+    )
+    .expect("write the process's command line");
+    let stat: Vec<u8> = fs::read("/proc/self/stat").expect("read a real stat record");
+    fs::write(process.join("stat"), stat).expect("write a real stat record");
 }
 
 /// What:
-/// One process of that table that hides what it runs and whose start record this run can read,
-/// started later than any copy a fixture makes.
+/// One process of that table that hides what it runs and whose readable command line names `paths`.
 /// Why:
-/// This is the state a person meets on an ordinary machine:
-/// a program hides its own records with `prctl(PR_SET_DUMPABLE, 0)`,
-/// and the kernel keeps answering its `/proc/<pid>/stat`,
-/// so the pass judges the copies such a process may hold by two times instead of keeping every copy of the store.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function aProcessThatHidesWhatItRunsAndWhoseStartThisRunCanRead(table: string, pid: string): void { const process = join(table, pid); mkdirSync(process, { recursive: true }); writeFileSync(join(process, 'exe'), ''); writeFileSync(join(process, 'stat'), aStartRecordLaterThanAnyCopy()); }
-/// ```
-fn a_process_that_hides_what_it_runs_and_whose_start_this_run_can_read(
+/// A command line that names a path in a copy is readable evidence that the process uses the copy,
+/// and a hidden process leaves it readable.
+fn a_hidden_process_whose_command_line_names(
     table: &Path,
     pid: &str,
+    paths: &[&Path],
 ) {
     let process: PathBuf = table.join(pid);
     fs::create_dir_all(&process).expect("make the process's folder");
-    // What: a plain file where the machine's table holds a link to the program the process runs.
-    // Why: a read of it is refused with `EINVAL`, which is the arm the walk answers as "this process hides what it
-    //  runs" for a refusal that is not the process's own absence.
     fs::write(process.join("exe"), "").expect("make a record the walk cannot read");
-    // What: a `stat` record whose twenty-second field is a start later than every copy, which is the record the walk
-    //  reads for a process it cannot describe.
-    // Why: the arm this control is about is the one where that record can be read, and the comparison then keeps a
-    //  copy unless the process certainly started a whole second before the copy was born.
-    fs::write(process.join("stat"), a_start_record_later_than_any_copy())
-        .expect("write the start record the walk reads");
+    let mut command_line: Vec<u8> = Vec::new();
+    for path in paths {
+        command_line.extend_from_slice(path.as_os_str().as_bytes());
+        command_line.push(0);
+    }
+    fs::write(process.join("cmdline"), command_line).expect("write the process's command line");
 }
 
 /// What:
-/// The field of a process's `stat` record that holds the moment it started,
-/// counted from the field after the program's name in brackets.
+/// One readable process of that table whose executable and working folder lie inside `copy`.
 /// Why:
-/// The crate reads that record by counting from the last closing bracket
-/// (`src/toolchain/archive_staging/the_owner_of_a_hidden_sibling.rs`):
-/// `moment_in` reads the third field as the state
-/// and the twenty-second as the nineteenth after the name,
-/// and this control replaces that one field of a record the kernel wrote.
-const THE_START_FIELD_AFTER_THE_NAME: usize = 19;
-
-/// What:
-/// The start this control writes into that field:
-/// a number of clock ticks no machine reaches,
-/// so no copy a fixture makes is born before the second it places.
-/// Why:
-/// A real hidden process keeps every copy made before it started,
-/// and that is the arm this control reaches.
-/// The figure is made up because it stands for no reading any machine gives a process;
-/// it is later than the fixtures above whenever they are made,
-/// which is the one thing no disposable fixture can stage for itself.
-const A_START_LATER_THAN_ANY_COPY: u64 = u64::MAX / 4;
-
-/// What:
-/// A `/proc/<pid>/stat` record whose twenty-second field is `A_START_LATER_THAN_ANY_COPY`.
-/// Why:
-/// The record is a real one,
-/// this process's own,
-/// read from the kernel with one field replaced,
-/// so the shape this crate's reader walks is the kernel's own and not a stand-in's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function aStartRecordLaterThanAnyCopy(): string { const own = readFileSync('/proc/self/stat', 'utf8'); const closing = own.lastIndexOf(')'); const fields = own.slice(closing + 1).trim().split(/\s+/); fields[THE_START_FIELD_AFTER_THE_NAME] = String(A_START_LATER_THAN_ANY_COPY); return `${own.slice(0, closing + 1)} ${fields.join(' ')}\n`; }
-/// ```
-fn a_start_record_later_than_any_copy() -> String {
-    let own: String =
-        fs::read_to_string("/proc/self/stat").expect("read this process's own stat record");
-    let closing: usize = own.rfind(')').expect("the program's name in brackets");
-    let named: &str = &own[..closing + 1];
-    let mut fields: Vec<String> = own[closing + 1..]
-        .split_ascii_whitespace()
-        .map(|field| return field.to_string())
-        .collect();
-    fields[THE_START_FIELD_AFTER_THE_NAME] = A_START_LATER_THAN_ANY_COPY.to_string();
-    return format!("{named} {}\n", fields.join(" "));
+/// A readable process running a copy is the state that keeps that copy,
+/// and its room is what an empty pass names.
+fn a_readable_process_running_a_copy(
+    table: &Path,
+    pid: &str,
+    copy: &Path,
+) {
+    let process: PathBuf = table.join(pid);
+    fs::create_dir_all(process.join("fd")).expect("make the process's descriptor table");
+    std::os::unix::fs::symlink(copy.join("bin").join("goserve"), process.join("exe"))
+        .expect("name the program the process runs");
+    std::os::unix::fs::symlink(copy.join("bin"), process.join("cwd"))
+        .expect("name the folder the process stands in");
+    fs::write(process.join("maps"), "").expect("write the process's map table");
 }
 
 /// What:
-/// The words every line about a process this run could not read starts with.
+/// The bytes the files under `path` hold,
+/// summed by a work stack.
 /// Why:
-/// A control reads that line out of a standard error stream that carries other notices as well,
-/// one line per tool folder no lock names among them.
-const THE_LINE_ABOUT_A_PROCESS_THIS_RUN_COULD_NOT_READ: &str = "chromapm: this run could not read ";
-
-/// What:
-/// The lines of `stderr` that are about a process this run could not read,
-/// in the order they were written.
-/// Why:
-/// The command says other things on standard error in other states,
-/// and a control about this line must not depend on whether another notice appears beside it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theLinesAboutTheProcesses(stderr: string): string[] { return stderr.split('\n').filter((line) => line.startsWith(THE_LINE_ABOUT_A_PROCESS_THIS_RUN_COULD_NOT_READ)); }
-/// ```
-fn the_lines_about_the_processes_this_run_could_not_read(stderr: &str) -> Vec<String> {
-    return stderr
-        .lines()
-        .filter(|line| return line.starts_with(THE_LINE_ABOUT_A_PROCESS_THIS_RUN_COULD_NOT_READ))
-        .map(|line| return line.to_string())
-        .collect();
+/// The report's room figure for a copy is the size of its whole tree.
+fn the_size_of(path: &Path) -> u64 {
+    let mut total: u64 = 0;
+    let mut pending: Vec<PathBuf> = vec![path.to_path_buf()];
+    while let Some(current) = pending.pop() {
+        let Ok(metadata) = fs::symlink_metadata(&current) else {
+            continue;
+        };
+        if metadata.is_dir() {
+            if let Ok(children) = fs::read_dir(&current) {
+                for child in children.flatten() {
+                    pending.push(child.path());
+                }
+            }
+        } else {
+            total += metadata.len();
+        }
+    }
+    return total;
 }
 
 #[test]
@@ -2781,270 +2724,165 @@ fn the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes() {
     );
 }
 
-/// The other state of the same rule,
-/// which the table a control owns is the only place this machine can hold:
-/// a process of the account hides what it runs and its start record cannot be read,
-/// so the run keeps every copy it might hold and deletes nothing.
-/// The line the run says about it names that second reason,
-/// and the sentence on standard output stays the one a run that found nothing to delete prints,
-/// which names four reasons and none of them is this one.
+/// What:
+/// A process of the account hides what it runs while its name,
+/// command line and stat record stay readable,
+/// three finished copies of a tool no lock names,
+/// and a `store prune` run.
+/// The copy the count leaves out goes,
+/// because what the kernel answers names nothing in the store.
+/// Why:
+/// The owner decided on 2026-12-23 that a process keeps a copy only on readable evidence it uses it,
+/// and a hidden process is evidence of nothing and keeps nothing.
 #[test]
-fn the_prune_keeps_every_copy_when_a_process_that_hides_what_it_runs_has_no_start_this_run_can_read()
- {
+fn a_hidden_process_that_shows_nothing_under_the_store_keeps_no_copy() {
     let fixture = Fixture::new();
     let root = global_toolchain_root(&fixture);
     a_global_lock_naming_nothing(&fixture);
-    // What: three finished copies in a folder no lock names, of which the oldest is the one this pass judges.
-    // Why: a tool keeps its two newest finished versions, so the copy at `1.0.0` is the one a quiet table deletes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const newer of ['2.0.0', '3.0.0']) aFinishedArchiveCopy(root, 'goserve', newer, 'goserve');
-    // const go = aFinishedArchiveCopy(root, 'goserve', '1.0.0', 'goserve');
-    // ```
     for newer in ["2.0.0", "3.0.0"] {
         a_finished_archive_copy(&root, "goserve", newer, "goserve");
     }
     let go: PathBuf = a_finished_archive_copy(&root, "goserve", "1.0.0", "goserve");
-    // What: a table holding one process that hides what it runs and whose start cannot be read.
-    // Why: it is the state the arm that keeps every copy is written for, and no fixture of this machine's own table
-    //  can pose it: the kernel keeps answering `stat` for a process that made itself non-dumpable, and a `hidepid`
-    //  mount is this machine's to decide.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const table = aProcessTableTheControlOwns(fixture);
-    // aProcessThatHidesWhatItRunsAndWhoseStartCannotBeRead(table, THE_PID_OF_A_PROCESS_THAT_HIDES_WHAT_IT_RUNS);
-    // ```
     let table: PathBuf = a_process_table_the_control_owns(&fixture);
-    a_process_that_hides_what_it_runs_and_whose_start_cannot_be_read(
+    a_hidden_process_showing_what_the_kernel_answers(
         &table,
         THE_PID_OF_A_PROCESS_THAT_HIDES_WHAT_IT_RUNS,
     );
-
     let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
-    // What: the one line a run that deleted nothing prints, as this case holds it: the words up to the toolchain
-    //  root, and nothing about a process of the account that may hold a copy.
-    // Why: the reason the copies stay is the one thing a person reading that run needs, and this line does not say it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // expect(stdout).toStartWith(`nothing to delete under ${root}: `);
-    // ```
-    assert!(
-        text(&real.stdout).starts_with(&format!("nothing to delete under {}: ", root.display())),
-        "the run deletes nothing: {}",
-        text(&real.stdout)
-    );
-    // What: the line this run says about the process it could not read, which names the second reason.
-    // Why: the sentence on standard output names four reasons and none of them is this one,
-    //  so this line is the only place a person learns why every copy of the store stayed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // expect(theLinesAboutTheProcesses(stderr)).toEqual([said]);
-    // ```
-    let said: String = format!(
-        "chromapm: this run could not read 1 of this account's processes, so it cannot tell which copies under \
-         {} they are using: for 1 of them this run could not tell when it started, so every copy such a process \
-         might hold stays. A copy left unjudged is judged again by the next pass, which deletes it once no process \
-         holds it and no other rule keeps it. A process that hides what it runs holds the copies it may be using \
-         until it ends, or until it stops hiding what it runs; a start record this run cannot read comes from how \
-         the process table is mounted, which this machine's owner decides.",
-        root.display()
-    );
     assert_eq!(
-        the_lines_about_the_processes_this_run_could_not_read(&text(&real.stderr)),
-        vec![said],
-        "the run names the process whose start it could not read: {}",
-        text(&real.stderr)
+        text(&real.stdout),
+        format!("deleted {}\n", go.display()),
+        "the hidden process keeps no copy"
     );
-    assert!(
-        go.is_dir(),
-        "every copy the hidden process may hold stays: {}",
-        text(&real.stdout)
-    );
-    assert!(
-        root.join("goserve").join("2.0.0").is_dir() && root.join("goserve").join("3.0.0").is_dir(),
-        "the two newest copies stay as they did before this state"
-    );
+    assert!(!go.exists(), "the copy no readable record names went");
+    assert!(root.join("goserve").join("2.0.0").is_dir());
+    assert!(root.join("goserve").join("3.0.0").is_dir());
 }
 
 /// What:
-/// A run that keeps a copy because a process of this account hides what it runs says,
-/// on standard error,
-/// how many such processes it could not read,
-/// which reason each of them is,
-/// and what a person can do about it,
-/// while the report on standard output keeps the sentence a run that found nothing to delete prints.
+/// A process that hides what it runs whose readable command line names a path in the oldest copy,
+/// three finished copies of a tool no lock names,
+/// and a `store prune` run.
+/// The named copy stays.
 /// Why:
-/// A real run met this state on 2026-12-08 and named no process:
-/// the copies stayed because a process of this account could not be read,
-/// and the sentence on standard output lists four reasons and none of them is that one,
-/// so a person was told something false about why nothing was deleted.
-/// This is the arm a person meets on an ordinary machine,
-/// where a program hides its own records with `prctl(PR_SET_DUMPABLE, 0)`
-/// and the kernel keeps answering its start record;
-/// the arm whose start record cannot be read is beside it.
+/// A command line that names a path in a copy is readable evidence that the process uses that copy,
+/// even when every other record of the process is refused.
 #[test]
-fn the_prune_says_how_many_processes_it_could_not_read_and_what_a_person_can_do() {
+fn a_hidden_process_whose_command_line_names_a_copy_keeps_it() {
     let fixture = Fixture::new();
     let root = global_toolchain_root(&fixture);
-    // What: three finished copies in a folder no lock names, of which the oldest is the one this pass judges.
-    // Why: a tool keeps its two newest finished versions, so the copy at `1.0.0` is the one a quiet table deletes,
-    //  and a copy this run would otherwise delete is a copy the line's reason is about.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const newer of ['2.0.0', '3.0.0']) aFinishedArchiveCopy(root, 'goserve', newer, 'goserve');
-    // const go = aFinishedArchiveCopy(root, 'goserve', '1.0.0', 'goserve');
-    // ```
+    a_global_lock_naming_nothing(&fixture);
     for newer in ["2.0.0", "3.0.0"] {
         a_finished_archive_copy(&root, "goserve", newer, "goserve");
     }
     let go: PathBuf = a_finished_archive_copy(&root, "goserve", "1.0.0", "goserve");
-    a_global_lock_naming_nothing(&fixture);
-    // What: this account's process table, as this control wrote it: one process of the account that hides what it
-    //  runs, whose start record this run can read and which is later than every copy above.
-    // Why: it is the state the run of 2026-12-08 met, and the arm a person meets on an ordinary machine.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const table = aProcessTableTheControlOwns(fixture);
-    // aProcessThatHidesWhatItRunsAndWhoseStartThisRunCanRead(table, THE_PID_OF_A_PROCESS_THAT_HIDES_WHAT_IT_RUNS);
-    // ```
+    let program: PathBuf = go.join("bin").join("goserve");
     let table: PathBuf = a_process_table_the_control_owns(&fixture);
-    a_process_that_hides_what_it_runs_and_whose_start_this_run_can_read(
+    a_hidden_process_whose_command_line_names(
         &table,
         THE_PID_OF_A_PROCESS_THAT_HIDES_WHAT_IT_RUNS,
+        &[&program],
     );
-
     let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
-    // What: the one line this run says about the process it could not read, as this case holds it.
-    // Why: the count, the reason and what a person can do are the three things the run of 2026-12-08 owed a reader,
-    //  and the line is the whole of what a person gets to act on.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // expect(theLinesAboutTheProcesses(stderr)).toEqual([said]);
-    // ```
-    let said: String = format!(
-        "chromapm: this run could not read 1 of this account's processes, so it cannot tell which copies under \
-         {} they are using: for 1 of them this run could tell when it started, and every copy born before or in the \
-         whole second such a process started in stays. A copy left unjudged is judged again by the next pass, which \
-         deletes it once no process holds it and no other rule keeps it. A process that hides what it runs holds the \
-         copies it may be using until it ends, or until it stops hiding what it runs; a start record this run cannot \
-         read comes from how the process table is mounted, which this machine's owner decides.",
-        root.display()
-    );
-    assert_eq!(
-        the_lines_about_the_processes_this_run_could_not_read(&text(&real.stderr)),
-        vec![said],
-        "the run says how many processes it could not read, why, and what a person can do: {}",
-        text(&real.stderr)
-    );
-    // What: the report on standard output, which this round leaves exactly as it was.
-    // Why: a person parses those lines, and the reason the copies stayed is a notice about this run and not a result.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // expect(stdout).toStartWith(`nothing to delete under ${root}: `);
-    // ```
     assert!(
         text(&real.stdout).starts_with(&format!("nothing to delete under {}: ", root.display())),
-        "the report keeps the sentence a run that found nothing to delete prints: {}",
+        "no copy is deleted: {}",
         text(&real.stdout)
     );
-    assert!(
-        go.is_dir(),
-        "every copy the hidden process may hold stays: {}",
-        text(&real.stdout)
-    );
+    assert!(go.is_dir(), "the copy the command line names stays");
 }
 
 /// What:
-/// A run whose table holds both reasons at once,
-/// one process whose start it could tell and one whose start it could not,
-/// says both numbers and both reasons in one line.
+/// A readable process of the account runs the oldest copy no lock names,
+/// and a `store prune` run.
+/// The copy stays and the empty-pass sentence names the room it takes.
 /// Why:
-/// The two reasons reach the pass in the same answer and keep different copies,
-/// so a line that named one of them would tell a person half of why the store stayed as it is,
-/// and a line per process would fill the stream on a machine where many processes hide what they run.
+/// A readable process running a copy is the evidence rule's first case,
+/// and a pass that deleted nothing although a version no lock names is there must say how much room it takes.
 #[test]
-fn the_prune_names_both_reasons_when_its_table_holds_each_of_them() {
+fn the_room_the_versions_a_process_keeps_take_is_named_when_nothing_is_deleted() {
     let fixture = Fixture::new();
     let root = global_toolchain_root(&fixture);
-    // What: three finished copies in a folder no lock names, of which the oldest is the one this pass judges.
-    // Why: the copies stay for the two processes below, which is the state whose line is this case's subject.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const newer of ['2.0.0', '3.0.0']) aFinishedArchiveCopy(root, 'goserve', newer, 'goserve');
-    // const go = aFinishedArchiveCopy(root, 'goserve', '1.0.0', 'goserve');
-    // ```
+    a_global_lock_naming_nothing(&fixture);
     for newer in ["2.0.0", "3.0.0"] {
         a_finished_archive_copy(&root, "goserve", newer, "goserve");
     }
     let go: PathBuf = a_finished_archive_copy(&root, "goserve", "1.0.0", "goserve");
-    a_global_lock_naming_nothing(&fixture);
-    // What: one process of the account that hides what it runs with a start this run can read, and one that hides
-    //  what it runs with no start this run can read.
-    // Why: the two arms of the answer are what the line splits the count by, and one table holding each is the only
-    //  state in which both of them are counted at once.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const table = aProcessTableTheControlOwns(fixture);
-    // aProcessThatHidesWhatItRunsAndWhoseStartThisRunCanRead(table, THE_PID_OF_A_PROCESS_THAT_HIDES_WHAT_IT_RUNS);
-    // aProcessThatHidesWhatItRunsAndWhoseStartCannotBeRead(table, THE_PID_OF_A_SECOND_PROCESS_THAT_HIDES_WHAT_IT_RUNS);
-    // ```
     let table: PathBuf = a_process_table_the_control_owns(&fixture);
-    a_process_that_hides_what_it_runs_and_whose_start_this_run_can_read(
-        &table,
-        THE_PID_OF_A_PROCESS_THAT_HIDES_WHAT_IT_RUNS,
+    a_readable_process_running_a_copy(&table, THE_PID_OF_A_PROCESS_THAT_SHOWS_NOTHING, &go);
+    let expected: String = format!("take {} bytes", the_size_of(&go));
+    let dry_run =
+        fixture.run_reading_the_table(&table, &["store", "prune", "--global", "--dry-run"]);
+    assert_eq!(dry_run.status.code(), Some(0), "{}", text(&dry_run.stderr));
+    assert!(
+        text(&dry_run.stdout).contains(&expected),
+        "the dry run names the room the kept copy takes: {}",
+        text(&dry_run.stdout)
     );
-    a_process_that_hides_what_it_runs_and_whose_start_cannot_be_read(
-        &table,
-        THE_PID_OF_A_SECOND_PROCESS_THAT_HIDES_WHAT_IT_RUNS,
-    );
-
     let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
-    // What: the one line this run says, which names the two processes and both of the reasons it could not read them.
-    // Why: the count and each reason are the whole of what a person can act on, and one line is what a machine with
-    //  many such processes can carry.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // expect(theLinesAboutTheProcesses(stderr)).toEqual([said]);
-    // ```
-    let said: String = format!(
-        "chromapm: this run could not read 2 of this account's processes, so it cannot tell which copies under \
-         {} they are using: for 1 of them this run could tell when it started, and every copy born before or in the \
-         whole second such a process started in stays; for 1 of them this run could not tell when it started, so every \
-         copy such a process might hold stays. A copy left unjudged is judged again by the next pass, which deletes it \
-         once no process holds it and no other rule keeps it. A process that hides what it runs holds the copies it \
-         may be using until it ends, or until it stops hiding what it runs; a start record this run cannot read comes \
-         from how the process table is mounted, which this machine's owner decides.",
-        root.display()
-    );
-    assert_eq!(
-        the_lines_about_the_processes_this_run_could_not_read(&text(&real.stderr)),
-        vec![said],
-        "one line names both processes and both reasons: {}",
-        text(&real.stderr)
-    );
     assert!(
-        text(&real.stdout).starts_with(&format!("nothing to delete under {}: ", root.display())),
-        "the report keeps the sentence a run that found nothing to delete prints: {}",
+        text(&real.stdout).contains(&expected),
+        "the real pass names the room the kept copy takes: {}",
         text(&real.stdout)
     );
+    assert!(go.is_dir(), "the copy the readable process runs stays");
+}
+
+/// What:
+/// A version's own downloaded archive and a flat download,
+/// both named by a readable process and a hidden process,
+/// and a `store prune` run.
+/// Both archives go whatever processes are there,
+/// while the version copy stays.
+/// Why:
+/// The owner decided on 2026-12-23 that a downloaded and unpacked archive is no copy a program can be using
+/// and goes with the next pass whatever processes are there.
+#[test]
+fn every_downloaded_archive_goes_whatever_processes_are_there() {
+    let fixture = Fixture::new();
+    let root = global_toolchain_root(&fixture);
+    a_global_lock_naming_nothing(&fixture);
+    let copy: PathBuf = a_finished_archive_copy(&root, "goserve", "1.0.0", "goserve");
+    let version_downloads: PathBuf = root.join("downloads").join("goserve").join("1.0.0");
+    fs::create_dir_all(&version_downloads).expect("make the version's download directory");
+    let archive: PathBuf = version_downloads.join("goserve.tar.gz");
+    fs::write(&archive, b"archive bytes\n").expect("write the version's archive");
+    let downloads: PathBuf = root.join("downloads");
+    let flat: PathBuf = downloads.join("goserve-1.0.0-goserve.tar.gz");
+    fs::write(&flat, b"archive bytes\n").expect("write the flat archive");
+    let table: PathBuf = a_process_table_the_control_owns(&fixture);
+    a_hidden_process_whose_command_line_names(
+        &table,
+        THE_PID_OF_A_PROCESS_THAT_HIDES_WHAT_IT_RUNS,
+        &[&archive, &flat],
+    );
+    let process: PathBuf = table.join(THE_PID_OF_A_PROCESS_THAT_SHOWS_NOTHING);
+    fs::create_dir_all(process.join("fd")).expect("make the process's descriptor table");
+    std::os::unix::fs::symlink(&version_downloads, process.join("cwd"))
+        .expect("name the folder the process stands in");
+    std::os::unix::fs::symlink(&flat, process.join("fd").join("3"))
+        .expect("name the flat download the process holds open");
+    fs::write(process.join("maps"), "").expect("write the process's map table");
+    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
+    assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
+    assert!(!archive.exists(), "the version's downloaded archive went");
     assert!(
-        go.is_dir(),
-        "every copy either process may hold stays: {}",
-        text(&real.stdout)
+        !version_downloads.exists(),
+        "the version's download directory went"
+    );
+    assert!(!flat.exists(), "the flat download went");
+    assert!(copy.is_dir(), "the unpacked version copy stays");
+    let stdout: String = text(&real.stdout);
+    assert!(
+        stdout.contains(&format!("deleted {}", version_downloads.display())),
+        "the report names the removed version download directory: {stdout}"
+    );
+    assert!(
+        stdout.contains(&format!("deleted {}", flat.display())),
+        "the report names the removed flat download: {stdout}"
     );
 }
 

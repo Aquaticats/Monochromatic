@@ -113,6 +113,9 @@ mod the_tool_folders_no_known_lock_names;
 mod the_tool_folders_no_known_lock_names_tests;
 /// The removal of the version directories the routes that keep one copy per version install into.
 mod the_version_directories_under_the_toolchain_root;
+/// The downloaded archives a finished install left under `downloads/<tool>/<version>/`,
+/// and the removal of every one of them that no install is still writing.
+mod the_version_downloads_a_finished_install_left;
 /// The versions installed on disk now.
 mod the_versions_on_disk;
 /// The rule the owner set for how much of one tool the pass keeps:
@@ -168,16 +171,13 @@ pub use self::what_the_known_locks_name::named_versions;
 /// Re-exports the read of this account's processes,
 /// the answer a control names instead of this machine's table,
 /// the answer of a scan that holds nothing,
-/// the whole second the comparison's two readings are truncated to,
-/// the machine's own boot moment,
+/// the lock a control names as held on a fixture's file,
 /// and the guard that arms the answer,
 /// which the controls of a version a running process holds drive a pass through.
 #[cfg(test)]
 pub(in crate::toolchain) use self::what_the_running_processes_hold::{
-    THE_SECOND_THE_BOOT_MOMENT_IS_COUNTED_IN,
-    WhatTheRunningProcessesHold,
+    a_lock_on,
     a_scan_a_control_named,
     a_scan_that_holds_nothing,
     read_the_table_as,
-    the_boot_moment,
 };
