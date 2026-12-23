@@ -497,7 +497,10 @@ pub struct UndecidedEvent {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type LastChangeView = { made_at_unix_seconds: number; can_undo: boolean; change: UndoneChange };
+/// type LastChangeView = {
+///   made_at_unix_seconds: number; can_undo: boolean;
+///   change: UndoneChange; after: UndoAfter;
+/// };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct LastChangeView {
@@ -508,6 +511,10 @@ pub struct LastChangeView {
     /// What the person changed,
     /// as the undo screen names it.
     pub change: wfwc_rule_core::screen::UndoneChange,
+    /// What is true about the changed thing after undo,
+    /// left at `NotRecorded` for an older service that did not send this part.
+    #[serde(default)]
+    pub after: wfwc_rule_core::screen::UndoAfter,
 }
 
 /// What:

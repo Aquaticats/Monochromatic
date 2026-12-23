@@ -9,6 +9,14 @@
 //! ```
 
 /// What:
+///     `crate::rule::{ Action, Expiry }` are the stored decision pieces a restored answer carries.
+/// Why:
+///     The second sentence says whether the program is allowed or blocked again and how long that holds.
+use crate::rule::{
+    Action,
+    Expiry,
+};
+/// What:
 ///     `crate::screen::Screen` is the screen value this builder returns.
 /// Why:
 ///     Undo is lines plus its confirmation question.
@@ -35,19 +43,23 @@ use crate::screen::rows::{
     sanitized_path,
 };
 /// What:
-///     `crate::screen::text::{ format_ago, sanitize_external }` speak elapsed time and escape external text.
+///     `crate::screen::text::{ format_ago, format_remaining, sanitize_external }` speak elapsed time and escape external text.
 /// Why:
-///     Undo says how long ago the change happened and keeps stranger names safe.
+///     Undo says how long ago the change happened,
+///     how long a restored decision lasts,
+///     and keeps stranger names safe.
 use crate::screen::text::{
     format_ago,
+    format_remaining,
     sanitize_external,
 };
 /// What:
-///     `crate::screen::values::{ UndoConfirmation, UndoneChange }` are the undo shapes.
+///     `crate::screen::values::{ RuleChoice, UndoAfter, UndoConfirmation, UndoneChange }` are the undo shapes.
 /// Why:
-///     Undo renders every earlier change kind.
+///     Undo renders every earlier change kind and what truly follows it.
 use crate::screen::values::{
     RuleChoice,
+    UndoAfter,
     UndoConfirmation,
     UndoneChange,
 };
@@ -123,6 +135,167 @@ fn rule_undo_subject(
 }
 
 /// What:
+///     `changed_thing` says whether the undone change named one program or a whole folder.
+/// Why:
+///     A restored folder decision speaks about the programs inside it,
+///     while a program decision speaks about the one program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ChangedThing = 'program' | 'folder';
+/// ```
+#[derive(Clone, Copy)]
+enum ChangedThing {
+    /// One program file changed.
+    Program,
+    /// One folder changed.
+    Folder,
+}
+
+/// What:
+///     `restored_action_phrase` says what a restored decision does to the changed thing.
+/// Why:
+///     The person reads whether the program or folder's programs will be allowed or blocked again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function restoredActionPhrase(thing: ChangedThing, action: Action): string
+/// ```
+fn restored_action_phrase(
+    thing: ChangedThing,
+    action: Action,
+) -> String {
+    // `match` picks the words for a program and for a folder's programs separately.
+    let subject: &str = match thing {
+        ChangedThing::Program => "it",
+        ChangedThing::Folder => "its programs",
+    };
+    // `match` picks the action the restored decision takes.
+    let outcome: &str = match action {
+        Action::Allow => "will be allowed again",
+        Action::Block => "will be blocked again",
+    };
+    return format!("{subject} {outcome}");
+}
+
+/// What:
+///     `restored_lasting_clause` says how long a restored stored decision or rule keeps its action.
+/// Why:
+///     After undo of a changed duration the person reads how long the restored decision holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function restoredLastingClause(expiry: Expiry, now: number): string
+/// ```
+fn restored_lasting_clause(
+    expiry: Expiry,
+    now_unix_seconds: i64,
+) -> String {
+    // `match` picks the length wording for each stored end kind.
+    match expiry {
+        Expiry::Forever => return " until you change it".to_string(),
+        Expiry::UntilRestart {
+            ..
+        } => return " until the PC restarts".to_string(),
+        Expiry::At {
+            unix_seconds,
+        } => {
+            let remaining: i64 = unix_seconds.saturating_sub(now_unix_seconds);
+            return format!(" {}", format_remaining(remaining));
+        }
+    }
+}
+
+/// What:
+///     `undo_after_sentence` says what is truly so after undo removed the change.
+/// Why:
+///     The sentence names a returning earlier decision or says nobody has decided and what Windows does then.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function undoAfterSentence(thing: ChangedThing, after: UndoAfter, now: number): string
+/// ```
+fn undo_after_sentence(
+    thing: ChangedThing,
+    after: UndoAfter,
+    now_unix_seconds: i64,
+) -> String {
+    // `match` picks the recorded outcome instead of guessing from the change kind.
+    match after {
+        UndoAfter::EarlierDecision {
+            action,
+            expiry,
+        } => {
+            let action_phrase: String = restored_action_phrase(thing, action);
+            let lasting: String = match expiry {
+                Some(end) => restored_lasting_clause(end, now_unix_seconds),
+                None => String::new(),
+            };
+            return format!("Your earlier decision comes back: {action_phrase}{lasting}.");
+        }
+        UndoAfter::NobodyDecided {
+            windows_allows,
+        } => {
+            // `if` picks the Windows default that holds on this PC.
+            if windows_allows {
+                return "After this, nobody has decided about it, and Windows lets programs go out by default on this PC.".to_string();
+            }
+            return "After this, nobody has decided about it, and Windows blocks programs from going out by default on this PC.".to_string();
+        }
+        UndoAfter::NotRecorded => {
+            return "Your decision is taken back; then an earlier decision of yours applies, or nobody has decided and Windows decides as usual.".to_string();
+        }
+    }
+}
+
+/// What:
+///     `rule_return_sentence` says an existing rule comes back or goes back to what it did before,
+///     and how long a restored stored answer lasts.
+/// Why:
+///     Deleting or changing an own answer has a stored duration that must be read again after undo,
+///     while a Windows rule keeps the existing sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ruleReturnSentence(changed: boolean, after: UndoAfter, now: number): string
+/// ```
+fn rule_return_sentence(
+    changed: bool,
+    after: UndoAfter,
+    now_unix_seconds: i64,
+) -> String {
+    // `match` adds the stored duration only when the record names one.
+    let expiry: Option<Expiry> = match after {
+        UndoAfter::EarlierDecision {
+            action: _,
+            expiry,
+        } => expiry,
+        UndoAfter::NobodyDecided {
+            ..
+        } => None,
+        UndoAfter::NotRecorded => None,
+    };
+    // `if` picks between a deleted rule returning and a changed rule reverting.
+    let base: &str = if changed {
+        "It goes back to what it did before"
+    } else {
+        "It comes back"
+    };
+    // `Option::Some` says how long the restored stored answer holds.
+    match expiry {
+        Some(end) => {
+            let lasting: String = restored_lasting_clause(end, now_unix_seconds);
+            // `starts_with` joins an "until" clause with " and stays", while a measured length follows directly.
+            if lasting.starts_with(" until") {
+                return format!("{base} and stays{lasting}.");
+            }
+            return format!("{base}{lasting}.");
+        }
+        None => return format!("{base}."),
+    }
+}
+
+/// What:
 ///     `undo_confirmation_screen` says how long ago the last change happened and what undo will do.
 /// Why:
 ///     `wfwc undo` confirms what returns to the firewall,
@@ -145,8 +318,10 @@ pub fn undo_confirmation_screen(
             path,
         } => {
             let file_name: String = program_file_name(path);
+            let after: String =
+                undo_after_sentence(ChangedThing::Program, undo.after, now_unix_seconds);
             lines.push(indented_line(&format!(
-                "{ago} you allowed {file_name}. It will be blocked again."
+                "{ago} you allowed {file_name}. {after}"
             )));
             let path_spans: Vec<Span> =
                 Vec::from([Span::plain("  "), Span::unbreakable(path.as_str())]);
@@ -156,8 +331,10 @@ pub fn undo_confirmation_screen(
             path,
         } => {
             let file_name: String = program_file_name(path);
+            let after: String =
+                undo_after_sentence(ChangedThing::Program, undo.after, now_unix_seconds);
             lines.push(indented_line(&format!(
-                "{ago} you blocked {file_name}. It will be allowed again."
+                "{ago} you blocked {file_name}. {after}"
             )));
             let path_spans: Vec<Span> =
                 Vec::from([Span::plain("  "), Span::unbreakable(path.as_str())]);
@@ -167,16 +344,20 @@ pub fn undo_confirmation_screen(
             path,
         } => {
             let folder_text: String = sanitized_path(path);
+            let after: String =
+                undo_after_sentence(ChangedThing::Folder, undo.after, now_unix_seconds);
             lines.push(indented_line(&format!(
-                "{ago} you allowed the folder {folder_text}. It will be blocked again."
+                "{ago} you allowed the folder {folder_text}. {after}"
             )));
         }
         UndoneChange::FolderBlocked {
             path,
         } => {
             let folder_text: String = sanitized_path(path);
+            let after: String =
+                undo_after_sentence(ChangedThing::Folder, undo.after, now_unix_seconds);
             lines.push(indented_line(&format!(
-                "{ago} you blocked the folder {folder_text}. It will be allowed again."
+                "{ago} you blocked the folder {folder_text}. {after}"
             )));
         }
         UndoneChange::PortOpened {
@@ -200,8 +381,9 @@ pub fn undo_confirmation_screen(
             rule,
         } => {
             let subject: String = rule_undo_subject(rule, name.as_ref());
+            let returned: String = rule_return_sentence(false, undo.after, now_unix_seconds);
             lines.push(indented_line(&format!(
-                "{ago} you deleted {subject}. It comes back."
+                "{ago} you deleted {subject}. {returned}"
             )));
         }
         UndoneChange::RuleChanged {
@@ -209,8 +391,9 @@ pub fn undo_confirmation_screen(
             rule,
         } => {
             let subject: String = rule_undo_subject(rule, name.as_ref());
+            let returned: String = rule_return_sentence(true, undo.after, now_unix_seconds);
             lines.push(indented_line(&format!(
-                "{ago} you changed {subject}. It goes back to what it did before."
+                "{ago} you changed {subject}. {returned}"
             )));
         }
     }

@@ -26,6 +26,10 @@ with their decisions kept apart from everything that touches Windows.
   from a command or from the pop-up window,
   from any terminal,
   for one minute.
+  Its confirmation says what truly follows:
+  the earlier decision with its action and how long it lasts again,
+  or that nobody has decided and what Windows does by default on this PC,
+  while an older record says a sentence true in every case.
 - `wfwc doctor` checks that everything works and says what to do if not;
   it changes nothing and needs no raised rights.
 
@@ -156,7 +160,8 @@ This build does not carry that step out yet and says so honestly without changin
   the background service is installed by the offered setup.
 - The stopped list reads only today's refusals that Windows recorded while refusal recording was on.
 - Undo works for one minute after a change,
-  whether a command or the pop-up window made it.
+  whether a command or the pop-up window made it,
+  and both kinds of answer carry the same earlier-decision or nobody-decided outcome.
 - A rule owned by a company policy cannot be changed here;
   the command says so.
 - Taking over an older wfwc is offered with its numbers,

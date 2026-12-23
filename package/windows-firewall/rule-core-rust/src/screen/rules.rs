@@ -389,14 +389,17 @@ fn deletion_consequence_text(deletion: &RuleDeletion) -> String {
             };
             let people: String = people_network_phrase(rule);
             if rule.action == Action::Allow {
-                let base: String =
-                    format!("People on {people} will no longer reach port {port_number}.");
+                let base: String = format!(
+                    "This removes the rule that let people on {people} reach port {port_number}."
+                );
                 if deletion.home_still_reaches {
                     return format!("{base} Home still can.");
                 }
-                return base;
+                return format!("{base} Then Windows decides.");
             }
-            return format!("People on {people} will be able to reach port {port_number} again.");
+            return format!(
+                "This removes the rule that kept out people on {people} on port {port_number}. Then Windows decides."
+            );
         }
         Direction::Outgoing => {
             let name: String = match &rule.program_path {
@@ -404,9 +407,13 @@ fn deletion_consequence_text(deletion: &RuleDeletion) -> String {
                 None => "That program".to_string(),
             };
             if rule.action == Action::Allow {
-                return format!("{name} will no longer be able to use the internet.");
+                return format!(
+                    "This removes the rule that let {name} use the internet. Then Windows decides."
+                );
             }
-            return format!("{name} will be able to use the internet again.");
+            return format!(
+                "This removes the rule that kept {name} off the internet. Then Windows decides."
+            );
         }
     }
 }

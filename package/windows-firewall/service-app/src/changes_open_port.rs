@@ -168,6 +168,7 @@ impl ServiceCore {
                 UndoAction::RulesEdit {
                     added: Some(added),
                     removed,
+                    after,
                 },
             ..
         }) = previous
@@ -192,6 +193,7 @@ impl ServiceCore {
                         Some(added)
                     },
                     removed,
+                    after,
                 },
             });
             return refused("opening the port produced no Windows plan");

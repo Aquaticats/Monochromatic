@@ -102,11 +102,15 @@ fn added_lookup_and_program_screens_match_the_file() {
         change: UndoneChange::ProgramAllowed {
             path: path(acrobat_path),
         },
+        after: UndoAfter::EarlierDecision {
+            action: Action::Block,
+            expiry: Some(Expiry::Forever),
+        },
     };
     assert_fragment_lines(
         &undo_confirmation_screen(&undo, NOW),
         "Undo a program's answer (the path is a line of its own, after the approved line)",
-        2,
+        3,
     );
     let sharex_path: &str = r"C:\Program Files\ShareX\ShareX.exe";
     let block_change: ProgramChange = ProgramChange {
@@ -176,6 +180,7 @@ fn undo_confirmation_of_a_changed_rule_names_it() {
             name: Some("File sharing".to_string()),
             rule: file_sharing_public(),
         },
+        after: UndoAfter::NotRecorded,
     };
     let screen: Screen = undo_confirmation_screen(&undo, NOW);
     let rendered: String = rendered_block(&screen);

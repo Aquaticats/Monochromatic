@@ -186,15 +186,19 @@ fn folder_after_line(
     if programs_without_answer_may_use_internet {
         if program_count == 1 {
             return Line::plain(
-                "  It can use the internet, like any program you did not decide on.",
+                "  With no other answer, it can use the internet, like any program you did not decide on.",
             );
         }
-        return Line::plain("  They can use the internet, like any program you did not decide on.");
+        return Line::plain(
+            "  Unanswered programs in it can use the internet, like any program you did not decide on.",
+        );
     }
     if program_count == 1 {
-        return Line::plain("  It will be stopped again until you decide.");
+        return Line::plain("  With no other answer, it will be stopped again until you decide.");
     }
-    return Line::plain("  They will be stopped again until you decide.");
+    return Line::plain(
+        "  Programs in it without another answer will be stopped again until you decide.",
+    );
 }
 
 /// What:
@@ -241,7 +245,7 @@ pub fn delete_own_answer_confirmation_screen(deletion: &OwnAnswerDeletion) -> Sc
             port,
         } => {
             lines.push(Line::plain(&format!(
-                "  This closes port {port} again. Visitors will be turned away."
+                "  This forgets your answer for port {port}. Other rules and Windows decide who reaches it."
             )));
         }
     }

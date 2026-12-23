@@ -131,6 +131,10 @@ fn approved_allow_in_folder_and_undo_match_the_file() {
         change: UndoneChange::ProgramAllowed {
             path: path(acrobat_path),
         },
+        after: UndoAfter::EarlierDecision {
+            action: Action::Block,
+            expiry: Some(Expiry::Forever),
+        },
     };
     let screens: Vec<Screen> = vec![
         program_change_confirmation_screen(&change),
@@ -141,9 +145,8 @@ fn approved_allow_in_folder_and_undo_match_the_file() {
         done_after_undo_screen(),
     ];
     let mut expected: Vec<FixtureStep> = approved_steps("5");
-    let recorded_undo: &str =
-        "  20 seconds ago you allowed Acrobat.exe. It will be blocked again.\n\n";
-    let new_undo: &str = "  20 seconds ago you allowed Acrobat.exe. It will be blocked again.\n  C:\\Program Files\\Adobe\\Acrobat DC\\Acrobat\\Acrobat.exe\n\n";
+    let recorded_undo: &str = "  20 seconds ago you allowed Acrobat.exe. Your earlier decision comes back: it will be\n  blocked again until you change it.\n\n";
+    let new_undo: &str = "  20 seconds ago you allowed Acrobat.exe. Your earlier decision comes back: it will be\n  blocked again until you change it.\n  C:\\Program Files\\Adobe\\Acrobat DC\\Acrobat\\Acrobat.exe\n\n";
     let mut replaced: bool = false;
     for step in &mut expected {
         if step.text.contains(recorded_undo) {

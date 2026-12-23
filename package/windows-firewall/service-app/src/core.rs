@@ -290,12 +290,13 @@ impl ServiceCore {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// stateView(now: number, boot: number): ServiceStateView
+    /// stateView(now: number, boot: number, windowsLetsProgramsOut: boolean | undefined): ServiceStateView
     /// ```
     pub fn state_view(
         &self,
         now_unix_seconds: i64,
         current_boot_id: u32,
+        windows_lets_programs_out: Option<bool>,
     ) -> ServiceStateView {
         let mut folder_count: u32 = 0;
         for rule in &self.data.rules {
@@ -319,7 +320,12 @@ impl ServiceCore {
                 // `as_ref()` borrows the saved undo record without taking it.
                 let record = self.data.undo.as_ref();
                 match record {
-                    Some(saved) => crate::undo_view::last_change_view(saved, now_unix_seconds),
+                    Some(saved) => crate::undo_view::last_change_view(
+                        saved,
+                        now_unix_seconds,
+                        current_boot_id,
+                        windows_lets_programs_out,
+                    ),
                     None => None,
                 }
             },
@@ -466,7 +472,8 @@ impl ServiceCore {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// readRequest(request: Request, input: LookupInput, now: number, boot: number): Reply
+    /// readRequest(request: Request, input: LookupInput, now: number, boot: number,
+    ///   windowsLetsProgramsOut: boolean | undefined): Reply
     /// ```
     pub fn read_request(
         &mut self,
@@ -474,11 +481,16 @@ impl ServiceCore {
         lookup_input: LookupInput,
         now_unix_seconds: i64,
         current_boot_id: u32,
+        windows_lets_programs_out: Option<bool>,
     ) -> Reply {
         match request {
             Request::ReadState => {
                 return Reply::ServiceState {
-                    state: self.state_view(now_unix_seconds, current_boot_id),
+                    state: self.state_view(
+                        now_unix_seconds,
+                        current_boot_id,
+                        windows_lets_programs_out,
+                    ),
                 };
             }
             Request::ReadStopped => {

@@ -112,7 +112,7 @@
 === Allow a folder
   Looking for programs in C:\Users\user\.rustup ... 31 found.
 
-  All of them will be able to use the internet.
+  This folder answer allows programs in it; your other answers still apply.
   Programs that appear in this folder later are allowed too, by themselves.
 
   Type y to do it, or press Enter to leave it: 
@@ -125,7 +125,8 @@
   Type y to do it, or press Enter to leave it: 
 
 === Undo a program's answer (the path is a line of its own, after the approved line)
-  20 seconds ago you allowed Acrobat.exe. It will be blocked again.
+  20 seconds ago you allowed Acrobat.exe. Your earlier decision comes back: it will be
+  blocked again until you change it.
   C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe
 
 === Block a program
@@ -196,12 +197,12 @@
 
 === Delete your own answer for a folder
   This forgets your answer for C:\Program Files\Adobe and the 267 programs in it.
-  They will be stopped again until you decide.
+  Programs in it without another answer will be stopped again until you decide.
 
   Type y to do it, or press Enter to leave it: 
 
 === Delete your own answer for a port
-  This closes port 25565 again. Visitors will be turned away.
+  This forgets your answer for port 25565. Other rules and Windows decide who reaches it.
 
   Type y to do it, or press Enter to leave it: 
 
@@ -463,3 +464,33 @@
   Try again from an administrator terminal, or ask an administrator to look at the older
   wfwc by hand.
   Nothing was changed.
+
+=== Delete a blocking visitors rule
+
+  This removes the rule that kept out people on public networks on port 445. Then Windows decides.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete an outgoing allow rule
+
+  This removes the rule that let ace.exe use the internet. Then Windows decides.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete an outgoing block rule
+
+  This removes the rule that kept ace.exe off the internet. Then Windows decides.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete your own answer for a folder with one program (programs without an answer are stopped on this PC)
+  This forgets your answer for C:\Apps and the 1 program in it.
+  With no other answer, it will be stopped again until you decide.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete your own answer for a folder with one program (programs without an answer may use the internet)
+  This forgets your answer for C:\Apps and the 1 program in it.
+  With no other answer, it can use the internet, like any program you did not decide on.
+
+  Type y to do it, or press Enter to leave it: 

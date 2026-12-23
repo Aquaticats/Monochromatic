@@ -5,21 +5,6 @@ use super::fixture_support::*;
 /// Everything visible through the screen module.
 use super::*;
 
-/// Compares a screen with a further section whose long lines wrap at the screen width.
-fn assert_wrapped_screen_matches_section(
-    screen: &Screen,
-    section_name: &str,
-) {
-    let section: String = further_section(section_name);
-    let fixture_lines: Vec<Line> = section.split('\n').map(Line::plain).collect();
-    let expected: String = rendered_block(&Screen::new(fixture_lines, None));
-    assert_eq!(
-        rendered_block(screen),
-        expected,
-        "wrapped screen matches further section {section_name}"
-    );
-}
-
 /// The five added deletion screens match their further fixture sections as whole text.
 #[test]
 fn added_own_answer_deletion_screens_match_the_file() {
@@ -69,6 +54,24 @@ fn added_own_answer_deletion_screens_match_the_file() {
         &delete_own_answer_confirmation_screen(&wider),
         "Delete an answer when a wider one takes over",
     );
+    let one_stopped: OwnAnswerDeletion = OwnAnswerDeletion::Folder {
+        path: path(r"C:\Apps"),
+        program_count: 1,
+        programs_without_answer_may_use_internet: false,
+    };
+    assert_wrapped_screen_matches_section(
+        &delete_own_answer_confirmation_screen(&one_stopped),
+        "Delete your own answer for a folder with one program (programs without an answer are stopped on this PC)",
+    );
+    let one_allowed: OwnAnswerDeletion = OwnAnswerDeletion::Folder {
+        path: path(r"C:\Apps"),
+        program_count: 1,
+        programs_without_answer_may_use_internet: true,
+    };
+    assert_wrapped_screen_matches_section(
+        &delete_own_answer_confirmation_screen(&one_allowed),
+        "Delete your own answer for a folder with one program (programs without an answer may use the internet)",
+    );
 }
 
 /// A folder on a PC where programs without an answer may use the internet says so.
@@ -81,7 +84,7 @@ fn folder_deletion_uses_the_second_wording_where_unanswered_programs_may_use_the
     };
     let expected: String = [
         "  This forgets your answer for C:\\Program Files\\Adobe and the 267 programs in it.",
-        "  They can use the internet, like any program you did not decide on.",
+        "  Unanswered programs in it can use the internet, like any program you did not decide on.",
         "",
         "  Type y to do it, or press Enter to leave it: ",
     ]

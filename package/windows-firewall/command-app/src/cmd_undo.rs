@@ -210,6 +210,7 @@ pub fn run_undo(
     let confirmation: UndoConfirmation = UndoConfirmation {
         changed_at_unix_seconds: record.made_at_unix_seconds,
         change: record.change.clone(),
+        after: record.after,
     };
     let screen: Screen = undo_confirmation_screen(&confirmation, now);
     if !confirm_screen(env, &screen, yes) {

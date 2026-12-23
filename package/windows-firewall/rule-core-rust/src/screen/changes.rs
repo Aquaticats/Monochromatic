@@ -263,7 +263,7 @@ pub fn folder_block_confirmation_screen(request: &FolderBlockRequest) -> Screen 
         ));
     } else {
         lines.push(indented_line(
-            "None of them will be able to use the internet.",
+            "This folder answer blocks programs in it; your other answers still apply.",
         ));
         lines.push(indented_line(
             "Programs that appear in this folder later are blocked too, by themselves.",
@@ -292,7 +292,7 @@ pub fn folder_allow_confirmation_screen(request: &FolderAllowRequest) -> Screen 
         ));
     } else {
         lines.push(indented_line(
-            "All of them will be able to use the internet.",
+            "This folder answer allows programs in it; your other answers still apply.",
         ));
         lines.push(indented_line(
             "Programs that appear in this folder later are allowed too, by themselves.",

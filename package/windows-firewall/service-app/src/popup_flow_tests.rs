@@ -187,6 +187,16 @@ fn person_answer_applies_and_undoes() {
     );
     assert_eq!(core.data.rules[0].expiry, Expiry::Forever);
     assert!(core.data.undo.is_some());
+    let last = core
+        .state_view(101, 1, Some(false))
+        .last_change
+        .expect("a last change exists");
+    assert_eq!(
+        last.after,
+        wfwc_rule_core::screen::UndoAfter::NobodyDecided {
+            windows_allows: false,
+        },
+    );
     assert!(core.question().is_none());
     assert_eq!(core.open_question_number, 0);
     let view = core.answers_view(100, 1);
@@ -204,6 +214,11 @@ fn person_answer_applies_and_undoes() {
     );
     assert!(matches!(undo.reply, Reply::Undone));
     assert!(core.data.rules.is_empty());
+    assert!(core.answers_view(110, 1).answers.is_empty());
+    let asked_again: RefusalOutcome =
+        core.record_refusal(&refused(r"C:\Apps\ace.exe", 443), "2026-12-22", 120, 1);
+    assert_eq!(asked_again, RefusalOutcome::Queued);
+    assert!(core.question().is_some());
 }
 
 /// The countdown applies a block,
@@ -216,6 +231,7 @@ fn countdown_answer_blocks_and_keeps_persons_undo() {
         action: UndoAction::RulesEdit {
             added: None,
             removed: Vec::new(),
+            after: crate::data::UndoEarlier::NotRecorded,
         },
     };
     data.undo = Some(earlier.clone());

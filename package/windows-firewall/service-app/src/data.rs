@@ -33,16 +33,19 @@ use serde::{
     Serialize,
 };
 /// What:
-///     `wfwc_rule_core::{ PresentFile, Rule, WindowsPath, WindowsRule }` are the stored answer,
+///     `wfwc_rule_core::{ Action, Expiry, PresentFile, Rule, WindowsPath, WindowsRule }` are the stored answer,
 ///     present file and wanted Windows rule values.
 /// Why:
-///     The service state keeps these rule-core values directly.
+///     The service state keeps these rule-core values directly,
+///     and the undo record names the earlier decision's action and end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PresentFile, Rule, WindowsPath, WindowsRule } from 'wfwc_rule_core';
+/// import { Action, Expiry, PresentFile, Rule, WindowsPath, WindowsRule } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
+    Action,
+    Expiry,
     PresentFile,
     ReplacedRule,
     Rule,
@@ -123,6 +126,80 @@ pub const UNDO_RECORD_LIFETIME_SECONDS: i64 = UNDO_WINDOW_SECONDS + UNDO_ASKED_M
 pub const FULL_FOLDER_CHECK_SECONDS: i64 = 300;
 
 /// What:
+///     `UndoEarlier` records what a stored-answer edit brings back about its program or folder.
+///     Its sibling is `UndoAction::RulesEdit`,
+///     which holds the rules to put back and this outcome beside them.
+/// Why:
+///     Undo must tell the command whether an earlier decision returns,
+///     what it was and how long it lasts,
+///     or that nobody has decided,
+///     without the command guessing from the change kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UndoEarlier =
+///   | { kind: 'not_recorded' }
+///   | { kind: 'nobody_decided' }
+///   | { kind: 'earlier_decision'; action: Action; expiry: Expiry };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum UndoEarlier {
+    /// What:
+    ///     `NotRecorded` stands for an older stored last change without this new part.
+    /// Why:
+    ///     An older record still undoes and answers with a sentence true in every case.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'not_recorded' }
+    /// ```
+    #[default]
+    NotRecorded,
+    /// What:
+    ///     `NobodyDecided` says no decision covered the changed program or folder before the change.
+    /// Why:
+    ///     After undo the person needs to hear who decides then and what Windows does by default.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'nobody_decided' }
+    /// ```
+    NobodyDecided,
+    /// What:
+    ///     `EarlierDecision` says which decision applied before the change and how long it lasted.
+    /// Why:
+    ///     After undo that decision comes back and the person reads what it was and its length again.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'earlier_decision'; action: Action; expiry: Expiry }
+    /// ```
+    EarlierDecision {
+        /// What:
+        ///     `action` is the allow or block decision that applies again after undo.
+        /// Why:
+        ///     The undo sentence says whether the program or folder is allowed or blocked again.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// action: Action
+        /// ```
+        action: Action,
+        /// What:
+        ///     `expiry` is the stored end of that restored answer.
+        /// Why:
+        ///     Undo of a changed duration tells the person how long the restored decision holds again.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// expiry: Expiry
+        /// ```
+        expiry: Expiry,
+    },
+}
+
+/// What:
 ///     `UndoAction` is what `Undo` reverses:
 ///     the rules one answer change added and removed,
 ///     one removed other rule,
@@ -134,7 +211,7 @@ pub const FULL_FOLDER_CHECK_SECONDS: i64 = 300;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type UndoAction =
-///   | { kind: 'rules_edit'; added: Rule | null; removed: ReplacedRule[] }
+///   | { kind: 'rules_edit'; added: Rule | null; removed: ReplacedRule[]; after: UndoEarlier }
 ///   | { kind: 'open_port'; added: Rule; removed: ReplacedRule[]; restored_other_rule: OtherRule | null }
 ///   | { kind: 'restore_other_rule'; rule: OtherRule }
 ///   | { kind: 'revert_other_rule'; before: OtherRule; after: OtherRule };
@@ -150,6 +227,10 @@ pub enum UndoAction {
         /// The rules the change removed or replaced,
         /// each with its position before the change.
         removed: Vec<ReplacedRule>,
+        /// What the program or folder is after undo,
+        /// left at the default for older stored records.
+        #[serde(default)]
+        after: UndoEarlier,
     },
     /// Remove the added visitors answer and put back one removed blocking rule.
     OpenPort {

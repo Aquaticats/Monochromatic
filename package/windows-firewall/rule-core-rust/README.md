@@ -333,7 +333,8 @@ The answer and emphasis helpers are `Question::interpret`,
   or the empty-list line.
 - `rule_choices_screen(list)`,
   `rule_action_screen()` and `delete_rule_confirmation_screen(deletion)`:
-  choosing and deleting one existing rule.
+  choosing and deleting one existing rule,
+  with the deletion sentence leaving the outcome to Windows and the other rules instead of guessing from the rule's action.
 - `rules_search_hint_screen()`:
   the hint after leaving the rules list.
 - `program_change_confirmation_screen(change)`:
@@ -342,11 +343,13 @@ The answer and emphasis helpers are `Question::interpret`,
   signer and `svchost.exe` cases.
 - `folder_block_confirmation_screen(request)` and `folder_allow_confirmation_screen(request)`:
   blocking or allowing a whole folder,
-  with its full path and an empty-folder variant.
+  with its full path and an empty-folder variant;
+  each says the folder answer sets its programs while the person's other answers still apply.
 - `delete_own_answer_confirmation_screen(deletion)`:
   forgetting one of the person's own program,
   folder or port answers,
-  including the second folder wording where unanswered programs may use the internet.
+  using whether unanswered programs may use the internet,
+  saying other answers still decide where they cover a folder or port.
 - `open_port_confirmation_screen(request)`:
   opening a port,
   with or without a waiting program and blocking rule.
@@ -354,7 +357,10 @@ The answer and emphasis helpers are `Question::interpret`,
   answers that change nothing and the block-over-allow conflict.
 - `undo_confirmation_screen(undo, now)`:
   the last change that `wfwc undo` would take back,
-  with a program's full path on its own line.
+  with a program's full path on its own line,
+  and `UndoAfter` saying whether the earlier decision returns with its action and duration,
+  whether nobody has decided and what Windows does by default on this PC,
+  or that an older record did not keep that part.
 - `own_rule_change_screen(change, now)` and `other_rule_change_screen(change)`:
   what follows `c` for the person's own rule or for a rule that came with Windows or another program.
 - `change_expiry_screen()`,

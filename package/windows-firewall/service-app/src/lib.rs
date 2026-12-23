@@ -511,6 +511,16 @@ pub mod takeover_trust;
 /// ```
 pub mod trouble;
 /// What:
+///     `mod undo_earlier` declares the helper that records what an answer edit brings back.
+/// Why:
+///     The undo record stores the earlier decision or that nobody had decided before the change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./undo_earlier`
+/// ```
+mod undo_earlier;
+/// What:
 ///     `mod undo_view` declares the last-change view built from the undo record.
 /// Why:
 ///     Commands read the one service undo truth through this pure builder.

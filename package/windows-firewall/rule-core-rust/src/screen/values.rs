@@ -17,18 +17,20 @@
 //! ```
 
 /// What:
-///     `crate::rule::{ Action, Direction, Networks, Rule }` are the stored rule pieces the screen values describe.
+///     `crate::rule::{ Action, Direction, Expiry, Networks, Rule }` are the stored rule pieces the screen values describe.
 /// Why:
 ///     Rules shown to a person keep the crate's action,
-///     network and expiry values instead of loose strings.
+///     network and expiry values instead of loose strings,
+///     and undo needs the expiry to say how long a restored decision lasts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Direction, Networks, Rule } from '../rule.ts';
+/// import { Action, Direction, Expiry, Networks, Rule } from '../rule.ts';
 /// ```
 use crate::rule::{
     Action,
     Direction,
+    Expiry,
     Networks,
     Rule,
 };
@@ -708,13 +710,105 @@ pub enum UndoneChange {
 }
 
 /// What:
+///     `UndoAfter` says what is true about the changed program or folder once undo removed the change.
+///     Its siblings are `UndoneChange`,
+///     which names the change itself,
+///     and `RuleChoice`,
+///     which describes a rule's fields without saying what happens after undo.
+/// Why:
+///     Undo must not guess the outcome from the kind of change alone:
+///     an earlier decision may return,
+///     nobody may have decided and Windows decides by its default,
+///     or an older record may not say which.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UndoAfter =
+///   | { kind: 'earlier_decision'; action: Action; expiry: Expiry | null }
+///   | { kind: 'nobody_decided'; windows_allows: boolean }
+///   | { kind: 'not_recorded' };
+/// ```
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum UndoAfter {
+    /// What:
+    ///     `EarlierDecision` says that one earlier decision of the person applies again.
+    /// Why:
+    ///     The sentence can name what came back and how long it lasts.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'earlier_decision'; action: Action; expiry: Expiry | null }
+    /// ```
+    EarlierDecision {
+        /// What:
+        ///     `action` is the allow or block decision that applies again.
+        /// Why:
+        ///     The sentence says whether the program is allowed or blocked again.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// action: Action
+        /// ```
+        action: Action,
+        /// What:
+        ///     `expiry` is how long that earlier answer lasts,
+        ///     or `None` for a rule of Windows or another program that keeps no stored end.
+        /// Why:
+        ///     A stored answer restored after a changed duration makes the person read its length again,
+        ///     while a foreign rule has no length to speak of.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// expiry: Expiry | null
+        /// ```
+        expiry: Option<Expiry>,
+    },
+    /// What:
+    ///     `NobodyDecided` says that no decision covers the changed program or folder after undo,
+    ///     and `windows_allows` says whether Windows lets such a program go out on this PC.
+    /// Why:
+    ///     The sentence must say what Windows does with a program nobody decided about,
+    ///     which differs between PCs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'nobody_decided'; windows_allows: boolean }
+    /// ```
+    NobodyDecided {
+        /// What:
+        ///     `windows_allows` is true when Windows lets a program out without a rule on this PC.
+        /// Why:
+        ///     Windows blocks outgoing programs by default on the PC that showed the untrue undo sentence,
+        ///     while other PCs let them out.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// windows_allows: boolean
+        /// ```
+        windows_allows: bool,
+    },
+    /// What:
+    ///     `NotRecorded` says that an older record of the last change does not carry what undo brings back.
+    /// Why:
+    ///     Such a record must still print a sentence true in every case instead of breaking undo.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'not_recorded' }
+    /// ```
+    #[default]
+    NotRecorded,
+}
+
+/// What:
 ///     `UndoConfirmation` is the value for `wfwc undo` when there is a change to take back.
 /// Why:
 ///     The screen says how long ago the change happened and what undoing it will do.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type UndoConfirmation = { changed_at_unix_seconds: number; change: UndoneChange };
+/// type UndoConfirmation = { changed_at_unix_seconds: number; change: UndoneChange; after: UndoAfter };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UndoConfirmation {
@@ -722,8 +816,27 @@ pub struct UndoConfirmation {
     /// `i64` matches stored rule times,
     /// where `u32` could not name earlier times.
     pub changed_at_unix_seconds: i64,
-    /// The last change that would be taken back.
+    /// What:
+    ///     `change` names the earlier command's kind and subject.
+    /// Why:
+    ///     The first sentence says what the person did and which program or folder it covered.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// change: UndoneChange
+    /// ```
     pub change: UndoneChange,
+    /// What:
+    ///     `after` says what will be so once undo took the change back.
+    /// Why:
+    ///     The service knows the earlier decision and Windows' default,
+    ///     so the screen never guesses the outcome from the change kind alone.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// after: UndoAfter
+    /// ```
+    pub after: UndoAfter,
 }
 
 /// What:

@@ -1,9 +1,13 @@
 //! Controls for `wfwc open` and `wfwc undo`,
 //! their questions and every service reply.
 
-use wfwc_rule_core::screen::UndoneChange;
+use wfwc_rule_core::screen::{
+    UndoAfter,
+    UndoneChange,
+};
 use wfwc_rule_core::{
     Action,
+    Expiry,
     WindowsPath,
 };
 use wfwc_service_messages::{
@@ -21,9 +25,15 @@ use crate::fake_environment_tests::{
     run_words,
 };
 
+/// Normalizes output line wraps so one sentence can be matched as words.
+fn flat_text(text: &str) -> String {
+    return text.split_whitespace().collect::<Vec<&str>>().join(" ");
+}
+
 /// Builds a service state carrying one undoable last change.
 fn state_with_last_change(
     change: UndoneChange,
+    after: UndoAfter,
     made_at: i64,
     can_undo: bool,
     now: i64,
@@ -33,6 +43,7 @@ fn state_with_last_change(
         made_at_unix_seconds: made_at,
         can_undo,
         change,
+        after,
     });
     return state;
 }
@@ -45,6 +56,10 @@ fn last_allow_state(
     return state_with_last_change(
         UndoneChange::ProgramAllowed {
             path: WindowsPath::new(path),
+        },
+        UndoAfter::EarlierDecision {
+            action: Action::Block,
+            expiry: Some(Expiry::Forever),
         },
         1_000_000,
         now.saturating_sub(1_000_000) <= 60,
@@ -214,7 +229,9 @@ fn undo_within_a_minute_confirms_and_sends_the_moment_it_was_typed() {
     env.service_state_answer = ReadAnswer::Value(last_allow_state(path, 1_000_020));
     let (code, output) = run_words(&mut env, &["undo"]);
     assert_eq!(code, 0);
-    assert!(output.contains("20 seconds ago you allowed Acrobat.exe. It will be blocked again."));
+    assert!(flat_text(&output).contains(
+        "20 seconds ago you allowed Acrobat.exe. Your earlier decision comes back: it will be blocked again until you change it."
+    ));
     assert!(output.contains(path));
     assert!(output.contains("Type y to do it"));
     assert!(output.contains("Windows asks for your permission in its own window."));
@@ -227,6 +244,53 @@ fn undo_within_a_minute_confirms_and_sends_the_moment_it_was_typed() {
             seen_made_at_unix_seconds: 1_000_000,
         }
     );
+}
+
+/// Undo of a blocked program with nobody having decided says what Windows does on this PC.
+#[test]
+fn undo_of_nobody_decided_program_says_windows_blocks() {
+    let path = r"C:\Apps\app5.exe";
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.now = 1_000_036;
+    env.service_state_answer = ReadAnswer::Value(state_with_last_change(
+        UndoneChange::ProgramBlocked {
+            path: WindowsPath::new(path),
+        },
+        UndoAfter::NobodyDecided {
+            windows_allows: false,
+        },
+        1_000_000,
+        true,
+        1_000_036,
+    ));
+    let (code, output) = run_words(&mut env, &["undo"]);
+    assert_eq!(code, 1);
+    assert!(flat_text(&output).contains(
+        "36 seconds ago you blocked app5.exe. After this, nobody has decided about it, and Windows blocks programs from going out by default on this PC."
+    ));
+    assert!(!output.contains("It will be allowed again."));
+}
+
+/// An older last change without the outcome part gives the sentence true in every case.
+#[test]
+fn undo_of_old_record_says_generic_sentence() {
+    let path = r"C:\Apps\app5.exe";
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.now = 1_000_036;
+    env.service_state_answer = ReadAnswer::Value(state_with_last_change(
+        UndoneChange::ProgramBlocked {
+            path: WindowsPath::new(path),
+        },
+        UndoAfter::NotRecorded,
+        1_000_000,
+        true,
+        1_000_036,
+    ));
+    let (code, output) = run_words(&mut env, &["undo"]);
+    assert_eq!(code, 1);
+    assert!(flat_text(&output).contains(
+        "36 seconds ago you blocked app5.exe. Your decision is taken back; then an earlier decision of yours applies, or nobody has decided and Windows decides as usual."
+    ));
 }
 
 #[test]
@@ -357,6 +421,7 @@ fn undo_port_restores_rule_name_line() {
             port: 25565,
             restored_rule_name: Some("Java".to_string()),
         },
+        UndoAfter::NotRecorded,
         1_000_000,
         true,
         1_000_030,

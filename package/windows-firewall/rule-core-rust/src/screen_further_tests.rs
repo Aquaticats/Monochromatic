@@ -246,6 +246,7 @@ fn further_rule_durations_and_port_undo_match_the_file() {
             port: 25565,
             restored_rule_name: Some("Java".to_string()),
         },
+        after: UndoAfter::NotRecorded,
     };
     let undo_screen: Screen = undo_confirmation_screen(&undo, NOW);
     let undo_text: String = rendered_block(&undo_screen);
@@ -257,4 +258,59 @@ fn further_rule_durations_and_port_undo_match_the_file() {
     }
     let summary: String = first_two.join("\n");
     assert_eq!(summary, further_section("A port was opened, then undone"));
+}
+
+/// Deleting another rule says Windows decides afterwards instead of guessing by its action.
+#[test]
+fn further_other_rule_deletions_say_windows_decides() {
+    let public: Networks = Networks {
+        domain: false,
+        private: false,
+        public: true,
+    };
+    let incoming_block: RuleDeletion = RuleDeletion {
+        rule: RuleChoice {
+            action: Action::Block,
+            direction: Direction::Incoming,
+            networks: public,
+            address: None,
+            local_port: Some(445),
+            remote_port: None,
+            program_path: None,
+            came_with_windows: false,
+        },
+        home_still_reaches: false,
+    };
+    assert_wrapped_screen_matches_section(
+        &delete_rule_confirmation_screen(&incoming_block),
+        "Delete a blocking visitors rule",
+    );
+    let outgoing_allow: RuleDeletion = RuleDeletion {
+        rule: RuleChoice {
+            action: Action::Allow,
+            direction: Direction::Outgoing,
+            networks: public,
+            address: None,
+            local_port: None,
+            remote_port: Some(443),
+            program_path: Some(path(r"C:\Apps\ace.exe")),
+            came_with_windows: false,
+        },
+        home_still_reaches: false,
+    };
+    assert_wrapped_screen_matches_section(
+        &delete_rule_confirmation_screen(&outgoing_allow),
+        "Delete an outgoing allow rule",
+    );
+    let outgoing_block: RuleDeletion = RuleDeletion {
+        rule: RuleChoice {
+            action: Action::Block,
+            ..outgoing_allow.rule
+        },
+        home_still_reaches: false,
+    };
+    assert_wrapped_screen_matches_section(
+        &delete_rule_confirmation_screen(&outgoing_block),
+        "Delete an outgoing block rule",
+    );
 }

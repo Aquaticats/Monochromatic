@@ -85,6 +85,31 @@ pub(crate) fn empty_lookup_input() -> LookupInput {
     };
 }
 /// What:
+///     `windows_lets_programs_out` reads whether Windows lets a program nobody decided about go out on this PC.
+/// Why:
+///     The undo sentence must say what Windows does on this PC,
+///     including when Windows Firewall is off or local rules are overruled.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function windowsLetsProgramsOut(): boolean | undefined
+/// ```
+pub(crate) fn windows_lets_programs_out() -> Option<bool> {
+    let state = match wfwc_windows_access::firewall_policy_state() {
+        Ok(state) => state,
+        Err(error) => {
+            crate::win::eventlog::error(&format!(
+                "cannot read the firewall state for undo: {error}"
+            ));
+            return None;
+        }
+    };
+    let firewall_off: bool = (state.active_domain && !state.domain_enabled)
+        || (state.active_private && !state.private_enabled)
+        || (state.active_public && !state.public_enabled);
+    return Some(state.outbound_allows_without_rule || firewall_off);
+}
+/// What:
 ///     `handle_read_request` answers state,
 ///     stopped,
 ///     answers and word-resolution requests.
@@ -107,6 +132,10 @@ pub(crate) fn handle_read_request(
             };
         }
     };
+    let windows_lets: Option<bool> = match request {
+        Request::ReadState => windows_lets_programs_out(),
+        _ => None,
+    };
     if let Request::ResolveWord {
         word,
         ..
@@ -115,7 +144,7 @@ pub(crate) fn handle_read_request(
         let input: LookupInput = build_lookup_input(&mut runtime.core, word.as_str());
         let reply: Reply = runtime
             .core
-            .read_request(request, input, now, runtime.boot_id);
+            .read_request(request, input, now, runtime.boot_id, None);
         if let Reply::Resolved {
             resolved,
         } = reply
@@ -129,10 +158,13 @@ pub(crate) fn handle_read_request(
         return reply;
     }
     let stopped_before: usize = runtime.core.data.stopped.entries.len();
-    let reply: Reply =
-        runtime
-            .core
-            .read_request(request, empty_lookup_input(), now, runtime.boot_id);
+    let reply: Reply = runtime.core.read_request(
+        request,
+        empty_lookup_input(),
+        now,
+        runtime.boot_id,
+        windows_lets,
+    );
     if runtime.core.data.stopped.entries.len() != stopped_before {
         runtime.dirty = true;
     }

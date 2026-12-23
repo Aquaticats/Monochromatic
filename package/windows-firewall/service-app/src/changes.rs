@@ -27,19 +27,6 @@
 /// ```
 use crate::change_reply::changed_reply;
 /// What:
-///     `crate::changes_helpers::{ replaced_rule_index, rule_position }` find stored answers and restore order.
-/// Why:
-///     The answer changes share these lookups with the rest of this file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { replacedRuleIndex, rulePosition } from './changes_helpers';
-/// ```
-use crate::changes_helpers::{
-    replaced_rule_index,
-    rule_position,
-};
-/// What:
 ///     `crate::changes_types::{ ChangeOutcome, ObservedTarget, normalize_put_answer, refused }`
 ///     are the shared observation,
 ///     outcome and answer-normalizing values.
@@ -69,6 +56,16 @@ use crate::changes_types::{
 /// import { ServiceCore } from './core.ts';
 /// ```
 use crate::core::ServiceCore;
+/// What:
+///     `crate::undo_earlier::earlier_decision` reads what applied before an answer edit.
+/// Why:
+///     The undo record stores the earlier decision or that nobody had decided.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { earlierDecision } from './undo_earlier';
+/// ```
+use crate::undo_earlier::earlier_decision;
 /// What:
 ///     `wfwc_rule_core::{ Action, PresentFile, Rule, Target, put_answer }`
 ///     are the stored answer pieces and replacement operation.
@@ -329,9 +326,21 @@ impl ServiceCore {
             _ => Vec::new(),
         };
         let added: Rule = adjusted.clone();
+        let rules_before: Vec<Rule> = self.data.rules.clone();
+        let earlier: crate::data::UndoEarlier = earlier_decision(
+            rules_before.as_slice(),
+            &adjusted.target,
+            now_unix_seconds,
+            current_boot_id,
+        );
         let replacement: wfwc_rule_core::AnswerReplacement =
             put_answer(&mut self.data.rules, adjusted);
-        self.set_undo_rules(Some(added), replacement.replaced.clone(), now_unix_seconds);
+        self.set_undo_rules(
+            Some(added),
+            replacement.replaced.clone(),
+            earlier,
+            now_unix_seconds,
+        );
         let mut outcome: ChangeOutcome =
             self.plan_answer_change(existing, now_unix_seconds, current_boot_id);
         if let Some(plan) = outcome.plan.as_mut() {
@@ -343,84 +352,6 @@ impl ServiceCore {
             outcome.reply = changed_reply(plan, now_unix_seconds);
         }
         return outcome;
-    }
-
-    /// What:
-    ///     `change_delete_answer` removes one stored answer that still equals what the person saw.
-    /// Why:
-    ///     A changed answer is not deleted silently,
-    ///     and undo restores the earlier list.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// changeDeleteAnswer(seen: Rule, existing: FirewallRule[], now: number, boot: number): ChangeOutcome
-    /// ```
-    fn change_delete_answer(
-        &mut self,
-        seen: &Rule,
-        existing: &[FirewallRule],
-        now_unix_seconds: i64,
-        current_boot_id: u32,
-    ) -> ChangeOutcome {
-        let position: Option<usize> = rule_position(self.data.rules.as_slice(), seen);
-        let Some(index) = position else {
-            return not_as_seen("the stored answer is no longer as the person saw");
-        };
-        let removed_rule: Rule = self.data.rules.remove(index);
-        self.set_undo_rules(
-            None,
-            vec![wfwc_rule_core::ReplacedRule {
-                index,
-                rule: removed_rule,
-            }],
-            now_unix_seconds,
-        );
-        return self.plan_answer_change(existing, now_unix_seconds, current_boot_id);
-    }
-
-    /// What:
-    ///     `change_change_answer` replaces one stored answer that still equals what the person saw,
-    ///     keeping its id.
-    /// Why:
-    ///     Changing a rule keeps its identity and undo restores the earlier list exactly.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// changeChangeAnswer(seen: Rule, replacement: Rule, existing: FirewallRule[], now: number, boot: number): ChangeOutcome
-    /// ```
-    fn change_change_answer(
-        &mut self,
-        seen: &Rule,
-        replacement: &Rule,
-        existing: &[FirewallRule],
-        now_unix_seconds: i64,
-        current_boot_id: u32,
-    ) -> ChangeOutcome {
-        let position: Option<usize> = rule_position(self.data.rules.as_slice(), seen);
-        let Some(index) = position else {
-            return not_as_seen("the stored answer is no longer as the person saw");
-        };
-        let mut adjusted: Rule = replacement.clone();
-        adjusted.id = seen.id.clone();
-        let old_rule: Rule = self.data.rules.remove(index);
-        let added: Rule = adjusted.clone();
-        let replacement_result: wfwc_rule_core::AnswerReplacement =
-            put_answer(&mut self.data.rules, adjusted);
-        let mut removed: Vec<wfwc_rule_core::ReplacedRule> = vec![wfwc_rule_core::ReplacedRule {
-            index,
-            rule: old_rule,
-        }];
-        for mut placed in replacement_result.replaced {
-            if placed.index >= index {
-                placed.index += 1;
-            }
-            removed.push(placed);
-        }
-        removed.sort_by_key(replaced_rule_index);
-        self.set_undo_rules(Some(added), removed, now_unix_seconds);
-        // Changing the person's chosen answer makes it their own, not the countdown's.
-        self.forget_countdown_rule_id(seen.id.as_str());
-        return self.plan_answer_change(existing, now_unix_seconds, current_boot_id);
     }
 }
 

@@ -85,9 +85,10 @@ fn answer_undo_describes_every_kind_of_change() {
         action: UndoAction::RulesEdit {
             added: Some(allowed.clone()),
             removed: Vec::new(),
+            after: UndoEarlier::NotRecorded,
         },
     };
-    let view = last_change_view(&record, 110).expect("a view");
+    let view = last_change_view(&record, 110, 1, None).expect("a view");
     assert_eq!(
         view.change,
         UndoneChange::ProgramAllowed {
@@ -139,9 +140,10 @@ fn answer_undo_describes_every_kind_of_change() {
             action: UndoAction::RulesEdit {
                 added: Some(added),
                 removed: Vec::new(),
+                after: UndoEarlier::NotRecorded,
             },
         };
-        let loop_view = last_change_view(&loop_record, 100).expect("a view");
+        let loop_view = last_change_view(&loop_record, 100, 1, None).expect("a view");
         assert_eq!(loop_view.change, expected);
     }
     let deleted: UndoRecord = UndoRecord {
@@ -152,9 +154,10 @@ fn answer_undo_describes_every_kind_of_change() {
                 index: 0,
                 rule: allowed.clone(),
             }],
+            after: UndoEarlier::NotRecorded,
         },
     };
-    let deleted_view = last_change_view(&deleted, 100).expect("a view");
+    let deleted_view = last_change_view(&deleted, 100, 1, None).expect("a view");
     match deleted_view.change {
         UndoneChange::RuleDeleted {
             name,
@@ -173,9 +176,10 @@ fn answer_undo_describes_every_kind_of_change() {
                 index: 0,
                 rule: allowed,
             }],
+            after: UndoEarlier::NotRecorded,
         },
     };
-    let changed_view = last_change_view(&changed, 100).expect("a view");
+    let changed_view = last_change_view(&changed, 100, 1, None).expect("a view");
     match changed_view.change {
         UndoneChange::RuleChanged {
             name,
@@ -198,7 +202,7 @@ fn other_rule_and_open_port_undo_describe_their_restored_rule() {
             rule: Box::new(restored.clone()),
         },
     };
-    let delete_view = last_change_view(&delete, 100).expect("a view");
+    let delete_view = last_change_view(&delete, 100, 1, None).expect("a view");
     match delete_view.change {
         UndoneChange::RuleDeleted {
             name,
@@ -219,7 +223,7 @@ fn other_rule_and_open_port_undo_describe_their_restored_rule() {
             after: Box::new(restored),
         },
     };
-    let revert_view = last_change_view(&revert, 100).expect("a view");
+    let revert_view = last_change_view(&revert, 100, 1, None).expect("a view");
     match revert_view.change {
         UndoneChange::RuleChanged {
             name,
@@ -246,7 +250,7 @@ fn other_rule_and_open_port_undo_describe_their_restored_rule() {
             restored_other_rule: Some(Box::new(other_rule("Java", Action::Block))),
         },
     };
-    let open_view = last_change_view(&opened, 100).expect("a view");
+    let open_view = last_change_view(&opened, 100, 1, None).expect("a view");
     assert_eq!(
         open_view.change,
         UndoneChange::PortOpened {
@@ -264,10 +268,27 @@ fn can_undo_ends_after_sixty_seconds_and_before_the_change() {
         action: UndoAction::RulesEdit {
             added: Some(program_rule("a1", Action::Allow)),
             removed: Vec::new(),
+            after: UndoEarlier::NotRecorded,
         },
     };
-    assert!(last_change_view(&record, 100).expect("view").can_undo);
-    assert!(last_change_view(&record, 160).expect("view").can_undo);
-    assert!(!last_change_view(&record, 161).expect("view").can_undo);
-    assert!(!last_change_view(&record, 99).expect("view").can_undo);
+    assert!(
+        last_change_view(&record, 100, 1, None)
+            .expect("view")
+            .can_undo
+    );
+    assert!(
+        last_change_view(&record, 160, 1, None)
+            .expect("view")
+            .can_undo
+    );
+    assert!(
+        !last_change_view(&record, 161, 1, None)
+            .expect("view")
+            .can_undo
+    );
+    assert!(
+        !last_change_view(&record, 99, 1, None)
+            .expect("view")
+            .can_undo
+    );
 }
