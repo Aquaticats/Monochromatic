@@ -481,7 +481,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/forbidden-strings/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -834,7 +834,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-nested-wayland-session/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -1303,7 +1303,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-search-shadow/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -1649,7 +1649,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-chromapm/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -1990,7 +1990,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-pnpm-shadow/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -2332,7 +2332,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-before-enter/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -2729,7 +2729,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-async-prompt/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -3006,7 +3006,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-lint/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -3313,7 +3313,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-git-policy-cli/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -3924,7 +3924,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-file-enforcer-cli/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
@@ -4270,7 +4270,7 @@ jobs:
         if [ "$GOES_TO_CRATES_IO" = 'true' ]; then
           crates_io_note="crates.io: https://crates.io/crates/monochromatic-cargo-shadow/${VERSION}"
         else
-          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only.'
+          crates_io_note='Not published to crates.io: a version labelled alpha or beta goes to GitHub releases only'
         fi
         ls -la assets/
         gh release create "$tag" assets/* \
