@@ -130,6 +130,13 @@ class LastPlaceKeeperTest {
     }
 
     @Test
+    fun aRestoredTrackIsNoChangeOfTrackEvenWhenItsFirstSaveReadsAnotherSecond() {
+        keeper.restored(FIRST, positionSecs = 12.0, writtenAtNanos = 50L)
+        save(FIRST, position = 11.0, playing = false)
+        assertEquals(emptyList<Triple<String, Double, Long>>(), written)
+    }
+
+    @Test
     fun theMediaLibraryIsStampedAndWritesNoFolder() {
         val saved: Session = keeper.stamp(Session(selected = "content://media/external/audio/media/7"), false, true)
         assertEquals(libraryMark("content://media/external/audio/media/7"), saved.placeLibrary)

@@ -237,6 +237,19 @@ class FolderPlaceRestoreTest {
     }
 
     @Test(timeout = 10_000L)
+    fun aWalkThatEndedEndsTheWaitForATrackItNeverListed() {
+        restore(appPlace(writtenAt = 10L), answered(folderPlace.copy(trackUri = "$FOLDER/document/gone", path = "G.flac")))
+        assertFalse(controller.hasPendingSavedSelection())
+    }
+
+    @Test(timeout = 10_000L)
+    fun aSaveAfterTheRestoreIsStampedAfterTheStoredTime() {
+        restore(appPlace(writtenAt = 11L), answered(folderPlace))
+        val stamped: Session = keeper.stamp(Session(selected = IN_FOLDER), playing = false, leavingFront = false)
+        assertTrue((stamped.placeWrittenAtNanos ?: 0L) > 11L)
+    }
+
+    @Test(timeout = 10_000L)
     fun aTrackThatIsGoneIsNotRestoredAndNothingElseIs() {
         restore(appPlace(writtenAt = 10L), answered(folderPlace.copy(path = "Gone.flac")))
         assertEquals(emptyList<Pair<String, Boolean>>(), engine.loads)
