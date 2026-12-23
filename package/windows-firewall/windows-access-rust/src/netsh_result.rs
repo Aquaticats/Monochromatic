@@ -68,9 +68,10 @@ pub(crate) fn netsh_delete_result(
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/netsh_result_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the netsh result controls in a separate file and out of the shipped library.
+///     Its controls check a German and an English success sentence and a failed run that keeps its exit code and output.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

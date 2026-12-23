@@ -74,9 +74,10 @@ pub(crate) fn rollback_failure(
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/firewall_rollback_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the rollback message controls in a separate file.
+///     Its controls check that the first error comes back unchanged without leftovers and that leftovers are named in the message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

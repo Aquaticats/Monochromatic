@@ -160,9 +160,10 @@ pub(crate) fn services_by_process() -> HashMap<u32, Vec<String>> {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/services_windows_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the Windows service enumeration controls in a separate file.
+///     Its controls enumerate the real Windows services of running processes on a Windows machine.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

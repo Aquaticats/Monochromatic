@@ -211,9 +211,12 @@ fn translation_pair(block: &[u8]) -> Result<(u16, u16), AccessError> {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/file_versions_windows_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the Windows product-name controls in a separate file.
+///     Its controls read product names of real files,
+///     including one with no version resource and a missing file,
+///     so they need the Windows version API.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -496,14 +496,15 @@ pub mod audit_windows;
 #[cfg(windows)]
 pub mod boot_id_windows;
 /// What:
-///     The Windows-only modules,
-///     each compiled only for Windows because it calls Microsoft's Win32 APIs.
+///     `mod com` declares the internal file `src/com.rs`,
+///     which initializes this thread's COM apartment and turns COM and Win32 error codes into `AccessError`.
 /// Why:
-///     The crate still compiles and tests every plain function on Linux.
+///     Every Windows module that calls COM or a Win32 function asks this one file for the apartment and the error mapping,
+///     and it compiles only on Windows because it calls the Win32 API.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // if (process.platform === 'win32') { ... }
+/// // internal module `./com`, loaded only when process.platform === 'win32'.
 /// ```
 #[cfg(windows)]
 mod com;
@@ -635,15 +636,15 @@ mod firewall_properties_com;
 /// ```
 mod firewall_protocol;
 /// What:
-///     `mod firewall_removal_plan` declares the file `src/firewall_removal_plan.rs`,
-///     which chooses name,
-///     exact netsh or exact COM removal for each rule.
+///     `mod firewall_removal_criteria` declares the internal file `src/firewall_removal_criteria.rs`,
+///     which builds the exact netsh criteria text of one rule and decides when that text is safe.
 /// Why:
-///     The choice is pure and tested on Linux without Windows calls.
+///     Planning exact netsh deletion needs criteria text that matches only the selected rule,
+///     and the decision is pure and tested on Linux without Windows calls.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // internal module `./firewall_removal_plan`
+/// // internal module `./firewall_removal_criteria`
 /// ```
 #[cfg(any(windows, test))]
 mod firewall_removal_criteria;
@@ -852,6 +853,11 @@ pub use file_versions_windows::product_name;
 ///     passes the firewall profile state and switch-on call at the crate root.
 /// Why:
 ///     Commands and setup call these names directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { FirewallPolicyState, firewallPolicyState, switchFirewallOn } from './firewall_policy_windows.ts';
+/// ```
 #[cfg(windows)]
 pub use firewall_policy_windows::{
     FirewallPolicyState,

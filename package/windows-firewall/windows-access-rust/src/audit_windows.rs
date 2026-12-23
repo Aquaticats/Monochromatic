@@ -279,9 +279,10 @@ pub fn set_refused_connections_recorded(on: bool) -> Result<(), AccessError> {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/audit_windows_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the Windows audit controls in a separate file.
+///     Its controls switch the real audit policy off and on behind a system-test lock and restore the original state when a test ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

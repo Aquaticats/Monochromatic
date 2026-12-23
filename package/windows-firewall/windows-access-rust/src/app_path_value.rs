@@ -34,9 +34,10 @@ pub fn app_path_program(value: &str) -> String {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/app_path_value_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the controls in a separate file and out of the shipped library.
+///     Its controls check that quoting and outer spaces are stripped from a value and that text after the closing quote is dropped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

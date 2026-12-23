@@ -17,20 +17,36 @@
 ///     `crate::com::{ ComApartment, create_in_process, windows_error }` set up COM and map errors.
 /// Why:
 ///     Reading and changing firewall profiles needs one COM apartment and Windows' own error text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ComApartment, createInProcess, windowsError } from './com.ts';
+/// ```
 use crate::com::{
     ComApartment,
     create_in_process,
     windows_error,
 };
 /// What:
-///     `crate::error::AccessError` is this crate's one error value.
+///     `crate::error::AccessError` is this crate's one error value,
+///     returned by every failure in this file.
 /// Why:
-///     Every failure keeps the operation and Windows' message.
+///     Every failure here keeps the operation and Windows' message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AccessError } from './error.ts';
+/// ```
 use crate::error::AccessError;
 /// What:
 ///     `windows::Win32::Foundation::VARIANT_BOOL` is the COM boolean the policy object takes and returns.
 /// Why:
 ///     Enabled states and the switching call use COM booleans.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI 16-bit boolean type.
+/// ```
 use windows::Win32::Foundation::VARIANT_BOOL;
 /// What:
 ///     `windows::Win32::NetworkManagement::WindowsFirewall::{ INetFwPolicy2, NET_FW_ACTION_BLOCK, NET_FW_MODIFY_STATE_OK, NET_FW_PROFILE2_DOMAIN, NET_FW_PROFILE2_PRIVATE, NET_FW_PROFILE2_PUBLIC, NET_FW_PROFILE_TYPE2, NetFwPolicy2 }`
@@ -39,6 +55,11 @@ use windows::Win32::Foundation::VARIANT_BOOL;
 /// Why:
 ///     The policy object reports the active profile,
 ///     whether the firewall is enabled and the default outbound action.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI bindings to the Windows Firewall COM policy object.
+/// ```
 use windows::Win32::NetworkManagement::WindowsFirewall::{
     INetFwPolicy2,
     NET_FW_ACTION_BLOCK,

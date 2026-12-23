@@ -19,9 +19,11 @@
 /// ```
 use crate::app_path_value::app_path_program;
 /// What:
-///     `crate::com::win32_error` turns a Win32 error number into this crate's error value.
+///     `crate::com::win32_error` turns a Windows status code (`WIN32_ERROR`) into this crate's error value.
 /// Why:
-///     Registry calls return Win32 error numbers instead of a result.
+///     `RegOpenKeyExW`,
+///     `RegEnumKeyExW` and `RegQueryValueExW` report failure as a status instead of a `Result`,
+///     and each call site here names its own operation in the error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -29,9 +31,12 @@ use crate::app_path_value::app_path_program;
 /// ```
 use crate::com::win32_error;
 /// What:
-///     `crate::error::AccessError` is this crate's one error value.
+///     `crate::error::AccessError` is this crate's one error value,
+///     carrying the operation that failed plus the message Windows wrote,
+///     and every App Paths helper here returns it on failure.
 /// Why:
-///     A failed registry open or query keeps Windows' own message.
+///     A failed registry open or query keeps Windows' own message,
+///     so `wfwc` can show it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,12 +74,15 @@ use crate::version_value::string_from_wide_units;
 /// ```
 use std::collections::HashSet;
 /// What:
-///     `windows::Win32::Foundation::{ ERROR_FILE_NOT_FOUND, ERROR_NO_MORE_ITEMS, ERROR_SUCCESS, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, WIN32_ERROR }`
-///     name the registry roots,
-///     access results and status values.
+///     `windows::Win32::Foundation::{ ERROR_FILE_NOT_FOUND, ERROR_NO_MORE_ITEMS, ERROR_SUCCESS, WIN32_ERROR }`
+///     name the registry result code Windows returns and its three cases used here:
+///     `WIN32_ERROR` is the newtype over that number,
+///     `ERROR_SUCCESS` means the call worked,
+///     `ERROR_FILE_NOT_FOUND` means the key or value is absent,
+///     and `ERROR_NO_MORE_ITEMS` ends the name loop.
 /// Why:
-///     Registry calls open a root,
-///     enumerate names and read a value using these values.
+///     This file compares the raw result of each registry call against these statuses,
+///     and only its own error mapping turns the other statuses into an error value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,10 +95,16 @@ use windows::Win32::Foundation::{
     WIN32_ERROR,
 };
 /// What:
-///     `windows::Win32::System::Registry::{ KEY_READ, KEY_WOW64_64KEY, REG_EXPAND_SZ, REG_SAM_FLAGS, REG_SZ, REG_VALUE_TYPE, RegCloseKey, RegEnumKeyExW, RegOpenKeyExW, RegQueryValueExW }`
-///     read App Paths keys and their default values.
+///     `windows::Win32::System::Registry::{ HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_64KEY, REG_EXPAND_SZ, REG_SAM_FLAGS, REG_SZ, REG_VALUE_TYPE, RegCloseKey, RegEnumKeyExW, RegOpenKeyExW, RegQueryValueExW }`
+///     are the registry roots used here,
+///     the read and 64-bit-view access flags,
+///     the string value types accepted,
+///     and the four registry calls this file wraps.
 /// Why:
-///     App Paths lives in the registry with one subkey per executable name.
+///     App Paths lives in the registry with one subkey per executable name,
+///     so the listing must open three roots,
+///     enumerate subkey names,
+///     read the default value and close every opened handle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -112,9 +126,13 @@ use windows::Win32::System::Registry::{
     RegQueryValueExW,
 };
 /// What:
-///     `windows::core::{ HSTRING, PCWSTR, PWSTR }` own and lend the wide registry strings.
+///     `windows::core::{ HSTRING, PCWSTR, PWSTR }` are the wide-string types the registry calls take or fill:
+///     `HSTRING` owns a UTF-16 key name,
+///     `PCWSTR` lends a null-terminated pointer to one,
+///     and `PWSTR` lends a writable pointer where `RegEnumKeyExW` writes the name.
 /// Why:
-///     Registry calls take UTF-16 key names and write UTF-16 names into buffers.
+///     Registry calls take UTF-16 key names and write UTF-16 names into buffers,
+///     and only these wrappers let safe code pass and keep them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -187,6 +205,15 @@ impl Drop for RegKey {
     /// close(): void { RegCloseKey(this.key); }
     /// ```
     fn drop(&mut self) {
+        // What:     `self.0` reads the handle owned by this guard;
+        //           `unsafe` calls the raw Win32 close function and `let _closed` discards its status.
+        // Why:      Closing the handle is the whole purpose of `Drop`,
+        //           and a close status cannot be returned from a destructor.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // RegCloseKey(this.key);
+        // ```
         // SAFETY: the key was opened by this crate and is closed exactly once here.
         let _closed: WIN32_ERROR = unsafe { RegCloseKey(self.0) };
     }
@@ -214,13 +241,44 @@ pub fn app_path_programs() -> Result<Vec<String>, AccessError> {
     // `HashSet::new()` starts an empty set of distinct program paths.
     let mut programs: HashSet<String> = HashSet::new();
     for (root, subkey, access) in roots {
+        // What:     `let Some(key) = open_key(...)? else { continue; }` runs the call,
+        //           the `?` returns early with `Err` if the call fails,
+        //           and the `let ... else` block runs when the key is absent (`None`).
+        // Why:      A missing App Paths root is normal on a fresh system,
+        //           so only a real registry failure is an error here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const key = openKey(root, subkey, access);
+        // if (key === undefined) continue;
+        // ```
         let Some(key) = open_key(root, subkey, access)? else {
             continue;
         };
         for name in subkey_names(&key)? {
+            // What:     `key.0` reads the handle out of the `RegKey` tuple struct,
+            //           `.as_str()` lends the name as a string slice,
+            //           and `?` propagates an open failure.
+            // Why:      Each subkey name is one App Paths entry to read.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const entry = openKey(key.handle, name, KEY_READ);
+            // if (entry === undefined) continue;
+            // ```
             let Some(entry) = open_key(key.0, name.as_str(), KEY_READ)? else {
                 continue;
             };
+            // What:     `default_program(&entry)?` lends the key and propagates a read error,
+            //           and `if let Some(program)` runs only when a program text came back.
+            // Why:      An entry without a usable default value is skipped,
+            //           and `programs.insert` drops a path another root already gave.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const program = defaultProgram(entry);
+            // if (program !== undefined) programs.add(program);
+            // ```
             if let Some(program) = default_program(&entry)? {
                 programs.insert(program);
             }
@@ -252,18 +310,53 @@ fn open_key(
     subkey: &str,
     access: REG_SAM_FLAGS,
 ) -> Result<Option<RegKey>, AccessError> {
+    // What:     `HSTRING::from(subkey)` copies the borrowed text into an owned UTF-16 buffer
+    //           that `RegOpenKeyExW` can read without a lifetime from the caller.
+    // Why:      The registry call needs a null-terminated wide string alive across the call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wide = Buffer.from(subkey, 'utf16le');
+    // ```
     let wide: HSTRING = HSTRING::from(subkey);
     // `HKEY::default()` starts the empty handle `RegOpenKeyExW` fills.
     let mut key: HKEY = HKEY::default();
+    // What:     The `unsafe` block calls the raw Win32 function.
+    //           `PCWSTR(wide.as_ptr())` wraps the buffer pointer as a wide-string pointer,
+    //           `Some(0)` wraps the reserved zero value `RegOpenKeyExW` accepts,
+    //           and `&mut key` lends the local handle so the call can write the opened key into it.
+    // Why:      This is the one call that turns a subkey path into a handle.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = RegOpenKeyExW(root, widePointer, 0, access, keySlot);
+    // ```
     // SAFETY: the wide subkey is null-terminated and `key` receives the opened handle.
     let status: WIN32_ERROR =
         unsafe { RegOpenKeyExW(root, PCWSTR(wide.as_ptr()), Some(0), access, &mut key) };
+    // What:     `Ok(None)` is the success value with "no key"; `Err(...)` is the failure value,
+    //           and `status.0` unwraps the number inside `WIN32_ERROR`.
+    // Why:      A missing key stays `None`; any other status becomes an `AccessError`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (status === ERROR_FILE_NOT_FOUND) return undefined;
+    // if (status !== ERROR_SUCCESS) throw win32Error('RegOpenKeyExW(App Paths)', status.code);
+    // ```
     if status == ERROR_FILE_NOT_FOUND {
         return Ok(None);
     }
     if status != ERROR_SUCCESS {
         return Err(win32_error("RegOpenKeyExW(App Paths)", status.0));
     }
+    // What:     `Ok(Some(RegKey(key)))` wraps the handle in the close-on-drop guard,
+    //           then in `Some` and `Ok`, and hands it back as the function's tail value.
+    // Why:      The caller gets a key that closes itself when it goes out of scope.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return new RegKey(key);
+    // ```
     return Ok(Some(RegKey(key)));
 }
 
@@ -281,8 +374,22 @@ fn subkey_names(key: &RegKey) -> Result<Vec<String>, AccessError> {
     let mut names: Vec<String> = Vec::new();
     let mut index: u32 = 0;
     loop {
-        // `[0u16; MAX_SUBKEY_UNITS]` is the wide name buffer RegEnumKeyExW fills.
+        // What:     `[0u16; MAX_SUBKEY_UNITS]` allocates a fixed-size array of zeroed 16-bit units on the stack,
+        //           the buffer `RegEnumKeyExW` writes one UTF-16 name into.
+        // Why:      The array's size is known at compile time, so no heap allocation is needed per name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const buffer = new Uint16Array(MAX_SUBKEY_UNITS);
+        // ```
         let mut buffer: [u16; MAX_SUBKEY_UNITS] = [0u16; MAX_SUBKEY_UNITS];
+        // What:     `MAX_SUBKEY_UNITS as u32` converts the buffer length to the 32-bit count Win32 takes.
+        // Why:      The call fills `length` with the units written, which then bounds the name slice.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let length = MAX_SUBKEY_UNITS;
+        // ```
         let mut length: u32 = MAX_SUBKEY_UNITS as u32;
         // SAFETY: the buffer has MAX_SUBKEY_UNITS units and `length` receives the name length.
         let status: WIN32_ERROR = unsafe {
@@ -303,6 +410,14 @@ fn subkey_names(key: &RegKey) -> Result<Vec<String>, AccessError> {
         if status != ERROR_SUCCESS {
             return Err(win32_error("RegEnumKeyExW(App Paths)", status.0));
         }
+        // What:     `&buffer[..length as usize]` borrows only the units the call wrote,
+        //           and `string_from_wide_units` decodes them into an owned `String`.
+        // Why:      The rest of the zeroed buffer is not part of the name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // names.push(stringFromWideUnits(buffer.subarray(0, length)));
+        // ```
         let name: String = string_from_wide_units(&buffer[..length as usize]);
         names.push(name);
         index += 1;
@@ -322,7 +437,15 @@ fn subkey_names(key: &RegKey) -> Result<Vec<String>, AccessError> {
 /// function defaultProgram(key: RegKey): string | undefined
 /// ```
 fn default_program(key: &RegKey) -> Result<Option<String>, AccessError> {
-    // `REG_VALUE_TYPE(0)` starts the value type RegQueryValueExW reports.
+    // What:     `REG_VALUE_TYPE(0)` constructs the newtype holding a registry value type;
+    //           zero is a placeholder that `RegQueryValueExW` overwrites with the real type.
+    // Why:      The first query only asks for the value's type and byte count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let valueType = 0;
+    // let size = 0;
+    // ```
     let mut value_type: REG_VALUE_TYPE = REG_VALUE_TYPE(0);
     let mut size: u32 = 0;
     // SAFETY: a null buffer asks only for the value's byte count and type.
@@ -361,19 +484,53 @@ fn default_program(key: &RegKey) -> Result<Option<String>, AccessError> {
     if query_status != ERROR_SUCCESS {
         return Err(win32_error("RegQueryValueExW(App Paths)", query_status.0));
     }
+    // What:     `bytes.truncate(size as usize)` shrinks the buffer to the bytes the second query wrote,
+    //           dropping any slack left from the first, larger count.
+    // Why:      The decoder below must not see trailing zero bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // bytes = bytes.subarray(0, size);
+    // ```
     bytes.truncate(size as usize);
+    // What:     `bytes.as_slice()` lends the bytes read-only
+    //           and `?` returns early if the length is not a whole number of UTF-16 units.
+    // Why:      App Paths stores this default value as `REG_SZ`, which Windows returns as UTF-16 bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = wideTextFromBytes(bytes);
+    // ```
     let text: String = wide_text_from_bytes(bytes.as_slice())?;
+    // What:     `text.as_str()` lends the decoded text to the quote stripper,
+    //           which returns an owned `String`.
+    // Why:      Windows stores some App Paths values quoted and some bare.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = appPathProgram(text);
+    // ```
     let program: String = app_path_program(text.as_str());
     if program.is_empty() {
         return Ok(None);
     }
+    // What:     `Ok(Some(program))` is the success value carrying "one program",
+    //           and the missing `;` makes it the function's return value.
+    // Why:      The caller inserts this program path and moves on to the next subkey.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return program;
+    // ```
     return Ok(Some(program));
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/app_paths_windows_tests.rs` as this file's test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the Windows App Paths controls in a separate file.
+///     The tests add and delete App Paths keys under the current user's registry,
+///     and live in a sidecar file so they never compile into the shipped library.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

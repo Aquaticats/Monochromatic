@@ -160,9 +160,11 @@ pub fn listening_ports_from_rows(
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/listening_programs_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the listening-row mapping controls in a separate file.
+///     Its controls map raw rows to named,
+///     unnamed and system listeners and check that one process is looked up once across several ports.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

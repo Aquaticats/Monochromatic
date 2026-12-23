@@ -104,6 +104,11 @@ use crate::error::AccessError;
 ///     `COUNTER` numbers unique names created in one process.
 /// Why:
 ///     Temporary rule names and test fixtures must not collide within this process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // let counter = 0;
+/// ```
 #[cfg(test)]
 static COUNTER: AtomicU64 = AtomicU64::new(0);
 
