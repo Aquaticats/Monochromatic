@@ -86,7 +86,8 @@ use std::time::{
 /// `slow_segment_run_json` builds a slow segment's command array;
 /// the rest name the fixture's prompts and folders.
 /// Why:
-/// Every test uses disposable homes, folders and a real terminal screen.
+/// Every test uses disposable homes,
+/// folders and a real terminal screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,7 +132,9 @@ const FISH_SHELL_INDICATOR: &str = "fi";
 /// What:
 /// Starts real interactive fish in the fixture's working folder,
 /// waits for its plain prompt and sources the generated async-prompt hook.
-/// `scratch` is borrowed; `columns` is the pty width; the returned `ScreenSession` owns the shell.
+/// `scratch` is borrowed;
+/// `columns` is the pty width;
+/// the returned `ScreenSession` owns the shell.
 /// Why:
 /// Every screen test begins with the same hook load and first hooked prompt.
 ///
@@ -185,7 +188,8 @@ fn start_fish_with_hook(
 
 /// What:
 /// Switches slow segments on and asks fish for the next prompt below the current one.
-/// `session` is borrowed mutably; `scratch` is borrowed.
+/// `session` is borrowed mutably;
+/// `scratch` is borrowed.
 /// Why:
 /// Fish draws its configured lines from the first prompt with no reserved row limit,
 /// so an empty Enter is what starts a worker after the slow marker switches the segments on.
@@ -234,9 +238,11 @@ fn get_prompt_with_slow_segments(
 
 /// What:
 /// Waits until a marker file exists or fails with the waited-for label and path.
-/// `label` and `path` are borrowed; the wait has a fixed deadline.
+/// `label` and `path` are borrowed;
+/// the wait has a fixed deadline.
 /// Why:
-/// Tests wait for a stand-in command to start with a bounded, explicit failure.
+/// Tests wait for a stand-in command to start with a bounded,
+/// explicit failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -258,7 +264,8 @@ fn wait_for_file(
 
 /// What:
 /// Finds the bottom-most row holding fish's prompt marker and prompt character.
-/// `snapshot` is borrowed; `usize` is its zero-based row index.
+/// `snapshot` is borrowed;
+/// `usize` is its zero-based row index.
 /// Why:
 /// Fish leaves older prompts above the current one on the screen,
 /// so the current prompt is the last matching row.
@@ -288,7 +295,8 @@ fn fish_prompt_row(snapshot: &ScreenSnapshot) -> usize {
     }
 }
 
-/// A slow result appears in its segment's place as each result arrives, while the prompt row stays intact.
+/// A slow result appears in its segment's place as each result arrives,
+/// while the prompt row stays intact.
 #[test]
 fn segments_land_in_their_places_as_their_results_arrive() {
     // `scratch` owns this test's disposable home, folders and repository.
@@ -571,7 +579,8 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
     let _output: Vec<u8> = session.finish();
 }
 
-/// When a result adds a prompt row, fish redraws the prompt and moves the typed text down one row.
+/// When a result adds a prompt row,
+/// fish redraws the prompt and moves the typed text down one row.
 #[test]
 fn a_grown_prompt_moves_the_typed_text_down() {
     // `scratch` owns this test's disposable home and folders.
@@ -691,7 +700,8 @@ fn a_grown_prompt_moves_the_typed_text_down() {
     let _output: Vec<u8> = session.finish();
 }
 
-/// After a command starts, a late slow result paints no row and leaves the screen unchanged.
+/// After a command starts,
+/// a late slow result paints no row and leaves the screen unchanged.
 #[test]
 fn no_row_changes_after_a_command_starts() {
     // `scratch` owns this test's disposable home, folders and environment.
@@ -926,7 +936,8 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
     let _output: Vec<u8> = session.finish();
 }
 
-/// A failed Google Cloud account rewrite shows stars of the account's length, never the address.
+/// A failed Google Cloud account rewrite shows stars of the account's length,
+/// never the address.
 #[test]
 fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
     // `scratch` owns this test's disposable home, folders and environment.
@@ -1039,7 +1050,8 @@ fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
     let _output: Vec<u8> = session.finish();
 }
 
-/// A finished slow segment shows bright on fish once the prompt settles, and the worker still ends.
+/// A finished slow segment shows bright on fish once the prompt settles,
+/// and the worker still ends.
 #[test]
 fn a_finished_result_shows_bright_once_the_prompt_settles() {
     // `scratch` owns this test's disposable home, folders and runtime folder.
