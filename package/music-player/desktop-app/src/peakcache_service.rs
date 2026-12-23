@@ -90,6 +90,12 @@ pub(crate) struct CacheReadStats {
     pub(crate) folder_lock_attempts: u64,
     /// Count of visible-page lookups the actor served.
     pub(crate) page_lookups: u64,
+    /// Count of path entries compact startable messages carried.
+    pub(crate) startable_path_entries_received: u64,
+    /// Count of paths the gain fill looked up in priority or library slices.
+    pub(crate) gain_fill_paths_looked_up: u64,
+    /// Count of catalog rows the rest-of-library fill visited, held or not.
+    pub(crate) gain_fill_rows_visited: u64,
 }
 
 /// Spawn the actor thread for `root` (`None` runs degraded with no disk I/O).

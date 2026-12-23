@@ -1,41 +1,52 @@
-//! Unit tests for the actor's gain-table fill order and its full-table stop.
+//! Unit tests for the actor's gain-table fill order,
+//! scroll scheduling,
+//! bounded library walk,
+//! and preload failure handling.
 //!
 //! What:
 //! These tests build an `ActorState` with a small gain table,
 //! seed a real encrypted cache with measured tracks,
-//! and drive the fill with the startable order the player sends.
+//! and drive the fill and preload with compact startable messages.
 //! Why:
 //! The design fixes the fill order (saved track,
 //! folder,
 //! open page,
 //! search results,
-//! then the library)
-//! and stops reading the rest of the library once the table is full.
+//! then the library),
+//! keeps scrolls bounded to newly visible rows,
+//! stops reading the rest of the library once the table is full,
+//! and keeps held gains when a preload read fails.
 
-// What:     `use super::*;`. Import the parent service module's items.
-// Why:      Tests construct the actor state and call its fill methods directly.
 // What:     `use std::path::{Path, PathBuf};`. Borrowed and owned filesystem paths.
 // Why:      The helper stats a borrowed path while the fixture stores owned paths.
 use std::path::{
     Path,
     PathBuf,
 };
+
 // What:     `use super::actor::ActorState;`. Import the actor state under test.
 // Why:      The tests call its fill methods directly.
 use super::actor::ActorState;
+
 // What:     `use super::actor_gains::key_of_path;`. Import the table key derivation.
 // Why:      The tests read table entries through the same key the writer uses.
 use super::actor_gains::key_of_path;
 
+// What:     `use super::actor_gains::GAIN_FILL_SLICE;`. Import the slice row limit.
+// Why:      The bounded walk test asserts the exact named slice size.
+use super::actor_gains::GAIN_FILL_SLICE;
+
 // What:     `use std::sync::Arc;`. Shared ownership for the queues and test state.
 // Why:      The actor state's wake sender needs a shared queue handle.
 use std::sync::Arc;
+
 // What:     `use std::time::{SystemTime, UNIX_EPOCH};`. Unique directory names.
 // Why:      Tests must not share cache folders.
 use std::time::{
     SystemTime,
     UNIX_EPOCH,
 };
+
 // What:     `use truepeak_core::{Decision, DecisionKind, GainsOfTracksHeldInMemory, KeystoreAnswer, PrivacyCacheLibrary};`.
 // Why:      Tests seed a real encrypted library and give the actor a small gain table.
 use truepeak_core::{
@@ -53,6 +64,10 @@ const SEED_SECRET: [u8; 32] = [0x5C; 32];
 // What:     `const RESERVED_BYTES_PER_TRACK: usize = 13;`. Mirror of the table's measured byte charge.
 // Why:      The test asks for an exact small entry capacity through the public byte-budget constructor.
 const RESERVED_BYTES_PER_TRACK: usize = 13;
+
+// What:     `const DEFAULT_FIXTURE_TRACKS: usize = 5;`. The original small fixture size.
+// Why:      The ordering tests need four startable tracks and a fifth for the library walk.
+const DEFAULT_FIXTURE_TRACKS: usize = 5;
 
 // What:     `fn temp_dir(tag: &str) -> PathBuf`. Build a fresh disposable directory.
 // Why:      Tests must keep cache files out of the user's configuration.
@@ -73,8 +88,8 @@ fn temp_dir(tag: &str) -> PathBuf {
     return dir;
 }
 
-// What:     `struct Fixture { actor, paths, rows }`. One seeded actor with measured tracks.
-// Why:      Each test needs the same setup with a chosen table capacity and startable order.
+// What:     `struct Fixture { actor, paths }`. One seeded actor with measured tracks.
+// Why:      Each test needs the same setup with a chosen table capacity and track count.
 struct Fixture {
     actor: ActorState,
     paths: Vec<PathBuf>,
@@ -86,10 +101,16 @@ fn listed_row(path: &Path) -> truepeak_core::PrivacyCacheListed {
     // What:     Read path metadata and convert times.
     // Why:      The seeded listing must match the later catalog listing.
     let meta = std::fs::metadata(path).expect("the track should be statable");
-    let modified = meta.modified().expect("the track should have a modification time");
+    let modified = meta
+        .modified()
+        .expect("the track should have a modification time");
     let mtime_ns = crate::peakcache::system_time_ns(modified);
     let btime_ns = meta.created().ok().map(crate::peakcache::system_time_ns);
-    let name = path.file_name().expect("the track should have a name").to_string_lossy().into_owned();
+    let name = path
+        .file_name()
+        .expect("the track should have a name")
+        .to_string_lossy()
+        .into_owned();
     return truepeak_core::PrivacyCacheListed {
         folder: vec!["Album".to_string()],
         name,
@@ -99,18 +120,28 @@ fn listed_row(path: &Path) -> truepeak_core::PrivacyCacheListed {
     };
 }
 
-// What:     `fn fixture(tag: &str, capacity: usize) -> Fixture`. Build the seeded actor.
-// Why:      The fill tests vary the table's entry bound while sharing one setup.
+// What:     `fn fixture(tag: &str, capacity: usize) -> Fixture`. Build the default seeded actor.
+// Why:      The small tests share one five-track setup.
 fn fixture(
     tag: &str,
     capacity: usize,
 ) -> Fixture {
-    // What:     Create five track files and their listing rows.
-    // Why:      One track fills each startable group and one stays in the rest of the library.
+    return fixture_with_count(tag, capacity, DEFAULT_FIXTURE_TRACKS);
+}
+
+// What:     `fn fixture_with_count(tag, capacity, count) -> Fixture`. Build a seeded actor with `count` tracks.
+// Why:      The bounded walk test needs more tracks than one slice visits.
+fn fixture_with_count(
+    tag: &str,
+    capacity: usize,
+    count: usize,
+) -> Fixture {
+    // What:     Create the track files and their listing rows.
+    // Why:      The actor looks up real files to seed their gains.
     let dir = temp_dir(tag);
     let cache_dir = dir.join("peak-cache");
-    let mut paths: Vec<PathBuf> = Vec::with_capacity(5);
-    for index in 0..5 {
+    let mut paths: Vec<PathBuf> = Vec::with_capacity(count);
+    for index in 0..count {
         let path = dir.join(format!("track{index}.flac"));
         std::fs::write(&path, format!("payload-{index}")).expect("the track should be written");
         paths.push(path);
@@ -176,66 +207,98 @@ fn fixture(
         rows: paths
             .iter()
             .zip(rows.iter())
-            .map(|(path, listed)| return crate::peakcache::pages::PageListingRow {
-                path: path.clone(),
-                listed: listed.clone(),
+            .map(|(path, listed)| {
+                return crate::peakcache::pages::PageListingRow {
+                    path: path.clone(),
+                    listed: listed.clone(),
+                };
             })
             .collect(),
     }];
     actor.add_page_listing(chunks);
-    return Fixture { actor, paths };
+    return Fixture {
+        actor,
+        paths,
+    };
 }
 
+/// The priority fill starts with the current track and page rows, then stops the library walk at the full table.
+/// What:
+///     `the_fill_follows_the_startable_order_and_stops_at_the_full_table` fills the compact startable order.
+/// Why:
+///     A compact message must still put the saved track and open page first and stop the rest walk at the bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // set current and page anchor, check priority order, fill, then check full-table library stop.
+/// ```
 #[test]
 fn the_fill_follows_the_startable_order_and_stops_at_the_full_table() {
-    let mut fixture = fixture("order-full", 2);
-    let saved = fixture.paths[0].clone();
-    let folder = fixture.paths[1].clone();
-    let rest = fixture.paths[4].clone();
-    fixture
-        .actor
-        .set_startable_tracks(Some(saved.clone()), vec![folder.clone()], Vec::new(), Vec::new());
+    let mut fixture = fixture("order-full", DEFAULT_FIXTURE_TRACKS);
+    let current = fixture.paths[0].clone();
+    let page_anchor = fixture.paths[0].clone();
+    fixture.actor.set_startable_tracks(
+        Some(current.clone()),
+        Some(page_anchor),
+        vec![fixture.paths[2].clone()],
+    );
     assert_eq!(
-        fixture.actor.gain_fill.priority_paths,
-        vec![saved.clone(), folder.clone()],
-        "the priority fill must start with the saved track then the folder"
+        fixture.actor.gain_fill.priority_paths, fixture.paths,
+        "the priority fill must start with the current track then the page rows in order"
     );
     fixture.actor.run_gain_fill_slice();
     let reader = fixture.actor.gains.reader();
-    assert!(reader.gain(key_of_path(&saved)).is_some());
-    assert!(reader.gain(key_of_path(&folder)).is_some());
-    assert_eq!(fixture.actor.gains.entry_count(), 2);
+    for path in &fixture.paths {
+        assert!(
+            reader.gain(key_of_path(path)).is_some(),
+            "a startable track should have its entry after the priority slice"
+        );
+    }
+    assert_eq!(fixture.actor.gains.entry_count(), fixture.paths.len());
     fixture.actor.gain_fill.preload_ran = true;
     fixture.actor.gain_fill.library_done = false;
     assert!(
         !fixture.actor.gain_fill_wants_work(),
         "a full table must stop the rest-of-library fill"
     );
+    let before = fixture.actor.read_stats();
     fixture.actor.run_gain_fill_slice();
+    let after = fixture.actor.read_stats();
     assert!(fixture.actor.gain_fill.library_done);
-    assert!(
-        reader.gain(key_of_path(&rest)).is_none(),
-        "the rest of the library must not enter a full table"
+    assert_eq!(
+        after.gain_fill_rows_visited - before.gain_fill_rows_visited,
+        0,
+        "a full table stops before visiting any library row"
     );
 }
 
+/// The current saved track is queued first even when it is not first in the catalog page.
+/// What:
+///     `startable_tracks_are_filled_before_the_rest_of_the_library` checks the compact order and full-table stop.
+/// Why:
+///     A saved track mid-page must not wait behind every earlier row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // choose last catalog row as current, verify priority starts there, fill and stop the library walk.
+/// ```
 #[test]
 fn startable_tracks_are_filled_before_the_rest_of_the_library() {
-    let mut fixture = fixture("startable-first", 4);
-    let saved = fixture.paths[0].clone();
-    let folder = fixture.paths[1].clone();
-    let page = fixture.paths[2].clone();
-    let search = fixture.paths[3].clone();
-    let rest = fixture.paths[4].clone();
+    let mut fixture = fixture("startable-first", DEFAULT_FIXTURE_TRACKS);
+    let current = fixture.paths[4].clone();
+    let page_anchor = fixture.paths[0].clone();
     fixture.actor.set_startable_tracks(
-        Some(saved.clone()),
-        vec![folder.clone()],
-        vec![page.clone()],
-        vec![search.clone()],
+        Some(current.clone()),
+        Some(page_anchor),
+        vec![fixture.paths[2].clone()],
+    );
+    assert_eq!(
+        fixture.actor.gain_fill.priority_paths[0], current,
+        "the saved track must be first in the priority fill"
     );
     fixture.actor.run_gain_fill_slice();
     let reader = fixture.actor.gains.reader();
-    for path in [&saved, &folder, &page, &search] {
+    for path in &fixture.paths {
         assert!(
             reader.gain(key_of_path(path)).is_some(),
             "a startable track should have its entry before the rest of the library"
@@ -245,7 +308,290 @@ fn startable_tracks_are_filled_before_the_rest_of_the_library() {
     fixture.actor.gain_fill.library_done = false;
     fixture.actor.run_gain_fill_slice();
     assert!(
-        reader.gain(key_of_path(&rest)).is_none(),
-        "the rest of the library must not displace a full startable table"
+        fixture.actor.gain_fill.library_done,
+        "the rest of the library stops when the table is full"
     );
+    assert_eq!(
+        fixture.actor.gains.entry_count(),
+        fixture.paths.len(),
+        "the startable entries stay when the walk stops"
+    );
+}
+
+/// A scroll over the same cached page adds only a newly visible row and never re-looks up the page.
+/// What:
+///     `a_scroll_adds_only_newly_visible_rows_and_never_relooks_the_page` sends two compact messages.
+/// Why:
+///     Rebuilding and looking up the whole page on every scroll made actor work grow with page size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // First message fills the page; second message with one new visible path queues and looks up only that path.
+/// ```
+#[test]
+fn a_scroll_adds_only_newly_visible_rows_and_never_relooks_the_page() {
+    let mut fixture = fixture("scroll-adds", DEFAULT_FIXTURE_TRACKS);
+    let current = fixture.paths[0].clone();
+    let page_anchor = fixture.paths[0].clone();
+    fixture.actor.set_startable_tracks(
+        Some(current),
+        Some(page_anchor.clone()),
+        vec![fixture.paths[2].clone()],
+    );
+    assert!(
+        !fixture.actor.gain_fill.preload_pending,
+        "a startable message must not request a preload"
+    );
+    let before_first = fixture.actor.read_stats();
+    fixture.actor.run_gain_fill_slice();
+    let after_first = fixture.actor.read_stats();
+    assert_eq!(
+        after_first.gain_fill_paths_looked_up - before_first.gain_fill_paths_looked_up,
+        fixture.paths.len() as u64,
+        "the first message looks up the page rows once"
+    );
+    let new_path = fixture.paths[0]
+        .parent()
+        .expect("the fixture has a parent folder")
+        .join("new-visible.flac");
+    std::fs::write(&new_path, b"new-visible").expect("the new visible file is written");
+    let before_scroll = fixture.actor.read_stats();
+    fixture.actor.set_startable_tracks(
+        Some(fixture.paths[1].clone()),
+        Some(page_anchor),
+        vec![fixture.paths[3].clone(), new_path.clone()],
+    );
+    assert_eq!(
+        fixture.actor.gain_fill.priority_paths,
+        vec![new_path.clone()],
+        "the scroll adds only the newly visible row"
+    );
+    assert!(
+        !fixture.actor.gain_fill.preload_pending,
+        "a scroll must not request another preload"
+    );
+    fixture.actor.run_gain_fill_slice();
+    let after_scroll = fixture.actor.read_stats();
+    assert_eq!(
+        after_scroll.gain_fill_paths_looked_up - before_scroll.gain_fill_paths_looked_up,
+        1,
+        "the cached page rows are not looked up again"
+    );
+}
+
+/// Preload runs after the first screen and after a save, not after every startable message.
+/// What:
+///     `preload_runs_after_the_first_screen_and_a_save_not_every_message` checks the pending flag and a real flush.
+/// Why:
+///     Requesting preload on each scroll made the actor preload repeatedly after every message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // startable message leaves pending false; first screen sets true; done; scroll false; dirty flush sets true.
+/// ```
+#[test]
+fn preload_runs_after_the_first_screen_and_a_save_not_every_message() {
+    let mut fixture = fixture("preload-timing", DEFAULT_FIXTURE_TRACKS);
+    let page_anchor = fixture.paths[0].clone();
+    fixture.actor.set_startable_tracks(
+        Some(fixture.paths[0].clone()),
+        Some(page_anchor.clone()),
+        vec![fixture.paths[2].clone()],
+    );
+    fixture.actor.set_startable_tracks(
+        Some(fixture.paths[1].clone()),
+        Some(page_anchor.clone()),
+        vec![fixture.paths[3].clone()],
+    );
+    assert!(
+        !fixture.actor.gain_fill.preload_pending,
+        "startable messages do not schedule a preload"
+    );
+    let _ = fixture
+        .actor
+        .lookup_page(std::slice::from_ref(&fixture.paths[0]), true);
+    assert!(fixture.actor.gain_fill.first_screen_seen);
+    assert!(
+        fixture.actor.gain_fill.preload_pending,
+        "the first screen schedules the preload"
+    );
+    fixture.actor.run_gain_fill_slice();
+    let mut guard = 0;
+    while fixture.actor.gain_fill.preload_pending {
+        fixture.actor.run_gain_preload();
+        guard += 1;
+        assert!(guard < 100, "the preload should finish in a few slices");
+    }
+    assert!(fixture.actor.gain_fill.preload_ran);
+    fixture.actor.set_startable_tracks(
+        Some(fixture.paths[2].clone()),
+        Some(page_anchor),
+        vec![fixture.paths[4].clone()],
+    );
+    assert!(
+        !fixture.actor.gain_fill.preload_pending,
+        "a later scroll does not schedule another preload"
+    );
+    fixture
+        .actor
+        .put_batch(vec![super::queues::Upsert {
+            path: fixture.paths[2].clone(),
+            decision: Decision {
+                gain: 0.33,
+                kind: DecisionKind::FullScanExact,
+                measured_peak: 0.5,
+                duration_secs: 1.0,
+            },
+        }]);
+    fixture.actor.flush();
+    assert!(
+        fixture.actor.gain_fill.preload_pending,
+        "a save schedules the idle preload again"
+    );
+}
+
+/// One library slice visits a bounded number of rows whether they are held or not.
+/// What:
+///     `one_library_slice_visits_bounded_rows_whether_held_or_not` seeds every row as held and runs two slices.
+/// Why:
+///     Counting only missing rows let a full table walk the whole library in one actor turn.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Seed 100 held rows; first slice visits 64 rows and stops; second visits the remaining 36 and ends.
+/// ```
+#[test]
+fn one_library_slice_visits_bounded_rows_whether_held_or_not() {
+    const BOUNDED_TRACKS: usize = 100;
+    const BOUNDED_CAPACITY: usize = 200;
+    let mut fixture = fixture_with_count("bounded", BOUNDED_CAPACITY, BOUNDED_TRACKS);
+    for path in &fixture.paths {
+        fixture.actor.record_measured_gain(path, 0.5);
+    }
+    assert_eq!(fixture.actor.gains.entry_count(), BOUNDED_TRACKS);
+    fixture.actor.gain_fill.preload_ran = true;
+    fixture.actor.gain_fill.library_page = 0;
+    fixture.actor.gain_fill.library_row = 0;
+    fixture.actor.gain_fill.library_done = false;
+    let before = fixture.actor.read_stats();
+    fixture.actor.run_gain_fill_slice();
+    let after = fixture.actor.read_stats();
+    assert_eq!(
+        after.gain_fill_rows_visited - before.gain_fill_rows_visited,
+        GAIN_FILL_SLICE as u64,
+        "one slice visits exactly its bounded row count even when all rows are held"
+    );
+    assert_eq!(fixture.actor.gain_fill.library_row, GAIN_FILL_SLICE);
+    assert!(!fixture.actor.gain_fill.library_done);
+    fixture.actor.run_gain_fill_slice();
+    let after_second = fixture.actor.read_stats();
+    assert_eq!(
+        after_second.gain_fill_rows_visited - after.gain_fill_rows_visited,
+        (BOUNDED_TRACKS - GAIN_FILL_SLICE) as u64,
+        "the second slice visits only the remaining rows"
+    );
+    assert!(fixture.actor.gain_fill.library_done);
+}
+
+/// Preload success after a save keeps the walk cursor, while a new listing or a locked cache rewinds it.
+/// What:
+///     `preload_keeps_the_walk_cursor_and_only_listing_change_or_lock_rewinds_it` checks both transitions.
+/// Why:
+///     Resetting the cursor on every preload made the walk rerun the library after each save.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Set page 1 row 2 done true; preload and save preload keep it; beginListing and clearGains rewind.
+/// ```
+#[test]
+fn preload_keeps_the_walk_cursor_and_only_listing_change_or_lock_rewinds_it() {
+    let mut fixture = fixture("walk-state", DEFAULT_FIXTURE_TRACKS);
+    fixture.actor.gain_fill.preload_ran = true;
+    fixture.actor.gain_fill.library_page = 1;
+    fixture.actor.gain_fill.library_row = 2;
+    fixture.actor.gain_fill.library_done = true;
+    fixture.actor.run_gain_preload();
+    assert_eq!(fixture.actor.gain_fill.library_page, 1);
+    assert_eq!(fixture.actor.gain_fill.library_row, 2);
+    assert!(fixture.actor.gain_fill.library_done);
+    fixture.actor.gain_fill.startable_received = true;
+    fixture.actor.request_gain_preload_after_save();
+    assert!(fixture.actor.gain_fill.preload_pending);
+    fixture.actor.run_gain_preload();
+    assert_eq!(
+        fixture.actor.gain_fill.library_page, 1,
+        "a preload after a save must not rewind the walk"
+    );
+    assert_eq!(fixture.actor.gain_fill.library_row, 2);
+    assert!(fixture.actor.gain_fill.library_done);
+    fixture.actor.begin_listing();
+    assert_eq!(fixture.actor.gain_fill.library_page, 0);
+    assert_eq!(fixture.actor.gain_fill.library_row, 0);
+    assert!(!fixture.actor.gain_fill.library_done);
+    fixture.actor.gain_fill.library_page = 1;
+    fixture.actor.gain_fill.library_row = 3;
+    fixture.actor.gain_fill.library_done = true;
+    fixture.actor.clear_gains();
+    assert_eq!(fixture.actor.gain_fill.library_page, 0);
+    assert_eq!(fixture.actor.gain_fill.library_row, 0);
+    assert!(!fixture.actor.gain_fill.library_done);
+}
+
+/// A failed preload read keeps the held gains and retries only at the next save.
+/// What:
+///     `a_failed_preload_keeps_held_gains_and_retries_at_the_next_save` injects one read error.
+/// Why:
+///     Treating a read error like a locked cache cleared the table and re-requested preload in a loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Seed held gains; fail next preload; check entries stay and pending clears; request after save retries.
+/// ```
+#[test]
+fn a_failed_preload_keeps_held_gains_and_retries_at_the_next_save() {
+    let mut fixture = fixture("preload-error", DEFAULT_FIXTURE_TRACKS);
+    for path in &fixture.paths {
+        fixture.actor.record_measured_gain(path, 0.4);
+    }
+    let held = fixture.actor.gains.entry_count();
+    assert_eq!(held, fixture.paths.len());
+    fixture.actor.gain_fill.startable_received = true;
+    fixture.actor.gain_fill.first_screen_seen = true;
+    fixture.actor.gain_fill.preload_pending = true;
+    fixture.actor.gain_fill.preload_ran = false;
+    fixture.actor.gain_fill.library_page = 1;
+    fixture.actor.gain_fill.library_row = 2;
+    fixture.actor.gain_fill.library_done = false;
+    fixture.actor.fail_next_preload_for_test();
+    fixture.actor.run_gain_preload();
+    assert_eq!(
+        fixture.actor.gains.entry_count(),
+        held,
+        "a failed preload keeps the held gains"
+    );
+    assert!(
+        !fixture.actor.gain_fill.preload_pending,
+        "a failed preload does not retry in a loop"
+    );
+    assert!(!fixture.actor.gain_fill.preload_ran);
+    assert!(
+        !fixture.actor.preload_wants_work(),
+        "the failed preload waits for the next save"
+    );
+    assert_eq!(fixture.actor.gain_fill.library_page, 1);
+    assert_eq!(fixture.actor.gain_fill.library_row, 2);
+    assert!(!fixture.actor.gain_fill.library_done);
+    fixture.actor.request_gain_preload_after_save();
+    assert!(
+        fixture.actor.gain_fill.preload_pending,
+        "the next save requests the preload retry"
+    );
+    let mut guard = 0;
+    while fixture.actor.gain_fill.preload_pending {
+        fixture.actor.run_gain_preload();
+        guard += 1;
+        assert!(guard < 100, "the retried preload should finish in a few slices");
+    }
+    assert_eq!(fixture.actor.gains.entry_count(), held);
+    assert!(fixture.actor.gain_fill.preload_ran);
 }

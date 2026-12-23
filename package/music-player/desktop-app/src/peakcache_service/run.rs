@@ -143,11 +143,10 @@ pub(super) fn run(
                     paths,
                 } => actor.refresh_listings(&paths),
                 Read::SetStartableTracks {
-                    saved,
-                    folder,
-                    page,
-                    search,
-                } => actor.set_startable_tracks(saved, folder, page, search),
+                    current,
+                    page_anchor,
+                    visible,
+                } => actor.set_startable_tracks(current, page_anchor, visible),
                 Read::LookupPage {
                     paths,
                     reply,

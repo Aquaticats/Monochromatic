@@ -83,13 +83,12 @@ pub(crate) enum Read {
     SetStartableTracks {
         /// The saved or playing track,
         /// or `None` when no track is selected.
-        saved: Option<PathBuf>,
-        /// Tracks of the folder playback walks now.
-        folder: Vec<PathBuf>,
-        /// Tracks on the open page.
-        page: Vec<PathBuf>,
+        current: Option<PathBuf>,
+        /// One track path on the open page,
+        /// or `None` when no page is open.
+        page_anchor: Option<PathBuf>,
         /// Visible search-result tracks.
-        search: Vec<PathBuf>,
+        visible: Vec<PathBuf>,
     },
     /// Look up a page's rows as one view using its full-listing clusters.
     LookupPage {

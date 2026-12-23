@@ -138,31 +138,34 @@ impl Controller {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// tellStartableTracks(): void {
-    ///   const saved = this.queue.currentPath();
-    ///   const page = this.queue.pageScopePaths();
-    ///   this.peaks.setStartableTracks(saved, page, page, this.visiblePaths);
+    ///   const current = this.queue.currentPath();
+    ///   const pageAnchor = this.queue.pageScopeAnchorPath();
+    ///   this.peaks.setStartableTracks(current, pageAnchor, this.visiblePaths);
     /// }
     /// ```
     pub(crate) fn tell_startable_tracks(&self) {
-        // What:     Read the current track and the open page's paths on this thread.
-        // Why:      The saved track, the folder being played and the open page are the first startable groups.
+        // What:     Borrow the current track and one open-page anchor path on this thread.
+        // Why:      The message names the page and current track without copying the page's paths.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const saved = this.queue.currentPath();
-        // const page = this.queue.pageScopePaths();
+        // const current = this.queue.currentPath();
+        // const pageAnchor = this.queue.pageScopeAnchorPath();
         // ```
-        let saved = self.queue.current_path();
-        let page = self.queue.page_scope_paths();
-        // What:     Queue the fire-and-forget startable-tracks message with the visible rows as the search group.
-        // Why:      No reply channel exists, so a busy cache actor never blocks this thread.
+        let current = self.queue.current_path();
+        let page_anchor = self.queue.page_scope_anchor_path();
+        // What:     Queue the compact fire-and-forget message with only the visible rows.
+        // Why:      No reply channel exists, so a busy cache actor never blocks this thread, and cost follows visible rows.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.peaks.setStartableTracks(saved, page, page, this.visiblePaths);
+        // this.peaks.setStartableTracks(current, pageAnchor, this.visiblePaths);
         // ```
-        self.peaks
-            .set_startable_tracks(saved.map(|path| return path.as_path()), &page, &page, &self.visible_paths);
+        self.peaks.set_startable_tracks(
+            current.map(|path| return path.as_path()),
+            page_anchor.map(|path| return path.as_path()),
+            &self.visible_paths,
+        );
     }
 
     /// What:

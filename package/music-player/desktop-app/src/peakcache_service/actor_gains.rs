@@ -14,8 +14,11 @@
 //! a track start must read its saved gain from memory without waiting for the cache actor,
 //! and filling from the same page lookups the sweep already makes avoids a second read of the library.
 
-/// Import the set used to skip duplicate paths in one fill order.
-use std::collections::HashSet;
+/// Import the map and set used to skip scheduled pages and paths in one fill order.
+use std::collections::{
+    HashMap,
+    HashSet,
+};
 /// Import the path types of the tracks the table keys.
 use std::path::{
     Path,
@@ -26,6 +29,7 @@ use std::path::{
 /// key types,
 /// and key derivation.
 use truepeak_core::{
+    GainsOfTracksReader,
     PreloadOutcome,
     TrackGainKey,
     track_gain_key_from_bytes,
@@ -45,7 +49,7 @@ use super::actor::ActorState;
 /// ```ts
 /// const GAIN_FILL_SLICE = 64;
 /// ```
-const GAIN_FILL_SLICE: usize = 64;
+pub(super) const GAIN_FILL_SLICE: usize = 64;
 
 /// What:
 ///     `pub(super) struct GainFillState` holds the ordering,
@@ -72,11 +76,15 @@ const GAIN_FILL_SLICE: usize = 64;
 pub(super) struct GainFillState {
     /// Whether the player has sent a set of tracks that can start next since launch.
     pub(super) startable_received: bool,
-    /// The ordered paths of tracks that can start next,
-    /// from the saved track through visible search results.
+    /// The pending paths of tracks that can start next that were not looked up yet.
     pub(super) priority_paths: Vec<PathBuf>,
-    /// How many of `priority_paths` were already looked up for the current startable order.
+    /// How many of `priority_paths` were already looked up for the current pending list.
     pub(super) priority_cursor: usize,
+    /// Keys already scheduled for startable priority lookup or page scheduling.
+    pub(super) priority_queued_keys: HashSet<TrackGainKey>,
+    /// Keys of every catalog page already scheduled for startable lookup,
+    /// by catalog page slot.
+    pub(super) scheduled_pages: HashMap<usize, Vec<TrackGainKey>>,
     /// Whether a screen lookup already ran,
     /// which the design asks for before preloading the cache records.
     pub(super) first_screen_seen: bool,
@@ -122,6 +130,8 @@ impl GainFillState {
             startable_received: false,
             priority_paths: Vec::new(),
             priority_cursor: 0,
+            priority_queued_keys: HashSet::new(),
+            scheduled_pages: HashMap::new(),
             first_screen_seen: false,
             preload_pending: false,
             preload_ran: false,
@@ -155,6 +165,64 @@ pub(super) fn key_of_path(path: &Path) -> TrackGainKey {
 }
 
 /// What:
+///     `fn queue_priority_if_missing(...)` adds one startable path to the pending lookup only when its gain is missing
+///     and it was not already scheduled.
+/// Why:
+///     A scroll repeats most visible rows; skipping held and already scheduled paths keeps added lookups to newly
+///     visible rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function queuePriorityIfMissing(gainFill, reader, path, key, front) {
+///   if (reader.gain(key) !== undefined || !gainFill.priorityQueuedKeys.add(key)) return;
+///   if (front) gainFill.priorityPaths.splice(gainFill.priorityCursor, 0, path); else gainFill.priorityPaths.push(path);
+/// }
+/// ```
+fn queue_priority_if_missing(
+    gain_fill: &mut GainFillState,
+    reader: &GainsOfTracksReader,
+    path: &Path,
+    key: TrackGainKey,
+    front: bool,
+) {
+    // What:     Skip a path whose gain is already held in the table.
+    // Why:      Held tracks need no priority lookup.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (reader.gain(key) !== undefined) return;
+    // ```
+    if reader.gain(key).is_some() {
+        return;
+    }
+    // What:     Remember the key as scheduled and treat an already scheduled key as a duplicate.
+    // Why:      Scrolling must not requeue paths already scheduled for the page or an earlier message.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!gainFill.priorityQueuedKeys.add(key)) return;
+    // ```
+    if !gain_fill.priority_queued_keys.insert(key) {
+        return;
+    }
+    // What:     Put the current saved track at the next lookup position or append later groups at the end.
+    // Why:      A newly current track must not wait behind the rest of a page's pending rows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (front) gainFill.priorityPaths.splice(gainFill.priorityCursor, 0, path); else gainFill.priorityPaths.push(path);
+    // ```
+    if front {
+        let at: usize = gain_fill
+            .priority_cursor
+            .min(gain_fill.priority_paths.len());
+        gain_fill.priority_paths.insert(at, path.to_path_buf());
+    } else {
+        gain_fill.priority_paths.push(path.to_path_buf());
+    }
+}
+
+/// What:
 ///     `impl ActorState` adds the gain-table fill and maintenance operations to the actor.
 /// Why:
 ///     The actor is the only writer of the table,
@@ -164,92 +232,136 @@ pub(super) fn key_of_path(path: &Path) -> TrackGainKey {
 ///     and clear runs on its thread.
 impl ActorState {
     /// What:
-    ///     `pub(super) fn set_startable_tracks(&mut self, saved, folder, page, search)` replaces the startable keys
-    ///     and queues the priority fill in the named order.
+    ///     `pub(super) fn set_startable_tracks(&mut self, current, page_anchor, visible)` updates the startable keys
+    ///     and queues only newly needed priority lookups.
     /// Why:
-    ///     The player names which tracks can start next without waiting for an answer,
-    ///     and the table keeps those entries at its bound and fills them first.
+    ///     The player names the current track,
+    ///     the open page anchor,
+    ///     and visible rows without copying a page of paths;
+    ///     the actor resolves pages from its catalog and keeps prior progress on scrolls.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// setStartableTracks(saved, folder, page, search) {
-    ///   const ordered = unique([ ...(saved ? [saved] : []), ...folder, ...page, ...search ]);
-    ///   this.gains.setStartableKeys(ordered.map(keyOfPath));
-    ///   this.gainFill.startableReceived = true;
-    ///   this.gainFill.priorityPaths = ordered;
-    ///   this.gainFill.priorityCursor = 0;
-    ///   this.gainFill.preloadPending = true;
+    /// setStartableTracks(current, pageAnchor, visible) {
+    ///   if (priorityCursor >= priorityPaths.length) { priorityPaths = []; priorityCursor = 0; }
+    ///   const pageSlots = unique([pageSlotOf(current), pageSlotOf(pageAnchor)].filter(defined));
+    ///   const keys = [keyOf(current), ...pageSlots.flatMap(scheduledPageKeys), ...visible.map(keyOf)];
+    ///   queueCurrent(current); for (slot of pageSlots) scheduleNewPage(slot); for (p of visible) queueSearch(p);
+    ///   this.gains.setStartableKeys(keys); startableReceived = true;
     /// }
     /// ```
     pub(super) fn set_startable_tracks(
         &mut self,
-        saved: Option<PathBuf>,
-        folder: Vec<PathBuf>,
-        page: Vec<PathBuf>,
-        search: Vec<PathBuf>,
+        current: Option<PathBuf>,
+        page_anchor: Option<PathBuf>,
+        visible: Vec<PathBuf>,
     ) {
-        // What:     Build the ordered startable path list, skipping duplicates a track may appear in twice.
-        // Why:      The fill order is saved track, folder, open page, search results, without repeated lookups.
+        // What:     Count the path entries this compact message carried for the read-stat test.
+        // Why:      A startable message must carry only the current track and visible rows, never a whole page.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const ordered: string[] = [];
+        // [cfg(test)] this.startablePathEntriesReceived += (current ? 1 : 0) + visible.length;
         // ```
-        let mut ordered: Vec<PathBuf> = Vec::new();
-        // What:     Remember already-added path texts so a later group does not add the same track again.
-        // Why:      One path owns one table key and one lookup per fill.
+        #[cfg(test)]
+        {
+            self.startable_path_entries_received +=
+                u64::from(current.is_some()) + visible.len() as u64;
+        }
+        // What:     Drop a finished pending list so a new scroll starts with an empty queue.
+        // Why:      No pending priority path remains after the cursor reached its end.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const seen = new Set<string>();
+        // if (priorityCursor >= priorityPaths.length) { priorityPaths = []; priorityCursor = 0; }
         // ```
-        let mut seen: HashSet<String> = HashSet::new();
-        // What:     Walk the saved track and then every group's paths in order.
-        // Why:      The resulting list is the fill priority the design names.
+        if self.gain_fill.priority_cursor >= self.gain_fill.priority_paths.len() {
+            self.gain_fill.priority_paths.clear();
+            self.gain_fill.priority_cursor = 0;
+        }
+        let reader: GainsOfTracksReader = self.gains.reader();
+        // What:     Resolve the playing page from the current track and the open page from its anchor path.
+        // Why:      The played folder and open page may differ, and each catalog page is scheduled once.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const groups = [saved ? [saved] : [], folder, page, search];
-        // for (const group of groups) for (const path of group) { const text = path.toString(); if (!seen.has(text)) { seen.add(text); ordered.push(path); } }
+        // const pageSlots = unique([pageSlotOf(current), pageSlotOf(pageAnchor)].filter(defined));
         // ```
-        for group in [saved.into_iter().collect::<Vec<PathBuf>>(), folder, page, search] {
-            for path in group {
-                let text: String = path.to_string_lossy().into_owned();
-                if seen.insert(text) {
-                    ordered.push(path);
-                }
+        let mut page_slots: Vec<usize> = Vec::new();
+        if let Some(path) = current.as_ref()
+            && let Some((slot, _row)) = self.pages.row_of_path(path)
+        {
+            page_slots.push(slot);
+        }
+        if let Some(anchor) = page_anchor.as_ref()
+            && let Some((slot, _row)) = self.pages.row_of_path(anchor)
+            && !page_slots.contains(&slot)
+        {
+            page_slots.push(slot);
+        }
+        // What:     Collect the keys of the current track and pages for the eviction rule.
+        // Why:      The table's bound keeps every track named by these keys before the rest of the library.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const keys: Uint8Array[] = [];
+        // ```
+        let mut keys: Vec<TrackGainKey> = Vec::new();
+        if let Some(path) = current.as_ref() {
+            let key: TrackGainKey = key_of_path(path);
+            keys.push(key);
+            queue_priority_if_missing(&mut self.gain_fill, &reader, path, key, true);
+        }
+        // What:     Schedule each new page once and reuse its cached keys on later messages.
+        // Why:      A cached page is never looked up again by another scroll, and page key hashing runs once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const slot of pageSlots) { if (!scheduledPages.has(slot)) { compute and enqueue rows; } keys.push(...scheduledPages.get(slot)); }
+        // ```
+        for slot in page_slots {
+            if let Some(page_keys) = self.gain_fill.scheduled_pages.get(&slot) {
+                keys.extend_from_slice(page_keys);
+                continue;
             }
+            let rows = &self.pages.page(slot).rows;
+            let mut page_keys: Vec<TrackGainKey> = Vec::with_capacity(rows.len());
+            for row in rows {
+                page_keys.push(key_of_path(&row.path));
+            }
+            keys.extend_from_slice(&page_keys);
+            for (row_index, row) in rows.iter().enumerate() {
+                queue_priority_if_missing(
+                    &mut self.gain_fill,
+                    &reader,
+                    &row.path,
+                    page_keys[row_index],
+                    false,
+                );
+            }
+            self.gain_fill.scheduled_pages.insert(slot, page_keys);
         }
-        // What:     Build the sorted key list the table's eviction rule tests.
-        // Why:      The bound keeps startable entries before the rest of the library.
+        // What:     Add only visible rows not already held or scheduled and include their keys.
+        // Why:      A scroll adds lookups only for newly visible rows.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const keys = ordered.map(keyOfPath);
+        // for (const path of visible) { const key = keyOf(path); keys.push(key); queuePriorityIfMissing(this.gainFill, reader, path, key, false); }
         // ```
-        let mut keys: Vec<TrackGainKey> = Vec::with_capacity(ordered.len());
-        for path in &ordered {
-            keys.push(key_of_path(path));
+        for path in &visible {
+            let key: TrackGainKey = key_of_path(path);
+            keys.push(key);
+            queue_priority_if_missing(&mut self.gain_fill, &reader, path, key, false);
         }
-        // What:     Hand the keys to the table writer.
-        // Why:      At the bound the table then keeps these entries first.
+        // What:     Hand the keys to the table writer and mark the startable order received.
+        // Why:      At the bound the table keeps these entries first, and preload waits for a screen rather than a message.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.gains.setStartableKeys(keys);
+        // this.gains.setStartableKeys(keys); this.gainFill.startableReceived = true;
         // ```
         self.gains.set_startable_keys(&keys);
-        // What:     Remember the ordered paths as the next priority fill and reset its cursor.
-        // Why:      A new view of the screen or playing track refills what can start next first.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.gainFill.startableReceived = true; this.gainFill.priorityPaths = ordered; this.gainFill.priorityCursor = 0; this.gainFill.preloadPending = true;
-        // ```
         self.gain_fill.startable_received = true;
-        self.gain_fill.priority_paths = ordered;
-        self.gain_fill.priority_cursor = 0;
-        self.gain_fill.preload_pending = true;
     }
 
     /// What:
@@ -320,6 +432,14 @@ impl ActorState {
         if self.gains.entry_count() > 0 {
             self.gains.clear();
         }
+        // What:     Reset the library walk and scheduled priority work after the cache was locked or closed.
+        // Why:      The table was emptied, so the walk must rerun from the start once the cache answers again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.resetLibraryFillForNewListing();
+        // ```
+        self.reset_library_fill_for_new_listing();
     }
 
     /// What:
@@ -488,6 +608,28 @@ impl ActorState {
             // this.gainFill.priorityCursor = end;
             // ```
             self.gain_fill.priority_cursor = end;
+            // What:     Drop the pending list once its last path was taken by this slice.
+            // Why:      A later scroll starts a fresh pending list without replaying completed paths.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (priorityCursor >= priorityPaths.length) { priorityPaths = []; priorityCursor = 0; }
+            // ```
+            if self.gain_fill.priority_cursor >= self.gain_fill.priority_paths.len() {
+                self.gain_fill.priority_paths.clear();
+                self.gain_fill.priority_cursor = 0;
+            }
+            // What:     Count the paths this priority lookup visits for the actor read-stat test.
+            // Why:      The tests assert a scroll adds only newly visible rows.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // [cfg(test)] this.gainFillPathsLookedUp += slice.length;
+            // ```
+            #[cfg(test)]
+            {
+                self.gain_fill_paths_looked_up += slice.len() as u64;
+            }
             // What:     Look up the slice as a non-screen page lookup, which records the decisions in the table.
             // Why:      One page-grouped lookup reads the cached records for the slice and fills their entries.
             //
@@ -518,14 +660,22 @@ impl ActorState {
         // ```
         let mut missing: Vec<PathBuf> = Vec::new();
         let reader = self.gains.reader();
-        // What:     Walk the catalog from its saved cursor until the slice fills or the catalog ends.
+        // What:     Count every catalog row read, held or not, so one slice stays bounded.
+        // Why:      Counting only missing rows let a held table walk the whole library in one actor turn.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let visited = 0;
+        // ```
+        let mut visited: usize = 0;
+        // What:     Walk the catalog from its saved cursor until one slice of rows was visited or the catalog ends.
         // Why:      Each turn advances past at most one slice and leaves the rest for later turns.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // while (missing.length < 64 && !this.gainFill.libraryDone) { ... }
+        // while (visited < 64 && !this.gainFill.libraryDone) { ... }
         // ```
-        while missing.len() < GAIN_FILL_SLICE && !self.gain_fill.library_done {
+        while visited < GAIN_FILL_SLICE && !self.gain_fill.library_done {
             // What:     Stop at the last page of the current catalog.
             // Why:      An empty catalog or a finished walk marks the rest-of-library fill done.
             //
@@ -554,14 +704,19 @@ impl ActorState {
                 self.gain_fill.library_row = 0;
                 continue;
             };
-            // What:     Advance the row cursor past this path.
-            // Why:      The next turn reads the following row.
+            // What:     Advance the row cursor past this path and count the visited row.
+            // Why:      The next turn reads the following row and the slice stays bounded.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.gainFill.libraryRow += 1;
+            // this.gainFill.libraryRow += 1; visited += 1;
             // ```
             self.gain_fill.library_row += 1;
+            visited += 1;
+            #[cfg(test)]
+            {
+                self.gain_fill_rows_visited += 1;
+            }
             // What:     Skip a path whose key already has an entry in the table.
             // Why:      A preloaded walk must not re-look-up tracks already filled by priority or earlier lookups.
             //
@@ -582,6 +737,10 @@ impl ActorState {
         // if (missing.length > 0) this.lookupPage(missing, false);
         // ```
         if !missing.is_empty() {
+            #[cfg(test)]
+            {
+                self.gain_fill_paths_looked_up += missing.len() as u64;
+            }
             let _ = self.lookup_page(&missing, false);
         }
     }
@@ -642,30 +801,50 @@ impl ActorState {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// runGainPreload(): void {
-    ///   const outcome = this.library?.preload() ?? "locked";
-    ///   if (outcome === "moreLeft") return; // preloadPending stays true
+    ///   const result = this.library?.preload() ?? ok("locked");
+    ///   if (result.error) { log; this.gainFill.preloadPending = false; return; }
+    ///   if (result.value === "moreLeft") return; // preloadPending stays true
     ///   this.gainFill.preloadPending = false;
-    ///   if (outcome === "locked") { this.gainFill.preloadRan = false; this.clearGains(); return; }
-    ///   this.gainFill.preloadRan = true; this.gainFill.libraryPage = 0; this.gainFill.libraryRow = 0; this.gainFill.libraryDone = false;
+    ///   if (result.value === "locked") { this.gainFill.preloadRan = false; this.clearGains(); return; }
+    ///   this.gainFill.preloadRan = true;
     /// }
     /// ```
     pub(super) fn run_gain_preload(&mut self) {
-        // What:     Call the library's preload once and read its outcome.
-        // Why:      One call is one bounded slice; the next idle turn asks for the next slice if needed.
+        // What:     Call the library's preload once and keep read errors separate from a locked cache.
+        // Why:      A failed read must keep the held gains and retry only at the next save, not every idle turn.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const outcome = this.library?.preload() ?? PreloadOutcome.Locked;
+        // const result = this.library?.preload() ?? ok(PreloadOutcome.Locked);
         // ```
-        let outcome: PreloadOutcome = match self.library.as_mut() {
-            Some(lib) => match lib.preload() {
-                Ok(outcome) => outcome,
-                Err(error) => {
-                    tracing::warn!(%error, "peak cache preload failed");
-                    PreloadOutcome::Locked
-                }
-            },
-            None => PreloadOutcome::Locked,
+        #[cfg(test)]
+        let preload_result: std::io::Result<PreloadOutcome> = if self.preload_fails_for_test {
+            self.preload_fails_for_test = false;
+            Err(std::io::Error::new(
+                std::io::ErrorKind::Other,
+                "test preload read failure",
+            ))
+        } else {
+            match self.library.as_mut() {
+                Some(lib) => lib.preload(),
+                None => Ok(PreloadOutcome::Locked),
+            }
+        };
+        #[cfg(not(test))]
+        let preload_result: std::io::Result<PreloadOutcome> = match self.library.as_mut() {
+            Some(lib) => lib.preload(),
+            None => Ok(PreloadOutcome::Locked),
+        };
+        let outcome: PreloadOutcome = match preload_result {
+            Ok(outcome) => outcome,
+            Err(error) => {
+                tracing::warn!(
+                    %error,
+                    "peak cache preload failed; keeping held gains and retrying at the next save"
+                );
+                self.gain_fill.preload_pending = false;
+                return;
+            }
         };
         tracing::debug!(?outcome, "peak cache preload slice ran for the gain table");
         // What:     Keep the preload pending on `MoreLeft` so the next idle turn asks for the next slice.
@@ -698,17 +877,14 @@ impl ActorState {
             self.clear_gains();
             return;
         }
-        // What:     Mark preload ended and restart the rest-of-library cursor at the catalog's start.
-        // Why:      The fill that follows skips entries already stored and reads the records preload brought in.
+        // What:     Mark preload ended without restarting the rest-of-library cursor.
+        // Why:      A later preload after a save keeps the walk's progress instead of walking the library again.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.gainFill.preloadRan = true; this.gainFill.libraryPage = 0; this.gainFill.libraryRow = 0; this.gainFill.libraryDone = false;
+        // this.gainFill.preloadRan = true;
         // ```
         self.gain_fill.preload_ran = true;
-        self.gain_fill.library_page = 0;
-        self.gain_fill.library_row = 0;
-        self.gain_fill.library_done = false;
     }
 
     /// What:
@@ -718,7 +894,7 @@ impl ActorState {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// requestGainPreloadAfterSave(): void { if (this.gainFill.startableReceived) { this.gainFill.preloadPending = true; this.gainFill.preloadRan = false; } }
+    /// requestGainPreloadAfterSave(): void { if (this.gainFill.startableReceived) { this.gainFill.preloadPending = true; } }
     /// ```
     pub(super) fn request_gain_preload_after_save(&mut self) {
         // What:     Request the preload only when the player already named startable tracks.
@@ -726,11 +902,10 @@ impl ActorState {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.gainFill.startableReceived) { this.gainFill.preloadPending = true; this.gainFill.preloadRan = false; }
+        // if (this.gainFill.startableReceived) { this.gainFill.preloadPending = true; }
         // ```
         if self.gain_fill.startable_received {
             self.gain_fill.preload_pending = true;
-            self.gain_fill.preload_ran = false;
         }
     }
 
@@ -759,6 +934,27 @@ impl ActorState {
     }
 
     /// What:
+    ///     `pub(super) fn fail_next_preload_for_test(&mut self)` makes the next preload report a read error.
+    /// Why:
+    ///     The error path must be exercised without damaging the seeded cache files.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// failNextPreloadForTest(): void { this.preloadFailsForTest = true; }
+    /// ```
+    #[cfg(test)]
+    pub(super) fn fail_next_preload_for_test(&mut self) {
+        // What:     Set the one-shot failure flag for the next preload call.
+        // Why:      The test then checks held gains stay while the preload retries only after a save.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.preloadFailsForTest = true;
+        // ```
+        self.preload_fails_for_test = true;
+    }
+
+    /// What:
     ///     `pub(super) fn reset_library_fill_for_new_listing(&mut self)` restarts the rest-of-library cursor when a
     ///     new folder listing clears the page catalog.
     /// Why:
@@ -770,8 +966,8 @@ impl ActorState {
     /// resetLibraryFillForNewListing(): void { this.gainFill.libraryPage = 0; this.gainFill.libraryRow = 0; this.gainFill.libraryDone = false; }
     /// ```
     pub(super) fn reset_library_fill_for_new_listing(&mut self) {
-        // What:     Rewind the library cursor and clear the done flag for the new catalog.
-        // Why:      The new listing's pages are filled from their start.
+        // What:     Rewind the library cursor and clear the done flag for the new catalog or cleared table.
+        // Why:      The new listing's pages, or a table emptied while locked, are filled from their start.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -780,5 +976,16 @@ impl ActorState {
         self.gain_fill.library_page = 0;
         self.gain_fill.library_row = 0;
         self.gain_fill.library_done = false;
+        // What:     Forget scheduled page slots and pending priority work for the old catalog or cleared table.
+        // Why:      Cached page keys and queued paths belong to the cleared catalog and table state.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.gainFill.scheduledPages.clear(); this.gainFill.priorityPaths = []; this.gainFill.priorityCursor = 0; this.gainFill.priorityQueuedKeys.clear();
+        // ```
+        self.gain_fill.scheduled_pages.clear();
+        self.gain_fill.priority_paths.clear();
+        self.gain_fill.priority_cursor = 0;
+        self.gain_fill.priority_queued_keys.clear();
     }
 }

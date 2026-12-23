@@ -234,39 +234,35 @@ impl CacheHandle {
     }
 
     /// What:
-    ///     `pub(crate) fn set_startable_tracks(&self, saved, folder, page, search)` tells the actor which tracks can
-    ///     start next,
-    ///     in fill order,
-    ///     without waiting for an answer.
+    ///     `pub(crate) fn set_startable_tracks(&self, current, page_anchor, visible)` tells the actor which tracks can
+    ///     start next without waiting for an answer.
     /// Why:
-    ///     The actor keeps those entries at the table's bound and fills them before the rest of the library;
-    ///     the controller's thread must not wait for the actor to handle the message.
+    ///     The compact message names the current track and open page anchor and carries only visible rows,
+    ///     so the controller's thread cost does not grow with the page or library.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// setStartableTracks(saved, folder, page, search): void {
-    ///   this.readTx.send({ kind: "setStartableTracks", saved, folder: folder.slice(), page: page.slice(), search: search.slice() });
+    /// setStartableTracks(current, pageAnchor, visible): void {
+    ///   this.readTx.send({ kind: "setStartableTracks", current, pageAnchor, visible: visible.slice() });
     /// }
     /// ```
     pub(crate) fn set_startable_tracks(
         &self,
-        saved: Option<&Path>,
-        folder: &[PathBuf],
-        page: &[PathBuf],
-        search: &[PathBuf],
+        current: Option<&Path>,
+        page_anchor: Option<&Path>,
+        visible: &[PathBuf],
     ) {
-        // What:     Queue one fire-and-forget read-side request carrying owned copies of the ordered paths.
-        // Why:      The actor applies it ahead of writes and nobody waits for a reply.
+        // What:     Queue one fire-and-forget read-side request carrying one current path, one page anchor and visible rows.
+        // Why:      The actor applies it ahead of writes and nobody waits for a reply; no page path list is copied.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.readTx.send({ kind: "setStartableTracks", saved: saved?.toString(), folder: [...folder], page: [...page], search: [...search] });
+        // this.readTx.send({ kind: "setStartableTracks", current: current?.toString(), pageAnchor: pageAnchor?.toString(), visible: [...visible] });
         // ```
         let _ = self.read_tx.send(Read::SetStartableTracks {
-            saved: saved.map(|path| return path.to_path_buf()),
-            folder: folder.to_vec(),
-            page: page.to_vec(),
-            search: search.to_vec(),
+            current: current.map(|path| return path.to_path_buf()),
+            page_anchor: page_anchor.map(|path| return path.to_path_buf()),
+            visible: visible.to_vec(),
         });
     }
 

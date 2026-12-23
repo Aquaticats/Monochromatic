@@ -170,6 +170,21 @@ pub(super) struct ActorState {
     /// for the skip test.
     #[cfg(test)]
     pub(super) folder_lock_attempts: u64,
+    /// Number of path entries compact startable messages carried,
+    /// for the message-size test.
+    #[cfg(test)]
+    pub(super) startable_path_entries_received: u64,
+    /// Number of paths the gain fill looked up,
+    /// for the scroll and page lookup-count test.
+    #[cfg(test)]
+    pub(super) gain_fill_paths_looked_up: u64,
+    /// Number of catalog rows the rest-of-library fill visited,
+    /// for the bounded slice test.
+    #[cfg(test)]
+    pub(super) gain_fill_rows_visited: u64,
+    /// Whether the next test preload reports a read error instead of reading.
+    #[cfg(test)]
+    pub(super) preload_fails_for_test: bool,
 }
 
 /// Read-side actor operations over the shared cache state.
@@ -220,6 +235,14 @@ impl ActorState {
             pending_flush_replies: Vec::new(),
             #[cfg(test)]
             folder_lock_attempts: 0,
+            #[cfg(test)]
+            startable_path_entries_received: 0,
+            #[cfg(test)]
+            gain_fill_paths_looked_up: 0,
+            #[cfg(test)]
+            gain_fill_rows_visited: 0,
+            #[cfg(test)]
+            preload_fails_for_test: false,
         };
     }
 
@@ -263,6 +286,9 @@ impl ActorState {
             read_ahead_pending: self.read_ahead_pending_len(),
             folder_lock_attempts: self.folder_lock_attempts,
             page_lookups: self.page_lookups,
+            startable_path_entries_received: self.startable_path_entries_received,
+            gain_fill_paths_looked_up: self.gain_fill_paths_looked_up,
+            gain_fill_rows_visited: self.gain_fill_rows_visited,
         };
     }
 

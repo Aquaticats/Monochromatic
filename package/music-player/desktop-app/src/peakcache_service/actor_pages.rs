@@ -314,14 +314,17 @@ impl ActorState {
     ) -> PageLookup {
         if screen {
             self.read_ahead.clear_pending();
-            // What:     Remember that the first screen was looked up.
-            // Why:      The idle preload of the cache records waits for that screen in the design's fill order.
+            // What:     Remember the first screen and request the idle preload only that once.
+            // Why:      The design places preload after the first screen and a save, not after every scroll message.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // this.gainFill.firstScreenSeen = true;
+            // if (!this.gainFill.firstScreenSeen) { this.gainFill.firstScreenSeen = true; this.gainFill.preloadPending = true; }
             // ```
-            self.gain_fill.first_screen_seen = true;
+            if !self.gain_fill.first_screen_seen {
+                self.gain_fill.first_screen_seen = true;
+                self.gain_fill.preload_pending = true;
+            }
         }
         #[cfg(test)]
         if screen {
