@@ -72,7 +72,8 @@ use crate::reading_the_command_line::command_line::Command;
 
 /// Import the flattened painting options from the command line description.
 /// What:
-/// `PaintingOptions` holds the optional shell, width and reserved rows plus the render values.
+/// `PaintingOptions` holds the optional shell,
+/// width and reserved rows plus the render values.
 /// Why:
 /// `start` and the hidden worker share these options and this file turns them into settings once.
 ///
@@ -108,7 +109,10 @@ use crate::printing_the_hook_for_a_shell::hook_text_for_each_shell::hook_text;
 
 /// Import the start function.
 /// What:
-/// `start_the_worker` reads configuration, makes the results folder, starts the detached worker, and prints the folder path.
+/// `start_the_worker` reads configuration,
+/// makes the results folder,
+/// starts the detached worker,
+/// and prints the folder path.
 /// Why:
 /// The `start` subcommand is what a shell hook runs before each prompt.
 ///
@@ -131,7 +135,9 @@ use crate::running_a_prompt_worker::starting_the_worker_and_returning_at_once::s
 use crate::running_a_prompt_worker::a_worker_that_runs_a_prompts_slow_segments::run_the_worker;
 
 /// What:
-/// `run_render` gathers this process's folder, configuration, results and state and prints encoded rows.
+/// `run_render` gathers this process's folder,
+/// configuration,
+/// results and state and prints encoded rows.
 /// Why:
 /// The `render` subcommand is what a shell calls when it draws the prompt again.
 ///
@@ -142,8 +148,10 @@ use crate::running_a_prompt_worker::a_worker_that_runs_a_prompts_slow_segments::
 use crate::rendering_the_prompt::rendering_the_prompt_from_the_command_line::run_render;
 
 /// What:
-/// Turns parsed painting options into checked painting settings, or `None` when no shell was given.
-/// `options` is borrowed; `Result<Option<PaintingSettings>, String>` is the optional settings or a message.
+/// Turns parsed painting options into checked painting settings,
+/// or `None` when no shell was given.
+/// `options` is borrowed;
+/// `Result<Option<PaintingSettings>, String>` is the optional settings or a message.
 /// Why:
 /// A shell without a width or reserved row count cannot paint the rows safely,
 /// while a caller that passes no shell keeps the worker unpainted as before.

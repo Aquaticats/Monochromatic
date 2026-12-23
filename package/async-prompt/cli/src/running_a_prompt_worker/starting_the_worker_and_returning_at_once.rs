@@ -8,9 +8,11 @@
 //!
 //! The liveness pipe is a numbered descriptor named by `--liveness-fd`.
 //! The shell keeps the pipe's writing end open and hands the reading end to `start`;
-//! `start` reopens it read-only, closes every other inherited descriptor on the worker's exec,
+//! `start` reopens it read-only,
+//! closes every other inherited descriptor on the worker's exec,
 //! and passes that descriptor number to the worker.
-//! That choice keeps the worker's standard input, output and error on `/dev/null`,
+//! That choice keeps the worker's standard input,
+//! output and error on `/dev/null`,
 //! as the design requires,
 //! and works even when the shell opened the pipe read-write to avoid blocking on a FIFO.
 //!
@@ -31,7 +33,8 @@
 #[cfg(unix)]
 use std::env;
 
-/// Import the file type, its option builder and the folder lister.
+/// Import the file type,
+/// its option builder and the folder lister.
 /// What:
 /// `File::open` opens the liveness path read-only;
 /// `OpenOptions` opens the result pipe write-only without truncating it;
@@ -53,7 +56,8 @@ use std::fs::{
 
 /// Import the write trait.
 /// What:
-/// `Write` gives `write`, `writeln` and `flush` to standard output and error.
+/// `Write` gives `write`,
+/// `writeln` and `flush` to standard output and error.
 /// Why:
 /// `start` prints the results folder path and flushes it before returning,
 /// and prints configuration notices without holding the account.
@@ -84,7 +88,8 @@ use std::os::fd::{
 
 /// Import the Unix command extension trait.
 /// What:
-/// `CommandExt` adds `pre_exec`, which registers code to run in the child between fork and exec.
+/// `CommandExt` adds `pre_exec`,
+/// which registers code to run in the child between fork and exec.
 /// Why:
 /// The worker must become the leader of its own process group before it starts,
 /// and its liveness descriptor must lose close-on-exec in the forked child.
@@ -143,9 +148,11 @@ use std::process::{
 
 /// Import the rustix descriptor flags.
 /// What:
-/// `FdFlags::CLOEXEC` is the close-on-exec flag, and `FdFlags::empty()` clears every descriptor flag.
+/// `FdFlags::CLOEXEC` is the close-on-exec flag,
+/// and `FdFlags::empty()` clears every descriptor flag.
 /// Why:
-/// Other inherited descriptors are marked close-on-exec, while the worker's liveness descriptor clears it.
+/// Other inherited descriptors are marked close-on-exec,
+/// while the worker's liveness descriptor clears it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -215,7 +222,9 @@ use crate::reading_the_configuration::reading_the_configuration_folder::load_con
 
 /// Import the painting settings type.
 /// What:
-/// `PaintingSettings` holds the shell, width, reserved row count and render values the worker paints with.
+/// `PaintingSettings` holds the shell,
+/// width,
+/// reserved row count and render values the worker paints with.
 /// Why:
 /// `start` receives these from the shell hook and passes them to the hidden worker subcommand.
 ///
@@ -227,7 +236,9 @@ use crate::running_a_prompt_worker::painting_the_reserved_rows::PaintingSettings
 
 /// Import the worker loop that runs the slow segments inside this process on Windows.
 /// What:
-/// `run_the_worker` creates the job object, adopts the results folder, starts every slow segment,
+/// `run_the_worker` creates the job object,
+/// adopts the results folder,
+/// starts every slow segment,
 /// writes each result and ends when standard input reaches end of file.
 /// Why:
 /// On Windows `start` is the worker process the shell pipes to and reads from,
@@ -243,11 +254,14 @@ use crate::running_a_prompt_worker::a_worker_that_runs_a_prompts_slow_segments::
 /// What:
 /// Starts one prompt's worker and prints the results folder path it will write into.
 /// `liveness_fd` is the optional descriptor number the shell passed for the pipe's reading end.
-/// `liveness_path` is the optional named-pipe path fish passes instead, which fish writes to and the worker removes.
+/// `liveness_path` is the optional named-pipe path fish passes instead,
+/// which fish writes to and the worker removes.
 /// `result_pipe_fd` is the optional descriptor number of the pipe the shell watches for arriving results.
 /// `shell_pid` is the optional fish shell process number the worker signals after each stored result.
-/// `painting` is the optional settings the worker paints reserved rows with, or `None` when the shell redraws itself.
-/// `Result<(), String>` is success or a message; `Result` carries failure as a value
+/// `painting` is the optional settings the worker paints reserved rows with,
+/// or `None` when the shell redraws itself.
+/// `Result<(), String>` is success or a message;
+/// `Result` carries failure as a value
 /// and its sibling `Option` could not say why.
 /// Why:
 /// This is the whole `async-prompt start` command:
@@ -544,7 +558,8 @@ pub fn start_the_worker(
 /// What:
 /// Starts the detached worker for one prompt and returns once the child has started.
 /// `liveness_fd` is the optional descriptor number the shell passed for the liveness pipe's reading end.
-/// `liveness_path` is the optional named-pipe path fish passed instead, opened read-write here.
+/// `liveness_path` is the optional named-pipe path fish passed instead,
+/// opened read-write here.
 /// `result_pipe_fd` is the optional descriptor number of the pipe the shell watches for arriving results.
 /// `shell_pid` is the optional fish shell process number the worker signals after each stored result.
 /// `painting` is borrowed so the spawn passes its settings to the worker when present.
@@ -917,7 +932,8 @@ fn spawn_the_worker(
 /// `name_prefix` is the file-name prefix the hook gave that pipe.
 /// Why:
 /// The hook creates named pipes without starting background processes so `$!`
-/// stays unchanged, and the paths must not stay in the runtime folder after the
+/// stays unchanged,
+/// and the paths must not stay in the runtime folder after the
 /// worker holds the pipes.
 ///
 /// In TS you'd write (pseudocode):
@@ -999,7 +1015,8 @@ fn remove_hook_pipe_path(
 /// What:
 /// Opens the optional result notification pipe write-only and removes its hook-created path.
 /// `result_pipe_fd` is the inherited descriptor number or `None` when the shell gave none.
-/// `Result<Option<File>, String>` is the opened pipe or `None`, and one error message;
+/// `Result<Option<File>, String>` is the opened pipe or `None`,
+/// and one error message;
 /// its sibling `Option<File>` could not say why opening failed.
 /// Why:
 /// The worker writes result notifications to its own write-only descriptor,
@@ -1052,7 +1069,9 @@ fn open_result_pipe(result_pipe_fd: Option<i32>) -> Result<Option<File>, String>
 }
 
 /// What:
-/// Marks every open descriptor of this process except standard input, output, error,
+/// Marks every open descriptor of this process except standard input,
+/// output,
+/// error,
 /// `keep_fd` and `keep_result_fd` close-on-exec.
 /// Why:
 /// A shell passing a liveness pipe may also hold its writing end open in another descriptor;

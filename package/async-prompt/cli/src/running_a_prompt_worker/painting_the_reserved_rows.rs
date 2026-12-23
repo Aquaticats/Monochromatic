@@ -212,7 +212,8 @@ const ERASE_TO_END_OF_ROW: &str = "\x1b[K";
 const MOVE_DOWN_ONE_ROW: &str = "\x1b[1B";
 
 /// What:
-/// Moves the cursor down one row, scrolling the screen up when it is on the bottom row:
+/// Moves the cursor down one row,
+/// scrolling the screen up when it is on the bottom row:
 /// ESC then the letter D.
 /// `&str` is used for the same reason as `SAVE_CURSOR`.
 /// Why:
@@ -531,7 +532,8 @@ pub struct ReservedRowsPainter {
     /// width,
     /// reserved count and render values this prompt started with.
     settings: PaintingSettings,
-    /// How many rows now stand above the prompt row, growing when rows are inserted.
+    /// How many rows now stand above the prompt row,
+    /// growing when rows are inserted.
     reserved_rows: usize,
     /// The write-only terminal opened for painting,
     /// or `None` for a shell that is not painted.

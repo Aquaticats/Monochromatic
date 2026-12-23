@@ -54,7 +54,8 @@ use clap::Subcommand;
 /// Import the owned path type.
 /// What:
 /// `PathBuf` is an owned file path whose bytes may be any the operating system allows.
-/// Its sibling `Path` borrows a path, and `String` would refuse non-UTF-8 path bytes.
+/// Its sibling `Path` borrows a path,
+/// and `String` would refuse non-UTF-8 path bytes.
 /// Why:
 /// The worker receives its results folder and working folder as paths.
 ///
@@ -79,7 +80,9 @@ use crate::naming_the_program::program_name::PROGRAM_NAME;
 
 /// Import the shell enum.
 /// What:
-/// `PromptShell` names bash, zsh, fish and PowerShell.
+/// `PromptShell` names bash,
+/// zsh,
+/// fish and PowerShell.
 /// Why:
 /// The `render` command's `--shell` value is parsed into this enum.
 ///
@@ -169,9 +172,11 @@ pub enum Command {
     #[command(about = "Start a prompt's worker and print its results folder", long_about = None)]
     Start(StartArguments),
     /// What:
-    /// Draws the prompt rows for a repaint from the values known now, results and kept last values.
+    /// Draws the prompt rows for a repaint from the values known now,
+    /// results and kept last values.
     /// Why:
-    /// zsh, fish and PowerShell call this when they draw the prompt again,
+    /// zsh,
+    /// fish and PowerShell call this when they draw the prompt again,
     /// and bash's prompt variable uses its rows.
     ///
     /// In TS you'd write (pseudocode):
@@ -198,7 +203,9 @@ pub enum Command {
 /// The values a shell hook gives `start` and the worker for painting the prompt's reserved rows.
 /// Why:
 /// The worker draws the same rows `render` would draw at that moment,
-/// so it needs the shell, width, reserved row count and the values `render` takes.
+/// so it needs the shell,
+/// width,
+/// reserved row count and the values `render` takes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -250,7 +257,9 @@ pub struct PaintingOptions {
     pub reserved_rows: Option<usize>,
     /// What:
     /// The last command's exit status for the prompt character's colour.
-    /// `i32` matches the signed status shells report (siblings: `u8`, `i64`).
+    /// `i32` matches the signed status shells report (siblings:
+    /// `u8`,
+    /// `i64`).
     /// Why:
     /// The painted character has a different colour after a failure.
     #[arg(
@@ -262,8 +271,12 @@ pub struct PaintingOptions {
     )]
     pub exit_status: i32,
     /// What:
-    /// When the last command started, in Unix epoch seconds, with an optional decimal fraction.
-    /// `Option<String>` is owned command-line text (siblings: `Option<i64>`, parsed later).
+    /// When the last command started,
+    /// in Unix epoch seconds,
+    /// with an optional decimal fraction.
+    /// `Option<String>` is owned command-line text (siblings:
+    /// `Option<i64>`,
+    /// parsed later).
     /// Why:
     /// The duration segment subtracts this start time from the current time.
     #[arg(
@@ -273,8 +286,12 @@ pub struct PaintingOptions {
     )]
     pub command_started_at: Option<String>,
     /// What:
-    /// When the prompt appeared, in Unix epoch seconds, with an optional decimal fraction.
-    /// `Option<String>` is owned command-line text (siblings: `Option<i64>`, parsed later).
+    /// When the prompt appeared,
+    /// in Unix epoch seconds,
+    /// with an optional decimal fraction.
+    /// `Option<String>` is owned command-line text (siblings:
+    /// `Option<i64>`,
+    /// parsed later).
     /// Why:
     /// The clock and duration segments draw from this one moment on every draw of the prompt.
     #[arg(
@@ -285,7 +302,9 @@ pub struct PaintingOptions {
     pub prompt_appeared_at: Option<String>,
     /// What:
     /// How many background jobs the shell held when the prompt appeared.
-    /// `usize` is the unsigned count type the jobs segment uses (siblings: `u16`, `u32`).
+    /// `usize` is the unsigned count type the jobs segment uses (siblings:
+    /// `u16`,
+    /// `u32`).
     /// Why:
     /// Starship's default jobs segment shows once at least one background job exists.
     #[arg(
@@ -312,7 +331,10 @@ pub struct PaintingOptions {
 #[derive(Args)]
 pub struct InitArguments {
     /// What:
-    /// The shell to print the hook for: bash, zsh, fish or PowerShell.
+    /// The shell to print the hook for:
+    /// bash,
+    /// zsh,
+    /// fish or PowerShell.
     /// Why:
     /// `init bash` prints the hook bash sources,
     /// and `init pwsh` (or `init powershell`) prints PowerShell's hook.
@@ -345,7 +367,9 @@ pub struct StartArguments {
     /// its siblings `i32` and `Option<u32>` would require a fixed descriptor or a conversion.
     /// Why:
     /// The worker watches this descriptor and ends its whole group when the shell closes the pipe,
-    /// and fish, which cannot hold a descriptor open across prompts, passes a path instead.
+    /// and fish,
+    /// which cannot hold a descriptor open across prompts,
+    /// passes a path instead.
     #[arg(
         long = "liveness-fd",
         value_name = "descriptor",
@@ -356,9 +380,12 @@ pub struct StartArguments {
     /// What:
     /// The path of the liveness named pipe fish opens read-write for this prompt,
     /// or `None` when the shell passes `--liveness-fd` instead.
-    /// `Option<PathBuf>` owns the optional path (siblings: `Option<String>`, which could not hold any path bytes).
+    /// `Option<PathBuf>` owns the optional path (siblings:
+    /// `Option<String>`,
+    /// which could not hold any path bytes).
     /// Why:
-    /// Fish writes one byte to this path to end the worker, and cannot pass an open descriptor like bash and zsh.
+    /// Fish writes one byte to this path to end the worker,
+    /// and cannot pass an open descriptor like bash and zsh.
     #[arg(
         long = "liveness-path",
         value_name = "path",
@@ -381,7 +408,9 @@ pub struct StartArguments {
     /// What:
     /// The process number of the fish shell to signal when a result arrives,
     /// or `None` when the shell redraws itself another way.
-    /// `Option<i32>` is the process number or absence (siblings: `Option<u32>`, `Option<pid_t>`).
+    /// `Option<i32>` is the process number or absence (siblings:
+    /// `Option<u32>`,
+    /// `Option<pid_t>`).
     /// Why:
     /// `start` hands this number to the worker so fish receives `SIGUSR1` and repaints.
     #[arg(
@@ -392,7 +421,9 @@ pub struct StartArguments {
     )]
     pub shell_pid: Option<i32>,
     /// What:
-    /// The shell, width, reserved row count and render values the worker paints with.
+    /// The shell,
+    /// width,
+    /// reserved row count and render values the worker paints with.
     /// Why:
     /// The shell hook knows these only at prompt time and passes them through `start` to the detached worker.
     #[command(flatten)]
@@ -402,8 +433,11 @@ pub struct StartArguments {
 /// What:
 /// The options of `async-prompt render`.
 /// Why:
-/// The shell knows the width, last exit status, command start time and background jobs,
-/// and optionally where this prompt's results folder is; render draws from them.
+/// The shell knows the width,
+/// last exit status,
+/// command start time and background jobs,
+/// and optionally where this prompt's results folder is;
+/// render draws from them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -421,7 +455,9 @@ pub struct StartArguments {
 pub struct RenderArguments {
     /// What:
     /// The shell whose prompt will receive the rows.
-    /// `PromptShell` is this program's closed shell enum (siblings: a plain `String`, which could carry a mistyped name).
+    /// `PromptShell` is this program's closed shell enum (siblings:
+    /// a plain `String`,
+    /// which could carry a mistyped name).
     /// Why:
     /// It picks the row encoding for the shell whose prompt receives the rows.
     #[arg(
@@ -433,7 +469,10 @@ pub struct RenderArguments {
     pub shell: PromptShell,
     /// What:
     /// The terminal width in screen columns.
-    /// `usize` is the unsigned count type the layout uses (siblings: `u16`, `u32`, `u64`).
+    /// `usize` is the unsigned count type the layout uses (siblings:
+    /// `u16`,
+    /// `u32`,
+    /// `u64`).
     /// Why:
     /// The prompt wraps segments and over-wide ones to this column count.
     #[arg(
@@ -444,7 +483,9 @@ pub struct RenderArguments {
     pub window_width: usize,
     /// What:
     /// The last command's exit status.
-    /// `i32` matches the signed status shells report (siblings: `u8`, `i64`).
+    /// `i32` matches the signed status shells report (siblings:
+    /// `u8`,
+    /// `i64`).
     /// Why:
     /// The prompt character's colour depends on whether the status is zero.
     #[arg(
@@ -455,8 +496,12 @@ pub struct RenderArguments {
     )]
     pub exit_status: i32,
     /// What:
-    /// When the last command started, in Unix epoch seconds, with an optional decimal fraction.
-    /// `Option<String>` is owned command-line text (siblings: `Option<PathBuf>`, `Option<i64>`);
+    /// When the last command started,
+    /// in Unix epoch seconds,
+    /// with an optional decimal fraction.
+    /// `Option<String>` is owned command-line text (siblings:
+    /// `Option<PathBuf>`,
+    /// `Option<i64>`);
     /// it is parsed after clap reads it so the error names the epoch seconds expected.
     /// Why:
     /// The duration segment subtracts this start time from the current time.
@@ -467,11 +512,16 @@ pub struct RenderArguments {
     )]
     pub command_started_at: Option<String>,
     /// What:
-    /// When the prompt appeared, in Unix epoch seconds, with an optional decimal fraction.
-    /// `Option<String>` is owned command-line text (siblings: `Option<i64>`, parsed later);
+    /// When the prompt appeared,
+    /// in Unix epoch seconds,
+    /// with an optional decimal fraction.
+    /// `Option<String>` is owned command-line text (siblings:
+    /// `Option<i64>`,
+    /// parsed later);
     /// it is parsed after clap reads it so the error names the epoch seconds expected.
     /// Why:
-    /// The shell notes this moment once, and every draw of that prompt shows the same clock and duration.
+    /// The shell notes this moment once,
+    /// and every draw of that prompt shows the same clock and duration.
     #[arg(
         long = "prompt-appeared-at",
         value_name = "unix-seconds",
@@ -479,10 +529,14 @@ pub struct RenderArguments {
     )]
     pub prompt_appeared_at: Option<String>,
     /// What:
-    /// The results folder of this prompt, when `start` made one.
-    /// `Option<PathBuf>` owns the optional path (siblings: `Option<String>`, which could not hold any path bytes).
+    /// The results folder of this prompt,
+    /// when `start` made one.
+    /// `Option<PathBuf>` owns the optional path (siblings:
+    /// `Option<String>`,
+    /// which could not hold any path bytes).
     /// Why:
-    /// Each result present in it is a fresh slow-segment value; without it only kept last values show.
+    /// Each result present in it is a fresh slow-segment value;
+    /// without it only kept last values show.
     #[arg(
         long = "results-folder",
         value_name = "folder",
@@ -491,7 +545,9 @@ pub struct RenderArguments {
     pub results_folder: Option<PathBuf>,
     /// What:
     /// How many background jobs the shell holds.
-    /// `usize` is the unsigned count type the jobs segment uses (siblings: `u16`, `u32`).
+    /// `usize` is the unsigned count type the jobs segment uses (siblings:
+    /// `u16`,
+    /// `u32`).
     /// Why:
     /// Starship's default jobs segment shows once at least one background job exists.
     #[arg(
@@ -529,9 +585,12 @@ pub struct WorkerArguments {
     /// What:
     /// The named-pipe path the worker removes when it ends,
     /// or `None` when the shell passed a descriptor whose path `start` already removed.
-    /// `Option<PathBuf>` owns the optional path (siblings: `Option<String>`, which could not hold any path bytes).
+    /// `Option<PathBuf>` owns the optional path (siblings:
+    /// `Option<String>`,
+    /// which could not hold any path bytes).
     /// Why:
-    /// Fish writes one byte to this path to end the worker, and the worker removes the path on every way it ends.
+    /// Fish writes one byte to this path to end the worker,
+    /// and the worker removes the path on every way it ends.
     #[arg(
         long = "liveness-path",
         value_name = "path",
@@ -552,7 +611,9 @@ pub struct WorkerArguments {
     /// What:
     /// The process number of the fish shell to signal when a result arrives,
     /// or `None` when the shell redraws itself another way.
-    /// `Option<i32>` is the process number or absence (siblings: `Option<u32>`, `Option<pid_t>`).
+    /// `Option<i32>` is the process number or absence (siblings:
+    /// `Option<u32>`,
+    /// `Option<pid_t>`).
     /// Why:
     /// The worker sends `SIGUSR1` to fish after storing each result so its handler repaints.
     #[arg(
@@ -573,7 +634,8 @@ pub struct WorkerArguments {
     )]
     pub results_folder: PathBuf,
     /// What:
-    /// The working folder whose Git status, tool switches and state file the worker reads.
+    /// The working folder whose Git status,
+    /// tool switches and state file the worker reads.
     /// Why:
     /// The worker must run from the folder the shell prompt shows.
     #[arg(
@@ -583,7 +645,9 @@ pub struct WorkerArguments {
     )]
     pub folder: PathBuf,
     /// What:
-    /// The shell, width, reserved row count and render values the worker paints with.
+    /// The shell,
+    /// width,
+    /// reserved row count and render values the worker paints with.
     /// Why:
     /// `start` passes the prompt's painting values to the detached worker through these options.
     #[command(flatten)]

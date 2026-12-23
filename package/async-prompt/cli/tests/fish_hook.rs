@@ -2,13 +2,19 @@
 
 //! What:
 //! Checks the fish hook `async-prompt init fish` prints in a real interactive fish on a pseudo-terminal:
-//! each prompt starts and ends its own worker, a command, an empty Enter and Ctrl+C end it,
+//! each prompt starts and ends its own worker,
+//! a command,
+//! an empty Enter and Ctrl+C end it,
 //! a result arriving after the prompt shows without a key pressed,
-//! `$status`, background jobs and job control survive, a plain prompt falls back,
+//! `$status`,
+//! background jobs and job control survive,
+//! a plain prompt falls back,
 //! and it works beside `before-enter` in either loading order.
 //! Why:
 //! Only real fish with its line editor and a controlling terminal shows the hook's
-//! `SIGUSR1` repaint, its event handlers, process groups and signals.
+//! `SIGUSR1` repaint,
+//! its event handlers,
+//! process groups and signals.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,7 +25,8 @@ mod fish_hook_fixtures;
 
 /// Import the file functions.
 /// What:
-/// `fs` reads the argument log, checks marker files and process folders.
+/// `fs` reads the argument log,
+/// checks marker files and process folders.
 /// Why:
 /// Tests check files a command created and read what the hook passed to the built program.
 ///
@@ -62,9 +69,11 @@ use std::time::Duration;
 /// `FishHookScratch` makes disposable folders and a real fish pty session;
 /// `InteractiveFish` drives that session;
 /// `before_enter_binary` finds the real before-enter program;
-/// the rest read process groups, results folders and wait with deadlines.
+/// the rest read process groups,
+/// results folders and wait with deadlines.
 /// Why:
-/// Every test uses disposable folders, real terminal bytes and real processes.
+/// Every test uses disposable folders,
+/// real terminal bytes and real processes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,7 +97,9 @@ use crate::fish_hook_fixtures::{
 
 /// What:
 /// The rules loaded by the before-enter hook in the two-hook test.
-/// `&str` is borrowed fixed JSONC text (sibling: `String`, owned).
+/// `&str` is borrowed fixed JSONC text (sibling:
+/// `String`,
+/// owned).
 /// Why:
 /// One rule rewrites a line and one holds a line,
 /// which proves both hooks' Enter handling and command-start step still work together.
@@ -114,8 +125,10 @@ const BEFORE_ENTER_RULES: &str = r#"{
 }"#;
 
 /// What:
-/// Starts real interactive fish and sources the async-prompt hook, waiting for its first rendered prompt.
-/// `scratch` is borrowed; the returned `InteractiveFish` owns the session.
+/// Starts real interactive fish and sources the async-prompt hook,
+/// waiting for its first rendered prompt.
+/// `scratch` is borrowed;
+/// the returned `InteractiveFish` owns the session.
 /// Why:
 /// Every hook test begins with the same hook load and first prompt.
 ///
@@ -151,7 +164,8 @@ fn start_fish_with_hook(scratch: &FishHookScratch) -> InteractiveFish {
 /// Waits for one process group to have no processes left.
 /// `group` is the Linux process group number and `label` names what was ending.
 /// Why:
-/// A test must prove a worker and its slow child ended, not merely that a prompt appeared.
+/// A test must prove a worker and its slow child ended,
+/// not merely that a prompt appeared.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -171,7 +185,8 @@ fn wait_for_group_ended(
 /// Waits for one prompt's results folder to be removed.
 /// `folder` is the borrowed results folder path and `label` names the wait.
 /// Why:
-/// The worker removes its results folder when it ends, which shows the prompt ended.
+/// The worker removes its results folder when it ends,
+/// which shows the prompt ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -189,7 +204,9 @@ fn wait_for_folder_ended(
 
 /// What:
 /// Waits for the next rendered hook prompt after a recorded byte offset.
-/// `fish` is borrowed mutably, `start` is the offset before typing, and `label` names the wait.
+/// `fish` is borrowed mutably,
+/// `start` is the offset before typing,
+/// and `label` names the wait.
 /// Why:
 /// Searching only new bytes avoids matching an earlier prompt or command echo.
 ///
@@ -211,7 +228,8 @@ fn wait_for_rendered_prompt(
     );
 }
 
-/// Several prompts in a row each start their own worker, end the one before and leave no worker after exit.
+/// Several prompts in a row each start their own worker,
+/// end the one before and leave no worker after exit.
 #[test]
 fn several_prompts_in_a_row_each_start_and_end_their_worker() {
     // `scratch` owns this test's disposable folders.
@@ -290,7 +308,9 @@ fn several_prompts_in_a_row_each_start_and_end_their_worker() {
     );
 }
 
-/// A command starts, its worker ends before the command finishes, and the next prompt starts a new one.
+/// A command starts,
+/// its worker ends before the command finishes,
+/// and the next prompt starts a new one.
 #[test]
 fn a_command_ends_its_worker_when_it_starts() {
     // `scratch` owns this test's disposable folders.
@@ -461,7 +481,9 @@ fn a_result_arriving_after_the_prompt_shows_without_a_key_pressed() {
     );
 }
 
-/// `$status` reaches `render` and `start`, the start time is noted for the duration, and the next command still sees `$status`.
+/// `$status` reaches `render` and `start`,
+/// the start time is noted for the duration,
+/// and the next command still sees `$status`.
 #[test]
 fn exit_status_reaches_render_and_start_and_survives() {
     // `scratch` owns this test's disposable folders.
@@ -646,7 +668,8 @@ fn prompt_appearance_time_reaches_every_render_and_start() {
     );
 }
 
-/// `$last_pid`, the background job count and job control remain unchanged across prompts and reach `start`.
+/// `$last_pid`,
+/// the background job count and job control remain unchanged across prompts and reach `start`.
 #[test]
 fn background_jobs_status_and_job_control_survive() {
     // `scratch` owns this test's disposable folders.
@@ -859,7 +882,8 @@ fn a_plain_prompt_is_left_when_start_fails() {
 }
 
 /// Extracts the value after `--prompt-appeared-at` in one logged call line.
-/// `Option<&str>` is the borrowed value text (sibling: owned `String`) or `None` when absent.
+/// `Option<&str>` is the borrowed value text (sibling:
+/// owned `String`) or `None` when absent.
 /// Why:
 /// Tests compare the moment the hook passed to every call that draws one prompt.
 ///
@@ -901,9 +925,12 @@ fn appeared_at_in(line: &str) -> Option<&str> {
 
 /// What:
 /// Borrows the built program's path for the failing-start stand-in.
-/// `&'static str` is borrowed fixed text (sibling: `String`, owned).
+/// `&'static str` is borrowed fixed text (sibling:
+/// `String`,
+/// owned).
 /// Why:
-/// The stand-in runs the real program for `render`, and only fails `start`.
+/// The stand-in runs the real program for `render`,
+/// and only fails `start`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -913,7 +940,9 @@ fn async_prompt_binary_path() -> &'static str {
     return env!("CARGO_BIN_EXE_async-prompt");
 }
 
-/// With the real `before-enter` hook loaded too, in either order, both hooks work.
+/// With the real `before-enter` hook loaded too,
+/// in either order,
+/// both hooks work.
 #[test]
 fn both_hooks_work_in_either_loading_order() {
     // `Some(before_binary)` is the installed before-enter program, or the test skips when absent.
