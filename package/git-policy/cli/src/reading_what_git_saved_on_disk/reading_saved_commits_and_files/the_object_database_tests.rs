@@ -515,6 +515,46 @@ fn a_ref_store_the_configuration_moves_away_declines_the_database() {
 }
 
 /// What:
+///  An object store the configuration moves declines the database,
+///  and one it leaves in place does not.
+/// Why:
+///  With Git 2.98 the objects of such a repository are in the folder `extensions.objectStorage` names,
+///  so an answer read from `objects` in the common directory calls every one of them missing.
+///  Only the configuration is asked here,
+///  which every Git writes alike;
+///  `a_commit_lands_in_a_repository_whose_configuration_moves_its_objects` runs the Git that honors it.
+#[test]
+fn an_object_store_the_configuration_moves_away_declines_the_database() {
+    let root: PathBuf = fixture("repo-read-odb-object-store");
+    let repo: PathBuf = root.join("repo");
+    std::fs::create_dir(&repo).expect("dir");
+    git(
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    let configuration: PathBuf = repo.join(".git/config");
+    let written_by_git: String = std::fs::read_to_string(&configuration).expect("config");
+    for (value, opens) in [
+        ("files", true),
+        ("files://moved-objects", false),
+        ("files:///another/folder", false),
+        ("another-format", false),
+    ] {
+        std::fs::write(
+            &configuration,
+            format!("{written_by_git}[extensions]\n\tobjectStorage = {value}\n"),
+        )
+        .expect("config");
+        assert_eq!(
+            ObjectDatabase::open(repo.join(".git").as_path(), None, ObjectFormat::Sha1).is_some(),
+            opens,
+            "extensions.objectStorage = {value}"
+        );
+    }
+    remove(root.as_path());
+}
+
+/// What:
 ///  A files store the configuration moves out of the common directory declines the database,
 ///  while Git still reads the replacement there.
 /// Why:

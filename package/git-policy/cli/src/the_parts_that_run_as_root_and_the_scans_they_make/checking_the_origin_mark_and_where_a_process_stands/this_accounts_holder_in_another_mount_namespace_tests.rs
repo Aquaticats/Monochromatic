@@ -342,11 +342,13 @@ fn a_real_holder_in_another_mount_namespace_is_found_and_gone_after_it_ends() {
         std::fs::read_link("/proc/self/ns/mnt").expect("this command's own mount namespace link");
     let proc_root: PathBuf = root.join("proc");
     std::fs::create_dir_all(proc_root.join("self").as_path()).expect("this command's own entry");
+    // The kernel gives a new mount the lowest free number, so a table with numbers of the control's own can name one the
+    //  holder's namespace really has, and the two then look like one namespace.
     std::fs::write(
         proc_root.join("self").join("mountinfo").as_path(),
-        OUR_MOUNTS,
+        own.as_str(),
     )
-    .expect("this command's own fixture table");
+    .expect("this command's own table");
     std::os::unix::fs::symlink(
         format!("/proc/{pid}").as_str(),
         proc_root.join(pid.to_string()).as_path(),
