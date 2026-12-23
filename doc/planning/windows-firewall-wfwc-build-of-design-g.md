@@ -83,6 +83,10 @@ This page says in what order, and how each piece is shown to work.
   the list hid the file name behind the maker's product name, and some sentences were untrue where Windows lets programs out by default.
   Setting up may switch the firewall on, after asking.
   There is no `wfwc setup` any more: `wfwc` offers to set itself up on the first run, and again when something is broken.
+  A second look at pictures: names, sentences and `doctor` are good, but setting up on the first run failed each time
+  and said "nothing was changed" although programs and service were in place. That is being mended first.
+  The permission window of Windows is not shown yet: the test machine is Server Core and has none.
+  A test machine with a desktop is being added to `mvm` for it.
   `wfwc doctor` is added: it checks everything `wfwc` depends on, changes nothing, and names the command that mends a trouble.
   It shares its checks with setting up.
 - The window of piece 6 is written on branch `feat/windows-firewall-pop-up`: it opens in under 0.1 s, uses 19 MB,
