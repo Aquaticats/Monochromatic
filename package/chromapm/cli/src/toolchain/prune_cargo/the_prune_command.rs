@@ -49,8 +49,9 @@ use super::super::scope::{
     resolve_scope,
 };
 
-/// Imports the cleanup this command runs.
-use super::the_prune_itself::prune_toolchain;
+/// Imports the cleanup this command runs,
+/// and the report that names the room its process-kept versions take.
+use super::the_prune_itself::prune_toolchain_report;
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
@@ -101,8 +102,9 @@ pub fn run_prune_command(
     if managers {
         return run_the_managers(&scope, &env, &extras, dry_run);
     }
-    return match prune_toolchain(&scope, &ProcessRunner, &extras, dry_run) {
-        Ok(removed) => {
+    return match prune_toolchain_report(&scope, &ProcessRunner, &extras, dry_run) {
+        Ok(report) => {
+            let removed = report.removed;
             let verb: &str = if dry_run { "would delete" } else { "deleted" };
             // What: whether every line of this report reached standard output,
             //  taken from the whole report and not from its last line.
@@ -133,11 +135,19 @@ pub fn run_prune_command(
                 // ```ts
                 // reached = reportLine(`nothing to delete under ${root}: ...`);
                 // ```
+                let room_sentence: String = if report.room_the_versions_a_process_keeps_take > 0 {
+                    format!(
+                        "; the versions no known lock names stay and take {} bytes",
+                        report.room_the_versions_a_process_keeps_take
+                    )
+                } else {
+                    String::new()
+                };
                 reached = crate::notices::report_line(&format!(
                     "nothing to delete under {}: this run found no cargo version, no tool version and no release archive \
                      of this repository it may delete; a copy whose finish does not show, a directory this run does not \
                      judge, a version that arrived after this run listed the versions, and the newest finished \
-                     version of a tool this repository publishes are kept",
+                     version of a tool this repository publishes are kept{room_sentence}",
                     shown_in_a_sentence(&scope.toolchain_root)
                 ));
             }

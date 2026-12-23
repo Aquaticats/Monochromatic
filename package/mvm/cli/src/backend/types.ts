@@ -306,6 +306,12 @@ export type Backend = {
      */
     readonly cpuTier?: 'performance' | 'shared' | 'spot';
     /**
+     After how long the provider deletes the machine whatever happens here, as
+     a duration such as `30m` or `1d2h3m4s`; only the Google Cloud backend has
+     a provider setting for it, and every other backend refuses it.
+     */
+    readonly deleteAfter?: string;
+    /**
      The Google Cloud provisioning model pinned by the virtual provider when it
      chose a priced offer, or omitted to try every priced option.
      */
