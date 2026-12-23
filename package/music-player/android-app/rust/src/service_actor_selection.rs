@@ -9,10 +9,51 @@
 //! and the wait ends when the cache unlocks or the keystore gives its final answer or its retry window ends.
 
 /// Import the bounded reply channel sender used by pending waiters.
+/// What:
+///     `SyncSender<T>` is one end of a channel with a bounded capacity.
+/// Why:
+///     Every waiting request receives exactly one answer from the actor thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SyncSender } from "node:worker_threads";
+/// ```
 use std::sync::mpsc::SyncSender;
+/// Import the elapsed duration type each waiting request's deadline is stored in.
+/// What:
+///     `std::time::Duration` is a non-negative span of time in seconds and nanoseconds,
+///     used here on the retry clock's monotone timeline.
+/// Why:
+///     Each request's deadline is compared against the actor's retry clock without sleeping.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Duration = number; // milliseconds on a monotone clock
+/// ```
+use std::time::Duration;
 
 /// Import the shared keystore answer the settled-lock check reads.
+/// What:
+///     `KeystoreAnswer` is the four-way quiet keystore result shared with `truepeak-core`.
+/// Why:
+///     A settled-lock check depends on whether the answer was `Unreachable` or final.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { KeystoreAnswer } from "truepeak-core/cache_keystore.ts";
+/// ```
 use truepeak_core::KeystoreAnswer;
+/// Import the shared retry window that bounds how long each waiting request may wait.
+/// What:
+///     `KEYSTORE_RETRY_WINDOW` is the shared five-second duration of the quiet keystore retry schedule.
+/// Why:
+///     A waiting request uses that same window from when it began to wait, so no new number is introduced.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { KEYSTORE_RETRY_WINDOW } from "truepeak-core/cache_keystore.ts";
+/// ```
+use truepeak_core::KEYSTORE_RETRY_WINDOW;
 
 /// Import the three-way selected-track answer the parent module defines.
 use super::SelectedOpenState;
@@ -78,17 +119,18 @@ impl ActorState {
 
     /// What:
     ///     `fn open_selected_request` answers an open request now when possible,
-    ///     or keeps it pending until unlock or the keystore settles.
+    ///     or keeps it pending until unlock, the keystore settles, or its own retry window ends.
     /// Why:
     ///     the actor must not block its event loop while it waits for an unlock,
-    ///     and the waiting request is answered as soon as the answer is known.
+    ///     and the waiting request is answered as soon as the answer is known or its deadline passes.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// openSelectedRequest(sealed, waitForUnlock, reply): void {
     ///   const state = this.selectedOpenState(sealed);
     ///   if (!waitForUnlock || state.kind !== "locked" || this.keystoreSettledLocked()) { reply.send(state); return; }
-    ///   this.pendingSelectionOpens.push([sealed, reply]);
+    ///   const deadline = this.retryClock.now() + KEYSTORE_RETRY_WINDOW;
+    ///   this.pendingSelectionOpens.push([sealed, reply, deadline]);
     /// }
     /// ```
     pub(crate) fn open_selected_request(
@@ -119,28 +161,38 @@ impl ActorState {
             let _ = reply.send(state);
             return;
         }
-        // What:     Keep the sealed bytes and reply channel for the unlock or settled-lock reply.
-        // Why:      The actor serves other requests in between and answers this one from those events.
+        // What:     Compute this request's deadline as the retry clock's current time plus the shared window.
+        // Why:      A request that begins to wait late gets its own whole window from this moment.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.pendingSelectionOpens.push([sealed, reply]);
+        // const deadline = this.retryClock.now() + KEYSTORE_RETRY_WINDOW;
         // ```
-        self.pending_selection_opens.push((sealed, reply));
+        let deadline: Duration = self.retry_clock.now() + KEYSTORE_RETRY_WINDOW;
+        // What:     Keep the sealed bytes, reply channel, and deadline for the unlock, settled-lock, or timeout reply.
+        // Why:      The actor serves other requests in between and answers this one from those events or its deadline.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.pendingSelectionOpens.push([sealed, reply, deadline]);
+        // ```
+        self.pending_selection_opens.push((sealed, reply, deadline));
     }
 
     /// What:
     ///     `fn await_unlocked_request` answers an unlock wait now when settled,
-    ///     or keeps it pending until the cache unlocks or the keystore settles locked.
+    ///     or keeps it pending until the cache unlocks, the keystore settles locked, or its own retry window ends.
     /// Why:
-    ///     a gain lookup during a track's file open waits for the cache to unlock without blocking the actor.
+    ///     a gain lookup during a track's file open waits for the cache to unlock without blocking the actor,
+    ///     and its own deadline bounds that wait even when a keystore call never returns.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// awaitUnlockedRequest(reply): void {
     ///   if (this.unlocked) { reply.send(true); return; }
     ///   if (this.keystoreSettledLocked()) { reply.send(false); return; }
-    ///   this.pendingUnlockWaiters.push(reply);
+    ///   const deadline = this.retryClock.now() + KEYSTORE_RETRY_WINDOW;
+    ///   this.pendingUnlockWaiters.push([reply, deadline]);
     /// }
     /// ```
     pub(crate) fn await_unlocked_request(
@@ -169,14 +221,22 @@ impl ActorState {
             let _ = reply.send(false);
             return;
         }
-        // What:     Keep the reply channel for the unlock or settled-lock event.
+        // What:     Compute this waiter's deadline from the current retry time and the shared window.
+        // Why:      A late waiter gets its own whole window rather than another waiter's deadline.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const deadline = this.retryClock.now() + KEYSTORE_RETRY_WINDOW;
+        // ```
+        let deadline: Duration = self.retry_clock.now() + KEYSTORE_RETRY_WINDOW;
+        // What:     Keep the reply channel and deadline for the unlock, settled-lock, or timeout event.
         // Why:      The caller's worker thread blocks on it while the actor keeps serving requests.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.pendingUnlockWaiters.push(reply);
+        // this.pendingUnlockWaiters.push([reply, deadline]);
         // ```
-        self.pending_unlock_waiters.push(reply);
+        self.pending_unlock_waiters.push((reply, deadline));
     }
 
     /// What:
@@ -201,8 +261,8 @@ impl ActorState {
         // for (const reply of this.pendingUnlockWaiters) reply.send(true);
         // this.pendingUnlockWaiters = [];
         // ```
-        let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.pending_unlock_waiters);
-        for reply in waiters {
+        let waiters: Vec<(SyncSender<bool>, Duration)> = std::mem::take(&mut self.pending_unlock_waiters);
+        for (reply, _deadline) in waiters {
             let _ = reply.send(true);
         }
         // What:     Take every pending selected-open request out of the list.
@@ -212,9 +272,9 @@ impl ActorState {
         // ```ts
         // const pending = this.pendingSelectionOpens; this.pendingSelectionOpens = [];
         // ```
-        let pending: Vec<(Vec<u8>, SyncSender<SelectedOpenState>)> =
+        let pending: Vec<(Vec<u8>, SyncSender<SelectedOpenState>, Duration)> =
             std::mem::take(&mut self.pending_selection_opens);
-        for (sealed, reply) in pending {
+        for (sealed, reply, _deadline) in pending {
             // What:     Answer each request with the state the unlocked cache gives its bytes.
             // Why:      The opened plaintext or the unusable answer is now known.
             //
@@ -249,8 +309,8 @@ impl ActorState {
         // for (const reply of this.pendingUnlockWaiters) reply.send(false);
         // this.pendingUnlockWaiters = [];
         // ```
-        let waiters: Vec<SyncSender<bool>> = std::mem::take(&mut self.pending_unlock_waiters);
-        for reply in waiters {
+        let waiters: Vec<(SyncSender<bool>, Duration)> = std::mem::take(&mut self.pending_unlock_waiters);
+        for (reply, _deadline) in waiters {
             let _ = reply.send(false);
         }
         // What:     `for (const [, reply] of this.pendingSelectionOpens) reply.send({ kind: "locked" });
@@ -262,11 +322,211 @@ impl ActorState {
         // for (const [, reply] of this.pendingSelectionOpens) reply.send({ kind: "locked" });
         // this.pendingSelectionOpens = [];
         // ```
-        let pending: Vec<(Vec<u8>, SyncSender<SelectedOpenState>)> =
+        let pending: Vec<(Vec<u8>, SyncSender<SelectedOpenState>, Duration)> =
             std::mem::take(&mut self.pending_selection_opens);
-        for (_sealed, reply) in pending {
+        for (_sealed, reply, _deadline) in pending {
             let _ = reply.send(SelectedOpenState::Locked);
         }
+    }
+
+    /// What:
+    ///     `fn earliest_unlock_wait_deadline` returns the earliest deadline among every waiting request,
+    ///     or `None` when no request waits.
+    /// Why:
+    ///     the actor loop wakes once at the next deadline instead of polling while requests wait.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// earliestUnlockWaitDeadline(): Duration | null {
+    ///   let earliest: Duration | null = null;
+    ///   for (const [, , deadline] of this.pendingSelectionOpens) earliest = earlier(earliest, deadline);
+    ///   for (const [, deadline] of this.pendingUnlockWaiters) earliest = earlier(earliest, deadline);
+    ///   return earliest;
+    /// }
+    /// ```
+    pub(crate) fn earliest_unlock_wait_deadline(&self) -> Option<Duration> {
+        // What:     Hold the smallest deadline seen so far, starting with none.
+        // Why:      Both waiting lists contribute to one wake instant for the actor loop.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let earliest: Duration | null = null;
+        // ```
+        let mut earliest: Option<Duration> = None;
+        // What:     Visit every pending selected-open request and fold its deadline into the earliest one.
+        // Why:      The earliest selected-open deadline must wake the actor even when no retry is scheduled.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const [, , deadline] of this.pendingSelectionOpens) earliest = earlier(earliest, deadline);
+        // ```
+        for (_sealed, _reply, deadline) in &self.pending_selection_opens {
+            // What:     Compare the stored deadline with the current earliest using the smaller of the two.
+            // Why:      The loop keeps the minimum across every waiting request.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // earliest = earliest === null ? deadline : Math.min(earliest, deadline);
+            // ```
+            let next: Duration = match earliest {
+                Some(current) => current.min(*deadline),
+                None => *deadline,
+            };
+            earliest = Some(next);
+        }
+        // What:     Visit every pending unlock waiter and fold its deadline into the same earliest one.
+        // Why:      A gain lookup's wait deadline wakes the actor alongside selected-open deadlines.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const [, deadline] of this.pendingUnlockWaiters) earliest = earlier(earliest, deadline);
+        // ```
+        for (_reply, deadline) in &self.pending_unlock_waiters {
+            let next: Duration = match earliest {
+                Some(current) => current.min(*deadline),
+                None => *deadline,
+            };
+            earliest = Some(next);
+        }
+        // What:     Return the earliest deadline, or `None` when both lists were empty.
+        // Why:      `None` tells the actor loop there is no request wait to wake for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return earliest;
+        // ```
+        return earliest;
+    }
+
+    /// What:
+    ///     `fn expire_unlock_waits` answers every waiting request whose own deadline has passed at `now`
+    ///     with the locked answer and keeps the rest pending.
+    /// Why:
+    ///     a keystore call that never returns must not leave any request waiting forever.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// expireUnlockWaits(now: Duration): void {
+    ///   this.pendingSelectionOpens = this.pendingSelectionOpens.filter(([sealed, reply, deadline]) => {
+    ///     if (now >= deadline) { reply.send({ kind: "locked" }); return false; }
+    ///     return true;
+    ///   });
+    ///   this.pendingUnlockWaiters = this.pendingUnlockWaiters.filter(([reply, deadline]) => {
+    ///     if (now >= deadline) { reply.send(false); return false; }
+    ///     return true;
+    ///   });
+    /// }
+    /// ```
+    pub(crate) fn expire_unlock_waits(
+        &mut self,
+        now: Duration,
+    ) {
+        // What:     Take every pending selected-open request out of the state list.
+        // Why:      The loop sends locked replies and rebuilds the list with only the unexpired requests.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pendingOpens = this.pendingSelectionOpens; this.pendingSelectionOpens = [];
+        // ```
+        let pending_opens: Vec<(Vec<u8>, SyncSender<SelectedOpenState>, Duration)> =
+            std::mem::take(&mut self.pending_selection_opens);
+        // What:     Build a fresh list for the selected-open requests whose deadline has not passed.
+        // Why:      Expired requests are answered now and must not stay in the waiting state.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stillOpen: Array<[Uint8Array, Reply, Duration]> = [];
+        // ```
+        let mut still_open: Vec<(Vec<u8>, SyncSender<SelectedOpenState>, Duration)> = Vec::new();
+        // What:     Check each selected-open request against `now`.
+        // Why:      A request at or past its deadline answers locked; an earlier one keeps waiting.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const [sealed, reply, deadline] of pendingOpens) { ... }
+        // ```
+        for (sealed, reply, deadline) in pending_opens {
+            if now >= deadline {
+                // What:     Send the locked answer to the expired selected-open request.
+                // Why:      Its own retry window ended without an unlock, so the Play request can stop waiting.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // reply.send({ kind: "locked" });
+                // ```
+                let _ = reply.send(SelectedOpenState::Locked);
+            } else {
+                // What:     Keep a request whose deadline is still in the future.
+                // Why:      A later unlock or keystore answer must still reach it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // stillOpen.push([sealed, reply, deadline]);
+                // ```
+                still_open.push((sealed, reply, deadline));
+            }
+        }
+        // What:     Store the selected-open requests that have not reached their deadline.
+        // Why:      The next tick and unlock events see only the still-waiting requests.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.pendingSelectionOpens = stillOpen;
+        // ```
+        self.pending_selection_opens = still_open;
+        // What:     Take every pending unlock waiter out of the state list.
+        // Why:      The loop sends `false` to expired waiters and rebuilds the list with the rest.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pendingWaiters = this.pendingUnlockWaiters; this.pendingUnlockWaiters = [];
+        // ```
+        let pending_waiters: Vec<(SyncSender<bool>, Duration)> =
+            std::mem::take(&mut self.pending_unlock_waiters);
+        // What:     Build a fresh list for the unlock waiters whose deadline has not passed.
+        // Why:      Expired waiters are answered now and must not stay in the waiting state.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stillWaiting: Array<[Reply, Duration]> = [];
+        // ```
+        let mut still_waiting: Vec<(SyncSender<bool>, Duration)> = Vec::new();
+        // What:     Check each unlock waiter against `now`.
+        // Why:      A waiter at or past its deadline answers false; an earlier one keeps waiting.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const [reply, deadline] of pendingWaiters) { ... }
+        // ```
+        for (reply, deadline) in pending_waiters {
+            if now >= deadline {
+                // What:     Send false to the expired unlock waiter.
+                // Why:      Its own retry window ended without an unlock, so the gain lookup stops waiting.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // reply.send(false);
+                // ```
+                let _ = reply.send(false);
+            } else {
+                // What:     Keep an unlock waiter whose deadline is still in the future.
+                // Why:      A later unlock or keystore answer must still reach it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // stillWaiting.push([reply, deadline]);
+                // ```
+                still_waiting.push((reply, deadline));
+            }
+        }
+        // What:     Store the unlock waiters that have not reached their deadline.
+        // Why:      The next tick and unlock events see only the still-waiting requests.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.pendingUnlockWaiters = stillWaiting;
+        // ```
+        self.pending_unlock_waiters = still_waiting;
     }
 
     /// What:

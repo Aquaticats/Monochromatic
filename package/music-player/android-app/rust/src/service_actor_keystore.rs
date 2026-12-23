@@ -11,8 +11,11 @@
 
 /// Import thread spawning for the workers that make quiet keystore calls.
 use std::thread;
-/// Import the monotone instant type a production retry deadline is returned as.
-use std::time::Instant;
+/// Import the monotone instant and elapsed-duration types a production retry or wait deadline uses.
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// Import the four-way keystore answer shared with the cache crate.
 use truepeak_core::KeystoreAnswer;
@@ -158,47 +161,108 @@ impl ActorState {
     }
 
     /// What:
-    ///     `next_retry_deadline` gives the actor loop the next production wake instant for retries.
+    ///     `next_keystore_deadline` gives the actor loop the earliest production wake instant
+    ///     for a retry call, a retry window end, or a waiting request's own window end.
     /// Why:
-    ///     production wakes itself at the next due time or window end,
+    ///     production wakes itself at the next due time,
     ///     while a manual test clock returns no instant and drives calls directly.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// nextRetryDeadline(): Instant | null {
-    ///   const wake = this.retry?.wakeAt(); return wake == null ? null : this.clock.instantAt(wake);
+    /// nextKeystoreDeadline(): Instant | null {
+    ///   const retryWake = this.retry?.wakeAt() ?? null;
+    ///   const waitWake = this.earliestUnlockWaitDeadline();
+    ///   const wake = retryWake === null ? waitWake : waitWake === null ? retryWake : Math.min(retryWake, waitWake);
+    ///   return wake == null ? null : this.clock.instantAt(wake);
     /// }
     /// ```
-    pub(crate) fn next_retry_deadline(&self) -> Option<Instant> {
-        let retry = self.keystore_retry.as_ref()?;
-        let wake = retry.wake_at()?;
+    pub(crate) fn next_keystore_deadline(&self) -> Option<Instant> {
+        // What:     Read the retry schedule's next required wake time when a schedule exists.
+        // Why:      A retry call due time or retry window end must still wake the actor.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const retryWake: Duration | null = this.retry?.wakeAt() ?? null;
+        // ```
+        let retry_wake: Option<Duration> = match self.keystore_retry.as_ref() {
+            Some(retry) => retry.wake_at(),
+            None => None,
+        };
+        // What:     Read the earliest deadline among all waiting requests.
+        // Why:      A waiting request must wake the actor at its own window end even with no retry schedule.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const waitWake = this.earliestUnlockWaitDeadline();
+        // ```
+        let wait_wake: Option<Duration> = self.earliest_unlock_wait_deadline();
+        // What:     Choose the earliest of the retry wake and request wait wake.
+        // Why:      One wake at the nearest deadline serves both without waking more often than needed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const wake = minOptional(retryWake, waitWake);
+        // ```
+        let wake: Duration = match (retry_wake, wait_wake) {
+            (Some(retry_at), Some(wait_at)) => retry_at.min(wait_at),
+            (Some(retry_at), None) => retry_at,
+            (None, Some(wait_at)) => wait_at,
+            (None, None) => return None,
+        };
+        // What:     Convert the chosen elapsed deadline into the real wake instant for production.
+        // Why:      Production waits on this instant; a manual clock returns `None` for test-driven ticks.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.clock.instantAt(wake);
+        // ```
         return self.retry_clock.instant_at(wake);
     }
 
     /// What:
-    ///     `poll_keystore_retry` asks the shared schedule what to do at the clock's current time.
+    ///     `poll_keystore_retry` asks the shared schedule what to do at the clock's current time
+    ///     and answers every waiting request whose own window ended.
     /// Why:
-    ///     the actor loop and host tests call it without the actor ever sleeping on a keystore call.
+    ///     the actor loop and host tests call it without the actor ever sleeping on a keystore call,
+    ///     and a keystore call that never returns still lets each request's deadline expire.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// pollKeystoreRetry(): void {
-    ///   const step = this.retry?.step(this.clock.now());
-    ///   if (step?.kind === "call") this.spawnRetryCall(step.attempt);
+    ///   const now = this.clock.now();
+    ///   const step = this.retry?.step(now) ?? "wait";
+    ///   if (step.kind === "call") this.spawnRetryCall(step.attempt);
     ///   else if (step === "exhausted") this.finishRetryUnreachable();
+    ///   this.expireUnlockWaits(now);
     /// }
     /// ```
     pub(crate) fn poll_keystore_retry(&mut self) {
-        let now = self.retry_clock.now();
+        // What:     Read the shared retry clock once and ask any active retry schedule for its step.
+        // Why:      The schedule step and wait expirations must judge the same clock time,
+        //           and no active schedule behaves like `Wait` before expirations run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const now = this.clock.now(); const step = this.retry?.step(now) ?? "wait";
+        // ```
+        let now: Duration = self.retry_clock.now();
         let step: KeystoreRetryStep = match self.keystore_retry.as_mut() {
             Some(retry) => retry.step(now),
-            None => return,
+            None => KeystoreRetryStep::Wait,
         };
         match step {
             KeystoreRetryStep::Wait => {}
             KeystoreRetryStep::Exhausted => self.finish_keystore_retry_unreachable(),
             KeystoreRetryStep::Call(attempt) => self.spawn_keystore_retry_call(attempt),
         }
+        // What:     Answer every waiting request whose own deadline has passed at `now`.
+        // Why:      Even with no retry schedule or a retry call still in flight, no request waits past its window.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.expireUnlockWaits(now);
+        // ```
+        self.expire_unlock_waits(now);
     }
 
     /// What:

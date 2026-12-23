@@ -37,6 +37,7 @@ use std::time::Duration;
 use truepeak_core::{
     Decision,
     DecisionKind,
+    KEYSTORE_RETRY_SPACING,
     KEYSTORE_RETRY_WINDOW,
     KeystoreAnswer,
     KeystoreRetryClock,
@@ -337,6 +338,7 @@ fn a_start_gain_lookup_waits_for_unlock_then_answers_from_the_cache() {
     let service = TruePeakService::open_with_source(
         cache_root.to_string_lossy().into_owned(),
         KeystoreSource::constant(KeystoreAnswer::Opened(SEED_SECRET)),
+        None,
     );
     assert!(
         service.await_unlocked(),
@@ -387,4 +389,417 @@ fn a_measured_saved_track_fills_after_the_first_view_registers() {
         Some(TEST_DECISION.gain),
         "the saved track's cached gain reaches the table after its view registers"
     );
+}
+
+/// What:
+///     `a_first_keystore_call_that_never_returns_answers_both_waiting_requests_locked_at_the_window`
+///     leaves the first quiet ask unanswered and advances the manual clock to the shared window.
+/// Why:
+///     Before the first keystore answer `keystore_known` is false and no retry schedule exists,
+///     so only each waiting request's own deadline can end its wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// actor.openSelectedRequest(sealed, true, openReply);
+/// actor.awaitUnlockedRequest(unlockReply);
+/// clock.setManual(KEYSTORE_RETRY_WINDOW);
+/// actor.pollKeystoreRetry();
+/// expect(openReply).toEqual({ kind: "locked" });
+/// expect(unlockReply).toBe(false);
+/// ```
+#[test]
+fn a_first_keystore_call_that_never_returns_answers_both_waiting_requests_locked_at_the_window() {
+    let scratch = Scratch::new("first-call-never-returns");
+    let cache_root = scratch.path().join("peak-cache");
+    let sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, false);
+    let (mut actor, clock) = locked_actor(&cache_root);
+    let (open_tx, open_rx) = mpsc::sync_channel(1);
+    actor.open_selected_request(sealed, true, open_tx);
+    let (unlock_tx, unlock_rx) = mpsc::sync_channel(1);
+    actor.await_unlocked_request(unlock_tx);
+    assert_eq!(
+        actor.earliest_unlock_wait_deadline(),
+        Some(KEYSTORE_RETRY_WINDOW),
+        "both waits began at clock zero and share the window deadline"
+    );
+    clock.set_manual(KEYSTORE_RETRY_WINDOW - Duration::from_millis(1));
+    actor.poll_keystore_retry();
+    assert!(
+        open_rx.try_recv().is_err(),
+        "the open request still waits just before its own window ends"
+    );
+    assert!(
+        unlock_rx.try_recv().is_err(),
+        "the unlock waiter still waits just before its own window ends"
+    );
+    clock.set_manual(KEYSTORE_RETRY_WINDOW);
+    actor.poll_keystore_retry();
+    let reason = open_rx
+        .recv_timeout(Duration::from_secs(2))
+        .expect("the open request answers locked at its own window end");
+    assert!(
+        matches!(reason, SelectedOpenState::Locked),
+        "the open request still reports locked without any keystore answer"
+    );
+    assert!(
+        !unlock_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("the unlock waiter answers false at its own window end"),
+        "the unlock waiter reports the cache is still locked"
+    );
+}
+
+/// What:
+///     `a_retry_call_that_never_returns_answers_both_waiting_requests_locked_at_the_window`
+///     starts the retry schedule, leaves attempt one in flight unanswered, and advances to the window.
+/// Why:
+///     While a retry call is in flight `KeystoreRetry::step` answers `Wait` forever,
+///     so the requests' own deadlines must still answer them when the call never returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// actor.receiveInitialAnswer(1, KeystoreAnswer.Unreachable);
+/// clock.setManual(KEYSTORE_RETRY_SPACING); actor.pollKeystoreRetry();
+/// clock.setManual(KEYSTORE_RETRY_WINDOW); actor.pollKeystoreRetry();
+/// expect(openReply).toEqual({ kind: "locked" }); expect(unlockReply).toBe(false);
+/// ```
+#[test]
+fn a_retry_call_that_never_returns_answers_both_waiting_requests_locked_at_the_window() {
+    let scratch = Scratch::new("retry-call-never-returns");
+    let cache_root = scratch.path().join("peak-cache");
+    let sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, false);
+    let (mut actor, clock) = locked_actor(&cache_root);
+    let (open_tx, open_rx) = mpsc::sync_channel(1);
+    actor.open_selected_request(sealed, true, open_tx);
+    let (unlock_tx, unlock_rx) = mpsc::sync_channel(1);
+    actor.await_unlocked_request(unlock_tx);
+    feed_initial_answer(&mut actor, KeystoreAnswer::Unreachable);
+    clock.set_manual(KEYSTORE_RETRY_SPACING);
+    actor.poll_keystore_retry();
+    assert!(
+        actor.keystore_retry.is_some(),
+        "the retry schedule remains active while attempt one has no answer"
+    );
+    clock.set_manual(KEYSTORE_RETRY_WINDOW - Duration::from_millis(1));
+    actor.poll_keystore_retry();
+    assert!(
+        open_rx.try_recv().is_err(),
+        "the open request waits before its deadline even with a retry in flight"
+    );
+    clock.set_manual(KEYSTORE_RETRY_WINDOW);
+    actor.poll_keystore_retry();
+    let reason = open_rx
+        .recv_timeout(Duration::from_secs(2))
+        .expect("the open request answers locked at its own window end");
+    assert!(
+        matches!(reason, SelectedOpenState::Locked),
+        "the open request answers locked while the retry call never returns"
+    );
+    assert!(
+        !unlock_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("the unlock waiter answers false at its own window end"),
+        "the unlock waiter answers false while the retry call never returns"
+    );
+    assert!(
+        actor.keystore_retry.is_some(),
+        "the unanswered retry attempt stays in flight on the schedule"
+    );
+}
+
+/// What:
+///     `two_waiters_that_began_at_different_times_get_their_own_windows`
+///     starts one request at clock zero and the other after one retry spacing.
+/// Why:
+///     A late request must get its own whole window from when it began to wait,
+///     not the first request's deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// actor.openSelectedRequest(sealed, true, firstReply);
+/// clock.setManual(KEYSTORE_RETRY_SPACING); actor.awaitUnlockedRequest(secondReply);
+/// clock.setManual(KEYSTORE_RETRY_WINDOW); actor.pollKeystoreRetry();
+/// expect(firstReply).toEqual({ kind: "locked" }); expect(secondReply).not.toBeAnswered();
+/// clock.setManual(KEYSTORE_RETRY_WINDOW + KEYSTORE_RETRY_SPACING); actor.pollKeystoreRetry();
+/// expect(secondReply).toBe(false);
+/// ```
+#[test]
+fn two_waiters_that_began_at_different_times_get_their_own_windows() {
+    let scratch = Scratch::new("two-wait-start-times");
+    let cache_root = scratch.path().join("peak-cache");
+    let sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, false);
+    let (mut actor, clock) = locked_actor(&cache_root);
+    let (first_tx, first_rx) = mpsc::sync_channel(1);
+    actor.open_selected_request(sealed, true, first_tx);
+    clock.set_manual(KEYSTORE_RETRY_SPACING);
+    let (second_tx, second_rx) = mpsc::sync_channel(1);
+    actor.await_unlocked_request(second_tx);
+    let second_deadline: Duration = KEYSTORE_RETRY_SPACING + KEYSTORE_RETRY_WINDOW;
+    assert_eq!(
+        actor.earliest_unlock_wait_deadline(),
+        Some(KEYSTORE_RETRY_WINDOW),
+        "the earliest deadline is still the first request's window"
+    );
+    clock.set_manual(KEYSTORE_RETRY_WINDOW);
+    actor.poll_keystore_retry();
+    let first_reason = first_rx
+        .recv_timeout(Duration::from_secs(2))
+        .expect("the first request answers locked at its own window end");
+    assert!(
+        matches!(first_reason, SelectedOpenState::Locked),
+        "the first request answers locked at clock five seconds"
+    );
+    assert!(
+        second_rx.try_recv().is_err(),
+        "the late request keeps waiting after the first request's window ends"
+    );
+    assert_eq!(
+        actor.earliest_unlock_wait_deadline(),
+        Some(second_deadline),
+        "the late request's deadline is its own start time plus the whole window"
+    );
+    clock.set_manual(second_deadline - Duration::from_millis(1));
+    actor.poll_keystore_retry();
+    assert!(
+        second_rx.try_recv().is_err(),
+        "the late request still waits just before its own window ends"
+    );
+    clock.set_manual(second_deadline);
+    actor.poll_keystore_retry();
+    assert!(
+        !second_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("the late request answers false at its own window end"),
+        "the late request reports the cache stayed locked after its whole window"
+    );
+}
+
+/// What:
+///     `an_unlock_just_before_the_window_ends_answers_waiters_unlocked`
+///     feeds an `Opened` answer one millisecond before the shared window ends.
+/// Why:
+///     An unlock before a waiting request's deadline must win over the timeout,
+///     leaving later requests answered at once from the unlocked cache.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// actor.openSelectedRequest(sealed, true, openReply); actor.awaitUnlockedRequest(unlockReply);
+/// clock.setManual(KEYSTORE_RETRY_WINDOW - 1ms);
+/// actor.receiveInitialAnswer(1, KeystoreAnswer.Opened(secret));
+/// expect(openReply.kind).toBe("opened"); expect(unlockReply).toBe(true);
+/// ```
+#[test]
+fn an_unlock_just_before_the_window_ends_answers_waiters_unlocked() {
+    let scratch = Scratch::new("unlock-before-window");
+    let cache_root = scratch.path().join("peak-cache");
+    let sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, false);
+    let (mut actor, clock) = locked_actor(&cache_root);
+    let (open_tx, open_rx) = mpsc::sync_channel(1);
+    actor.open_selected_request(sealed, true, open_tx);
+    let (unlock_tx, unlock_rx) = mpsc::sync_channel(1);
+    actor.await_unlocked_request(unlock_tx);
+    clock.set_manual(KEYSTORE_RETRY_WINDOW - Duration::from_millis(1));
+    feed_initial_answer(&mut actor, KeystoreAnswer::Opened(SEED_SECRET));
+    let opened = open_rx
+        .recv_timeout(Duration::from_secs(2))
+        .expect("the early unlock answers the open request");
+    match opened {
+        SelectedOpenState::Opened(plaintext) => assert_eq!(plaintext, SEALED_PLAINTEXT),
+        SelectedOpenState::Locked => panic!("an unlock before the window must not answer locked"),
+        SelectedOpenState::Unusable => panic!("the unlocked generation could not open its own selection"),
+    }
+    assert!(
+        unlock_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("the early unlock answers the unlock waiter"),
+        "the unlock waiter learns the cache unlocked before its deadline"
+    );
+    assert!(
+        actor.pending_selection_opens.is_empty() && actor.pending_unlock_waiters.is_empty(),
+        "no wait remains pending after the early unlock"
+    );
+    clock.set_manual(KEYSTORE_RETRY_WINDOW);
+    actor.poll_keystore_retry();
+    let (after_tx, after_rx) = mpsc::sync_channel(1);
+    actor.await_unlocked_request(after_tx);
+    assert!(
+        after_rx
+            .try_recv()
+            .expect("a request after the early unlock answers at once"),
+        "a later request sees the cache unlocked without waiting"
+    );
+}
+
+/// What:
+///     `an_unlock_after_the_window_ends_still_unlocks_and_later_requests_answer_at_once`
+///     lets the initial answer arrive after the waiting requests already answered locked.
+/// Why:
+///     A late keystore answer must still unlock the cache as today,
+///     and each request made after that unlock must be answered at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// clock.setManual(KEYSTORE_RETRY_WINDOW); actor.pollKeystoreRetry();
+/// actor.receiveInitialAnswer(1, KeystoreAnswer.Opened(secret));
+/// expect(actor.unlocked).toBe(true); expect(laterOpen).toEqual({ kind: "opened", ... });
+/// ```
+#[test]
+fn an_unlock_after_the_window_ends_still_unlocks_and_later_requests_answer_at_once() {
+    let scratch = Scratch::new("unlock-after-window");
+    let cache_root = scratch.path().join("peak-cache");
+    let sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, false);
+    let (mut actor, clock) = locked_actor(&cache_root);
+    let (open_tx, open_rx) = mpsc::sync_channel(1);
+    actor.open_selected_request(sealed.clone(), true, open_tx);
+    let (unlock_tx, unlock_rx) = mpsc::sync_channel(1);
+    actor.await_unlocked_request(unlock_tx);
+    clock.set_manual(KEYSTORE_RETRY_WINDOW);
+    actor.poll_keystore_retry();
+    assert!(
+        matches!(
+            open_rx.recv_timeout(Duration::from_secs(2)).expect("the open request answered locked at the window"),
+            SelectedOpenState::Locked
+        ),
+        "the first open request answered locked before the late answer"
+    );
+    assert!(
+        !unlock_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("the unlock waiter answered false at the window"),
+        "the first unlock waiter answered false before the late answer"
+    );
+    feed_initial_answer(&mut actor, KeystoreAnswer::Opened(SEED_SECRET));
+    assert!(
+        actor.unlocked,
+        "a keystore answer after the waiting window still unlocks the cache"
+    );
+    let (later_open_tx, later_open_rx) = mpsc::sync_channel(1);
+    actor.open_selected_request(sealed, true, later_open_tx);
+    let later_open = later_open_rx
+        .try_recv()
+        .expect("an open request after the late unlock answers at once");
+    match later_open {
+        SelectedOpenState::Opened(plaintext) => assert_eq!(plaintext, SEALED_PLAINTEXT),
+        SelectedOpenState::Locked => panic!("the unlocked cache answered a later request locked"),
+        SelectedOpenState::Unusable => panic!("the unlocked cache could not open its sealed selection"),
+    }
+    let (later_unlock_tx, later_unlock_rx) = mpsc::sync_channel(1);
+    actor.await_unlocked_request(later_unlock_tx);
+    assert!(
+        later_unlock_rx
+            .try_recv()
+            .expect("an unlock waiter after the late unlock answers at once"),
+        "a later unlock waiter sees the unlocked cache without waiting"
+    );
+}
+
+/// What:
+///     `a_retry_answer_after_the_window_still_unlocks_the_cache`
+///     lets attempt one answer `Opened` after its waiting requests timed out.
+/// Why:
+///     An unanswered retry call that finally returns after the wait window
+///     must still take the normal unlock path and serve later requests at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// actor.receiveRetryAnswer(1, KeystoreAnswer.Opened(secret));
+/// expect(actor.unlocked).toBe(true);
+/// expect(laterAwait).toBe(true);
+/// ```
+#[test]
+fn a_retry_answer_after_the_window_still_unlocks_the_cache() {
+    let scratch = Scratch::new("retry-unlock-after-window");
+    let cache_root = scratch.path().join("peak-cache");
+    let sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, false);
+    let (mut actor, clock) = locked_actor(&cache_root);
+    let (open_tx, open_rx) = mpsc::sync_channel(1);
+    actor.open_selected_request(sealed, true, open_tx);
+    let (unlock_tx, unlock_rx) = mpsc::sync_channel(1);
+    actor.await_unlocked_request(unlock_tx);
+    feed_initial_answer(&mut actor, KeystoreAnswer::Unreachable);
+    clock.set_manual(KEYSTORE_RETRY_SPACING);
+    actor.poll_keystore_retry();
+    clock.set_manual(KEYSTORE_RETRY_WINDOW);
+    actor.poll_keystore_retry();
+    assert!(
+        matches!(
+            open_rx.recv_timeout(Duration::from_secs(2)).expect("the open request answered locked at the window"),
+            SelectedOpenState::Locked
+        ),
+        "the open request answered locked before the retry answer returned"
+    );
+    assert!(
+        !unlock_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("the unlock waiter answered false at the window"),
+        "the unlock waiter answered false before the retry answer returned"
+    );
+    clock.set_manual(KEYSTORE_RETRY_WINDOW + KEYSTORE_RETRY_SPACING);
+    actor.receive_keystore_retry_answer(1, KeystoreAnswer::Opened(SEED_SECRET));
+    assert!(
+        actor.unlocked,
+        "a retry answer after the window still unlocks the cache"
+    );
+    let (later_tx, later_rx) = mpsc::sync_channel(1);
+    actor.await_unlocked_request(later_tx);
+    assert!(
+        later_rx
+            .try_recv()
+            .expect("an unlock waiter after the late retry answer answers at once"),
+        "a later unlock waiter sees the unlocked cache without waiting"
+    );
+}
+
+/// What:
+///     `the_actor_loop_wakes_at_a_waiting_requests_deadline_without_a_retry_schedule`
+///     uses a production clock to check the wake instant the event loop waits on.
+/// Why:
+///     A waiting request must give the production actor loop an instant to wake at
+///     even before any keystore answer starts a retry schedule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(actor.nextKeystoreDeadline()).toBeNull();
+/// actor.openSelectedRequest(sealed, true, openReply);
+/// expect(actor.nextKeystoreDeadline()).not.toBeNull();
+/// ```
+#[test]
+fn the_actor_loop_wakes_at_a_waiting_requests_deadline_without_a_retry_schedule() {
+    let scratch = Scratch::new("wake-deadline");
+    let cache_root = scratch.path().join("peak-cache");
+    let sealed: Vec<u8> = seed_cache_with_sealed_selection(&cache_root, SEED_SECRET, false);
+    let library = PrivacyCacheLibrary::open(&cache_root, android_identity(), 16 << 20, 4 << 20)
+        .expect("test cache reopens");
+    let clock = KeystoreRetryClock::production();
+    let mut actor = ActorState::new(
+        Some(library),
+        KeystoreAnswer::Unreachable,
+        false,
+        KeystoreSource::constant(KeystoreAnswer::Unreachable),
+        clock,
+        noop_answer_sink(),
+    );
+    assert!(
+        actor.next_keystore_deadline().is_none(),
+        "an idle actor with no retry schedule has no wake instant"
+    );
+    let (open_tx, open_rx) = mpsc::sync_channel(1);
+    actor.open_selected_request(sealed, true, open_tx);
+    assert!(
+        actor.next_keystore_deadline().is_some(),
+        "a waiting selected-open request gives the actor loop a wake instant"
+    );
+    drop(open_rx);
+    actor.pending_selection_opens.clear();
+    assert!(
+        actor.next_keystore_deadline().is_none(),
+        "clearing the selected-open request removes its wake instant"
+    );
+    let (unlock_tx, unlock_rx) = mpsc::sync_channel(1);
+    actor.await_unlocked_request(unlock_tx);
+    assert!(
+        actor.next_keystore_deadline().is_some(),
+        "a waiting unlock request gives the actor loop a wake instant"
+    );
+    drop(unlock_rx);
 }
