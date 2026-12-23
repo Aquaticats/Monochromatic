@@ -1,8 +1,9 @@
 /**
  The ordered create attempts of one Google Cloud `run-commit` create: candidate
  disk creation, instance create, next priced option fallback on one family's
- regional quota refusal, quota wait once every option refused for a quota,
- spot-to-standard and zone fallback, and refusal classification.
+ regional quota refusal, quota wait when a pass refused at least one option for
+ a quota and repeats every option, spot-to-standard and zone fallback, and
+ refusal classification.
 
  @module
  */
@@ -81,7 +82,7 @@ export async function runGcloudRunCommitAttempts({
   while ((state.made === undefined) && (state.interrupted === undefined)) {
     /**
      Information from this pass over the options, including the last family
-     quota refusal to wait on once every option refused for a quota.
+     quota refusal to wait on when at least one option refused for a quota.
      */
     const pass: {
       lastOptionQuota?: {
@@ -94,7 +95,8 @@ export async function runGcloudRunCommitAttempts({
      */
     let optionQuotaRefusals = 0;
     /**
-     Options this pass lost to gate refusals or capacity instead of a quota.
+     Options this pass lost to gate refusals or capacity instead of a quota,
+     named in the waiting line.
      */
     let nonQuotaOutcomes = 0;
     for (const option of setup.ordered) {
@@ -158,22 +160,23 @@ export async function runGcloudRunCommitAttempts({
     if ((state.made !== undefined) || (state.interrupted !== undefined))
       break;
     /**
-     The last family quota refusal to wait on once every option refused.
+     The last family quota refusal to wait on when a pass refused at least one
+     option for a quota.
      */
     const { lastOptionQuota, } = pass;
     if ((optionQuotaRefusals === 0)
-      || (nonQuotaOutcomes > 0)
       || (lastOptionQuota === undefined))
       break;
     /**
      Whether the wait retries the options or ends on a signal.
      */
-    // oxlint-disable-next-line no-await-in-loop -- one wait after every priced option refused for a quota, then the options are tried again
+    // oxlint-disable-next-line no-await-in-loop -- one wait after a pass with at least one family quota refusal, then the options are tried again
     const next = await waitForGcloudRunCommitQuota({
       abort,
       answer: lastOptionQuota.answer,
       dropCandidate,
       option: lastOptionQuota.option,
+      otherOptionsHadNoPlace: nonQuotaOutcomes > 0,
       quotaWait,
       request,
       rl,

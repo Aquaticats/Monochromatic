@@ -41,6 +41,8 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
  @param option - option the refusal was for
 
+ @param otherOptionsHadNoPlace - whether other options of the pass were refused for capacity or left out
+
  @param quotaWait - quota wait state
 
  @param request - machine request
@@ -63,6 +65,7 @@ export async function waitForGcloudRunCommitQuota({
   answer,
   dropCandidate,
   option,
+  otherOptionsHadNoPlace,
   quotaWait,
   request,
   rl,
@@ -72,6 +75,7 @@ export async function waitForGcloudRunCommitQuota({
   readonly answer: GcloudAnswer;
   readonly dropCandidate: () => Promise<void>;
   readonly option: GcloudCreateOption;
+  readonly otherOptionsHadNoPlace?: boolean;
   readonly quotaWait: GcloudQuotaWaitState;
   readonly request: RunCommitCreateRequest;
   readonly rl: GcloudLog;
@@ -83,6 +87,7 @@ export async function waitForGcloudRunCommitQuota({
       fullName: setup.fullName,
       model: option.model,
       name: request.name,
+      ...((otherOptionsHadNoPlace === undefined) ? {} : { otherOptionsHadNoPlace, }),
       project: setup.project,
       quotaWait,
       ...((request.quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds: request.quotaWaitSeconds, }),

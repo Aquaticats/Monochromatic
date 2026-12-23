@@ -2,8 +2,9 @@
  Running the ordered zone attempts of one Google Cloud create: spot first,
  standard in the same zone on a capacity refusal, the next zone on a standard
  capacity refusal, the next priced option on one family and region's quota
- refusal, the quota wait or immediate refusal once every option refused for a
- quota, and cleanup of what a failed, interrupted or unreadable create left.
+ refusal, the quota wait when a pass refused at least one option for a quota
+ and repeats every option, immediate refusal when no option refused for a quota,
+ and cleanup of what a failed, interrupted or unreadable create left.
 
  @module
  */
@@ -156,7 +157,7 @@ export async function runGcloudCreateAttempts({
   while ((state.made === undefined) && (state.interrupted === undefined)) {
     /**
      Information from this pass over the plan, including the last family quota
-     refusal to wait on once every option refused for a quota.
+     refusal to wait on when at least one option refused for a quota.
      */
     const pass: {
       lastOptionQuota?: {
@@ -170,7 +171,8 @@ export async function runGcloudCreateAttempts({
      */
     let optionQuotaRefusals = 0;
     /**
-     Options this pass lost to gate refusals or capacity instead of a quota.
+     Options this pass lost to gate refusals or capacity instead of a quota,
+     named in the waiting line.
      */
     let nonQuotaOutcomes = 0;
     for (const option of plan.options) {
@@ -250,11 +252,11 @@ export async function runGcloudCreateAttempts({
     if ((state.interrupted !== undefined) || (state.made !== undefined))
       break;
     /**
-     The last family quota refusal to wait on once every option refused.
+     The last family quota refusal to wait on when a pass refused at least one
+     option for a quota.
      */
     const { lastOptionQuota, } = pass;
     if ((optionQuotaRefusals === 0)
-      || (nonQuotaOutcomes > 0)
       || (lastOptionQuota === undefined))
       break;
     /**
@@ -276,12 +278,13 @@ export async function runGcloudCreateAttempts({
     /**
      Whether the wait retries the plan or ends on a signal.
      */
-    // oxlint-disable-next-line no-await-in-loop -- one wait after every priced option refused for a quota, then the options are tried again
+    // oxlint-disable-next-line no-await-in-loop -- one wait after a pass with at least one family quota refusal, then the options are tried again
     const next = await handleGcloudQuotaRefusal({
       answer: lastOptionQuota.answer,
       fullName,
       model: lastOptionQuota.model,
       name,
+      otherOptionsHadNoPlace: nonQuotaOutcomes > 0,
       project,
       quotaWait,
       ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),

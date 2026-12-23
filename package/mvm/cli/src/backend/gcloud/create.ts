@@ -69,10 +69,10 @@ const l = tagged({ tag: 'mvm', },);
 /**
  Creates and starts a Google Cloud machine: spot first, standard in the same
  zone on a capacity refusal, the next zone on a standard capacity refusal, the
- next priced option on one family-and-region quota refusal, the quota wait or
- immediate refusal once every option refused for a quota or the whole-project
- quota is full, and cleanup of anything a failed, interrupted or unreadable
- create left.
+ next priced option on one family-and-region quota refusal, the quota wait when
+ a pass refused at least one option for a quota or the whole-project quota is
+ full, immediate refusal when no option refused for a quota, and cleanup of
+ anything a failed, interrupted or unreadable create left.
 
  @param image - image the fresh machine boots, or omitted for the default Ubuntu family
 

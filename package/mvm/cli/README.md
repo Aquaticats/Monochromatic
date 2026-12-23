@@ -111,7 +111,8 @@ and guest agent.
    uses the existing `gcloud` login,
    asks for spot first with standard on capacity refusal,
    moves to the next priced option when one family's regional quota is full,
-   waits for or refuses the project quota,
+   waits for room when a pass makes no machine and at least one option was refused for a quota,
+   and refuses at once at `--quota-wait-seconds 0` or when no option refused for a quota,
    runs an IAP tunnel with Cloud NAT by default and spends real money.
 - **gcloud-run**:
    Google Cloud Run jobs driven through the `gcloud` command.
@@ -915,7 +916,11 @@ A stale copy names its old date and refresh failure,
 and an unreadable list names its fallback.
 Spot is asked for first with `--instance-termination-action=DELETE`;
 a capacity refusal moves to the next priced option,
-and a quota refusal waits for room or refuses at once at `--quota-wait-seconds 0`,
+and a family-and-region quota refusal moves to the next priced option;
+when a pass over the priced options makes no machine and at least one was refused for a quota of its family and region,
+the create waits for room or refuses at once at `--quota-wait-seconds 0`,
+repeats all options until one is accepted,
+and says in its waiting line when other options had no place,
 reading the quota through `gcloud quotas info describe` and counting running machines.
 `MVM_GCLOUD_QUOTA_RETRY_MS`,
 `MVM_GCLOUD_DESTROY_POLL_MS` and `MVM_GCLOUD_SSH_READY_POLL_MS` override the one-second quota retry interval,
