@@ -349,6 +349,10 @@ on a direct fix,
 and in the commit's own patch-enabled convergence,
 the same way `final-newline` corrects a commit;
 a read-only selection or a direct check reports the finding and proposes none.
+With `semantic-line-breaks` selected,
+a candidate the engine cannot check is left as typed and named by one note,
+and the commit goes on;
+see "Markdown autofix".
 A panic,
 or 60 seconds in which the linter thread shows no sign of work,
 ends that candidate's check,
@@ -503,7 +507,7 @@ not a fixed sequence:
      which names the policy at its default severity.
 5.  Validate each policy's options against its fixed schema;
      a policy without options takes none.
-    `markdown/autofix` accepts `rules` (only `lfs-image-url`;
+    `markdown/autofix` accepts `rules` (`lfs-image-url` and `semantic-line-breaks`;
      a repeated rule is refused) and `exclude`;
     `security/forbidden-strings` accepts `builtinRules` and `rulesFile`;
      `rulesFile` is one path string (a required file) or a non-empty array of path strings and
@@ -30294,6 +30298,58 @@ A landed commit and a pushed tree name bytes a commit already records,
 and their hint tells the person to edit the file and commit the correction.
 Direct fix affects selected worktree bytes only.
 Every real index entry remains exact during direct fix.
+
+### Markdown autofix
+
+`markdown/autofix` runs the linked `monochromatic-lint` engine over the changed candidates of a commit,
+a direct check or a direct fix.
+Its `rules` option selects `lfs-image-url`,
+`semantic-line-breaks`,
+or both.
+`lfs-image-url` reads Markdown and MDX files and never Rust files.
+With `semantic-line-breaks` selected,
+the policy reads Markdown `.md` and `.mdx` files and Rust `.rs` files,
+and the rule rewrites Markdown prose,
+including the rustdoc comments of a Rust file written with `///`,
+`//!`,
+`/** */` or `/*! */`.
+It leaves ordinary Rust comments,
+code and fenced listings unchanged.
+The policy skips a deleted file,
+a symbolic link,
+a submodule,
+and a candidate equal to its parent's bytes;
+its `exclude` patterns skip a path before the linter starts.
+
+The repository's `monochromatic-lint.config.jsonc` exempts what it names from `semantic-line-breaks`.
+An ignores-only block,
+which holds `ignores` and an optional `name` and no `files` or `rules`,
+exempts its paths from the rule.
+A block whose `rules` names `markdown/semantic-line-breaks` keeps its `files`,
+`ignores` and `off` setting,
+leaves the block's other rule settings out,
+and replaces `error` with `warn`;
+a block that names only other rules is left out.
+When no block names `markdown/semantic-line-breaks`,
+the policy runs the rule on every Markdown and MDX file and every rustdoc comment outside the ignores-only blocks.
+A configuration that cannot be read or parsed leaves each candidate it would select as typed,
+with one note naming the file and the reason.
+
+A commit that may correct a candidate writes the corrected bytes into its commit.
+After the commit lands,
+the worktree copy is replaced with those bytes only while it still holds the bytes the correction was made from.
+A partly staged file therefore takes the corrected staged bytes in the commit,
+keeps an unstaged edit in its worktree copy,
+and its real index entry follows the commit.
+A merge commit a plain `git merge` lands takes its sides' bytes and corrects nothing.
+A file the linter cannot check,
+because its bytes are not UTF-8,
+the linter fails or stops showing work,
+or the repository linter configuration cannot be read or parsed,
+is committed as it was typed.
+The commit's pre-forward pass names it with one note on standard error,
+an engine-failure event with code `policy-incomplete`,
+and the post-commit pass does not repeat that note.
 
 ## Benchmark method
 

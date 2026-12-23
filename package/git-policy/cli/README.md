@@ -5406,7 +5406,8 @@ this text appears on standard error only for these four spellings.
 A wrapper-only option is removed before Git sees the arguments and applies to that one invocation.
 
 - `--no-enforce-<policy id>` skips one policy,
-   for example `--no-enforce-final-newline` or `--no-enforce-security/forbidden-strings`.
+   for example `--no-enforce-final-newline`,
+   `--no-enforce-markdown/autofix` or `--no-enforce-security/forbidden-strings`.
 - `--no-enforce-worktree` skips `linked-worktree-only` for the forms listed in "Discarding commands"
   and "The remote settings every worktree shares".
   Write it directly after the subcommand,
@@ -8098,7 +8099,10 @@ The keys `plugins` and `trust` are refused.
     // A severity alone: "off", "warn" or "error".
     "final-newline": "error",
     // A severity with options.
-    "markdown/autofix": ["warn", { "rules": ["lfs-image-url"], "exclude": ["package/ssg/"] }],
+    "markdown/autofix": [
+      "warn",
+      { "rules": ["lfs-image-url", "semantic-line-breaks"], "exclude": ["package/ssg/"] }
+    ],
     "name-description": "error",
     "forced-push": "error",
     "worktree-place": ["error", { "place": ".claude/worktrees" }],
@@ -8313,10 +8317,57 @@ and a configuration that does not name a policy behaves exactly as it did before
    `doc/decision/the-git-wrapper-refuses-a-forced-push-to-main.md`).
 - `markdown/autofix`:
    default `warn`.
-  Runs the linked `monochromatic-lint` fix engine over staged Markdown inside the commit,
-  in-process on a guarded thread.
+  Runs the linked `monochromatic-lint` fix engine in-process on a guarded thread
+  over the changed files a commit contains,
+  and on direct check and direct fix.
   Options:
-   `rules` (only `lfs-image-url` exists) and `exclude` (gitignore-style patterns).
+   `rules` (`lfs-image-url` and `semantic-line-breaks`) and `exclude` (gitignore-style patterns).
+  `lfs-image-url` rewrites image links to LFS-tracked files in Markdown and MDX.
+  `semantic-line-breaks` sets the line breaks Markdown and rustdoc comments miss:
+   it rewrites `.md` and `.mdx` files and the doc comments of `.rs` files
+   (`///`,
+   `//!`,
+   `/** */` and `/*! */`),
+   leaves ordinary comments,
+   code and fenced listings alone,
+   and leaves a finding non-blocking at the policy's default `warn` severity.
+  The text of the commit therefore differs from the text typed where a line was missing a break.
+  After the commit lands,
+  each corrected file's working copy changes with the committed bytes
+  while it still holds the bytes the correction was made from;
+  a partly staged file with an unstaged edit keeps that edit in its working copy,
+  and the commit takes the corrected staged bytes.
+  A file the linter cannot check is committed as it was typed:
+  it is not valid UTF-8,
+  the linter fails or stops showing work,
+  or `monochromatic-lint.config.jsonc` cannot be read or parsed.
+  The commit's pre-forward check prints one line on standard error,
+  naming the file and the reason,
+  as an engine-failure event with code `policy-incomplete`;
+  the post-commit check does not print that line again.
+  `--no-enforce-markdown/autofix` leaves the policy out for one command.
+  A file is left out through the repository's `monochromatic-lint.config.jsonc`:
+  an ignores-only block exempts its paths from every rule,
+  and a block whose `rules` sets `markdown/semantic-line-breaks` to `off`
+  exempts the paths its `files` and `ignores` select.
+  The policy keeps a block that names `markdown/semantic-line-breaks`,
+   keeps the ignores-only blocks,
+   leaves the block's other rule settings out,
+   and uses `warn` in place of `error`.
+  When the configuration names no block for that rule,
+  the rule runs on every Markdown and MDX file and every rustdoc comment outside the global ignores.
+  For example,
+  this `monochromatic-lint.config.jsonc` leaves one file out:
+
+  ```jsonc
+  // monochromatic-lint.config.jsonc
+  [
+    {
+      "files": ["path/to/file.md"],
+      "rules": { "markdown/semantic-line-breaks": { "severity": "off" } }
+    }
+  ]
+  ```
 - `mono/forbidden-root-context`:
    default `error`.
   No `CONTEXT.md` at the repository top level enters a commit.
