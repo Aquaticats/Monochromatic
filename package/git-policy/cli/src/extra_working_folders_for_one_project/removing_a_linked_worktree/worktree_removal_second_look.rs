@@ -42,6 +42,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::snapshot_one;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::Creation;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use std::path::Path;
 
 /// The start of every name Git gives a file an unfinished bisect keeps in a worktree's Git directory.
@@ -217,16 +218,27 @@ pub(crate) fn why_the_worktree_stays(
         return Some(why);
     }
     // What the readable entries of every process show: a folder, root, program, open file or command line path in it.
-    if let Some(working) = process_working_inside(worktree, admin, look.proc_root) {
-        // What: the complete list of every process that keeps the worktree, for the service's log.
-        // Why:  the person's message names only a few, and the journal still holds every process once.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // *complete = working.allNamed();
-        // ```
-        *complete = Some(working.all_named());
-        return Some(working.why());
+    match process_working_inside(worktree, admin, look.proc_root) {
+        Ok(Some(working)) => {
+            // What: the complete list of every process that keeps the worktree, for the service's log.
+            // Why:  the person's message names only a few, and the journal still holds every process once.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // *complete = working.allNamed();
+            // ```
+            *complete = Some(working.all_named());
+            return Some(working.why());
+        }
+        Ok(None) => {}
+        Err(reason) => {
+            log(format!(
+                "the worktree {} stays for a later pass because {reason}",
+                worktree.display()
+            )
+            .as_str());
+            return Some(reason);
+        }
     }
     let Some(source) = look.source else {
         return Some(String::from(

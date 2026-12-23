@@ -35,6 +35,10 @@
 //!  and a path its command line names there is that evidence.
 //!  No program's name or kind decides this rule or appears in its reason:
 //!  whoever hides its working folder keeps nothing.
+//!  A process table that cannot be listed,
+//!  or whose listing breaks off in the middle,
+//!  is no reading at all and not evidence that nobody works there:
+//!  the answer is an error that keeps the worktree until a later pass can read the whole table.
 //!  What keeps a removal from doing harm is the removal itself:
 //!  what it checks about the files,
 //!  and that it sets a subvolume aside by a rename before anything in it is deleted.
@@ -80,17 +84,55 @@ use std::path::Path;
 ///  The caller's own process is read like every other one:
 ///  a command started in a worktree is a process working there,
 ///  and `-C` names the repository rather than that folder.
+///  A process table that cannot be listed,
+///  or whose listing gives an error after some entries,
+///  answers an error instead of an empty reading:
+///  nobody knows whether a process works there,
+///  so the worktree stays.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// processWorkingInside(root, gitDir, procRoot) // WorkingProcesses | undefined
+/// processWorkingInside(root, gitDir, procRoot) // Result<WorkingProcesses | undefined, string>
 /// ```
 pub fn process_working_inside(
     root: &Path,
     git_dir: &Path,
     proc_root: &Path,
-) -> Option<WorkingProcesses> {
-    let listing = std::fs::read_dir(proc_root).ok()?;
+) -> Result<Option<WorkingProcesses>, String> {
+    let listing = std::fs::read_dir(proc_root).map_err(|error| {
+        return format!(
+            "the process table {} could not be listed, so nothing proves no process works there: {error}",
+            proc_root.display()
+        );
+    })?;
+    let entries = listing.map(|entry| match entry {
+        Ok(found) => Ok(found.path()),
+        Err(error) => Err(format!(
+            "the process table {} stopped being readable while it was listed, so nothing proves no process works there: {error}",
+            proc_root.display()
+        )),
+    });
+    return process_working_inside_from(root, git_dir, entries);
+}
+
+/// What:
+///  The walk over an already opened listing,
+///  where one entry may be an error that stops the whole reading.
+/// Why:
+///  A listing that breaks off halfway cannot say that no process works there,
+///  so the first error is answered as it stands and no partial list is returned.
+///  A control can hand in an iterator of entry paths and one error there to prove that mid-listing break.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// processWorkingInsideFrom(root, gitDir, [Ok(entry), Err('listing stopped')]) // { error: 'listing stopped' }
+/// ```
+fn process_working_inside_from<I>(
+    root: &Path,
+    git_dir: &Path,
+    entries: I,
+) -> Result<Option<WorkingProcesses>, String>
+where I: IntoIterator<Item = Result<std::path::PathBuf, String>> {
     // What: every process this walk has found that keeps the worktree.
     // Why:  a person has to end all of them, so the walk goes on after the first and answers them together.
     //
@@ -99,8 +141,12 @@ pub fn process_working_inside(
     // const processes: WorkingProcess[] = [];
     // ```
     let mut processes: Vec<WorkingProcess> = Vec::new();
-    for entry in listing.flatten() {
-        let name: String = entry.file_name().to_string_lossy().into_owned();
+    for listed in entries {
+        let entry: std::path::PathBuf = listed?;
+        let Some(name) = entry.file_name() else {
+            continue;
+        };
+        let name: String = name.to_string_lossy().into_owned();
         let Ok(pid) = name.parse::<u32>() else {
             continue;
         };
@@ -109,9 +155,9 @@ pub fn process_working_inside(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const folder = workingFolderOf(entry.path(), root, gitDir);
+        // const folder = workingFolderOf(entry, root, gitDir);
         // ```
-        let Some(folder) = working_folder_of(entry.path().as_path(), root, git_dir) else {
+        let Some(folder) = working_folder_of(entry.as_path(), root, git_dir) else {
             continue;
         };
         processes.push(working_process(pid, folder));
@@ -121,14 +167,14 @@ pub fn process_working_inside(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return processes.length === 0 ? undefined : { processes };
+    // return Ok(processes.length === 0 ? undefined : { processes });
     // ```
-    return match processes.is_empty() {
+    return Ok(match processes.is_empty() {
         true => None,
         false => Some(WorkingProcesses {
             processes,
         }),
-    };
+    });
 }
 
 /// What:

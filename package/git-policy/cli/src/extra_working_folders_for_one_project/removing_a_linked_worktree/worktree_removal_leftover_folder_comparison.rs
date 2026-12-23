@@ -212,20 +212,23 @@ pub(crate) fn look_at_leftover_folder(
         Err(_missing) => None,
     };
     // What: whether any process works inside the folder.
-    // Why: a process's working folder or open file in the tree must keep it.
+    // Why: a process's working folder or open file in the tree must keep it,
+    // and a process table that cannot be read keeps it until a later pass can read the whole table.
     // In TS you'd write (pseudocode):
     // ```ts
     // const working = processWorkingInside(target, join(target, '.git'), procRoot);
     // ```
-    if let Some(working) =
-        process_working_inside(target, target.join(".git").as_path(), look.proc_root)
-    {
-        return LeftoverLookResult {
-            main: main_text,
-            blocker: None,
-            why: Some(working.why()),
-            complete: Some(working.all_named()),
-        };
+    match process_working_inside(target, target.join(".git").as_path(), look.proc_root) {
+        Ok(Some(working)) => {
+            return LeftoverLookResult {
+                main: main_text,
+                blocker: None,
+                why: Some(working.why()),
+                complete: Some(working.all_named()),
+            };
+        }
+        Ok(None) => {}
+        Err(reason) => return kept(main_text, reason, None),
     }
     // What: the open handle of the folder itself.
     // Why: every later step stays below this descriptor and follows no link.

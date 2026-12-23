@@ -2030,6 +2030,10 @@ provided all of these hold:
    program,
    open file or command line names a path in the worktree is the evidence that keeps it,
    and no program's name or kind decides this rule or appears in its reason;
+   a process table that cannot be listed,
+   or whose listing breaks off partway,
+   is no reading and keeps the worktree,
+   the landed sweep keeping it for a later pass and logging one line saying so;
 - no subvolume and no mount point stands below its Git directory that this wrapper did not make,
    because a registration holding one can never be emptied;
    the wrapper's own folder there is taken first,

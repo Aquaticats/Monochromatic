@@ -1606,6 +1606,33 @@ fn a_landed_worktree_with_a_hundred_hidden_processes_is_removed() {
 }
 
 /// What:
+///  A landed worktree whose claimant really is working in it stays,
+///  whatever the program's name is.
+/// Why:
+///  A working folder this account can read is evidence,
+///  and the program's name never decides the rule.
+#[test]
+fn a_landed_worktree_with_a_listed_process_working_inside_stays() {
+    let landed: Landed = a_repository_with_a_worktree("landed-listed-inside");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let table: PathBuf =
+        a_table_with_one_process(&landed, 4343, Some(landed.worktree.as_path()));
+    let sweep: LandedSweep = land_feature_with_table(&landed, table.as_path());
+    assert!(
+        sweep.removed.is_empty() && sweep.handed_over.is_empty(),
+        "nothing is removed while a program works there: {sweep:?}"
+    );
+    assert_eq!(sweep.kept.len(), 1, "{sweep:?}");
+    assert!(
+        sweep.kept[0].why.contains("process 4343 is working in it"),
+        "the reason says the process works there: {}",
+        sweep.kept[0].why
+    );
+    assert!(landed.worktree.exists(), "the worktree stays");
+}
+
+/// What:
 ///  A landed worktree with a program working inside stays,
 ///  whatever another process hides.
 /// Why:
@@ -3892,6 +3919,72 @@ fn sweep_with_registrations(
         landed.common.as_path(),
     );
     return sweep_landed_worktrees_for_record(&place, &record);
+}
+
+/// What:
+///  A landed worktree stays and is kept for a later sweep when the process table cannot be listed,
+///  and one line in the service log says so.
+/// Why:
+///  A table nobody can list proves no process is working there;
+///  the sweep keeps the worktree for its next readable pass rather than removing it.
+#[test]
+fn a_landed_worktree_stays_when_the_process_table_cannot_be_listed_and_logs_one_line() {
+    let landed: Landed = a_repository_with_a_worktree("landed-process-table-unreadable");
+    merge_for_retry(&landed);
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let unreadable: PathBuf = landed.root.join("not-a-process-table");
+    std::fs::write(unreadable.as_path(), b"not a directory")
+        .expect("a file where the process table belongs");
+    let feature_tip: String = head_of(landed.worktree.as_path());
+    let mut first: Option<LandedSweep> = None;
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        first = Some(sweep_with_recorded_candidates(
+            &landed,
+            &[("refs/heads/feature", feature_tip.as_str())],
+            unreadable.as_path(),
+        ));
+    });
+    let first: LandedSweep = first.expect("the sweep ran");
+    assert!(
+        first.removed.is_empty() && first.handed_over.is_empty(),
+        "nothing is removed when the process table cannot be listed: {first:?}"
+    );
+    assert_eq!(first.kept.len(), 1, "{first:?}");
+    assert!(
+        first.kept[0].why.contains("could not be listed"),
+        "the reason says the process table could not be listed: {}",
+        first.kept[0].why
+    );
+    let logged: Vec<_> = entries
+        .iter()
+        .filter(|entry| {
+            return entry.message.contains("stays for a later pass")
+                && entry.message.contains("could not be listed");
+        })
+        .collect();
+    assert_eq!(
+        logged.len(),
+        1,
+        "the service log has one line saying the worktree stays for a later pass: {entries:?}"
+    );
+    assert!(landed.worktree.exists(), "the worktree stays for the next pass");
+    let readable: PathBuf = an_empty_process_table(landed.root.as_path());
+    let later_tip: String = head_of(landed.main.as_path());
+    let later: LandedSweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/other", later_tip.as_str())],
+        readable.as_path(),
+    );
+    assert!(
+        later.kept.is_empty() && (!later.handed_over.is_empty() || !later.removed.is_empty()),
+        "the later sweep with a readable table takes the kept worktree: {later:?}"
+    );
+    if !later.handed_over.is_empty() {
+        assert_eq!(let_the_service_finish(&later, &landed), vec![Verdict::Done]);
+    }
+    assert!(!landed.worktree.exists(), "the retried removal takes the worktree");
+    remove(landed.root.as_path());
 }
 
 /// What:

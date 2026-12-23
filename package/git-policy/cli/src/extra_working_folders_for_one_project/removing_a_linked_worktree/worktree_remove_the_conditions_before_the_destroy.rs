@@ -302,33 +302,40 @@ pub(super) fn no_process_works_in_the_worktree(
     target: &Path,
     registration: &Registration,
 ) -> Option<RemoveOutcome> {
-    // What:     `if !request.plan.force && let Some(working) = ...` asks one question only for an
-    //           unforced removal: `process_working_inside(...)` answers the processes with readable
-    //           evidence, as an `Option` whose `Some` arm holds their records.
+    // What:     only an unforced removal asks the process table; readable evidence that a process works
+    //           there refuses with its report, and a table that cannot be read refuses as unproven.
     // Why:      both this route and Git's own removal delete the tree, so the question is asked
     //           before anything is handed to Git or destroyed.
-    if !request.plan.force
-        && let Some(working) = process_working_inside(
+    if !request.plan.force {
+        match process_working_inside(
             target,
             registration.admin.as_path(),
             Path::new(monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::PROC_ROOT),
-        )
-    {
-        // What:     the sentence the person reads, built from the worktree, the reason the
-        //           processes keep it (`working.why()` answers that reason as text) and how many
-        //           of them it names.
-        // Why:      a refusal names the folder and every process, so the person can end them,
-        //           and the words around them agree with how many there are.
-        let report: String = a_process_working_in_the_worktree_report(
-            target,
-            working.why().as_str(),
-            working.count(),
-        );
-        debug(TAG, report.as_str());
-        // What:     `Some(...)` is the "this condition stopped the removal" variant of `Option`,
-        //           holding the ending its caller returns.
-        // Why:      the report is what the caller answers with, unchanged.
-        return Some(RemoveOutcome::Refused(report));
+        ) {
+            Ok(Some(working)) => {
+                // What:     the sentence the person reads, built from the worktree, the reason the
+                //           processes keep it (`working.why()` answers that reason as text) and how many
+                //           of them it names.
+                // Why:      a refusal names the folder and every process, so the person can end them,
+                //           and the words around them agree with how many there are.
+                let report: String = a_process_working_in_the_worktree_report(
+                    target,
+                    working.why().as_str(),
+                    working.count(),
+                );
+                debug(TAG, report.as_str());
+                return Some(RemoveOutcome::Refused(report));
+            }
+            Ok(None) => {}
+            Err(reason) => {
+                let report: String = format!(
+                    "monochromatic-git-policy-cli: refusing to remove the worktree {}: {reason}. Nothing was removed. Run the command again when the process table can be read.",
+                    target.display()
+                );
+                debug(TAG, report.as_str());
+                return Some(RemoveOutcome::Refused(report));
+            }
+        }
     }
     return None;
 }

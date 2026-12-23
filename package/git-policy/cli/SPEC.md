@@ -4360,6 +4360,10 @@ root or program in the worktree,
 an open file in it,
 and a path in the worktree on the command line are the evidence the reading asks for
 (`process_working_inside` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`).
+A process table that cannot be listed,
+or whose listing breaks off partway,
+is no reading and keeps the worktree;
+the landed sweep keeps it for a later pass and logs one line saying so.
 A worktree the service removes is named in a record under the common Git directory,
 `monochromatic-git-policy-cli/removed-worktree-notices`,
 which the next wrapper command in any worktree of that repository shows once.
