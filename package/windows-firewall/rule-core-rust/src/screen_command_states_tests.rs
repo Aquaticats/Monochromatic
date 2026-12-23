@@ -187,6 +187,13 @@ fn setup_screens_match_the_file() {
         &setup_holds_screen(&missing_recording),
         "wfwc setup, something did not hold",
     );
+    // A taking over that another build began ends with the programs of that build in the folder.
+    let mut another_build: SetupHolds = holds.clone();
+    another_build.programs_present = false;
+    assert_screen_matches_section(
+        &setup_holds_screen(&another_build),
+        "wfwc setup, the programs there are of another build",
+    );
 }
 
 /// The mend end screens report only the performed steps and nothing else that already held.

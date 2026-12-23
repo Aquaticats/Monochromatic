@@ -682,7 +682,7 @@ fn failed_takeover_screens_name_what_failed_and_the_legacy_state() {
 
                 going_back_reason: None,
             },
-            "The older version is not running again.",
+            "The older version is not running.",
             "Type C:\\wfwc-new\\wfwc.exe again to finish putting it back.",
         ),
         (

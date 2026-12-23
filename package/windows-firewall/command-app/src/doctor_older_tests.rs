@@ -100,7 +100,7 @@ fn assert_one_cause(
         "output: {output}"
     );
     assert!(
-        !output.contains("the programs are not in"),
+        !output.contains("the programs of this build are not in"),
         "output: {output}"
     );
     for name in [

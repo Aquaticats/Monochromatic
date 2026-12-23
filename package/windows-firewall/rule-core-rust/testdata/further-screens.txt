@@ -305,6 +305,15 @@
   The word wfwc works in every new terminal.
   Windows Firewall is on.
 
+=== wfwc setup, the programs there are of another build
+  wfwc setup finished, but not everything holds.
+  The programs of this build are not in C:\Program Files\wfwc.
+  Start this wfwc again to put them there.
+  The background service is installed and running.
+  wfwc remembers what Windows stops.
+  The word wfwc works in every new terminal.
+  Windows Firewall is on.
+
 === wfwc setup, kept decisions came back
   wfwc is set up.
   The programs are in C:\Program Files\wfwc.
@@ -854,7 +863,7 @@
 
 === Taking the older version's place, put back failed and older not running
   Putting the older version back failed.
-  The older version is not running again.
+  The older version is not running.
   Type C:\wfwc-new\wfwc.exe again to check what is left and go on.
 
 === Taking the older version's place, put back failed and older was stopped
@@ -897,14 +906,14 @@
 === Taking the older version's place, failed and older not running
   Taking over the older wfwc failed.
   What failed: setting the older wfwc's files aside
-  The older version is not running again.
+  The older version is not running.
   Type C:\wfwc-new\wfwc.exe again to finish putting it back.
 
 === Taking the older version's place, failed and going back failed too
   Taking over the older wfwc failed.
   What failed: moving your rules
   Putting the older version back failed too.
-  The older version is not running again.
+  The older version is not running.
   Type C:\wfwc-new\wfwc.exe again to finish putting it back.
 
 === Taking the older version's place, failed because another build began it
@@ -922,7 +931,7 @@
   Putting the older version back failed too.
   Why putting it back failed: both C:\ProgramData\wfwc\watches.json and kept
   C:\ProgramData\wfwc\watches.json.older-wfwc exist; refusing to overwrite
-  The older version is not running again.
+  The older version is not running.
   Type C:\wfwc-new\wfwc.exe again to finish putting it back.
 
 === Taking the older version's place, failed and another program runs

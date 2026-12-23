@@ -148,7 +148,7 @@ fn push_older_version_state(
             lines.push(Line::plain("  The older version is running again."));
         }
         OlderVersionState::NotRunning => {
-            lines.push(Line::plain("  The older version is not running again."));
+            lines.push(Line::plain("  The older version is not running."));
         }
         OlderVersionState::AnotherProgram => {
             lines.push(Line::plain(
