@@ -120,6 +120,11 @@ export async function ensureWindowsTemplate(spec: WindowsImageSpec,): Promise<st
     vmDir,
     'disk.qcow2',
   );
+  /**
+   Disk size this Windows edition is installed on: its own when the image names
+   one, otherwise the Server Core default.
+   */
+  const diskSize = spec.diskSize ?? WINDOWS_DISK_SIZE;
 
   /**
    Disposable guard that tears down the template VM on scope exit, even on early throws.
@@ -133,7 +138,7 @@ export async function ensureWindowsTemplate(spec: WindowsImageSpec,): Promise<st
       '-f',
       'qcow2',
       diskPath,
-      WINDOWS_DISK_SIZE,
+      diskSize,
     ],
   },);
 
@@ -141,6 +146,7 @@ export async function ensureWindowsTemplate(spec: WindowsImageSpec,): Promise<st
    ISO 9660 image carrying Autounattend.xml; consumed by Windows Setup at first boot.
    */
   const autounattendIso = createAutounattendIso({
+    desktopExperience: spec.desktopExperience === true,
     hostname: TEMPLATE_VM_NAME,
     imageIndex: spec.imageIndex,
   },);
