@@ -396,6 +396,35 @@ pub use event_xml::{
     parse_event_xml,
 };
 /// What:
+///     `pub use blocking_rule_for_refusal::{ ... }` passes the refusal rule-cause types and functions.
+/// Why:
+///     The service records and asks about refusals through these names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { BlockCause, BlockingRule, BlockingRuleName, RefusedTraffic, RuleMatch, blockCauseForRefusal, blockCauseForRefusalWithNames, ruleMatchesTraffic } from './blocking_rule_for_refusal.ts';
+/// ```
+pub use blocking_rule_for_refusal::{
+    BlockCause,
+    BlockingRule,
+    BlockingRuleName,
+    RefusedTraffic,
+    RuleMatch,
+    block_cause_for_refusal,
+    block_cause_for_refusal_with_names,
+    is_default_block_filter_origin,
+};
+/// What:
+///     `pub use blocking_rule_matches::rule_matches_traffic` passes the rule-versus-connection comparison.
+/// Why:
+///     The service countdown recheck names one rule's comparison through this export.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ruleMatchesTraffic } from './blocking_rule_matches.ts';
+/// ```
+pub use blocking_rule_matches::rule_matches_traffic;
+/// What:
 ///     `pub use firewall_rule::{ ... }` passes the firewall rule type,
 ///     its refusal and translation functions to callers at the crate root.
 /// Why:
@@ -671,6 +700,18 @@ mod firewall_interfaces_com;
 #[cfg(windows)]
 mod firewall_netsh_windows;
 /// What:
+///     `mod firewall_registry_windows` declares the file `src/firewall_registry_windows.rs`,
+///     which reads local and policy firewall rule values from the registry.
+/// Why:
+///     The event's origin and the policy rules come from those two registry keys.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./firewall_registry_windows`
+/// ```
+#[cfg(windows)]
+mod firewall_registry_windows;
+/// What:
 ///     `mod firewall_policy_windows` declares the file `src/firewall_policy_windows.rs`,
 ///     which reads firewall profile state and switches the firewall on.
 /// Why:
@@ -929,6 +970,21 @@ pub use firewall_policy_windows::{
     FirewallPolicyState,
     firewall_policy_state,
     switch_firewall_on,
+};
+/// What:
+///     `pub use firewall_registry_windows::{ FirewallRegistry, read_firewall_registry }`
+///     passes the registry rule reader and its result type on Windows.
+/// Why:
+///     The service refreshes its rule cache through this one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { FirewallRegistry, readFirewallRegistry } from './firewall_registry_windows.ts';
+/// ```
+#[cfg(windows)]
+pub use firewall_registry_windows::{
+    FirewallRegistry,
+    read_firewall_registry,
 };
 /// What:
 ///     `pub use firewall_windows::{ ... }` passes the Windows firewall functions to the crate root.

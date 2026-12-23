@@ -39,6 +39,8 @@ fn asked_event() -> UndecidedEvent {
         port: 443,
         protocol: RefusalProtocol::Tcp,
         remote_address: "203.0.113.5".to_string(),
+        local_address: "10.0.2.15".to_string(),
+        local_port: 50000,
         time: "2026-12-22T10:00:00Z".to_string(),
     };
 }

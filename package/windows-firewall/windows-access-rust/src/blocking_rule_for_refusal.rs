@@ -333,7 +333,7 @@ impl From<&FirewallRule> for BlockingRule {
 /// ```ts
 /// function isDefaultBlockFilterOrigin(origin: string): boolean
 /// ```
-fn is_default_block_filter_origin(origin: &str) -> bool {
+pub fn is_default_block_filter_origin(origin: &str) -> bool {
     let lowered: String = origin.trim().to_lowercase();
     let known_filters: [&str; 10] = [
         "default outbound",

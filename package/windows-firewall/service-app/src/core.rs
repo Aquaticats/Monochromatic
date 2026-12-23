@@ -17,6 +17,17 @@
 //! ```
 
 /// What:
+///     `std::sync::Arc` shares the cached Windows rules between the runtime and worker clones.
+///     Its sibling `Rc` is single-threaded and would not cross to the worker threads.
+/// Why:
+///     Cloning the core for a folder worker must not copy thousands of rule strings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Shared immutable reference across threads.
+/// ```
+use std::sync::Arc;
+/// What:
 ///     `std::collections::BTreeSet` keeps unique names and watched roots in stable order.
 /// Why:
 ///     Managed rule names and watch-root pruning need one stable unique list.
@@ -116,15 +127,30 @@ use wfwc_service_messages::{
     UndecidedEvent,
 };
 /// What:
-///     `wfwc_windows_access::FirewallRule` is the plain Windows rule the reconcile input holds.
+///     `crate::refusal_cause::RefusalContext` is Windows' outbound default and active network kinds.
 /// Why:
-///     The core plans against the rules Windows currently holds.
+///     The core decides whether a refusal asks a question from this context.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FirewallRule } from 'wfwc_windows_access';
+/// import { RefusalContext } from './refusal_cause.ts';
 /// ```
-use wfwc_windows_access::FirewallRule;
+use crate::refusal_cause::RefusalContext;
+/// What:
+///     `wfwc_windows_access::{ BlockingRule, BlockingRuleName, FirewallRule }` are the plain Windows rule,
+///     rule name and cached match rule.
+/// Why:
+///     The core plans against Windows rules and matches refusals against the cached match rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BlockingRule, BlockingRuleName, FirewallRule } from 'wfwc_windows_access';
+/// ```
+use wfwc_windows_access::{
+    BlockingRule,
+    BlockingRuleName,
+    FirewallRule,
+};
 
 /// What:
 ///     `ServiceCore` holds the persistent service data and the transient undecided and notice queues.
@@ -162,6 +188,12 @@ pub struct ServiceCore {
     /// The rules and folders the take-over left alone,
     /// as the read channel hands their reasons to the signed-in person.
     pub takeover_kept: TakeoverKeptView,
+    /// The cached Windows rules converted for refusal matching.
+    pub known_blocking_rules: Arc<Vec<BlockingRule>>,
+    /// The registry rule-id to display-name map used for the event's filter origin.
+    pub known_rule_names: Arc<Vec<BlockingRuleName>>,
+    /// Windows' outbound default and active network kinds for refusal decisions.
+    pub refusal_context: RefusalContext,
 }
 
 /// Building and reading the core's state.
@@ -185,6 +217,9 @@ impl ServiceCore {
             quiet_questions: Vec::new(),
             notice_checks: Vec::new(),
             takeover_kept: TakeoverKeptView::default(),
+            known_blocking_rules: Arc::new(Vec::new()),
+            known_rule_names: Arc::new(Vec::new()),
+            refusal_context: RefusalContext::default(),
         };
     }
 

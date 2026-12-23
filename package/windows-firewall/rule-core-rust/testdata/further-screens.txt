@@ -944,3 +944,41 @@
   This rule came with Windows. An update of Windows may bring it back.
 
   Type y to do it, or press Enter to leave it: 
+
+=== The stopped list with a program a Windows rule blocks
+  Stopped today, because a rule blocks them:
+
+    1  win2.exe  4 times
+       C:\trial-allow\win2.exe
+       blocked by "trial-win-block"
+       To change that rule:  wfwc rules trial-win-block
+
+  Let one use the internet:   wfwc allow 1
+  See what you have decided:  wfwc rules
+
+=== The stopped list with a program a policy of whoever manages this PC blocks
+  Stopped today, because a rule blocks them:
+
+    1  win2.exe  4 times
+       C:\trial-allow\win2.exe
+       blocked by "policy-block-gpo"
+       Whoever manages this PC set that rule, so it cannot be changed here.
+
+  Let one use the internet:   wfwc allow 1
+  See what you have decided:  wfwc rules
+
+=== The stopped list with both a rule-blocked and a not-yet-allowed program
+  Stopped today, because nothing allows them yet:
+
+    1  ShareX.exe  12 times
+       C:\Program Files\ShareX\ShareX.exe
+
+  Stopped today, because a rule blocks them:
+
+    2  win2.exe  4 times
+       C:\trial-allow\win2.exe
+       blocked by "trial-win-block"
+       To change that rule:  wfwc rules trial-win-block
+
+  Let one use the internet:   wfwc allow 1
+  See what you have decided:  wfwc rules

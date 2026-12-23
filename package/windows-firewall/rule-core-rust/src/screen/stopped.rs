@@ -37,6 +37,7 @@ use crate::screen::question::program_choice_question;
 use crate::screen::rows::{
     choice_rows_with_names,
     choice_rows_with_status,
+    max_index_digits,
     stopped_rows,
 };
 /// What:
@@ -69,6 +70,7 @@ use crate::screen::text::{
 /// ```
 use crate::screen::values::{
     StatusNotices,
+    StoppedEntry,
     StoppedList,
 };
 /// What:
@@ -319,19 +321,56 @@ pub fn stopped_list_screen(
         }
         return Screen::new(lines, None);
     }
-    let heading_text: &str = if list.outbound_allows_by_default {
-        "Stopped today, because a rule blocks them:"
-    } else {
-        "Stopped today, because nothing allows them yet:"
-    };
     let heading_spans: Vec<Span> = Vec::from([
         Span::plain("  "),
-        Span::styled(heading_text, Emphasis::Heading),
+        Span::styled("Stopped today, because nothing allows them yet:", Emphasis::Heading),
     ]);
-    lines.push(Line::new(heading_spans));
-    lines.push(Line::empty());
-    for row_line in stopped_rows(&list.entries, now_unix_seconds) {
-        lines.push(row_line);
+    let rule_heading_spans: Vec<Span> = Vec::from([
+        Span::plain("  "),
+        Span::styled("Stopped today, because a rule blocks them:", Emphasis::Heading),
+    ]);
+    // What: `total` and `max_digits` keep numbering continuous across both groups.
+    // Why: Typed numbers refer to the whole shown list, not one group.
+    let max_digits: usize = max_index_digits(list.entries.len());
+    // `Vec::new()` starts the empty owned lists the two headings group entries into.
+    let mut nothing_entries: Vec<StoppedEntry> = Vec::new();
+    let mut rule_entries: Vec<StoppedEntry> = Vec::new();
+    for entry in &list.entries {
+        if entry.blocked_by_rule.is_some() {
+            rule_entries.push(entry.clone());
+        } else {
+            nothing_entries.push(entry.clone());
+        }
+    }
+    // `usize` carries the one-based row number the next group starts at.
+    let mut next_row_number: usize = 1;
+    if !nothing_entries.is_empty() {
+        lines.push(Line::new(heading_spans));
+        lines.push(Line::empty());
+        for row_line in stopped_rows(
+            nothing_entries.as_slice(),
+            now_unix_seconds,
+            next_row_number,
+            max_digits,
+        ) {
+            lines.push(row_line);
+        }
+        next_row_number += nothing_entries.len();
+        if !rule_entries.is_empty() {
+            lines.push(Line::empty());
+        }
+    }
+    if !rule_entries.is_empty() {
+        lines.push(Line::new(rule_heading_spans));
+        lines.push(Line::empty());
+        for row_line in stopped_rows(
+            rule_entries.as_slice(),
+            now_unix_seconds,
+            next_row_number,
+            max_digits,
+        ) {
+            lines.push(row_line);
+        }
     }
     if list.left_out_count > 0 {
         // What: `usize::try_from` converts the stored count into the index width `usize`,

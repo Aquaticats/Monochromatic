@@ -141,6 +141,8 @@ fn refused(
         remote_port: port,
         protocol: ConnectionProtocol::Tcp,
         remote_address: "203.0.113.5".to_string(),
+        local_address: "10.0.2.15".to_string(),
+        filter_origin: None,
     };
 }
 
@@ -578,6 +580,8 @@ fn seen_target_names_the_asked_file() {
         port: 443,
         protocol: wfwc_service_messages::RefusalProtocol::Tcp,
         remote_address: "203.0.113.5".to_string(),
+        local_address: "10.0.2.15".to_string(),
+        local_port: 50000,
         time: "2026-12-22T10:00:00Z".to_string(),
     };
     assert_eq!(
@@ -861,4 +865,67 @@ fn permission_launcher_exit_codes_map_to_answered_declined_or_failed() {
         permission_launcher_end(1),
         PermissionLauncherEnd::Failed { .. }
     ));
+}
+
+/// A rule added while the pop-up was open stops the countdown from storing any decision.
+#[test]
+fn countdown_stores_nothing_when_a_rule_was_added_while_the_window_was_open() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let (event, number) = queued(&mut core, 100);
+    let data: &str = r"v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\Apps\ace.exe|Protocol=6|RPort=443|Name=late-block|";
+    let rule = wfwc_windows_access::firewall_registry_rule::blocking_rule_from_registry_data(
+        "late-block",
+        data,
+        false,
+    );
+    core.known_blocking_rules = std::sync::Arc::new(vec![rule]);
+    let parsed: crate::popup_answer::PopupAnswer = answer(
+        r#"{"decision":"block","duration":"30-seconds","scope":{"kind":"program"},"answered_by":"countdown"}"#,
+    );
+    let outcome: PopupApplyOutcome = core.apply_popup_answer(
+        number,
+        &event,
+        &parsed,
+        None,
+        &stamp(),
+        &stamp(),
+        &[],
+        100,
+        1,
+    );
+    assert!(outcome.superseded_by_rule);
+    assert!(outcome.change.plan.is_none());
+    assert!(core.data.rules.is_empty());
+    assert!(core.data.undo.is_none());
+    assert!(core.question().is_none());
+}
+
+/// The countdown still stores its block when the new rule is limited to another port.
+#[test]
+fn countdown_stores_its_block_when_the_new_rule_is_for_another_port() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let (event, number) = queued(&mut core, 100);
+    let data: &str = r"v2.33|Action=Block|Active=TRUE|Dir=Out|App=C:\Apps\ace.exe|Protocol=6|RPort=80|Name=other-port|";
+    let rule = wfwc_windows_access::firewall_registry_rule::blocking_rule_from_registry_data(
+        "other-port",
+        data,
+        false,
+    );
+    core.known_blocking_rules = std::sync::Arc::new(vec![rule]);
+    let parsed: crate::popup_answer::PopupAnswer = answer(
+        r#"{"decision":"block","duration":"30-seconds","scope":{"kind":"program"},"answered_by":"countdown"}"#,
+    );
+    let outcome: PopupApplyOutcome = core.apply_popup_answer(
+        number,
+        &event,
+        &parsed,
+        None,
+        &stamp(),
+        &stamp(),
+        &[],
+        100,
+        1,
+    );
+    assert!(!outcome.superseded_by_rule);
+    assert_eq!(core.data.rules.len(), 1);
 }

@@ -400,6 +400,14 @@ pub struct StoppedEntry {
     pub last_time: String,
     /// The other side's address of the newest refusal.
     pub remote_address: String,
+    /// The name of the rule of Windows,
+    /// another program or whoever manages this PC that stopped this refusal,
+    /// or `None` when nothing allows it.
+    #[serde(default)]
+    pub blocked_by_rule: Option<String>,
+    /// Whether whoever manages this PC set the blocking rule in the policy store.
+    #[serde(default)]
+    pub blocked_by_managed_rule: bool,
 }
 
 /// What:
@@ -547,6 +555,14 @@ pub struct UndecidedEvent {
     pub protocol: RefusalProtocol,
     /// The other side's address.
     pub remote_address: String,
+    /// This PC's address on the refused connection,
+    /// so a rule limited to this side's address can be checked against it.
+    #[serde(default)]
+    pub local_address: String,
+    /// This PC's port of the refused connection,
+    /// so a rule limited to this side's port can be checked against it.
+    #[serde(default)]
+    pub local_port: u16,
     /// When the refusal happened,
     /// as Windows' ISO 8601 text.
     pub time: String,

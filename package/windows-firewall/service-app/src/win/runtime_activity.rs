@@ -55,6 +55,16 @@ use crate::refusals::RefusalOutcome;
 /// ```
 use crate::state_store::write_service_state;
 /// What:
+///     `crate::win::runtime_refusal_rules` refreshes cached rules and reads Windows' refusal context.
+/// Why:
+///     Refusals are decided against cached rules and the current outbound default.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as runtime_refusal_rules from './runtime_refusal_rules';
+/// ```
+use crate::win::runtime_refusal_rules;
+/// What:
 ///     `crate::win::eventlog::error` logs failures in reading the clock or reconciliation.
 /// Why:
 ///     Operational failures are written plainly to the Windows event log.
@@ -309,6 +319,31 @@ impl Runtime {
         };
         let mut present_changed: bool = false;
         let mut list_changed: bool = false;
+        let unknown_origins: Vec<String> =
+            runtime_refusal_rules::unknown_rule_origins(&self.core, connections.as_slice());
+        let unseen: Vec<String> = unknown_origins
+            .into_iter()
+            .filter(|origin| {
+                return !self
+                    .checked_unknown_origins
+                    .iter()
+                    .any(|seen| return seen.eq_ignore_ascii_case(origin));
+            })
+            .collect();
+        for origin in unseen {
+            self.checked_unknown_origins.push(origin);
+            if let Ok(existing) = wfwc_windows_access::firewall_rules() {
+                // `refresh_known_rules` retries the registry once for a newly seen rule origin.
+                let _ = runtime_refusal_rules::refresh_known_rules(&mut self.core, existing.as_slice());
+            }
+        }
+        match runtime_refusal_rules::current_refusal_context() {
+            Ok(context) => self.core.refusal_context = context,
+            Err(error) => {
+                let message: String = format!("cannot read the Windows firewall state: {error}");
+                self.report_trouble("firewall-state", Some(message.as_str()));
+            }
+        }
         for connection in &connections {
             if let Some(present) =
                 runtime_files::refusal_present_file(&mut self.core, connection.program.as_str())
@@ -347,6 +382,9 @@ impl Runtime {
         let day: String = runtime_files::now_local_day();
         if self.core.data.stopped.day == day && !self.core.data.stopped.entries.is_empty() {
             return Ok(());
+        }
+        if let Ok(context) = runtime_refusal_rules::current_refusal_context() {
+            self.core.refusal_context = context;
         }
         let within: Duration =
             Duration::from_secs(runtime_files::seconds_since_local_midnight().max(60));

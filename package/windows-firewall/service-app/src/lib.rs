@@ -320,6 +320,17 @@ pub mod port_conflicts;
 /// ```
 pub mod reconcile;
 /// What:
+///     `mod refusal_cause` declares the file `src/refusal_cause.rs`,
+///     which converts refusals and questions into the rule matcher's input.
+/// Why:
+///     The refusal recorder and the pop-up answer check share that pure conversion.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as refusal_cause from './refusal_cause.ts';
+/// ```
+mod refusal_cause;
+/// What:
 ///     `mod refusals` declares the file `src/refusals.rs` with refusal recording and expiry.
 /// Why:
 ///     New refusals and time passing both change the stopped and answer state.

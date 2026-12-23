@@ -163,6 +163,7 @@ pub fn run_runtime(
         permission_launcher: None,
         pending_popup_start: None,
         pending_popup_answer: None,
+        checked_unknown_origins: Vec::new(),
     };
     runtime.ensure_watcher();
     pipe::start_pipe_server(
