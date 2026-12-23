@@ -107,20 +107,6 @@ const THE_SOURCES_THAT_SAY_IT: &[(&str, usize)] = &[
     ),
 ];
 
-/// What:
-///  The TypeScript fixture that says what a fault point of the service is,
-///  named as a reader of the suite opens it,
-///  and the one place in it that says what the build does.
-/// Why:
-///  The fixture hands a real service a test-only variable,
-///  so its comment is where a reader of the suite learns what the executable holds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const theServiceLaunchFixture = 'e2e/service-launch-fixture.ts';
-/// ```
-const THE_TYPESCRIPT_FIXTURE: &str = "e2e/service-launch-fixture.ts";
-
 /// The one file that writes the wording this control bans,
 /// with why:
 /// this control's own source holds the phrase as the needle it searches for
@@ -424,23 +410,6 @@ fn every_place_that_says_what_the_build_does_says_both_halves_of_it() {
         quiet.push(format!(
             "{file}: {stands} of {THE_CALL_STANDS:?} and {read_absent} of {THE_READ_IS_ABSENT:?}, where its own \
              places that say what the build does are {places}"
-        ));
-    }
-    // What:     the fixture's own text, read when the control runs rather than pasted into the test binary when it
-    //           compiled, because `e2e/` is this crate's snapshot entry rather than a folder below the sources.
-    // Why:      A control that read nothing would pass, so a tree without the fixture fails here and names the path
-    //           it looked for.
-    let fixture_path: PathBuf = crate_root().join(THE_TYPESCRIPT_FIXTURE);
-    let fixture_text: String = match std::fs::read_to_string(fixture_path.as_path()) {
-        Ok(held) => held,
-        Err(error) => panic!("cannot read {}: {error}", fixture_path.display()),
-    };
-    let stands: usize = times_written(fixture_text.as_str(), THE_CALL_STANDS);
-    let read_absent: usize = times_written(fixture_text.as_str(), THE_READ_IS_ABSENT);
-    if stands != 1 || read_absent != 1 {
-        quiet.push(format!(
-            "{THE_TYPESCRIPT_FIXTURE}: {stands} of {THE_CALL_STANDS:?} and {read_absent} of \
-             {THE_READ_IS_ABSENT:?}, where its own place that says what the build does is one"
         ));
     }
     assert!(

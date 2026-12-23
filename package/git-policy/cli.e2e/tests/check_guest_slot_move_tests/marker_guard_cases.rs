@@ -16,20 +16,9 @@ use crate::check_guest_slot_move_support::markers::{
     lines_named_by,
     lines_outside_families,
     marker_lines,
-    markers_of_list_source,
     names_nothing,
     printed_lines,
 };
-
-/// The TypeScript driver whose marker list the guard reads.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// readFileSync('slot-state-and-move-refusal-guest.ts', 'utf8');
-/// ```
-const DRIVER_SOURCE: &str = include_str!(
-    "../../../cli/e2e/slot-state-and-move-refusal-guest.ts"
-);
 
 /// The arm source the guard reads.
 ///
@@ -147,37 +136,6 @@ fn both_answers_of_the_unmounted_clone_removal_are_named() {
 fn a_print_the_guard_cannot_read_is_refused() {
     assert!(printed_lines("fn f() { println!(\"REMOVAL wrapper").is_err());
     assert!(printed_lines("fn f() { println!(GUEST_VARIABLE); }").is_err());
-}
-
-/// The TypeScript driver's own list parses to the Rust module's typed list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// expect(driverMarkers(DRIVER_SOURCE)).toEqual([...EXPECTED_MARKERS]);
-/// ```
-#[test]
-fn the_driver_list_source_matches_the_typed_marker_list() {
-    let parsed: Vec<String> = markers_of_list_source(DRIVER_SOURCE)
-        .expect("the TypeScript driver declares EXPECTED_MARKERS");
-    let typed: Vec<String> = EXPECTED_MARKERS
-        .iter()
-        .map(|marker| return (*marker).to_owned())
-        .collect();
-    assert_eq!(parsed, typed);
-}
-
-/// A list the guard cannot read is refused,
-/// never guessed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// expect(() => driverMarkers(DRIVER_SOURCE.replace("  '", '  EXPECTED_MARKER = "'))).toThrow();
-/// ```
-#[test]
-fn a_list_the_guard_cannot_read_is_refused() {
-    let mutated: String = DRIVER_SOURCE.replacen("  '", "  EXPECTED_MARKER = \"", 1);
-    assert_ne!(mutated, DRIVER_SOURCE);
-    assert!(markers_of_list_source(mutated.as_str()).is_err());
 }
 
 /// The marker the driver held before the merge names nothing.

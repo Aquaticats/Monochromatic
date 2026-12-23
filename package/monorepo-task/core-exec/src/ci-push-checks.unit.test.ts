@@ -1447,7 +1447,7 @@ await describe({
             const check = checkOfCatalogue('unit-git-policy-cli',);
             expect(check.task,).toBe('//package/git-policy/cli:test:unit',);
             for (const path of [
-              'package/git-policy/cli/bin/native-source-folder-move.unit.test.ts',
+              'package/git-policy/cli/bin/native-planted-controls.unit.test.ts',
               'package/git-policy/cli.fuzz/BUILD',
               'package/linter/monochromatic-lint.fuzz/bin/build-image.ts',
               'package/crate-release/cli/releasable-crates.json',

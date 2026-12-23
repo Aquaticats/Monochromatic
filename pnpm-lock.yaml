@@ -2965,9 +2965,6 @@ importers:
       '@monochromatic-dev/test-harness-core-matrix':
         specifier: workspace:*
         version: link:../../test-harness/core-matrix
-      '@monochromatic-dev/type-guard-core':
-        specifier: workspace:*
-        version: link:../../type-guard/core
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12

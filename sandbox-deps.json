@@ -3027,10 +3027,6 @@
         "kind": "workspace",
         "path": "package/test-harness/core-matrix"
       },
-      "@monochromatic-dev/type-guard-core": {
-        "kind": "workspace",
-        "path": "package/type-guard/core"
-      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"

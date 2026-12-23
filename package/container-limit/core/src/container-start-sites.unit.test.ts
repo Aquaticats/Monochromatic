@@ -223,11 +223,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/forbidden-strings/cli/bin/observe-guards-container.ts',
     'package/forbidden-strings/cli/bin/snapshot-constants.ts',
     'package/firewall/ivpn-ipv6-rule-repair/BUILD',
-    'package/git-policy/cli/bin/build-git-test-image.ts',
-    'package/git-policy/cli/bin/e2e-native-container.ts',
     'package/git-policy/cli/bin/native-planted-controls-only.ts',
-    'package/git-policy/cli/bin/native-test-base-download-control.ts',
-    'package/git-policy/cli/bin/service-manager-machine.ts',
     'package/ide/app/bin/check-nextest-config.ts',
     'package/ide/app/bin/container-bounds.ts',
     'package/ide/app/bin/inspect-annotation-guards.ts',
@@ -275,14 +271,9 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/zfs/request-to-openzfs-kernel-device/e2e/the-gate-image-serves-an-offline-check.check.ts',
     'package/zfs/request-to-openzfs-kernel-device.fuzz/bin/container.ts',
   ].map((path,) => ({ path, role: 'starts' as const, }),),
-  // Files whose container commands are image builds, which have no weight option, and, in the rented gate's images
-  // module, the pull and the inspect of the store those builds read.
+  // Files whose container commands are image builds, which have no weight option.
   ...[
     'package/forbidden-strings/core/BUILD',
-    // The rented gate's two builds and the store reads around them: the derived base is `native-test-base.ts`'s, the
-    // test image is `podman build` under `buildLimitArguments`, and `pullTheBase` runs `podman pull` and
-    // `podman image inspect` before either.
-    'package/git-policy/cli/bin/native-rented-gate-images.ts',
     'package/monorepo-task/core-exec/src/music-player-alpine-action-images.ts',
     'package/monorepo-task/core-exec/src/playwright-image-build.ts',
     'package/mutation-test/cli/src/host/image.ts',
@@ -307,14 +298,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli/bin/native-gate-container-limits.ts',
     'package/git-policy/cli/bin/native-gate-container.ts',
     'package/git-policy/cli/bin/native-planted-controls.ts',
-    // The rented gate's program starts the suite's container and Clippy's, each with the complete `podman run` limits
-    // its own modules built, and names that array `limits` as the gate's other runners do.
-    'package/git-policy/cli/bin/native-rented-gate-program.ts',
     'package/git-policy/cli/bin/test-native-container.ts',
-    // The forced act's guest arms are built by one container at the crate's own path, whose four CPUs, ten gigabytes
-    // and process cap are the round of 2026-11-29 measured and are handed to `podman run` as `container-limits.ts`
-    // builds them.
-    'package/git-policy/cli/e2e/forced-act-guest-libtest-binary.ts',
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-build.ts',
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-run.ts',
     'package/vm-builder/cli/src/build-and-import.ts',
@@ -365,13 +349,6 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli/bin/native-mutation-parallel.ts',
     // The pnpr image tasks call the two scripts above and name podman only in their descriptions.
     'package/config/pnpr/BUILD',
-    'package/git-policy/cli/bin/native-rented-gate-prepare.ts',
-    'package/git-policy/cli/bin/native-rented-gate-snapshot.ts',
-    'package/git-policy/cli/bin/native-rented-gate-timeline.ts',
-    'package/git-policy/cli/bin/service-manager-install-proof.ts',
-    'package/git-policy/cli/bin/service-manager-install-proof-the-proof-parts.ts',
-    'package/git-policy/cli/bin/service-manager-machine-the-machine-commands.ts',
-    'package/git-policy/cli/bin/service-manager-scenario.ts',
     'package/linter/monochromatic-lint/bin/base-image.ts',
     'package/monorepo-task/core-exec/src/depends.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-fixture-fake-tools.ts',
