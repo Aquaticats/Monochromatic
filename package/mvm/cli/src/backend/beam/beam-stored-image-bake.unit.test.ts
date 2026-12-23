@@ -15,7 +15,6 @@ import {
   resolve as resolvePath,
 } from 'node:path';
 
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
@@ -38,6 +37,7 @@ import {
 import { CLAIM_DELAY_ENV, } from '../../fixture.fake-systemd-run.ts';
 import {
   WAIT_CASE_TIMEOUT_MS,
+  waitForStandInCalls,
   waitForSystemdRunCalls,
 } from '../../fixture.wait-for-systemd-run-calls.ts';
 import {
@@ -255,40 +255,6 @@ async function fileExists(path: string,): Promise<boolean> {
   }
 }
 
-/**
- Waits until a predicate over the stand-in's recorded calls is true, or the
- bound passes.
-
- @param check - predicate over recorded calls
-
- @returns whether the predicate became true before the bound
-
- @example
- ```ts
- const arrived = await waitForCalls({ check: (calls) => calls.some(isNew) });
- ```
- */
-async function waitForCalls({
-  check,
-  state,
-}: {
-  readonly check: (calls: readonly (readonly string[])[],) => boolean;
-  readonly state: string;
-},): Promise<boolean> {
-  /**
-   When this wait gives up.
-   */
-  const deadline = Date.now() + 20_000;
-  while (Date.now() < deadline) {
-    // oxlint-disable-next-line no-await-in-loop -- one short poll until the stand-in records the awaited call
-    if (check(await beamCalls({ state, },),))
-      return true;
-    // oxlint-disable-next-line no-await-in-loop -- one short poll interval between call-log reads
-    await wait(20,);
-  }
-  return false;
-}
-
 //endregion Fixtures
 
 await describe({
@@ -448,14 +414,17 @@ await describe({
           recipe,
           rl: QUIET_LOG,
         },);
-        expect(await waitForCalls({
+        await waitForStandInCalls({
           check: function hasMachine(calls,) {
             return calls.some(function isCreate(call,) {
               return isBeamVmCommand({ call, words: ['new'], },);
             },);
           },
-          state,
-        },),).toBe(true,);
+          missing: 'vm new call',
+          readCalls: function readBeamCalls() {
+            return beamCalls({ state, },);
+          },
+        },);
         /**
          Second bake meeting the standing lock.
          */
@@ -484,7 +453,7 @@ await describe({
           ),),
         ).toBe(false,);
       },
-      timeout: 30_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'a recipe failure removes the machine, leaves no template, and releases the lock',
@@ -636,14 +605,17 @@ await describe({
           rl: QUIET_LOG,
           signal: abort.signal,
         },);
-        expect(await waitForCalls({
+        await waitForStandInCalls({
           check: function hasExec(calls,) {
             return calls.some(function isExec(call,) {
               return isBeamVmCommand({ call, words: ['exec'], },);
             },);
           },
-          state,
-        },),).toBe(true,);
+          missing: 'vm exec call',
+          readCalls: function readBeamCalls() {
+            return beamCalls({ state, },);
+          },
+        },);
         abort.abort();
         /**
          Error the interrupted bake threw.
@@ -670,7 +642,7 @@ await describe({
           ),),
         ).toBe(false,);
       },
-      timeout: 30_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'starts a detached unit and returns without waiting for a slow systemd-run',
