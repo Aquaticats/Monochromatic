@@ -991,7 +991,7 @@ await describe({
             const tools = steps.find(function isTools(step: WorkflowStep,): boolean {
               return (step.fields.get('uses',) ?? '').endsWith('repo-tools-setup');
             },);
-            expect((tools?.lines ?? []).join('\n',),).toContain('tools: cargo-dylint dylint-link monochromatic-lint',);
+            expect((tools?.lines ?? []).join('\n',),).toContain('tools: cargo-dylint dylint-link monochromatic-lint zig',);
             /**
              The step that resolves the Ubuntu packages the selected Rust packages need.
              */
@@ -1025,6 +1025,17 @@ await describe({
               return (step.fields.get('id',) ?? '') === 'closure-rust';
             },);
             expect(lintAt,).toBeGreaterThan(librariesAt,);
+            /**
+             The step that prepares what Ubuntu packages alone do not cover; it reads its folders as the check does.
+             */
+            const prepareAt = steps.findIndex(function isPrepare(step: WorkflowStep,): boolean {
+              return (step.fields.get('run',) ?? '').includes('ci-push-checks-closure-prepare.ts',);
+            },);
+            expect(prepareAt,).toBeGreaterThan(librariesAt,);
+            expect(lintAt,).toBeGreaterThan(prepareAt,);
+            const prepareText = (steps[prepareAt]?.lines ?? []).join('\n',);
+            expect(prepareText,).toContain(`PACKAGES: \${{ needs.quick.outputs.check-closure-rust-packages }}`,);
+            expect(prepareText,).toContain(`SHARD: \${{ matrix.shard }}/\${{ matrix.shards }}`,);
             const lintStep = steps[lintAt];
             expect(lintStep?.fields.get('continue-on-error',),).toBe('true',);
             expect(lintStep?.fields.get('run',),).toContain('ci-push-checks-closure-changed.ts',);

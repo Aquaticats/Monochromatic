@@ -49,15 +49,12 @@ const SWITCHED_MIRRORS_TEXT = 'https://archive.ubuntu.com/ubuntu/\tpriority:1\n'
   + 'https://security.ubuntu.com/ubuntu/\tpriority:3\n';
 
 /**
- The short bound the hanging stand-ins reach quickly; the production bound is 300 seconds.
- */
-const BOUND_MILLISECONDS = 250;
+ The bound the stand-ins run under; the production bound is 300 seconds.
 
-/**
- The bound of the case whose stand-ins have to finish. With the short bound this case failed on a computer whose load
- was over twice its number of processors.
+ Every stand-in has to start and record its call within it, also on a busy computer: with a quarter of a second all three
+ cases of a hanging mirror failed there.
  */
-const BOUND_A_STAND_IN_FINISHES_WITHIN_MILLISECONDS = 8_000;
+const BOUND_MILLISECONDS = 5_000;
 
 /**
  The bound as the error sentence prints it, in seconds.
@@ -315,7 +312,7 @@ await describe({
             ],);
             expect(calls[2],).toStrictEqual(calls[1],);
           },
-          timeout: 15_000,
+          timeout: 60_000,
         },),
         it({
           name: 'stops an update that never ends at the bound, switches to the second mirror, and ends red with a clear sentence when that one hangs too',
@@ -341,7 +338,7 @@ await describe({
               ['update',],
             ],);
           },
-          timeout: 15_000,
+          timeout: 60_000,
         },),
         it({
           name: 'finishes green when the second mirror carries the download after the first reached the bound',
@@ -354,7 +351,7 @@ await describe({
               fixture,
               mode: 'download-hangs-first',
               mirrorsText: RUNNER_MIRRORS_TEXT,
-              boundMilliseconds: BOUND_A_STAND_IN_FINISHES_WITHIN_MILLISECONDS,
+              boundMilliseconds: BOUND_MILLISECONDS,
             },);
             expect(run.status,).toBe(0,);
             expect(run.stderr,).toBe('',);

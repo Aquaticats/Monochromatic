@@ -640,7 +640,12 @@ jobs:
       - name: Install the repository tools the closure check runs
         uses: ./.github/actions/repo-tools-setup
         with:
-          tools: cargo-dylint dylint-link monochromatic-lint
+          tools: cargo-dylint dylint-link monochromatic-lint zig
+      - name: Prepare the packages that need more than Ubuntu packages
+        env:
+          PACKAGES: ${{ needs.quick.outputs.check-closure-rust-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-prepare.ts
       - name: Check the selected Rust packages with the closure rule
         id: closure-rust
         if: ${{ !cancelled() && needs.quick.outputs.check-closure-rust-runs == 'true' }}
