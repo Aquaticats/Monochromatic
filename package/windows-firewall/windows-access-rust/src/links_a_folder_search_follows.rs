@@ -98,7 +98,7 @@ impl FollowedLinks {
 /// function windowsFolder(): string | undefined
 /// ```
 #[cfg(windows)]
-pub(crate) fn windows_folder() -> Option<PathBuf> {
+pub fn windows_folder() -> Option<PathBuf> {
     // `.ok()?` leaves with `None` when Windows did not say.
     let system_folder: PathBuf = crate::firewall_netsh_windows::system_directory().ok()?;
     // `.map(...)` turns the borrowed parent into an owned path.
@@ -117,7 +117,7 @@ pub(crate) fn windows_folder() -> Option<PathBuf> {
 /// function windowsFolder(): undefined
 /// ```
 #[cfg(not(windows))]
-pub(crate) fn windows_folder() -> Option<PathBuf> {
+pub fn windows_folder() -> Option<PathBuf> {
     return None;
 }
 

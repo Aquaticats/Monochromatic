@@ -81,13 +81,15 @@ use wfwc_service_messages::{
     UndecidedEvent,
 };
 /// What:
-///     `wfwc_windows_access::{ ConnectionProtocol, RefusedConnection }` is one refusal read from the event log.
+///     `wfwc_windows_access::{ BlockCause, ConnectionProtocol, RefusedConnection }`
+///     are one refusal read from the event log,
+///     its protocol and the cause of its block.
 /// Why:
 ///     The service records each new refusal as a counted stopped entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ConnectionProtocol, RefusedConnection } from 'wfwc_windows_access';
+/// import { BlockCause, ConnectionProtocol, RefusedConnection } from 'wfwc-windows-access';
 /// ```
 use wfwc_windows_access::{
     BlockCause,
@@ -118,20 +120,21 @@ pub const MAX_STOPPED_ENTRIES: usize = 500;
 pub const MAX_STOPPED_PORTS: usize = 16;
 
 /// What:
-///     `is_svchost` says whether a program path is Windows' shared service host.
+///     `is_never_asked_about` says whether a refused program never opens a pop-up question,
+///     asking the one classifier in `wfwc_rule_core`.
 /// Why:
-///     svchost.exe runs many Windows services and never gets a pop-up question.
+///     `svchost.exe` and `System` are Windows itself and never get a question,
+///     while an ordinary file named System or system.exe still does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function isSvchost(path: string): boolean
+/// function isNeverAskedAbout(path: string): boolean
 /// ```
-pub(crate) fn is_svchost(path: &str) -> bool {
+pub(crate) fn is_never_asked_about(path: &str) -> bool {
+    // `WindowsPath::new` wraps the refused path text for the shared classifier.
     let wrapped: wfwc_rule_core::WindowsPath = wfwc_rule_core::WindowsPath::new(path);
-    return match wrapped.file_name() {
-        Some(name) => name.eq_ignore_ascii_case("svchost.exe"),
-        None => false,
-    };
+    // The classifier in rule core owns both names, so the service keeps no spelling of its own.
+    return wfwc_rule_core::is_never_asked_about(&wrapped);
 }
 
 /// What:
@@ -434,7 +437,7 @@ impl ServiceCore {
         if self.open_question.is_some() {
             return false;
         }
-        if is_svchost(event.program.as_str()) {
+        if is_never_asked_about(event.program.as_str()) {
             return false;
         }
         self.data.last_question_number = self.data.last_question_number.saturating_add(1);

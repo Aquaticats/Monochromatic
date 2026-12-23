@@ -124,6 +124,106 @@ fn allow_program_shows_full_path_and_asks_before_changing() {
     assert_eq!(env.change_calls, 1);
 }
 
+/// Allowing System asks with its own words and stores the rule with System as its program.
+#[test]
+fn allow_system_asks_with_its_own_words_and_stores_system_as_program() {
+    let mut env = FakeEnvironment::new()
+        .with_input("y")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        });
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program("System", None, None, 17),
+    });
+    let (code, output) = run_words(&mut env, &["allow", "System"]);
+    assert_eq!(code, 0);
+    assert!(
+        output.contains("System is the core of Windows."),
+        "{output}"
+    );
+    assert!(
+        output.contains("Allowing it lets Windows reach them."),
+        "{output}"
+    );
+    // Nobody starts System, so nobody is told to try it again.
+    assert!(!output.contains("Try again"), "{output}");
+    assert!(output.contains("Type y to do it anyway"), "{output}");
+    assert_eq!(env.change_calls, 1);
+    let recorded = &env.change_requests[0];
+    match recorded {
+        crate::environment::ConfirmedChange::PutAnswer {
+            seen,
+            answer,
+        } => match (&answer.target, seen) {
+            (
+                wfwc_rule_core::Target::Program {
+                    path,
+                    signer,
+                    ..
+                },
+                wfwc_service_messages::SeenTarget::Program {
+                    path: seen_path,
+                    signer: seen_signer,
+                },
+            ) => {
+                assert_eq!(path.as_str(), "System");
+                assert_eq!(seen_path.as_str(), "System");
+                assert!(signer.is_none());
+                assert!(seen_signer.is_none());
+            }
+            other => panic!("expected a program target, got {other:?}"),
+        },
+        other => panic!("expected a put answer, got {other:?}"),
+    }
+}
+
+/// Blocking System says what blocking means and asks `y anyway`.
+#[test]
+fn block_system_asks_with_its_own_words_and_anyway_question() {
+    let mut env = FakeEnvironment::new()
+        .with_input("y")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        });
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program("System", None, None, 17),
+    });
+    let (code, output) = run_words(&mut env, &["block", "System"]);
+    assert_eq!(code, 0);
+    assert!(
+        output.contains("System is the core of Windows."),
+        "{output}"
+    );
+    assert!(
+        output.contains("Blocking it keeps Windows from reaching them"),
+        "{output}"
+    );
+    assert!(output.contains("Type y to do it anyway"), "{output}");
+    assert_eq!(env.change_calls, 1);
+}
+
+/// The rules list shows a System answer with the note that it is Windows itself.
+#[test]
+fn rules_list_shows_system_note() {
+    let mut env = FakeEnvironment::new();
+    env.service_answers_answer = ReadAnswer::Value(answers_view(vec![AnswerView {
+        rule: program_rule("System", Action::Allow),
+        remaining: Remaining::Forever,
+        folder_program_count: None,
+        folder_new_today: 0,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    }]));
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 0);
+    assert!(output.contains("System"), "{output}");
+    assert!(
+        output.contains("Windows itself, which opens shared folders and looks for other PCs"),
+        "{output}"
+    );
+}
+
 #[test]
 fn enter_alone_never_changes_anything() {
     let path = r"C:\Program Files\ShareX\ShareX.exe";
@@ -445,6 +545,101 @@ fn choices_suggestions_and_lookup_problems_change_nothing() {
     let (code7, output7) = run_words(&mut not_program, &["block", r"C:\Games\readme.txt"]);
     assert_eq!(code7, 1);
     assert!(output7.contains("is not a program"));
+}
+
+/// The service knows that a link leads from a blocked folder to a program that was just allowed.
+/// Then the person does not read "Done.",
+/// but what stays blocked and which decision keeps it so.
+#[test]
+fn an_earlier_block_that_still_holds_is_named_after_an_allow() {
+    let block: Rule = Rule::new(
+        "earlier",
+        Action::Block,
+        Target::Folder {
+            path: WindowsPath::new(r"C:\Games"),
+        },
+        Expiry::Forever,
+    );
+    for (programs, sentence) in [
+        (
+            Vec::from([r"D:\Library\chess.exe"]),
+            "This is stored, but chess.exe stays blocked.",
+        ),
+        (
+            Vec::from([r"D:\Library\chess.exe", r"D:\Library\go.exe"]),
+            "This is stored, but 2 programs stay blocked.",
+        ),
+    ] {
+        let mut env = FakeEnvironment::new().with_input("y");
+        let mut allow: Rule = block.clone();
+        // The next id is the one the decision made in this test gets.
+        allow.id = crate::environment::Environment::new_rule_id(&mut FakeEnvironment::new());
+        allow.action = Action::Allow;
+        let mut conflicts: Vec<wfwc_service_messages::RuleConflictNotice> = Vec::new();
+        for program in programs {
+            conflicts.push(wfwc_service_messages::RuleConflictNotice {
+                program: WindowsPath::new(program),
+                block: block.clone(),
+                allow: allow.clone(),
+            });
+        }
+        env = env.with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts,
+        });
+        env.folder_count = Ok(2);
+        env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
+            path: WindowsPath::new(r"D:\Library"),
+        });
+        let (code, output) = run_words(&mut env, &["allow", r"D:\Library"]);
+        assert_eq!(code, 1, "{output}");
+        assert!(output.contains(sentence), "{output}");
+        assert!(
+            output.contains(r"You blocked C:\Games, which leads to"),
+            "{output}"
+        );
+        assert!(output.contains(r"wfwc rules C:\Games"), "{output}");
+        assert!(!output.contains("Done."), "{output}");
+    }
+}
+
+/// A link to the folder of Windows looks like any other folder.
+/// Before it is blocked the person reads where it leads and what that would do,
+/// and the question says "anyway".
+#[test]
+fn a_folder_with_windows_in_it_is_named_before_the_question() {
+    let folder: WindowsPath = WindowsPath::new(r"D:\tools\win");
+    for (word, warning) in [
+        ("block", "Without its services most programs"),
+        ("allow", "Every part of it will be able"),
+    ] {
+        let mut env = FakeEnvironment::new().with_input("");
+        env.folder_count = Ok(664);
+        env.folder_leads_to = Some(WindowsPath::new(r"C:\Windows\System32"));
+        // One program in the real folder has a decision of its own.
+        env.service_answers_answer = ReadAnswer::Value(answers_view(vec![AnswerView {
+            rule: program_rule(r"C:\Windows\System32\curl.exe", Action::Allow),
+            remaining: Remaining::Forever,
+            folder_program_count: None,
+            folder_new_today: 0,
+            decided_by: wfwc_service_messages::DecidedBy::Person,
+        }]));
+        env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
+            path: folder.clone(),
+        });
+        let (_, output) = run_words(&mut env, &[word, folder.as_str()]);
+        assert!(
+            output.contains(r"D:\tools\win leads to C:\Windows\System32."),
+            "{output}"
+        );
+        assert!(output.contains(warning), "{output}");
+        assert!(
+            output.contains("1 of them keeps what you decided about it."),
+            "{output}"
+        );
+        assert!(output.contains("Type y to do it anyway"), "{output}");
+        assert_eq!(env.change_calls, 0);
+    }
 }
 
 #[test]

@@ -253,6 +253,18 @@ pub mod other_rules;
 ///     No command repeats the non-terminal `--yes` rule.
 pub mod output;
 /// What:
+///     `mod own_block_after_an_allow` declares the file `src/own_block_after_an_allow.rs`,
+///     which finds out whether an earlier block still holds after an allow.
+/// Why:
+///     The outcome of a change is shown in one place,
+///     and this question has enough of its own to stand beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./own_block_after_an_allow`
+/// ```
+mod own_block_after_an_allow;
+/// What:
 ///     `own_window` decides whether `wfwc` waits for Enter before a window of its own closes.
 /// Why:
 ///     Somebody who starts it by a double click has to be able to read the end.

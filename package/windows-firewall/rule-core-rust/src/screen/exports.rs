@@ -187,6 +187,16 @@ pub use super::outcomes::{
     undo_too_late_screen,
 };
 /// What:
+///     `super::own_block_wins` with what is said when an earlier block still holds after an allow.
+/// Why:
+///     The command shows it in place of "Done."
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ownBlockWinsScreen } from './own_block_wins.ts';
+/// ```
+pub use super::own_block_wins::own_block_wins_screen;
+/// What:
 ///     `super::takeover_run_screens` builders for progress lines,
 ///     the start and end screens and failure phrases re-exported here.
 /// Why:
@@ -648,4 +658,19 @@ pub use super::values::{
     UndoneChange,
     UpdateFollowed,
     WaitingProgram,
+};
+/// What:
+///     `super::what_a_folder_is` with the two facts about a folder and how they are added to a question.
+/// Why:
+///     `wfwc allow` and `wfwc block` add them to the question about a folder,
+///     through the `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { WhatAFolderIs, whatAFolderIs, withWhatTheFolderIs } from './what_a_folder_is.ts';
+/// ```
+pub use super::what_a_folder_is::{
+    WhatAFolderIs,
+    what_a_folder_is,
+    with_what_the_folder_is,
 };

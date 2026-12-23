@@ -14,21 +14,23 @@
 //! ```
 
 /// What:
-///     `wfwc_rule_core::{ Rule, WindowsPath, answers_for_file }` are a decision,
+///     `wfwc_rule_core` has a place where a program is found,
+///     a decision,
 ///     a path compared without regard to the size of letters,
-///     and the function that finds the decisions about one path.
+///     and the function that finds the decisions about a program with all its places.
 /// Why:
 ///     The same function decides which rules Windows gets,
 ///     so what is said about a stopped program agrees with what stopped it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Rule, WindowsPath, answersForFile } from 'wfwc_rule_core';
+/// import { ProgramPlace, Rule, WindowsPath, answersForProgram } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
+    ProgramPlace,
     Rule,
     WindowsPath,
-    answers_for_file,
+    answers_for_program,
 };
 
 /// What:
@@ -61,29 +63,21 @@ pub(crate) fn decisions_about_running_program<'a>(
     now_unix_seconds: i64,
     current_boot_id: u32,
 ) -> Vec<&'a Rule> {
-    let mut places: Vec<&WindowsPath> = Vec::from([program]);
+    let signer: Option<String> = core.signer_for_present(program);
+    let mut places: Vec<ProgramPlace<'_>> = Vec::from([ProgramPlace {
+        path: program,
+        // `as_deref` lends the text in the `Option` instead of moving it out.
+        signer: signer.as_deref(),
+    }]);
     for file in &core.data.present {
         if file.real_path == *program && file.path != *program {
-            places.push(&file.path);
+            places.push(ProgramPlace {
+                path: &file.path,
+                signer: file.signer.company(),
+            });
         }
     }
-    let mut found: Vec<&'a Rule> = Vec::new();
-    for place in places {
-        let signer: Option<String> = core.signer_for_present(place);
-        for rule in answers_for_file(
-            rules,
-            place,
-            signer.as_deref(),
-            now_unix_seconds,
-            current_boot_id,
-        ) {
-            // One decision may be about several places of the same program.
-            if !found.contains(&rule) {
-                found.push(rule);
-            }
-        }
-    }
-    return found;
+    return answers_for_program(rules, places.as_slice(), now_unix_seconds, current_boot_id);
 }
 
 /// What:

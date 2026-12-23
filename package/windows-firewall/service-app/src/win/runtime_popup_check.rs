@@ -199,40 +199,6 @@ use wfwc_windows_access::{
 };
 
 /// What:
-///     `observe_popup_file` reads the asked program's path,
-///     size,
-///     time and service-checked signer from one worker's core clone.
-/// Why:
-///     The file is looked at again before an answer is applied and its signer never comes from the window.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function observePopupFile(core: ServiceCore, path: WindowsPath): PopupFileStamp
-/// ```
-fn observe_popup_file(
-    core: &mut ServiceCore,
-    path: &WindowsPath,
-) -> Result<PopupFileStamp, String> {
-    let metadata: std::fs::Metadata = std::fs::metadata(path.as_str()).map_err(|error| {
-        return format!("cannot read the program file {}: {error}", path.as_str());
-    })?;
-    if !metadata.is_file() {
-        return Err(format!("the program {} is no longer a file", path.as_str()));
-    }
-    let real_text: String = runtime_files::real_path_text(path.as_str())?;
-    let signature = runtime_files::signer_with_cache(core, path)?;
-    let signer: Option<String> = signature
-        .company()
-        .map(|company| return company.to_string());
-    return Ok(PopupFileStamp {
-        real_path: WindowsPath::new(real_text.as_str()),
-        size: metadata.len(),
-        modified_seconds: runtime_files::modified_seconds(&metadata),
-        signer,
-    });
-}
-
-/// What:
 ///     `spawn_popup_file_check` runs the pop-up file stamp read on a worker and reports it as `PopupFileChecked`.
 /// Why:
 ///     A first signature read of a large program must not stop the service answering nobody.
@@ -249,7 +215,7 @@ pub(crate) fn spawn_popup_file_check(
     let mut worker_core: ServiceCore = runtime.core.clone();
     let sender: Sender<RuntimeEvent> = runtime.sender.clone();
     let _worker = thread::spawn(move || {
-        let result = observe_popup_file(&mut worker_core, &path).map(|stamp| {
+        let result = runtime_files::observe_popup_file(&mut worker_core, &path).map(|stamp| {
             return (stamp, worker_core.data.signature_cache);
         });
         let _ = sender.send(RuntimeEvent::PopupFileChecked {

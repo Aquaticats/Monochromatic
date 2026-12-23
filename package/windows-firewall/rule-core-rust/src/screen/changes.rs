@@ -76,11 +76,12 @@ use crate::screen::question::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { programDisplayName, programFileName, sanitizedPath } from './rows.ts';
+/// import { programDisplayName, programFileName, programPlaceLine, sanitizedPath } from './rows.ts';
 /// ```
 use crate::screen::rows::{
     program_display_name,
     program_file_name,
+    program_place_line,
     sanitized_path,
 };
 /// What:
@@ -136,6 +137,17 @@ use crate::screen::values::{
     FolderBlockRequest,
     ProgramChange,
 };
+/// What:
+///     `crate::windows_programs::is_windows_itself` recognizes `System`,
+///     the core of Windows reported without a path.
+/// Why:
+///     Allowing or blocking it needs its own words that say what it is and what the change means.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isWindowsItself } from '../windows_programs.ts';
+/// ```
+use crate::windows_programs::is_windows_itself;
 
 /// What:
 ///     `change_confirmation_line` builds a plain confirmation sentence line with a two-space lead.
@@ -173,6 +185,33 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
     // `&str` would only borrow the path from the change record.
     let path_text: String = change.program.path.as_str().to_string();
     let is_allow: bool = change.action == Action::Allow;
+    // What: `is_windows_itself(...)` checks the one classifier for `System`.
+    // Why: System has no file path to show, so its question says what it is and what allowing or blocking does.
+    if is_windows_itself(&change.program.path) {
+        // The first line names System and says it is the core of Windows.
+        let name_spans: Vec<Span> = Vec::from([
+            Span::plain("  "),
+            Span::styled("System", Emphasis::Name),
+            Span::plain(" is the core of Windows."),
+        ]);
+        lines.push(Line::new(name_spans));
+        // The second line says what Windows itself does on the network.
+        lines.push(indented_line(
+            "It opens shared folders and looks for other PCs on the network.",
+        ));
+        // The third line says what this answer lets Windows do or stops it doing.
+        if is_allow {
+            lines.push(indented_line("Allowing it lets Windows reach them."));
+        } else {
+            lines.push(indented_line(
+                "Blocking it keeps Windows from reaching them, so shared folders may stop opening.",
+            ));
+        }
+        lines.push(Line::empty());
+        // What: `Some(confirmation_anyway_question())` wraps the `y anyway` question as the screen's question.
+        // Why: A change of Windows itself asks `y anyway` before anything changes.
+        return Screen::new(lines, Some(confirmation_anyway_question()));
+    }
     // `&&` joins two conditions: this allows and the program runs many services.
     if is_allow && change.program.runs_many_services {
         // `Vec::from([...])` builds an owned list of spans from a fixed array.
@@ -201,11 +240,7 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
         first_spans.push(Span::plain(" will not be able to use the internet."));
     }
     lines.push(Line::new(first_spans));
-    let path_spans: Vec<Span> = Vec::from([
-        Span::plain("  "),
-        Span::unbreakable(change.program.path.as_str()),
-    ]);
-    lines.push(Line::new(path_spans));
+    lines.push(program_place_line("  ", &change.program.path));
     // `Option<&BlockedFolder>` borrows the folder note when this program sits in a blocked folder.
     // `.as_ref()` lends the optional blocked folder as `Option<&BlockedFolder>` without moving it.
     let folder_note: Option<&crate::screen::values::BlockedFolder> = change.blocked_folder.as_ref();

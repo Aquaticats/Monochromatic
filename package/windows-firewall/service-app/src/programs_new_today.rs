@@ -96,13 +96,16 @@ impl ServiceCore {
         &self,
         folder: &WindowsPath,
     ) -> u32 {
-        let mut count: u32 = 0;
+        // A set keeps each value once,
+        // so a program that is found again through a link counts as one.
+        let mut programs: std::collections::BTreeSet<&WindowsPath> =
+            std::collections::BTreeSet::new();
         for file in &self.data.present {
             if file.path.is_in_folder(folder) && self.data.new_programs_today.contains(&file.path) {
-                count = count.saturating_add(1);
+                programs.insert(&file.real_path);
             }
         }
-        return count;
+        return u32::try_from(programs.len()).unwrap_or(u32::MAX);
     }
 }
 

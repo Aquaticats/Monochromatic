@@ -163,7 +163,7 @@ fn allowed_program_still_blocked(
             signer: signer.clone(),
             source: wfwc_rule_core::ProgramSource::GivenPath,
             refused_count: 0,
-            runs_many_services: false,
+            runs_many_services: wfwc_rule_core::is_shared_service_host(path),
         },
         _ => return None,
     };
@@ -223,11 +223,18 @@ pub fn show_change_answer(
                         signer: signer.clone(),
                         source: wfwc_rule_core::ProgramSource::GivenPath,
                         refused_count: 0,
-                        runs_many_services: false,
+                        runs_many_services: wfwc_rule_core::is_shared_service_host(path),
                     },
                     _ => return 0,
                 };
                 let screen: Screen = allowed_but_refused_screen(&program, blocking.name.as_str());
+                show_screen(env, &screen);
+                return 1;
+            }
+            if may_have_allowed
+                && let Some(screen) =
+                    crate::own_block_after_an_allow::own_block_after_an_allow(rule, conflicts)
+            {
                 show_screen(env, &screen);
                 return 1;
             }

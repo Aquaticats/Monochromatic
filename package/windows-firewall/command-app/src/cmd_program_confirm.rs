@@ -72,7 +72,8 @@ use crate::output::{
 /// What:
 ///     `wfwc_rule_core::screen::{ BlockedFolder, FolderAllowRequest, FolderBlockRequest, ProgramChange,
 ///     Screen, already_holds_screen, change_failed_screen, folder_allow_confirmation_screen,
-///     folder_block_confirmation_screen, program_change_confirmation_screen, service_not_answering_screen }`
+///     folder_block_confirmation_screen, program_change_confirmation_screen, service_not_answering_screen,
+///     with_what_the_folder_is }`
 ///     are the confirmation data and every screen these changes can print.
 /// Why:
 ///     The confirmation wording and the blocked-folder note come from the shared screen module,
@@ -80,7 +81,7 @@ use crate::output::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { BlockedFolder, FolderAllowRequest, FolderBlockRequest, ProgramChange, Screen, alreadyHoldsScreen, changeFailedScreen, folderAllowConfirmationScreen, folderBlockConfirmationScreen, programChangeConfirmationScreen, serviceNotAnsweringScreen } from 'wfwc_rule_core';
+/// import { BlockedFolder, FolderAllowRequest, FolderBlockRequest, ProgramChange, Screen, alreadyHoldsScreen, changeFailedScreen, folderAllowConfirmationScreen, folderBlockConfirmationScreen, programChangeConfirmationScreen, serviceNotAnsweringScreen, withWhatTheFolderIs } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
     BlockedFolder,
@@ -88,12 +89,14 @@ use wfwc_rule_core::screen::{
     FolderBlockRequest,
     ProgramChange,
     Screen,
+    WhatAFolderIs,
     already_holds_screen,
     change_failed_screen,
     folder_allow_confirmation_screen,
     folder_block_confirmation_screen,
     program_change_confirmation_screen,
     service_not_answering_screen,
+    with_what_the_folder_is,
 };
 /// What:
 ///     `wfwc_rule_core::{ Action, Expiry, ProgramMatch, Rule, Target, WindowsPath }` are the allow or block
@@ -395,7 +398,16 @@ pub(crate) fn confirm_folder_change(
             return 1;
         }
     };
-    let own: usize = programs_with_own_decision(answers.answers.as_slice(), &path);
+    let folder: WhatAFolderIs = env.what_a_folder_is(&path);
+    // Windows names programs by their real path,
+    // so a decision about one behind a link lies in the folder the link leads to.
+    let mut own: usize = programs_with_own_decision(answers.answers.as_slice(), &path);
+    if let Some(real_folder) = &folder.leads_to {
+        own = own.saturating_add(programs_with_own_decision(
+            answers.answers.as_slice(),
+            real_folder,
+        ));
+    }
     // The allow and block confirmations take different request shapes,
     // so the screen is built in the branch matching the action.
     let screen: Screen = if action == Action::Allow {
@@ -413,7 +425,8 @@ pub(crate) fn confirm_folder_change(
         };
         folder_block_confirmation_screen(&request)
     };
-    if !confirm_screen(env, &screen, yes) {
+    let question: Screen = with_what_the_folder_is(screen, action, &folder);
+    if !confirm_screen(env, &question, yes) {
         return 1;
     }
     let id: String = env.new_rule_id();

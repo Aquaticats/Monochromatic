@@ -547,6 +547,11 @@ pub trait Environment {
         &mut self,
         path: &WindowsPath,
     ) -> Result<usize, String>;
+    /// Finds out whether a folder is a link and whether Windows itself is in it.
+    fn what_a_folder_is(
+        &mut self,
+        path: &WindowsPath,
+    ) -> wfwc_rule_core::screen::WhatAFolderIs;
     /// Reads what waits for visitors on one local port and protocol,
     /// or with no answer when the service reply did not arrive.
     fn waiting_program(

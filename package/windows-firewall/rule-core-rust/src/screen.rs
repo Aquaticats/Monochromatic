@@ -105,6 +105,13 @@ mod other_rule_decisions;
 ///     Outcome wording is part of the one screen place and not of the command loop.
 mod outcomes;
 /// What:
+///     `screen::own_block_wins` says after an allow that an earlier block still holds.
+/// Why:
+///     Two folders can lead to one program,
+///     and then "Done."
+///     alone would be untrue.
+mod own_block_wins;
+/// What:
 ///     `screen::program_command` writes a program path and its arguments as a person can type them.
 /// Why:
 ///     After going back the screen must name the new program with its full path and quotes around spaces.
@@ -317,6 +324,12 @@ mod uninstall_wording;
 ///     files,
 ///     clocks and Windows.
 mod values;
+/// What:
+///     `screen::what_a_folder_is` says before a decision that a folder is a link,
+///     or that Windows itself is in it.
+/// Why:
+///     The number of programs alone does not tell either.
+mod what_a_folder_is;
 /// What:
 ///     `pub use exports::*` re-exports every screen builder,
 ///     screen value and layout value that `screen/exports.rs` names.

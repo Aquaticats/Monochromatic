@@ -24,6 +24,18 @@
 /// ```
 use crate::windows_path::WindowsPath;
 /// What:
+///     `crate::windows_programs::is_windows_itself` recognizes `System`,
+///     the core of Windows reported without a path.
+/// Why:
+///     A person types `System` for it,
+///     while a file called `System` or `System.exe` in a folder stays an ordinary program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isWindowsItself } from './windows_programs.ts';
+/// ```
+use crate::windows_programs::is_windows_itself;
+/// What:
 ///     `crate::word_lookup_types::{ Candidate, ExistingPath }` are one deduplicated program
 ///     source entry and one path the caller checked.
 /// Why:
@@ -61,6 +73,12 @@ pub(crate) fn candidate_matches_name(
     candidate: &Candidate,
     lowered_word: &str,
 ) -> bool {
+    // What: Windows itself is named `System` with no `.exe`,
+    //       so the typed word `System` matches it exactly and no other word does.
+    // Why: `System.exe` and a file called `C:\Tools\System` must never be taken for Windows itself.
+    if is_windows_itself(&candidate.path) && lowered_word == "system" {
+        return true;
+    }
     // `if let Some(file_name) = ... && ...` runs only when a file name exists and matches;
     // `&&` joins the pattern check and the spelling check.
     if let Some(file_name) = candidate.path.file_name()
