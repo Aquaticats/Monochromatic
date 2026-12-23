@@ -36,6 +36,31 @@ use crate::cmd_doctor_older::{
     older_blocks_check,
 };
 /// What:
+///     `crate::cmd_doctor_places::{ has_a_rule, program_is_gone }` say whether Windows has a rule for an answer,
+///     and whether the program of an answer is not on this PC any more.
+/// Why:
+///     An answer about an uninstalled program has no rule,
+///     and none is missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hasARule, programIsGone } from './cmd_doctor_places.ts';
+/// ```
+use crate::cmd_doctor_places::{
+    has_a_rule,
+    program_is_gone,
+};
+/// What:
+///     `crate::environment::Environment` is everything a command asks of the PC.
+/// Why:
+///     The checks ask it rather than opening Windows themselves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Environment } from './environment.ts';
+/// ```
+use crate::environment::Environment;
+/// What:
 ///     `crate::environment::ReadAnswer` is the three-way reply from the service:
 ///     a value,
 ///     a refusal with its reason,
@@ -49,23 +74,6 @@ use crate::cmd_doctor_older::{
 /// import { ReadAnswer } from './environment.ts';
 /// ```
 use crate::environment::ReadAnswer;
-/// What:
-///     `crate::environment::{ Environment, FolderPresence }` are the machine boundary and the
-///     three answers about one decided folder:
-///     present,
-///     missing,
-///     or on an unplugged drive.
-/// Why:
-///     The folder check asks the environment rather than opening Windows paths itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Environment, FolderPresence } from './environment.ts';
-/// ```
-use crate::environment::{
-    Environment,
-    FolderPresence,
-};
 /// What:
 ///     `crate::other_rules::whole_program_blocking_rules` finds the rules that keep a program
 ///     off the internet as a whole.
@@ -112,8 +120,7 @@ use wfwc_rule_core::screen::{
 ///     `wfwc_rule_core::{ Action, Target, WindowsPath }` are the allow/block action,
 ///     the program or folder a stored rule applies to and a path.
 /// Why:
-///     The folder check reads folder targets,
-///     and the blocked-program check looks for rules about the path of an allowed program.
+///     The blocked-program check looks for rules about the path of an allowed program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,10 +210,8 @@ pub(super) fn check_rules(
             continue;
         }
         let id: &str = view.rule.id.as_str();
-        // `|rule| return ...` is a closure, the same as a TS arrow function `rule => ...`.
-        // `.any()` stops at the first rule whose name contains the answer id.
-        let found: bool = rules.iter().any(|rule| return rule.name.contains(id));
-        if !found && !id.is_empty() {
+        // A program that was uninstalled needs no rule either; `check_places` names it.
+        if !has_a_rule(rules.as_slice(), id) && !program_is_gone(env, &view.rule.target) {
             // `.to_string()` copies the borrowed id into an owned `String` for the list.
             missing.push(id.to_string());
         }
@@ -225,88 +230,6 @@ pub(super) fn check_rules(
         );
     }
     return fine("Windows rules", "the rules your answers need are there");
-}
-
-/// What:
-///     `check_folders` reports decided folders that are missing now.
-/// Why:
-///     A folder answer does nothing while the folder is gone,
-///     and a folder on an unplugged drive is harmless because its rules are kept.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function checkFolders(env: Environment): DoctorCheck
-/// ```
-pub(super) fn check_folders(
-    env: &mut dyn Environment,
-    older_state: DoctorOlderState,
-) -> DoctorCheck {
-    if let Some(reason) = older_blocks_check(older_state) {
-        return unknown("Folders you decided on", reason.as_str());
-    }
-    // The rules half is unused here, so `_` discards it.
-    let (answers, _) = match answers_or_unknown(env) {
-        Ok(value) => value,
-        Err(message) if message.contains("service") => {
-            return unknown("Folders you decided on", "needs the service");
-        }
-        Err(message) => return unknown("Folders you decided on", message.as_str()),
-    };
-    let mut missing: Vec<String> = Vec::new();
-    let mut unplugged: Vec<String> = Vec::new();
-    for view in &answers.answers {
-        // `if let Target::Folder { path } = ...` runs only for folder targets and lends the path.
-        if let Target::Folder {
-            path,
-        } = &view.rule.target
-        {
-            // `.clone()` duplicates the owned path; `&` lends the copy to the environment,
-            // which is why the original stays in the rule.
-            match env.folder_presence(&path.clone()) {
-                FolderPresence::Present => {}
-                FolderPresence::Missing => missing.push(path.as_str().to_string()),
-                FolderPresence::DriveNotThere => unplugged.push(path.as_str().to_string()),
-            }
-        }
-    }
-    if !missing.is_empty() {
-        let count: usize = missing.len();
-        let noun: &str = if count == 1 {
-            "folder is"
-        } else {
-            "folders are"
-        };
-        let mut details: Vec<String> = Vec::new();
-        let first: String = missing[0].clone();
-        details.push(format!(
-            "{first} is not there, so its answer has no effect."
-        ));
-        // `.iter().skip(1)` walks the list after the first item, like `list.slice(1)`.
-        for other in missing.iter().skip(1) {
-            details.push(other.clone());
-        }
-        let mut check: DoctorCheck = trouble(
-            "Folders you decided on",
-            &format!("{count} {noun} not there now"),
-            details,
-        );
-        // `Option::Some(...)` means the check has a mending command to show.
-        check.mend_command = Some("wfwc rules".to_string());
-        return check;
-    }
-    if !unplugged.is_empty() {
-        return fine(
-            "Folders you decided on",
-            &format!(
-                "{} is on a drive that is not plugged in; its rules are kept, which is harmless",
-                unplugged[0]
-            ),
-        );
-    }
-    return fine(
-        "Folders you decided on",
-        "every folder you decided on is there",
-    );
 }
 
 /// What:

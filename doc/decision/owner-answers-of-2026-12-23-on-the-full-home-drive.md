@@ -87,3 +87,15 @@ and then wrote "Fix systemd-tmpfiles."
 Every run of the account's daily clean of `~/temp` since at least 2026-12-19 had ended with status 73.
 The cause and the repair are in
 [its own page](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md).
+
+## AppArmor
+
+The owner wrote "And widen apparmor."
+and then "Also check other packages for this flags.d pattern and maybe update the apparmor rule in AGENTS.md".
+What was widened,
+and that one profile only had been taken back by an update,
+is in the [tuning record](../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md).
+`AGENTS.md` holds no rule on AppArmor;
+it stands in the skill `troubleshooting-doc`,
+which loads at every denial,
+and now names the place an update keeps.

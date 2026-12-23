@@ -522,7 +522,7 @@ fn choices_suggestions_and_lookup_problems_change_nothing() {
     });
     let (code4, output4) = run_words(&mut number, &["allow", "3"]);
     assert_eq!(code4, 1);
-    assert!(output4.contains("You have not seen a list yet, so there is no 3."));
+    assert!(output4.contains("There is no 3. You have not seen a list yet"));
 
     let mut empty = FakeEnvironment::new();
     empty.service_resolve_answer = ReadAnswer::Value(ResolvedWord::EmptyWord);

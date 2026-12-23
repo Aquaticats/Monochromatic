@@ -117,6 +117,37 @@ fn stopping_rule(name: &str) -> wfwc_service_messages::StoppingRule {
     };
 }
 
+/// The question about a program ended without an answer.
+/// It stays in the list,
+/// says so,
+/// and its number can be typed.
+#[test]
+fn a_program_nobody_answered_about_keeps_its_number() {
+    let mut env = FakeEnvironment::new();
+    let time: &str = "2026-12-22T18:15:00Z";
+    let mut first = FakeEnvironment::stopped_row(r"C:\Apps\photo-backup.exe", 1, time);
+    first.nobody_answered = true;
+    // The same program tried another port before the question.
+    let second = FakeEnvironment::stopped_row(r"C:\Apps\photo-backup.exe", 2, time);
+    env.service_stopped_answer = ReadAnswer::Value(StoppedView {
+        recording: true,
+        today: "2026-12-22".to_string(),
+        left_out_count: 0,
+        entries: vec![first, second],
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0);
+    assert!(
+        output.contains("1  photo-backup.exe  3 times"),
+        "output: {output}"
+    );
+    assert!(
+        output.contains("blocked for now, because nobody answered the question"),
+        "output: {output}"
+    );
+    assert_eq!(env.last_shown.len(), 1);
+}
+
 /// The number in front of a program is the one that `wfwc allow <number>` finds it by,
 /// also when the program refused most often is one that a rule blocks and stands last.
 #[test]
@@ -239,6 +270,7 @@ fn stopped_list_keeps_direction_and_port_rows_in_one_program_line() {
         last_time: "2026-12-22T18:15:00Z".to_string(),
         remote_address: "203.0.113.7".to_string(),
         blocked_by_rule: None,
+        nobody_answered: false,
     };
     let second = StoppedEntry {
         program: WindowsPath::new(r"C:\Windows\System32\svchost.exe"),
@@ -251,6 +283,7 @@ fn stopped_list_keeps_direction_and_port_rows_in_one_program_line() {
         last_time: "2026-12-22T18:16:00Z".to_string(),
         remote_address: "203.0.113.8".to_string(),
         blocked_by_rule: None,
+        nobody_answered: false,
     };
     env.service_stopped_answer = ReadAnswer::Value(StoppedView {
         recording: true,
@@ -299,6 +332,7 @@ fn stopped_list_shows_port_count_and_how_many_were_left_out() {
         last_time: "2026-12-22T18:15:00Z".to_string(),
         remote_address: "203.0.113.7".to_string(),
         blocked_by_rule: None,
+        nobody_answered: false,
     };
     env.service_stopped_answer = ReadAnswer::Value(StoppedView {
         recording: true,

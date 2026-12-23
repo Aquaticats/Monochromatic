@@ -421,7 +421,9 @@ fn collect_entries_report(
         }
         let real_path: PathBuf = if is_link {
             let Some(canonical) = canonical_real(found_path.as_path()) else {
-                unreadable.push(found_path.clone());
+                if !is_app_placeholder(&entry, file_type) {
+                    unreadable.push(found_path.clone());
+                }
                 continue;
             };
             if !links.goes_through(canonical.as_path()) {
@@ -522,6 +524,31 @@ fn output_path(path: &Path) -> PathBuf {
 fn found_path_of(path: &Path) -> PathBuf {
     let text: String = path.to_string_lossy().into_owned();
     return PathBuf::from(plain_path_text(text.as_str()));
+}
+
+/// What:
+///     `is_app_placeholder` says whether an entry without a real path is one of the empty files
+///     Windows puts under `WindowsApps` for an app from the Store,
+///     such as `winget.exe`.
+/// Why:
+///     Nothing can be read there and nothing is missing:
+///     the app itself lies in another folder,
+///     and a rule needs the path of that one.
+///     Reporting them made an error in the event log at every start of the service.
+///     A real link has a kind of its own,
+///     so one that leads nowhere is still reported.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isAppPlaceholder(entry: DirEntry, fileType: FileType): boolean
+/// ```
+fn is_app_placeholder(
+    entry: &std::fs::DirEntry,
+    file_type: std::fs::FileType,
+) -> bool {
+    // `entry.metadata()` describes the entry itself and follows nothing.
+    let is_empty: bool = entry.metadata().is_ok_and(|own| return own.len() == 0);
+    return file_type.is_file() && is_empty;
 }
 
 /// What:

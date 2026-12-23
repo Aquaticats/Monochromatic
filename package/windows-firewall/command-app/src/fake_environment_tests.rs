@@ -177,7 +177,7 @@ pub struct FakeEnvironment {
     /// reading the firewall state fails with this message.
     pub firewall_error: Option<String>,
     /// Folder presence answers by path text.
-    pub folder_presences: BTreeMap<String, crate::environment::FolderPresence>,
+    pub place_presences: BTreeMap<String, crate::environment::PlacePresence>,
     /// Answer of the install folder protection check.
     pub install_folder_protected: Result<bool, String>,
     pub service_answers_answer: ReadAnswer<AnswersView>,
@@ -258,7 +258,7 @@ impl FakeEnvironment {
             },
             path_programs: BTreeMap::new(),
             firewall_error: None,
-            folder_presences: BTreeMap::new(),
+            place_presences: BTreeMap::new(),
             install_folder_protected: Ok(true),
             program_path: r"C:\wfwc-new\wfwc.exe".to_string(),
             output: String::new(),
@@ -423,6 +423,7 @@ impl FakeEnvironment {
             last_time: last_time.to_string(),
             remote_address: "203.0.113.7".to_string(),
             blocked_by_rule: None,
+            nobody_answered: false,
         };
     }
 
@@ -588,15 +589,15 @@ impl Environment for FakeEnvironment {
     ) -> Option<ProgramMatch> {
         return self.path_programs.get(word).cloned();
     }
-    fn folder_presence(
+    fn place_presence(
         &mut self,
         path: &WindowsPath,
-    ) -> crate::environment::FolderPresence {
+    ) -> crate::environment::PlacePresence {
         return self
-            .folder_presences
+            .place_presences
             .get(path.as_str())
             .copied()
-            .unwrap_or(crate::environment::FolderPresence::Present);
+            .unwrap_or(crate::environment::PlacePresence::Present);
     }
     fn install_folder_protected(&mut self) -> Result<bool, String> {
         return self.install_folder_protected.clone();

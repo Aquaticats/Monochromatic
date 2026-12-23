@@ -426,7 +426,7 @@ fn stopped_list_limit_reports_left_out() {
         );
     }
     assert_eq!(core.data.stopped.entries.len(), limit);
-    let view: wfwc_service_messages::StoppedView = core.stopped_view();
+    let view: wfwc_service_messages::StoppedView = core.stopped_view(100, 1);
     assert_eq!(view.left_out_count, 25);
 }
 
@@ -705,4 +705,31 @@ fn system_is_listed_but_not_asked() {
     assert!(core.open_question.is_none());
     assert_eq!(core.data.stopped.entries.len(), 1);
     assert_eq!(core.data.stopped.entries[0].program.as_str(), "System");
+}
+
+/// A ping that reaches this PC has no port,
+/// so nothing in `wfwc` could let it in and it is not listed.
+/// One that a program sends is listed,
+/// because allowing the program lets it out.
+#[test]
+fn a_ping_from_outside_is_not_listed() {
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let mut ping: RefusedConnection = refused_incoming("System", 0);
+    ping.protocol = ConnectionProtocol::Other(1);
+    let outcome: RefusalOutcome = core.record_refusal(&ping, "2026-12-22", 100, 1);
+    assert_eq!(outcome, RefusalOutcome::Explained);
+    assert!(core.data.stopped.entries.is_empty());
+
+    let mut sent: RefusedConnection = refused_outgoing("System", 0, "2026-12-22T10:00:00Z");
+    sent.protocol = ConnectionProtocol::Other(1);
+    core.record_refusal(&sent, "2026-12-22", 100, 1);
+    assert_eq!(core.data.stopped.entries.len(), 1);
+
+    // One that an earlier build has stored leaves the list when it is read.
+    core.data
+        .stopped
+        .entries
+        .push(super::stopped_entry_from_connection(&ping));
+    core.prune_explained(101, 1);
+    assert_eq!(core.data.stopped.entries.len(), 1);
 }

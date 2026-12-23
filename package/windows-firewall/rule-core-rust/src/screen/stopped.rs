@@ -489,9 +489,11 @@ pub fn number_not_in_list_screen(
     let mut lines: Vec<Line> = Vec::new();
     let number_text: String = sanitize_external(typed);
     if list_length == 0 {
-        let first: String =
-            format!("  You have not seen a list yet, so there is no {number_text}.");
-        lines.push(Line::plain(&first));
+        // Nothing tells apart who never saw a list and whose last list was empty,
+        // so the sentence holds for both.
+        lines.push(Line::plain(&format!(
+            "  There is no {number_text}. You have not seen a list yet, or the last one was empty."
+        )));
         lines.push(command_line("  See what was stopped:  ", "wfwc", ""));
         return Screen::new(lines, None);
     }
