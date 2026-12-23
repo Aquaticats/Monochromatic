@@ -549,7 +549,10 @@ fn a_semantic_commit_corrects_the_file_and_its_worktree_copy() {
         git(&fixture, repo.as_path(), &["show", "HEAD:a.md"]).stdout,
         FIXED_MARKDOWN
     );
-    assert_eq!(std::fs::read(repo.join("a.md")).expect("worktree"), FIXED_MARKDOWN);
+    assert_eq!(
+        std::fs::read(repo.join("a.md")).expect("worktree"),
+        FIXED_MARKDOWN
+    );
     remove(&fixture);
 }
 
@@ -581,7 +584,10 @@ fn a_semantic_commit_corrects_a_partly_staged_file_without_overwriting_its_workt
         git(&fixture, repo.as_path(), &["show", "HEAD:a.md"]).stdout,
         FIXED_MARKDOWN
     );
-    assert_eq!(std::fs::read(repo.join("a.md")).expect("worktree"), worktree);
+    assert_eq!(
+        std::fs::read(repo.join("a.md")).expect("worktree"),
+        worktree
+    );
     remove(&fixture);
 }
 
@@ -604,11 +610,14 @@ fn a_semantic_commit_keeps_a_far_apart_unstaged_hunk_and_commits_only_the_staged
     let staged_bytes: &[u8] = b"# Title\n\nOne sentence. Two sentence.\n\nLast paragraph.\n";
     let worktree_before: &[u8] =
         b"# Title\n\nOne sentence. Two sentence.\n\nLast paragraph.\n\nUnstaged. Another sentence.\n";
-    let committed_bytes: &[u8] =
-        b"# Title\n\nOne sentence.\nTwo sentence.\n\nLast paragraph.\n";
+    let committed_bytes: &[u8] = b"# Title\n\nOne sentence.\nTwo sentence.\n\nLast paragraph.\n";
     std::fs::write(repo.join("a.md"), base).expect("base a.md");
     git(&fixture, repo.as_path(), &["add", "--", "a.md"]);
-    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=base a.md"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base a.md"],
+    );
     std::fs::write(repo.join("a.md"), staged_bytes).expect("staged a.md");
     git(&fixture, repo.as_path(), &["add", "--", "a.md"]);
     std::fs::write(repo.join("a.md"), worktree_before).expect("worktree a.md");
@@ -653,8 +662,7 @@ fn a_semantic_commit_keeps_an_unstaged_hunk_in_the_paragraph_it_breaks() {
     let path: OsString = plain_path(&fixture);
     let repo: PathBuf = semantic_repository(&fixture, SEMANTIC_SETTING);
     let staged_bytes: &[u8] = b"# Title\n\nOne sentence. Two sentence.\n";
-    let worktree_before: &[u8] =
-        b"# Title\n\nOne sentence. Two sentence. Unstaged tail.\n";
+    let worktree_before: &[u8] = b"# Title\n\nOne sentence. Two sentence. Unstaged tail.\n";
     let committed_bytes: &[u8] = b"# Title\n\nOne sentence.\nTwo sentence.\n";
     std::fs::write(repo.join("a.md"), staged_bytes).expect("staged a.md");
     git(&fixture, repo.as_path(), &["add", "--", "a.md"]);
@@ -706,7 +714,11 @@ fn a_semantic_path_commit_corrects_the_whole_worktree_file_and_keeps_its_text() 
         b"# Title\n\nOne sentence.\nTwo sentence.\n\nLast paragraph.\n\nUnstaged.\nAnother sentence.\n";
     std::fs::write(repo.join("a.md"), base).expect("base a.md");
     git(&fixture, repo.as_path(), &["add", "--", "a.md"]);
-    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=base a.md"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base a.md"],
+    );
     std::fs::write(repo.join("a.md"), worktree_before).expect("worktree a.md");
     let committed: Observed = run_commit_with(
         &fixture,
@@ -753,12 +765,20 @@ fn a_semantic_commit_keeps_a_file_deleted_from_the_worktree_deleted() {
     std::fs::write(repo.join("a.md"), staged_bytes).expect("staged a.md");
     git(&fixture, repo.as_path(), &["add", "--", "a.md"]);
     std::fs::remove_file(repo.join("a.md")).expect("remove worktree a.md");
-    assert!(!repo.join("a.md").exists(), "the working copy starts deleted");
+    assert!(
+        !repo.join("a.md").exists(),
+        "the working copy starts deleted"
+    );
     let committed: Observed = run_commit_with(
         &fixture,
         &path,
         &repo,
-        &["commit", "--no-only", "--quiet", "--message=deleted worktree"],
+        &[
+            "commit",
+            "--no-only",
+            "--quiet",
+            "--message=deleted worktree",
+        ],
     );
     assert_eq!(
         committed.code,
@@ -793,15 +813,28 @@ fn a_semantic_path_commit_of_a_file_deleted_from_the_worktree_records_the_deleti
     let fixture: Fixture = fixture("markdown-semantic-path-deleted-worktree");
     let path: OsString = plain_path(&fixture);
     let repo: PathBuf = semantic_repository(&fixture, SEMANTIC_SETTING);
-    std::fs::write(repo.join("a.md"), b"# Title\n\nOne sentence. Two sentence.\n")
-        .expect("base a.md");
+    std::fs::write(
+        repo.join("a.md"),
+        b"# Title\n\nOne sentence. Two sentence.\n",
+    )
+    .expect("base a.md");
     git(&fixture, repo.as_path(), &["add", "--", "a.md"]);
-    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=base a.md"]);
-    std::fs::write(repo.join("a.md"), b"# Title\n\nOne sentence. Two sentence.\n")
-        .expect("staged a.md");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base a.md"],
+    );
+    std::fs::write(
+        repo.join("a.md"),
+        b"# Title\n\nOne sentence. Two sentence.\n",
+    )
+    .expect("staged a.md");
     git(&fixture, repo.as_path(), &["add", "--", "a.md"]);
     std::fs::remove_file(repo.join("a.md")).expect("remove worktree a.md");
-    assert!(!repo.join("a.md").exists(), "the working copy starts deleted");
+    assert!(
+        !repo.join("a.md").exists(),
+        "the working copy starts deleted"
+    );
     let committed: Observed = run_commit_with(
         &fixture,
         &path,
@@ -840,15 +873,31 @@ fn a_merge_commit_takes_over_its_sides_and_corrects_nothing() {
     let repo: PathBuf = semantic_repository(&fixture, SEMANTIC_SETTING);
     std::fs::write(repo.join("main.txt"), b"main\n").expect("main.txt");
     git(&fixture, repo.as_path(), &["add", "--", "main.txt"]);
-    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=main"]);
-    git(&fixture, repo.as_path(), &["switch", "--quiet", "-c", "side"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=main"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "-c", "side"],
+    );
     std::fs::write(repo.join("side.md"), LONG_MARKDOWN).expect("side.md");
     git(&fixture, repo.as_path(), &["add", "--", "side.md"]);
-    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=side"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=side"],
+    );
     git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
     std::fs::write(repo.join("other.txt"), b"other\n").expect("other.txt");
     git(&fixture, repo.as_path(), &["add", "--", "other.txt"]);
-    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=other"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=other"],
+    );
     let merged: Observed = run_with(
         &fixture,
         &path,
@@ -865,7 +914,10 @@ fn a_merge_commit_takes_over_its_sides_and_corrects_nothing() {
         git(&fixture, repo.as_path(), &["show", "HEAD:side.md"]).stdout,
         LONG_MARKDOWN
     );
-    assert_eq!(std::fs::read(repo.join("side.md")).expect("worktree"), LONG_MARKDOWN);
+    assert_eq!(
+        std::fs::read(repo.join("side.md")).expect("worktree"),
+        LONG_MARKDOWN
+    );
     remove(&fixture);
 }
 
@@ -878,7 +930,11 @@ fn a_file_staged_unchanged_is_not_looked_at() {
     let repo: PathBuf = semantic_repository(&fixture, SEMANTIC_SETTING);
     std::fs::write(repo.join("unchanged.md"), LONG_MARKDOWN).expect("unchanged.md");
     git(&fixture, repo.as_path(), &["add", "--", "unchanged.md"]);
-    git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=base file"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base file"],
+    );
     std::fs::write(repo.join("changed.md"), LONG_MARKDOWN).expect("changed.md");
     git(&fixture, repo.as_path(), &["add", "--", "changed.md"]);
     let committed: Observed = run_commit_with(
@@ -915,7 +971,11 @@ fn a_file_the_engine_cannot_handle_lands_as_typed_with_one_line_naming_it() {
     let unreadable: &[u8] = b"One sentence. Two sentence. \xff\n";
     std::fs::write(repo.join("bad.md"), unreadable).expect("bad.md");
     std::fs::write(repo.join("good.md"), LONG_MARKDOWN).expect("good.md");
-    git(&fixture, repo.as_path(), &["add", "--", "bad.md", "good.md"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "bad.md", "good.md"],
+    );
     let committed: Observed = run_commit_with(
         &fixture,
         &path,
@@ -939,7 +999,9 @@ fn a_file_the_engine_cannot_handle_lands_as_typed_with_one_line_naming_it() {
     let stderr: String = String::from_utf8_lossy(&committed.stderr).into_owned();
     let named: Vec<&str> = stderr
         .lines()
-        .filter(|line| return line.contains("\"policy-incomplete\"") && line.contains("\"path\":\"bad.md\""))
+        .filter(|line| {
+            return line.contains("\"policy-incomplete\"") && line.contains("\"path\":\"bad.md\"");
+        })
         .collect();
     assert_eq!(named.len(), 1, "{stderr}");
     assert!(named[0].contains("not valid UTF-8"), "{named:?}");

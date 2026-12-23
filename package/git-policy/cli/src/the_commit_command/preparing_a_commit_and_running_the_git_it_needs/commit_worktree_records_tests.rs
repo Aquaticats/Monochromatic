@@ -131,11 +131,10 @@ fn hash_object(
         .to_string();
 }
 
-/// A corrected file whose worktree copy still holds the original bytes is recorded with both blob names;
-///  a copy that changed since,
-/// a missing copy and a symbolic link are not.
+/// Every selected correction whose index entry changed is recorded with both blob names;
+///  the installer judges each worktree copy before replacing it.
 #[test]
-fn selected_corrections_are_recorded_only_while_the_worktree_holds_the_original() {
+fn selected_corrections_are_recorded_and_the_install_keeps_changed_copies() {
     let root: PathBuf = fixture("worktree-records-selected");
     let repo: PathBuf = repository(root.as_path(), "repo");
     std::fs::write(repo.join("a.txt"), b"one").expect("a");
@@ -175,7 +174,6 @@ fn selected_corrections_are_recorded_only_while_the_worktree_holds_the_original(
     let records: Vec<AddedPath> = selected_worktree_records(
         &context(),
         repo.as_path(),
-        repo.as_path(),
         index.as_path(),
         ObjectFormat::Sha1,
         &[
@@ -185,11 +183,13 @@ fn selected_corrections_are_recorded_only_while_the_worktree_holds_the_original(
         ],
     )
     .expect("records");
-    assert_eq!(records.len(), 1, "{records:?}");
+    assert_eq!(records.len(), 3, "{records:?}");
     assert_eq!(records[0].path, b"a.txt");
     assert_eq!(records[0].git_mode, "100644");
     assert_eq!(records[0].original.as_ref(), b"one");
     assert_eq!(records[0].intended.as_ref(), b"one\n");
+    assert_eq!(records[1].path, b"b.txt");
+    assert_eq!(records[2].path, b"c.txt");
     remove(root.as_path());
 }
 
@@ -227,7 +227,6 @@ fn a_correction_below_the_top_is_recorded_by_its_repository_relative_name() {
     let records: Vec<AddedPath> = selected_worktree_records(
         &context(),
         repo.join("sub").as_path(),
-        repo.as_path(),
         index.as_path(),
         ObjectFormat::Sha1,
         &[InstallChange {
@@ -289,7 +288,6 @@ fn a_completion_record_reads_its_entry_under_the_callers_conflicting_glob_modes(
         .push((OsString::from("GIT_NOGLOB_PATHSPECS"), OsString::from("1")));
     let records: Vec<AddedPath> = selected_worktree_records(
         &inherited,
-        repo.as_path(),
         repo.as_path(),
         index.as_path(),
         ObjectFormat::Sha1,
@@ -357,7 +355,6 @@ fn a_changed_mode_or_an_unchanged_blob_gets_no_completion() {
     };
     let records: Vec<AddedPath> = selected_worktree_records(
         &context(),
-        repo.as_path(),
         repo.as_path(),
         repo.join(".git/index").as_path(),
         ObjectFormat::Sha1,
@@ -433,7 +430,6 @@ fn a_case_insensitive_lookup_records_the_path_it_asked_about() {
         .push((OsString::from("GIT_ICASE_PATHSPECS"), OsString::from("1")));
     let records: Vec<AddedPath> = selected_worktree_records(
         &icase,
-        repo.as_path(),
         repo.as_path(),
         repo.join(".git/index").as_path(),
         ObjectFormat::Sha1,
@@ -556,7 +552,6 @@ fn a_pass_of_corrections_reads_one_listing_and_starts_no_other_git() {
     let records: Vec<AddedPath> = selected_worktree_records(
         &recording,
         repo.as_path(),
-        repo.as_path(),
         index.as_path(),
         ObjectFormat::Sha1,
         changes.as_slice(),
@@ -635,7 +630,6 @@ fn a_sha256_repository_records_its_corrections_with_its_own_object_names() {
     let records: Vec<AddedPath> = selected_worktree_records(
         &context(),
         repo.as_path(),
-        repo.as_path(),
         index.as_path(),
         ObjectFormat::Sha256,
         &[InstallChange {
@@ -697,7 +691,6 @@ fn a_carried_record_still_reaches_the_install_after_a_concurrent_edit() {
     let records: Vec<AddedPath> = selected_worktree_records_after_a_retry(
         &context(),
         repo.as_path(),
-        repo.as_path(),
         index.as_path(),
         ObjectFormat::Sha1,
         &[],
@@ -742,7 +735,6 @@ fn a_carried_record_reads_the_winning_committed_bytes() {
     let records: Vec<AddedPath> = selected_worktree_records_after_a_retry(
         &context(),
         repo.as_path(),
-        repo.as_path(),
         index.as_path(),
         ObjectFormat::Sha1,
         &[],
@@ -786,7 +778,6 @@ fn a_retry_correction_keeps_the_earlier_original_bytes() {
     };
     let records: Vec<AddedPath> = selected_worktree_records_after_a_retry(
         &context(),
-        repo.as_path(),
         repo.as_path(),
         index.as_path(),
         ObjectFormat::Sha1,

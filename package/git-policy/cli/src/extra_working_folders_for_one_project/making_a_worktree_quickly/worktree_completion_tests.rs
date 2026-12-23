@@ -664,17 +664,16 @@ mod a_commit_reads_each_corrected_copy_once {
 
     /// What:
     ///  How many times one corrected copy is opened over the whole commit:
-    ///  once when its record is made,
-    ///  and once when it is installed.
+    ///  once when it is installed.
     /// Why:
     ///   A second open inside the install is the read this round removes,
     ///  and an open is where a whole read of the copy starts.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const OPENS_PER_COPY = 2;
+    /// const OPENS_PER_COPY = 1;
     /// ```
-    const OPENS_PER_COPY: usize = 2;
+    const OPENS_PER_COPY: usize = 1;
 
     /// What:
     ///  The name this control has in the test binary,
@@ -908,7 +907,6 @@ mod a_commit_reads_each_corrected_copy_once {
         match selected_worktree_records(
             context,
             repository_root,
-            repository_root,
             index.as_path(),
             ObjectFormat::Sha1,
             changes().as_slice(),
@@ -968,12 +966,12 @@ mod a_commit_reads_each_corrected_copy_once {
     }
 
     /// What:
-    ///  A pass's corrected copies are each opened once by the record and once by the install,
+    ///  A pass's corrected copies are each opened once by the install,
     ///  and the whole commit asks Git once,
     ///  for the settled entries.
     /// Why:
     ///   The pass holds both the original bytes and the corrected bytes,
-    ///  so an install that reads them again from Git and opens each copy a third time pays for bytes it was handed.
+    ///  so an install that reads them again from Git and opens each copy more than once pays for bytes it was handed.
     ///  Both counts are taken outside the code under test:
     ///  a stand-in Git that logs every start and refuses the object reader,
     ///  and the tracer's lines for the opens.
@@ -982,7 +980,7 @@ mod a_commit_reads_each_corrected_copy_once {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// // prepare two arms; run the child under `strace -P` for every copy; expect 2 opens a copy and one ls-files start
+    /// // prepare two arms; run the child under `strace -P` for every copy; expect 1 open a copy and one ls-files start
     /// ```
     #[test]
     fn the_install_reads_each_corrected_copy_once_and_asks_no_object_reader() {
@@ -1115,7 +1113,7 @@ mod a_commit_reads_each_corrected_copy_once {
                 .count();
             if opened != OPENS_PER_COPY {
                 wrong.push(format!(
-                    "{path} must be opened once by the record and once by the install, and it was opened {opened} times"
+                    "{path} must be opened once by the install, and it was opened {opened} times"
                 ));
             }
         }
@@ -1183,7 +1181,6 @@ fn the_guard_keeps_a_copy_edited_between_the_record_and_the_install() {
     let context: GitContext = git_context();
     let records: Vec<AddedPath> = selected_worktree_records(
         &context,
-        repo.as_path(),
         repo.as_path(),
         repo.join(".git").join("index").as_path(),
         ObjectFormat::Sha1,
@@ -1289,8 +1286,8 @@ fn make_a_named_pipe(path: &Path) {
 ///  Every state a corrected copy can be in is judged as it was,
 ///  and the paths that are rewritten and the paths that conflict are the ones the person is told about.
 /// Why:
-///   The record and the install are the two places a state is judged,
-///  so a change to how the install reads the copy must leave both answers as they were:
+///   The record lists every corrected ordinary path,
+///  and the install judges each copy before replacing it:
 ///  a symbolic link,
 ///  a gitlink,
 ///  a path with no settled entry,
@@ -1299,7 +1296,7 @@ fn make_a_named_pipe(path: &Path) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // prepare nine paths in nine states; records === ['plain.txt', 'later.txt']; install reports one rewritten and one conflict
+/// // prepare nine paths in nine states; records are every settled ordinary path; install reports one rewritten and six conflicts
 /// ```
 #[test]
 fn each_state_a_corrected_copy_can_be_in_is_judged_and_reported() {
@@ -1447,18 +1444,17 @@ fn each_state_a_corrected_copy_can_be_in_is_judged_and_reported() {
     let records: Vec<AddedPath> = selected_worktree_records(
         &context,
         repo.as_path(),
-        repo.as_path(),
         repo.join(".git").join("index").as_path(),
         ObjectFormat::Sha1,
         changes.as_slice(),
     )
     .expect("records");
-    // What: the paths the pass recorded, which are the two whose copies still held the bytes it replaced.
-    // Why:  a record is what makes the install touch a copy, so this list is the first of the two judgements.
+    // What: the paths the pass recorded, which are every settled ordinary path.
+    // Why:  the record carries every correction, and the install is the one place a copy's state is judged.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(records.map((record) => record.path)).toEqual(['plain.txt', 'later.txt']);
+    // expect(records.map((record) => record.path)).toEqual(['plain.txt', 'later.txt', 'done.txt', 'edited.txt', 'linked.txt', 'hard.txt', 'pipe.txt', 'missing.txt']);
     // ```
     let mut recorded_paths: Vec<Vec<u8>> = Vec::new();
     for record in &records {
@@ -1466,8 +1462,17 @@ fn each_state_a_corrected_copy_can_be_in_is_judged_and_reported() {
     }
     assert_eq!(
         recorded_paths,
-        vec![b"plain.txt".to_vec(), b"later.txt".to_vec()],
-        "only the copies that still hold the bytes their correction replaced are recorded"
+        vec![
+            b"plain.txt".to_vec(),
+            b"later.txt".to_vec(),
+            b"done.txt".to_vec(),
+            b"edited.txt".to_vec(),
+            b"linked.txt".to_vec(),
+            b"hard.txt".to_vec(),
+            b"pipe.txt".to_vec(),
+            b"missing.txt".to_vec(),
+        ],
+        "every settled ordinary corrected path is recorded"
     );
     // The edit that lands between the record and the install, which makes the second judgement a conflict.
     std::fs::write(repo.join("later.txt"), b"an edit after the record").expect("the later edit");
@@ -1480,8 +1485,16 @@ fn each_state_a_corrected_copy_can_be_in_is_judged_and_reported() {
     );
     assert_eq!(
         installed.conflicted,
-        vec![b"later.txt".to_vec()],
-        "the copy edited after its record is reported as one that changed"
+        vec![
+            b"later.txt".to_vec(),
+            b"done.txt".to_vec(),
+            b"edited.txt".to_vec(),
+            b"linked.txt".to_vec(),
+            b"hard.txt".to_vec(),
+            b"pipe.txt".to_vec(),
+            b"missing.txt".to_vec(),
+        ],
+        "every copy whose state the install keeps is reported as one that changed"
     );
     // What: every state's own answer, after the install has run over all of them.
     // Why:  a copy the pass did not record must be left exactly as it was.
@@ -1692,7 +1705,6 @@ fn the_installed_bytes_are_the_corrected_ones_and_the_tree_the_index_and_the_cop
     }
     let records: Vec<AddedPath> = selected_worktree_records(
         &context,
-        repo.as_path(),
         repo.as_path(),
         repo.join(".git").join("index").as_path(),
         ObjectFormat::Sha1,

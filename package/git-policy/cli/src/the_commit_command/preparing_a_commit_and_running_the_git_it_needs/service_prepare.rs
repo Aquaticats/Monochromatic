@@ -271,7 +271,6 @@ pub(crate) fn prepare<F: RepositoryFacts>(
         }));
     }
     part.next("worktreeRecords");
-    let repository_root: &Path = setup.capture.layout.repository_root.as_path();
     let install = private.content.install_changes();
     // What: the object format the records' blob names are computed under, read from the name the capture took.
     // Why:  a record's original blob is computed here in process, and a name in the other format matches no
@@ -298,7 +297,6 @@ pub(crate) fn prepare<F: RepositoryFacts>(
     let records: Vec<AddedPath> = selected_worktree_records_after_a_retry(
         context,
         cwd,
-        repository_root,
         setup.indexes.commit_index.as_path(),
         format,
         install.as_slice(),
