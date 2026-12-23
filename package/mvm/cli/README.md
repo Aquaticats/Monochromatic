@@ -2551,9 +2551,10 @@ So a folder that is still there names one of these:
   a signal that runs no cleanup;
 - a folder a cloud machine's name has on this host,
   which a `push` naming the local backend for a cloud machine used to make;
-- the template bake's own folder,
-  `template-setup`,
-  left by an `mvm update` that did not finish.
+- a template bake's own folder,
+  `template-bake-<image>-pid<process>-<random>`,
+  of a bake that is running or was killed;
+  see [The machine a template is baked in](#the-machine-a-template-is-baked-in).
 
 `mvm leftovers` names them and removes nothing:
 
@@ -3316,6 +3317,30 @@ Any capture of a command's own output from before 2026-11-30 names the old folde
 because that is where mvm kept these files then.
 It stays as the producer printed it,
 and the file it names is in the cache folder now.
+
+### The machine a template is baked in
+
+Every libvirt template bake runs in a machine and a folder of its own,
+so bakes that run at the same time never touch each other.
+The machine is named `template-bake-<image>-pid<process>-<random>`,
+such as `template-bake-windows-pid4321-1f2e3d4c`:
+the image it bakes,
+and the number of the `mvm` process that bakes it.
+`virsh` and libvirt's log files show it with the `mvm-` prefix.
+
+A bake removes its machine and folder when it ends.
+A killed bake cannot,
+so the next libvirt bake of any image removes what it left,
+once the process in the name is gone.
+If another program has taken that process number since,
+the machine stays until that program ends,
+or until `mvm --backend libvirt destroy <name>`.
+The check sees only processes of its own process namespace,
+so do not run bakes sharing one `vms` folder from separate containers.
+
+Inside a Linux or Windows guest the host name during the bake is `template-setup`,
+whatever the machine is named,
+so a template holds the same from every bake.
 
 ### Windows dev tools layer
 

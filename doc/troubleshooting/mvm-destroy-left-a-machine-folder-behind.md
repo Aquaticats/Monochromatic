@@ -68,6 +68,10 @@ and the folder belongs to the local backend:
 - the template bake keeps its own folder,
   `template-setup`,
   from `TEMPLATE_VM_NAME` in `package/mvm/cli/src/template-shared.ts`.
+  Changed on 2026-12-23:
+  each bake has a folder of its own,
+  `template-bake-<image>-pid<process>-<random>`,
+  made by `package/mvm/cli/src/template-bake-machine.ts`.
 
 `mvm destroy <name>` removed the folder on the local backend.
 It did so only after `undefineVm` returned,
