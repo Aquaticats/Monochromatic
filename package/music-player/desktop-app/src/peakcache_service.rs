@@ -97,6 +97,8 @@ pub(crate) struct CacheReadStats {
     /// Count of catalog rows the rest-of-library fill visited,
     /// held or not.
     pub(crate) gain_fill_rows_visited: u64,
+    /// Count of startable preferences the actor rebuilt from scratch.
+    pub(crate) startable_keys_built: u64,
 }
 
 /// Spawn the actor thread for `root` (`None` runs degraded with no disk I/O).
@@ -105,12 +107,14 @@ pub(crate) struct CacheReadStats {
         root: Option<PathBuf>,
         cleanup_legacy: bool,
         test_secret: Option<[u8; 32]>,
+        memory_limit_mb: Option<usize>,
     ) -> (ReadSender, WriteSender, GainsOfTracksReader) {
         return spawn_with_events(
             root,
             cleanup_legacy,
             test_secret.map(KeystoreAnswer::Opened),
             crate::peakcache_events::noop_keystore_notice_sink(),
+            memory_limit_mb,
         );
     }
 
@@ -128,6 +132,7 @@ pub(super) fn spawn_with_events(
     cleanup_legacy: bool,
     test_answer: Option<KeystoreAnswer>,
     events: crate::peakcache_events::KeystoreNoticeSink,
+    memory_limit_mb: Option<usize>,
 ) -> (ReadSender, WriteSender, GainsOfTracksReader) {
     let (source, is_test) = match test_answer {
         Some(answer) => (keystore_retry::constant_keystore_source(answer), true),
@@ -140,6 +145,7 @@ pub(super) fn spawn_with_events(
         is_test,
         RetryClock::production(),
         events,
+        memory_limit_mb,
     );
 }
 
@@ -159,19 +165,21 @@ pub(super) fn spawn_with_keystore_source(
     is_test: bool,
     clock: RetryClock,
     events: crate::peakcache_events::KeystoreNoticeSink,
+    memory_limit_mb: Option<usize>,
 ) -> (ReadSender, WriteSender, GainsOfTracksReader) {
         let shared = Arc::new(SharedQueues::new());
         let read_tx = ReadSender::new(&shared);
         let write_tx = WriteSender::new(&shared);
-        // What:     Compute this machine's cache cap and take the gain table's byte share from cache_budget::split.
-        // Why:      The design bounds the table by the same cap and share the cache uses, so no second ratio drifts.
+        // What:     Compute the cap from the saved memory limit and take the gain table's share from cache_budget::split.
+        // Why:      The design bounds the table by the same cap and share the cache uses, and a chosen limit holds from
+        //           the first opening before anything is filled.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const [cap] = cacheBudgetCurrent();
+        // const [cap, transient] = memoryLimit.capAndTransient(memoryLimitMb);
         // const budget = cacheBudgetSplit(cap).gain_table;
         // ```
-        let (cap, _transient) = cache_budget::current();
+        let (cap, transient) = crate::memory_limit::cap_and_transient(memory_limit_mb);
         let gain_table_budget: usize = cache_budget::split(cap).gain_table;
         // What:     Build the single-writer table and take one reader handle for the CacheHandle.
         // Why:      The actor thread owns the writer while the controller's handle carries only reads.
@@ -192,7 +200,18 @@ pub(super) fn spawn_with_keystore_source(
         // return [readTx, writeTx, gainsReader];
         // ```
         thread::spawn(move || {
-            run::run(root, cleanup_legacy, source, is_test, clock, shared, events, gains);
+            run::run(
+                root,
+                cleanup_legacy,
+                source,
+                is_test,
+                clock,
+                shared,
+                events,
+                gains,
+                cap,
+                transient,
+            );
         });
         return (read_tx, write_tx, gains_reader);
     }
@@ -263,3 +282,17 @@ mod tests;
 #[cfg(test)]
 #[path = "peakcache_service/actor_gains_tests.rs"]
 mod actor_gains_tests;
+
+/// What:
+///     `mod cap_change_tests;` attaches the tests of the memory-limit actor message and opening limit.
+/// Why:
+///     The cap change touches the library,
+///     the table and the preload schedule as one actor operation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./peakcache_cap_change_tests";
+/// ```
+#[cfg(test)]
+#[path = "peakcache_cap_change_tests.rs"]
+mod cap_change_tests;

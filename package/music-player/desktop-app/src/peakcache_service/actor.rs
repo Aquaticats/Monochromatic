@@ -139,6 +139,16 @@ pub(super) struct ActorState {
     pub(super) gains: GainsOfTracksHeldInMemory,
     /// Ordering and idle flags of the gain-table fill.
     pub(super) gain_fill: GainFillState,
+    /// What:
+    ///     `memory_cap` is the resident cap in bytes the open cache and its gain table last took.
+    /// Why:
+    ///     A cap change compares the new limit with this one to know whether to preload again.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// memoryCap: number;
+    /// ```
+    pub(super) memory_cap: usize,
     /// Number of single-path `get_path` lookups served,
     /// for read-path tests.
     #[cfg(test)]
@@ -182,6 +192,10 @@ pub(super) struct ActorState {
     /// for the bounded slice test.
     #[cfg(test)]
     pub(super) gain_fill_rows_visited: u64,
+    /// Number of startable preferences built from scratch,
+    /// for the unchanged-scroll test.
+    #[cfg(test)]
+    pub(super) startable_keys_built: u64,
     /// Whether the next test preload reports a read error instead of reading.
     #[cfg(test)]
     pub(super) preload_fails_for_test: bool,
@@ -199,6 +213,7 @@ impl ActorState {
         events: KeystoreNoticeSink,
         wake: WakeSender,
         gains: GainsOfTracksHeldInMemory,
+        memory_cap: usize,
     ) -> Self {
         return Self {
             library,
@@ -222,6 +237,7 @@ impl ActorState {
             read_ahead: ReadAheadState::new(),
             gains,
             gain_fill: GainFillState::new(),
+            memory_cap,
             #[cfg(test)]
             path_lookups: 0,
             #[cfg(test)]
@@ -241,6 +257,8 @@ impl ActorState {
             gain_fill_paths_looked_up: 0,
             #[cfg(test)]
             gain_fill_rows_visited: 0,
+            #[cfg(test)]
+            startable_keys_built: 0,
             #[cfg(test)]
             preload_fails_for_test: false,
         };
@@ -289,6 +307,7 @@ impl ActorState {
             startable_path_entries_received: self.startable_path_entries_received,
             gain_fill_paths_looked_up: self.gain_fill_paths_looked_up,
             gain_fill_rows_visited: self.gain_fill_rows_visited,
+            startable_keys_built: self.startable_keys_built,
         };
     }
 

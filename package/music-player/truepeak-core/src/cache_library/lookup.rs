@@ -474,6 +474,27 @@ impl Library {
     }
 
     /// What:
+    ///     `pub fn resident_cap(&self) -> usize` reports the byte cap the open library currently uses.
+    /// Why:
+    ///     The desktop cap-change tests check that the library took a chosen opening cap and each later
+    ///     `set_cap` without reading private generation state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// residentCap(): number { return this.cap; }
+    /// ```
+    pub fn resident_cap(&self) -> usize {
+        // What:     Copy the stored resident cap out for the caller. Tail expression.
+        // Why:      Later generation openings use the same value a cap change stored.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.cap;
+        // ```
+        return self.cap;
+    }
+
+    /// What:
     ///     `test_cap` returns the library's current resident cap for tests.
     /// Why:
     ///     The cap-change tests check the stored cap changed with the open library.

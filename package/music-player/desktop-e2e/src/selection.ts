@@ -19,7 +19,7 @@
 /**
  The sessions of a run, in the order they run.
  */
-export type SessionName = 'auto-play' | 'dialog' | 'narrow' | 'quit' | 'states' | 'text-size' | 'visual' | 'wide';
+export type SessionName = 'auto-play' | 'dialog' | 'memory' | 'narrow' | 'quit' | 'states' | 'text-size' | 'visual' | 'wide';
 
 /**
  The group prefixes and exact ids that bring a session into a filtered run.
@@ -84,6 +84,11 @@ export const SESSION_RULES: readonly SessionRule[] = [
   {
     name: 'text-size',
     prefixes: ['text-size',],
+    exact: [],
+  },
+  {
+    name: 'memory',
+    prefixes: ['memory',],
     exact: [],
   },
   {

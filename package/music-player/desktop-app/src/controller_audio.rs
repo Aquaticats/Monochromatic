@@ -385,6 +385,7 @@ impl Controller {
             auto_play_on_select: stored.auto_play_on_select,
             invert_theme: stored.invert_theme,
             text_sizes: stored.text_sizes,
+            memory_limit_mb: stored.memory_limit_mb,
         };
     }
 

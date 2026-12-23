@@ -53,6 +53,19 @@ mod ui_auto_play_window_tests;
 #[path = "ui_text_size_window_tests.rs"]
 mod ui_text_size_window_tests;
 
+/// What:
+///     `ui_memory_window_tests` checks the Memory for track levels row and page (D144).
+/// Why:
+///     The setting is reached only through the composed window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./ui_memory_window_tests";
+/// ```
+#[cfg(test)]
+#[path = "ui_memory_window_tests.rs"]
+mod ui_memory_window_tests;
+
 /// Window tests of the shared NumberStepper component:
 /// centring the number and unit for a text size and for six-digit megabytes,
 /// and the step and button descriptions the caller sets.

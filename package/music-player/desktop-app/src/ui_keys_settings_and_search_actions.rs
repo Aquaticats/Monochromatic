@@ -101,6 +101,19 @@ pub(super) fn run_settings_action(
                 }
                 crate::ui_text_size::close_text_size_page(window);
             }
+            // What:     Escape on the Memory page leaves its number field or closes it. Tail-like match arm.
+            // Why:      The Memory page follows the Text size page's Escape rule.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Route.Memory => { if (window.numberEditing) return false; uiMemory.closeMemoryPage(window); },
+            // ```
+            Route::Memory => {
+                if window.get_number_editing() {
+                    return false;
+                }
+                crate::ui_memory::close_memory_page(window);
+            }
             Route::Player | Route::TemplateEditor => {
                 tracing::warn!(route = ?context.route, "Back was classified on a page this action does not close");
                 return false;

@@ -1246,7 +1246,7 @@ private val APPEARANCE_ICON_COLORS = SettingsIconColors(Color(0xFFFFB683), Color
 private val ABOUT_ICON_COLORS = SettingsIconColors(Color(0xFFA1C9FF), Color(0xFF04409F))
 
 /** Purple for Memory. */
-private val TRACK_LEVEL_MEMORY_ICON_COLORS = SettingsIconColors(Color(0xFFD0BCFF), Color(0xFF4F378B))
+private val TRACK_LEVEL_MEMORY_ICON_COLORS = SettingsIconColors(Color(0xFFD9BAFD), Color(0xFF5629A4))
 
 /** Icons keep their group colors through theme changes, accent changes and template selection. */
 @Composable

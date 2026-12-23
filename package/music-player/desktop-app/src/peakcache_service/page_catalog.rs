@@ -81,6 +81,16 @@ pub(super) struct PageCatalog {
     page_slots: HashMap<String, usize>,
     /// `(page slot, row index)` of each known track path.
     row_of_path: HashMap<PathBuf, (usize, usize)>,
+    /// What:
+    ///     `generation` counts the changes to the catalog's rows.
+    /// Why:
+    ///     The gain fill skips rebuilding its startable preference when the same catalog is still listed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// generation: number;
+    /// ```
+    generation: u64,
 }
 
 /// Listing and lookup operations over the pages of the current scan.
@@ -106,6 +116,14 @@ impl PageCatalog {
             pages: Vec::new(),
             page_slots: HashMap::new(),
             row_of_path: HashMap::new(),
+            // What:     Start the change count at zero for an empty catalog.
+            // Why:      The first listed row then gives the catalog its first distinct generation.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // generation: 0,
+            // ```
+            generation: 0,
         };
     }
 
@@ -123,6 +141,34 @@ impl PageCatalog {
         self.pages.clear();
         self.page_slots.clear();
         self.row_of_path.clear();
+        // What:     Count the cleared catalog as one more generation.
+        // Why:      Cached startable preferences name the old pages and must not match the new listing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.generation += 1;
+        // ```
+        self.generation = self.generation.wrapping_add(1);
+    }
+
+    /// What:
+    ///     `pub(super) fn generation(&self) -> u64` reports the count of catalog row changes.
+    /// Why:
+    ///     The gain fill compares it with the generation its startable preference was built from.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// generation(): number { return this.generation; }
+    /// ```
+    pub(super) fn generation(&self) -> u64 {
+        // What:     Copy the change count out for the caller. Tail expression.
+        // Why:      A value lets the gain fill remember which catalog its preference built from.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.generation;
+        // ```
+        return self.generation;
     }
 
     /// What:
@@ -220,6 +266,14 @@ impl PageCatalog {
                 });
                 self.pages[page_slot].clusters_computed = false;
                 self.row_of_path.insert(row.path, (page_slot, row_index));
+                // What:     Count one more row in the catalog generation.
+                // Why:      A new open-page row changes the keys the startable preference must cover.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.generation += 1;
+                // ```
+                self.generation = self.generation.wrapping_add(1);
             }
         }
     }

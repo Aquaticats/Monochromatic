@@ -39,6 +39,7 @@ impl super::CacheHandle {
             true,
             clock.clone(),
             events,
+            None,
         );
         return super::CacheHandle {
             read_tx,

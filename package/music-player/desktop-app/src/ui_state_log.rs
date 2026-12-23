@@ -217,6 +217,17 @@ struct StateSnapshot {
     text_size_folder_name_px: u16,
     /// Size in pixels of the track titles.
     text_size_track_title_px: u16,
+    /// What:
+    /// `memory_limit_mb` is the chosen whole-MB memory limit for saved track levels,
+    /// or `null` for Automatic.
+    /// Why:
+    /// the end-to-end run reads the setting from the state line after changing it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// memoryLimitMb: number | null;
+    /// ```
+    memory_limit_mb: Option<usize>,
 }
 
 /// What:
@@ -285,6 +296,14 @@ pub(crate) fn emit(
             text_size_group_heading_px: state.text_sizes.get(TextElement::GroupHeading),
             text_size_folder_name_px: state.text_sizes.get(TextElement::FolderName),
             text_size_track_title_px: state.text_sizes.get(TextElement::TrackTitle),
+            // What:     Copy the chosen memory limit or Automatic into the state line. Field of the literal.
+            // Why:      The end-to-end run asserts the saved and shown limit.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // memoryLimitMb: state.memoryLimitMb,
+            // ```
+            memory_limit_mb: state.memory_limit_mb,
         }
     };
     let line = match serde_json::to_string(&snapshot) {

@@ -16,7 +16,7 @@ use i_slint_backend_testing::{
 };
 use slint::ComponentHandle;
 
-use crate::NumberStepper;
+use crate::NumberStepperWindow;
 use crate::Theme;
 use crate::ui_render_support::{
     Frame,
@@ -74,7 +74,7 @@ fn box_of(element: &ElementHandle) -> (f32, f32, f32, f32) {
 /// Why:
 /// every test reads a named part of the stepper.
 fn element_with_id(
-    stepper: &NumberStepper,
+    stepper: &NumberStepperWindow,
     id: &str,
 ) -> ElementHandle {
     return ElementHandle::find_by_element_id(stepper, id)
@@ -87,9 +87,9 @@ fn element_with_id(
 /// Why:
 /// the component must hold six digits and `MB` inside the caller's width,
 /// with the caller's step and spoken button descriptions.
-fn memory_stepper() -> NumberStepper {
+fn memory_stepper() -> NumberStepperWindow {
     init_platform();
-    let stepper = NumberStepper::new().expect("the stepper builds on the testing backend");
+    let stepper = NumberStepperWindow::new().expect("the stepper window builds on the testing backend");
     stepper.set_label("Memory".into());
     stepper.set_unit("MB".into());
     stepper.set_spoken_unit("megabytes".into());
@@ -113,9 +113,9 @@ fn memory_stepper() -> NumberStepper {
 /// Why:
 /// the page's two-digit value must centre in its 60 px cell,
 /// and an empty description keeps the page's "Smaller Track titles" wording.
-fn text_size_stepper() -> NumberStepper {
+fn text_size_stepper() -> NumberStepperWindow {
     init_platform();
-    let stepper = NumberStepper::new().expect("the stepper builds on the testing backend");
+    let stepper = NumberStepperWindow::new().expect("the stepper window builds on the testing backend");
     stepper.set_label("Track titles".into());
     stepper.set_value(14);
     stepper.set_minimum(10);
@@ -133,7 +133,7 @@ fn text_size_stepper() -> NumberStepper {
 /// the unit used to sit flush against the right edge;
 /// the pair must hold even side space at rest and while typing.
 fn assert_pair_centred(
-    stepper: &NumberStepper,
+    stepper: &NumberStepperWindow,
     value_id: &str,
 ) {
     let cell = box_of(&element_with_id(stepper, "NumberStepper::number-cell"));
@@ -226,6 +226,8 @@ fn the_number_cell_outlines_at_rest_and_changes_while_typing_in_both_schemes() {
     chord(&rendered.app, &["Ctrl", "Alt"], "s");
     rendered.wait(300);
     tap(&rendered.app, "End");
+    // End lands on Licenses; Up reaches the Memory row, then the Text size row.
+    tap(&rendered.app, "Up");
     tap(&rendered.app, "Up");
     tap(&rendered.app, "Enter");
     rendered.wait(400);

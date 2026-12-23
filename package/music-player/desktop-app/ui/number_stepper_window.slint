@@ -1,0 +1,66 @@
+// One number stepper filling a window, so the window tests can build the shared stepper alone with the memory
+// setting's six digits, unit, step and button descriptions. Slint warns about an exported component that inherits no
+// Window, so this small window stands between the tests and the stepper, the way DeckGeometryWindow does for the
+// transport deck. The app never instantiates it.
+import { NumberStepper } from "number_stepper.slint";
+
+export component NumberStepperWindow inherits Window {
+    // Name of the setting the number belongs to, such as Track titles.
+    in property <string> label: "";
+    // Unit shown beside the number, such as px.
+    in property <string> unit: "px";
+    // Unit as assistive technology speaks it, such as pixels.
+    in property <string> spoken-unit: "pixels";
+    // Current applied whole number.
+    in property <int> value: 0;
+    // Smallest and largest number the field and the buttons allow.
+    in property <int> minimum: 0;
+    in property <int> maximum: 100;
+    // Fixed width of the number and unit cell, independent of the value's digit count.
+    in property <length> number-width: 56px;
+    // Step assistive technology reports for one increment or decrement.
+    in property <int> step: 1;
+    // What assistive technology reads on the minus button; empty keeps the stepper's default.
+    in property <string> decrease-description: "";
+    // What assistive technology reads on the plus button; empty keeps the stepper's default.
+    in property <string> increase-description: "";
+    // Prefix of the focus labels of the three targets.
+    in property <string> focus-prefix: "number";
+    // Corner radius the focus ring follows around the number cell.
+    in property <length> number-radius: 4px;
+    // False when no smaller size is allowed.
+    in property <bool> can-decrease: true;
+    // False when no larger size is allowed.
+    in property <bool> can-increase: true;
+    // Fires when the minus button is pressed.
+    callback decrease();
+    // Fires when the plus button is pressed.
+    callback increase();
+    // Fires with the new whole number after Enter, leaving the field or a paste applies a value.
+    callback edited(int);
+    // True while the number is being typed.
+    out property <bool> editing: stepper.editing;
+
+    width: stepper.width;
+    height: stepper.height;
+
+    stepper := NumberStepper {
+        label: root.label;
+        unit: root.unit;
+        spoken-unit: root.spoken-unit;
+        value: root.value;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        number-width: root.number-width;
+        step: root.step;
+        decrease-description: root.decrease-description;
+        increase-description: root.increase-description;
+        focus-prefix: root.focus-prefix;
+        number-radius: root.number-radius;
+        can-decrease: root.can-decrease;
+        can-increase: root.can-increase;
+        decrease => { root.decrease(); }
+        increase => { root.increase(); }
+        edited(value) => { root.edited(value); }
+    }
+}

@@ -168,6 +168,7 @@ pub fn key_route(route: Route) -> KeyRoute {
         Route::TemplateEditor => KeyRoute::EditorPage,
         Route::Licenses => KeyRoute::Licenses,
         Route::TextSize => KeyRoute::TextSize,
+        Route::Memory => KeyRoute::Memory,
     };
 }
 

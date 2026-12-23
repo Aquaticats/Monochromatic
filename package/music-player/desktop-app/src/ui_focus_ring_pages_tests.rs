@@ -216,6 +216,8 @@ fn the_text_size_page_number_and_step_button_rings_follow_the_cell_and_the_circl
     let rendered = Rendered::new(443, 900);
     open_settings(&rendered);
     tap(&rendered.app, "End");
+    // Up from Licenses passes the Memory row to Text size.
+    tap(&rendered.app, "Up");
     tap(&rendered.app, "Up");
     tap(&rendered.app, "Enter");
     rendered.wait(400);

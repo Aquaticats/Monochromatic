@@ -1,0 +1,376 @@
+// The Memory page opened by the Memory for track levels row of Settings (D144, D146). It holds one whole-MB number
+// stepper with the MB unit and the Reset to Automatic row. On a wide window it fills Settings' right pane beside the
+// list; on a narrow window it fills the window and has a Back target in its header, in the same geometry as the Text
+// size page. The stepper is the shared NumberStepper component, which knows nothing about memory limits.
+import { Theme } from "theme.slint";
+import { StateLayer } from "state_layer.slint";
+import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
+import { Scrollbar } from "scrollbar.slint";
+import { NumberStepper } from "number_stepper.slint";
+
+// One row of the page: the name of the setting and its number stepper. In a pane too narrow for both on one line
+// the stepper sits under the name and the row grows by that line.
+component MemoryRow inherits Rectangle {
+    // Name of the setting, such as Memory for track levels.
+    in property <string> label: "";
+    // Whole MB the control shows.
+    in property <int> value: 0;
+    // Smallest and largest whole MB the field and the buttons allow.
+    in property <int> minimum: 1;
+    in property <int> maximum: 100;
+    // Step assistive technology reports for one increment or decrement.
+    in property <int> step: 1;
+    // Spoken descriptions of the two buttons and whether each can move.
+    in property <string> decrease-description: "";
+    in property <string> increase-description: "";
+    in property <bool> can-decrease: true;
+    in property <bool> can-increase: true;
+    // Prefix of this row's stepper focus labels.
+    in property <string> focus-prefix: "memory";
+    // True so the number takes keyboard focus when the page opens.
+    in property <bool> first: true;
+    // Corner radii at the top and the bottom edge of the row.
+    in property <length> radius-top: 2px;
+    in property <length> radius-bottom: 2px;
+    // Height of a row that is not stacked, the same 72 px as every other Settings row.
+    in property <length> row-height: 72px;
+    // Width under which the stepper moves under the name: six digits with MB need the wider stepper.
+    in property <length> stack-below: 440px;
+    callback decrease();
+    callback increase();
+    callback edited(int);
+    // Fires with the row's y inside its group and its height when the keyboard arrives on it.
+    callback reveal(length, length);
+    callback editing-changed(bool);
+
+    property <bool> stacked: self.width < root.stack-below;
+    // Puts the keyboard on the number one frame after the page is created and laid out: a stop focused while the
+    // page is still being built loses the keyboard focus, so the timer waits one frame, as the list panes do.
+    focus-timer := Timer {
+        interval: 16ms;
+        running: root.first;
+        triggered => {
+            self.running = false;
+            controls.focus-number();
+        }
+    }
+    height: root.stacked ? 12px + label-line.preferred-height + 4px + 48px + 8px : root.row-height;
+
+    label-line := Text {
+        x: 16px;
+        y: root.stacked ? 12px : (root.height - self.preferred-height) / 2;
+        width: root.stacked ? parent.width - 32px : parent.width - 16px - 12px - 192px - 8px;
+        text: root.label;
+        font-size: Theme.body-large;
+        color: Theme.on-surface;
+        wrap: word-wrap;
+    }
+    controls := NumberStepper {
+        x: root.stacked ? 8px : parent.width - self.width - 8px;
+        y: root.stacked ? root.height - self.height - 8px : (root.height - self.height) / 2;
+        label: root.label;
+        unit: "MB";
+        spoken-unit: "megabytes";
+        value: root.value;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        number-width: 96px;
+        step: root.step;
+        decrease-description: root.decrease-description;
+        increase-description: root.increase-description;
+        can-decrease: root.can-decrease;
+        can-increase: root.can-increase;
+        focus-prefix: root.focus-prefix;
+        decrease => { root.decrease(); }
+        increase => { root.increase(); }
+        edited(value) => { root.edited(value); }
+        touched => { root.reveal(root.y, root.height); }
+        editing-changed(editing) => { root.editing-changed(editing); }
+    }
+}
+
+// The Memory page: its header with Back when not embedded, its one row and Reset to Automatic below.
+export component MemoryPage inherits Rectangle {
+    background: Theme.canvas;
+    clip: true;
+
+    // True when the page sits in Settings' right pane: no Back target, just the pane title.
+    in property <bool> embedded: false;
+    // Name of the setting.
+    in property <string> label: "Memory for track levels";
+    // Whole MB the control shows.
+    in property <int> value: 0;
+    // Smallest and largest whole MB the field and the buttons allow.
+    in property <int> minimum: 1;
+    in property <int> maximum: 100;
+    // Step assistive technology reports for one increment or decrement.
+    in property <int> step: 1;
+    // Spoken descriptions of the two buttons and whether each can move.
+    in property <string> decrease-description: "";
+    in property <string> increase-description: "";
+    in property <bool> can-decrease: true;
+    in property <bool> can-increase: true;
+    // True when a size was chosen: the Reset to Automatic row then works.
+    in property <bool> memory-chosen: false;
+    // The line under the reset title, stating what the reset does.
+    in property <string> reset-line: "";
+    // Opacity of the page, 1 at rest.
+    in property <float> pane-opacity: 1;
+    // True while a number is being typed; the host lets Escape reach the field then instead of closing the page.
+    in-out property <bool> number-editing: false;
+
+    // Fires with a step of -1 or 1 when a minus or plus button is pressed.
+    callback step-memory(int);
+    // Fires with a typed whole number inside the limits when typing applies a size.
+    callback set-memory(int);
+    // Fires when the Reset to Automatic row is clicked, or Space or Enter is pressed on it.
+    callback reset-memory();
+    // Fires when the Back target in the header is tapped or pressed from the keyboard.
+    callback back();
+
+    // Back arrow path on a 24 by 24 grid, the same as the Settings header.
+    property <string> back-path: "M20 11 H7.83 l5.59 -5.59 L12 4 l-8 8 8 8 l1.41 -1.41 L7.83 13 H20 v-2 Z";
+    // Header height and row geometry, in the Settings page's measures.
+    property <length> header-height: 64px;
+    property <length> side-margin: 16px;
+    property <length> row-height: 72px;
+    property <length> row-gap: 2px;
+    property <length> group-radius: 14px;
+    property <length> joint-radius: 2px;
+
+    // Scrolls the body so the row the keyboard just reached shows whole, with 8 px of margin.
+    function reveal(row-y: length, row-height: length) {
+        let view-top = -body-flick.content-y;
+        let view-bottom = view-top + body-flick.height;
+        if (row-y - 8px < view-top) {
+            body-flick.content-y = row-y - 8px < 0px ? 0px : -(row-y - 8px);
+        } else if (row-y + row-height + 8px > view-bottom) {
+            body-flick.content-y = max(body-flick.height - body-flick.content-height, -(row-y + row-height + 8px - body-flick.height));
+        }
+    }
+
+    // Header with the Back target when not embedded and the page title, drawn on the canvas with no band and no divider.
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.header-height;
+
+        if !root.embedded : Rectangle {
+            // Circular hover and pressed layer over the 56 px Back target, 16 px from the edge.
+            StateLayer {
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                radius: 28px;
+                tint: Theme.on-surface;
+                hovered: back-touch.has-hover;
+                pressed: back-touch.pressed;
+            }
+            Path {
+                x: 32px;
+                y: 20px;
+                width: 24px;
+                height: 24px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: root.back-path;
+                fill: Theme.on-surface;
+            }
+            back-touch := TouchArea {
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                mouse-cursor: pointer;
+                accessible-role: button;
+                accessible-label: "Back";
+                accessible-action-default => { root.back(); }
+                clicked => {
+                    Focus.ring-visible = false;
+                    root.back();
+                }
+                Tooltip {
+                    text: @markdown("Back (\{Keys.texts.back})");
+                }
+            }
+            back-stop := FocusStop {
+                label: "memory-back";
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                activated => { root.back(); }
+            }
+            FocusRing {
+                x: 16px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                round: true;
+                active: back-stop.ring;
+            }
+        }
+        Text {
+            x: root.embedded ? 24px : 98px;
+            y: 0px;
+            width: parent.width - self.x - 16px;
+            height: root.header-height;
+            text: root.label;
+            font-size: Theme.title-large;
+            color: Theme.on-surface;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    // Body below the header. It scrolls when the row stacks in a narrow pane.
+    body-flick := Flickable {
+        x: 0px;
+        y: root.header-height;
+        width: root.width;
+        height: root.height - root.header-height;
+        content-width: root.width;
+        content-height: body.preferred-height;
+
+        body := VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            spacing: 0px;
+            padding-top: 16px;
+            padding-bottom: 18px;
+
+            memory-group := VerticalLayout {
+                padding-left: root.side-margin;
+                padding-right: root.side-margin;
+                spacing: root.row-gap;
+
+                MemoryRow {
+                    label: root.label;
+                    value: root.value;
+                    minimum: root.minimum;
+                    maximum: root.maximum;
+                    step: root.step;
+                    decrease-description: root.decrease-description;
+                    increase-description: root.increase-description;
+                    can-decrease: root.can-decrease;
+                    can-increase: root.can-increase;
+                    radius-top: root.group-radius;
+                    radius-bottom: root.joint-radius;
+                    reveal(row-y, row-height) => { root.reveal(memory-group.y + row-y, row-height); }
+                    decrease => { root.step-memory(-1); }
+                    increase => { root.step-memory(1); }
+                    edited(value) => { root.set-memory(value); }
+                    editing-changed(editing) => { root.number-editing = editing; }
+                }
+
+                // Reset to Automatic: one action back to the automatic size. At Automatic it does nothing, and says so
+                // in its line in a faded title (two channels, not color alone).
+                reset-row := Rectangle {
+                    property <bool> keyboard-focused: reset-stop.ring;
+                    height: root.row-height;
+
+                    reset-pill := Rectangle {
+                        background: transparent;
+                        border-top-left-radius: root.joint-radius;
+                        border-top-right-radius: root.joint-radius;
+                        border-bottom-left-radius: root.group-radius;
+                        border-bottom-right-radius: root.group-radius;
+                        Rectangle {
+                            background: root.memory-chosen && reset-touch.pressed ? Theme.on-surface.with-alpha(0.12)
+                                : (root.memory-chosen && reset-touch.has-hover ? Theme.on-surface.with-alpha(0.08) : transparent);
+                            border-top-left-radius: root.joint-radius;
+                            border-top-right-radius: root.joint-radius;
+                            border-bottom-left-radius: root.group-radius;
+                            border-bottom-right-radius: root.group-radius;
+                            animate background { duration: 100ms; }
+                        }
+                    }
+                    FocusRing {
+                        active: reset-stop.ring;
+                        radius-tl: root.joint-radius;
+                        radius-tr: root.joint-radius;
+                        radius-bl: root.group-radius;
+                        radius-br: root.group-radius;
+                    }
+                    reset-title := Text {
+                        x: 16px;
+                        y: 14px;
+                        width: parent.width - 16px - 16px;
+                        height: 24px;
+                        text: "Reset to Automatic";
+                        font-size: Theme.body-large;
+                        color: root.memory-chosen ? Theme.on-surface : Theme.on-surface.with-alpha(0.38);
+                        overflow: elide;
+                    }
+                    reset-text := Text {
+                        x: 16px;
+                        y: 38px;
+                        width: parent.width - 16px - 16px;
+                        height: 20px;
+                        text: root.reset-line;
+                        font-size: Theme.body-medium;
+                        color: Theme.on-surface-variant;
+                        overflow: elide;
+                    }
+                    reset-stop := FocusStop {
+                        label: "reset-memory";
+                        zone: 6;
+                        activates: false;
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: root.row-height;
+                        gained(reason) => {
+                            root.reveal(memory-group.y + self.y, self.height);
+                        }
+                        extra-key(event) => {
+                            if (event.text == Key.Return || event.text == " ") {
+                                if (root.memory-chosen) {
+                                    root.reset-memory();
+                                }
+                                return true;
+                            }
+                            return false;
+                        }
+                    }
+                    reset-touch := TouchArea {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
+                        enabled: root.memory-chosen;
+                        mouse-cursor: root.memory-chosen ? pointer : default;
+                        accessible-role: button;
+                        accessible-label: "Reset to Automatic";
+                        accessible-description: root.reset-line;
+                        accessible-enabled: root.memory-chosen;
+                        accessible-action-default => {
+                            if (root.memory-chosen) {
+                                root.reset-memory();
+                            }
+                        }
+                        clicked => {
+                            Focus.ring-visible = false;
+                            root.reset-memory();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Scrollbar (D22): always visible and draggable for the pointer, a fading non-interactive bar for touch.
+    Scrollbar {
+        x: root.width - self.width;
+        y: body-flick.y;
+        height: body-flick.height;
+        content-y: body-flick.content-y;
+        content-height: body-flick.content-height;
+        scroll-to(y) => {
+            body-flick.content-y = y;
+        }
+    }
+}

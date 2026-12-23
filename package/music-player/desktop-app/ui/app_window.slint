@@ -19,6 +19,7 @@ import { FirstRunPane } from "first_run.slint";
 import { TrackMenu, TrackMenuItem } from "menu.slint";
 import { SettingsPage, SettingsTemplateRow } from "settings.slint";
 import { TextSizePage } from "text_size_page.slint";
+import { MemoryPage } from "memory_page.slint";
 import { LicensesPage } from "licenses.slint";
 import { TemplateEditor, EditorFieldRow, EditorPreviewRow } from "template_editor.slint";
 
@@ -182,10 +183,30 @@ export component AppWindow inherits Window {
     // True while the Settings page should open with the keyboard on its Text size row, as when the Text size page was
     // just closed.
     in-out property <bool> settings-start-on-text-size: false;
+    // True while the Settings page should open with the keyboard on its Memory for track levels row.
+    in-out property <bool> settings-start-on-memory: false;
     // The line under the Text size row's title, stating the four sizes now in force.
     in property <string> text-size-summary: "";
     // The four sizes spoken with their text names, for the Settings row's accessible description.
     in property <string> text-size-spoken: "";
+    // The name of the memory setting, which its page title and stepper label show.
+    in property <string> memory-label: "Memory for track levels";
+    // The line under the Memory for track levels row's title, stating Automatic or the chosen size.
+    in property <string> memory-summary: "";
+    // Whole MB the Memory page shows, its limits and the step assistive technology reports.
+    in property <int> memory-value: 0;
+    in property <int> memory-minimum: 1;
+    in property <int> memory-maximum: 100;
+    in property <int> memory-step: 1;
+    // Spoken descriptions of the Memory page's two buttons and whether each can move.
+    in property <string> memory-decrease-description: "";
+    in property <string> memory-increase-description: "";
+    in property <bool> memory-can-decrease: true;
+    in property <bool> memory-can-increase: true;
+    // True when a size was chosen: the Reset to Automatic row then works.
+    in property <bool> memory-chosen: false;
+    // The line under the reset title, stating what the reset does.
+    in property <string> memory-reset-line: "";
     // True while a number stepper is being typed; the key handler then lets Escape reach the field instead of closing
     // the page.
     in-out property <bool> number-editing: false;
@@ -313,6 +334,16 @@ export component AppWindow inherits Window {
     callback settings-open-text-size();
     // Back on the Text size page, by its arrow or Escape; the Rust side returns to Settings or closes it.
     callback text-size-back();
+    // The Memory for track levels row was activated by a click, Space or Enter; the Rust side opens its page.
+    callback settings-open-memory();
+    // Back on the Memory page, by its arrow or Escape; the Rust side returns to Settings or closes it.
+    callback memory-back();
+    // A Memory stepper moved by one power of two: the step, -1 or 1. The Rust side applies and saves the new size.
+    callback settings-step-memory(int);
+    // A memory size was typed and applied: the whole new size in MB. The Rust side clamps, saves and shows it.
+    callback settings-set-memory(int);
+    // The Reset to Automatic row was activated; the Rust side puts the limit back to Automatic and saves it.
+    callback settings-reset-memory();
     // The Licenses row was activated by a click, Space or Enter; the Rust side opens the Licenses page.
     callback settings-open-licenses();
     // Back on the Licenses page, by its arrow or Escape; the Rust side returns to Settings.
@@ -637,7 +668,7 @@ export component AppWindow inherits Window {
     // Settings route: the Templates rows. Narrow, a tap opens that template's editor page. Wide, the page is the left pane
     // and a row selects the template that the right pane edits in place. Text size and Licenses keep the list mounted
     // in the wide form and mark their row selected.
-    if root.route == 2 || ((root.route == 4 || root.route == 5) && root.unfolded) : SettingsPage {
+    if root.route == 2 || ((root.route == 4 || root.route == 5 || root.route == 6) && root.unfolded) : SettingsPage {
         opacity: root.unfolded ? 1 : root.page-enter;
         x: 0px;
         y: 0px;
@@ -650,16 +681,20 @@ export component AppWindow inherits Window {
         selected-index: root.settings-selected;
         licenses-selected: root.route == 4;
         text-size-selected: root.route == 5;
+        memory-selected: root.route == 6;
         auto-play-enabled: root.auto-play-on-select;
         auto-play-text: root.auto-play-on-select-text;
         start-on-licenses <=> root.settings-start-on-licenses;
         start-on-text-size <=> root.settings-start-on-text-size;
+        start-on-memory <=> root.settings-start-on-memory;
         text-size-summary: root.text-size-summary;
         text-size-spoken: root.text-size-spoken;
+        memory-summary: root.memory-summary;
         keystore-notice: root.keystore-notice;
         toggle-auto-play => { root.settings-toggle-auto-play(); }
         invert-changed(value) => { root.settings-invert-changed(value); }
         open-text-size => { root.settings-open-text-size(); }
+        open-memory => { root.settings-open-memory(); }
         open-licenses => { root.settings-open-licenses(); }
         open-template(i) => { root.settings-open-template(i); }
         select-template(i) => { root.settings-select-template(i); }
@@ -693,6 +728,33 @@ export component AppWindow inherits Window {
         set-text-size(index, value) => { root.settings-set-text-size(index, value); }
         reset-text-sizes => { root.settings-reset-text-sizes(); }
         back => { root.text-size-back(); }
+    }
+
+    // The Memory page: the memory-limit stepper and Reset to Automatic. On a wide window it fills the right pane
+    // beside the list; on a narrow window it fills the window and its header has Back.
+    if root.route == 6 : MemoryPage {
+        opacity: root.page-enter;
+        x: root.unfolded ? root.settings-list-width : 0px;
+        y: 0px;
+        width: root.width - self.x;
+        height: root.height;
+        embedded: root.unfolded;
+        label: root.memory-label;
+        value: root.memory-value;
+        minimum: root.memory-minimum;
+        maximum: root.memory-maximum;
+        step: root.memory-step;
+        decrease-description: root.memory-decrease-description;
+        increase-description: root.memory-increase-description;
+        can-decrease: root.memory-can-decrease;
+        can-increase: root.memory-can-increase;
+        memory-chosen: root.memory-chosen;
+        reset-line: root.memory-reset-line;
+        number-editing <=> root.number-editing;
+        step-memory(step) => { root.settings-step-memory(step); }
+        set-memory(value) => { root.settings-set-memory(value); }
+        reset-memory => { root.settings-reset-memory(); }
+        back => { root.memory-back(); }
     }
 
     // Right pane of the wide Settings: the editor of the selected row, shown in place. It has no header band or Back of

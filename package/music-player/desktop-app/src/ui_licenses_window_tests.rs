@@ -160,12 +160,12 @@ fn the_licenses_row_is_a_labelled_button_under_an_about_heading_in_both_forms() 
             Some("Third-party notices"),
             "width {width}"
         );
-        // The row sits one 44 px heading below the collapsed Text size row that ends Appearance, 16 px in from the
-        // pane edges, and is as tall as every row.
+        // The row sits one 44 px heading below the Memory row that ends the groups, 16 px in from the pane edges,
+        // and is as tall as every row.
         let switch = only(&app, "SettingsPage::switch-row");
-        let reset = only(&app, "SettingsPage::size-toggle");
+        let memory = only(&app, "SettingsPage::memory-touch");
         let (switch_x, _switch_y, switch_width, _switch_height) = box_of(&switch);
-        let (_reset_x, reset_y, _reset_width, reset_height) = box_of(&reset);
+        let (_memory_x, memory_y, _memory_width, memory_height) = box_of(&memory);
         let (x, y, row_wide, row_high) = box_of(&touch);
         assert_eq!((x, row_high), (SIDE_MARGIN, ROW_HEIGHT), "width {width}");
         assert_eq!(x, switch_x, "width {width}");
@@ -174,7 +174,7 @@ fn the_licenses_row_is_a_labelled_button_under_an_about_heading_in_both_forms() 
             switch_width.min(row_width(list_pane_width(width))),
             "width {width}"
         );
-        assert_eq!(y, reset_y + reset_height + HEADING_HEIGHT, "width {width}");
+        assert_eq!(y, memory_y + memory_height + HEADING_HEIGHT, "width {width}");
     }
 }
 

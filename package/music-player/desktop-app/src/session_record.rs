@@ -83,6 +83,19 @@ pub struct Session {
     /// The defaults are the sizes the app drew before the setting existed.
     #[serde(flatten)]
     pub text_sizes: TextSizes,
+    /// What:
+    /// `memory_limit_mb` is the whole-MB limit for saved track levels,
+    /// or `None` for Automatic.
+    /// Why:
+    /// D144 stores a chosen size in the session file beside the other settings;
+    /// Automatic writes no field so an old file loads unchanged.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// memoryLimitMb?: number;
+    /// ```
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory_limit_mb: Option<usize>,
 }
 
 /// Private permissive input shape that recognizes current and former fields.
@@ -127,6 +140,11 @@ pub(super) struct StoredSession {
     /// and an explicit null is told apart from a missing key.
     #[serde(skip)]
     pub(super) text_sizes: [Option<serde_json::Value>; 4],
+    /// Stored memory limit in whole MB as raw JSON,
+    /// `None` where the key is absent.
+    /// Kept out of serde so one corrupt value becomes Automatic without failing the whole file.
+    #[serde(skip)]
+    pub(super) memory_limit: Option<serde_json::Value>,
 }
 
 /// Supplies defaults for missing fields in the permissive input shape.
@@ -147,6 +165,7 @@ impl Default for StoredSession {
             auto_play_on_select: true,
             invert_theme: false,
             text_sizes: [None, None, None, None],
+            memory_limit: None,
         };
     }
 }
@@ -167,6 +186,7 @@ impl Default for Session {
             auto_play_on_select: true,
             invert_theme: false,
             text_sizes: TextSizes::default(),
+            memory_limit_mb: None,
         };
     }
 }

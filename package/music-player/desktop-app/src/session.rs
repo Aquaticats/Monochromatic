@@ -133,6 +133,10 @@ impl Session {
                 auto_play_on_select: stored.auto_play_on_select,
                 invert_theme: stored.invert_theme,
                 text_sizes: Session::text_sizes_from(&stored.text_sizes),
+                memory_limit_mb: crate::memory_limit::stored_or_automatic(
+                    stored.memory_limit.as_ref(),
+                    crate::memory_limit::largest_megabytes(),
+                ),
             },
             should_rewrite,
         );
@@ -164,8 +168,20 @@ impl Session {
                 None => None,
             };
         }
+        // What:     Read the raw JSON of the memory limit field before serde builds the permissive record.
+        // Why:      One corrupt value then becomes Automatic without failing the whole session parse.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const memoryLimit = value?.memory_limit_mb;
+        // ```
+        let memory_limit: Option<serde_json::Value> = match value.as_object() {
+            Some(object) => object.get(crate::memory_limit::SESSION_KEY).cloned(),
+            None => None,
+        };
         let mut stored: StoredSession = serde_json::from_value(value)?;
         stored.text_sizes = text_sizes;
+        stored.memory_limit = memory_limit;
         return Ok((stored, has_current_mode));
     }
 
@@ -321,6 +337,70 @@ impl Session {
     ) -> std::io::Result<()> {
         let mut session = Session::load_at(path);
         session.text_sizes = sizes;
+        return session.save_at(path);
+    }
+
+    /// What:
+    /// `load_memory_limit` reads the memory limit setting;
+    /// Automatic when the file has none or an unreadable value.
+    /// Why:
+    /// the Settings page and the cache opening start from the saved limit,
+    /// and an old file without the key means Automatic.
+    #[must_use]
+    pub fn load_memory_limit() -> Option<usize> {
+        // What:     Read the remembered limit from the loaded session. Tail expression.
+        // Why:      The caller wants only the memory setting and not the rest of the record.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return Session.load().memoryLimitMb ?? null;
+        // ```
+        return Session::load().memory_limit_mb;
+    }
+
+    /// What:
+    /// `save_memory_limit` writes the memory limit setting and keeps every other field as it is.
+    /// Why:
+    /// the Settings stepper saves here while the playback record is rewritten by the controller separately.
+    pub fn save_memory_limit(chosen: Option<usize>) -> std::io::Result<()> {
+        // What:     Resolve the session file path and write the setting into it.
+        // Why:      A profile without a config directory has nowhere to store the setting.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const path = sessionPath(); if (!path) return;
+        // ```
+        let Some(path) = session_path() else {
+            return Ok(());
+        };
+        // What:     Save into the file at that path. Tail expression.
+        // Why:      The tests call the same writer with their own disposable path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return saveMemoryLimitAt(path, chosen);
+        // ```
+        return Session::save_memory_limit_at(&path, chosen);
+    }
+
+    /// What:
+    /// `save_memory_limit_at` is `save_memory_limit` for the session file at `path`.
+    /// Why:
+    /// the persistence tests write a file in a temporary directory,
+    /// never the user's own session file.
+    fn save_memory_limit_at(
+        path: &Path,
+        chosen: Option<usize>,
+    ) -> std::io::Result<()> {
+        // What:     Load the file at `path`, replace the memory field and save the whole record.
+        // Why:      Every other setting must survive the change.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const session = loadAt(path); session.memoryLimitMb = chosen; return session.saveAt(path);
+        // ```
+        let mut session = Session::load_at(path);
+        session.memory_limit_mb = chosen;
         return session.save_at(path);
     }
 

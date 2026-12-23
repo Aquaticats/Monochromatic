@@ -93,6 +93,17 @@ pub enum KeyRoute {
     Licenses,
     /// The Text size page that the Text size row of Settings opens.
     TextSize,
+    /// What:
+    ///     `Memory` is the Memory page that the Memory for track levels row of Settings opens.
+    /// Why:
+    ///     Escape on that page is classified as Back,
+    ///     as on the Text size page.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type KeyRoute = "player" | "search" | "settings" | "editor-page" | "licenses" | "text-size" | "memory";
+    /// ```
+    Memory,
 }
 
 /// What:
@@ -489,6 +500,14 @@ pub(crate) fn scope_allows(
         Scope::EditorPage => request.route == KeyRoute::EditorPage,
         Scope::LicensesPage => request.route == KeyRoute::Licenses,
         Scope::TextSizePage => request.route == KeyRoute::TextSize,
+        // What:     The Memory page accepts the same Escape row as the Text size page.
+        // Why:      Back leaves its number field or closes it the same way.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Scope.MemoryPage => request.route === KeyRoute.Memory,
+        // ```
+        Scope::MemoryPage => request.route == KeyRoute::Memory,
         Scope::EditorOrSettings => {
             matches!(request.route, KeyRoute::Settings | KeyRoute::EditorPage)
         }

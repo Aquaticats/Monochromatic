@@ -221,6 +221,14 @@ pub(crate) fn build_editor(state: &ScreenState) -> TemplateEditorState {
 pub(crate) fn open_settings(window: &AppWindow) {
     window.set_settings_start_on_licenses(false);
     window.set_settings_start_on_text_size(false);
+    // What:     Clear the Memory row start flag when Settings opens from the player. Comment on the new line.
+    // Why:      Only returning from the narrow Memory page asks for the Memory row to hold the keyboard.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // window.setSettingsStartOnMemory(false);
+    // ```
+    window.set_settings_start_on_memory(false);
     {
         let mut state = write_screen();
         state.editor = Some(build_editor(&state));
@@ -274,6 +282,14 @@ pub(super) fn select_template(
     };
     let leaving_licenses = read_screen().route == Route::Licenses;
     let leaving_text_size = read_screen().route == Route::TextSize;
+    // What:     Whether the Memory page is being left for a template row. Comment on the new binding.
+    // Why:      Leaving a page for a row returns to Settings before comparing the selection.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const leavingMemory = readScreen().route === Route.Memory;
+    // ```
+    let leaving_memory = read_screen().route == Route::Memory;
     if leaving_licenses {
         window.set_licenses_lines(slint::ModelRc::default());
         write_screen().route = Route::Settings;
@@ -283,11 +299,23 @@ pub(super) fn select_template(
         window.set_settings_start_on_text_size(false);
         write_screen().route = Route::Settings;
     }
+    // What:     Return to Settings and clear the editing flag when leaving the Memory page. Comment on the new block.
+    // Why:      A row chosen from the wide list replaces the Memory page with its editor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (leavingMemory) { window.setNumberEditing(false); window.setSettingsStartOnMemory(false); writeScreen().route = Route.Settings; }
+    // ```
+    if leaving_memory {
+        window.set_number_editing(false);
+        window.set_settings_start_on_memory(false);
+        write_screen().route = Route::Settings;
+    }
     let already_selected = match read_screen().editor.as_ref() {
         Some(editor) => editor.kind() == kind,
         None => false,
     };
-    if already_selected && !leaving_licenses && !leaving_text_size {
+    if already_selected && !leaving_licenses && !leaving_text_size && !leaving_memory {
         tracing::debug!(
             ?kind,
             "the selected Settings row was chosen again; nothing changes"
@@ -315,6 +343,14 @@ pub(crate) fn close_settings(window: &AppWindow) {
     window.set_licenses_lines(slint::ModelRc::default());
     window.set_number_editing(false);
     window.set_settings_start_on_text_size(false);
+    // What:     Clear the Memory row start flag when Settings closes. Comment on the new line.
+    // Why:      A later opening starts on the first row unless a page's Back asks otherwise.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // window.setSettingsStartOnMemory(false);
+    // ```
+    window.set_settings_start_on_memory(false);
     commit_templates();
     {
         let mut state = write_screen();
