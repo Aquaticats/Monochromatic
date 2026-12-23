@@ -43,6 +43,24 @@ fn pool_history(fixture: &Fixture) -> String {
     return String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
 }
 
+/// What the pool logged after `before` was read,
+/// found by `before`'s last line:
+/// the history is a ring that drops its oldest lines,
+/// so a length taken earlier points nowhere later.
+fn logged_since(
+    fixture: &Fixture,
+    before: &str,
+) -> String {
+    let after: String = pool_history(fixture);
+    // The answer ends with an empty line, and one line alone can be logged twice within its second.
+    let lines: Vec<&str> = before.trim_end().lines().collect();
+    let last: String = lines[lines.len().saturating_sub(3)..].join("\n");
+    let (_older, since) = after
+        .rsplit_once(last.as_str())
+        .expect("the history still holds the last lines read before");
+    return String::from(since);
+}
+
 /// The record of where the last add spent its time.
 fn last_add_timing(fixture: &Fixture) -> String {
     let text: String = std::fs::read_to_string(fixture.common().join(ADD_TIMING_FILE))
@@ -128,12 +146,9 @@ fn a_retry_destroys_a_clone_nobody_wrote_into_without_comparing_it() {
     assert!(timing.contains("zfsProofUntouched"), "{timing}");
     assert!(!timing.contains("zfsProofWatch"), "no watch was set: {timing}");
     assert!(!timing.contains("zfsProofCompare"), "nothing was compared: {timing}");
-    let history: String = pool_history(&fixture);
-    assert!(
-        !history[history_before.len()..].contains("cli-git-recovery-"),
-        "no second clone was made: {}",
-        &history[history_before.len()..]
-    );
+    let since: String = logged_since(&fixture, history_before.as_str());
+    assert!(since.contains("destroy"), "the probe sees the settle: {since}");
+    assert!(!since.contains("cli-git-recovery-"), "no second clone was made: {since}");
     assert_eq!(fixture.porcelain("untouched-retry"), "", "the worktree is clean");
     fixture.clear_the_slot("untouched-retry");
     fixture.restore_the_proof_retry_file();
@@ -293,21 +308,23 @@ fn the_next_command_rolls_back_an_add_stopped_at(
     );
     assert!(!fixture.dataset_stands(fixture.clone(name).as_str()), "{said}");
     assert!(!fixture.home().join(format!("{name}.clone-written")).exists());
-    let history: String = pool_history(&fixture);
+    let since: String = logged_since(&fixture, history_before.as_str());
+    assert!(since.contains("destroy"), "the probe sees the rollback: {since}");
     fixture.clear_the_slot(name);
-    return Some((said, String::from(&history[history_before.len()..])));
+    return Some((said, since));
 }
 
 /// An add killed between making its clone and recording what it counts as written leaves no record,
 /// and the next command compares before it destroys.
 #[test]
 fn an_add_killed_before_it_recorded_the_new_clone_is_rolled_back_by_comparing() {
-    let Some((said, _history)) =
+    let Some((said, history)) =
         the_next_command_rolls_back_an_add_stopped_at("untouched-killed-early", "clone-made")
     else {
         return;
     };
     assert!(said.contains("no record says what the first copy"), "{said}");
+    assert!(history.contains(":mount\n"), "the comparison mounts the clone: {history}");
 }
 
 /// An add killed after the record is rolled back without mounting the clone at all.
@@ -321,10 +338,7 @@ fn an_add_killed_after_it_recorded_the_new_clone_is_rolled_back_without_comparin
     assert!(!said.contains("It is compared with"), "{said}");
     assert!(!said.contains("no record says"), "{said}");
     assert!(!history.contains("cli-git-recovery-"), "{history}");
-    assert!(
-        !history.contains("mount-desired-state=v1:mount") && !history.contains(":mount\n"),
-        "no mount was asked for: {history}"
-    );
+    assert!(!history.contains(":mount\n"), "no mount was asked for: {history}");
 }
 
 /// A settle killed between its unmount and its destroy leaves the clone unmounted,
@@ -358,8 +372,8 @@ fn a_settle_killed_after_its_unmount_is_finished_by_the_next_add() {
     let timing: String = last_add_timing(&fixture);
     assert!(timing.contains("zfsProofUntouched"), "{timing}");
     assert!(!timing.contains("zfsProofCompare"), "{timing}");
-    let history: String = pool_history(&fixture);
-    assert!(!history[history_before.len()..].contains("cli-git-recovery-"));
+    let since: String = logged_since(&fixture, history_before.as_str());
+    assert!(!since.contains("cli-git-recovery-"), "{since}");
     assert_eq!(fixture.porcelain(name), "", "the worktree is clean");
     fixture.clear_the_slot(name);
     fixture.restore_the_proof_retry_file();
@@ -385,11 +399,11 @@ fn the_service_destroys_an_untouched_gone_clone_without_mounting_it() {
     println!("service pass lines: {lines:?}");
     assert!(!fixture.dataset_stands(gone.clone.as_str()), "{lines:?}");
     assert!(fixture.binding(first).is_none(), "{lines:?}");
-    let history: String = pool_history(&fixture);
+    let since: String = logged_since(&fixture, history_before.as_str());
+    assert!(since.contains("destroy"), "the probe sees the settle: {since}");
     assert!(
-        !history[history_before.len()..].contains("cli-git-settle-"),
-        "the clone was never put at a private slot: {}",
-        &history[history_before.len()..]
+        !since.contains("cli-git-settle-"),
+        "the clone was never put at a private slot: {since}"
     );
     let second: &str = "untouched-gone-written";
     fixture.clear_the_slot(second);
