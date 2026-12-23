@@ -26,6 +26,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { startAFlexFloorStandIn, } from './flex-floor-endpoint-standing-in-fixture.ts';
 import {
+  AGENT_WORK_SLICE,
   ALREADY_RUNNING_EXIT_STATUS,
   BYTES_IN_A_GIBIBYTE,
   FREE_SPACE_FLOOR_BYTES,
@@ -39,16 +40,26 @@ import {
   NEURALWATT_STANDARD,
   NO_POOL_HAS_ROOM,
   NO_SLOT_EXIT_STATUS,
+  OOM_POLICY_OF_A_UNIT,
   OPENCODE_GO,
   POOL_LIMITS_VARIABLE,
   PROVIDER_POOLS,
   type ProviderPool,
+  QWEN_PLAN_DEEPSEEK,
+  TASK_TIME_LIMIT_NOT_ENFORCED_WORD,
+  TURN_CAP_MARGIN,
+  UNIT_IO_WEIGHT,
+  VIRTUAL_WRITER,
   firstDefaultPoolWithRoom,
   freeSpaceFloorTextOf,
   freeSpaceTextOf,
+  isAboveTheTaskTimeLimit,
   poolTakesNoNewRun,
   roomIn,
+  runtimeMaxSecondsOf,
+  swapCapOf,
   talliesOf,
+  wallSecondsOn,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -508,6 +519,107 @@ function programsPathOf({ folder, }: { readonly folder: BareFolder },): string {
 }
 
 /**
+ The unit command the gate's launch asked the manager for, built as its producer `unit-command-of-a-run.ts` builds it from the
+ recorded command of a gate-placed run before the gate called the launch's own start sequence.
+
+ @param request - the run and its placement, and the pool limits the fixture gave the gate
+
+ @returns the words in the order the unit command carries them
+
+ @example
+ ```ts
+ const words = recordedGateUnitWords({ folder, chosen, wallSeconds: 600, poolLimits: '' });
+ ```
+ */
+function recordedGateUnitWords({
+  folder,
+  chosen,
+  wallSeconds,
+  poolLimits,
+}: {
+  readonly folder: BareFolder;
+  readonly chosen: ProviderPool;
+  readonly wallSeconds: number;
+  readonly poolLimits: string;
+},): readonly string[] {
+  /**
+   The run name and folder number the gate test's start uses.
+   */
+  const runName = 'copy-route';
+  const runFolder = join(
+    folder.runs,
+    `${runName}-2`,
+  );
+  /**
+   The worktree of that run, which its unit may write.
+   */
+  const worktree = join(
+    folder.path,
+    '.claude',
+    'worktrees',
+    `pi-${runName}`,
+  );
+  /**
+   The stretched wall clock the chosen pool gives the run.
+   */
+  const stretchedWall = wallSecondsOn({
+    wallSeconds,
+    wallFactor: chosen.wallFactor,
+  },);
+  /**
+   The session `PATH` every unit of the run is given.
+   */
+  const runPath = [
+    join(runFolder, 'bin',),
+    folder.bins,
+    dirname(process.execPath,),
+    '/usr/bin',
+  ].join(delimiter,);
+  return [
+    'systemd-run',
+    '--user',
+    `--slice=${AGENT_WORK_SLICE}`,
+    '--wait',
+    `--unit=pi-${runName}.service`,
+    '--collect',
+    '--expand-environment=no',
+    `--property=RuntimeMaxSec=${String(runtimeMaxSecondsOf({ wallSeconds: stretchedWall, }),)}`,
+    `--property=MemoryMax=1G`,
+    `--property=MemorySwapMax=${swapCapOf({ memory: '1G', })}`,
+    `--property=CPUQuota=800%`,
+    `--property=TasksMax=100`,
+    `--property=IOWeight=${String(UNIT_IO_WEIGHT,)}`,
+    `--property=OOMPolicy=${OOM_POLICY_OF_A_UNIT}`,
+    `--property=ReadOnlyPaths="${folder.path}"`,
+    `--property=ReadOnlyPaths=-"${join(folder.path, '.git', 'HEAD',)}"`,
+    `--property=ReadOnlyPaths=-"${join(folder.path, '.git', 'index',)}"`,
+    `--property=ReadOnlyPaths=-"${join(folder.path, '.git', 'config.worktree',)}"`,
+    `--property=ReadOnlyPaths=-"${join(folder.path, '.git', 'hooks',)}"`,
+    `--property=ReadOnlyPaths=-"${join(folder.path, '.git', 'info',)}"`,
+    `--property=ReadOnlyPaths=-"${join(folder.path, '.git', 'worktrees',)}"`,
+    `--property=ReadWritePaths="${worktree}"`,
+    `--property=ReadWritePaths="${join(folder.path, '.git',)}"`,
+    `--property=ReadWritePaths="${join(folder.path, '.cache',)}"`,
+    `--property=ReadWritePaths="${runFolder}"`,
+    `--setenv=PATH=${runPath}`,
+    `--setenv=HOME=${folder.path}`,
+    ...(poolLimits === '' ? [] : [`--setenv=${POOL_LIMITS_VARIABLE}=${poolLimits}`]),
+    process.execPath,
+    new URL('drive-pi-subagent.ts', import.meta.url,).pathname,
+    `--run-folder=${runFolder}`,
+    `--working-folder=${worktree}`,
+    `--prompt-file=${join(folder.path, 'prompt.md',)}`,
+    `--scratch-folder=${join(folder.path, 'temp', 'agent', `${runName}-scratch`,)}`,
+    `--provider=${chosen.provider}`,
+    `--model=${chosen.model}`,
+    `--wall-seconds=${String(stretchedWall,)}`,
+    ...(isAboveTheTaskTimeLimit(stretchedWall,) ? [TASK_TIME_LIMIT_NOT_ENFORCED_WORD,] : []),
+    '--idle-seconds=0',
+    `--turn-cap=${String(Math.ceil(40 * TURN_CAP_MARGIN,),)}`,
+  ];
+}
+
+/**
  Runs one of a folder's stand-in programs with its own words, without waiting for it.
 
  @param folder - the folder the program lives in
@@ -894,6 +1006,160 @@ await describe({
         // The launcher closes the checkout to a run and opens its worktree: `gh` keeps its login inside such a unit (issue 6998),
         // and the wrapper removes another worktree while the unit holds its own copy of that mount (issue 7037).
         expect({ what: 'the run unit', closesAFolder: unit?.includes('--property=ReadOnlyPaths=',), },).toEqual({ what: 'the run unit', closesAFolder: true, },);
+      },
+    },),
+    it({
+      name: 'gives the recorded unit command for a run it placed on a pool, with no launcher started as a program',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: '',
+          execStart: '',
+        },);
+        await mkdir(join(folder.runs, 'copy-route-1',), { recursive: true, },);
+        await writeFile(join(folder.runs, 'copy-route-1', 'summary.json',), JSON.stringify({
+          endReason: 'idle',
+          turns: 40,
+        },),);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         The pool limits the recorded command ran with.
+         */
+        const poolLimits = `${OPENCODE_GO.name}=4`;
+        /**
+         What the gate answered.
+         */
+        const ran = await runTheGate({
+          folder,
+          poolLimits,
+          words: [
+            '--name=copy-route',
+            `--runs-folder=${folder.runs}`,
+            '--branch=feat/copy-route',
+            `--prompt=${join(folder.path, 'prompt.md',)}`,
+            '--cpu-percent=800',
+            '--memory=1G',
+            '--tasks=100',
+            '--wall=600',
+            `--checkout-folder=${folder.path}`,
+          ],
+        },);
+        expect(ran.status,).toBe(0,);
+        /**
+         The pool the gate's own order picks while nothing is going.
+         */
+        const chosen = theFirstDefaultPool();
+        /**
+         The driver's unit command the gate asked the manager for.
+         */
+        const unit = (await programsAsked(folder,)).find(function isTheUnit(line,) {
+          return line.startsWith('systemd-run --user --slice=agent-work.slice --wait',) && line.includes('--unit=pi-copy-route.service',);
+        },);
+        expect(unit,).toBe(recordedGateUnitWords({
+          folder,
+          chosen,
+          wallSeconds: 600,
+          poolLimits,
+        },).join(' ',),);
+      },
+    },),
+    it({
+      name: 'carries the wall a flex pool stretched above the task limit with its exception into the recorded unit command',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: '',
+          execStart: '',
+        },);
+        await mkdir(join(folder.runs, 'copy-route-1',), { recursive: true, },);
+        await writeFile(join(folder.runs, 'copy-route-1', 'summary.json',), JSON.stringify({
+          endReason: 'idle',
+          turns: 40,
+        },),);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         The close of the two pools before the flex pool, which makes the flex pool the first one with room.
+         */
+        const poolLimits = `${QWEN_PLAN_DEEPSEEK.name}=0,${OPENCODE_GO.name}=0`;
+        /**
+         What the gate answered for a wall clock the flex pool stretches above the task limit.
+         */
+        const ran = await runTheGate({
+          folder,
+          poolLimits,
+          words: [
+            '--name=copy-route',
+            `--runs-folder=${folder.runs}`,
+            '--branch=feat/copy-route',
+            `--prompt=${join(folder.path, 'prompt.md',)}`,
+            '--cpu-percent=800',
+            '--memory=1G',
+            '--tasks=100',
+            '--wall=3000',
+            `--checkout-folder=${folder.path}`,
+          ],
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain(`copy-route goes on ${NEURALWATT_DEEPSEEK_FLEX.name}`,);
+        /**
+         The driver's unit command the gate asked the manager for.
+         */
+        const unit = (await programsAsked(folder,)).find(function isTheUnit(line,) {
+          return line.startsWith('systemd-run --user --slice=agent-work.slice --wait',) && line.includes('--unit=pi-copy-route.service',);
+        },);
+        expect(unit,).toBe(recordedGateUnitWords({
+          folder,
+          chosen: NEURALWATT_DEEPSEEK_FLEX,
+          wallSeconds: 3_000,
+          poolLimits,
+        },).join(' ',),);
+      },
+    },),
+    it({
+      name: 'counts the pools once and prints the virtual selection line once for a run it placed on a virtual selection',
+      fn: async () => {
+        await using folder = await makeBareFolder();
+        await writeStandIns({
+          folder: folder.bins,
+          units: '',
+          execStart: '',
+        },);
+        await mkdir(join(folder.runs, 'copy-route-1',), { recursive: true, },);
+        await writeFile(join(folder.runs, 'copy-route-1', 'summary.json',), JSON.stringify({
+          endReason: 'idle',
+          turns: 40,
+        },),);
+        await writeFile(join(folder.path, 'prompt.md',), 'Answer with one line.\n',);
+        /**
+         What the gate answered for a run on the virtual writer.
+         */
+        const ran = await runTheGate({
+          folder,
+          words: [
+            '--name=copy-route',
+            `--runs-folder=${folder.runs}`,
+            '--branch=none',
+            `--prompt=${join(folder.path, 'prompt.md',)}`,
+            '--cpu-percent=800',
+            '--memory=1G',
+            '--tasks=100',
+            '--wall=600',
+            `--checkout-folder=${folder.path}`,
+            `--provider=${VIRTUAL_WRITER.provider}`,
+            `--model=${VIRTUAL_WRITER.model}`,
+          ],
+        },);
+        expect(ran.status,).toBe(0,);
+        /**
+         What the stand-in programs were asked.
+         */
+        const asked = await programsAsked(folder,);
+        expect(asked.filter(function listsUnits(line,) {
+          return line.startsWith('systemctl --user list-units',);
+        },),).toHaveLength(1,);
+        expect(ran.stdout.split(`pool: ${VIRTUAL_WRITER.provider}/${VIRTUAL_WRITER.model}`,),).toHaveLength(2,);
       },
     },),
     it({

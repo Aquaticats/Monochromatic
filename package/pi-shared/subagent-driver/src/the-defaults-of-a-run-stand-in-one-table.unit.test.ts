@@ -793,6 +793,7 @@ await describe({
               runsFolder: RECORDED_RUNS_FOLDER,
               checkoutFolder: '/repo',
               waitForTheGitWrapper: false,
+              noEnforceTaskTimeLimit: false,
             },);
           },
         },),
