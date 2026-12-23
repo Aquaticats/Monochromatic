@@ -2518,7 +2518,7 @@ await describe({
               },
             },);
             const result = await runCli({
-              args: ['run-commit', '--', 'true',],
+              args: ['run-commit', '--quota-wait-seconds', '0', '--', 'true',],
               backendWords: ['--backend', 'gcloud',],
               env: await gcloudCliEnv({ sandbox, state, },),
               sandbox: { ...sandbox, },
