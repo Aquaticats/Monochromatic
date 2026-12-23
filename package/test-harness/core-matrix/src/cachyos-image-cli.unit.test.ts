@@ -50,6 +50,18 @@ const LEVEL_TOKENS: readonly string[] = [
 ];
 
 /**
+ Loader report of a CPU with v4, v3 and v2 (this repository's Ryzen 9 7950X host prints exactly these lines).
+ */
+const LOADER_V4 = `Usage: /lib64/ld-linux-x86-64.so.2 [OPTION]... EXECUTABLE-FILE [ARGS-FOR-PROGRAM...]
+This program interpreter self-identifies as: /lib64/ld-linux-x86-64.so.2
+
+Subdirectories of glibc-hwcaps directories, in priority order:
+  x86-64-v4 (supported, searched)
+  x86-64-v3 (supported, searched)
+  x86-64-v2 (supported, searched)
+`;
+
+/**
  Loader report of a CPU with v3 and v2 but not v4.
  */
 const LOADER_V3 = `Subdirectories of glibc-hwcaps directories, in priority order:
