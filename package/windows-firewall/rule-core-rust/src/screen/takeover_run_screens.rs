@@ -483,19 +483,23 @@ pub fn takeover_done_screen(plan: &OlderTakeover) -> Screen {
     // `left_alone_counted_phrase` keeps folders and rules apart with the same nouns the offer uses.
     let left_alone: String = left_alone_counted_phrase(plan.folders_kept, plan.rules_kept);
     // `Vec::from` holds the end screen lines in reading order.
-    let lines: Vec<Line> = Vec::from([
-        Line::plain("  The older wfwc has been taken over."),
-        Line::empty(),
-        Line::plain(&format!("{DONE_KEEP_LABEL}{folders} and {programs}."))
+    let mut lines: Vec<Line> = Vec::from([Line::plain("  The older wfwc has been taken over.")]);
+    if !plan.plan_unknown {
+        lines.push(Line::empty());
+        lines.push(
+            Line::plain(&format!("{DONE_KEEP_LABEL}{folders} and {programs}."))
+                .with_continuation(DONE_VALUE_COLUMN),
+        );
+        lines.push(
+            Line::plain(&format!(
+                "{DONE_LEAVE_LABEL}{left_alone} it cannot take over, as they were."
+            ))
             .with_continuation(DONE_VALUE_COLUMN),
-        Line::plain(&format!(
-            "{DONE_LEAVE_LABEL}{left_alone} it cannot take over, as they were."
-        ))
-        .with_continuation(DONE_VALUE_COLUMN),
-        Line::empty(),
-        Line::plain("  Type wfwc to see what was stopped today."),
-        Line::plain("  Type wfwc doctor to check everything works."),
-    ]);
+        );
+    }
+    lines.push(Line::empty());
+    lines.push(Line::plain("  Type wfwc to see what was stopped today."));
+    lines.push(Line::plain("  Type wfwc doctor to check everything works."));
     // `Screen::new` wraps the lines without a question.
     return Screen::new(lines, None);
 }

@@ -102,3 +102,26 @@ pub fn read_takeover_plan() -> Result<TakeoverPlan, String> {
         }
     };
 }
+
+/// What:
+///     `read_done_plan_from_journal` reads the finished take-over's real numbers from the journal.
+/// Why:
+///     `takeover-plan` after completion may describe an empty PC,
+///     and the journal keeps the plan the take-over actually ran with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readDonePlanFromJournal(): OlderTakeover | undefined
+/// ```
+pub(crate) fn read_done_plan_from_journal() -> Option<wfwc_rule_core::screen::OlderTakeover> {
+    // `journal` is the finish-time record under Windows' ProgramData folder.
+    let journal: std::path::PathBuf = crate::win::program_data_folder()
+        .join("wfwc")
+        .join("takeover-state.json");
+    // `text` is the journal file text or a read failure makes the numbers unknown.
+    let text: String = match std::fs::read_to_string(journal.as_path()) {
+        Ok(value) => value,
+        Err(_) => return None,
+    };
+    return crate::takeover_plan::done_plan_from_journal_text(text.as_str());
+}

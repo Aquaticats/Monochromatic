@@ -527,3 +527,18 @@ fn failed_screen_shows_a_differing_put_back_reason() {
     let text: String = rendered(&screen);
     assert!(!text.contains("Why putting it back failed"), "{text}");
 }
+
+/// A finished take-over without readable numbers leaves the counts out rather than show zeros.
+#[test]
+fn done_screen_without_numbers_leaves_counts_out() {
+    let mut plan: OlderTakeover = plan_before();
+    plan.plan_unknown = true;
+    plan.folder_answers = 0;
+    plan.single_programs = 0;
+    plan.folders_kept = 0;
+    plan.rules_kept = 0;
+    assert_screen_matches_section(
+        &takeover_done_screen(&plan),
+        "An older wfwc taken over without numbers",
+    );
+}

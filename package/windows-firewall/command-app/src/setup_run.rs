@@ -24,7 +24,7 @@
 use crate::environment::SetupOutcome;
 /// What:
 ///     `wfwc_rule_core::screen::{ OlderTakeover, OlderVersionState, SetupStep, TakeoverFailureReport, TakeoverResult,
-///     takeover_failure_phrase, takeover_failure_phrase_with_direction, takeover_rolled_back_detail }` are the older install's state,
+///     takeover_failure_phrase, takeover_failure_phrase_with_direction }` are the older install's state,
 ///     one setup step,
 ///     a failure report,
 ///     its mapped result and the failure sentence helpers.
@@ -43,7 +43,6 @@ use wfwc_rule_core::screen::{
     TakeoverFailureReport,
     TakeoverResult,
     takeover_failure_phrase_with_direction,
-    takeover_rolled_back_detail,
 };
 /// What:
 ///     `wfwc_rule_core::{ TakeoverEnding, TakeoverProgressLine }` are how a take-over ended and
@@ -268,7 +267,7 @@ pub fn takeover_step_result(
             }
             Err(TakeoverStepFailure::Failed {
                 report: TakeoverFailureReport {
-                    detail: takeover_rolled_back_detail(),
+                    detail: takeover_failure_phrase_with_direction(last, putting_back),
                     reason,
                     going_back_failed: false,
                     older,

@@ -1259,3 +1259,28 @@ fn unreadable_plan_put_back_decided_by_raised_part_shows_the_offer_again() {
     assert!(output.contains("This one can take its place."), "{output}");
     assert!(output.contains("Nothing was changed."), "{output}");
 }
+
+/// Finished-screen numbers come from the done journal and never from an empty-PC plan.
+#[test]
+fn done_plan_from_journal_uses_true_numbers_only() {
+    let plan: TakeoverPlan = sample_plan();
+    let plan_text: String = serde_json::to_string(&plan).expect("plan JSON");
+    let journal: String = format!("{{\"version\":2,\"phase\":\"done\",\"plan\":{plan_text}}}");
+    let done = crate::takeover_plan::done_plan_from_journal_text(journal.as_str())
+        .expect("done journal gives numbers");
+    assert_eq!(done.folder_answers, 46);
+    assert_eq!(done.old_rules, 2009);
+    assert!(!done.plan_unknown);
+
+    let mut empty: TakeoverPlan = sample_plan();
+    empty.older = false;
+    empty.folders = 0;
+    empty.folder_answers = 0;
+    empty.single_programs = 0;
+    empty.old_rules = 0;
+    let empty_text: String = serde_json::to_string(&empty).expect("empty plan JSON");
+    let empty_journal: String = format!("{{\"phase\":\"done\",\"plan\":{empty_text}}}");
+    assert!(crate::takeover_plan::done_plan_from_journal_text(empty_journal.as_str()).is_none());
+    let unfinished: String = format!("{{\"phase\":\"files_kept\",\"plan\":{plan_text}}}");
+    assert!(crate::takeover_plan::done_plan_from_journal_text(unfinished.as_str()).is_none());
+}

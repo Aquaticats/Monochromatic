@@ -222,10 +222,7 @@ pub(crate) fn run_takeover(
         Ok(None) => {
             // `done_plan` reads the real plan after a plan-less offer finished.
             let done_plan: Option<OlderTakeover> = if plan.plan_unknown {
-                match crate::win::takeover_plan_command::read_takeover_plan() {
-                    Ok(real) => Some(crate::takeover_plan::to_older_takeover(&real)),
-                    Err(_) => None,
-                }
+                crate::win::takeover_plan_command::read_done_plan_from_journal()
             } else {
                 None
             };
@@ -416,15 +413,16 @@ fn run_takeover_process(
         .as_ref()
         .and_then(|details| return details.going_back_reason.clone());
     let ending_kind: Option<TakeoverEnding> = ending.as_ref().map(|details| return details.ending);
-    // `putting_back` follows the plan or, without a plan, the ending the service chose.
-    let putting_back: bool = if plan.plan_unknown {
-        matches!(
-            ending_kind,
-            Some(TakeoverEnding::RolledBack) | Some(TakeoverEnding::RollbackFailed)
-        )
-    } else {
-        plan.rolling_back
-    };
+    // `ending_direction` is the started direction the service put in its ending line.
+    let ending_direction: Option<bool> = ending
+        .as_ref()
+        .and_then(|details| return details.putting_back);
+    // `putting_back` follows the plan or, without a plan, the started direction the service sent.
+    let putting_back: bool = crate::takeover_direction::ending_putting_back(
+        plan.plan_unknown,
+        plan.rolling_back,
+        ending_direction,
+    );
     let old_service_was_running: Option<bool> = ending
         .as_ref()
         .and_then(|details| return details.old_service_was_running);

@@ -48,3 +48,13 @@ fn failure_constructors_set_their_ending_names() {
     assert_eq!(converted.ending, TakeoverEnding::Failed);
     assert_eq!(converted.message, "from string");
 }
+
+/// A rollback failure records that the service started toward putting the older version back.
+#[test]
+fn rollback_failure_keeps_its_started_direction() {
+    let failure = TakeoverFailure::rollback_failed("back failed".to_string());
+    assert!(!failure.putting_back);
+    let back = failure.with_putting_back(true);
+    assert!(back.putting_back);
+    assert_eq!(back.ending, TakeoverEnding::RollbackFailed);
+}

@@ -794,6 +794,12 @@
 === Taking the older version's place, files kept
   Step 7 of 8: Setting the older wfwc's files aside
 
+=== An older wfwc taken over without numbers
+  The older wfwc has been taken over.
+
+  Type wfwc to see what was stopped today.
+  Type wfwc doctor to check everything works.
+
 === Taking the older version's place, done phase
   Step 8 of 8: Finishing the take-over
 

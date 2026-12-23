@@ -45,6 +45,8 @@ pub struct TakeoverFailure {
     /// Why putting the older version back failed,
     /// when that failed too.
     pub going_back_reason: Option<Box<TakeoverFailureReason>>,
+    /// Whether the service program started in the put-back direction.
+    pub putting_back: bool,
 }
 
 /// What:
@@ -72,6 +74,7 @@ impl TakeoverFailure {
                 message: message.clone(),
             },
             going_back_reason: None,
+            putting_back: false,
             message,
             ending: TakeoverEnding::Failed,
         };
@@ -112,6 +115,23 @@ impl TakeoverFailure {
     }
 
     /// What:
+    ///     `with_putting_back` records that the program started toward putting the older version back.
+    /// Why:
+    ///     The console uses the started direction instead of guessing it from the ending name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// withPuttingBack(puttingBack: boolean): TakeoverFailure
+    /// ```
+    pub fn with_putting_back(
+        mut self,
+        putting_back: bool,
+    ) -> Self {
+        self.putting_back = putting_back;
+        return self;
+    }
+
+    /// What:
     ///     `plan_changed` builds the refusal ending when the plan changed after confirmation.
     /// Why:
     ///     The console shows the plan-changed screen from this ending name.
@@ -126,6 +146,7 @@ impl TakeoverFailure {
                 message: message.clone(),
             },
             going_back_reason: None,
+            putting_back: false,
             message,
             ending: TakeoverEnding::PlanChanged,
         };
@@ -146,6 +167,7 @@ impl TakeoverFailure {
                 message: message.clone(),
             },
             going_back_reason: None,
+            putting_back: false,
             message,
             ending: TakeoverEnding::RollbackFailed,
         };

@@ -293,6 +293,16 @@ pub mod setup_run;
 ///     The service counts per port and `wfwc` shows one line per program.
 pub mod stopped_build;
 /// What:
+///     `pub mod takeover_direction` declares the started-direction choice for unknown plans.
+/// Why:
+///     A failed forward try that restored the old version must not read as a finished put-back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_direction from './takeover_direction.ts';
+/// ```
+pub mod takeover_direction;
+/// What:
 ///     `pub mod takeover_plan` declares the takeover plan report read from the service program.
 /// Why:
 ///     Every command met by an older wfwc needs its counts and refusal reasons.
