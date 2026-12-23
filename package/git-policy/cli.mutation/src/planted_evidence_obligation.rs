@@ -10,7 +10,18 @@
 //! // package/git-policy/cli/bin/native-planted-controls-obligation.ts: Validation, describeValidation, assertNotUnmet
 //! ```
 
+/// What:
+/// `PlantedEvidenceError` is this crate's typed refusal for evidence inspection,
+/// filesystem and parse failures;
+/// its sibling a plain `String` would lose the error class name.
+/// Why:
+/// the finalization refusal here answers in this error type.
 use crate::planted_evidence_error::PlantedEvidenceError;
+/// What:
+/// `PlantedObligation` is the typed record of one deferred obligation and `obligation_identity` renders its canonical identity text;
+/// their sibling the raw manifest JSON would keep untyped fields.
+/// Why:
+/// the validation variants carry this obligation record and finalization names obligations by this identity.
 use crate::planted_evidence_manifest::{
     PlantedObligation,
     obligation_identity,
