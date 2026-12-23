@@ -112,23 +112,24 @@ impl InputDevice {
     }
 
     /// What:
-    ///     `fn moves_pointer(self) -> bool` says whether the device moves the pointer with hover.
+    ///     `fn moves_pointer(self) -> bool` says whether the device moves a pointer with hover.
     /// Why:
-    ///     Only mouse and touchpad movement may update a button's hover rest and dimmed look.
+    ///     Every device except touch and pen keeps the pointer rest,
+    ///     including an unknown source whose hover change still marks the button unready.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// function movesPointer(d: InputDevice): boolean
     /// ```
     pub fn moves_pointer(self) -> bool {
-        // What: Accept mouse and touchpad as pointer devices.
-        // Why: Touch and pen have no hover rest, and other sources have no pointer.
+        // What: Treat every device except direct-contact touch and pen as a pointer device.
+        // Why: Unknown sources still record an unready hover entry instead of being ignored.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return d === 'mouse' || d === 'touchpad';
+        // return !d.isDirectContact();
         // ```
-        return matches!(self, InputDevice::Mouse | InputDevice::Touchpad);
+        return !self.is_direct_contact();
     }
 }
 

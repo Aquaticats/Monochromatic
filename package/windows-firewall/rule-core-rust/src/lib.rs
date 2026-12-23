@@ -161,6 +161,18 @@ pub mod answer_replacement;
 /// ```
 pub mod left_alone;
 /// What:
+///     `pub mod pop_up_text` declares the pop-up's labels,
+///     sentences and diagnostics.
+/// Why:
+///     Rule core holds every word a person reads,
+///     including the window's words and its testdata.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as pop_up_text from './pop_up_text.ts';
+/// ```
+pub mod pop_up_text;
+/// What:
 ///     `mod precedence` declares the file `src/precedence.rs`,
 ///     which returns the answers that apply for one present file.
 /// Why:

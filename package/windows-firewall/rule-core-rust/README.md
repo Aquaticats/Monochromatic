@@ -187,8 +187,10 @@ the `screen` module writes their words.
 
 ## The screens
 
-[`screen`](src/screen.rs) is the one place that writes every word a person reads.
-A screen is lines plus,
+This crate is the one place that writes every word a person reads,
+in [`screen`](src/screen.rs) for the commands and [`pop_up_text`](src/pop_up_text.rs) for the pop-up window,
+its choice lists and its standard-error lines.
+A command screen is lines plus,
 where it asks,
 a question at the end.
 Every screen builder takes a plain value from the value types in [`src/screen/values.rs`](src/screen/values.rs) and returns a `Screen`.
@@ -256,6 +258,8 @@ The tests compare every accepted screen as whole text with
 [`testdata/approved-screens-from-the-recording.txt`](testdata/approved-screens-from-the-recording.txt)
 and [`testdata/further-screens.txt`](testdata/further-screens.txt),
 which also holds the offer to take an older `wfwc`'s place and what it refuses.
+The pop-up's button labels,
+sentences and diagnostics are compared with [`testdata/pop-up-text.txt`](testdata/pop-up-text.txt).
 
 ## Public functions
 

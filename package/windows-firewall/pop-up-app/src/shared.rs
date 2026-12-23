@@ -94,13 +94,46 @@ use std::time::Instant;
 /// ```
 use crate::click_guard::{
     ActionButton,
-    Arrival,
     ClickVerdict,
-    HoverState,
     PressState,
     button_looks_ready,
     click_verdict,
-    pointer_hover_applies,
+};
+
+/// Import the pure pointer-rest rules.
+/// What:
+///     `crate::pointer_rest` holds `PointerEntry`,
+/// `pointer_rest_after_press`,
+/// `reconcile_pointer` and `record_pointer_activity`.
+/// Why:
+///     The shared record stores entries and delegates every change to one tested rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PointerEntry, pointerRestAfterPress, reconcilePointer, recordPointerActivity } from './pointer_rest';
+/// ```
+use crate::pointer_rest::{
+    PointerEntry,
+    pointer_position_changed,
+    pointer_rest_after_press,
+    reconcile_pointer,
+    record_pointer_activity,
+};
+
+/// Import the Windows pointer presence check.
+/// What:
+///     `crate::window_placement::pointer_over_action_buttons` says whether the real pointer is on Allow or Block.
+/// Why:
+///     Window open,
+///     list close and timer ticks align the stored rests with where the pointer really is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pointerOverActionButtons } from './window_placement';
+/// ```
+use crate::window_placement::{
+    pointer_over_action_buttons,
+    pointer_position,
 };
 
 /// Import the click source classification.
@@ -268,6 +301,16 @@ pub(crate) struct Shared {
     /// ```
     pub(crate) block_press: Cell<Option<PressEntry>>,
     /// What:
+    ///     `last_pointer_position: Cell<Option<(i32, i32)>>` is the last physical cursor position seen.
+    /// Why:
+    ///     A synthetic move after a click release must not count as the person moving onto a button.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // lastPointerPosition: { x: number; y: number } | null
+    /// ```
+    pub(crate) last_pointer_position: Cell<Option<(i32, i32)>>,
+    /// What:
     ///     `startup_failure: RefCell<Option<String>>` stores a failure to show the window.
     /// Why:
     ///     A window that was never seen must return an error instead of a countdown answer.
@@ -277,39 +320,6 @@ pub(crate) struct Shared {
     /// // startupFailure: string | null
     /// ```
     pub(crate) startup_failure: RefCell<Option<String>>,
-}
-
-/// What:
-///     `struct PointerEntry` stores when the pointer arrived on one button and how.
-/// Why:
-///     Both buttons need the same two values to decide readiness.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PointerEntry = { started: Instant; arrival: Arrival };
-/// ```
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct PointerEntry {
-    /// What:
-    ///     `started: Instant` is when the pointer last moved onto the button.
-    /// Why:
-    ///     The rest duration is measured from this moment.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// // started: Instant
-    /// ```
-    pub(crate) started: Instant,
-    /// What:
-    ///     `arrival: Arrival` says whether that movement came from Windows HARDWARE.
-    /// Why:
-    ///     A pointer placed by another program must not satisfy the rest rule.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// // arrival: Arrival
-    /// ```
-    pub(crate) arrival: Arrival,
 }
 
 /// What:
@@ -444,6 +454,14 @@ impl Shared {
         let block_hover = Cell::new(None);
         let allow_press = Cell::new(None);
         let block_press = Cell::new(None);
+        // What: Seed the cursor position before the window exists.
+        // Why: A synthetic move at the same position as the resting pointer must not count as movement.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lastPointerPosition = { value: pointerPosition() };
+        // ```
+        let last_pointer_position = Cell::new(pointer_position());
         let startup_failure = RefCell::new(None);
         // What: Return the completed shared record.
         // Why: Callers capture this one value in every callback.
@@ -466,6 +484,7 @@ impl Shared {
             block_hover,
             allow_press,
             block_press,
+            last_pointer_position,
             startup_failure,
         };
     }
@@ -488,12 +507,82 @@ impl Shared {
         // this.shownAt = Instant.now();
         // ```
         self.shown_at.set(Some(Instant::now()));
+        // What: Remember the cursor position when the window became visible.
+        // Why: Any pointer already here at open must not prove a movement onto a button.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.lastPointerPosition = pointerPosition();
+        // ```
+        self.last_pointer_position.set(pointer_position());
+    }
+
+    /// What:
+    ///     `fn pointer_activity_changed_position(&self) -> bool` reads the cursor and reports a real position change.
+    /// Why:
+    ///     Synthetic moves after a click release keep the cursor position and must not start a hardware rest.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function pointerActivityChangedPosition(): boolean
+    /// ```
+    pub(crate) fn pointer_activity_changed_position(&self) -> bool {
+        // What: Read the current physical cursor position or report unchanged.
+        // Why: A failed query cannot prove movement.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const current = pointerPosition(); if (!current) return false;
+        // ```
+        let current = match pointer_position() {
+            // What: Use the measured position.
+            // Why: It compares with the last recorded one.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            Some(value) => value,
+            // What: Treat an unreadable cursor as unchanged.
+            // Why: No movement is proven without a position.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // None => return false
+            // ```
+            None => return false,
+        };
+        // What: Compare with the last recorded cursor position.
+        // Why: Only a changed coordinate pair is a real move.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const changed = pointerPositionChanged(this.lastPointerPosition, current);
+        // ```
+        let changed = pointer_position_changed(self.last_pointer_position.get(), current);
+        // What: Store the current position for the next comparison.
+        // Why: Each move is measured from where the pointer was just now.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.lastPointerPosition = current;
+        // ```
+        self.last_pointer_position.set(Some(current));
+        // What: Report whether the pointer really moved.
+        // Why: The pointer rest rule ignores unchanged synthetic moves.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return changed;
+        // ```
+        return changed;
     }
 
     /// What:
     ///     `fn record_pointer(&self, button, inside, moving, source)` updates one button's pointer rest.
     /// Why:
-    ///     Only a hardware movement that stops on the button starts a usable rest.
+    ///     Slint's hover change,
+    ///     pointer move and leave all pass through one pure rule that clears and records correctly.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -506,23 +595,6 @@ impl Shared {
         moving: bool,
         source: ClickSource,
     ) {
-        // What: Ignore pointer movement from touch and pen devices.
-        // Why: A finger or pen has no hover rest and must not leave a dimmed look behind.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!pointerHoverApplies(source)) return;
-        // ```
-        if !pointer_hover_applies(source) {
-            // What: Leave the hover cell untouched.
-            // Why: Only mouse and touchpad movement owns hover rest.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return;
-            // ```
-            return;
-        }
         // What: Choose the hover cell belonging to the button.
         // Why: Allow and Block rest independently.
         //
@@ -548,130 +620,136 @@ impl Shared {
             // ```
             ActionButton::Block => &self.block_hover,
         };
-        // What: Clear the rest when the pointer leaves the button.
-        // Why: A pointer that left has not rested on this button.
+        // What: Store the updated entry from the pure pointer rule.
+        // Why: The rule clears on leave and records an unproven entry on a source-less hover change.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!inside) { cell.set(null); return; }
+        // cell = recordPointerActivity(cell, inside, moving, source, Instant.now());
         // ```
-        if !inside {
-            // What: Remove the stored rest.
-            // Why: A later click without re-entry must fail the rest rule.
+        cell.set(record_pointer_activity(
+            cell.get(),
+            inside,
+            moving,
+            source,
+            Instant::now(),
+        ));
+    }
+
+    /// What:
+    ///     `fn reconcile_pointers(&self, allow_present, block_present, now)` aligns both buttons with real pointer presence.
+    /// Why:
+    ///     A list over a button or a program moving the pointer can change presence without a Slint callback.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function reconcilePointers(allowPresent: boolean, blockPresent: boolean, now: Instant): void
+    /// ```
+    pub(crate) fn reconcile_pointers(
+        &self,
+        allow_present: bool,
+        block_present: bool,
+        now: Instant,
+    ) {
+        // What: Reconcile Allow's stored rest with the measured presence.
+        // Why: An uncovered pointer starts an unproven entry and a covered one clears.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.allowHover = reconcilePointer(this.allowHover, allowPresent, now);
+        // ```
+        self.allow_hover.set(reconcile_pointer(
+            self.allow_hover.get(),
+            allow_present,
+            now,
+        ));
+        // What: Reconcile Block's stored rest with the measured presence.
+        // Why: Both action buttons use the same presence rule.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.blockHover = reconcilePointer(this.blockHover, blockPresent, now);
+        // ```
+        self.block_hover.set(reconcile_pointer(
+            self.block_hover.get(),
+            block_present,
+            now,
+        ));
+    }
+
+    /// What:
+    ///     `fn reconcile_pointers_with_window(&self, now)` reads Windows' pointer position and reconciles both buttons.
+    /// Why:
+    ///     Every readiness tick and list change keeps the stored rests matched to the real pointer and topmost window.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function reconcilePointersWithWindow(now: Instant): void
+    /// ```
+    pub(crate) fn reconcile_pointers_with_window(
+        &self,
+        now: Instant,
+    ) {
+        // What: Read the placed main window rectangle or stop before placement.
+        // Why: The hit test needs the physical rectangle of the main window.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const mainRect = this.mainRect;
+        // if (!mainRect) return;
+        // ```
+        let main_rect = match *self.main_rect.borrow() {
+            // What: Use the placed rectangle.
+            // Why: The pointer hit test compares against its physical bounds.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // cell = null;
+            // Some(value) => value
             // ```
-            cell.set(None);
-            // What: Finish after clearing.
-            // Why: Nothing else applies to a pointer outside the button.
+            Some(value) => value,
+            // What: Stop when the main window has not been placed yet.
+            // Why: No button rectangle exists before placement.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return;
+            // None => return
             // ```
-            return;
+            None => return,
+        };
+        // What: Remember the current cursor position on every readiness tick.
+        // Why: A program moving the pointer is then compared as a position change from where it was.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.lastPointerPosition = pointerPosition() ?? this.lastPointerPosition;
+        // ```
+        if let Some(position) = pointer_position() {
+            // What: Store the sampled cursor position.
+            // Why: The next pointer event compares against it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.lastPointerPosition = position;
+            // ```
+            self.last_pointer_position.set(Some(position));
         }
-        // What: Convert the source into a hardware or other arrival.
-        // Why: The readiness guard accepts only hardware arrival.
+        // What: Ask Windows which action button the real pointer is over.
+        // Why: The list window or another program may cover the main window.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const arrival = Arrival.fromSource(source);
+        // const [allowPresent, blockPresent] = pointerOverActionButtons(this.popupTitle, mainRect);
         // ```
-        let arrival = Arrival::from_source(source);
-        // What: Start a new rest on every movement inside the button.
-        // Why: Keeping still is what makes the pointer rest.
+        let (allow_present, block_present) =
+            pointer_over_action_buttons(&self.popup_title, main_rect);
+        // What: Store the reconciled entries for both buttons.
+        // Why: Presence updates must keep the look and click decision matched to the pointer.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const entry = { started: Instant.now(), arrival };
+        // this.reconcilePointers(allowPresent, blockPresent, now);
         // ```
-        if moving {
-            // What: Keep an existing hardware arrival when a synthetic move arrives on top of it.
-            // Why: A posted window message must not erase the person's pointer arrival while the pointer stays.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (arrival !== 'hardware' && cell.get()?.arrival === 'hardware') return;
-            // ```
-            if arrival != Arrival::Hardware {
-                // What: Read the current hover entry.
-                // Why: It tells whether the pointer already reached the button by hardware movement.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const existing = cell.get();
-                // ```
-                let existing = cell.get();
-                // What: Keep that hardware arrival unchanged.
-                // Why: A synthetic movement is not a real pointer movement.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (existing && existing.arrival === 'hardware') return;
-                // ```
-                if let Some(value) = existing {
-                    // What: Check whether the stored arrival was hardware.
-                    // Why: Only a real arrival needs protection from synthetic moves.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // if (value.arrival === 'hardware') return;
-                    // ```
-                    if value.arrival == Arrival::Hardware {
-                        // What: Leave the hardware rest untouched.
-                        // Why: The pointer stayed on the button.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // return;
-                        // ```
-                        return;
-                    }
-                }
-            }
-            // What: Replace the rest with a fresh entry.
-            // Why: Moving resets the rest duration and records the movement's source.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // cell = { started: Instant.now(), arrival };
-            // ```
-            cell.set(Some(PointerEntry {
-                started: Instant::now(),
-                arrival,
-            }));
-            // What: Finish after recording movement.
-            // Why: The entry is already stored.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return;
-            // ```
-            return;
-        }
-        // What: Record entry on the button only when none is stored yet.
-        // Why: A hover change while already resting must not reset the rest.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (cell.get() === null) cell = { started: Instant.now(), arrival };
-        // ```
-        if cell.get().is_none() {
-            // What: Store the first hover entry.
-            // Why: A pointer already over the button still needs an arrival record.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // cell = { started: Instant.now(), arrival };
-            // ```
-            cell.set(Some(PointerEntry {
-                started: Instant::now(),
-                arrival,
-            }));
-        }
+        self.reconcile_pointers(allow_present, block_present, now);
     }
 
     /// What:
@@ -714,6 +792,43 @@ impl Shared {
             // ```
             ActionButton::Block => &self.block_press,
         };
+        // What: Choose the hover cell for the pressed button.
+        // Why: A touch or pen press clears a stale mouse rest on that button.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const hoverCell = button === 'allow' ? this.allowHover : this.blockHover;
+        // ```
+        let hover_cell = match button {
+            // What: Use Allow's hover cell.
+            // Why: A direct press on Allow clears Allow's mouse rest.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            ActionButton::Allow => &self.allow_hover,
+            // What: Use Block's hover cell.
+            // Why: A direct press on Block clears Block's mouse rest.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            ActionButton::Block => &self.block_hover,
+        };
+        // What: Clear a mouse rest when this press is direct touch or pen contact.
+        // Why: A finger or pen must not leave the button dimmed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // hoverCell = pointerRestAfterPress(hoverCell, source, fromTouchEvent);
+        // ```
+        hover_cell.set(pointer_rest_after_press(
+            hover_cell.get(),
+            source,
+            from_touch_event,
+        ));
         // What: Store the new press entry.
         // Why: The click callback later checks its down-time and origin.
         //
@@ -851,12 +966,7 @@ impl Shared {
         // ```ts
         // const hover = hoverEntry ? { rested: now.durationSince(hoverEntry.started), arrival: hoverEntry.arrival } : undefined;
         // ```
-        let hover = hover_entry.map(|value| {
-            return HoverState {
-                rested: now.saturating_duration_since(value.started),
-                arrival: value.arrival,
-            };
-        });
+        let hover = hover_entry.map(|value| return value.hover_state(now));
         // What: Read the button's recorded pointer-down.
         // Why: Touch and pen decide from the down-time and origin.
         //
@@ -986,12 +1096,7 @@ impl Shared {
         // ```ts
         // const hover = entry ? { rested: now.durationSince(entry.started), arrival: entry.arrival } : undefined;
         // ```
-        let hover = entry.map(|value| {
-            return HoverState {
-                rested: now.saturating_duration_since(value.started),
-                arrival: value.arrival,
-            };
-        });
+        let hover = entry.map(|value| return value.hover_state(now));
         // What: Ask the look helper whether the button is ready to paint full strength.
         // Why: One rule decides both the quiet look and click readiness.
         //
