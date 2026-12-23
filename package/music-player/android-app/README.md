@@ -347,6 +347,24 @@ A failed cache-records preload keeps held gains,
 lets the library walk continue with ordinary lookups,
 and retries preload at the next save.
 
+The time and Opus locks a listing renews are built from content IDs the cache already knows.
+`ActorState::finish_view` looks up only the rows whose content ID is still unknown in
+`PrivacyCacheLibrary::lookup`,
+matched by file name,
+size and time,
+and stores the content ID each cache record carries;
+no music file is opened to renew a lock.
+A new or changed file keeps no content ID until its measurement arrives through
+`ActorState::put`,
+which carries the content ID of the file the sweep opened to measure.
+When times do not fit and an Opus lock must open the store,
+`Cache::fall_back` in
+[`truepeak-core/src/cache_flow/unlock_steps.rs`](../truepeak-core/src/cache_flow/unlock_steps.rs)
+ranks each folder's Opus files by size alone,
+reads only one lock's `K + EXTRA` candidates,
+moves to the next lock index only when that lock does not open,
+and stops after `OPUS_TRY_LOCKS` lock indices per folder.
+
 ## Early cache start and locked selections
 
 `MusicPlayerApplication` starts the cache service on its process-start worker right after the native library

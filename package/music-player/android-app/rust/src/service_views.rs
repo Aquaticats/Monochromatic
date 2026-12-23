@@ -330,22 +330,68 @@ impl UnitView {
         self.contents[index] = Some(content);
     }
 
-    /// Fill missing Opus content IDs from descriptors supplied by Kotlin before locks are built.
-    pub(crate) fn fill_opus_contents(&mut self) {
-        for index in 0..self.listed.len() {
-            if self.contents[index].is_some()
-                || ContentFormat::from_name(&self.listed[index].name) != ContentFormat::Opus
-            {
-                continue;
-            }
-            let Some(opener) = self.opener.as_ref() else {
-                continue;
-            };
-            let Some(uri) = self.uris.get(index) else {
-                continue;
-            };
-            if let Some(content) = read_opus_content(opener.as_ref(), uri, self.listed[index].size) {
-                self.contents[index] = Some(content);
+    /// What:
+    ///     `record_cached_contents(&mut self, positions, found)` stores the content ID each looked-up cache
+    ///     record carries and marks a missing row fresh when it has no content ID yet.
+    /// Why:
+    ///     The relock builds Opus locks from content IDs the cache already holds,
+    ///     so no music file is opened to renew them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// recordCachedContents(positions: number[], found: (Track | null)[]): void {
+    ///   positions.forEach((position, offset) => {
+    ///     const track = found[offset];
+    ///     if (track) { this.contents[position] ??= track.content; }
+    ///     else if (this.contents[position] === null) { this.fresh[position] = true; }
+    ///   });
+    /// }
+    /// ```
+    pub(crate) fn record_cached_contents(
+        &mut self,
+        positions: &[usize],
+        found: &[Option<PrivacyCacheTrack>],
+    ) {
+        // What:     Visit each looked-up row position with its cache answer.
+        // Why:      The rows were looked up as a subset, so their answers align by offset.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const [offset, position] of positions.entries()) { ... }
+        // ```
+        for (offset, position) in positions.iter().enumerate() {
+            // What:     Read the cache answer for this row, which may be absent.
+            // Why:      A missing answer marks a new or changed file.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const track = found[offset];
+            // ```
+            match found.get(offset) {
+                // What:     Store the record's content ID when the row has none yet.
+                // Why:      Relock builds Opus lock members from known content IDs only.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // case present: if (this.contents[position] === null) this.contents[position] = track.content;
+                // ```
+                Some(Some(track)) => {
+                    if self.contents[*position].is_none() {
+                        self.contents[*position] = Some(track.content);
+                    }
+                }
+                // What:     Mark the row fresh when no record came back and it has no content ID.
+                // Why:      `relock` appends locks for folders holding a file not found by size and time.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // case absent: if (this.contents[position] === null) this.fresh[position] = true;
+                // ```
+                Some(None) | None => {
+                    if self.contents[*position].is_none() {
+                        self.fresh[*position] = true;
+                    }
+                }
             }
         }
     }

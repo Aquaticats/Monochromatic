@@ -376,7 +376,66 @@ impl ActorState {
         let Some(lib) = library.as_mut() else {
             return 0;
         };
-        view.fill_opus_contents();
+        // What:     Pick the rows whose content ID is not known yet.
+        // Why:      Known content IDs need no cache read, and a relock takes the rest from cache records.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const missing = view.listed.map((_, i) => i).filter(i => view.contents[i] === null);
+        // ```
+        let missing: Vec<usize> = (0..view.listed.len())
+            .filter(|index| return view.contents[*index].is_none())
+            .collect();
+        // What:     Look up only the unknown rows in the unlocked cache's own records.
+        // Why:      A record matches a file by name, size and time and carries its content ID,
+        //           so no music file is opened during a listing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (missing.length > 0) {
+        //   const listed = missing.map(i => view.listed[i]);
+        //   const found = lib.lookup(listed, lib.clusters(listed));
+        //   view.recordCachedContents(missing, found);
+        // }
+        // ```
+        if !missing.is_empty() {
+            // What:     Copy the missing rows into the slice shape the cache lookup takes.
+            // Why:      `lookup` returns one answer per input row, aligned with `missing`.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const listed = missing.map(i => view.listed[i]);
+            // ```
+            let listed_rows: Vec<PrivacyCacheListed> = missing
+                .iter()
+                .map(|index| return view.listed[*index].clone())
+                .collect();
+            // What:     Compute each missing row's cache cluster.
+            // Why:      `lookup` keys each row's record by its cluster and size-and-time identity.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const clusters = lib.clusters(listedRows);
+            // ```
+            let clusters: Vec<u64> = lib.clusters(&listed_rows);
+            // What:     Read the cache records for the missing rows and record what they say.
+            // Why:      The relock gets known content IDs from the cache and never from a music file walk.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const found = lib.lookup(listedRows, clusters); view.recordCachedContents(missing, found);
+            // ```
+            match lib.lookup(&listed_rows, &clusters) {
+                Ok(found) => view.record_cached_contents(&missing, &found),
+                Err(error) => {
+                    tracing::warn!(
+                        %error,
+                        rows = missing.len(),
+                        "android view content lookup from cache records failed"
+                    );
+                }
+            }
+        }
         match lib.relock(&view.listed, &view.fresh, &view.contents) {
             Ok(written) => {
                 view.fresh.fill(false);
