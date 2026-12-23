@@ -4,9 +4,12 @@
  when the wait ends.
 
  The quota limit is read at run time through `gcloud quotas info describe`, never
- typed into mvm as a number. A quota refusal is not a capacity refusal: spot and
- standard consume the same CPU quota in this project, so the wait retries the
- same request in the same zone instead of asking for standard.
+ typed into mvm as a number. A refusal for one machine family in one region is
+ handled before this wait, because another family or region may still have room.
+ This wait runs only when a refusal is for the whole project's processor quota
+ or when every priced option refused for a family-and-region quota. A quota
+ refusal is not a capacity refusal: spot and standard consume the same CPU quota,
+ so the wait retries the same request instead of asking for standard.
 
  @module
  */

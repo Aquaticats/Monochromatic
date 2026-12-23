@@ -110,7 +110,8 @@ and guest agent.
    Runs on any platform;
    uses the existing `gcloud` login,
    asks for spot first with standard on capacity refusal,
-   waits for or refuses project quota,
+   moves to the next priced option when one family's regional quota is full,
+   waits for or refuses the project quota,
    runs an IAP tunnel with Cloud NAT by default and spends real money.
 - **gcloud-run**:
    Google Cloud Run jobs driven through the `gcloud` command.

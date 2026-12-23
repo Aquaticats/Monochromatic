@@ -1,7 +1,8 @@
 /**
  The ordered create attempts of one Google Cloud `run-commit` create: candidate
- disk creation, instance create, quota wait, spot-to-standard and zone fallback,
- and refusal classification.
+ disk creation, instance create, next priced option fallback on one family's
+ regional quota refusal, quota wait once every option refused for a quota,
+ spot-to-standard and zone fallback, and refusal classification.
 
  @module
  */
