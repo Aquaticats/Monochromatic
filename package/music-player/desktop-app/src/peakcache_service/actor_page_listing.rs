@@ -246,8 +246,8 @@ impl ActorState {
         // ```ts
         // for (const path of paths) this.freshListingAndUpdate(path);
         // ```
-        for (path, read) in listed_now {
-            let path: &Path = path.as_path();
+        for (named, read) in listed_now {
+            let path: &Path = named.as_path();
             match self.fresh_listing_and_update_changed(path, read) {
                 Some((listed, true)) => {
                     self.refreshed_listings.insert(path.to_path_buf(), listed);

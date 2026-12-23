@@ -235,7 +235,7 @@ impl Controller {
             return;
         }
         // What:     `looked_at` is the file and the version the asking thread read (`src/folder_question.rs`);
-        //           `.filter` keeps it only when it is about the file selected now, and `.map` takes the version out.
+        //           the `match` arm keeps the version only when it is about the file selected now.
         // Why:      Looking at a file asks the drive, which this thread must not wait for. An answer about another
         //           file says nothing about this one.
         //
@@ -243,9 +243,12 @@ impl Controller {
         // ```ts
         // const now = lookedAt?.path === current ? lookedAt.version : undefined; if (now === undefined) return;
         // ```
-        let Some(now) = looked_at.filter(|(path, _version)| return *path == current).map(|(_path, version)| return version) else {
-            tracing::debug!(path = %current.display(), "the selected file was not looked at; it stays as loaded");
-            return;
+        let now: u64 = match looked_at {
+            Some((path, version)) if path == current => version,
+            _ => {
+                tracing::debug!(path = %current.display(), "the selected file was not looked at; it stays as loaded");
+                return;
+            }
         };
         // What:     `if now == loaded_key { return; }` compares the two fingerprints, both `u64`, with `==`.
         // Why:      The same fingerprint means the file did not change, so the decoder already plays the right audio.
@@ -411,6 +414,7 @@ impl Controller {
 /// ```ts
 /// // No equivalent: like a `foo.test.ts` file that the production bundle never imports.
 /// ```
+/// The one-step reload the tests use.
 #[cfg(test)]
 impl Controller {
     /// Look at the selected file and load it again when it was replaced,
@@ -423,6 +427,7 @@ impl Controller {
     }
 }
 
+/// Tests of the reload of a replaced file.
 #[cfg(test)]
 #[path = "controller_reload_tests.rs"]
 mod tests;

@@ -47,6 +47,7 @@ pub(crate) struct HungDrive {
     state: Arc<State>,
 }
 
+/// Hanging and releasing one folder.
 impl HungDrive {
     /// Stop answering about `root`.
     pub(crate) fn hang(root: &Path) -> HungDrive {
@@ -74,7 +75,9 @@ impl HungDrive {
     }
 }
 
+/// A test that ends releases its threads.
 impl Drop for HungDrive {
+    /// Release the waiting threads and forget the folder.
     fn drop(&mut self) {
         self.release();
         let mut hung = crate::mutex_poison_recovery::lock_recovering_from_poison(&HUNG);

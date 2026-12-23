@@ -240,10 +240,14 @@ impl Controller {
             };
             // The measuring thread already dropped the version of a file that changed under it.
             // A failure recorded for another version stays: this result says nothing about that one.
-            let failed_as_another_version: bool =
-                crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable)
-                    .get(&result.path)
-                    .is_some_and(|failed| return *failed != result.fingerprint);
+            let failed_as_another_version: bool = match crate::mutex_poison_recovery::lock_recovering_from_poison(
+                &self.reported_unplayable,
+            )
+            .get(&result.path)
+            {
+                Some(failed) => *failed != result.fingerprint,
+                None => false,
+            };
             if result.fingerprint.is_some()
                 && self.queue.position_of_path(&result.path).is_some()
                 && !failed_as_another_version

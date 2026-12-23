@@ -34,6 +34,11 @@ use std::sync::mpsc::{self, Receiver, TryRecvError};
 /// or `None` when only the list is wanted.
 type Then = Option<(Option<PathBuf>, bool)>;
 
+/// The path of a loaded file and version pair.
+fn path_of_loaded(loaded: &(PathBuf, u64)) -> PathBuf {
+    return loaded.0.clone();
+}
+
 /// The question that is out.
 struct InFlight {
     /// Its answers.
@@ -60,6 +65,7 @@ pub(crate) struct FolderQuestions {
     held_selection: Option<usize>,
 }
 
+/// Asking the drive and applying its answers.
 impl Controller {
     /// Close whatever was asked about the folder that was open.
     pub(crate) fn forget_folder_questions(&mut self) {
@@ -111,11 +117,13 @@ impl Controller {
             let failures = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable);
             failures.keys().cloned().collect()
         };
+        // The path out of the loaded pair, when there is one.
+        let loaded: Option<PathBuf> = self.loaded_file.as_ref().map(path_of_loaded);
         let asked: Asked = Asked {
             root,
             question,
             tracks: self.queue.shared_tracks(),
-            loaded: self.loaded_file.as_ref().map(|(path, _version)| return path.clone()),
+            loaded,
             reported,
         };
         let (answers_in, answers) = mpsc::channel::<Answer>();
@@ -137,8 +145,10 @@ impl Controller {
     /// Hold a row chosen among a plain open's batches,
     /// which names a place in a list not yet installed.
     pub(crate) fn hold_selection_for_the_opening_folder(&mut self, index: usize) -> bool {
-        let shows_batches: bool =
-            self.folder_questions.in_flight.as_ref().is_some_and(|question| return question.batches_shown);
+        let shows_batches: bool = match self.folder_questions.in_flight.as_ref() {
+            Some(question) => question.batches_shown,
+            None => false,
+        };
         if shows_batches {
             self.folder_questions.held_selection = Some(index);
         }
@@ -240,6 +250,7 @@ impl Controller {
     }
 }
 
+/// What the player does while the drive does not answer.
 #[cfg(test)]
 #[path = "controller_folder_questions_tests.rs"]
 mod tests;

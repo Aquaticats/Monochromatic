@@ -41,6 +41,7 @@ use std::sync::mpsc::Sender;
 /// woken for each answer.
 use std::thread::Thread;
 
+/// A test's stand-in for a drive that does not answer.
 #[cfg(test)]
 #[path = "folder_question_hung_drive.rs"]
 pub(crate) mod hung_drive;
@@ -50,7 +51,10 @@ pub(crate) enum Question {
     /// What the named paths,
     /// or the whole folder,
     /// hold now.
-    Changed(Change),
+    Changed(
+        /// The change the watcher reported.
+        Change,
+    ),
     /// What a folder opened without a music-folder cache holds.
     PlainOpen,
 }
@@ -151,6 +155,7 @@ pub(crate) struct Reply {
     pub(crate) abandoned: Arc<AtomicBool>,
 }
 
+/// Sending to the controller.
 impl Reply {
     /// Send one answer.
     /// A failed send means the controller dropped the question,
@@ -190,6 +195,7 @@ struct Listener<'a> {
     pause: std::time::Duration,
 }
 
+/// What a walk on the asking thread does with each folder.
 impl BatchListener for Listener<'_> {
     /// Show one batch of a plain open.
     fn on_batch(&mut self, batch: &[PathBuf]) {
@@ -228,7 +234,11 @@ impl BatchListener for Listener<'_> {
         }
         for entry in entries {
             if let Some(path) = crate::music_folder_library_service::path_below_root(self.root, &entry.path) {
-                self.observed.push(ObservedFile { path, size: entry.size, time_nanos: entry.mtime_ns });
+                self.observed.push(ObservedFile {
+                    path,
+                    size: entry.size,
+                    time_nanos: entry.mtime_ns,
+                });
             }
         }
     }
@@ -318,7 +328,10 @@ pub(crate) fn ask(asked: Asked, cache: &CacheHandle, reply: &Reply) {
             let disk: RealDisk = RealDisk::new();
             let plan: Plan = plan_changes(&tracks, &root, &dirty, &disk);
             // Only a touched loaded file needs a look.
-            let loaded_touched: Option<PathBuf> = loaded.filter(|path| return plan.touched.contains(path));
+            let loaded_touched: Option<PathBuf> = match loaded {
+                Some(path) if plan.touched.contains(&path) => Some(path),
+                _ => None,
+            };
             let drive: DriveNow = drive_now(loaded_touched, reported);
             reply.send(Answer::Planned { tracks, dirty, plan, observed: disk.observed(), drive });
         }

@@ -1376,7 +1376,7 @@ fn an_unreadable_file_of_another_device_stops_neither_writing_nor_measuring() {
     let cache_folder = root.join(crate::music_folder_cache::CACHE_FOLDER_NAME);
     for entry in std::fs::read_dir(&cache_folder).expect("cache folder") {
         let path = entry.expect("entry").path();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0)).expect("unreadable");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o0)).expect("unreadable");
     }
     let (mut controller, _updates) = test_controller(&app, &home);
     let reports = listen_to_sweeps(&mut controller);

@@ -523,8 +523,10 @@ fn spawn_current_track_measurement(
             // ```
             // The file is looked at again here, on the measuring thread: a result for a file that changed while it
             // was measured carries no version, so the controller's thread need not ask the drive about it.
-            let unchanged: Option<u64> =
-                fingerprint.filter(|before| return peakcache::fingerprint(&path) == Some(*before));
+            let unchanged: Option<u64> = match fingerprint {
+                Some(before) if peakcache::fingerprint(&path) == Some(before) => Some(before),
+                _ => None,
+            };
             let _ = sender.send(PeakGainResult {
                 fingerprint: unchanged,
                 generation,
