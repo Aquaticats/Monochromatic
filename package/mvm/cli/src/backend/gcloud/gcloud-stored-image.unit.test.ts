@@ -52,6 +52,11 @@ import {
   type SystemdRunOutcome,
 } from '../../fixture.fake-systemd-run.ts';
 import {
+  WAIT_CASE_TIMEOUT_MS,
+  WAIT_LAST_RESORT_MS,
+  waitForSystemdRunCalls,
+} from '../../fixture.wait-for-systemd-run-calls.ts';
+import {
   gcloudCalls,
   gcloudEnv,
   prepareGcloudWorld,
@@ -121,11 +126,6 @@ const ZONES = [
     status: 'UP',
   },
 ] as const;
-
-/**
- Milliseconds the cases wait for the stand-in `systemd-run` to record its call.
- */
-const BAKE_START_WAIT_MS = 5_000;
 
 /**
  Milliseconds between two polls of the stand-in's call log.
@@ -246,46 +246,6 @@ async function runGcloudCli({
     env,
     sandbox,
   },);
-}
-
-/**
- Polls the stand-in `systemd-run` log until a bake unit start is recorded, or
- the wait runs out.
-
- @param sandbox - sandbox whose stand-in records its calls
-
- @returns the recorded call's arguments, or empty when none arrived
-
- @example
- ```ts
- const args = await bakeUnitCall({ sandbox });
- ```
- */
-async function bakeUnitCall({ sandbox, }: { readonly sandbox: Sandbox; },): Promise<readonly string[]> {
-  /**
-   When this wait gives up unless the start arrived first.
-   */
-  const deadline = Date.now() + BAKE_START_WAIT_MS;
-  while (Date.now() < deadline) {
-    /**
-     Recorded stand-in calls so far.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- one short poll until the stand-in records the awaited call
-    const calls = await systemdRunCalls(sandbox,);
-    /**
-     The call that starts the bake unit, when one was recorded.
-     */
-    const found = calls.find(function isBakeUnit(call,) {
-      return call.args.some(function namesUnit(argument,) {
-        return argument === `--unit=${GCLOUD_BAKE_UNIT}`;
-      },);
-    },);
-    if (found !== undefined)
-      return found.args;
-    // oxlint-disable-next-line no-await-in-loop -- one short poll interval until the detached start arrives
-    await wait(POLL_MS,);
-  }
-  return [];
 }
 
 /**
@@ -631,14 +591,17 @@ await describe({
         /**
          Args of the bake unit start the create made.
          */
-        const unitArgs = await bakeUnitCall({ sandbox, },);
+        const unitArgs = await waitForSystemdRunCalls({
+          sandbox,
+          unitName: GCLOUD_BAKE_UNIT,
+        },);
         expect(unitArgs,).toContain(`--unit=${GCLOUD_BAKE_UNIT}`,);
         expect(unitArgs,).toContain('--user',);
         expect(unitArgs,).toContain('--collect',);
         expect(unitArgs,).toContain('--expand-environment=no',);
         expect(unitArgs,).toContain('bake-stored-image',);
       },
-      timeout: 30_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'boots the plain family and starts a bake when the only stored image is older than 24 hours',
@@ -681,9 +644,12 @@ await describe({
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('every stored dev-tools image is 24 hours old or older',);
         expect(result.stdout,).toContain('removed the expired dev-tools image mvm-devtools-older',);
-        expect(await bakeUnitCall({ sandbox, },),).toContain('bake-stored-image',);
+        expect(await waitForSystemdRunCalls({
+          sandbox,
+          unitName: GCLOUD_BAKE_UNIT,
+        },),).toContain('bake-stored-image',);
       },
-      timeout: 30_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'boots the plain family and starts a bake when no stored image exists',
@@ -718,9 +684,12 @@ await describe({
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('no dev-tools image is stored',);
         expect(result.stdout,).toContain('starts a dev-tools image bake beside itself',);
-        expect(await bakeUnitCall({ sandbox, },),).toContain('bake-stored-image',);
+        expect(await waitForSystemdRunCalls({
+          sandbox,
+          unitName: GCLOUD_BAKE_UNIT,
+        },),).toContain('bake-stored-image',);
       },
-      timeout: 30_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'starts the bake in the zone the machine was made in, not in the first zone of the list',
@@ -762,9 +731,12 @@ await describe({
         expect(world.instances
           ?.at(0,)
           ?.zone,).toBe('us-central1-a',);
-        expect(await bakeUnitCall({ sandbox, },),).toContain('--setenv=MVM_GCLOUD_BAKE_ZONE=us-central1-a',);
+        expect(await waitForSystemdRunCalls({
+          sandbox,
+          unitName: GCLOUD_BAKE_UNIT,
+        },),).toContain('--setenv=MVM_GCLOUD_BAKE_ZONE=us-central1-a',);
       },
-      timeout: 30_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'boots the newest of two fresh stored images',
@@ -854,9 +826,12 @@ await describe({
         expect(result.stdout,).toContain('PERMISSION_DENIED',);
         expect(result.stdout,).toContain('boots the plain Ubuntu family',);
         expect((await readGcloudWorld({ state, },)).instances,).toHaveLength(1,);
-        expect(await bakeUnitCall({ sandbox, },),).toContain('bake-stored-image',);
+        expect(await waitForSystemdRunCalls({
+          sandbox,
+          unitName: GCLOUD_BAKE_UNIT,
+        },),).toContain('bake-stored-image',);
       },
-      timeout: 30_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'retries the plain family with a line saying why when the stored image is refused',
@@ -910,9 +885,12 @@ await describe({
         expect(createCalls[0],).toContain('--image=mvm-devtools-refused',);
         expect(createCalls[1],).toContain('--image-family=ubuntu-2404-lts-amd64',);
         expect((await readGcloudWorld({ state, },)).instances,).toHaveLength(1,);
-        expect(await bakeUnitCall({ sandbox, },),).toContain('bake-stored-image',);
+        expect(await waitForSystemdRunCalls({
+          sandbox,
+          unitName: GCLOUD_BAKE_UNIT,
+        },),).toContain('bake-stored-image',);
       },
-      timeout: 30_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'boots the plain family and starts no bake for --image ubuntu-plain',
@@ -1751,7 +1729,7 @@ await describe({
         /**
          When this wait gives up unless the clearing step started first.
          */
-        const deadline = Date.now() + 20_000;
+        const deadline = Date.now() + WAIT_LAST_RESORT_MS;
         /**
          Whether the clearing script's ssh call was recorded.
          */
@@ -1786,7 +1764,7 @@ await describe({
         expect(world.disks ?? [],).toEqual([],);
         expect(world.images ?? [],).toEqual([],);
       },
-      timeout: 40_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
   ],
 },);
@@ -1835,7 +1813,7 @@ await describe({
         /**
          When this wait gives up unless the machine appeared first.
          */
-        const deadline = Date.now() + 20_000;
+        const deadline = Date.now() + WAIT_LAST_RESORT_MS;
         while (Date.now() < deadline) {
           /**
            World read now.
@@ -1879,7 +1857,7 @@ await describe({
         );
         expect(await fileExists(lockPath,),).toBe(false,);
       },
-      timeout: 40_000,
+      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     ...([
       {
