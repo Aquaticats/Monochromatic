@@ -154,16 +154,6 @@ use crate::win::runtime::{
 /// ```
 pub(crate) const SERVICE_NAME: &str = "wfwc";
 /// What:
-///     `DISPLAY_NAME` is the friendly name shown in Windows Services.
-/// Why:
-///     A person looking for the service sees a plain description.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const DISPLAY_NAME = "wfwc directory firewall";
-/// ```
-pub(crate) const DISPLAY_NAME: &str = "wfwc directory firewall";
-/// What:
 ///     `DELETE_SERVICE_RIGHT` is the standard DELETE access right used to remove a service.
 /// Why:
 ///     Removing a service opens it with delete access beside stop and query status.
@@ -173,16 +163,6 @@ pub(crate) const DISPLAY_NAME: &str = "wfwc directory firewall";
 /// const DELETE_SERVICE_RIGHT = 0x00010000;
 /// ```
 pub(crate) const DELETE_SERVICE_RIGHT: u32 = 0x0001_0000;
-/// What:
-///     `FAILURE_RESTART_DELAY_MILLIS` delays the automatic restart after an unexpected stop.
-/// Why:
-///     Windows restarts the service after a crash or failed start without a tight loop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const FAILURE_RESTART_DELAY_MILLIS = 5000;
-/// ```
-pub(crate) const FAILURE_RESTART_DELAY_MILLIS: u32 = 5000;
 
 /// What:
 ///     `STOP_SENDER` holds the runtime event sender while the service or console runs.

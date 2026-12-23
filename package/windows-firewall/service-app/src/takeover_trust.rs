@@ -71,22 +71,52 @@ pub struct WatchFileTrust {
 /// function checkWatchFileTrust(trust: WatchFileTrust): string[]
 /// ```
 pub fn check_watch_file_trust(trust: &WatchFileTrust) -> Vec<String> {
+    return trust_problems(trust, "the older watch list");
+}
+
+/// What:
+///     `check_takeover_record_trust` lists every reason the takeover journal must not be trusted.
+/// Why:
+///     An ordinary user can create the data folder and a made-up record on a PC without wfwc.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkTakeoverRecordTrust(trust: WatchFileTrust): string[]
+/// ```
+pub fn check_takeover_record_trust(trust: &WatchFileTrust) -> Vec<String> {
+    return trust_problems(trust, "the takeover record");
+}
+
+/// What:
+///     `trust_problems` builds the refusal reasons for one file and its data folder.
+/// Why:
+///     Watches and the takeover record use the same owner,
+///     rights and link rules and only name the file differently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function trustProblems(trust: WatchFileTrust, fileSubject: string): string[]
+/// ```
+fn trust_problems(
+    trust: &WatchFileTrust,
+    file_subject: &str,
+) -> Vec<String> {
     // `Vec::new()` starts the refusal reasons empty.
     let mut problems: Vec<String> = Vec::new();
     if !trust.file_is_regular {
-        problems.push("the older watch list is not a regular file".to_string());
+        problems.push(format!("{file_subject} is not a regular file"));
     }
     if !trust.folder_is_directory {
         problems.push("the data folder is not a directory".to_string());
     }
     if trust.file_is_link {
-        problems.push("the older watch list is a link or junction".to_string());
+        problems.push(format!("{file_subject} is a link or junction"));
     }
     if trust.folder_is_link {
         problems.push("the data folder is a link or junction".to_string());
     }
     if !trust.file_owner_trusted {
-        problems.push("the older watch list is owned by an untrusted account".to_string());
+        problems.push(format!("{file_subject} is owned by an untrusted account"));
     }
     if !trust.folder_owner_trusted {
         problems.push("the data folder is owned by an untrusted account".to_string());
@@ -95,15 +125,15 @@ pub fn check_watch_file_trust(trust: &WatchFileTrust) -> Vec<String> {
         problems.push("the data folder inherits permissions from its parent".to_string());
     }
     if trust.file_foreign_writer {
-        problems.push("an ordinary account can write the older watch list".to_string());
+        problems.push(format!("an ordinary account can write {file_subject}"));
     }
     if trust.file_foreign_replacer {
-        problems.push(
-            "an ordinary account can delete or re-permission the older watch list".to_string(),
-        );
+        problems.push(format!(
+            "an ordinary account can delete or re-permission {file_subject}"
+        ));
     }
     if trust.file_foreign_allow {
-        problems.push("the older watch list allows an unexpected account".to_string());
+        problems.push(format!("{file_subject} allows an unexpected account"));
     }
     if trust.folder_foreign_writer {
         problems.push("an ordinary account can write the data folder".to_string());
@@ -116,7 +146,7 @@ pub fn check_watch_file_trust(trust: &WatchFileTrust) -> Vec<String> {
         problems.push("the data folder allows an unexpected account".to_string());
     }
     if trust.file_allowed_count == 0 {
-        problems.push("the older watch list grants no account access".to_string());
+        problems.push(format!("{file_subject} grants no account access"));
     }
     if trust.folder_allowed_count == 0 {
         problems.push("the data folder grants no account access".to_string());

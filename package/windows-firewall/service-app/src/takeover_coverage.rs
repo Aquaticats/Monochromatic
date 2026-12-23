@@ -18,7 +18,10 @@
 /// ```ts
 /// import { BTreeMap } from 'std::collections';
 /// ```
-use std::collections::BTreeMap;
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 
 /// What:
 ///     `RuleOrigin` classify which older watch or manual decision a rule came from.
@@ -173,62 +176,37 @@ fn networks_all(networks: &Networks) -> bool {
 }
 
 /// What:
-///     `same_fields` compares two exact Windows rules without their display name.
+///     `rule_fields` copies a Windows rule with an empty name so rules compare by every other field.
 /// Why:
 ///     An older rule has the older name but can still be covered by a new rule's exact fields.
-fn same_fields(
-    left: &WindowsRule,
-    right: &WindowsRule,
-) -> bool {
-    return left.direction == right.direction
-        && left.program == right.program
-        && left.action == right.action
-        && left.protocol == right.protocol
-        && left.local_port == right.local_port
-        && left.remote_port == right.remote_port
-        && left.address == right.address
-        && left.networks == right.networks;
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ruleFields(rule: WindowsRule): WindowsRule
+/// ```
+fn rule_fields(rule: &WindowsRule) -> WindowsRule {
+    let mut key: WindowsRule = rule.clone();
+    key.name = String::new();
+    return key;
 }
 
 /// What:
-///     `desired_covers` says whether any wanted new rule has the same exact fields as one old rule.
+///     `coverage_indexes` builds the lookup sets for desired rule fields and named new rules.
 /// Why:
-///     An old rule is removed only once a new answer's rule covers every field it has.
-fn desired_covers(
-    rule: &FirewallRule,
-    desired: &[WindowsRule],
-) -> bool {
-    let Ok(found) = windows_rule_from_firewall_rule(rule) else {
-        return false;
-    };
+///     One lookup per old rule replaces checking every wanted rule for every old rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function coverageIndexes(desired: WindowsRule[]): { fields: Set; named: Set }
+/// ```
+fn coverage_indexes(desired: &[WindowsRule]) -> (BTreeSet<WindowsRule>, BTreeSet<WindowsRule>) {
+    let mut fields: BTreeSet<WindowsRule> = BTreeSet::new();
+    let mut named: BTreeSet<WindowsRule> = BTreeSet::new();
     for wanted in desired {
-        if same_fields(&found, wanted) {
-            return true;
-        }
+        fields.insert(rule_fields(wanted));
+        named.insert(wanted.clone());
     }
-    return false;
-}
-
-/// What:
-///     `already_new` says whether one existing rule is a new rule a previous takeover attempt wrote.
-/// Why:
-///     Continuing a killed takeover must not count new rules as old ones to remove or keep.
-fn already_new(
-    rule: &FirewallRule,
-    desired: &[WindowsRule],
-) -> bool {
-    if !rule.description.is_empty() {
-        return false;
-    }
-    let Ok(found) = windows_rule_from_firewall_rule(rule) else {
-        return false;
-    };
-    for wanted in desired {
-        if wanted.name == rule.name && same_fields(&found, wanted) {
-            return true;
-        }
-    }
-    return false;
+    return (fields, named);
 }
 
 /// What:
@@ -326,16 +304,27 @@ pub fn apply_coverage(
         kept_reports: Vec::new(),
         kept_by_reason: BTreeMap::new(),
     };
+    let indexes = coverage_indexes(desired);
+    let field_set: BTreeSet<WindowsRule> = indexes.0;
+    let named_set: BTreeSet<WindowsRule> = indexes.1;
     for (index, rule) in old_rules.iter().enumerate() {
         let origin: &RuleOrigin = origins.get(index).unwrap_or(&RuleOrigin::Foreign);
         if *origin == RuleOrigin::Foreign {
             continue;
         }
-        if already_new(rule, desired) {
+        let found: Option<WindowsRule> = windows_rule_from_firewall_rule(rule).ok();
+        if rule.description.is_empty()
+            && let Some(converted) = &found
+            && named_set.contains(converted)
+        {
             continue;
         }
         result.old_rules += 1;
         let mut keep_reason: Option<String> = None;
+        let covered: bool = match &found {
+            Some(converted) => field_set.contains(&rule_fields(converted)),
+            None => false,
+        };
         match origin {
             RuleOrigin::Unreadable {
                 reason,
@@ -351,7 +340,7 @@ pub fn apply_coverage(
                 Some(WatchAvailability::Supported {
                     action,
                 }) => {
-                    if !desired_covers(rule, desired) {
+                    if !covered {
                         keep_reason = Some(uncovered_reason(rule, Some(*action)));
                     }
                 }
@@ -366,9 +355,7 @@ pub fn apply_coverage(
                 } else {
                     decisions.get(&program)
                 };
-                if matches!(decision, Some(ProgramDecision::Answer { .. }))
-                    && desired_covers(rule, desired)
-                {
+                if matches!(decision, Some(ProgramDecision::Answer { .. })) && covered {
                     keep_reason = None;
                 } else {
                     keep_reason = Some(manual_kept_reason(rule, decision));

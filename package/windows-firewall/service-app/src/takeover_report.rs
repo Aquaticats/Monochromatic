@@ -92,7 +92,7 @@ pub struct AnswerReport {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type TakeoverPlan = {
-///   trusted: boolean; problems: string[]; older: boolean;
+///   trusted: boolean; problems: string[]; unreadable: string[]; older: boolean;
 ///   folders: number; folder_answers: number; folders_kept: number;
 ///   single_programs: number; programs: number; answers: number;
 ///   old_rules: number; new_rules: number; rules_to_remove: number; rules_kept: number;
@@ -108,6 +108,9 @@ pub struct TakeoverPlan {
     /// Why an untrusted watch list was refused;
     /// empty when trusted.
     pub problems: Vec<String>,
+    /// What an ordinary user could not read while planning;
+    /// empty when every needed file and rule was read.
+    pub unreadable: Vec<String>,
     /// Whether an older wfwc installation was found at all.
     pub older: bool,
     /// How many folder rules the older watch list holds.
@@ -161,6 +164,42 @@ pub fn refused_plan(problems: Vec<String>) -> TakeoverPlan {
         trusted: false,
         problems,
         older: true,
+        ..TakeoverPlan::default()
+    };
+}
+
+/// What:
+///     `unreadable_plan` reports what the planning user could not read without refusing the whole plan.
+/// Why:
+///     Ordinary users can run the dry run and see which inputs need higher rights.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unreadablePlan(messages: string[]): TakeoverPlan
+/// ```
+pub fn unreadable_plan(messages: Vec<String>) -> TakeoverPlan {
+    return TakeoverPlan {
+        trusted: true,
+        unreadable: messages,
+        ..TakeoverPlan::default()
+    };
+}
+
+/// What:
+///     `refused_record_plan` builds the plan report for an untrusted takeover record.
+/// Why:
+///     The command says who could have written the record and takes nothing over,
+///     even when no older version exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refusedRecordPlan(problems: string[]): TakeoverPlan
+/// ```
+pub fn refused_record_plan(problems: Vec<String>) -> TakeoverPlan {
+    return TakeoverPlan {
+        trusted: false,
+        problems,
+        older: false,
         ..TakeoverPlan::default()
     };
 }

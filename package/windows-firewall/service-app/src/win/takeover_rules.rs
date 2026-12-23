@@ -20,7 +20,10 @@
 /// ```ts
 /// import { BTreeSet } from 'std::collections';
 /// ```
-use std::collections::BTreeSet;
+use std::collections::{
+    BTreeSet,
+    HashSet,
+};
 
 /// What:
 ///     `read_service_state` read and write the service state file.
@@ -124,27 +127,28 @@ pub(crate) fn print_rule_progress(
 pub(crate) fn apply_takeover_rules(
     desired: &[WindowsRule],
     old_removed: &[FirewallRule],
+    progress: &mut dyn FnMut(&'static str, usize, usize),
 ) -> Result<(), String> {
     let existing: Vec<FirewallRule> = firewall_rules().map_err(|error| return error.to_string())?;
+    let existing_set: HashSet<FirewallRule> = existing.iter().cloned().collect();
     let mut additions: Vec<FirewallRule> = Vec::new();
     for wanted in desired {
         let plain: FirewallRule = firewall_rule_from_windows_rule(wanted, "");
-        if !existing.contains(&plain) {
+        if !existing_set.contains(&plain) {
             additions.push(plain);
         }
     }
-    let mut remaining: Vec<FirewallRule> = old_removed.to_vec();
+    let wanted_old: HashSet<FirewallRule> = old_removed.iter().cloned().collect();
     let mut removals: Vec<FirewallRule> = Vec::new();
     for rule in &existing {
-        if let Some(index) = remaining.iter().position(|target| return target == rule) {
+        if wanted_old.contains(rule) {
             removals.push(rule.clone());
-            remaining.remove(index);
         }
     }
     return apply_firewall_changes_with_progress(
         additions.as_slice(),
         removals.as_slice(),
-        &mut print_rule_progress,
+        progress,
     )
     .map_err(|error| return error.to_string());
 }
@@ -186,12 +190,16 @@ fn managed_names_for_rollback(journal: &TakeoverJournal) -> BTreeSet<String> {
 /// ```ts
 /// function rollbackTakeoverRules(journal: TakeoverJournal): void
 /// ```
-pub(crate) fn rollback_takeover_rules(journal: &TakeoverJournal) -> Result<(), String> {
+pub(crate) fn rollback_takeover_rules(
+    journal: &TakeoverJournal,
+    progress: &mut dyn FnMut(&'static str, usize, usize),
+) -> Result<(), String> {
     let existing: Vec<FirewallRule> = firewall_rules().map_err(|error| return error.to_string())?;
+    let existing_set: HashSet<FirewallRule> = existing.iter().cloned().collect();
     let mut additions: Vec<FirewallRule> = Vec::new();
     for stored in &journal.old_rules_removed {
         let old: FirewallRule = FirewallRule::from(stored);
-        if !existing.contains(&old) {
+        if !existing_set.contains(&old) {
             additions.push(old);
         }
     }
@@ -205,7 +213,7 @@ pub(crate) fn rollback_takeover_rules(journal: &TakeoverJournal) -> Result<(), S
     return apply_firewall_changes_with_progress(
         additions.as_slice(),
         removals.as_slice(),
-        &mut print_rule_progress,
+        progress,
     )
     .map_err(|error| return error.to_string());
 }

@@ -47,7 +47,20 @@ use crate::data::ServiceData;
 /// ```ts
 /// import { TAKEOVER_JOURNAL_FILE } from 'crate::takeover_files';
 /// ```
-use crate::takeover_files::TAKEOVER_JOURNAL_FILE;
+use crate::takeover_files::{
+    SERVICE_PROGRAM_FILE,
+    TAKEOVER_JOURNAL_FILE,
+};
+/// What:
+///     `fingerprint_file` computes the fingerprint of the staged service program.
+/// Why:
+///     The final check compares the active program bytes with the staged program bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fingerprint_file } from 'crate::takeover_fingerprint';
+/// ```
+use crate::takeover_fingerprint::fingerprint_file;
 /// What:
 ///     `JOURNAL_VERSION, TakeoverJournal, TakeoverPhase, read_journal, write_journal` carry the takeover journal version,
 ///     phases and file helpers.
@@ -62,7 +75,6 @@ use crate::takeover_journal::{
     JOURNAL_VERSION,
     TakeoverJournal,
     TakeoverPhase,
-    read_journal,
     write_journal,
 };
 /// What:
@@ -91,6 +103,8 @@ use crate::takeover_prepared::{
 use crate::takeover_report::{
     TakeoverPlan,
     no_older_plan,
+    refused_record_plan,
+    unreadable_plan,
 };
 /// What:
 ///     `StoredFirewallRule` store a firewall rule as plain JSON fields in the journal.
@@ -158,6 +172,19 @@ use crate::win::takeover_observe::{
     prepare_takeover,
 };
 /// What:
+///     `JournalLoad, load_takeover_record` load and validate the trusted takeover record.
+/// Why:
+///     An ordinary user can create a made-up record and only trusted records may drive takeover.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { JournalLoad, load_takeover_record } from 'crate::win::takeover_record';
+/// ```
+use crate::win::takeover_record::{
+    JournalLoad,
+    load_takeover_record,
+};
+/// What:
 ///     `rollback_journal` restore the older version from the journal.
 /// Why:
 ///     A failed or requested rollback uses the same idempotent steps.
@@ -167,6 +194,33 @@ use crate::win::takeover_observe::{
 /// import { rollback_journal } from 'crate::win::takeover_rollback';
 /// ```
 use crate::win::takeover_rollback::rollback_journal;
+use crate::win::service_configuration::{
+    configure_installed_new_service,
+    restore_service_configuration,
+};
+/// What:
+///     `running_service_program` reads the process image the service runs.
+/// Why:
+///     The end of takeover checks that the running process is the new program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { running_service_program } from 'crate::win::service_process';
+/// ```
+use crate::win::service_process::running_service_program;
+/// What:
+///     `SERVICE_START_AUTO, SERVICE_START_DEMAND` choose the shared new setup's start type.
+/// Why:
+///     Takeover keeps demand start while files are not ready and restores auto at the end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVICE_START_AUTO, SERVICE_START_DEMAND } from 'crate::takeover_service_settings';
+/// ```
+use crate::takeover_service_settings::{
+    SERVICE_START_AUTO,
+    SERVICE_START_DEMAND,
+};
 /// What:
 ///     `apply_takeover_rules` apply takeover rule additions and removals with progress and roll them back.
 /// Why:
@@ -178,9 +232,7 @@ use crate::win::takeover_rollback::rollback_journal;
 /// ```
 use crate::win::takeover_rules::apply_takeover_rules;
 /// What:
-///     `configure_service_dependencies, service_is_running, start_service_quiet, stop_old_service` query,
-///     configure,
-///     stop and start the wfwc service during takeover.
+///     `configure_service_dependencies, ...` query, configure, stop and start the wfwc service during takeover.
 /// Why:
 ///     Takeover controls the same service name while replacing its programs and dependencies.
 ///
@@ -189,11 +241,20 @@ use crate::win::takeover_rules::apply_takeover_rules;
 /// import { configure_service_dependencies, service_is_running, start_service_quiet, stop_old_service } from 'crate::win::takeover_service';
 /// ```
 use crate::win::takeover_service::{
-    configure_service_dependencies,
     service_is_running,
-    start_service_quiet,
+    start_service_strict,
     stop_old_service,
 };
+/// What:
+///     `WindowsPath` compares running and target service program paths without letter case.
+/// Why:
+///     The running process path and the staged service path must name the same program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WindowsPath } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::WindowsPath;
 /// What:
 ///     `FirewallRule` read,
 ///     change and translate Windows firewall rules and program files.
@@ -239,32 +300,120 @@ pub enum TakeoverOutcome {
 /// ```ts
 /// function resumeForward(journal: TakeoverJournal, journalPath: string): void
 /// ```
+/// What:
+///     `maybe_pause` pauses at the named phase only in test builds with the test-hooks feature.
+/// Why:
+///     Kill and resume tests need a stable stopping point without shipping the hook.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function maybePause(pauseAtPhase: string | null, phase: string): void
+/// ```
+#[cfg(feature = "test-hooks")]
+fn maybe_pause(pause_at_phase: Option<TakeoverPhase>, phase: TakeoverPhase) {
+    if pause_at_phase == Some(phase) {
+        println!(
+            "paused at phase {}; kill this process to test resume",
+            phase.name()
+        );
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(30));
+        }
+    }
+}
+
+/// What:
+///     `maybe_pause` is a no-op in normal builds.
+/// Why:
+///     The pause option and its behavior exist only in test builds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function maybePause(pauseAtPhase: string | null, phase: string): void {}
+/// ```
+#[cfg(not(feature = "test-hooks"))]
+fn maybe_pause(_pause_at_phase: Option<TakeoverPhase>, _phase: TakeoverPhase) {}
+
+/// What:
+///     `phase_step` gives the progress number of each forward takeover phase.
+/// Why:
+///     Progress lines report how far the step is through its phases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function phaseStep(phase: string): number
+/// ```
+fn phase_step(phase: TakeoverPhase) -> usize {
+    return match phase {
+        TakeoverPhase::Prepared => 1,
+        TakeoverPhase::Staged => 2,
+        TakeoverPhase::Stopped => 3,
+        TakeoverPhase::RulesApplied => 4,
+        TakeoverPhase::BinariesSwapped => 5,
+        TakeoverPhase::ServiceConfigured => 6,
+        TakeoverPhase::FilesKept => 7,
+        TakeoverPhase::Done => 8,
+        TakeoverPhase::RollingBack | TakeoverPhase::RolledBack => 8,
+    };
+}
+
 fn resume_forward(
     journal: &mut TakeoverJournal,
     journal_path: &Path,
+    source_folder: &Path,
     pause_at_phase: Option<TakeoverPhase>,
+    progress: &mut dyn FnMut(&'static str, usize, usize),
 ) -> Result<(), String> {
     loop {
-        if pause_at_phase == Some(journal.phase) {
-            println!(
-                "paused at phase {}; kill this process to test resume",
-                journal.phase.name()
-            );
-            loop {
-                std::thread::sleep(std::time::Duration::from_secs(30));
-            }
+        maybe_pause(pause_at_phase, journal.phase);
+        let current_phase: TakeoverPhase = journal.phase;
+        progress(current_phase.name(), phase_step(current_phase), 8);
+        let managed_phase: bool = matches!(
+            current_phase,
+            TakeoverPhase::Stopped
+                | TakeoverPhase::RulesApplied
+                | TakeoverPhase::BinariesSwapped
+                | TakeoverPhase::ServiceConfigured
+                | TakeoverPhase::FilesKept
+        );
+        let mut service_was_running: bool = false;
+        if managed_phase && service_is_running()? {
+            stop_old_service()?;
+            service_was_running = true;
+        }
+        if matches!(
+            current_phase,
+            TakeoverPhase::RulesApplied
+                | TakeoverPhase::BinariesSwapped
+                | TakeoverPhase::ServiceConfigured
+                | TakeoverPhase::FilesKept
+        ) && (current_phase == TakeoverPhase::RulesApplied || service_was_running)
+        {
+            let removed: Vec<FirewallRule> = old_removed_rules(journal);
+            apply_takeover_rules(
+                journal.new_state.wanted_rules.as_slice(),
+                removed.as_slice(),
+                progress,
+            )?;
         }
         match journal.phase {
             TakeoverPhase::Prepared => {
                 write_prepared_files(journal)?;
-                let source: PathBuf = PathBuf::from(journal.source_program_folder.as_str());
                 let target: PathBuf = PathBuf::from(journal.program_folder.as_str());
-                let installed: bool = stage_new_binaries(source.as_path(), target.as_path())?;
+                let installed: bool =
+                    stage_new_binaries(source_folder, target.as_path())?;
+                journal.source_program_folder = source_folder.to_string_lossy().into_owned();
+                let staged: PathBuf = target.join(format!("{SERVICE_PROGRAM_FILE}.new"));
+                journal.new_service_fingerprint = fingerprint_file(staged.as_path())?;
                 journal.installed_command_binary = installed;
                 journal.phase = TakeoverPhase::Staged;
                 write_journal(journal_path, journal)?;
             }
             TakeoverPhase::Staged => {
+                let mut demand: crate::takeover_service_settings::ServiceConfiguration =
+                    journal.old_service_configuration.clone();
+                demand.start_type = SERVICE_START_DEMAND;
+                restore_service_configuration(&demand)?;
                 if service_is_running()? {
                     stop_old_service()?;
                 }
@@ -276,6 +425,7 @@ fn resume_forward(
                 apply_takeover_rules(
                     journal.new_state.wanted_rules.as_slice(),
                     removed.as_slice(),
+                    progress,
                 )?;
                 journal.phase = TakeoverPhase::RulesApplied;
                 write_journal(journal_path, journal)?;
@@ -287,7 +437,10 @@ fn resume_forward(
                 write_journal(journal_path, journal)?;
             }
             TakeoverPhase::BinariesSwapped => {
-                configure_service_dependencies(&["BFE".to_string(), "EventLog".to_string()])?;
+                let programs: PathBuf = PathBuf::from(journal.program_folder.as_str());
+                let binary: PathBuf = programs.join(SERVICE_PROGRAM_FILE);
+                let binary_text: String = format!("\"{}\"", binary.display());
+                configure_installed_new_service(binary_text.as_str(), SERVICE_START_DEMAND)?;
                 journal.phase = TakeoverPhase::ServiceConfigured;
                 write_journal(journal_path, journal)?;
             }
@@ -301,7 +454,44 @@ fn resume_forward(
                 write_journal(journal_path, journal)?;
             }
             TakeoverPhase::FilesKept => {
-                start_service_quiet()?;
+                let data: PathBuf = PathBuf::from(journal.data_folder.as_str());
+                let programs: PathBuf = PathBuf::from(journal.program_folder.as_str());
+                keep_old_data_files(data.as_path())?;
+                apply_program_folder_acl(programs.as_path())?;
+                apply_new_data_acl(data.as_path())?;
+                write_prepared_files(journal)?;
+                apply_new_data_acl(data.as_path())?;
+                let binary: PathBuf = programs.join(SERVICE_PROGRAM_FILE);
+                let binary_text: String = format!("\"{}\"", binary.display());
+                configure_installed_new_service(binary_text.as_str(), SERVICE_START_AUTO)?;
+                if service_is_running()? {
+                    stop_old_service()?;
+                }
+                if let Err(error) = start_service_strict() {
+                    if service_is_running()? {
+                        stop_old_service()?;
+                        start_service_strict()?;
+                    } else {
+                        return Err(error);
+                    }
+                }
+                let active = fingerprint_file(binary.as_path())?;
+                if active != journal.new_service_fingerprint {
+                    return Err("the active service program is not the staged new program".to_string());
+                }
+                let running = running_service_program()?;
+                let expected: WindowsPath = WindowsPath::new(binary.to_string_lossy().as_ref());
+                match running {
+                    Some(path) if WindowsPath::new(path.to_string_lossy().as_ref()) == expected => {}
+                    Some(path) => {
+                        return Err(format!(
+                            "the running service program is {}, not the new program {}",
+                            path.display(),
+                            binary.display()
+                        ));
+                    }
+                    None => return Err("the service reported no running program".to_string()),
+                }
                 journal.phase = TakeoverPhase::Done;
                 write_journal(journal_path, journal)?;
                 return Ok(());
@@ -329,18 +519,20 @@ fn resume_forward(
 /// ```ts
 /// function runWithRollback(journal: TakeoverJournal, journalPath: string): void
 /// ```
-fn run_with_rollback(
+pub(crate) fn run_with_rollback(
     journal: &mut TakeoverJournal,
     journal_path: &Path,
+    source_folder: &Path,
     pause_at_phase: Option<TakeoverPhase>,
+    progress: &mut dyn FnMut(&'static str, usize, usize),
 ) -> Result<(), String> {
-    match resume_forward(journal, journal_path, pause_at_phase) {
+    match resume_forward(journal, journal_path, source_folder, pause_at_phase, progress) {
         Ok(()) => return Ok(()),
         Err(error) => {
             journal.phase = TakeoverPhase::RollingBack;
             let journal_write = write_journal(journal_path, journal);
             let rollback_result: Result<(), String> = match journal_write {
-                Ok(()) => rollback_journal(journal, journal_path),
+                Ok(()) => rollback_journal(journal, journal_path, progress),
                 Err(write_error) => Err(write_error),
             };
             return match rollback_result {
@@ -353,170 +545,4 @@ fn run_with_rollback(
             };
         }
     }
-}
-
-/// What:
-///     `plan_command` returns the dry-run plan without changing anything.
-/// Why:
-///     The person sees numbers and kept reasons before typing y.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function planCommand(currentExe: string, programFolder?: string): TakeoverPlan
-/// ```
-pub(crate) fn plan_command(
-    current_exe: &Path,
-    program_folder_override: Option<&Path>,
-) -> Result<TakeoverPlan, String> {
-    let journal_path: PathBuf = data_folder().join(TAKEOVER_JOURNAL_FILE);
-    if journal_path.exists() {
-        let journal: TakeoverJournal = read_journal(journal_path.as_path())?;
-        match journal.phase {
-            TakeoverPhase::RollingBack => {
-                return Err(
-                    "a rollback is in progress; run takeover-rollback or takeover to finish it"
-                        .to_string(),
-                );
-            }
-            TakeoverPhase::RolledBack => {}
-            _ => return Ok(journal.plan),
-        }
-    }
-    return match prepare_takeover(current_exe, program_folder_override)? {
-        TakeoverPreparation::NoOlder => Ok(no_older_plan()),
-        TakeoverPreparation::Refused {
-            plan,
-        } => Ok(*plan),
-        TakeoverPreparation::Ready {
-            ready,
-        } => Ok(ready.computation.plan.clone()),
-    };
-}
-
-/// What:
-///     `confirm_and_apply` prepares or resumes takeover after the person confirms the plan.
-/// Why:
-///     A fresh attempt asks for y and writes a journal;
-///     a killed attempt continues and a failure rolls back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function confirmAndApply(currentExe: string, programFolder: string | null,
-///   sourceFolder: string | null, confirm: (plan: TakeoverPlan) => boolean): TakeoverOutcome
-/// ```
-pub(crate) fn confirm_and_apply(
-    current_exe: &Path,
-    program_folder_override: Option<&Path>,
-    source_folder_override: Option<&Path>,
-    pause_at_phase: Option<TakeoverPhase>,
-    confirm: &mut dyn FnMut(&TakeoverPlan) -> Result<bool, String>,
-) -> Result<TakeoverOutcome, String> {
-    let journal_path: PathBuf = data_folder().join(TAKEOVER_JOURNAL_FILE);
-    if journal_path.exists() {
-        let mut journal: TakeoverJournal = read_journal(journal_path.as_path())?;
-        match journal.phase {
-            TakeoverPhase::RollingBack => {
-                rollback_journal(&mut journal, journal_path.as_path())?;
-                return Ok(TakeoverOutcome::RolledBack);
-            }
-            TakeoverPhase::Done => {
-                return Ok(TakeoverOutcome::Done {
-                    plan: Box::new(journal.plan),
-                });
-            }
-            TakeoverPhase::RolledBack => {}
-            _ => {
-                run_with_rollback(&mut journal, journal_path.as_path(), pause_at_phase)?;
-                return Ok(TakeoverOutcome::Done {
-                    plan: Box::new(journal.plan),
-                });
-            }
-        }
-    }
-    let preparation = prepare_takeover(current_exe, program_folder_override)?;
-    let ready = match preparation {
-        TakeoverPreparation::NoOlder => {
-            return Err("no older wfwc installation was found".to_string());
-        }
-        TakeoverPreparation::Refused {
-            plan,
-        } => {
-            return Err(format!(
-                "the older watch list was not trusted: {}",
-                plan.problems.join("; ")
-            ));
-        }
-        TakeoverPreparation::Ready {
-            ready,
-        } => ready,
-    };
-    let plan: TakeoverPlan = ready.computation.plan.clone();
-    if !confirm(&plan)? {
-        return Ok(TakeoverOutcome::Declined);
-    }
-    let source_folder: PathBuf = match source_folder_override {
-        Some(folder) => folder.to_path_buf(),
-        None => match current_exe.parent() {
-            Some(parent) => parent.to_path_buf(),
-            None => return Err("cannot find the folder holding the new programs".to_string()),
-        },
-    };
-    let new_state: ServiceData = state_from_computation(&ready.computation);
-    let old_rules_removed: Vec<StoredFirewallRule> = ready
-        .computation
-        .old_rules_to_remove
-        .iter()
-        .map(StoredFirewallRule::from)
-        .collect();
-    let mut journal = TakeoverJournal {
-        version: JOURNAL_VERSION,
-        phase: TakeoverPhase::Prepared,
-        data_folder: ready.data_folder.to_string_lossy().into_owned(),
-        program_folder: ready.program_folder.to_string_lossy().into_owned(),
-        source_program_folder: source_folder.to_string_lossy().into_owned(),
-        old_service_was_running: ready.old_service_was_running,
-        old_service_binary: ready.old_service_binary,
-        old_dependencies: ready.old_dependencies,
-        installed_command_binary: false,
-        new_state,
-        old_rules_removed,
-        plan: plan.clone(),
-    };
-    write_journal(journal_path.as_path(), &journal)?;
-    run_with_rollback(&mut journal, journal_path.as_path(), pause_at_phase)?;
-    return Ok(TakeoverOutcome::Done {
-        plan: Box::new(plan),
-    });
-}
-
-/// What:
-///     `rollback_command` rolls back a completed or interrupted takeover after confirmation.
-/// Why:
-///     The older version and its decisions return through the documented command.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function rollbackCommand(confirm: (plan: TakeoverPlan) => boolean): TakeoverOutcome
-/// ```
-pub(crate) fn rollback_command(
-    confirm: &mut dyn FnMut(&TakeoverPlan) -> Result<bool, String>
-) -> Result<TakeoverOutcome, String> {
-    let journal_path: PathBuf = data_folder().join(TAKEOVER_JOURNAL_FILE);
-    if !journal_path.exists() {
-        return Err("no takeover record was found to roll back".to_string());
-    }
-    let mut journal: TakeoverJournal = read_journal(journal_path.as_path())?;
-    if journal.phase == TakeoverPhase::RolledBack {
-        return Err("the takeover was already rolled back".to_string());
-    }
-    if journal.phase != TakeoverPhase::RollingBack {
-        let plan: TakeoverPlan = journal.plan.clone();
-        if !confirm(&plan)? {
-            return Ok(TakeoverOutcome::Declined);
-        }
-        journal.phase = TakeoverPhase::RollingBack;
-        write_journal(journal_path.as_path(), &journal)?;
-    }
-    rollback_journal(&mut journal, journal_path.as_path())?;
-    return Ok(TakeoverOutcome::RolledBack);
 }

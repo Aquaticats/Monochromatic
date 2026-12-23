@@ -271,6 +271,26 @@ pub mod service;
 /// ```
 mod service_commands;
 /// What:
+///     `mod service_configuration` declares the shared service setup and old setting reads.
+/// Why:
+///     Fresh install and takeover write one configuration and rollback restores the old one.
+mod service_configuration;
+/// What:
+///     `mod service_configuration_read` declares reading and quoting of the service configuration.
+/// Why:
+///     The read half stays in a sibling file under the repository line limit.
+mod service_configuration_read;
+/// What:
+///     `mod service_process` declares the running service process path read.
+/// Why:
+///     The end of takeover checks that the new program is the one running.
+mod service_process;
+/// What:
+///     `mod service_registry` declares the registry fallback for ordinary-user planning.
+/// Why:
+///     Reading the service program and dependencies needs no administrator rights from the registry.
+mod service_registry;
+/// What:
 ///     `mod service_wait` declares the start-wait and status commands.
 /// Why:
 ///     These commands live in a sibling file under the repository line limit.
@@ -303,6 +323,11 @@ mod takeover_check;
 ///     confirms with y and can roll back.
 mod takeover_command;
 /// What:
+///     `mod takeover_entry` declares planning, confirming and rolling back takeover.
+/// Why:
+///     The entry points live in a sibling file under the repository line limit.
+mod takeover_entry;
+/// What:
 ///     `mod takeover_files_windows` declares the file staging and ACL calls.
 /// Why:
 ///     Old files keep named copies and new files replace them atomically.
@@ -313,6 +338,12 @@ mod takeover_files_windows;
 /// Why:
 ///     Dry-run and apply plan from one observation of the PC.
 mod takeover_observe;
+/// What:
+///     `mod takeover_record` declares the trusted record loader and folder checks.
+/// Why:
+///     No record is parsed before its folder and file owner,
+///     rights and links pass.
+mod takeover_record;
 /// What:
 ///     `mod takeover_rollback` declares the rollback steps.
 /// Why:

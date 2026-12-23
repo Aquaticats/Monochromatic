@@ -91,6 +91,28 @@ use crate::data::ServiceData;
 /// ```
 use crate::takeover_report::TakeoverPlan;
 /// What:
+///     `ServiceConfiguration` holds the full old service settings rollback restores.
+/// Why:
+///     Display name,
+///     failure policy,
+///     start type and dependencies are read before change and kept in the journal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ServiceConfiguration } from 'crate::takeover_service_settings';
+/// ```
+use crate::takeover_service_settings::ServiceConfiguration;
+/// What:
+///     `FileFingerprint` is the fingerprint of the staged new service program.
+/// Why:
+///     The end of takeover checks that the active program is the staged one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileFingerprint } from 'crate::takeover_fingerprint';
+/// ```
+use crate::takeover_fingerprint::FileFingerprint;
+/// What:
 ///     `StoredFirewallRule` store a firewall rule as plain JSON fields in the journal.
 /// Why:
 ///     Rollback restores the exact old rule removed during takeover.
@@ -105,7 +127,7 @@ use crate::takeover_stored_rule::StoredFirewallRule;
 ///     `JOURNAL_VERSION` is the only journal format version this build reads.
 /// Why:
 ///     A journal from another format cannot be resumed safely.
-pub const JOURNAL_VERSION: u32 = 1;
+pub const JOURNAL_VERSION: u32 = 2;
 
 /// What:
 ///     `TakeoverPhase` names the last durable takeover step.
@@ -156,8 +178,8 @@ pub enum TakeoverPhase {
 /// ```ts
 /// type TakeoverJournal = { version: number; phase: TakeoverPhase;
 ///   data_folder: string; program_folder: string; source_program_folder: string;
-///   old_service_was_running: boolean; old_service_binary: string;
-///   old_dependencies: string[]; installed_command_binary: boolean;
+///   old_service_was_running: boolean; old_service_configuration: ServiceConfiguration;
+///   installed_command_binary: boolean; new_service_fingerprint: FileFingerprint;
 ///   new_state: ServiceData; old_rules_removed: StoredFirewallRule[];
 ///   plan: TakeoverPlan };
 /// ```
@@ -175,12 +197,12 @@ pub struct TakeoverJournal {
     pub source_program_folder: String,
     /// Whether the old service was running when takeover began.
     pub old_service_was_running: bool,
-    /// The old service's configured binary text.
-    pub old_service_binary: String,
-    /// The old service's dependency names to restore on rollback.
-    pub old_dependencies: Vec<String>,
+    /// The old service settings to restore on rollback.
+    pub old_service_configuration: ServiceConfiguration,
     /// Whether a new `wfwc.exe` was staged beside the new service program.
     pub installed_command_binary: bool,
+    /// The fingerprint of the staged new service program.
+    pub new_service_fingerprint: FileFingerprint,
     /// The new service state written before the switch.
     pub new_state: ServiceData,
     /// The older Windows rules takeover removed,

@@ -4,6 +4,7 @@ use crate::data::{
     ServiceData,
     SignatureCacheEntry,
 };
+use crate::takeover_fingerprint::FileFingerprint;
 use crate::takeover_journal::{
     JOURNAL_VERSION,
     TakeoverJournal,
@@ -11,6 +12,13 @@ use crate::takeover_journal::{
     parse_journal,
 };
 use crate::takeover_report::TakeoverPlan;
+use crate::takeover_service_settings::{
+    SERVICE_FAILURE_RESET_SECONDS,
+    SERVICE_START_AUTO,
+    ServiceActionSetting,
+    ServiceConfiguration,
+    ServiceFailureActionsSetting,
+};
 use crate::takeover_stored_rule::StoredFirewallRule;
 use wfwc_rule_core::{
     Action,
@@ -62,9 +70,29 @@ fn sample_journal(phase: TakeoverPhase) -> TakeoverJournal {
         program_folder: r"C:\Program Files\wfwc".to_string(),
         source_program_folder: r"C:\wfwc-new".to_string(),
         old_service_was_running: true,
-        old_service_binary: r"C:\Program Files\wfwc\wfwc-svc.exe".to_string(),
-        old_dependencies: vec!["OldDep".to_string()],
+        old_service_configuration: ServiceConfiguration {
+            service_type: 16,
+            start_type: SERVICE_START_AUTO,
+            error_control: 1,
+            binary_path: r"C:\Program Files\wfwc\wfwc-svc.exe".to_string(),
+            dependencies: vec!["OldDep".to_string()],
+            display_name: "wfwc directory firewall".to_string(),
+            failure_actions: ServiceFailureActionsSetting {
+                reset_period: SERVICE_FAILURE_RESET_SECONDS,
+                reboot_message: None,
+                command: None,
+                actions: vec![ServiceActionSetting {
+                    action_type: 1,
+                    delay: 5000,
+                }],
+            },
+            failure_actions_on_non_crash_failures: true,
+        },
         installed_command_binary: true,
+        new_service_fingerprint: FileFingerprint {
+            length: 10,
+            hash: 7,
+        },
         new_state: ServiceData::new(),
         old_rules_removed: vec![StoredFirewallRule::from(&rule)],
         plan: TakeoverPlan {

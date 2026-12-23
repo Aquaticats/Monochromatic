@@ -133,6 +133,16 @@ use crate::takeover_trust::check_watch_file_trust;
 /// ```
 use crate::win::acl::data_folder;
 /// What:
+///     `is_elevated` tells whether planning runs with administrator rights.
+/// Why:
+///     Only ordinary-user planning falls back to registry reads and treats unreadable running state as false.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { is_elevated } from 'crate::win::acl';
+/// ```
+use crate::win::acl::is_elevated;
+/// What:
 ///     `inspect_watches_trust, read_trusted_watches` inspect and read the trusted older watch list without following links.
 /// Why:
 ///     Trust problems are found before JSON is parsed or anything changes.
@@ -145,6 +155,15 @@ use crate::win::takeover_check::{
     inspect_watches_trust,
     read_trusted_watches,
 };
+///     `ServiceConfiguration` holds the installed service settings takeover reads before changing them.
+/// Why:
+///     Rollback restores every old service setting from the journal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ServiceConfiguration } from 'crate::takeover_service_settings';
+/// ```
+use crate::takeover_service_settings::ServiceConfiguration;
 /// What:
 ///     `configured_service, program_folder_for, service_is_running` query,
 ///     configure,
@@ -212,7 +231,7 @@ use wfwc_windows_access::{
 /// ```ts
 /// type TakeoverReady = { computation: TakeoverComputation; oldWatches: OldWatchConfig;
 ///   oldRules: FirewallRule[]; dataFolder: string; programFolder: string;
-///   oldServiceWasRunning: boolean; oldServiceBinary: string; oldDependencies: string[] };
+///   oldServiceWasRunning: boolean; oldServiceConfiguration: ServiceConfiguration };
 /// ```
 pub(crate) struct TakeoverReady {
     /// The pure answers,
@@ -225,10 +244,8 @@ pub(crate) struct TakeoverReady {
     pub program_folder: PathBuf,
     /// Whether the old service was running when takeover began.
     pub old_service_was_running: bool,
-    /// The old service's configured binary text.
-    pub old_service_binary: String,
-    /// The old service's dependency names.
-    pub old_dependencies: Vec<String>,
+    /// The old service settings to restore on rollback.
+    pub old_service_configuration: ServiceConfiguration,
 }
 
 /// What:
@@ -309,7 +326,8 @@ fn observe_program(path: &str) -> Option<ProgramObservation> {
         Ok(Some(company)) => Signature::Signed {
             company,
         },
-        Ok(None) | Err(_) => Signature::Unsigned,
+        Ok(None) => Signature::Unsigned,
+        Err(_) => Signature::Unchecked,
     };
     return Some(ProgramObservation {
         signer,
@@ -420,17 +438,26 @@ pub(crate) fn prepare_takeover(
             watches: Vec::new(),
         }
     };
-    let config = configured_service()?;
-    let old_service_binary: String = config
-        .as_ref()
-        .map(|entry| return entry.binary.clone())
-        .unwrap_or_default();
-    let old_dependencies: Vec<String> = config
-        .as_ref()
-        .map(|entry| return entry.dependencies.clone())
-        .unwrap_or_default();
+    let elevated: bool = is_elevated();
+    let old_service_configuration: ServiceConfiguration = match configured_service() {
+        Ok(Some(configuration)) => configuration,
+        Ok(None) => return Err("the older wfwc service is not installed".to_string()),
+        Err(error) => {
+            if elevated {
+                return Err(error);
+            }
+            match crate::win::service_registry::service_configuration()? {
+                Some(configuration) => configuration,
+                None => return Err("the older wfwc service is not installed".to_string()),
+            }
+        }
+    };
     let program_folder: PathBuf = program_folder_for(program_folder_override)?;
-    let old_service_was_running: bool = service_is_running()?;
+    let old_service_was_running: bool = if elevated {
+        service_is_running()?
+    } else {
+        service_is_running().unwrap_or_default()
+    };
     let old_rules: Vec<FirewallRule> =
         firewall_rules().map_err(|error| return error.to_string())?;
     let folder_scans = scan_folders(&watches);
@@ -449,8 +476,7 @@ pub(crate) fn prepare_takeover(
             data_folder: data,
             program_folder,
             old_service_was_running,
-            old_service_binary,
-            old_dependencies,
+            old_service_configuration,
         }),
     });
 }

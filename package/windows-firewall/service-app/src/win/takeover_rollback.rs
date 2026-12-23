@@ -90,18 +90,29 @@ use crate::win::takeover_files_windows::{
 /// ```
 use crate::win::takeover_rules::rollback_takeover_rules;
 /// What:
-///     `configure_service_dependencies, service_is_running, start_service_quiet, stop_old_service` query,
-///     configure,
-///     stop and start the wfwc service during takeover.
+///     `restore_service_configuration` writes the old service settings back.
 /// Why:
-///     Takeover controls the same service name while replacing its programs and dependencies.
+///     Rollback restores display name,
+///     start type,
+///     failure policy,
+///     its flag and dependencies exactly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { configure_service_dependencies, service_is_running, start_service_quiet, stop_old_service } from 'crate::win::takeover_service';
+/// import { restore_service_configuration } from 'crate::win::service_configuration';
+/// ```
+use crate::win::service_configuration::restore_service_configuration;
+/// What:
+///     `service_is_running, start_service_quiet, stop_old_service` query,
+///     start and stop the wfwc service during takeover.
+/// Why:
+///     Takeover controls the same service name while replacing its programs and settings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { service_is_running, start_service_quiet, stop_old_service } from 'crate::win::takeover_service';
 /// ```
 use crate::win::takeover_service::{
-    configure_service_dependencies,
     service_is_running,
     start_service_quiet,
     stop_old_service,
@@ -164,20 +175,23 @@ fn stop_new_service_if_running(program_folder: &Path) -> Result<(), String> {
 pub(crate) fn rollback_journal(
     journal: &mut TakeoverJournal,
     journal_path: &Path,
+    progress: &mut dyn FnMut(&'static str, usize, usize),
 ) -> Result<(), String> {
     let program_folder: PathBuf = PathBuf::from(journal.program_folder.as_str());
     let data_folder: PathBuf = PathBuf::from(journal.data_folder.as_str());
+    progress("rolling_back", 1, 1);
     stop_new_service_if_running(program_folder.as_path())?;
-    rollback_takeover_rules(journal)?;
+    rollback_takeover_rules(journal, progress)?;
     restore_old_data_files(data_folder.as_path())?;
     restore_binaries(program_folder.as_path(), journal.installed_command_binary)?;
     remove_staged_files(program_folder.as_path())?;
-    configure_service_dependencies(journal.old_dependencies.as_slice())?;
+    restore_service_configuration(&journal.old_service_configuration)?;
     apply_old_data_acl(data_folder.as_path())?;
     if journal.old_service_was_running && !service_is_running()? {
         start_service_quiet()?;
     }
     journal.phase = TakeoverPhase::RolledBack;
     write_journal(journal_path, journal)?;
+    progress("rolled_back", 1, 1);
     return Ok(());
 }

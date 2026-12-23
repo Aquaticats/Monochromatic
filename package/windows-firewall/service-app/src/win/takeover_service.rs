@@ -1,17 +1,15 @@
 //! What:
 //!     Reading the old service program folder and state,
-//!     stopping and starting it,
-//!     and switching its dependency list.
+//!     stopping and starting it.
 //! Why:
 //!     Takeover stops the old service only when the new version is ready,
-//!     updates the dependencies install writes,
+//!     starts the new one only after its settings and files are ready,
 //!     and restarts the old service on failure.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function serviceProgramFolder(override?: string): string
 //! export function serviceIsRunning(): boolean
-//! export function configureServiceDependencies(deps: string[]): void
 //! ```
 
 /// What:
@@ -29,29 +27,24 @@ use std::path::{
 };
 
 /// What:
-///     `ChangeServiceConfigW, CloseServiceHandle, ENUM_SERVICE_TYPE, OpenServiceW, QueryServiceStatus, SC_HANDLE, SC_MANAGER_CONNECT, SERVICE_CHANGE_CONFIG, SERVICE_ERROR, SERVICE_NO_CHANGE, SERVICE_QUERY_STATUS, SERVICE_RUNNING, SERVICE_START, SERVICE_START_TYPE, SERVICE_STATUS, StartServiceW` query and change the wfwc service configuration through Win32.
+///     `CloseServiceHandle, OpenServiceW, QueryServiceStatus, SC_HANDLE, SC_MANAGER_CONNECT, SERVICE_QUERY_STATUS, SERVICE_RUNNING, SERVICE_START, SERVICE_STATUS, StartServiceW` query and change the wfwc service configuration through Win32.
 /// Why:
-///     Dependencies are restored or configured by the same service API.
+///     The takeover service functions query,
+///     start and stop the same service through the SCM API.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ChangeServiceConfigW, CloseServiceHandle, ENUM_SERVICE_TYPE, OpenServiceW, QueryServiceStatus, SC_HANDLE, SC_MANAGER_CONNECT, SERVICE_CHANGE_CONFIG, SERVICE_ERROR, SERVICE_NO_CHANGE, SERVICE_QUERY_STATUS, SERVICE_RUNNING, SERVICE_START, SERVICE_START_TYPE, SERVICE_STATUS, StartServiceW } from 'windows::Win32::System::Services';
+/// import { CloseServiceHandle, OpenServiceW, QueryServiceStatus, SC_HANDLE, SC_MANAGER_CONNECT, SERVICE_QUERY_STATUS, SERVICE_RUNNING, SERVICE_START, SERVICE_STATUS, StartServiceW } from 'windows::Win32::System::Services';
 /// ```
 use windows::Win32::System::Services::{
-    ChangeServiceConfigW,
     CloseServiceHandle,
-    ENUM_SERVICE_TYPE,
     OpenServiceW,
     QueryServiceStatus,
     SC_HANDLE,
     SC_MANAGER_CONNECT,
-    SERVICE_CHANGE_CONFIG,
-    SERVICE_ERROR,
-    SERVICE_NO_CHANGE,
     SERVICE_QUERY_STATUS,
     SERVICE_RUNNING,
     SERVICE_START,
-    SERVICE_START_TYPE,
     SERVICE_STATUS,
     StartServiceW,
 };
@@ -70,18 +63,37 @@ use windows::core::{
 };
 
 /// What:
-///     `InstalledServiceConfig, query_service_config` read the installed wfwc service program and dependencies.
+///     `ServiceConfiguration` holds the installed service settings takeover reads before changing them.
 /// Why:
-///     The service configuration identifies an older version even without a watch list.
+///     The program folder and every old setting come from the full service configuration.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { InstalledServiceConfig, query_service_config } from 'crate::win::older_service_check';
+/// import { ServiceConfiguration } from 'crate::takeover_service_settings';
 /// ```
-use crate::win::older_service_check::{
-    InstalledServiceConfig,
-    query_service_config,
-};
+use crate::takeover_service_settings::ServiceConfiguration;
+/// What:
+///     `is_elevated` tells whether this process has administrator rights.
+/// Why:
+///     Only ordinary-user planning falls back to the readable service registry key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { is_elevated } from 'crate::win::acl';
+/// ```
+use crate::win::acl::is_elevated;
+/// What:
+///     `read_service_configuration` query,
+///     configure,
+///     stop and start the wfwc service during takeover.
+/// Why:
+///     Takeover controls the same service name while replacing its programs and settings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { read_service_configuration } from 'crate::win::service_configuration';
+/// ```
+use crate::win::service_configuration::read_service_configuration;
 /// What:
 ///     `SERVICE_NAME, open_manager, open_service, windows_error` open the wfwc service manager and service handle.
 /// Why:
@@ -99,15 +111,15 @@ use crate::win::service::{
     windows_error,
 };
 /// What:
-///     `stop_service` stop the installed wfwc service.
+///     `stop_service_quiet` stop the installed wfwc service without writing a line.
 /// Why:
 ///     The old service is stopped only after the new programs are staged and the state is written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { stop_service } from 'crate::win::service_commands';
+/// import { stop_service_quiet } from 'crate::win::service_commands';
 /// ```
-use crate::win::service_commands::stop_service;
+use crate::win::service_commands::stop_service_quiet;
 /// What:
 ///     `wait_for_running` wait until the service reports running.
 /// Why:
@@ -141,7 +153,7 @@ const SERVICE_ALREADY_RUNNING_HRESULT: i32 = 0x8007_0420u32 as i32;
 /// ```ts
 /// function parseServiceProgram(binary: string): string
 /// ```
-fn parse_service_program(binary: &str) -> String {
+pub(crate) fn parse_service_program(binary: &str) -> String {
     let trimmed: &str = binary.trim();
     if let Some(rest) = trimmed.strip_prefix('"') {
         return rest.split('"').next().unwrap_or("").to_string();
@@ -159,8 +171,15 @@ fn parse_service_program(binary: &str) -> String {
 /// ```ts
 /// function configuredService(): InstalledServiceConfig | null
 /// ```
-pub(crate) fn configured_service() -> Result<Option<InstalledServiceConfig>, String> {
-    return query_service_config();
+pub(crate) fn configured_service() -> Result<Option<ServiceConfiguration>, String> {
+    let result = read_service_configuration();
+    if let Err(error) = result {
+        if is_elevated() {
+            return Err(error);
+        }
+        return crate::win::service_registry::service_configuration();
+    }
+    return result;
 }
 
 /// What:
@@ -178,7 +197,7 @@ pub(crate) fn program_folder_for(override_folder: Option<&Path>) -> Result<PathB
         return Ok(folder.to_path_buf());
     }
     if let Some(config) = configured_service()? {
-        let program: String = parse_service_program(config.binary.as_str());
+        let program: String = parse_service_program(config.binary_path.as_str());
         if !program.trim().is_empty() {
             let path: PathBuf = PathBuf::from(program.as_str());
             if let Some(parent) = path.parent() {
@@ -241,7 +260,7 @@ pub(crate) fn service_is_running() -> Result<bool, String> {
 /// function stopService(): void
 /// ```
 pub(crate) fn stop_old_service() -> Result<(), String> {
-    return stop_service();
+    return stop_service_quiet();
 }
 
 /// What:
@@ -285,38 +304,17 @@ pub(crate) fn start_service_quiet() -> Result<(), String> {
 }
 
 /// What:
-///     `multi_string_utf16` builds a Windows double-null-terminated dependency list.
+///     `start_service_strict` starts the installed service and fails if it was already running.
 /// Why:
-///     ChangeServiceConfigW takes dependencies in that form,
-///     and an empty list needs two terminators so it clears dependencies.
+///     The end of takeover must start a fresh process and never accept a service someone else started.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function multiStringUtf16(items: string[]): Uint16Array
+/// function startServiceStrict(): void
 /// ```
-fn multi_string_utf16(items: &[String]) -> Vec<u16> {
-    let mut units: Vec<u16> = Vec::new();
-    for item in items {
-        units.extend(item.encode_utf16());
-        units.push(0);
-    }
-    units.push(0);
-    return units;
-}
-
-/// What:
-///     `configure_service_dependencies` sets the service's dependency list to these names.
-/// Why:
-///     The new install writes BFE and EventLog dependencies;
-///     rollback restores the old list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function configureServiceDependencies(deps: string[]): void
-/// ```
-pub(crate) fn configure_service_dependencies(deps: &[String]) -> Result<(), String> {
+pub(crate) fn start_service_strict() -> Result<(), String> {
     let manager: SC_HANDLE = open_manager(SC_MANAGER_CONNECT)?;
-    let service: SC_HANDLE = match open_service(manager, SERVICE_CHANGE_CONFIG) {
+    let service: SC_HANDLE = match open_service(manager, SERVICE_START | SERVICE_QUERY_STATUS) {
         Ok(service) => service,
         Err(error) => {
             // SAFETY: the manager handle opened above is closed once.
@@ -324,30 +322,21 @@ pub(crate) fn configure_service_dependencies(deps: &[String]) -> Result<(), Stri
             return Err(error);
         }
     };
-    let units: Vec<u16> = multi_string_utf16(deps);
-    // SAFETY: all pointers are null where no change is wanted and the units live through the call.
-    let changed = unsafe {
-        ChangeServiceConfigW(
-            service,
-            ENUM_SERVICE_TYPE(SERVICE_NO_CHANGE),
-            SERVICE_START_TYPE(SERVICE_NO_CHANGE),
-            SERVICE_ERROR(SERVICE_NO_CHANGE),
-            PCWSTR::null(),
-            PCWSTR::null(),
-            None,
-            PCWSTR(units.as_ptr()),
-            PCWSTR::null(),
-            PCWSTR::null(),
-            PCWSTR::null(),
-        )
-    };
+    // SAFETY: the service handle is valid and no start arguments are passed.
+    let started = unsafe { StartServiceW(service, None) };
+    if let Err(error) = started {
+        // SAFETY: both handles opened above are closed once each.
+        unsafe {
+            let _ = CloseServiceHandle(service);
+            let _ = CloseServiceHandle(manager);
+        }
+        return Err(windows_error("StartServiceW", &error));
+    }
+    let result: Result<(), String> = wait_for_running(service);
     // SAFETY: both handles opened above are closed once each.
     unsafe {
         let _ = CloseServiceHandle(service);
         let _ = CloseServiceHandle(manager);
     }
-    if let Err(error) = changed {
-        return Err(windows_error("ChangeServiceConfigW(dependencies)", &error));
-    }
-    return Ok(());
+    return result;
 }

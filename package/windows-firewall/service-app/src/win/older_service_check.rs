@@ -101,6 +101,11 @@ use windows::core::{
 /// const SERVICE_DOES_NOT_EXIST_HRESULT = 0x80070424 | 0;
 /// ```
 const SERVICE_DOES_NOT_EXIST_HRESULT: i32 = 0x8007_0424u32 as i32;
+/// What:
+///     `ACCESS_DENIED_HRESULT` is the SCM error for an ordinary user denied service configuration.
+/// Why:
+///     Ordinary-user planning falls back to the readable service registry key.
+const ACCESS_DENIED_HRESULT: i32 = 0x8007_0005u32 as i32;
 
 /// What:
 ///     `InstalledServiceConfig` is the service program path and dependency names read from the SCM.
@@ -139,6 +144,11 @@ pub(crate) fn query_service_config() -> Result<Option<InstalledServiceConfig>, S
             // SAFETY: the manager handle opened above is closed once.
             let _ = unsafe { CloseServiceHandle(manager) };
             return Ok(None);
+        }
+        Err(error) if error.code().0 == ACCESS_DENIED_HRESULT => {
+            // SAFETY: the manager handle opened above is closed once.
+            let _ = unsafe { CloseServiceHandle(manager) };
+            return crate::win::service_registry::installed_service_config();
         }
         Err(error) => {
             // SAFETY: the manager handle opened above is closed once.

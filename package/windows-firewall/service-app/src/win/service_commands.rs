@@ -39,32 +39,24 @@ use std::time::Duration;
 /// // Native Win32 service control manager calls.
 /// ```
 use windows::Win32::System::Services::{
-    ChangeServiceConfig2W,
-    ChangeServiceConfigW,
     CloseServiceHandle,
     ControlService,
     CreateServiceW,
     DeleteService,
+    ENUM_SERVICE_TYPE,
     QueryServiceStatus,
-    SC_ACTION,
-    SC_ACTION_RESTART,
     SC_HANDLE,
     SC_MANAGER_ALL_ACCESS,
     SC_MANAGER_CONNECT,
     SERVICE_ALL_ACCESS,
-    SERVICE_AUTO_START,
-    SERVICE_CONFIG_FAILURE_ACTIONS,
-    SERVICE_CONFIG_FAILURE_ACTIONS_FLAG,
     SERVICE_CONTROL_STOP,
-    SERVICE_ERROR_NORMAL,
-    SERVICE_FAILURE_ACTIONS_FLAG,
-    SERVICE_FAILURE_ACTIONSW,
+    SERVICE_ERROR,
     SERVICE_QUERY_STATUS,
     SERVICE_START,
+    SERVICE_START_TYPE,
     SERVICE_STATUS,
     SERVICE_STOP,
     SERVICE_STOPPED,
-    SERVICE_WIN32_OWN_PROCESS,
     StartServiceW,
 };
 /// What:
@@ -80,7 +72,6 @@ use windows::Win32::System::Services::{
 use windows::core::{
     HSTRING,
     PCWSTR,
-    PWSTR,
 };
 
 /// What:
@@ -106,9 +97,34 @@ use crate::win::acl::{
 /// ```ts
 /// import { registerSource, unregisterSource } from './eventlog';
 /// ```
-use crate::win::eventlog::{
-    register_source,
-    unregister_source,
+use crate::win::eventlog::unregister_source;
+/// What:
+///     `SERVICE_START_AUTO, new_service_configuration` build the shared service setup.
+/// Why:
+///     Fresh install and takeover write one configuration from the same builder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVICE_START_AUTO, new_service_configuration } from 'crate::takeover_service_settings';
+/// ```
+use crate::takeover_service_settings::{
+    SERVICE_START_AUTO,
+    new_service_configuration,
+};
+/// What:
+///     `apply_new_service_configuration, multi_string_utf16` write the shared setup to the created service.
+/// Why:
+///     Display name,
+///     failure policy,
+///     dependencies and event source match takeover.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { apply_new_service_configuration, multi_string_utf16 } from './service_configuration';
+/// ```
+use crate::win::service_configuration::{
+    apply_new_service_configuration,
+    multi_string_utf16,
 };
 /// What:
 ///     `crate::win::service::{ DELETE_SERVICE_RIGHT, DISPLAY_NAME, FAILURE_RESTART_DELAY_MILLIS, SERVICE_NAME, open_manager, open_service, quoted_binary_path, windows_error }`
@@ -122,8 +138,6 @@ use crate::win::eventlog::{
 /// ```
 use crate::win::service::{
     DELETE_SERVICE_RIGHT,
-    DISPLAY_NAME,
-    FAILURE_RESTART_DELAY_MILLIS,
     SERVICE_NAME,
     open_manager,
     open_service,
@@ -175,10 +189,12 @@ pub(crate) fn install_service() -> Result<(), String> {
             );
         }
     }
-    let binary: HSTRING = HSTRING::from(quoted_binary_path()?);
-    let dependencies: Vec<u16> = "BFE\0EventLog\0\0".encode_utf16().collect();
+    let quoted: String = quoted_binary_path()?;
+    let config = new_service_configuration(quoted.as_str(), SERVICE_START_AUTO);
+    let binary: HSTRING = HSTRING::from(quoted.as_str());
+    let dependencies: Vec<u16> = multi_string_utf16(config.dependencies.as_slice());
     let name: HSTRING = HSTRING::from(SERVICE_NAME);
-    let display: HSTRING = HSTRING::from(DISPLAY_NAME);
+    let display: HSTRING = HSTRING::from(config.display_name.as_str());
     let manager: SC_HANDLE = open_manager(SC_MANAGER_ALL_ACCESS)?;
     // SAFETY: the create call uses valid strings and null optional inputs.
     let created = unsafe {
@@ -187,9 +203,9 @@ pub(crate) fn install_service() -> Result<(), String> {
             PCWSTR(name.as_ptr()),
             PCWSTR(display.as_ptr()),
             SERVICE_ALL_ACCESS,
-            SERVICE_WIN32_OWN_PROCESS,
-            SERVICE_AUTO_START,
-            SERVICE_ERROR_NORMAL,
+            ENUM_SERVICE_TYPE(config.service_type),
+            SERVICE_START_TYPE(config.start_type),
+            SERVICE_ERROR(config.error_control),
             PCWSTR(binary.as_ptr()),
             PCWSTR::null(),
             None,
@@ -201,31 +217,14 @@ pub(crate) fn install_service() -> Result<(), String> {
     let service: SC_HANDLE = match created {
         Ok(service) => service,
         Err(error) if error.code().0 == 0x8007_0431u32 as i32 => {
-            let existing: SC_HANDLE = open_service(manager, SERVICE_ALL_ACCESS)?;
-            // SAFETY: the service handle is valid and all string inputs outlive the call.
-            let changed = unsafe {
-                ChangeServiceConfigW(
-                    existing,
-                    SERVICE_WIN32_OWN_PROCESS,
-                    SERVICE_AUTO_START,
-                    SERVICE_ERROR_NORMAL,
-                    PCWSTR(binary.as_ptr()),
-                    PCWSTR::null(),
-                    None,
-                    PCWSTR(dependencies.as_ptr()),
-                    PCWSTR::null(),
-                    PCWSTR::null(),
-                    PCWSTR(display.as_ptr()),
-                )
-            };
-            if let Err(change_error) = changed {
-                // SAFETY: the handle opened above is closed once.
-                let _ = unsafe { CloseServiceHandle(existing) };
-                // SAFETY: the manager handle opened above is closed once.
-                let _ = unsafe { CloseServiceHandle(manager) };
-                return Err(windows_error("ChangeServiceConfigW", &change_error));
+            match open_service(manager, SERVICE_ALL_ACCESS) {
+                Ok(existing) => existing,
+                Err(open_error) => {
+                    // SAFETY: the manager handle opened above is closed once.
+                    let _ = unsafe { CloseServiceHandle(manager) };
+                    return Err(open_error);
+                }
             }
-            existing
         }
         Err(error) => {
             // SAFETY: the manager handle opened above is closed once.
@@ -233,49 +232,14 @@ pub(crate) fn install_service() -> Result<(), String> {
             return Err(windows_error("CreateServiceW", &error));
         }
     };
-    let mut actions: [SC_ACTION; 1] = [SC_ACTION {
-        Type: SC_ACTION_RESTART,
-        Delay: FAILURE_RESTART_DELAY_MILLIS,
-    }];
-    let failure: SERVICE_FAILURE_ACTIONSW = SERVICE_FAILURE_ACTIONSW {
-        dwResetPeriod: 86_400,
-        lpRebootMsg: PWSTR::null(),
-        lpCommand: PWSTR::null(),
-        cActions: actions.len() as u32,
-        lpsaActions: actions.as_mut_ptr(),
-    };
-    let flag: SERVICE_FAILURE_ACTIONS_FLAG = SERVICE_FAILURE_ACTIONS_FLAG {
-        fFailureActionsOnNonCrashFailures: windows::core::BOOL(1),
-    };
-    // SAFETY: both config structures live through their calls and the service handle is valid.
+    let applied: Result<(), String> =
+        apply_new_service_configuration(service, quoted.as_str(), SERVICE_START_AUTO);
+    // SAFETY: the service and manager handles opened above are closed once each.
     unsafe {
-        let set_actions = ChangeServiceConfig2W(
-            service,
-            SERVICE_CONFIG_FAILURE_ACTIONS,
-            Some((&raw const failure).cast()),
-        );
-        if let Err(error) = set_actions {
-            let _ = CloseServiceHandle(service);
-            let _ = CloseServiceHandle(manager);
-            return Err(windows_error(
-                "ChangeServiceConfig2W(failure actions)",
-                &error,
-            ));
-        }
-        let set_flag = ChangeServiceConfig2W(
-            service,
-            SERVICE_CONFIG_FAILURE_ACTIONS_FLAG,
-            Some((&raw const flag).cast()),
-        );
-        if let Err(error) = set_flag {
-            let _ = CloseServiceHandle(service);
-            let _ = CloseServiceHandle(manager);
-            return Err(windows_error("ChangeServiceConfig2W(failure flag)", &error));
-        }
         let _ = CloseServiceHandle(service);
         let _ = CloseServiceHandle(manager);
     }
-    register_source();
+    applied?;
     println!("installed service `{SERVICE_NAME}`");
     return Ok(());
 }
@@ -333,6 +297,20 @@ pub(crate) fn start_service() -> Result<(), String> {
 /// function stopService(): void
 /// ```
 pub(crate) fn stop_service() -> Result<(), String> {
+    stop_service_quiet()?;
+    println!("stopped service `{SERVICE_NAME}`");
+    return Ok(());
+}
+/// What:
+///     `stop_service_quiet` asks the service to stop and waits without writing a line.
+/// Why:
+///     Takeover progress mode writes only JSON values, so takeover stop stays silent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stopServiceQuiet(): void
+/// ```
+pub(crate) fn stop_service_quiet() -> Result<(), String> {
     if !is_elevated() {
         return Err("stopping the service needs an administrator command prompt".to_string());
     }
@@ -377,9 +355,7 @@ pub(crate) fn stop_service() -> Result<(), String> {
         let _ = CloseServiceHandle(service);
         let _ = CloseServiceHandle(manager);
     }
-    result?;
-    println!("stopped service `{SERVICE_NAME}`");
-    return Ok(());
+    return result;
 }
 /// What:
 ///     `remove_service` stops the service if needed,

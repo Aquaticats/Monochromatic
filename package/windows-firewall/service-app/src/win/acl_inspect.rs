@@ -32,6 +32,7 @@ use std::path::Path;
 /// import { WRITE_MASK } from './acl';
 /// ```
 use crate::win::acl::{
+    ANCESTOR_REPLACE_MASK,
     REPLACE_MASK,
     WRITE_MASK,
 };
@@ -177,7 +178,7 @@ const INHERIT_ONLY_ACE_FLAG: u8 = 0x08;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type DaclReport = { protected: boolean; owner_trusted: boolean; foreign_writer: boolean; foreign_allow: boolean; non_admin_allow: boolean; allowed_count: number };
+/// type DaclReport = { protected: boolean; owner_trusted: boolean; foreign_writer: boolean; foreign_replacer: boolean; foreign_allow: boolean; non_admin_allow: boolean; allowed_count: number; ancestor_foreign_replacer: boolean; program_foreign_writer: boolean; foreign_unknown_ace: boolean };
 /// ```
 pub(super) struct DaclReport {
     /// Whether the DACL blocks inheritance from the parent.
@@ -197,6 +198,16 @@ pub(super) struct DaclReport {
     pub(super) non_admin_allow: bool,
     /// Count of plain allow ACEs.
     pub(super) allowed_count: u32,
+    /// Whether a non-privileged direct allow entry may rename,
+    /// delete or re-permission an ancestor folder,
+    /// or delete what is inside it.
+    pub(super) ancestor_foreign_replacer: bool,
+    /// Whether a non-privileged allow entry may write,
+    /// replace,
+    /// delete children or be inherited with writing on the program folder or file.
+    pub(super) program_foreign_writer: bool,
+    /// Whether a DACL entry has a kind this code does not know.
+    pub(super) foreign_unknown_ace: bool,
 }
 
 /// What:
@@ -349,6 +360,9 @@ pub(super) fn inspect_dacl(path: &Path) -> Result<DaclReport, String> {
         foreign_allow: false,
         non_admin_allow: false,
         allowed_count: 0,
+        ancestor_foreign_replacer: false,
+        program_foreign_writer: false,
+        foreign_unknown_ace: false,
     };
     if dacl.is_null() {
         free_sids(privileged);
@@ -385,6 +399,7 @@ pub(super) fn inspect_dacl(path: &Path) -> Result<DaclReport, String> {
             if header_type != 0 {
                 // Known deny ACEs do not grant access; any other kind is not trusted.
                 if header_type != 1 {
+                    report.foreign_unknown_ace = true;
                     report.foreign_allow = true;
                 }
                 continue;
@@ -419,6 +434,16 @@ pub(super) fn inspect_dacl(path: &Path) -> Result<DaclReport, String> {
                     }
                 } else if !is_reader {
                     report.foreign_allow = true;
+                }
+                if (mask & WRITE_MASK) != 0
+                    && !(is_creator_owner && (ace_flags & INHERIT_ONLY_ACE_FLAG) != 0)
+                {
+                    report.program_foreign_writer = true;
+                }
+                if (ace_flags & INHERIT_ONLY_ACE_FLAG) == 0
+                    && (mask & ANCESTOR_REPLACE_MASK) != 0
+                {
+                    report.ancestor_foreign_replacer = true;
                 }
             }
         }

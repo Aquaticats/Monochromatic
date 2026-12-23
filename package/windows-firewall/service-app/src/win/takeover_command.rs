@@ -68,21 +68,82 @@ use crate::takeover_report::TakeoverPlan;
 /// ```
 use crate::win::acl::is_elevated;
 /// What:
-///     `TakeoverOutcome, confirm_and_apply, plan_command, rollback_command` run the plan,
-///     apply and rollback takeover commands through the journal.
+///     `TakeoverOutcome` holds the result and `confirm_and_apply, plan_command, rollback_command` run the commands.
 /// Why:
 ///     The command line enters takeover through these one-way functions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverOutcome, confirm_and_apply, plan_command, rollback_command } from 'crate::win::takeover_apply';
+/// import { TakeoverOutcome } from 'crate::win::takeover_apply';
+/// import { confirm_and_apply, plan_command, rollback_command } from 'crate::win::takeover_entry';
 /// ```
-use crate::win::takeover_apply::{
-    TakeoverOutcome,
+use crate::win::takeover_apply::TakeoverOutcome;
+use crate::win::takeover_entry::{
     confirm_and_apply,
     plan_command,
     rollback_command,
 };
+/// What:
+///     `print_rule_progress` writes the human-readable rule counts.
+/// Why:
+///     Human progress keeps the existing wording while JSON progress is new.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { print_rule_progress } from 'crate::win::takeover_rules';
+/// ```
+use crate::win::takeover_rules::print_rule_progress;
+
+/// What:
+///     `ProgressReporter` writes either human progress or one JSON object per line.
+/// Why:
+///     Integrations need what,
+///     count and total as JSON while people keep the readable lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ProgressReporter { emit(what: string, count: number, of: number): void }
+/// ```
+struct ProgressReporter {
+    /// Whether each progress value is a JSON line.
+    json: bool,
+}
+
+impl ProgressReporter {
+    /// What:
+    ///     `emit` writes one progress value in the chosen mode.
+    /// Why:
+    ///     Rule and phase progress share one format.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emit(what: string, count: number, of: number): void
+    /// ```
+    fn emit(&self, what: &'static str, count: usize, of: usize) {
+        if self.json {
+            println!("{{\"what\":\"{what}\",\"count\":{count},\"of\":{of}}}");
+        } else {
+            print_rule_progress(what, count, of);
+        }
+    }
+
+    /// What:
+    ///     `outcome` writes one final result in the chosen mode.
+    /// Why:
+    ///     JSON progress output stays one JSON value per line to the end.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// outcome(what: string, human: string, count: number, of: number): void
+    /// ```
+    fn outcome(&self, what: &str, human: &str, count: usize, of: usize) {
+        if self.json {
+            println!("{{\"what\":\"{what}\",\"count\":{count},\"of\":{of}}}");
+        } else {
+            println!("{human}");
+        }
+    }
+}
 
 /// What:
 ///     `TakeoverOptions` holds the optional folders named on the command line.
@@ -98,9 +159,10 @@ struct TakeoverOptions {
     /// The folder holding the installed programs,
     /// when overridden.
     program_folder: Option<PathBuf>,
-    /// The folder holding the new programs to copy,
-    /// when overridden.
-    source_folder: Option<PathBuf>,
+    /// Whether to skip the typed yes and its prompt.
+    yes: bool,
+    /// Whether progress lines are one JSON value per line.
+    progress_json: bool,
     /// A phase to pause at so a kill test can stop the process there.
     pause_at_phase: Option<TakeoverPhase>,
 }
@@ -114,6 +176,7 @@ struct TakeoverOptions {
 /// ```ts
 /// function parsePhase(word: string): TakeoverPhase
 /// ```
+#[cfg(feature = "test-hooks")]
 fn parse_phase(word: &str) -> Result<TakeoverPhase, String> {
     return match word {
         "prepared" => Ok(TakeoverPhase::Prepared),
@@ -140,18 +203,31 @@ fn parse_phase(word: &str) -> Result<TakeoverPhase, String> {
 fn parse_options(arguments: &[String]) -> Result<TakeoverOptions, String> {
     let mut options = TakeoverOptions {
         program_folder: None,
-        source_folder: None,
+        yes: false,
+        progress_json: false,
         pause_at_phase: None,
     };
     let mut index: usize = 2;
     while index < arguments.len() {
         let flag: &str = arguments[index].as_str();
+        if flag == "--yes" {
+            options.yes = true;
+            index += 1;
+            continue;
+        }
         let value = arguments
             .get(index + 1)
-            .ok_or_else(|| return format!("{flag} needs a folder path"))?;
+            .ok_or_else(|| return format!("{flag} needs a value"))?;
         match flag {
             "--program-folder" => options.program_folder = Some(PathBuf::from(value.as_str())),
-            "--source-folder" => options.source_folder = Some(PathBuf::from(value.as_str())),
+            "--progress" => {
+                options.progress_json = match value.as_str() {
+                    "human" => false,
+                    "json" => true,
+                    other => return Err(format!("unknown progress mode {other:?}")),
+                };
+            }
+            #[cfg(feature = "test-hooks")]
             "--pause-at-phase" => options.pause_at_phase = Some(parse_phase(value.as_str())?),
             other => return Err(format!("unknown takeover option {other:?}")),
         }
@@ -249,18 +325,15 @@ fn current_exe() -> Result<PathBuf, String> {
 /// function takeoverPlanCommand(arguments: string[]): void
 /// ```
 pub(crate) fn takeover_plan_command(arguments: &[String]) -> Result<(), String> {
-    if !is_elevated() {
-        return Err("planning a takeover needs an administrator command prompt".to_string());
-    }
     let options: TakeoverOptions = parse_options(arguments)?;
     let exe: PathBuf = current_exe()?;
     let plan: TakeoverPlan = plan_command(exe.as_path(), options.program_folder.as_deref())?;
     let text: String = serde_json::to_string_pretty(&plan)
         .map_err(|error| return format!("cannot encode the plan: {error}"))?;
     println!("{text}");
-    if !plan.trusted && plan.older {
+    if !plan.problems.is_empty() {
         return Err(format!(
-            "the older watch list was not trusted: {}",
+            "the takeover information was not trusted: {}",
             plan.problems.join("; ")
         ));
     }
@@ -282,27 +355,54 @@ pub(crate) fn takeover_apply_command(arguments: &[String]) -> Result<(), String>
     }
     let options: TakeoverOptions = parse_options(arguments)?;
     let exe: PathBuf = current_exe()?;
+    let reporter = ProgressReporter {
+        json: options.progress_json,
+    };
+    let mut progress = |phase: &'static str, done: usize, total: usize| {
+        reporter.emit(phase, done, total);
+    };
+    let yes: bool = options.yes;
     let mut confirm = |plan: &TakeoverPlan| -> Result<bool, String> {
-        print_plan(plan);
-        return confirm_with_y("Type y to take over: ");
+        if !yes {
+            print_plan(plan);
+            return confirm_with_y("Type y to take over: ");
+        }
+        if !reporter.json {
+            print_plan(plan);
+        }
+        return Ok(true);
     };
     let outcome: TakeoverOutcome = confirm_and_apply(
         exe.as_path(),
         options.program_folder.as_deref(),
-        options.source_folder.as_deref(),
         options.pause_at_phase,
+        &mut progress,
         &mut confirm,
     )?;
     match outcome {
         TakeoverOutcome::Done {
             plan,
         } => {
-            println!("took over the older wfwc installation; the new service is running");
-            println!("old files kept as: {}", plan.old_files_kept.join(", "));
+            reporter.outcome(
+                "done",
+                "took over the older wfwc installation; the new service is running",
+                1,
+                1,
+            );
+            if !reporter.json {
+                println!("old files kept as: {}", plan.old_files_kept.join(", "));
+            }
         }
-        TakeoverOutcome::Declined => println!("nothing changed"),
+        TakeoverOutcome::Declined => {
+            reporter.outcome("declined", "nothing changed", 0, 1);
+        }
         TakeoverOutcome::RolledBack => {
-            println!("rollback finished; the older wfwc service is running again");
+            reporter.outcome(
+                "rolled_back",
+                "rollback finished; the older wfwc service is running again",
+                1,
+                1,
+            );
         }
     }
     return Ok(());
@@ -323,16 +423,33 @@ pub(crate) fn takeover_rollback_command(arguments: &[String]) -> Result<(), Stri
     if !is_elevated() {
         return Err("rolling back a takeover needs an administrator command prompt".to_string());
     }
-    let _options: TakeoverOptions = parse_options(arguments)?;
+    let options: TakeoverOptions = parse_options(arguments)?;
+    let reporter = ProgressReporter {
+        json: options.progress_json,
+    };
+    let mut progress = |phase: &'static str, done: usize, total: usize| {
+        reporter.emit(phase, done, total);
+    };
+    let yes: bool = options.yes;
     let mut confirm = |_plan: &TakeoverPlan| -> Result<bool, String> {
+        if yes {
+            return Ok(true);
+        }
         return confirm_with_y("Type y to roll back the takeover: ");
     };
-    let outcome: TakeoverOutcome = rollback_command(&mut confirm)?;
+    let outcome: TakeoverOutcome = rollback_command(&mut confirm, &mut progress)?;
     match outcome {
         TakeoverOutcome::RolledBack => {
-            println!("rollback finished; the older wfwc service is running again");
+            reporter.outcome(
+                "rolled_back",
+                "rollback finished; the older wfwc service is running again",
+                1,
+                1,
+            );
         }
-        TakeoverOutcome::Declined => println!("nothing changed"),
+        TakeoverOutcome::Declined => {
+            reporter.outcome("declined", "nothing changed", 0, 1);
+        }
         TakeoverOutcome::Done {
             ..
         } => {}

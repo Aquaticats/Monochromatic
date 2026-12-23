@@ -280,6 +280,16 @@ mod takeover_coverage;
 /// ```
 pub mod takeover_files;
 /// What:
+///     `pub mod takeover_fingerprint` declares the staged program file fingerprint.
+/// Why:
+///     The end of takeover checks that the active service program is the staged one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_fingerprint from './takeover_fingerprint.ts';
+/// ```
+pub mod takeover_fingerprint;
+/// What:
 ///     `pub mod takeover_journal` declares the resumable takeover journal.
 /// Why:
 ///     A killed takeover continues from its recorded phase and rollback restores removed rules.
@@ -360,6 +370,16 @@ mod takeover_programs;
 /// export * as takeover_report from './takeover_report.ts';
 /// ```
 pub mod takeover_report;
+/// What:
+///     `pub mod takeover_service_settings` declares the shared service configuration and old settings.
+/// Why:
+///     Fresh install and takeover write one setup and rollback restores the old settings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_service_settings from './takeover_service_settings.ts';
+/// ```
+pub mod takeover_service_settings;
 /// What:
 ///     `pub mod takeover_stored_rule` declares the journal's serializable firewall rule.
 /// Why:

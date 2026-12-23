@@ -144,6 +144,79 @@ pub(crate) fn inspect_watches_trust(
 }
 
 /// What:
+///     `inspect_takeover_record_trust` reads the data folder and optional record owner,
+///     rights and links before any record is read.
+/// Why:
+///     An ordinary user may create `%ProgramData%\wfwc` and a made-up record first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function inspectTakeoverRecordTrust(dataFolder: string, recordPath: string): WatchFileTrust | null
+/// ```
+pub(crate) fn inspect_takeover_record_trust(
+    data_folder: &Path,
+    record_path: &Path,
+) -> Result<Option<WatchFileTrust>, String> {
+    let folder_metadata = match std::fs::symlink_metadata(data_folder) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            return Err(format!(
+                "cannot inspect the data folder {}: {error}",
+                data_folder.display()
+            ));
+        }
+    };
+    let folder_is_link: bool = has_reparse_ancestor(data_folder)?;
+    let folder_is_directory: bool = folder_metadata.file_type().is_dir() && !folder_is_link;
+    let mut trust: WatchFileTrust = WatchFileTrust {
+        file_is_regular: true,
+        file_owner_trusted: true,
+        file_allowed_count: 1,
+        folder_is_directory,
+        folder_is_link,
+        ..WatchFileTrust::default()
+    };
+    if folder_is_directory {
+        let folder_dacl: DaclReport = inspect_dacl(data_folder)?;
+        trust.folder_protected = folder_dacl.protected;
+        trust.folder_owner_trusted = folder_dacl.owner_trusted;
+        trust.folder_foreign_writer = folder_dacl.foreign_writer;
+        trust.folder_foreign_replacer = folder_dacl.foreign_replacer;
+        trust.folder_foreign_allow = folder_dacl.foreign_allow;
+        trust.folder_allowed_count = folder_dacl.allowed_count;
+    }
+    let file_metadata = match std::fs::symlink_metadata(record_path) {
+        Ok(metadata) => Some(metadata),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => {
+            return Err(format!(
+                "cannot inspect the takeover record {}: {error}",
+                record_path.display()
+            ));
+        }
+    };
+    if let Some(metadata) = file_metadata {
+        let file_is_link: bool = is_reparse_point(record_path)?;
+        let file_is_regular: bool = metadata.file_type().is_file() && !file_is_link;
+        trust.file_is_regular = file_is_regular;
+        trust.file_is_link = file_is_link;
+        if file_is_regular {
+            let file_dacl: DaclReport = inspect_dacl(record_path)?;
+            trust.file_owner_trusted = file_dacl.owner_trusted;
+            trust.file_foreign_writer = file_dacl.foreign_writer;
+            trust.file_foreign_replacer = file_dacl.foreign_replacer;
+            trust.file_foreign_allow = file_dacl.foreign_allow;
+            trust.file_allowed_count = file_dacl.allowed_count;
+        } else {
+            trust.file_owner_trusted = false;
+            trust.file_allowed_count = 0;
+        }
+    }
+    return Ok(Some(trust));
+}
+
+/// What:
 ///     `read_trusted_watches` reads the older watch list without following a link.
 /// Why:
 ///     Takeover reads the file only after the trust check and refuses a link on open.
@@ -153,25 +226,55 @@ pub(crate) fn inspect_watches_trust(
 /// function readTrustedWatches(watchesPath: string): string
 /// ```
 pub(crate) fn read_trusted_watches(watches_path: &Path) -> Result<String, String> {
-    if is_reparse_point(watches_path)? {
+    return read_trusted_file(watches_path, "the older watch list");
+}
+
+/// What:
+///     `read_trusted_record` reads the takeover journal without following a link.
+/// Why:
+///     The record is read only after the owner,
+///     rights and link check passes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readTrustedRecord(recordPath: string): string
+/// ```
+pub(crate) fn read_trusted_record(record_path: &Path) -> Result<String, String> {
+    return read_trusted_file(record_path, "the takeover record");
+}
+
+/// What:
+///     `read_trusted_file` reads one trusted file without following a link on open.
+/// Why:
+///     Watches and the takeover record share the link-safe open and read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readTrustedFile(path: string, subject: string): string
+/// ```
+fn read_trusted_file(
+    path: &Path,
+    subject: &str,
+) -> Result<String, String> {
+    if is_reparse_point(path)? {
         return Err(format!(
-            "the older watch list {} is a link or junction",
-            watches_path.display()
+            "{subject} {} is a link or junction",
+            path.display()
         ));
     }
-    let mut file = std::fs::File::open(watches_path)
-        .map_err(|error| return format!("cannot open {}: {error}", watches_path.display()))?;
+    let mut file = std::fs::File::open(path)
+        .map_err(|error| return format!("cannot open {}: {error}", path.display()))?;
     let metadata = file
         .metadata()
-        .map_err(|error| return format!("cannot inspect {}: {error}", watches_path.display()))?;
+        .map_err(|error| return format!("cannot inspect {}: {error}", path.display()))?;
     if (metadata.file_attributes() & REPARSE_POINT_ATTRIBUTE) != 0 {
         return Err(format!(
-            "the older watch list {} is a link or junction",
-            watches_path.display()
+            "{subject} {} is a link or junction",
+            path.display()
         ));
     }
     let mut text: String = String::new();
     file.read_to_string(&mut text)
-        .map_err(|error| return format!("cannot read {}: {error}", watches_path.display()))?;
+        .map_err(|error| return format!("cannot read {}: {error}", path.display()))?;
     return Ok(text);
 }

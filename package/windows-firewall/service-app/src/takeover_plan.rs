@@ -19,7 +19,10 @@
 /// ```ts
 /// import { BTreeMap } from 'std::collections';
 /// ```
-use std::collections::BTreeMap;
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 
 /// What:
 ///     `NEW_SERVICE_STATE_FILE, old_kept_names` name the older,
@@ -190,14 +193,12 @@ pub struct TakeoverComputation {
 /// ```
 fn insert_present_file(
     present: &mut Vec<PresentFile>,
+    seen: &mut BTreeSet<WindowsPath>,
     row: PresentFile,
 ) {
-    for existing in present.iter() {
-        if existing.path == row.path {
-            return;
-        }
+    if seen.insert(row.path.clone()) {
+        present.push(row);
     }
-    present.push(row);
 }
 
 /// What:
@@ -266,6 +267,7 @@ pub fn plan_takeover(
         folder_answers += 1;
     }
     let mut present: Vec<PresentFile> = Vec::new();
+    let mut present_seen: BTreeSet<WindowsPath> = BTreeSet::new();
     for watch in &watches.watches {
         let Some(WatchAvailability::Supported {
             ..
@@ -276,7 +278,7 @@ pub fn plan_takeover(
         let scan_key: WindowsPath = WindowsPath::new(watch.root.as_str());
         if let Some(files) = folder_scans.get(&scan_key) {
             for file in files {
-                insert_present_file(&mut present, file.clone());
+                insert_present_file(&mut present, &mut present_seen, file.clone());
             }
         }
         for (index, rule) in old_rules.iter().enumerate() {
@@ -297,6 +299,7 @@ pub fn plan_takeover(
             let path: WindowsPath = WindowsPath::new(program);
             insert_present_file(
                 &mut present,
+                &mut present_seen,
                 PresentFile {
                     path: path.clone(),
                     real_path: path,
@@ -354,6 +357,7 @@ pub fn plan_takeover(
     let plan: TakeoverPlan = TakeoverPlan {
         trusted: true,
         problems: Vec::new(),
+        unreadable: Vec::new(),
         older: true,
         folders: watches.watches.len(),
         folder_answers,
