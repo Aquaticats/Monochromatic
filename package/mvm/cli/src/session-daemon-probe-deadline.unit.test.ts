@@ -23,7 +23,7 @@ await describe({
   children: [
     it({
       name: 'uses the configured longer timeout and keeps the default for a shorter or unusable one',
-      fn: () => {
+      fn: async () => {
         /**
          Value the variable held before this case set it.
          */
