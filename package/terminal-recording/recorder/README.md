@@ -349,6 +349,7 @@ const scenario: Scenario = {
     sysctls: ['net.ipv4.conf.all.src_valid_mark=1'],
     packages: ['wireguard-tools'],
     kernelModules: ['wireguard'],
+    writableFolders: ['/usr/lib/modules'],
   },
   steps: [{ kind: 'waitForExit' }],
 };
@@ -365,6 +366,9 @@ and the known kernel module is `wireguard`.
 Capabilities become `--cap-add` flags and sysctls become `--sysctl` arguments;
 requested packages name what the image built from `Containerfile` carries;
 kernel modules are checked in the container's own kernel.
+Each `writableFolders` entry is an absolute path without `..` and outside the recorder's own folders;
+it becomes an empty writable `--tmpfs` mount with mode 1777,
+which the scenario's `.bashrc` can fill with sample files before the first prompt.
 The container still runs with `--network=none`,
 a read-only root,
 no `--privileged`,

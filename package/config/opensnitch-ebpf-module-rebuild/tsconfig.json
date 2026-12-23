@@ -4,5 +4,6 @@
     "${configDir}/src/**/*.ts",
     "${configDir}/control/**/*.ts",
     "${configDir}/*.config.ts",
+    "${configDir}/asset/readme/*.ts",
   ],
 }

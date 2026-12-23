@@ -1,0 +1,16 @@
+# Stand-in recipe for the README recordings: it builds one marked object file.
+pkgname=opensnitch-ebpf-module-git
+pkgver=1.8.0
+pkgrel=1
+arch=('any')
+source=()
+sha256sums=()
+build() {
+  release="$(uname -r)"
+  printf 'debug /usr/lib/modules/%s/build/include/linux/version.h\n' "$release" > object.txt
+}
+package() {
+  install -Dm644 object.txt "$pkgdir/usr/lib/opensnitchd/ebpf/opensnitch.o"
+  install -Dm644 object.txt "$pkgdir/usr/lib/opensnitchd/ebpf/opensnitch-procs.o"
+  install -Dm644 object.txt "$pkgdir/usr/lib/opensnitchd/ebpf/opensnitch-dns.o"
+}
