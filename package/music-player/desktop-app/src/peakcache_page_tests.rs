@@ -518,7 +518,8 @@ fn scan_with_cache(
 ///     `fn finish_visible_lookup(controller: &mut Controller)` polls the controller until its pending visible-row
 ///     lookup answer has been handled.
 /// Why:
-///     Visible-row lookups return at once now, so a test that reads the emitted measures must let the controller loop
+///     Visible-row lookups return at once now,
+///     so a test that reads the emitted measures must let the controller loop
 ///     pick up the answer.
 ///
 /// In TS you'd write (pseudocode):

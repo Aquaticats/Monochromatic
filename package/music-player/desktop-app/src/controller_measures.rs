@@ -69,8 +69,10 @@ pub(crate) fn display_name_of(root: &Path) -> String {
 }
 
 /// What:
-///     `VisibleTrackLookupRequest` names one visible-row lookup: its identifier, the track-list generation, and the
-///     paths the rows asked for.
+///     `VisibleTrackLookupRequest` names one visible-row lookup:
+///     its identifier,
+///     the track-list generation,
+///     and the paths the rows asked for.
 /// Why:
 ///     The answer must belong to the newest request and the current list before its measures fill any row.
 ///
@@ -83,14 +85,16 @@ pub(crate) struct VisibleTrackLookupRequest {
     pub(crate) id: u64,
     /// The track-list generation the row indices were read from.
     pub(crate) tracks_generation: u64,
-    /// The track paths of the visible rows, in requested order.
+    /// The track paths of the visible rows,
+    /// in requested order.
     pub(crate) paths: Vec<PathBuf>,
 }
 
 /// What:
 ///     `PendingVisibleLookup` pairs a request already sent to the cache actor with the channel its answer arrives on.
 /// Why:
-///     The controller's loop polls that channel without waiting, so the thread that pumps audio never blocks on the
+///     The controller's loop polls that channel without waiting,
+///     so the thread that pumps audio never blocks on the
 ///     cache actor.
 ///
 /// In TS you'd write (pseudocode):
@@ -109,10 +113,12 @@ pub(crate) struct PendingVisibleLookup {
 impl Controller {
     /// What:
     ///     `pub(crate) fn lookup_visible_tracks(&mut self, indices: &[usize])` asks for the visible page rows' cached
-    ///     measures and returns at once; the answer arrives through the controller's loop.
+    ///     measures and returns at once;
+    ///     the answer arrives through the controller's loop.
     /// Why:
     ///     A page wider than one read proceeds only through the rows on screen;
-    ///     the controller's thread also fills the audio ring, so it never waits for the cache actor here.
+    ///     the controller's thread also fills the audio ring,
+    ///     so it never waits for the cache actor here.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -195,7 +201,8 @@ impl Controller {
     ///     `fn start_visible_lookup(&mut self, request)` sends one lookup to the cache actor without waiting and stores
     ///     the channel its answer will arrive on.
     /// Why:
-    ///     The controller's thread returns at once; the actor unparks it when the answer lands.
+    ///     The controller's thread returns at once;
+    ///     the actor unparks it when the answer lands.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -244,10 +251,12 @@ impl Controller {
     }
 
     /// What:
-    ///     `pub(crate) fn poll_visible_track_lookup(&mut self) -> bool` takes a landed answer, publishes its measures,
+    ///     `pub(crate) fn poll_visible_track_lookup(&mut self) -> bool` takes a landed answer,
+    ///     publishes its measures,
     ///     and starts the newest waiting lookup.
     /// Why:
-    ///     The engine loop calls this like `poll_pending_peak`, so rows fill without the audio thread waiting.
+    ///     The engine loop calls this like `poll_pending_peak`,
+    ///     so rows fill without the audio thread waiting.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -348,7 +357,8 @@ impl Controller {
     ///     `fn apply_visible_lookup(&self, paths, lookup)` turns a current answer into measures and emits the same
     ///     `CachedMeasures` update the synchronous lookup sent.
     /// Why:
-    ///     Rows get the cached peaks and lengths without opening a decoder, and a locked or closed cache changes nothing.
+    ///     Rows get the cached peaks and lengths without opening a decoder,
+    ///     and a locked or closed cache changes nothing.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

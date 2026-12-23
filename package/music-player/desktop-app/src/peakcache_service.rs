@@ -52,7 +52,8 @@ pub(crate) struct PageLookup {
     /// True when every requested catalog page was brought into the chunk cache whole by one page read.
     pub(crate) whole_page: bool,
     /// True when the store was open and unlocked for this lookup;
-    /// false for a locked or closed cache, whose empty answer leaves rows unchanged.
+    /// false for a locked or closed cache,
+    /// whose empty answer leaves rows unchanged.
     pub(crate) available: bool,
 }
 

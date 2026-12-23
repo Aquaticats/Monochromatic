@@ -415,7 +415,8 @@ pub(crate) struct Controller {
     pub(crate) previous_peaks: Vec<PendingPeakMeasurement>,
     /// What:
     ///      `pending_visible_lookup: Option<PendingVisibleLookup>`.
-    ///  The one visible-row lookup already sent to the cache actor, if any.
+    ///  The one visible-row lookup already sent to the cache actor,
+    ///      if any.
     /// Why:
     ///       The controller polls its answer in its loop instead of waiting,
     ///  and keeps at most one request in flight so scrolling cannot pile requests up.

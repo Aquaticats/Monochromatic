@@ -271,7 +271,8 @@ const LOOKUP_RETURN_BOUND: Duration = Duration::from_millis(500);
 const HOLD_WATCHDOG_TIMEOUT: Duration = Duration::from_secs(3);
 /// Deadline for an asynchronous lookup answer to reach the test.
 const LOOKUP_WAIT_TIMEOUT: Duration = Duration::from_secs(5);
-/// Number of actor lookup requests a burst of scroll requests may send: first in flight plus newest waiting.
+/// Number of actor lookup requests a burst of scroll requests may send:
+/// first in flight plus newest waiting.
 const BURST_REQUESTS_REACHING_ACTOR: u64 = 2;
 /// Poll interval while waiting for an asynchronous answer in a test.
 const WAIT_POLL_INTERVAL: Duration = Duration::from_millis(10);
