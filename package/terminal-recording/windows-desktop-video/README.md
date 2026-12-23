@@ -83,8 +83,7 @@ pants --no-pantsd run //:node -- \
   check package/example/cli/asset/readme/videos/demo.scenario.ts
 ```
 
-Record one scenario into a video and an optional still PNG,
-from a normal shell of the user:
+Record one scenario into a video and an optional still PNG:
 
 ```sh
 # Repository root
