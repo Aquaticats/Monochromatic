@@ -1,9 +1,9 @@
 /**
  Starting one local libvirt dev-tools template bake in a transient user unit of
  its own, so it survives the create that started it and never holds that create
- up. One fixed unit name with `--collect` keeps one bake per backend at a time,
- and the bake stays in the background until the daily update or a later create
- uses the template it publishes.
+ up. One fixed unit name per system with `--collect` keeps one bake of that
+ system at a time, and the bake stays in the background until the daily update
+ or a later create uses the template it publishes.
  */
 
 import { VM_PREFIX, } from './config.ts';

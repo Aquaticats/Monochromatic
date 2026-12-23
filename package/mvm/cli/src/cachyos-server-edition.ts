@@ -1,6 +1,7 @@
 /**
- The plain CachyOS Server Edition image `cachyos-plain` boots: the release's
- `.qcow2` for the x86-64 level this computer's processor runs.
+ The CachyOS Server Edition images: `cachyos-plain` boots the release's `.qcow2`
+ for the x86-64 level this computer's processor runs, and `cachyos` bakes the
+ repository's dev tools into a template of that same image.
 
  The level comes from the repository's CachyOS base image choice
  (`package/cachyos-image/core/src/cachyos-image.ts`), the same one container
