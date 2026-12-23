@@ -15,6 +15,16 @@
 //! ```
 
 /// What:
+///     `crate::decisions_in_the_list::AnswersView` is the list of all decisions.
+/// Why:
+///     It is what the service replies when it is asked for them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AnswersView } from './decisions_in_the_list.ts';
+/// ```
+use crate::decisions_in_the_list::AnswersView;
+/// What:
 ///     `serde::{ Deserialize, Serialize }` turn every message value into JSON and build it back.
 /// Why:
 ///     A message crosses a named pipe as JSON text.
@@ -427,100 +437,6 @@ pub struct StoppedView {
     pub entries: Vec<StoppedEntry>,
     /// How many refused programs were left out because the list is full.
     pub left_out_count: u32,
-}
-
-/// What:
-///     `Remaining` says how long one stored answer still lasts.
-///     Its sibling is the stored expiry alone,
-///     which would make a caller subtract times itself.
-/// Why:
-///     The answers list shows how long is left for answers that end at a time.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Remaining = { kind: 'seconds'; seconds: number } | { kind: 'until_restart' } | { kind: 'forever' };
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Remaining {
-    /// The answer ends after this many whole seconds.
-    Seconds {
-        /// Positive whole seconds remaining;
-        /// `u64` holds a long lifetime without a sign.
-        seconds: u64,
-    },
-    /// The answer lasts until Windows restarts.
-    UntilRestart,
-    /// The answer never ends by itself.
-    Forever,
-}
-
-/// What:
-///     `DecidedBy` says who produced one stored answer:
-///     a person,
-///     or the pop-up countdown when nobody answered.
-///     Its sibling is a bare bool,
-///     which would not name the two cases at a call site.
-/// Why:
-///     The answers list says plainly which answers came from nobody answering.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type DecidedBy = 'person' | 'countdown';
-/// ```
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum DecidedBy {
-    /// A person or a command made the answer.
-    #[default]
-    Person,
-    /// The pop-up countdown applied a block because nobody answered.
-    Countdown,
-}
-
-/// What:
-///     `AnswerView` is one stored answer with how long it still lasts
-///     and how many programs a folder answer covers.
-/// Why:
-///     `wfwc rules` shows the answer,
-///     its remaining life and a folder's program count.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type AnswerView = { rule: Rule; remaining: Remaining; folder_program_count: number | null; decided_by: DecidedBy };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-pub struct AnswerView {
-    /// The stored answer.
-    pub rule: Rule,
-    /// How long the answer still lasts.
-    pub remaining: Remaining,
-    /// How many programs a folder answer covers,
-    /// or `None` for other answers.
-    pub folder_program_count: Option<u32>,
-    /// Who produced the answer,
-    /// a person or the pop-up countdown.
-    #[serde(default)]
-    pub decided_by: DecidedBy,
-}
-
-/// What:
-///     `AnswersView` is every stored answer at one clock moment.
-/// Why:
-///     The caller sees the remaining times against the time the service used.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type AnswersView = { now_unix_seconds: number; current_boot_id: number; answers: AnswerView[] };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-pub struct AnswersView {
-    /// The Unix time in seconds the service used for remaining times.
-    pub now_unix_seconds: i64,
-    /// The BootId the service used for `UntilRestart` answers.
-    pub current_boot_id: u32,
-    /// Every stored answer in list order.
-    pub answers: Vec<AnswerView>,
 }
 
 /// What:

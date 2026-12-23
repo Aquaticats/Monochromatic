@@ -230,9 +230,10 @@ pub fn remove_ended_rules(
 /// expiry and undecided queue operations of the core.
 impl ServiceCore {
     /// What:
-    ///     `reset_day_if_needed` empties the stopped list when the local date changes.
+    ///     `reset_day_if_needed` empties the stopped list and the list of new programs
+    ///     when the local date changes.
     /// Why:
-    ///     The stopped list covers today only.
+    ///     Both lists cover today only.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -250,6 +251,7 @@ impl ServiceCore {
             entries: Vec::new(),
             left_out_count: 0,
         };
+        self.data.new_programs_today = Vec::new();
     }
 
     /// What:

@@ -57,6 +57,7 @@ fn adobe_own() -> RuleEntry {
         None,
         Some(FolderSummary {
             program_count: 267,
+            with_own_decision: 0,
             new_today: 1,
         }),
         None,

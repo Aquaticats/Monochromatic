@@ -99,6 +99,7 @@ fn view(
             },
         },
         folder_program_count: None,
+        folder_new_today: 0,
         decided_by,
     };
 }

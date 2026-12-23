@@ -195,7 +195,7 @@ pub fn setup_plan_screen(plan: &SetupPlan) -> Screen {
             // `.repeat` builds a `String` of `prefix_width` spaces.
             let indent: String = " ".repeat(prefix_width);
             let note: String = format!(
-                "{indent}It may change what reaches this PC: programs Windows blocks by default, mostly ones waiting for visitors, stop getting through. wfwc will list them."
+                "{indent}It may change what reaches this PC: programs that nothing allows, mostly ones waiting for visitors, stop getting through. wfwc will list them."
             );
             lines.push(Line::plain(&note).with_continuation(prefix_width));
         }
@@ -237,7 +237,7 @@ pub fn switch_firewall_confirmation_screen_for(networks: &str) -> Screen {
     };
     let lines: Vec<Line> = Vec::from([
         Line::plain(&format!(
-            "  {opening} Switching it on may change what reaches this PC: programs Windows blocks by default, mostly ones waiting for visitors, stop getting through. wfwc will list them. The rest of setup still happens if you leave it off."
+            "  {opening} Switching it on may change what reaches this PC: programs that nothing allows, mostly ones waiting for visitors, stop getting through. wfwc will list them. The rest of setup still happens if you leave it off."
         )),
         Line::empty(),
     ]);

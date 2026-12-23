@@ -393,6 +393,11 @@ pub struct ServiceData {
     /// `String` matches the stored answer id.
     #[serde(default)]
     pub countdown_rule_ids: Vec<String>,
+    /// The programs that appeared today in a folder with a decision.
+    /// The list starts empty every day,
+    /// together with the stopped programs.
+    #[serde(default)]
+    pub new_programs_today: Vec<WindowsPath>,
 }
 
 /// Building an empty state for a fresh service.
@@ -423,6 +428,7 @@ impl ServiceData {
             last_folder_checks: Vec::new(),
             last_question_number: 0,
             countdown_rule_ids: Vec::new(),
+            new_programs_today: Vec::new(),
         };
     }
 }

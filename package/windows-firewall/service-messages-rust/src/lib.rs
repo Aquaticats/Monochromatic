@@ -12,6 +12,8 @@
 //!
 //! - `stopped_connection.rs`:
 //!   the rule that stopped a connection and the end of it on this PC.
+//! - `decisions_in_the_list.rs`:
+//!   the list of decisions with what is left of each and how much it covers.
 //! - `types.rs`:
 //!   the request,
 //!   reply and list value types.
@@ -72,6 +74,18 @@ mod client_connect;
 /// ```
 #[cfg(windows)]
 mod client_pipe;
+/// What:
+///     `mod decisions_in_the_list` declares the file `src/decisions_in_the_list.rs`
+///     with the list of decisions the service hands out.
+/// Why:
+///     It is what `wfwc rules` shows,
+///     apart from the messages that carry it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./decisions_in_the_list`
+/// ```
+mod decisions_in_the_list;
 /// What:
 ///     `mod frame` declares the file `src/frame.rs` with the wire format and limits.
 /// Why:
@@ -175,6 +189,21 @@ pub use client::{
     connect_read,
 };
 /// What:
+///     `pub use decisions_in_the_list::{ ... }` passes the list of decisions and its parts on.
+/// Why:
+///     The service fills the list in and the commands show it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { AnswerView, AnswersView, DecidedBy, Remaining } from './decisions_in_the_list.ts';
+/// ```
+pub use decisions_in_the_list::{
+    AnswerView,
+    AnswersView,
+    DecidedBy,
+    Remaining,
+};
+/// What:
 ///     `pub use frame::{ ... }` passes the framing functions and limits at the crate root.
 /// Why:
 ///     The service,
@@ -233,19 +262,15 @@ pub use stopped_connection::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { AnswerView, AnswersView, ClientMessage, DecidedBy, KeptFolderView, KeptRuleView, OtherRule, RefusalProtocol, Remaining, Reply, Request, RuleConflictNotice, SeenTarget, ServerMessage, ServiceStateView, StoppedEntry, StoppedView, TakeoverKeptView, UndecidedEvent } from './types.ts';
+/// export { ClientMessage, KeptFolderView, KeptRuleView, OtherRule, RefusalProtocol, Reply, Request, RuleConflictNotice, SeenTarget, ServerMessage, ServiceStateView, StoppedEntry, StoppedView, TakeoverKeptView, UndecidedEvent } from './types.ts';
 /// ```
 pub use types::{
-    AnswerView,
-    AnswersView,
     ClientMessage,
-    DecidedBy,
     KeptFolderView,
     KeptRuleView,
     LastChangeView,
     OtherRule,
     RefusalProtocol,
-    Remaining,
     Reply,
     Request,
     RuleConflictNotice,

@@ -245,6 +245,7 @@ impl Runtime {
                 && watch_roots_for_rule(rule).contains(folder);
         });
         if folder_answer {
+            self.core.note_new_programs(folder, files.as_slice());
             self.core
                 .apply_folder_scan_parts(folder, files.as_slice(), unreadable.as_slice(), now);
         }

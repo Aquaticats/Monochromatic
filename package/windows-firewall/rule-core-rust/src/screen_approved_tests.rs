@@ -209,6 +209,7 @@ fn approved_rules_list_and_hint_match_the_file() {
             None,
             Some(FolderSummary {
                 program_count: 267,
+                with_own_decision: 0,
                 new_today: 1,
             }),
             None,

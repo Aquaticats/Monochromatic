@@ -354,6 +354,12 @@ impl ServiceCore {
                 }
                 _ => None,
             };
+            let folder_new_today: u32 = match &rule.target {
+                Target::Folder {
+                    path,
+                } => self.new_today_in(path),
+                _ => 0,
+            };
             // `DecidedBy::Person` marks ordinary answers while a recorded countdown id marks the others.
             let mut counted_down: bool = false;
             for counted_id in &self.data.countdown_rule_ids {
@@ -374,6 +380,7 @@ impl ServiceCore {
                 rule: stored_rule,
                 remaining,
                 folder_program_count,
+                folder_new_today,
                 decided_by,
             });
         }
