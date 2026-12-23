@@ -204,6 +204,17 @@ pub use super::outcomes::{
 /// ```
 pub use super::program_command::program_invocation;
 /// What:
+///     `super::program_policy_refusal::program_blocked_by_policy_screen` names the policy rule
+///     that keeps a program off the internet and says allowing changes nothing.
+/// Why:
+///     `wfwc allow` shows this refusal through the one `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { programBlockedByPolicyScreen } from './program_policy_refusal.ts';
+/// ```
+pub use super::program_policy_refusal::program_blocked_by_policy_screen;
+/// What:
 ///     The question types re-exported for the command loop that reads answers.
 /// Why:
 ///     The loop needs the meaning enum and the question value without reaching into a private module.

@@ -147,6 +147,15 @@ pub enum Request {
         /// The answer to store.
         answer: Rule,
     },
+    /// Put a program answer and delete every named blocking rule as one person's change.
+    PutAnswerOverRules {
+        /// The program fact the person saw before choosing the answer.
+        seen: SeenTarget,
+        /// The answer to store.
+        answer: Rule,
+        /// Every blocking rule the person saw and agreed to delete.
+        blocking_rules: Vec<OtherRule>,
+    },
     /// Delete one stored answer after rechecking its full value.
     DeleteAnswer {
         /// The exact stored answer the person saw.
@@ -240,6 +249,7 @@ impl Request {
         return matches!(
             self,
             Request::PutAnswer { .. }
+                | Request::PutAnswerOverRules { .. }
                 | Request::DeleteAnswer { .. }
                 | Request::ChangeAnswer { .. }
                 | Request::OpenPort { .. }
@@ -698,83 +708,16 @@ pub struct TakeoverKeptView {
 }
 
 /// What:
-///     `OtherRule` is every property of one Windows Firewall rule made by Windows or another program,
-///     as plain serializable values.
-///     Its sibling is the rule's display name alone,
-///     which cannot prove the same rule is still there.
+///     `OtherRule` is the plain shape of one rule made by Windows or another program.
 /// Why:
-///     Changing or deleting someone else's rule must state every property the person saw.
+///     Re-exporting it here keeps every message type on one path,
+///     while its definition lives in a shorter sibling file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OtherRule = { name: string; description: string; grouping: string;
-///   application_name: string; service_name: string; protocol: number;
-///   local_ports: string; remote_ports: string; local_addresses: string;
-///   remote_addresses: string; icmp_types_and_codes: string; interface_types: string;
-///   interfaces: string[]; direction: Direction; action: Action; networks: Networks;
-///   enabled: boolean; edge_traversal: boolean; edge_traversal_options: number;
-///   package_id: string; user_owner: string; user_authorized: string;
-///   remote_users_authorized: string; remote_machines_authorized: string;
-///   secure_flags: number };
+/// export type { OtherRule } from './other_rule.ts';
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-pub struct OtherRule {
-    /// The rule's display name.
-    pub name: String,
-    /// The description shown in Windows' firewall dialogs.
-    pub description: String,
-    /// The rule's group.
-    pub grouping: String,
-    /// The exact program file,
-    /// or empty for a port-only rule.
-    pub application_name: String,
-    /// The Windows service name the rule is limited to,
-    /// or empty.
-    pub service_name: String,
-    /// The IP protocol number.
-    pub protocol: i32,
-    /// This PC's ports as Windows writes them.
-    pub local_ports: String,
-    /// The other side's ports as Windows writes them.
-    pub remote_ports: String,
-    /// This PC's addresses as Windows writes them.
-    pub local_addresses: String,
-    /// The other side's addresses as Windows writes them.
-    pub remote_addresses: String,
-    /// ICMP types and codes as Windows writes them.
-    pub icmp_types_and_codes: String,
-    /// The interface kinds as Windows writes them.
-    pub interface_types: String,
-    /// The named network adapters the rule is limited to.
-    pub interfaces: Vec<String>,
-    /// Whether traffic leaves or arrives at this PC.
-    pub direction: Direction,
-    /// Whether the rule allows or blocks.
-    pub action: wfwc_rule_core::Action,
-    /// The network profiles the rule applies to.
-    pub networks: wfwc_rule_core::Networks,
-    /// Whether Windows enforces the rule.
-    pub enabled: bool,
-    /// Whether unsolicited traffic may cross a router.
-    pub edge_traversal: bool,
-    /// The finer edge traversal setting Windows stores.
-    pub edge_traversal_options: i32,
-    /// The Store app package the rule is limited to,
-    /// or empty.
-    pub package_id: String,
-    /// The account that owns the rule,
-    /// or empty.
-    pub user_owner: String,
-    /// Accounts the rule applies to,
-    /// as a security descriptor.
-    pub user_authorized: String,
-    /// Remote users the rule applies to.
-    pub remote_users_authorized: String,
-    /// Remote machines the rule applies to.
-    pub remote_machines_authorized: String,
-    /// The connection security level the rule requires.
-    pub secure_flags: i32,
-}
+pub use crate::other_rule::OtherRule;
 
 /// What:
 ///     `RuleConflictNotice` names a block that wins over an allow in Windows.

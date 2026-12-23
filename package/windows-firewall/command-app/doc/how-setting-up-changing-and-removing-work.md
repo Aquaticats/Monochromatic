@@ -109,6 +109,26 @@ and nothing after that may change its order.
 
 A rule somebody else made is changed only when all its properties are still what the person saw.
 
+## Allowing over a blocking rule
+
+Allowing a program finds every enabled outgoing blocking rule of Windows or another program
+that decides whether that program gets out as a whole,
+not one limited to a port,
+address,
+service,
+network adapter,
+Store app or account.
+Before asking it names each rule,
+and a rule of Windows also says that an update of Windows may bring it back.
+The confirmed change carries the seen answer and every seen blocking rule,
+and the service checks every rule before it stores the answer and deletes the rules as one change.
+A policy rule refuses the change,
+and so does one whose properties changed since the person saw it.
+Undo restores every deleted rule with all its properties and the earlier answer.
+A limited rule stays and is named after the change when it still blocks the program.
+Allowing a folder deletes no rules;
+it reports how many programs are kept blocked and names up to three rules.
+
 ## Paths and names
 
 Paths are shown with the letters as on disk.

@@ -91,6 +91,7 @@ use crate::screen::text::{
 use crate::screen::undo_rule_outcome::{
     other_rule_decides_sentence,
     restored_lasting_clause,
+    restored_rules_sentence,
     rule_return_sentence,
 };
 /// What:
@@ -298,15 +299,28 @@ pub fn undo_confirmation_screen(
     match &undo.change {
         UndoneChange::ProgramAllowed {
             path,
+            restored_rule_names,
         } => {
             let file_name: String = program_file_name(path);
-            let after: String = undo_after_sentence(true, &undo.after, now_unix_seconds, false);
+            // What: `after` says what decision applied before the allow when rules also come back.
+            // Why: A restored blocking rule means the old "can use the internet" sentence would be false.
+            let after: String = if !restored_rule_names.is_empty()
+                && matches!(undo.after, UndoAfter::NobodyDecided { .. })
+            {
+                "Nobody had decided about it before.".to_string()
+            } else {
+                undo_after_sentence(true, &undo.after, now_unix_seconds, false)
+            };
             lines.push(indented_line(&format!(
                 "{ago} you allowed {file_name}. {after}"
             )));
             let path_spans: Vec<Span> =
                 Vec::from([Span::plain("  "), Span::unbreakable(path.as_str())]);
             lines.push(Line::new(path_spans));
+            if !restored_rule_names.is_empty() {
+                let returned: String = restored_rules_sentence(restored_rule_names.as_slice());
+                lines.push(indented_line(&returned));
+            }
         }
         UndoneChange::ProgramBlocked {
             path,

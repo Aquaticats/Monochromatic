@@ -427,6 +427,7 @@ impl FakeEnvironment {
             name: name.to_string(),
             description: String::new(),
             grouping: "@FirewallAPI.dll,-28752".to_string(),
+            managed: false,
             application_name: String::new(),
             service_name: String::new(),
             protocol: 6,
@@ -571,10 +572,25 @@ impl Environment for FakeEnvironment {
             self.permission_windows += 1;
         }
         self.setup_session_open = false;
-        return self
+        let answer: ChangeAnswer = self
             .change_answers
             .pop_front()
             .unwrap_or(ChangeAnswer::NoAnswer);
+        // A changed allow over rules deletes those rules from the host's rule list.
+        if matches!(answer, ChangeAnswer::Changed { .. })
+            && let ConfirmedChange::PutAnswerOverRules {
+                blocking_rules,
+                ..
+            } = change
+            && let Ok(rules) = &mut self.all_other_rules
+        {
+            rules.retain(|rule| {
+                return !blocking_rules
+                    .iter()
+                    .any(|removed| return removed.name == rule.name);
+            });
+        }
+        return answer;
     }
     fn install_folder(&mut self) -> WindowsPath {
         return WindowsPath::new(r"C:\Program Files\wfwc");

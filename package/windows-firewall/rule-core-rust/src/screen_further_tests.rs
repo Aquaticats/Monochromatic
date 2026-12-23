@@ -114,6 +114,7 @@ fn further_lookup_problems_and_svchost_match_the_file() {
         action: Action::Allow,
         program: svchost,
         blocked_folder: None,
+        blocking_rules: Vec::new(),
     };
     assert_screen_matches_section(
         &program_change_confirmation_screen(&change),
@@ -130,6 +131,7 @@ fn further_signed_program_note_matches_the_file() {
         action: Action::Allow,
         program: program_match(lenovo_path, None, Some("Lenovo"), 48, false),
         blocked_folder: None,
+        blocking_rules: Vec::new(),
     };
     let screen: Screen = program_change_confirmation_screen(&change);
     let expected: String = further_section("A signed program, extra line in the question");
@@ -673,4 +675,137 @@ fn deletion_consequence_covers_other_rules_and_windows_defaults() {
             "expected {expected} in {rendered_text}"
         );
     }
+}
+
+/// The allow questions that name blocking rules and the undo wording match their further sections.
+#[test]
+fn further_allow_over_rules_screens_match_the_file() {
+    let chrome: &str = r"C:\Program Files\Google\Chrome\Application\chrome.exe";
+    let program: ProgramMatch = program_match(chrome, None, None, 0, false);
+    let one_rule: ProgramChange = ProgramChange {
+        action: Action::Allow,
+        program: program.clone(),
+        blocked_folder: None,
+        blocking_rules: vec![BlockingRule {
+            name: "Block Chrome".to_string(),
+            came_with_windows: false,
+        }],
+    };
+    assert_screen_matches_section(
+        &program_change_confirmation_screen(&one_rule),
+        "Allow a program a rule keeps off the internet",
+    );
+    let windows_rule: ProgramChange = ProgramChange {
+        action: Action::Allow,
+        program: program.clone(),
+        blocked_folder: None,
+        blocking_rules: vec![BlockingRule {
+            name: "File sharing".to_string(),
+            came_with_windows: true,
+        }],
+    };
+    assert_screen_matches_section(
+        &program_change_confirmation_screen(&windows_rule),
+        "Allow a program a rule of Windows keeps off the internet",
+    );
+    let policy_names: Vec<String> = vec!["policy-block-gpo".to_string()];
+    assert_screen_matches_section(
+        &program_blocked_by_policy_screen(&program, policy_names.as_slice()),
+        "Allow a program a policy rule keeps off the internet",
+    );
+    let several_policy: Vec<String> = vec!["policy-one".to_string(), "policy-two".to_string()];
+    let several_text: String = rendered_block(&program_blocked_by_policy_screen(
+        &program,
+        several_policy.as_slice(),
+    ));
+    assert!(
+        several_text
+            .contains("Whoever manages this PC set those rules, so allowing changes nothing."),
+        "text: {several_text}"
+    );
+    let one_folder: FolderAllowRequest = FolderAllowRequest {
+        path: path(r"C:\Games"),
+        program_count: 1,
+        programs_with_own_decision: 0,
+        programs_blocked_by_other_rules: 1,
+        blocking_rules: vec![BlockingRule {
+            name: "Block One".to_string(),
+            came_with_windows: false,
+        }],
+        all_blocking_rules_came_with_windows: false,
+        blocked_program_path: Some(path(r"C:\Games\one.exe")),
+    };
+    assert_screen_matches_section(
+        &folder_allow_confirmation_screen(&one_folder),
+        "Allow a folder with its only program kept blocked by a rule",
+    );
+    let windows_folder: FolderAllowRequest = FolderAllowRequest {
+        path: path(r"C:\Games"),
+        program_count: 3,
+        programs_with_own_decision: 0,
+        programs_blocked_by_other_rules: 1,
+        blocking_rules: vec![BlockingRule {
+            name: "File sharing".to_string(),
+            came_with_windows: true,
+        }],
+        all_blocking_rules_came_with_windows: true,
+        blocked_program_path: Some(path(r"C:\Games\one.exe")),
+    };
+    assert_screen_matches_section(
+        &folder_allow_confirmation_screen(&windows_folder),
+        "Allow a folder with one program kept blocked by a rule of Windows",
+    );
+    let several_folder: FolderAllowRequest = FolderAllowRequest {
+        path: path(r"C:\Games"),
+        program_count: 3,
+        programs_with_own_decision: 0,
+        programs_blocked_by_other_rules: 2,
+        blocking_rules: vec![
+            BlockingRule {
+                name: "Block One".to_string(),
+                came_with_windows: false,
+            },
+            BlockingRule {
+                name: "Block Two".to_string(),
+                came_with_windows: false,
+            },
+        ],
+        all_blocking_rules_came_with_windows: false,
+        blocked_program_path: Some(path(r"C:\Games\one.exe")),
+    };
+    assert_screen_matches_section(
+        &folder_allow_confirmation_screen(&several_folder),
+        "Allow a folder with several programs kept blocked by rules",
+    );
+    let all_blocked: FolderAllowRequest = FolderAllowRequest {
+        path: path(r"C:\Games"),
+        program_count: 2,
+        programs_with_own_decision: 0,
+        programs_blocked_by_other_rules: 2,
+        blocking_rules: vec![BlockingRule {
+            name: "Block One".to_string(),
+            came_with_windows: false,
+        }],
+        all_blocking_rules_came_with_windows: false,
+        blocked_program_path: Some(path(r"C:\Games\one.exe")),
+    };
+    assert_screen_matches_section(
+        &folder_allow_confirmation_screen(&all_blocked),
+        "Allow a folder with every program kept blocked by a rule",
+    );
+    let undo: UndoConfirmation = UndoConfirmation {
+        changed_at_unix_seconds: NOW - 20,
+        change: UndoneChange::ProgramAllowed {
+            path: path(chrome),
+            restored_rule_names: vec!["Block Chrome".to_string(), "Windows block".to_string()],
+        },
+        after: UndoAfter::EarlierDecision {
+            action: Action::Block,
+            expiry: Some(Expiry::Forever),
+        },
+    };
+    assert_screen_matches_section(
+        &undo_confirmation_screen(&undo, NOW),
+        "Undo a program that was allowed over blocking rules",
+    );
 }

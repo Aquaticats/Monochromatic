@@ -281,6 +281,26 @@ pub fn validate_elevated_action(
                     }
                     return None;
                 }
+                ConfirmedChange::PutAnswerOverRules {
+                    seen,
+                    answer,
+                    blocking_rules,
+                } => {
+                    if answer.id.trim().is_empty() {
+                        return Some("the answer has no id".to_string());
+                    }
+                    if !target_matches_seen(&answer.target, seen) {
+                        return Some(
+                            "the answer names a different thing than the person saw".to_string(),
+                        );
+                    }
+                    for rule in blocking_rules {
+                        if rule.name.trim().is_empty() {
+                            return Some("a blocking rule has no name".to_string());
+                        }
+                    }
+                    return None;
+                }
                 ConfirmedChange::OpenPort {
                     seen,
                     answer,

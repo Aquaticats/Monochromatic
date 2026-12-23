@@ -213,6 +213,8 @@ pub enum UndoEarlier {
 /// type UndoAction =
 ///   | { kind: 'rules_edit'; added: Rule | null; removed: ReplacedRule[]; after: UndoEarlier }
 ///   | { kind: 'open_port'; added: Rule; removed: ReplacedRule[]; restored_other_rule: OtherRule | null }
+///   | { kind: 'answer_with_restored_other_rules'; added: Rule; removed: ReplacedRule[];
+///       after: UndoEarlier; restored_other_rules: OtherRule[] }
 ///   | { kind: 'restore_other_rule'; rule: OtherRule }
 ///   | { kind: 'revert_other_rule'; before: OtherRule; after: OtherRule };
 /// ```
@@ -242,6 +244,24 @@ pub enum UndoAction {
         /// The blocking rule the same change removed,
         /// when one was shown and agreed to.
         restored_other_rule: Option<Box<OtherRule>>,
+    },
+    /// What:
+    ///     Remove the added answer and put its replaced answers and every deleted other rule back.
+    /// Why:
+    ///     Allowing a program over blocking rules is one change,
+    ///     so undo brings back both the earlier answers and every rule it deleted.
+    AnswerWithRestoredOtherRules {
+        /// The answer the change added.
+        added: Rule,
+        /// The answers the change removed or replaced,
+        /// each with its position before the change.
+        removed: Vec<ReplacedRule>,
+        /// What the program or folder is after undo,
+        /// used to explain the restored earlier decision.
+        after: UndoEarlier,
+        /// Every blocking rule the change deleted,
+        /// with all its properties.
+        restored_other_rules: Vec<OtherRule>,
     },
     /// Put back one other rule that was deleted.
     RestoreOtherRule {

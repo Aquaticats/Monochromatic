@@ -412,8 +412,5 @@ fn stopped_list_does_not_offer_allow_for_a_policy_blocked_first_program() {
         outbound_allows_by_default: false,
     };
     let text: String = rendered(&stopped_list_screen(&list, NOW));
-    assert!(
-        !text.contains("Let one use the internet"),
-        "text: {text}"
-    );
+    assert!(!text.contains("Let one use the internet"), "text: {text}");
 }

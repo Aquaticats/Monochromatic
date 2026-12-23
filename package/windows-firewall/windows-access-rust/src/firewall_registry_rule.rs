@@ -355,6 +355,30 @@ pub fn blocking_rule_from_registry_data(
 }
 
 /// What:
+///     `same_policy_rule` says whether a rule read from the local firewall collection
+///     is the policy rule the registry describes.
+/// Why:
+///     Some Windows builds list a policy rule in both stores,
+///     so callers need to match the pair and mark the rule as policy-managed once.
+///
+pub(crate) fn same_policy_rule(
+    registry: &FirewallRule,
+    com: &FirewallRule,
+) -> bool {
+    return registry.name == com.name
+        && registry
+            .application_name
+            .eq_ignore_ascii_case(com.application_name.as_str())
+        && registry.direction == com.direction
+        && registry.action == com.action
+        && registry.protocol == com.protocol
+        && registry.local_ports == com.local_ports
+        && registry.remote_ports == com.remote_ports
+        && registry.networks == com.networks
+        && registry.enabled == com.enabled;
+}
+
+/// What:
 ///     `mod tests` declares the sidecar test file beside this module.
 /// Why:
 ///     The registry text parser needs no Windows and its branches are tested on Linux.

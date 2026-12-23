@@ -26,15 +26,17 @@ use crate::environment::{
     Environment,
 };
 /// What:
-///     `crate::other_rules::blocking_rule_for` finds a block rule still refusing an allowed program.
+///     `crate::other_rules::remaining_blocking_rule_for` finds a block rule still refusing an allowed program,
+///     including one limited to a port or address.
 /// Why:
-///     Success is not claimed when a named block rule still wins over the allow.
+///     Success is not claimed when a named block rule still stops the program,
+///     and a limited rule that allowing left in place is named after the change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { blockingRuleFor } from './other_rules.ts';
+/// import { remainingBlockingRuleFor } from './other_rules.ts';
 /// ```
-use crate::other_rules::blocking_rule_for;
+use crate::other_rules::remaining_blocking_rule_for;
 /// What:
 ///     `crate::output::show_screen` writes one screen through the environment.
 /// Why:
@@ -172,7 +174,7 @@ fn allowed_program_still_blocked(
         Ok(list) => list,
         Err(_) => return None,
     };
-    return blocking_rule_for(rules.as_slice(), &program);
+    return remaining_blocking_rule_for(rules.as_slice(), &program);
 }
 
 /// What:

@@ -83,6 +83,16 @@ mod client_pipe;
 /// ```
 pub mod frame;
 /// What:
+///     `mod other_rule` declares the file `src/other_rule.rs` with the plain shape of another program's rule.
+/// Why:
+///     Keeping that long value beside the message types lets the types file stay under the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./other_rule`
+/// ```
+mod other_rule;
+/// What:
 ///     `mod pipe_create` declares the shared local pipe creation helper.
 /// Why:
 ///     The service pipes and the console's raised pipe share one creation path.

@@ -113,9 +113,12 @@ pub(super) fn save_person_state(state: &PersonState) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function otherRuleFromFirewall(rule: FirewallRule): OtherRule
+/// function otherRuleFromFirewall(rule: FirewallRule, managed: boolean): OtherRule
 /// ```
-pub(super) fn other_rule_from_firewall(rule: &FirewallRule) -> OtherRule {
+pub(super) fn other_rule_from_firewall(
+    rule: &FirewallRule,
+    managed: bool,
+) -> OtherRule {
     // `disk_case_path` spells the rule's program path as Windows writes it on disk.
     let application_name: String =
         wfwc_windows_access::disk_case_path(rule.application_name.as_str());
@@ -123,6 +126,7 @@ pub(super) fn other_rule_from_firewall(rule: &FirewallRule) -> OtherRule {
         name: rule.name.clone(),
         description: rule.description.clone(),
         grouping: rule.grouping.clone(),
+        managed,
         application_name,
         service_name: rule.service_name.clone(),
         protocol: rule.protocol,

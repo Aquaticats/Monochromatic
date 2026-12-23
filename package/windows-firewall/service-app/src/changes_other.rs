@@ -204,6 +204,9 @@ impl ServiceCore {
         now_unix_seconds: i64,
     ) -> ChangeOutcome {
         let plain: FirewallRule = firewall_rule_from_other(seen);
+        if seen.managed {
+            return refused("a rule set by whoever manages this PC cannot be changed here");
+        }
         if is_wfwc_rule(&plain) {
             return refused("a rule the service owns changes through the answer requests");
         }
@@ -246,6 +249,9 @@ impl ServiceCore {
     ) -> ChangeOutcome {
         let plain_seen: FirewallRule = firewall_rule_from_other(seen);
         let plain_replacement: FirewallRule = firewall_rule_from_other(replacement);
+        if seen.managed || replacement.managed {
+            return refused("a rule set by whoever manages this PC cannot be changed here");
+        }
         if is_wfwc_rule(&plain_seen) || is_wfwc_rule(&plain_replacement) {
             return refused("a rule the service owns changes through the answer requests");
         }
@@ -352,6 +358,36 @@ impl ServiceCore {
                     let plain: FirewallRule = firewall_rule_from_other(&other);
                     if !rule_in_list(existing, &plain) {
                         // `.push(...)` adds the restored blocking rule to the reconcile plan.
+                        plan.additions.push(plain);
+                    }
+                }
+                return ChangeOutcome {
+                    reply: Reply::Undone,
+                    plan: Some(plan),
+                };
+            }
+            UndoAction::AnswerWithRestoredOtherRules {
+                added,
+                removed,
+                after: _,
+                restored_other_rules,
+            } => {
+                apply_rules_edit(
+                    &mut self.data.rules,
+                    {
+                        // `Some(...)` lends the added allow answer for removal on undo.
+                        Some(&added)
+                    },
+                    removed.as_slice(),
+                );
+                self.prune_countdown_rule_ids();
+                let mut plan: FirewallPlan =
+                    self.reconcile_plan(existing, now_unix_seconds, current_boot_id);
+                // What: Each deleted blocking rule is added back unless Windows already has it again.
+                // Why: Undo restores every rule with all its properties in the same change.
+                for other in restored_other_rules {
+                    let plain: FirewallRule = firewall_rule_from_other(&other);
+                    if !rule_in_list(existing, &plain) {
                         plan.additions.push(plain);
                     }
                 }

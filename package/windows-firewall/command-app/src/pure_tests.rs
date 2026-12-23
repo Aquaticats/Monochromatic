@@ -272,6 +272,30 @@ fn elevated_change_is_checked_again_before_sending() {
             false,
         ),
         (
+            ConfirmedChange::PutAnswerOverRules {
+                seen: seen.clone(),
+                answer: good_rule.clone(),
+                blocking_rules: vec![simple_other("Blocking")],
+            },
+            true,
+        ),
+        (
+            ConfirmedChange::PutAnswerOverRules {
+                seen: seen.clone(),
+                answer: good_rule.clone(),
+                blocking_rules: vec![simple_other("")],
+            },
+            false,
+        ),
+        (
+            ConfirmedChange::PutAnswerOverRules {
+                seen: seen.clone(),
+                answer: Rule::new("", Action::Allow, good_rule.target.clone(), Expiry::Forever),
+                blocking_rules: vec![simple_other("Blocking")],
+            },
+            false,
+        ),
+        (
             ConfirmedChange::DeleteAnswer {
                 seen: good_rule.clone(),
             },
@@ -355,6 +379,7 @@ fn simple_other(name: &str) -> OtherRule {
         name: name.to_string(),
         description: String::new(),
         grouping: String::new(),
+        managed: false,
         application_name: String::new(),
         service_name: String::new(),
         protocol: 6,

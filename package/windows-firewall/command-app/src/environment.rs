@@ -261,6 +261,7 @@ pub enum ChangeAnswer {
 /// ```ts
 /// type ConfirmedChange =
 ///   | { kind: 'put_answer'; seen: SeenTarget; answer: Rule }
+///   | { kind: 'put_answer_over_rules'; seen: SeenTarget; answer: Rule; blocking_rules: OtherRule[] }
 ///   | { kind: 'delete_answer'; seen: Rule }
 ///   | { kind: 'change_answer'; seen: Rule; replacement: Rule }
 ///   | { kind: 'open_port'; seen: SeenTarget; answer: Rule; blocking_rule: OtherRule | null }
@@ -278,6 +279,16 @@ pub enum ConfirmedChange {
         seen: SeenTarget,
         /// The answer to store.
         answer: Rule,
+    },
+    /// Put a program answer and delete every named blocking rule as one change.
+    PutAnswerOverRules {
+        /// The program fact the person saw before choosing.
+        seen: SeenTarget,
+        /// The answer to store.
+        answer: Rule,
+        /// Every blocking rule the confirmation named,
+        /// with all its properties.
+        blocking_rules: Vec<OtherRule>,
     },
     /// Delete one stored answer.
     DeleteAnswer {

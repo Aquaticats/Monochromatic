@@ -1009,18 +1009,21 @@ pub use firewall_policy_windows::{
     switch_firewall_on,
 };
 /// What:
-///     `pub use firewall_registry_windows::{ FirewallRegistry, read_firewall_registry }`
-///     passes the registry rule reader and its result type on Windows.
+///     `pub use firewall_registry_windows::{ FirewallRegistry, firewall_rules_with_policy, read_firewall_registry }`
+///     passes the registry rule reader,
+///     the combined local-and-policy reader and its result type on Windows.
 /// Why:
-///     The service refreshes its rule cache through this one call.
+///     The service refreshes its rule cache through the registry reader,
+///     and commands read policy rules beside local rules for allow and rule changes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { FirewallRegistry, readFirewallRegistry } from './firewall_registry_windows.ts';
+/// export { FirewallRegistry, firewallRulesWithPolicy, readFirewallRegistry } from './firewall_registry_windows.ts';
 /// ```
 #[cfg(windows)]
 pub use firewall_registry_windows::{
     FirewallRegistry,
+    firewall_rules_with_policy,
     read_firewall_registry,
 };
 /// What:

@@ -260,6 +260,10 @@ impl ServiceCore {
             UndoAction::OpenPort {
                 added: rule,
                 ..
+            }
+            | UndoAction::AnswerWithRestoredOtherRules {
+                added: rule,
+                ..
             } => rule,
             _ => return false,
         };

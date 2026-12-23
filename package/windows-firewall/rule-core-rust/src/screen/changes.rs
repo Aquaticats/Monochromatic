@@ -36,6 +36,20 @@ use crate::rule::Action;
 /// ```
 use crate::screen::Screen;
 /// What:
+///     `crate::screen::allow_over_rules_lines` writes the lines naming blocking rules an allow deletes
+///     and rules keeping a folder's programs blocked.
+/// Why:
+///     The confirmation screens include those notes while this file stays under the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { blockingRulesLines, folderBlockedByOtherRulesLines } from './allow_over_rules_lines.ts';
+/// ```
+use crate::screen::allow_over_rules_lines::{
+    blocking_rules_lines,
+    folder_blocked_by_other_rules_lines,
+};
+/// What:
 ///     `crate::screen::layout::{ Emphasis, Line, Span }`:
 ///     `Line` is one logical screen line,
 ///     `Span` one text run inside it and `Emphasis` the style such as command or warning.
@@ -108,10 +122,9 @@ use crate::screen::rule_rows::{
 /// ```
 use crate::screen::stopped::command_line;
 /// What:
-///     `crate::screen::text::sanitize_external` escapes control characters in text
-///     that came from outside this program.
+///     `crate::screen::text::sanitize_external` escapes control characters in text from outside this program.
 /// Why:
-///     Rule names and paths come from Windows,
+///     Rule names come from Windows,
 ///     and a hostile name must not fake a line or change the screen's colour.
 ///
 /// In TS you'd write (pseudocode):
@@ -172,6 +185,7 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
     // `.as_str()` lends the path text and `.to_string()` copies it into owned text;
     // `&str` would only borrow the path from the change record.
     let path_text: String = change.program.path.as_str().to_string();
+    let file_name: String = program_file_name(&change.program.path);
     let is_allow: bool = change.action == Action::Allow;
     // `&&` joins two conditions: this allows and the program runs many services.
     if is_allow && change.program.runs_many_services {
@@ -185,13 +199,15 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
         lines.push(indented_line(
             "Allowing it would let all of them use the internet, not just the one that was stopped.",
         ));
+        for rule_line in blocking_rules_lines(change) {
+            lines.push(rule_line);
+        }
         lines.push(Line::empty());
         // What: `Some(confirmation_anyway_question())` wraps the present variant of `Option`
         //       as the screen's question; `None` would mean no question.
         // Why: Risky shared-host changes ask `y anyway` before changing anything.
         return Screen::new(lines, Some(confirmation_anyway_question()));
     }
-    let file_name: String = program_file_name(&change.program.path);
     let mut first_spans: Vec<Span> = Vec::new();
     first_spans.push(Span::plain("  "));
     first_spans.push(Span::styled(&file_name, Emphasis::Name));
@@ -236,6 +252,9 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
         lines.push(indented_line(&format!(
             "Signed by {company_text}, so this also covers its updates."
         )));
+    }
+    for rule_line in blocking_rules_lines(change) {
+        lines.push(rule_line);
     }
     lines.push(Line::empty());
     return Screen::new(lines, Some(confirmation_question()));
@@ -345,10 +364,13 @@ pub fn folder_allow_confirmation_screen(request: &FolderAllowRequest) -> Screen 
         let own: usize = request
             .programs_with_own_decision
             .min(request.program_count);
+        let blocked: usize = request.programs_blocked_by_other_rules;
         if own == 0 {
-            lines.push(indented_line(
-                "All of them will be able to use the internet.",
-            ));
+            if blocked == 0 {
+                lines.push(indented_line(
+                    "All of them will be able to use the internet.",
+                ));
+            }
         } else {
             let keep: String = if own == 1 {
                 "1 of them keeps what you decided about it.".to_string()
@@ -360,15 +382,20 @@ pub fn folder_allow_confirmation_screen(request: &FolderAllowRequest) -> Screen 
                 lines.push(indented_line(&format!(
                     "{keep} None of them follows this folder decision."
                 )));
-            } else {
+            } else if blocked == 0 {
                 lines.push(indented_line(&format!(
                     "{keep} The rest can use the internet."
                 )));
+            } else {
+                lines.push(indented_line(&keep));
             }
         }
         lines.push(indented_line(
             "Programs that appear in this folder later are allowed too, by themselves.",
         ));
+    }
+    for blocked_line in folder_blocked_by_other_rules_lines(request) {
+        lines.push(blocked_line);
     }
     lines.push(Line::empty());
     return Screen::new(lines, Some(confirmation_question()));

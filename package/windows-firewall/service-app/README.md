@@ -133,6 +133,7 @@ so an ordinary user cannot make a further instance.
 - `\\.\pipe\wfwc-change` for administrators with raised rights only,
   accepting put,
   delete and change of an answer,
+  putting a program allow answer over blocking rules as one change,
   opening a port,
   opening a port over a blocking rule as one change,
   delete and change of another program's rule,
@@ -239,6 +240,9 @@ is not in the future,
 is not older than five minutes,
 and the change is still the last one;
 otherwise it replies `UndoTooLate` or `NotAsSeen`.
+An allow over blocking rules stores every deleted rule's properties,
+so undo puts them all back together with the earlier decision.
+A rule marked as managed by whoever manages the PC is refused before anything changes.
 Everything a person is shown still says one minute,
 while the record is kept until six minutes after the change so a slow permission window still lets a timely typed undo pass.
 

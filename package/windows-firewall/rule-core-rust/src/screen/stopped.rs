@@ -372,11 +372,12 @@ pub fn stopped_list_screen(
         )));
     }
     lines.push(Line::empty());
-    // Allowing does not help a program that a rule blocks, so 1 is no example then.
-    let allowing_helps: bool = list
-        .entries
-        .first()
-        .is_some_and(|entry| return entry.blocked_by_rule.is_none());
+    // What: `allowing_helps` is true when the first row is not kept blocked only by a policy rule.
+    // Why: Allowing now deletes a blocking rule of Windows or another program,
+    // and a policy rule cannot be changed here.
+    let allowing_helps: bool = list.entries.first().is_some_and(|entry| {
+        return entry.blocked_by_rule.is_none() || !entry.blocked_by_managed_rule;
+    });
     if allowing_helps {
         lines.push(command_line(
             "  Let one use the internet:   ",

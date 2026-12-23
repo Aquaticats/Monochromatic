@@ -86,6 +86,22 @@ or a folder.
 A decision about a folder also covers programs that appear in it later,
 and a decision about one program in the folder comes before it.
 
+Allowing a program names every rule of Windows or another program
+that keeps that program off the internet as a whole.
+Saying `y` deletes those rules and stores the allow as one change,
+and one question answers for both.
+A rule that came with Windows says that an update of Windows may bring it back.
+A rule limited to a port,
+an address or a service stays and is named after the change.
+A rule set by whoever manages this PC is never changed;
+`wfwc allow` names it and says that allowing changes nothing.
+Allowing a folder deletes no rules:
+it reports how many programs inside are kept blocked by such rules,
+names up to three rules,
+and shows `wfwc allow` for one of them.
+Within one minute `wfwc undo` brings every deleted rule back with all its properties
+and restores the decision from before.
+
 ## The window that asks
 
 When Windows stops a program that nobody decided on,
@@ -119,6 +135,7 @@ and then there is nothing to ask about.
 
 Without a terminal there are no colours and no questions.
 A change needs `--yes`,
+and `wfwc allow --yes` reports every rule it deleted,
 and the exit code is 0 when it was done,
 1 when nothing was changed or something failed,
 and 2 when the command was not understood.

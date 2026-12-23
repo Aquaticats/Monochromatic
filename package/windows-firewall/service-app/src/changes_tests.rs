@@ -875,6 +875,7 @@ fn other_rule(name: &str) -> OtherRule {
         name: name.to_string(),
         description: String::new(),
         grouping: "Windows".to_string(),
+        managed: false,
         application_name: r"C:\Apps\other.exe".to_string(),
         service_name: String::new(),
         protocol: 6,
@@ -1209,4 +1210,199 @@ fn changing_a_countdown_answer_makes_it_the_persons_decision() {
         wfwc_service_messages::DecidedBy::Person
     );
     assert!(core.data.countdown_rule_ids.is_empty());
+}
+
+/// Builds one whole-program outgoing block rule for the allow-over-rules controls.
+fn blocking_other(
+    name: &str,
+    managed: bool,
+) -> OtherRule {
+    let mut rule: OtherRule = other_rule(name);
+    rule.action = Action::Block;
+    rule.managed = managed;
+    rule.remote_ports = String::new();
+    rule.application_name = r"C:\Apps\ace.exe".to_string();
+    return rule;
+}
+
+/// Allowing a program over two blocking rules stores one change and undo brings all of it back.
+#[test]
+fn allow_program_over_two_rules_undo_restores_rules_and_earlier_answer() {
+    let first: OtherRule = blocking_other("Block One", false);
+    let second: OtherRule = blocking_other("Block Two", false);
+    let plain_first: FirewallRule = firewall_rule_from_other(&first);
+    let plain_second: FirewallRule = firewall_rule_from_other(&second);
+    let mut data: ServiceData = ServiceData::new();
+    let earlier: Rule = Rule::new(
+        "earlier-block",
+        Action::Block,
+        Target::Program {
+            path: WindowsPath::new(r"C:\Apps\ace.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    );
+    data.rules.push(earlier.clone());
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let allow: Rule = Rule::new(
+        "allow-1",
+        Action::Allow,
+        Target::Program {
+            path: WindowsPath::new(r"C:\Apps\ace.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    );
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::PutAnswerOverRules {
+            seen: seen_program(Some("Contoso")),
+            answer: allow.clone(),
+            blocking_rules: vec![first.clone(), second.clone()],
+        },
+        &observed_program(Some("Contoso")),
+        None,
+        &[plain_first.clone(), plain_second.clone()],
+        100,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::Changed { .. }));
+    let plan: FirewallPlan = outcome.plan.expect("a plan exists");
+    assert!(plan.removals.contains(&plain_first));
+    assert!(plan.removals.contains(&plain_second));
+    assert!(
+        !core
+            .data
+            .rules
+            .iter()
+            .any(|rule| return rule.id == "earlier-block")
+    );
+    core.finish_plan(&plan);
+    let state = core.state_view(110, 1, Some(true));
+    let last = state.last_change.expect("a last change exists");
+    assert!(last.can_undo);
+    assert_eq!(
+        last.change,
+        wfwc_rule_core::screen::UndoneChange::ProgramAllowed {
+            path: WindowsPath::new(r"C:\Apps\ace.exe"),
+            restored_rule_names: vec!["Block One".to_string(), "Block Two".to_string()],
+        }
+    );
+    assert_eq!(
+        last.after,
+        wfwc_rule_core::screen::UndoAfter::EarlierDecision {
+            action: Action::Block,
+            expiry: Some(Expiry::Forever),
+        }
+    );
+    let desired = wfwc_rule_core::compute_windows_rules(
+        std::slice::from_ref(&allow),
+        core.data.present.as_slice(),
+        110,
+        1,
+    );
+    let existing_answer = wfwc_windows_access::firewall_rule_from_windows_rule(
+        desired.rules.first().expect("the allow rule exists"),
+        "",
+    );
+    let undo: ChangeOutcome = core.apply_change(
+        &Request::Undo {
+            asked_at_unix_seconds: 150,
+            seen_made_at_unix_seconds: 100,
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[existing_answer],
+        151,
+        1,
+    );
+    assert!(matches!(undo.reply, Reply::Undone));
+    let undo_plan: FirewallPlan = undo.plan.expect("undo has a plan");
+    assert!(undo_plan.additions.contains(&plain_first));
+    assert!(undo_plan.additions.contains(&plain_second));
+    assert!(
+        core.data
+            .rules
+            .iter()
+            .any(|rule| return rule.id == "earlier-block")
+    );
+}
+
+/// One changed blocking rule stops the whole change and stores nothing.
+#[test]
+fn allow_program_over_changed_rule_changes_nothing() {
+    let first: OtherRule = blocking_other("Block One", false);
+    let second: OtherRule = blocking_other("Block Two", false);
+    let plain_first: FirewallRule = firewall_rule_from_other(&first);
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let allow: Rule = Rule::new(
+        "allow-1",
+        Action::Allow,
+        Target::Program {
+            path: WindowsPath::new(r"C:\Apps\ace.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    );
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::PutAnswerOverRules {
+            seen: seen_program(Some("Contoso")),
+            answer: allow,
+            blocking_rules: vec![first, second],
+        },
+        &observed_program(Some("Contoso")),
+        None,
+        &[plain_first],
+        100,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::NotAsSeen { .. }));
+    assert!(outcome.plan.is_none());
+    assert!(core.data.rules.is_empty());
+    assert!(core.data.undo.is_none());
+}
+
+/// A policy blocking rule is refused and deleting or changing one is refused too.
+#[test]
+fn policy_rule_cannot_be_deleted_or_allowed_over() {
+    let managed_rule: OtherRule = blocking_other("policy-block", true);
+    let plain: FirewallRule = firewall_rule_from_other(&managed_rule);
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let allow: Rule = Rule::new(
+        "allow-1",
+        Action::Allow,
+        Target::Program {
+            path: WindowsPath::new(r"C:\Apps\ace.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    );
+    let over: ChangeOutcome = core.apply_change(
+        &Request::PutAnswerOverRules {
+            seen: seen_program(Some("Contoso")),
+            answer: allow,
+            blocking_rules: vec![managed_rule.clone()],
+        },
+        &observed_program(Some("Contoso")),
+        None,
+        &[plain.clone()],
+        100,
+        1,
+    );
+    assert!(matches!(over.reply, Reply::Refused { .. }));
+    let delete: ChangeOutcome = core.apply_change(
+        &Request::DeleteOtherRule {
+            seen: Box::new(managed_rule.clone()),
+        },
+        &ObservedTarget::Missing,
+        None,
+        &[plain],
+        100,
+        1,
+    );
+    assert!(matches!(delete.reply, Reply::Refused { .. }));
+    assert!(core.data.rules.is_empty());
 }

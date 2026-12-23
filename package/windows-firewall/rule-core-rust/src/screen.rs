@@ -14,6 +14,16 @@
 //! ```
 
 /// What:
+///     `mod allow_over_rules_lines` declares the file with the lines naming blocking rules an allow deletes.
+/// Why:
+///     It holds the note builders beside the screens while each file stays under the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./allow_over_rules_lines`
+/// ```
+mod allow_over_rules_lines;
+/// What:
 ///     `screen::answer_deletion` builds screens for forgetting one of the person's own answers.
 /// Why:
 ///     Program,
@@ -52,6 +62,16 @@ mod duration_confirmation;
 /// Why:
 ///     This file stays under the line limit while the public names remain on `screen`.
 mod exports;
+/// What:
+///     `mod folder_allow_values` declares the file with the folder allow screen value.
+/// Why:
+///     Its definition sits apart from the main values file so both stay under the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./folder_allow_values`
+/// ```
+mod folder_allow_values;
 /// What:
 ///     `screen::layout` holds spans,
 ///     lines,
@@ -104,6 +124,11 @@ mod outcomes;
 /// Why:
 ///     After going back the screen must name the new program with its full path and quotes around spaces.
 mod program_command;
+/// What:
+///     `screen::program_policy_refusal` builds the refusal when a policy rule keeps a program off the internet.
+/// Why:
+///     `wfwc allow` names that rule and asks nothing when whoever manages this PC set it.
+mod program_policy_refusal;
 /// What:
 ///     `screen::question` holds the question at the end of a screen and what each answer means.
 /// Why:

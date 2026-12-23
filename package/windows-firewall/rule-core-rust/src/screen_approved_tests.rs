@@ -85,6 +85,7 @@ fn approved_allow_program_matches_the_file() {
         action: Action::Allow,
         program: program.clone(),
         blocked_folder: None,
+        blocking_rules: Vec::new(),
     };
     let screens: Vec<Screen> = vec![
         program_change_confirmation_screen(&change),
@@ -163,11 +164,13 @@ fn approved_allow_in_folder_and_undo_match_the_file() {
             path: path(r"C:\Program Files\Adobe"),
             other_programs_blocked: 265,
         }),
+        blocking_rules: Vec::new(),
     };
     let undo: UndoConfirmation = UndoConfirmation {
         changed_at_unix_seconds: NOW - 20,
         change: UndoneChange::ProgramAllowed {
             path: path(acrobat_path),
+            restored_rule_names: Vec::new(),
         },
         after: UndoAfter::EarlierDecision {
             action: Action::Block,

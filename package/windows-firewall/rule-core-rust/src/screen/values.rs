@@ -85,6 +85,17 @@ use serde::{
 };
 
 /// What:
+///     The folder allow value re-exported through `values`.
+/// Why:
+///     Callers still import every screen value from the values module,
+///     while its definition sits in a file that keeps this one under the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { FolderAllowRequest } from './folder_allow_values.ts';
+/// ```
+pub use super::folder_allow_values::FolderAllowRequest;
+/// What:
 ///     The open-port values re-exported through `values`.
 /// Why:
 ///     Callers still import every screen value from the values module.
@@ -545,6 +556,7 @@ pub struct BlockedFolder {
 ///   action: Action;
 ///   program: ProgramMatch;
 ///   blocked_folder?: BlockedFolder;
+///   blocking_rules: BlockingRule[];
 /// };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -556,6 +568,12 @@ pub struct ProgramChange {
     /// The blocked folder around the program,
     /// when allowing it inside a blocked folder.
     pub blocked_folder: Option<BlockedFolder>,
+    /// What:
+    ///     Every whole-program blocking rule the confirmation names and allowing deletes.
+    /// Why:
+    ///     Allowing a program lets it out when Windows or another program blocks it,
+    ///     so the person reads each rule that goes before saying yes.
+    pub blocking_rules: Vec<BlockingRule>,
 }
 
 /// What:
@@ -569,26 +587,6 @@ pub struct ProgramChange {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FolderBlockRequest {
-    /// The full folder path the change covers.
-    pub path: WindowsPath,
-    /// How many programs the folder walk found.
-    pub program_count: usize,
-    /// How many of those programs already have a decision of their own.
-    pub programs_with_own_decision: usize,
-}
-
-/// What:
-///     `FolderAllowRequest` is the value for allowing a whole folder.
-/// Why:
-///     Allowing a folder shows its path and how many programs were found
-///     before the folder rule is added.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type FolderAllowRequest = { path: WindowsPath; program_count: number };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct FolderAllowRequest {
     /// The full folder path the change covers.
     pub path: WindowsPath,
     /// How many programs the folder walk found.
@@ -746,7 +744,7 @@ impl AudienceChoice {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type UndoneChange =
-///   | { kind: 'program_allowed'; path: WindowsPath }
+///   | { kind: 'program_allowed'; path: WindowsPath; restored_rule_names: string[] }
 ///   | { kind: 'program_blocked'; path: WindowsPath }
 ///   | { kind: 'folder_allowed'; path: WindowsPath }
 ///   | { kind: 'folder_blocked'; path: WindowsPath }
@@ -760,6 +758,12 @@ pub enum UndoneChange {
     ProgramAllowed {
         /// The program file that was allowed.
         path: WindowsPath,
+        /// What:
+        ///     Names of whole-program blocking rules that allowing deleted and undo brings back.
+        /// Why:
+        ///     The undo question says both that those rules return and what decision applied before.
+        #[serde(default)]
+        restored_rule_names: Vec<String>,
     },
     /// The last change blocked one program.
     ProgramBlocked {

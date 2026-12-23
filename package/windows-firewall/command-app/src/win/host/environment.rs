@@ -136,19 +136,19 @@ use wfwc_service_messages::{
     TakeoverKeptView,
 };
 /// What:
-///     `wfwc_windows_access::{ FirewallRule, boot_id, firewall_rules, now_unix_seconds }`
-///     read Windows firewall rules and the clock.
+///     `wfwc_windows_access::{ FirewallRule, boot_id, firewall_rules_with_policy, now_unix_seconds }`
+///     read Windows firewall rules with their policy flag and the clock.
 /// Why:
 ///     Windows access lives in its own crate with its own Linux and Windows tests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FirewallRule, bootId, firewallRules, nowUnixSeconds } from 'wfwc_windows_access';
+/// import { FirewallRule, bootId, firewallRulesWithPolicy, nowUnixSeconds } from 'wfwc_windows_access';
 /// ```
 use wfwc_windows_access::{
     FirewallRule,
     boot_id,
-    firewall_rules,
+    firewall_rules_with_policy,
     now_unix_seconds,
 };
 
@@ -235,13 +235,14 @@ impl Environment for WindowsHost {
     ) -> ReadAnswer<wfwc_rule_core::screen::WaitingProgram> {
         return crate::win::host_programs::waiting_program(port, protocol);
     }
-    /// Reads every rule of Windows and other programs.
+    /// Reads every rule of Windows and other programs,
+    /// including policy rules with their flag.
     fn all_other_rules(&mut self) -> Result<Vec<OtherRule>, String> {
-        let rules: Vec<FirewallRule> =
-            firewall_rules().map_err(|error| return error.to_string())?;
+        let rules: Vec<(FirewallRule, bool)> =
+            firewall_rules_with_policy().map_err(|error| return error.to_string())?;
         let mut converted: Vec<OtherRule> = Vec::new();
-        for rule in &rules {
-            converted.push(other_rule_from_firewall(rule));
+        for (rule, managed) in &rules {
+            converted.push(other_rule_from_firewall(rule, *managed));
         }
         return Ok(converted);
     }

@@ -142,6 +142,10 @@ impl ServiceCore {
             | UndoAction::OpenPort {
                 removed,
                 ..
+            }
+            | UndoAction::AnswerWithRestoredOtherRules {
+                removed,
+                ..
             } => removed
                 .iter()
                 .map(|placed| return placed.rule.clone())
