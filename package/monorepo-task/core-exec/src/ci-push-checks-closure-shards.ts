@@ -9,6 +9,11 @@
  @module
  */
 
+import {
+  type OxlintShard,
+  shardFoldersOf,
+} from './ci-push-checks-oxlint-shards.ts';
+
 //region The measured shard sizing
 
 /**
@@ -58,6 +63,41 @@ function foldersOfPackageList({ packages, }: { readonly packages: string; },): r
     .filter(function hasText(folder: string,): boolean {
       return folder !== '';
     },);
+}
+
+/**
+ The package folders one matrix leg checks.
+
+ The step that installs the system libraries and the step that checks the packages both ask here, so a leg installs
+ what its own packages need and nothing else.
+
+ @param packages - the plan's package list
+
+ @param shard - the matrix leg
+
+ @returns the leg's folders, sorted and kept once each
+
+ @example
+ ```ts
+ closureShardFoldersOf({ packages: 'package/b/core package/a/core', shard: { index: 1, total: 2 } }); // ['package/a/core']
+ ```
+ */
+export function closureShardFoldersOf({
+  packages,
+  shard,
+}: {
+  readonly packages: string;
+  readonly shard: OxlintShard;
+},): readonly string[] {
+  return shardFoldersOf({
+    folders: [...new Set(foldersOfPackageList({ packages, },),),].toSorted(function byPath(
+      left: string,
+      right: string,
+    ): number {
+      return left.localeCompare(right,);
+    },),
+    shard,
+  },);
 }
 
 /**

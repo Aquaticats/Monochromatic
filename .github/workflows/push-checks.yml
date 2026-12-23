@@ -622,6 +622,7 @@ jobs:
         id: closure-libraries
         env:
           PACKAGES: ${{ needs.quick.outputs.check-closure-rust-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-libraries.ts
       - name: Install the system libraries the selected Rust packages need
 # The names come through an environment variable the previous step wrote, never through a shell expression.

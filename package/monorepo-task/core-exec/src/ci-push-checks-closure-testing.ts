@@ -33,6 +33,7 @@ export {
   CLOSURE_MEASURED_SETUP_MILLISECONDS,
   CLOSURE_SHARD_TARGET_MILLISECONDS,
   closureShardCountOf,
+  closureShardFoldersOf,
   closureShardMatrixOf,
 } from './ci-push-checks-closure-shards.ts';
 export {

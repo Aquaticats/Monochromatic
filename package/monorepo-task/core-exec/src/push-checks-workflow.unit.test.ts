@@ -1000,6 +1000,10 @@ await describe({
             },);
             expect(librariesAt,).toBeGreaterThanOrEqual(0,);
             expect((steps[librariesAt]?.lines ?? []).join('\n',),).toContain('ci-push-checks-closure-libraries.ts',);
+            // Without the leg, every leg would install the libraries of all packages.
+            expect((steps[librariesAt]?.lines ?? []).join('\n',),).toContain(
+              `SHARD: \${{ matrix.shard }}/\${{ matrix.shards }}`,
+            );
             /**
              The step that installs the Ubuntu packages, which must read them through an environment variable.
              */

@@ -27,6 +27,7 @@ import {
   closureRunJudgementOf,
   closureRunProblemOf,
   closureShardCountOf,
+  closureShardFoldersOf,
   CLOSURE_RULE_CODE,
   encodeClosureRecordState,
   isClosurePackageFolder,
@@ -748,6 +749,21 @@ await describe({
               (RUST_CLOSURE_UBUNTU_PACKAGES['package/music-player/desktop-app'] ?? []).toSorted(),
             );
             expect(names,).toContain('cmake',);
+          },
+        },),
+        it({
+          name: 'names for each matrix leg only what its own packages need, and for all legs together everything',
+          fn: async () => {
+            const packages = Object.keys(RUST_CLOSURE_UBUNTU_PACKAGES,).join(' ',);
+            const total = 3;
+            const legs = Array.from({ length: total, }, function legAt(_value: unknown, at: number,) {
+              return systemLibrariesFor({
+                packages: closureShardFoldersOf({ packages, shard: { index: at + 1, total, }, },),
+              },);
+            },);
+            const everything = systemLibrariesFor({ packages: Object.keys(RUST_CLOSURE_UBUNTU_PACKAGES,), },);
+            expect([...new Set(legs.flat(),),].toSorted(),).toStrictEqual([...everything,].toSorted(),);
+            for (const leg of legs) expect(leg.length,).toBeLessThan(everything.length,);
           },
         },),
         it({

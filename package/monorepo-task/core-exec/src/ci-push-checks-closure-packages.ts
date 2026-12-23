@@ -21,10 +21,8 @@ import {
   PROCESSING_FAILURE_CODE,
   WARNING_SEVERITY,
 } from './ci-push-checks-lint-findings.ts';
-import {
-  shardFoldersOf,
-  type OxlintShard,
-} from './ci-push-checks-oxlint-shards.ts';
+import { closureShardFoldersOf, } from './ci-push-checks-closure-shards.ts';
+import type { OxlintShard, } from './ci-push-checks-oxlint-shards.ts';
 import {
   say,
   sayOnStandardError,
@@ -447,22 +445,10 @@ export async function closureChangedPackages({
   readonly onRecord?: (request: { readonly redPackages: readonly string[] }) => Promise<void>;
 },): Promise<number> {
   /**
-   The plan's folders, split on spaces, ordered and kept once each.
-   */
-  const listed = packages.split(' ',)
-    .filter(function hasText(folder: string,): boolean {
-      return folder !== '';
-    },);
-  /**
    This shard's folders, in their sorted order.
    */
-  const folders = shardFoldersOf({
-    folders: [...new Set(listed,),].toSorted(function byPath(
-      left: string,
-      right: string,
-    ): number {
-      return left.localeCompare(right,);
-    },),
+  const folders = closureShardFoldersOf({
+    packages,
     shard,
   },);
   if (folders.length === 0) {
