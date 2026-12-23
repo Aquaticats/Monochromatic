@@ -117,7 +117,8 @@ use async_prompt::laying_out_the_lines::what_the_layout_takes_and_gives::Segment
 /// `text_with_spaces_collapsed_to_single` returns owned text with runs of spaces collapsed to one
 /// and spaces removed from both ends.
 /// Why:
-/// The layout calls it on every segment text, and a direct test checks style sequences stay whole.
+/// The layout calls it on every segment text,
+/// and a direct test checks style sequences stay whole.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -534,7 +535,8 @@ fn a_wide_end_segment_wraps_across_right_aligned_rows() {
 /// What:
 /// Wrapping never splits a wide character or takes half of one.
 /// Why:
-/// A Chinese character takes two columns, and keeping it whole preserves the visible text.
+/// A Chinese character takes two columns,
+/// and keeping it whole preserves the visible text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1056,7 +1058,8 @@ fn reserved_rows_beyond_the_content_add_blank_rows_above_it() {
 /// What:
 /// A reserved row count never drops a segment or marks a row with `…`.
 /// Why:
-/// The shell inserts missing rows instead, so the layout always returns every row it needs.
+/// The shell inserts missing rows instead,
+/// so the layout always returns every row it needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

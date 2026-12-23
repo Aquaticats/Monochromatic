@@ -105,7 +105,8 @@ use crate::laying_out_the_lines::what_the_layout_takes_and_gives::SegmentForLayo
 /// a segment wider than the window wraps across rows at its edge without splitting a character or style;
 /// end segments sit at the right edge of the last row or on rows of their own there.
 /// No row is ever cut with `…` and no segment is dropped;
-/// when `reserved_rows` is larger than the content, blank rows stand above the content to reserve the count.
+/// when `reserved_rows` is larger than the content,
+/// blank rows stand above the content to reserve the count.
 /// Why:
 /// The owner ruled that a narrow window never hides information:
 /// the layout returns every row so a shell can redraw a grown prompt and the worker can insert missing rows.

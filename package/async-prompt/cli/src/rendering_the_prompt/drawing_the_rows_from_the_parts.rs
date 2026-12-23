@@ -1,8 +1,11 @@
 //! What:
-//! Lays out and encodes one prompt's rows from known values, fresh results and kept last values.
+//! Lays out and encodes one prompt's rows from known values,
+//! fresh results and kept last values.
 //! Why:
 //! The `async-prompt render` command and its tests share this one pure step:
-//! it chooses each segment's text, styles it, lets the layout fit it to the window without cutting it,
+//! it chooses each segment's text,
+//! styles it,
+//! lets the layout fit it to the window without cutting it,
 //! and encodes the result for the shell that will print it.
 //!
 //! In TS you'd write (pseudocode):
@@ -41,7 +44,8 @@ use crate::laying_out_the_lines::laying_out_the_prompt::lay_out_lines;
 /// `LineOfTheConfiguration` names a line's start and end segment names,
 /// and `SegmentForLayout` holds one segment's text.
 /// Why:
-/// The layout takes these shapes, so the render builds them from the prepared configuration.
+/// The layout takes these shapes,
+/// so the render builds them from the prepared configuration.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,7 +86,8 @@ use crate::rendering_the_prompt::starships_look_of_each_segment::{
 
 /// Import the stored-value text builder.
 /// What:
-/// `text_from_stored_value` styles one slow segment's fresh result or kept last value, dimming the old one.
+/// `text_from_stored_value` styles one slow segment's fresh result or kept last value,
+/// dimming the old one.
 /// Why:
 /// Render uses it for results from the folder and last values from the state file.
 ///
@@ -94,7 +99,8 @@ use crate::rendering_the_prompt::starships_look_of_each_segment::text_from_store
 
 /// Import the request and answer types.
 /// What:
-/// `PromptRenderInput` holds every input of a render, and `PromptRenderAnswer` holds the rows and needed count.
+/// `PromptRenderInput` holds every input of a render,
+/// and `PromptRenderAnswer` holds the rows and needed count.
 /// Why:
 /// The public entry point takes and returns these records.
 ///
@@ -108,11 +114,14 @@ use crate::rendering_the_prompt::what_render_is_given_and_gives::{
 };
 
 /// What:
-/// Chooses the styled text of one configured segment name, if it has any.
-/// `name` is the borrowed configured name; `input` is the borrowed request.
+/// Chooses the styled text of one configured segment name,
+/// if it has any.
+/// `name` is the borrowed configured name;
+/// `input` is the borrowed request.
 /// `Option<String>` is the styled text or nothing when the segment is absent.
 /// Why:
-/// Known values come first; a slow segment shows a fresh result if present and otherwise its kept last value dimmed.
+/// Known values come first;
+/// a slow segment shows a fresh result if present and otherwise its kept last value dimmed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

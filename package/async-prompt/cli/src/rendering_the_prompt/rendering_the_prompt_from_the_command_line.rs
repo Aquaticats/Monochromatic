@@ -24,9 +24,11 @@
 
 /// Import the environment and current-folder readers.
 /// What:
-/// `std::env` holds `current_dir`, which gives the folder the prompt shows.
+/// `std::env` holds `current_dir`,
+/// which gives the folder the prompt shows.
 /// Why:
-/// Render draws the prompt of the folder it runs in, and the folder's Git and state files come from there.
+/// Render draws the prompt of the folder it runs in,
+/// and the folder's Git and state files come from there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,9 +81,12 @@ use std::path::{
 
 /// Import the shell enum.
 /// What:
-/// `PromptShell` names bash, zsh, fish and PowerShell.
+/// `PromptShell` names bash,
+/// zsh,
+/// fish and PowerShell.
 /// Why:
-/// The shell decides the row encoding; no shell cuts a row.
+/// The shell decides the row encoding;
+/// no shell cuts a row.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -93,7 +98,9 @@ use crate::making_text_safe_for_a_shell_and_a_terminal::shell_whose_prompt_recei
 /// What:
 /// `KeptForFolder` holds the row counts by width and the last slow-segment values.
 /// Why:
-/// Render reads the folder's kept state, passes its last values to layout, and updates a larger row count.
+/// Render reads the folder's kept state,
+/// passes its last values to layout,
+/// and updates a larger row count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -145,7 +152,8 @@ use crate::reading_the_configuration::reading_the_configuration_folder::load_con
 
 /// Import the prepared configuration type.
 /// What:
-/// `Configuration` holds the checked lines, compiled segment settings and account masking.
+/// `Configuration` holds the checked lines,
+/// compiled segment settings and account masking.
 /// Why:
 /// The worker keeps the configuration `start` loaded and hands it to the shared render without reading the files again.
 ///
@@ -157,7 +165,10 @@ use crate::reading_the_configuration::configuration_ready_to_use::Configuration;
 
 /// Import the known-at-once reader and machine view.
 /// What:
-/// `read_segments_known_at_once` gathers folder, branch, operation, user/host and container values,
+/// `read_segments_known_at_once` gathers folder,
+/// branch,
+/// operation,
+/// user/host and container values,
 /// and `MachineThePromptRunsOn::as_it_is` copies this process's environment and root for it.
 /// Why:
 /// Render draws these values at once without starting any slow child.
@@ -172,9 +183,11 @@ use crate::reading_what_is_known_at_once::the_segments_known_at_once::read_segme
 
 /// Import the pure render step and its input type.
 /// What:
-/// `render_the_prompt` builds encoded rows from all render inputs, and `PromptRenderInput` carries them.
+/// `render_the_prompt` builds encoded rows from all render inputs,
+/// and `PromptRenderInput` carries them.
 /// Why:
-/// The command line wrapper gathers the environment and files, then calls this one pure step.
+/// The command line wrapper gathers the environment and files,
+/// then calls this one pure step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -189,13 +202,20 @@ use crate::rendering_the_prompt::what_render_is_given_and_gives::{
 
 /// What:
 /// What:
-/// Parses a Unix epoch time written in seconds, with an optional decimal fraction, into milliseconds.
-/// `&str` is borrowed argument text (sibling: `String`, owned);
+/// Parses a Unix epoch time written in seconds,
+/// with an optional decimal fraction,
+/// into milliseconds.
+/// `&str` is borrowed argument text (sibling:
+/// `String`,
+/// owned);
 /// `Result<i64, String>` is the epoch millisecond count or a message;
 /// `i64` is the signed millisecond type jiff's `Timestamp::from_millisecond` takes
-/// (siblings: `u64` and `i128`, which would need conversions at that call).
+/// (siblings:
+/// `u64` and `i128`,
+/// which would need conversions at that call).
 /// Why:
-/// Shell hooks pass their command start time, and shells write epoch seconds such as bash's `EPOCHREALTIME`.
+/// Shell hooks pass their command start time,
+/// and shells write epoch seconds such as bash's `EPOCHREALTIME`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -375,10 +395,18 @@ pub fn parse_unix_seconds_to_milliseconds(text: &str) -> Result<i64, String> {
 }
 
 /// What:
-/// Gathers the files, state, clock and at-once values one render reads,
+/// Gathers the files,
+/// state,
+/// clock and at-once values one render reads,
 /// draws the rows and records a larger row need in the folder's state file.
-/// `configuration`, `working_folder`, `machine` and `state_folder` are borrowed inputs;
-/// the shell, width, status, start time, results folder and jobs are the values one prompt passes;
+/// `configuration`,
+/// `working_folder`,
+/// `machine` and `state_folder` are borrowed inputs;
+/// the shell,
+/// width,
+/// status,
+/// start time,
+/// results folder and jobs are the values one prompt passes;
 /// `Result<PromptRenderAnswer, String>` is the drawn rows and needed count or a message.
 /// Why:
 /// Both the `render` command and the worker's late painting draw the prompt through this same code.
@@ -594,9 +622,14 @@ pub fn render_from_files(
 }
 
 /// What:
-/// Runs one render from this process's folder, environment, configuration and state,
+/// Runs one render from this process's folder,
+/// environment,
+/// configuration and state,
 /// then prints the encoded rows.
-/// `shell`, `window_width`, `exit_status`, `background_jobs` are copied inputs;
+/// `shell`,
+/// `window_width`,
+/// `exit_status`,
+/// `background_jobs` are copied inputs;
 /// `command_started_at` is optional borrowed Unix epoch seconds;
 /// `results_folder` is an optional borrowed results-folder path;
 /// `Result<(), String>` is success or a message printed to standard error by the command line runner.

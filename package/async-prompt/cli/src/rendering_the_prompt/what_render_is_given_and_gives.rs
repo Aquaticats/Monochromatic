@@ -2,7 +2,8 @@
 //! The values one render is given and the rows it answers with.
 //! Why:
 //! The pure layout and style code takes every input explicitly,
-//! so tests can supply stand-in folders, results and clock values without touching the process environment.
+//! so tests can supply stand-in folders,
+//! results and clock values without touching the process environment.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -29,7 +30,10 @@
 /// Import the sorted map.
 /// What:
 /// `BTreeMap` owns its keys and keeps them sorted;
-/// its siblings are `HashMap`, which has no order, and `Vec<(K, V)>`, which allows repeated keys.
+/// its siblings are `HashMap`,
+/// which has no order,
+/// and `Vec<(K, V)>`,
+/// which allows repeated keys.
 /// Why:
 /// The results folder and state file both hand their segment texts as a map by segment name.
 ///
@@ -54,7 +58,9 @@ use std::path::PathBuf;
 
 /// Import the shell whose prompt receives the rows.
 /// What:
-/// `PromptShell` names bash, zsh, fish and PowerShell in the text-safety folder.
+/// `PromptShell` names bash,
+/// zsh,
+/// fish and PowerShell in the text-safety folder.
 /// Why:
 /// The render picks the shell's encoding for style sequences and prompt text.
 ///
@@ -78,7 +84,11 @@ use crate::reading_the_configuration::configuration_ready_to_use::Configuration;
 
 /// Import the known-at-once values type.
 /// What:
-/// `SegmentsKnownAtOnce` holds the folder, branch, operation, user and host, and container marker.
+/// `SegmentsKnownAtOnce` holds the folder,
+/// branch,
+/// operation,
+/// user and host,
+/// and container marker.
 /// Why:
 /// These values need no slow result and render styles them from this one record.
 ///
@@ -118,38 +128,50 @@ pub struct PromptRenderInput {
     pub shell: PromptShell,
     /// The terminal width in screen columns.
     pub window_width: usize,
-    /// The exit status of the last command, which chooses the prompt character's colour.
+    /// The exit status of the last command,
+    /// which chooses the prompt character's colour.
     pub exit_status: i32,
-    /// When the last command started, as Unix epoch milliseconds, or `None` when no command ran.
+    /// When the last command started,
+    /// as Unix epoch milliseconds,
+    /// or `None` when no command ran.
     pub command_started_at_ms: Option<i64>,
-    /// The current moment as Unix epoch milliseconds, used for the clock and the duration.
+    /// The current moment as Unix epoch milliseconds,
+    /// used for the clock and the duration.
     pub now_ms: i64,
-    /// How many background jobs the shell holds, shown when at least one.
+    /// How many background jobs the shell holds,
+    /// shown when at least one.
     pub background_jobs: usize,
     /// The folder the prompt shows and whose Git files and configuration switches are read.
     pub working_folder: PathBuf,
-    /// The user's home folder contracted to `~` in the folder segment, or `None` without one.
+    /// The user's home folder contracted to `~` in the folder segment,
+    /// or `None` without one.
     pub home_folder: Option<PathBuf>,
-    /// Whether the process runs as root, which colours the user segment red instead of yellow.
+    /// Whether the process runs as root,
+    /// which colours the user segment red instead of yellow.
     pub user_is_root: bool,
     /// The prepared configuration with its lines and segment settings.
     pub configuration: Configuration,
     /// The values known when the prompt appeared.
     pub known_at_once: SegmentsKnownAtOnce,
-    /// Fresh results present in this prompt's results folder, keyed by segment name.
+    /// Fresh results present in this prompt's results folder,
+    /// keyed by segment name.
     pub results: BTreeMap<String, String>,
-    /// Last shown texts kept in the folder's state file, keyed by segment name.
+    /// Last shown texts kept in the folder's state file,
+    /// keyed by segment name.
     pub last_values: BTreeMap<String, String>,
-    /// The rows remembered for this folder and width, or `None` for a shell whose prompt grows freely.
+    /// The rows remembered for this folder and width,
+    /// or `None` for a shell whose prompt grows freely.
     /// Why:
-    /// Bash and PowerShell reserve this count, and the layout pads with blank rows above the content to fill it.
+    /// Bash and PowerShell reserve this count,
+    /// and the layout pads with blank rows above the content to fill it.
     pub reserved_rows: Option<usize>,
 }
 
 /// What:
 /// The rows a render produced and how many rows the layout produced.
 /// Why:
-/// The rows are printed to the shell, and the needed count is recorded in the state file for the next prompt.
+/// The rows are printed to the shell,
+/// and the needed count is recorded in the state file for the next prompt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -157,17 +179,22 @@ pub struct PromptRenderInput {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PromptRenderAnswer {
-    /// The encoded rows to print, one per output line.
+    /// The encoded rows to print,
+    /// one per output line.
     pub rows: Vec<String>,
-    /// The row count the layout produced, which the state file records when it grows.
+    /// The row count the layout produced,
+    /// which the state file records when it grows.
     pub needed_rows: usize,
 }
 
 /// What:
 /// Turns the shell name a person passes on the command line into a `PromptShell`.
-/// `&str` is borrowed argument text (sibling: `String`, owned);
+/// `&str` is borrowed argument text (sibling:
+/// `String`,
+/// owned);
 /// `Result<PromptShell, String>` is the chosen shell or one error message
-/// (sibling: `Option<PromptShell>` could not say what value was expected).
+/// (sibling:
+/// `Option<PromptShell>` could not say what value was expected).
 /// Why:
 /// Clap's value parser uses this so a mistyped shell name prints the accepted names.
 ///

@@ -9,7 +9,9 @@
 //! and the command line records a larger reserved row need in the state file.
 //! Why:
 //! These are the render piece's promises in the accepted design,
-//! and only real layout, encoding, bash and state files show them.
+//! and only real layout,
+//! encoding,
+//! bash and state files show them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,7 +24,8 @@ mod render_fixtures;
 /// What:
 /// `fs` writes a configuration file and checks that a marker file was never created.
 /// Why:
-/// The command line test sets up a configuration folder, and the hostile bash test checks command substitutions did not run.
+/// The command line test sets up a configuration folder,
+/// and the hostile bash test checks command substitutions did not run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -60,7 +63,9 @@ use std::process::{
 
 /// Import the shell enum.
 /// What:
-/// `PromptShell` names bash, zsh, fish and PowerShell.
+/// `PromptShell` names bash,
+/// zsh,
+/// fish and PowerShell.
 /// Why:
 /// Every test loops over shells for width and hostile-text encoding checks.
 ///
@@ -74,7 +79,9 @@ use async_prompt::making_text_safe_for_a_shell_and_a_terminal::shell_whose_promp
 /// What:
 /// `render_the_prompt` builds encoded rows from one render request.
 /// Why:
-/// Layout, style, result-replacement and encoding tests call it directly.
+/// Layout,
+/// style,
+/// result-replacement and encoding tests call it directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -175,8 +182,12 @@ use async_prompt::keeping_what_a_folder_needed::kept_for_a_folder::KeptForFolder
 
 /// Import the fixture helpers.
 /// What:
-/// `RenderScratch`, `configuration_from`, `prompt_input`, `visible_text_of_row`,
-/// `visible_width_of_row`, `strip_sgr` and `bash_pty_output` build folders and run checks.
+/// `RenderScratch`,
+/// `configuration_from`,
+/// `prompt_input`,
+/// `visible_text_of_row`,
+/// `visible_width_of_row`,
+/// `strip_sgr` and `bash_pty_output` build folders and run checks.
 /// Why:
 /// Every test uses the shared scratch folder and shell encoding helpers.
 use crate::render_fixtures::{
@@ -191,7 +202,9 @@ use crate::render_fixtures::{
 
 /// What:
 /// The shells every encoding test covers.
-/// `[PromptShell; 4]` is a fixed array (siblings: `Vec<PromptShell>`, growable).
+/// `[PromptShell; 4]` is a fixed array (siblings:
+/// `Vec<PromptShell>`,
+/// growable).
 /// Why:
 /// One loop checks all four shells' encoding rules.
 ///
@@ -611,7 +624,8 @@ fn the_owner_row_draws_single_spaces_between_segments_and_keeps_the_clock_at_the
     );
 }
 
-/// Every shell's character row leaves one space before typed text, and no other row ends with a space.
+/// Every shell's character row leaves one space before typed text,
+/// and no other row ends with a space.
 #[test]
 fn the_character_row_leaves_one_space_before_typed_text_in_every_shell() {
     // `scratch` owns this test's disposable folders.
@@ -686,8 +700,12 @@ fn the_character_row_leaves_one_space_before_typed_text_in_every_shell() {
 
 /// What:
 /// Returns the short shell name the owner chose for a shell.
-/// `PromptShell` is copied because it is a small Copy enum (sibling: `&PromptShell`, borrowed);
-/// `&str` is borrowed fixed text (sibling: `String`, owned).
+/// `PromptShell` is copied because it is a small Copy enum (sibling:
+/// `&PromptShell`,
+/// borrowed);
+/// `&str` is borrowed fixed text (sibling:
+/// `String`,
+/// owned).
 /// Why:
 /// The spacing test compares each shell's rendered row with that shell's name.
 ///
@@ -707,7 +725,8 @@ fn shell_name(shell: PromptShell) -> &'static str {
     };
 }
 
-/// Real bash counts render's marked style bytes as zero width, matching its visible prompt text.
+/// Real bash counts render's marked style bytes as zero width,
+/// matching its visible prompt text.
 #[test]
 fn real_bash_counts_the_prompt_width_as_the_visible_text() {
     // `scratch` owns this test's disposable folder.
@@ -1070,7 +1089,8 @@ fn render_command_line_keeps_a_larger_remembered_row_count() {
 }
 
 /// Bash and PowerShell reserve the remembered rows even when the prompt draws fewer rows.
-/// Zsh and fish grow their own prompt, so they keep just the rows the content needs.
+/// Zsh and fish grow their own prompt,
+/// so they keep just the rows the content needs.
 #[test]
 fn render_command_line_reserves_remembered_rows_above_fewer_content_rows() {
     // `scratch` owns this test's disposable folder.
@@ -1185,7 +1205,8 @@ fn render_command_line_reserves_remembered_rows_above_fewer_content_rows() {
     );
 }
 
-/// The shell names, clock and duration texts read as the owner chose in every shell.
+/// The shell names,
+/// clock and duration texts read as the owner chose in every shell.
 #[test]
 fn shell_names_clock_and_duration_read_as_the_owner_chose() {
     // `scratch` owns this test's disposable configuration folder.

@@ -11,7 +11,8 @@
 
 /// Import the file functions.
 /// What:
-/// `fs` makes folders, writes files and removes the disposable folder.
+/// `fs` makes folders,
+/// writes files and removes the disposable folder.
 /// Why:
 /// Each fixture creates real configuration and working folders for tests.
 ///
@@ -23,7 +24,8 @@ use std::fs;
 
 /// Import the raw descriptor wrapper and file type.
 /// What:
-/// `OwnedFd` owns one operating system descriptor, and `BorrowedFd` lends one without closing it.
+/// `OwnedFd` owns one operating system descriptor,
+/// and `BorrowedFd` lends one without closing it.
 /// Why:
 /// The pseudo-terminal master and slave become `File`s and the child sets its controlling terminal through a borrowed descriptor.
 ///
@@ -38,7 +40,8 @@ use std::os::fd::{
 
 /// Import the Unix command extension trait.
 /// What:
-/// `CommandExt` adds `pre_exec`, code that runs in the child between fork and exec.
+/// `CommandExt` adds `pre_exec`,
+/// code that runs in the child between fork and exec.
 /// Why:
 /// The bash child must become a session leader with the pseudo-terminal as its controlling terminal.
 ///
@@ -50,7 +53,8 @@ use std::os::unix::process::CommandExt;
 
 /// Import the borrowed and owned path types.
 /// What:
-/// `Path` is a borrowed file path; its sibling `PathBuf` owns its text and can grow.
+/// `Path` is a borrowed file path;
+/// its sibling `PathBuf` owns its text and can grow.
 /// Why:
 /// Helpers take borrowed fixture paths and return owned paths they built.
 ///
@@ -65,7 +69,9 @@ use std::path::{
 
 /// Import the child process types and stream selections.
 /// What:
-/// `Command` starts a program, `Child` is its handle, `Stdio` picks its streams,
+/// `Command` starts a program,
+/// `Child` is its handle,
+/// `Stdio` picks its streams,
 /// and `ExitStatus` says how it ended.
 /// Why:
 /// The pseudo-terminal bash test starts bash with its three streams on the terminal and ends it deterministically.
@@ -117,7 +123,8 @@ use std::sync::mpsc::{
 /// What:
 /// `std::thread::spawn` starts a function beside the caller in the same process.
 /// Why:
-/// Reading the pseudo-terminal blocks, so one thread reads while the test waits with a timeout.
+/// Reading the pseudo-terminal blocks,
+/// so one thread reads while the test waits with a timeout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -142,7 +149,8 @@ use std::time::{
 
 /// Import the read and write traits.
 /// What:
-/// `Read` gives `read` on the pseudo-terminal master, and `Write` gives `write_all` and `flush`.
+/// `Read` gives `read` on the pseudo-terminal master,
+/// and `Write` gives `write_all` and `flush`.
 /// Why:
 /// The test reads bash's output and types characters into the terminal.
 ///
@@ -172,7 +180,9 @@ use std::time::{
 
 /// Import the pseudo-terminal calls.
 /// What:
-/// `openpt`, `grantpt`, `unlockpt` and `ioctl_tiocgptpeer` open the master and slave sides of a terminal.
+/// `openpt`,
+/// `grantpt`,
+/// `unlockpt` and `ioctl_tiocgptpeer` open the master and slave sides of a terminal.
 /// Why:
 /// The bash line-editor test needs a real terminal so readline counts the prompt's width.
 ///
@@ -190,7 +200,8 @@ use rustix::pty::{
 
 /// Import the terminal window-size call and its structure.
 /// What:
-/// `tcsetwinsize` sets a terminal's row and column counts, and `Winsize` carries them.
+/// `tcsetwinsize` sets a terminal's row and column counts,
+/// and `Winsize` carries them.
 /// Why:
 /// The test chooses a narrow 20-column window so a miscounted style sequence changes readline's wrap output.
 ///
@@ -229,7 +240,8 @@ use async_prompt::reading_the_configuration::reading_the_configuration_folder::l
 
 /// Import the prepared configuration type.
 /// What:
-/// `Configuration` holds the configured lines, segment settings and account masking.
+/// `Configuration` holds the configured lines,
+/// segment settings and account masking.
 /// Why:
 /// The test input builder takes one prepared configuration.
 ///
@@ -241,7 +253,10 @@ use async_prompt::reading_the_configuration::configuration_ready_to_use::Configu
 
 /// Import the known-at-once value record.
 /// What:
-/// `SegmentsKnownAtOnce` holds folder, branch, operation, user/host and container marker values.
+/// `SegmentsKnownAtOnce` holds folder,
+/// branch,
+/// operation,
+/// user/host and container marker values.
 /// Why:
 /// Tests set known-at-once values directly without reading the machine's real files.
 ///
@@ -277,7 +292,9 @@ use async_prompt::rendering_the_prompt::what_render_is_given_and_gives::PromptRe
 
 /// Import the shell enum.
 /// What:
-/// `PromptShell` names bash, zsh, fish and PowerShell.
+/// `PromptShell` names bash,
+/// zsh,
+/// fish and PowerShell.
 /// Why:
 /// Width helpers decode each shell's markers differently.
 ///
@@ -301,7 +318,9 @@ use async_prompt::making_text_safe_for_a_shell_and_a_terminal::style_sequence_in
 
 /// What:
 /// The first scratch folder number in this test process.
-/// `u64` matches `AtomicU64` (siblings: `u32`, `usize`).
+/// `u64` matches `AtomicU64` (siblings:
+/// `u32`,
+/// `usize`).
 /// Why:
 /// The counter starts at zero and gives every scratch folder its own number.
 ///
@@ -312,9 +331,11 @@ use async_prompt::making_text_safe_for_a_shell_and_a_terminal::style_sequence_in
 static NEXT_FOLDER_NUMBER: AtomicU64 = AtomicU64::new(0);
 
 /// What:
-/// One fresh folder under the package's build directory, removed when dropped.
+/// One fresh folder under the package's build directory,
+/// removed when dropped.
 /// Why:
-/// Tests never write under `/tmp` or touch a real configuration, state or home folder.
+/// Tests never write under `/tmp` or touch a real configuration,
+/// state or home folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -333,7 +354,9 @@ pub struct RenderScratch {
 impl RenderScratch {
     /// What:
     /// Makes one unique folder under `target/test-scratch` and returns its owner.
-    /// `name` is borrowed text that labels the folder (sibling: `String`, owned).
+    /// `name` is borrowed text that labels the folder (sibling:
+    /// `String`,
+    /// owned).
     /// Why:
     /// Each test gets a private place for its files and the folder removes itself on drop.
     ///
@@ -394,9 +417,13 @@ impl RenderScratch {
 
     /// What:
     /// Makes a child folder below this scratch and returns its owned path.
-    /// `relative` is borrowed relative path text (sibling: `String`, owned).
+    /// `relative` is borrowed relative path text (sibling:
+    /// `String`,
+    /// owned).
     /// Why:
-    /// Tests lay out working, configuration, state and home folders inside their scratch.
+    /// Tests lay out working,
+    /// configuration,
+    /// state and home folders inside their scratch.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -419,7 +446,8 @@ impl Drop for RenderScratch {
     /// What:
     /// Removes this scratch folder and everything under it.
     /// Why:
-    /// The test leaves no files behind when it ends, including on an assertion failure.
+    /// The test leaves no files behind when it ends,
+    /// including on an assertion failure.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -442,7 +470,10 @@ impl Drop for RenderScratch {
 
 /// What:
 /// Writes `json` as `prompt.jsonc` in a fresh configuration folder and loads it.
-/// `scratch` is borrowed; `json` is borrowed JSONC text (sibling: `String`, owned).
+/// `scratch` is borrowed;
+/// `json` is borrowed JSONC text (sibling:
+/// `String`,
+/// owned).
 /// `Configuration` is the owned prepared configuration.
 /// Why:
 /// Tests need a real loaded configuration for the lines and segment cut settings they check.
@@ -482,7 +513,8 @@ pub fn configuration_from(
 
 /// What:
 /// Builds a known-at-once record with only the folder set and every conditional value hidden.
-/// `folder` is borrowed; `SegmentsKnownAtOnce` owns its folder copy.
+/// `folder` is borrowed;
+/// `SegmentsKnownAtOnce` owns its folder copy.
 /// Why:
 /// Every render test starts from a known record and changes only the values it is checking.
 ///
@@ -517,9 +549,12 @@ pub fn known_at_once_for(folder: &Path) -> SegmentsKnownAtOnce {
 }
 
 /// What:
-/// Builds a render request for one loaded configuration, working folder and shell.
-/// `configuration` is moved into the request; `working_folder` is owned;
-/// `shell` is copied; `window_width` is copied.
+/// Builds a render request for one loaded configuration,
+/// working folder and shell.
+/// `configuration` is moved into the request;
+/// `working_folder` is owned;
+/// `shell` is copied;
+/// `window_width` is copied.
 /// `PromptRenderInput` owns every field a render reads.
 /// Why:
 /// Tests state only the fields they vary from this common starting point.
@@ -676,7 +711,9 @@ pub fn visible_text_of_row(
 
 /// What:
 /// Counts the visible screen columns of one encoded row.
-/// `shell` picks the marker decoding; `row` is borrowed encoded text; `usize` is the column count.
+/// `shell` picks the marker decoding;
+/// `row` is borrowed encoded text;
+/// `usize` is the column count.
 /// Why:
 /// Tests assert no row is wider than the window even after styles and shell markers were added.
 ///
@@ -698,8 +735,12 @@ pub fn visible_width_of_row(
 
 /// What:
 /// Removes ANSI SGR sequences from raw terminal output bytes.
-/// `bytes` is borrowed output (sibling: `Vec<u8>`, owned);
-/// `Vec<u8>` is the owned filtered bytes (sibling: `&[u8]`, borrowed).
+/// `bytes` is borrowed output (sibling:
+/// `Vec<u8>`,
+/// owned);
+/// `Vec<u8>` is the owned filtered bytes (sibling:
+/// `&[u8]`,
+/// borrowed).
 /// Why:
 /// The bash width test compares readline's cursor behavior for a styled prompt and a plain one
 /// after ignoring only the style bytes the plain one lacks.
@@ -760,9 +801,12 @@ pub fn strip_sgr(bytes: &[u8]) -> Vec<u8> {
 
 /// What:
 /// Runs `bash --norc --noprofile -i` on a pseudo-terminal with `PS1='${__async_prompt_text}'`
-/// and that variable set to `prompt_value`, types `typed`, and returns the bytes bash printed.
+/// and that variable set to `prompt_value`,
+/// types `typed`,
+/// and returns the bytes bash printed.
 /// `home` is borrowed and becomes the child's `HOME`;
-/// `prompt_value` is borrowed; `typed` is borrowed;
+/// `prompt_value` is borrowed;
+/// `typed` is borrowed;
 /// `columns` is the terminal width in columns;
 /// `Vec<u8>` is the collected terminal output before exit.
 /// Why:
