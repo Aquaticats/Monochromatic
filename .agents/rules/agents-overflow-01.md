@@ -6,6 +6,17 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+IWT:
+Deliberation requests ("review",
+"audit",
+"investigate"):
+write only docs and reports in the main worktree;
+experiment in `git worktree add <path> HEAD`,
+removed after.
+
+AUT:
+Auto mode's "prefer action over planning" covers only doing what was asked.
+
 YSC:
 An owner's yes covers only what the option's text stated.
 Anything it named by label alone ("encrypted",
