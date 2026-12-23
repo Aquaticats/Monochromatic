@@ -436,11 +436,21 @@ mod takeover_failure_handling;
 ///     Old files keep named copies and new files replace them atomically.
 mod takeover_files_windows;
 /// What:
+///     `mod takeover_forward_progress` declares the test pause hook and phase numbers.
+/// Why:
+///     The forward runner uses those beside it under the repository line limit.
+mod takeover_forward_progress;
+/// What:
 ///     `mod takeover_observe` declares the folder,
 ///     signer and firewall observations.
 /// Why:
 ///     Dry-run and apply plan from one observation of the PC.
 mod takeover_observe;
+/// What:
+///     `mod takeover_plan_print` declares printing the dry-run plan numbers.
+/// Why:
+///     The plan printer lives beside the command under the repository line limit.
+mod takeover_plan_print;
 /// What:
 ///     `mod takeover_record` declares the trusted record loader and folder checks.
 /// Why:

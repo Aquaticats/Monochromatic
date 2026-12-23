@@ -27,9 +27,15 @@ use std::path::{
 };
 
 /// What:
-///     `COMMAND_PROGRAM_FILE`, `NEW_SERVICE_STATE_FILE`, `OLD_LOGS_FOLDER`,
-///     `OLD_POLICY_BACKUP_FILE`, `OLD_WATCHES_FILE`, `POPUP_PROGRAM_FILE`,
-///     `SERVICE_PROGRAM_FILE`, `TAKEOVER_JOURNAL_FILE`, `TAKEOVER_REPORT_FILE`
+///     `COMMAND_PROGRAM_FILE`,
+///     `NEW_SERVICE_STATE_FILE`,
+///     `OLD_LOGS_FOLDER`,
+///     `OLD_POLICY_BACKUP_FILE`,
+///     `OLD_WATCHES_FILE`,
+///     `POPUP_PROGRAM_FILE`,
+///     `SERVICE_PROGRAM_FILE`,
+///     `TAKEOVER_JOURNAL_FILE`,
+///     `TAKEOVER_REPORT_FILE`
 ///     and `kept_older_name` are the shared takeover file names.
 /// Why:
 ///     Restoring and cleanup move the same older and newer files that forward takeover wrote.

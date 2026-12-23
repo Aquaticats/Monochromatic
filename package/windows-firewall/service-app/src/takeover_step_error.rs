@@ -24,7 +24,8 @@ use std::path::Path;
 /// What:
 ///     `TakeoverFailureReason` is the structured why rule-core turns into plain words.
 /// Why:
-///     The service sends the kind, file path and program names instead of prose the screen would parse.
+///     The service sends the kind,
+///     file path and program names instead of prose the screen would parse.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -43,7 +44,8 @@ use wfwc_rule_core::TakeoverFailureReason;
 /// const LOCK_VIOLATION_OS_ERROR = 33;
 /// ```
 const SHARING_VIOLATION_OS_ERROR: i32 = 32;
-/// Windows error 33, a lock violation on the file.
+/// Windows error 33,
+/// a lock violation on the file.
 const LOCK_VIOLATION_OS_ERROR: i32 = 33;
 
 /// What:

@@ -49,7 +49,10 @@ pub enum ServiceStartState {
 /// What:
 ///     `StartWaitOutcome` is what one wait step decides from the service state and elapsed seconds.
 /// Why:
-///     The caller returns success, fails immediately on stopped, reports the counting line, or times out.
+///     The caller returns success,
+///     fails immediately on stopped,
+///     reports the counting line,
+///     or times out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,7 +85,8 @@ pub enum StartWaitOutcome {
 /// What:
 ///     `start_wait_outcome` decides one wait step from the service state and elapsed seconds.
 /// Why:
-///     All the rules about starting, stopping and the limit are pure and tested on Linux.
+///     All the rules about starting,
+///     stopping and the limit are pure and tested on Linux.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

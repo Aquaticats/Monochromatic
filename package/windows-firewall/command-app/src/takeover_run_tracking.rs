@@ -120,7 +120,8 @@ impl TakeoverRunTracking {
     /// What:
     ///     `last_line` borrows the last progress line of either direction.
     /// Why:
-    ///     When no forward line arrived, the fallback phrase reads this one.
+    ///     When no forward line arrived,
+    ///     the fallback phrase reads this one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -3,7 +3,8 @@
 /// What:
 ///     `crate::takeover_failure_reason` holds the reason kinds and their sentences.
 /// Why:
-///     The controls check named files, named programs and unforeseen Windows text.
+///     The controls check named files,
+///     named programs and unforeseen Windows text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -45,7 +46,8 @@ fn open_file_with_programs_names_them() {
     );
 }
 
-/// Service start, shutdown and unforeseen failures each show their own sentence.
+/// Service start,
+/// shutdown and unforeseen failures each show their own sentence.
 #[test]
 fn other_reason_kinds_name_what_happened() {
     let service: TakeoverFailureReason = TakeoverFailureReason::ServiceStart {

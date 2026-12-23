@@ -183,6 +183,17 @@ mod stopped;
 /// ```
 mod takeover_alerts;
 /// What:
+///     `screen::takeover_ending_screens` builds failure,
+///     put-back and interrupted screens that name the started program.
+/// Why:
+///     Those screens live beside the progress screens under the file line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_ending_screens from './takeover_ending_screens.ts';
+/// ```
+mod takeover_ending_screens;
+/// What:
 ///     `screen::takeover_failure_phrase` names the take-over step whose progress line came last.
 /// Why:
 ///     Failure screens name the forward step in plain words without showing machine words.

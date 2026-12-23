@@ -46,7 +46,8 @@ use crate::takeover_journal::{
     write_journal,
 };
 /// What:
-///     `FailureResponse`, `failure_response` and `phase_after_failure` decide whether a failure rolls back.
+///     `FailureResponse`,
+///     `failure_response` and `phase_after_failure` decide whether a failure rolls back.
 /// Why:
 ///     A failure while Windows shuts down keeps the saved step and never starts rollback.
 ///

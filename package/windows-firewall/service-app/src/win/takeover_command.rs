@@ -117,6 +117,16 @@ use crate::win::takeover_entry::{
     plan_command,
 };
 /// What:
+///     `print_plan` writes the plan numbers and kept reasons to the console.
+/// Why:
+///     The plan printer lives beside the command under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printPlan } from './takeover_plan_print.ts';
+/// ```
+use crate::win::takeover_plan_print::print_plan;
+/// What:
 ///     `rollback_command` asks for confirmation and runs the rollback entry point.
 /// Why:
 ///     `takeover-rollback` hands it the confirmation callback and the progress reporter.
@@ -381,48 +391,6 @@ fn parse_options(arguments: &[String]) -> Result<TakeoverOptions, String> {
         index += 2;
     }
     return Ok(options);
-}
-
-/// What:
-///     `print_plan` writes the numbers and kept reasons a person reads before confirming.
-/// Why:
-///     Dry-run names folders,
-///     rules and old files before any change.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function printPlan(plan: TakeoverPlan): void
-/// ```
-fn print_plan(plan: &TakeoverPlan) {
-    println!(
-        "folders: {} (answers {}, kept {})",
-        plan.folders, plan.folder_answers, plan.folders_kept
-    );
-    println!(
-        "single programs: {} (total programs {})",
-        plan.single_programs, plan.programs
-    );
-    println!(
-        "answers: {}; old Windows rules: {}; new Windows rules: {}",
-        plan.answers, plan.old_rules, plan.new_rules
-    );
-    println!(
-        "old rules to remove: {}; kept old rules: {}",
-        plan.rules_to_remove, plan.rules_kept
-    );
-    for folder in &plan.kept_folders {
-        println!(
-            "kept folder {} ({}): {}",
-            folder.root, folder.id, folder.reason
-        );
-    }
-    for rule in &plan.kept {
-        println!(
-            "kept rule {} ({}): {}",
-            rule.name, rule.program, rule.reason
-        );
-    }
-    println!("old files kept as: {}", plan.old_files_kept.join(", "));
 }
 
 /// What:

@@ -395,6 +395,36 @@ pub use super::stopped::{
 /// export { classifyTakeoverAlerts } from './takeover_alerts.ts';
 /// ```
 pub use super::takeover_alerts::classify_takeover_alerts;
+/// What:
+///     `super::takeover_ending_screens` builds the failure,
+///     put-back and interrupted screens.
+/// Why:
+///     Their full-path retry lines and reasons stay in one screen module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { takeoverInterruptedScreen, takeoverPlanChangedScreen, takeoverPutBackDoneScreen,
+///   takeoverPutBackFailedScreen, takeoverRunFailedScreen, takeoverServiceChangedScreen,
+///   takeoverUnknownEndingScreen } from './takeover_ending_screens.ts';
+/// ```
+pub use super::takeover_ending_screens::{
+    takeover_interrupted_screen,
+    takeover_plan_changed_screen,
+    takeover_put_back_done_screen,
+    takeover_put_back_failed_screen,
+    takeover_run_failed_screen,
+    takeover_service_changed_screen,
+    takeover_unknown_ending_screen,
+};
+/// What:
+///     `super::takeover_failure_phrase::takeover_failure_phrase` names the step word from one progress line.
+/// Why:
+///     Failure screens and tests share the same words for a failed forward step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { takeoverFailurePhrase } from './takeover_failure_phrase.ts';
+/// ```
 pub use super::takeover_failure_phrase::takeover_failure_phrase;
 /// What:
 ///     `super::takeover_offer::takeover_duration_phrase` and `takeover_offer_screen`
@@ -457,25 +487,30 @@ pub use super::takeover_refusals::{
     takeover_refusal_screen,
     takeover_unreadable_screen,
 };
+/// What:
+///     `super::takeover_run_screens` builds the progress and done screens.
+/// Why:
+///     Running the take-over needs its one place for progress words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { setupStepProgressScreen, takeoverDoneScreen, takeoverProgressScreen,
+///   takeoverPutBackStartingScreen, takeoverReadingPlanPhrase,
+///   takeoverReadingServiceProgramPhrase, takeoverRolledBackDetail, takeoverSafelyPhrase,
+///   takeoverStartingScreen, takeoverStillWorkingScreen, takeoverUnfinishedPhrase } from './takeover_run_screens.ts';
+/// ```
 pub use super::takeover_run_screens::{
     setup_step_progress_screen,
     takeover_done_screen,
-    takeover_interrupted_screen,
-    takeover_plan_changed_screen,
     takeover_progress_screen,
-    takeover_put_back_done_screen,
-    takeover_put_back_failed_screen,
     takeover_put_back_starting_screen,
     takeover_reading_plan_phrase,
     takeover_reading_service_program_phrase,
     takeover_rolled_back_detail,
-    takeover_run_failed_screen,
     takeover_safely_phrase,
-    takeover_service_changed_screen,
     takeover_starting_screen,
     takeover_still_working_screen,
     takeover_unfinished_phrase,
-    takeover_unknown_ending_screen,
 };
 /// What:
 ///     The spoken-text helpers re-exported for tests and screens.

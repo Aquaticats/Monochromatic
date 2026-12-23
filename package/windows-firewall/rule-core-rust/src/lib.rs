@@ -514,6 +514,16 @@ pub use store::{
     read_rules_file,
     write_rules_file,
 };
+/// What:
+///     The take-over ending value,
+///     its line formatters and its line reader exported at the crate root.
+/// Why:
+///     The service and the command share one definition of every ending name and its reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { TakeoverEnding, TakeoverEndingDetails, TAKEOVER_ENDING_WHAT, formatTakeoverEndingLine, formatTakeoverEndingLineWithDetails, formatTakeoverEndingLineWithState, parseTakeoverEndingDetails, parseTakeoverEndingLine } from './takeover_ending.ts';
+/// ```
 pub use takeover_ending::{
     TAKEOVER_ENDING_WHAT,
     TakeoverEnding,
@@ -524,16 +534,6 @@ pub use takeover_ending::{
     parse_takeover_ending_details,
     parse_takeover_ending_line,
 };
-/// What:
-///     The take-over ending value,
-///     its line formatter and its line reader exported at the crate root.
-/// Why:
-///     The service and the command share one definition of every ending name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { TakeoverEnding, TakeoverEndingDetails, TAKEOVER_ENDING_WHAT, formatTakeoverEndingLine, formatTakeoverEndingLineWithState, parseTakeoverEndingDetails, parseTakeoverEndingLine } from './takeover_ending.ts';
-/// ```
 /// What:
 ///     `TakeoverFailureReason` is the structured why of a failed take-over step.
 /// Why:

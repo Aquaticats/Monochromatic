@@ -53,7 +53,8 @@ use windows::core::{
 /// What:
 ///     `ERROR_SUCCESS_STATUS` and `ERROR_MORE_DATA_STATUS` are the two Win32 status numbers these calls return.
 /// Why:
-///     The first `RmGetList` call reports `ERROR_MORE_DATA` with the count, and a zero status means success.
+///     The first `RmGetList` call reports `ERROR_MORE_DATA` with the count,
+///     and a zero status means success.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

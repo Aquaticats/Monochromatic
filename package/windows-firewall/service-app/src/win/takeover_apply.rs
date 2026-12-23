@@ -32,7 +32,8 @@ use std::path::{
 
 /// What:
 ///     `SERVICE_PROGRAM_FILE` is the service program's file name `wfwc-svc.exe`,
-///     and `POPUP_PROGRAM_FILE` is `wfwc-popup.exe`, both from `src/takeover_files.rs`.
+///     and `POPUP_PROGRAM_FILE` is `wfwc-popup.exe`,
+///     both from `src/takeover_files.rs`.
 /// Why:
 ///     `resume_forward` joins those names for the staged programs,
 ///     the configured binary path,
@@ -205,6 +206,19 @@ use crate::win::takeover_files_windows::{
     write_layout_marker,
 };
 /// What:
+///     `maybe_pause` and `phase_step` belong to the forward runner beside it.
+/// Why:
+///     The pause hook and step numbers live in a sibling file under the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { maybePause, phaseStep } from './takeover_forward_progress.ts';
+/// ```
+use crate::win::takeover_forward_progress::{
+    maybe_pause,
+    phase_step,
+};
+/// What:
 ///     `apply_takeover_rules` adds the new Windows rules and removes the covered old ones,
 ///     reporting progress as it goes.
 /// Why:
@@ -282,70 +296,6 @@ pub enum TakeoverOutcome {
         /// Whether the old service ran before the take-over.
         old_service_was_running: bool,
     },
-}
-
-/// What:
-///     `maybe_pause` pauses at the named phase only in test builds with the test-hooks feature.
-/// Why:
-///     Kill and resume tests need a stable stopping point without shipping the hook.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function maybePause(pauseAtPhase: string | null, phase: string): void
-/// ```
-#[cfg(feature = "test-hooks")]
-fn maybe_pause(
-    pause_at_phase: Option<TakeoverPhase>,
-    phase: TakeoverPhase,
-) {
-    if pause_at_phase == Some(phase) {
-        println!(
-            "paused at phase {}; kill this process to test resume",
-            phase.name()
-        );
-        loop {
-            std::thread::sleep(std::time::Duration::from_secs(30));
-        }
-    }
-}
-
-/// What:
-///     `maybe_pause` is a no-op in normal builds.
-/// Why:
-///     The pause option and its behavior exist only in test builds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function maybePause(pauseAtPhase: string | null, phase: string): void {}
-/// ```
-#[cfg(not(feature = "test-hooks"))]
-fn maybe_pause(
-    _pause_at_phase: Option<TakeoverPhase>,
-    _phase: TakeoverPhase,
-) {
-}
-
-/// What:
-///     `phase_step` gives the progress number of each forward takeover phase.
-/// Why:
-///     Progress lines report how far the step is through its phases.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function phaseStep(phase: string): number
-/// ```
-fn phase_step(phase: TakeoverPhase) -> usize {
-    return match phase {
-        TakeoverPhase::Prepared => 1,
-        TakeoverPhase::Staged => 2,
-        TakeoverPhase::Stopped => 3,
-        TakeoverPhase::RulesApplied => 4,
-        TakeoverPhase::BinariesSwapped => 5,
-        TakeoverPhase::ServiceConfigured => 6,
-        TakeoverPhase::FilesKept => 7,
-        TakeoverPhase::Done => 8,
-        TakeoverPhase::RollingBack | TakeoverPhase::RolledBack => 8,
-    };
 }
 
 /// What:

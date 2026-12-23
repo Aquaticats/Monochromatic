@@ -16,7 +16,8 @@ use crate::takeover_start_wait::{
     start_wait_outcome,
 };
 
-/// A service that says starting is waited for past twenty seconds, up to the reasoned limit.
+/// A service that says starting is waited for past twenty seconds,
+/// up to the reasoned limit.
 #[test]
 fn starting_is_waited_for_past_twenty_seconds_and_times_out_at_the_limit() {
     const {
@@ -55,7 +56,8 @@ fn starting_is_waited_for_past_twenty_seconds_and_times_out_at_the_limit() {
     );
 }
 
-/// A stopped service fails at once even at the first poll, and running succeeds at any second.
+/// A stopped service fails at once even at the first poll,
+/// and running succeeds at any second.
 #[test]
 fn stopped_fails_at_once_and_running_succeeds() {
     assert_eq!(

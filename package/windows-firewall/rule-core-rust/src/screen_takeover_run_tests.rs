@@ -143,7 +143,8 @@ fn rule_progress_lines_match_the_file() {
     );
 }
 
-/// Waiting for a service that Windows reports as starting shows a counting line, forward and back.
+/// Waiting for a service that Windows reports as starting shows a counting line,
+/// forward and back.
 #[test]
 fn service_start_waiting_lines_match_the_file() {
     let forward: Screen = takeover_progress_screen(&line("service_start_pending", 25, 120), false)

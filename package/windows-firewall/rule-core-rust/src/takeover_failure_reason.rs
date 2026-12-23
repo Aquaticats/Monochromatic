@@ -62,9 +62,11 @@ pub enum TakeoverFailureReason {
         /// What Windows said when the service did not start.
         message: String,
     },
-    /// Windows is shutting down, so the take-over kept its saved step.
+    /// Windows is shutting down,
+    /// so the take-over kept its saved step.
     Shutdown,
-    /// A failure with no named kind, showing Windows' own message.
+    /// A failure with no named kind,
+    /// showing Windows' own message.
     Other {
         /// What Windows or a step said.
         message: String,

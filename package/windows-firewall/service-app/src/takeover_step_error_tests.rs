@@ -3,7 +3,8 @@
 /// What:
 ///     `crate::takeover_step_error` holds the file-in-use check and the error value.
 /// Why:
-///     The controls check Windows error codes, message text and the structured reason built for a held file.
+///     The controls check Windows error codes,
+///     message text and the structured reason built for a held file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
