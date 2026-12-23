@@ -60,7 +60,14 @@ times in UTC:
   a machine after 3 seconds;
 - 11:12:35,
   `macos-latest`:
-  cancelled at 11:27:36.
+  cancelled at 11:27:36;
+- 11:28:44,
+  `macos-latest`:
+  cancelled at 11:43:45;
+- 12:05:42,
+  `macos-latest`:
+  a machine after 10 minutes and 3 seconds,
+  and the check passed.
 
 ## Verified workarounds
 
@@ -75,7 +82,8 @@ The other checks keep their result,
 so it costs nothing but the wait.
 Its price:
 it can meet the same shortage,
-as the attempt of 11:12:35 did for `macos-latest`.
+as the attempts of 11:12:35 and 11:28:44 did for `macos-latest`.
+A pause of twenty minutes between two attempts was enough that day.
 
 ## What does not work
 
