@@ -411,6 +411,19 @@ fn every_withheld_permission_refuses_or_warns_as_the_record_says() {
         let name: String = arm_slot(grant);
         clear_a_fresh_slot(&fixture, name.as_str());
         let withheld: Withheld<'_> = Withheld::from_the_fixture(&fixture, grant);
+        // What:
+        //  `snapshots_before_the_add` is an owned `String` (not a borrowed `&str`)
+        //  holding every snapshot name the checkout has before this arm's add runs.
+        // Why:
+        //  the arm's claim is that the refused add took no new snapshot,
+        //  not that earlier failed arms left none;
+        //  the list is owned because `snapshots_of_the_checkout` returns a fresh `String`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const snapshotsBeforeTheAdd = snapshotsOfTheCheckout(fixture);
+        // ```
+        let snapshots_before_the_add: String = snapshots_of_the_checkout(&fixture);
         let output: Output = fixture.run_add(name.as_str());
         let said: String = format!(
             "{}{}",
@@ -464,8 +477,9 @@ fn every_withheld_permission_refuses_or_warns_as_the_record_says() {
                     !fixture.home().join(format!("{name}.binding")).exists(),
                     "the refused add wrote no binding: {said}"
                 );
-                assert!(
-                    !snapshots_of_the_checkout(&fixture).contains("git-worktree-clone-origin-"),
+                assert_eq!(
+                    snapshots_of_the_checkout(&fixture),
+                    snapshots_before_the_add,
                     "the refused add took no origin snapshot: {said}"
                 );
                 assert!(

@@ -2155,7 +2155,12 @@ fn a_draft_between_fill_steps(
         refused.status.success(),
         "the draft must stop rollback and allow status in main: {said}"
     );
-    assert!(said.contains("tree differs"), "{said}");
+    // The retry has recorded which path kept the tree,
+    // so this command looks at that path alone and names it.
+    assert!(
+        said.contains(relative) && said.contains("still differs from the tree the add started from"),
+        "the kept draft must be named: {said}"
+    );
     assert!(fixture.mounted_at(&slot));
     assert_eq!(std::fs::read(&draft).expect("the draft is kept"), contents);
     std::fs::remove_file(&draft).expect("the owner took the draft away");
@@ -2510,6 +2515,11 @@ fn a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
+    // A failed step must leave no slot and no comparison clone for the arms after this one.
+    let restore: SharedFixtureRestore = fixture.shared_restore(None);
+    // The resume may compare the interrupted clone with a second one,
+    // and only the real handler serves a clone the arm has not named.
+    fixture.prepare_the_real_handler();
     // Each arm kills the add after one step's write and then runs the same add
     // again, which resumes it. The phase the kill leaves is the last one that
     // step wrote.
@@ -2526,11 +2536,12 @@ fn a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes() {
     ];
     for (step, left) in arms {
         let name: String = format!("kill-{step}");
+        restore.watch(name.as_str());
         // What: the add this arm kills at one step, started in a group of its own and ended with this test thread.
         // Why:  an add left running after its arm would keep cloning and mounting on the guest's pool for the next arm.
         let mut command: Command = fixture.add_command(name.as_str(), Some(step));
         let child: Child = spawn_owned(&mut command).expect("the add starts");
-        fixture.mount_when_the_clone_appears(name.as_str(), &child);
+        fixture.serve_the_real_handler_until_end(&child);
         // What: the killed add's own status and streams, from the bounded wait for a child this arm started.
         // Why:  `Child::wait_with_output` waits with no end, and a kill the add's switch never made would hold the
         //  guest run.
@@ -2587,7 +2598,7 @@ fn a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes() {
                 );
             }
         }
-        let resumed: Output = fixture.run_add(name.as_str());
+        let resumed: Output = fixture.run_add_with_the_real_handler(name.as_str());
         assert!(
             resumed.status.success(),
             "the resume after {step} failed: {}",
@@ -2606,6 +2617,7 @@ fn a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes() {
             "the resume after {step} recorded the clone's identity"
         );
         fixture.clear_the_slot(name.as_str());
+        restore.forget();
     }
 }
 
@@ -5504,8 +5516,9 @@ fn what_happens_to_a_persons_files_written_before_the_restore() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
-    fixture.prepare_the_real_handler();
     let name: &str = "restore-observation";
+    let _restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
     fixture.clear_the_slot(name);
     let release: PathBuf = PathBuf::from("/root/zfs-restore-observation-release");
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
@@ -5516,7 +5529,8 @@ fn what_happens_to_a_persons_files_written_before_the_restore() {
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "proof")
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
     let child: Child = spawn_owned(&mut command).expect("the add starts");
-    let _held: String = wait_for_waiting_change(&child, release.as_path(), "");
+    // The proof hold stands after the mount, so the handler must serve the mount request while the arm waits.
+    let _held: String = fixture.serve_the_real_handler_until_the_next_hold(&child, release.as_path(), "");
     let slot: PathBuf = fixture.slot(name);
     let new_file: PathBuf = slot.join("observation-new.txt");
     let tracked: PathBuf = slot.join("plain.txt");
@@ -5543,4 +5557,5 @@ fn what_happens_to_a_persons_files_written_before_the_restore() {
     );
     let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
     fixture.clear_the_slot(name);
+    _restore.forget();
 }
