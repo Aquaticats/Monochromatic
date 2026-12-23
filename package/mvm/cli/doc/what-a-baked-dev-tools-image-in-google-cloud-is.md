@@ -27,11 +27,13 @@ What is open:
 no live Google Cloud bake or create from a stored image has run yet;
 the live commands are in the run's report,
 the live run is the owner's.
-The guest-side clearing script is still this backend's own
-(`stored-image-guest-steps.ts`),
-to be replaced by the recipe's `machineTracesRemovalScript()` plus the
-Google-only extras once the recipe branch holds it,
-because that branch at 2a73f78738e did not hold the function yet.
+What changed after the page's first draft:
+the guest-side clearing runs the recipe's `machineTracesRemovalScript()`
+(merged at 87b24836296),
+then adds what Google Cloud alone leaves:
+the guest agent's state,
+cloud-init's seed cleanup,
+and the login account's authorized keys.
 
 ## The rules, and where they live
 
@@ -114,16 +116,15 @@ timestamp.
    --slice=workload.slice --property=IOWeight=10 -- sh -c <script>` wrapper
    `run-commit` uses (`gcloudGuestCommandWords` in `run-commit-disk-weight.ts`).
 8. It clears what belongs to one machine:
-   cloud-init state and logs (`cloud-init clean --logs --seed` and
-   `/var/lib/cloud/instances`),
-   SSH host keys (`/etc/ssh/ssh_host_*`),
-   the machine identity (`/etc/machine-id`, `/var/lib/dbus/machine-id`,
-   `/var/lib/systemd/random-seed`),
+   it runs the recipe's `machineTracesRemovalScript()`
+   (machine identity, SSH host keys, snakeoil key, shell histories,
+   account SSH folders, cloud-init instance state and logs),
+   then adds what Google Cloud alone leaves:
+   the guest agent's state (`/var/lib/google-guest-agent`,
+   `/var/lib/google/guest-agent-state`),
    the login account's keys (`/home/ubuntu/.ssh/authorized_keys`,
    `authorized_keys2`, `/root/.ssh/authorized_keys`),
-   Google guest agent state (`/var/lib/google-guest-agent`,
-   `/var/lib/google/guest-agent-state`),
-   and log contents under `/var/log`,
+   and `cloud-init clean --logs --seed` when `cloud-init` is present,
    then runs `sync`.
 9. It stops the machine
    (`gcloud compute instances stop <name> --zone=<zone> --quiet`),

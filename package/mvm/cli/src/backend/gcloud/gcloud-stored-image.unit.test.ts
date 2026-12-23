@@ -31,6 +31,7 @@ import {
 
 import {
   bakeGcloudDevToolsImage,
+  gcloudBootImageOf,
   GCLOUD_BAKE_UNIT,
   GCLOUD_PLAIN_IMAGE_NAME,
   GCLOUD_STORED_IMAGE_DIGEST_LABEL,
@@ -1244,6 +1245,30 @@ await describe({
         expect((await readGcloudWorld({ state, },)).images?.map(function nameOf(image,) {
           return image.name;
         },),).toEqual(['mvm-devtools-fresh',],);
+      },
+    },),
+    it({
+      name: 'keeps the plain family and starts no bake for an arm64 machine even when the listing is unreadable',
+      fn: async () => {
+        /**
+         Choice for an arm64 create with an unreadable listing.
+         */
+        const choice = gcloudBootImageOf({
+          architecture: 'ARM64',
+          listing: {
+            ok: false,
+            reason: 'listing unreadable',
+          },
+          nowMs: Date.now(),
+          project: {
+            id: 'blue-example-project',
+            projectArgs: [],
+            shortForm: 'bl...',
+          },
+        },);
+        expect(choice.bootImage,).toBeUndefined();
+        expect(choice.startBake,).toBe(false,);
+        expect(choice.notes,).toEqual([],);
       },
     },),
   ],
