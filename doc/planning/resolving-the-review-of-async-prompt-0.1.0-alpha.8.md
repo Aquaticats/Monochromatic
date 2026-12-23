@@ -1,17 +1,21 @@
 # Resolving the review of async-prompt 0.1.0-alpha.8
 
-Proposal, written 2026-12-22, not yet accepted.
+Written 2026-12-22.
+The owner accepted one release holding every fix, and the four parts turned on
+([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
+section "How the fixes from the alpha.8 review ship").
 The review was done on 2026-12-22 at commit `69ffa0b0`;
 its file is outside this repository.
 No commit under `package/async-prompt` followed that one when this was written.
 
 One further finding is held back from this public record until its fix is released.
 
-## Proposed order
+## What the release holds
 
-Fix the held finding first, in a release of its own.
-Then fix the rest as one batch,
-each fix with a test shown to fail without it.
+Every fix ships together,
+each with a test shown to fail without it.
+The held finding is committed last,
+so it is public for as short a time as possible before the release.
 
 - A Git mark or tool version stays after its fresh result is empty.
   Read in code: the worker writes no result for an empty text,
@@ -40,7 +44,7 @@ each fix with a test shown to fail without it.
 - User and host, jobs, container and network namespace are not in the shipped lines.
   The owner chose that the first version shows them,
   and also accepted a configuration draft whose lines omit them.
-  Proposed: add them, since each draws nothing when it does not apply.
+  Accepted: add them.
 
 ## Not in this batch
 

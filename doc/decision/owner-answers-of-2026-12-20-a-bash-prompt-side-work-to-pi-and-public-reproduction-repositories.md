@@ -903,3 +903,25 @@ the owner chose "File issue and PR (Recommended)" on 2026-12-21.
 Told that the `alacritty_terminal` reproduction stayed private because Alacritty's `CONTRIBUTING.md` forbids reports made with language models,
 the owner wrote on 2026-12-21:
 "Make the repo public anyway and state in the public README we can't file it upstream."
+
+## How the fixes from the alpha.8 review ship
+
+Asked on 2026-12-22 how the fixes from a review of `0.1.0-alpha.8` should ship,
+the owner chose "Everything at once",
+over the recommendation to release one of the fixes ahead of the rest.
+The option's text:
+"All fixes in one release,
+in the order the review gives.
+Pro: one round of release checks."
+The text also named the wait it puts on the earlier fix.
+
+Asked whether user and host,
+background jobs,
+and the container or network namespace marker should be on by default,
+the owner chose "Turn on (Recommended)".
+The option's text:
+"Add them to the default lines.
+Pro: matches what you chose and what Starship shows.
+Con: the line gets longer over SSH,
+with jobs,
+or in a container."
