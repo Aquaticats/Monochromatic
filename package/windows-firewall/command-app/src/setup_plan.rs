@@ -250,17 +250,25 @@ pub(crate) fn has_takeover_step(steps: &[SetupStep]) -> bool {
 }
 
 /// What:
-///     `is_first_setup` says whether the confirmed steps put the programs in place for the first time.
+///     `is_first_setup` says whether the confirmed steps put the programs in place for the first time,
+///     on a PC without `wfwc` or in the place of an older one.
 /// Why:
-///     Only first setup shows the long end screen with every item that holds.
+///     Only then the long end screen with every item that holds is shown.
+///     After taking over it would otherwise begin with one of the small steps at the end,
+///     and the person would look for what became of the big one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function isFirstSetup(steps: SetupStep[]): boolean { return steps.some(step => step.kind === 'put_programs'); }
+/// function isFirstSetup(steps: SetupStep[]): boolean {
+///   return steps.some(step => step.kind === 'put_programs' || step.kind === 'take_over_older');
+/// }
 /// ```
 pub(crate) fn is_first_setup(steps: &[SetupStep]) -> bool {
     return steps.iter().any(|step| {
-        return matches!(step, SetupStep::PutPrograms { .. });
+        return matches!(
+            step,
+            SetupStep::PutPrograms { .. } | SetupStep::TakeOverOlder { .. }
+        );
     });
 }
 

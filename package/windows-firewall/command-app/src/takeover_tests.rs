@@ -240,6 +240,11 @@ fn yes_records_the_seen_plan_and_continues_with_what_was_typed() {
             },
         }
     );
+    // The end begins with the big step, and not with one of the small ones that followed it.
+    assert!(
+        collapse(&output).contains("wfwc is set up."),
+        "output: {output}"
+    );
     assert!(
         collapse(&output).contains("The older wfwc has been taken over."),
         "output: {output}"
