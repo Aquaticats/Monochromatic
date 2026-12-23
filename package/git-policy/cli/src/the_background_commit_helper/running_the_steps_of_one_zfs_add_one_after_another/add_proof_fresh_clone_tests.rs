@@ -221,7 +221,7 @@ fn a_second_proof_keeps_the_tree_at_once_after_the_handler_did_not_answer() {
         .expect("the device file opens"),
     };
     let second_started: Instant = Instant::now();
-    let second: String = super::the_clone_holds_only_the_adds_changes_with_cleanup(
+    let second: String = match super::the_clone_holds_only_the_adds_changes_with_cleanup(
         common.as_path(),
         home.as_path(),
         "topic",
@@ -230,8 +230,10 @@ fn a_second_proof_keeps_the_tree_at_once_after_the_handler_did_not_answer() {
         &device,
         true,
         &AKeepingCleanup,
-    )
-    .expect_err("the second proof keeps the tree at once");
+    ) {
+        Ok(_proof) => panic!("the second proof keeps the tree at once"),
+        Err(reason) => reason,
+    };
     let second_elapsed: Duration = second_started.elapsed();
     assert!(
         second_elapsed < Duration::from_millis(200),

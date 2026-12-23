@@ -58,7 +58,7 @@ pub(crate) fn the_mount_wait() -> Duration {
     return MOUNT_WAIT;
 }
 
-/// A control's own mount wait for this thread.
+// A control's own mount wait for this thread.
 #[cfg(test)]
 thread_local! {
     /// The shortened bound this thread's mount waits use;
