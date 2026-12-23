@@ -336,11 +336,32 @@ fn pending_removal_blocks_commands_and_doctor_reports_it() {
 
     let mut doctor = FakeEnvironment::new();
     doctor.uninstall_pending = true;
+    doctor.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: true,
+        service_installed: true,
+        service_running: false,
+        recording: true,
+        on_path: true,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
+        install_entry_present: true,
+    });
     let (doctor_code, doctor_output) = run_words(&mut doctor, &["doctor"]);
     assert_eq!(doctor_code, 1);
     assert!(doctor_output.contains("Installed apps"));
     assert!(doctor_output.contains("removing wfwc did not finish"));
-    assert!(doctor_output.contains("Type: wfwc uninstall"));
+    let type_lines: Vec<&str> = doctor_output
+        .lines()
+        .filter(|line| return line.contains("Type:"))
+        .collect();
+    assert_eq!(type_lines.len(), 1, "output {doctor_output}");
+    assert!(type_lines[0].contains("Type: wfwc uninstall"));
+    assert_eq!(
+        doctor_output.matches("wfwc uninstall").count(),
+        1,
+        "output {doctor_output}"
+    );
 }
 
 /// What:

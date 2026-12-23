@@ -288,13 +288,12 @@ pub(super) fn answers_or_unknown(
 /// ```ts
 /// function checkInstalledApps(env: Environment): DoctorCheck
 /// ```
-fn check_installed_apps(env: &mut dyn Environment) -> DoctorCheck {
-    if env.uninstall_in_progress() {
-        return trouble(
-            "Installed apps",
-            "removing wfwc did not finish",
-            Vec::from(["Run wfwc uninstall again to finish it.".to_string()]),
-        );
+fn check_installed_apps(
+    env: &mut dyn Environment,
+    uninstall_pending: bool,
+) -> DoctorCheck {
+    if uninstall_pending {
+        return trouble("Installed apps", "removing wfwc did not finish", Vec::new());
     }
     // `match` maps the entry check to fine, trouble or could not check.
     match env.install_entry_present() {
@@ -317,6 +316,7 @@ fn check_installed_apps(env: &mut dyn Environment) -> DoctorCheck {
 ///     Doctor never offers setup and writes nothing;
 ///     trouble outranks could-not-check for the exit code.
 pub fn run_doctor(env: &mut dyn Environment) -> i32 {
+    let uninstall_pending: bool = env.uninstall_in_progress();
     let inspected = env.inspect_setup();
     let (state, inspect_error): (Option<SetupState>, Option<String>) = match inspected {
         Ok(value) => (Some(value), None),
@@ -332,10 +332,16 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
         check_folders(env),
         check_allowed_blocked(env),
         check_older(&state, &inspect_error),
-        check_installed_apps(env),
+        check_installed_apps(env, uninstall_pending),
     ];
     for check in &mut checks {
         if check.result != DoctorResult::Trouble {
+            continue;
+        }
+        if uninstall_pending {
+            if check.name == "Installed apps" {
+                check.mend_command = Some("wfwc uninstall".to_string());
+            }
             continue;
         }
         let command: Option<&str> = match check.name.as_str() {
@@ -352,13 +358,7 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
             "The word wfwc" => Some("wfwc"),
             "Folders you decided on" => Some("wfwc rules"),
             "Allowed programs still blocked" => None,
-            "Installed apps" => {
-                if check.reason.contains("did not finish") {
-                    Some("wfwc uninstall")
-                } else {
-                    Some("wfwc")
-                }
-            }
+            "Installed apps" => Some("wfwc"),
             _ => None,
         };
         if let Some(text) = command {
