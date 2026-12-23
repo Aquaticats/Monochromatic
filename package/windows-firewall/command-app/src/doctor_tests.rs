@@ -238,6 +238,7 @@ fn doctor_programs_folder_fine_trouble_and_unknown() {
 #[test]
 fn doctor_recording_fine_trouble_and_unknown() {
     let mut off = healthy();
+    off.service_state_answer = ReadAnswer::Value(FakeEnvironment::state(false, 1_000_000));
     off.setup_state = Ok(crate::setup_plan::SetupState {
         programs_present: true,
         service_installed: true,
@@ -260,6 +261,43 @@ fn doctor_recording_fine_trouble_and_unknown() {
     let (code2, output2) = run_words(&mut unreadable, &["doctor"]);
     assert_eq!(code2, 2);
     assert!(has(&output2, "not checked", "What Windows stops", ""));
+}
+
+#[test]
+fn doctor_recording_trusts_service_when_audit_read_fails() {
+    let mut env = healthy();
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: false,
+        on_path: true,
+        ..crate::setup_plan::SetupState::default()
+    });
+    let (code, output) = run_words(&mut env, &["doctor"]);
+    assert_eq!(code, 0, "output: {output}");
+    assert!(has(&output, "fine", "What Windows stops", ""));
+}
+
+#[test]
+fn doctor_recording_not_checked_when_service_is_stopped_and_audit_unreadable() {
+    let mut env = healthy();
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        programs_present: true,
+        service_installed: true,
+        service_running: false,
+        recording: false,
+        on_path: true,
+        ..crate::setup_plan::SetupState::default()
+    });
+    env.service_state_answer = ReadAnswer::NoAnswer;
+    let (_code, output) = run_words(&mut env, &["doctor"]);
+    assert!(has(
+        &output,
+        "not checked",
+        "What Windows stops",
+        "needs the service"
+    ));
 }
 
 #[test]

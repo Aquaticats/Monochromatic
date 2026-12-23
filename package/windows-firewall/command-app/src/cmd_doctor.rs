@@ -166,7 +166,7 @@ fn check_recording(
     state: &Option<SetupState>,
     inspect_error: &Option<String>,
 ) -> DoctorCheck {
-    let Some(current) = state else {
+    let Some(_current) = state else {
         return unknown(
             "What Windows stops",
             inspect_error
@@ -174,7 +174,17 @@ fn check_recording(
                 .unwrap_or("setup state could not be read"),
         );
     };
-    if !current.recording {
+    let recording: bool = match env.service_state() {
+        ReadAnswer::Value(view) => view.recording,
+        ReadAnswer::Refused(reason) => {
+            return unknown(
+                "What Windows stops",
+                &format!("cannot read the service state: {reason}"),
+            );
+        }
+        ReadAnswer::NoAnswer => return unknown("What Windows stops", "needs the service"),
+    };
+    if !recording {
         return trouble(
             "What Windows stops",
             "Windows is not recording what it stops",
