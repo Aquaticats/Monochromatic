@@ -29,6 +29,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.shadows.ShadowLog
 
+/** Gain the invented saved track is known to have. */
+private const val SAVED_TRACK_GAIN: Float = 0.625f
+
 /** Verifies the locked-cache answers for the library load's selection and for the sweep ledger. */
 @RunWith(RobolectricTestRunner::class)
 class LockedCacheLoadTest {
@@ -71,6 +74,36 @@ class LockedCacheLoadTest {
         assertEquals(savedDisplay, resolved.session.selectedDisplay)
         assertEquals(7.25, resolved.session.positionSecs, 0.0)
         assertTrue("the opened selection is not reported locked", !resolved.selectionLocked)
+    }
+
+    /** A locked selection carries its saved gain only when the cache opens it. */
+    @Test
+    fun aLockedSelectionCarriesItsSavedGainOnlyWhenItOpens() {
+        /** Plaintext bytes the sealed selection opens to, with the saved gain on a third line. */
+        val openedWithGain: ByteArray =
+            "$savedUri\n$savedDisplay\ngain=${SAVED_TRACK_GAIN.toRawBits()}".toByteArray(Charsets.UTF_8)
+        /** Read with sealed bytes and no selection yet. */
+        val read = StoredSessionRead(session = plainSession, sealedSelection = byteArrayOf(1))
+        /** Session that ends locked, so the gain stays sealed. */
+        val locked = runBlocking {
+            sessionForLoad(
+                read = read,
+                openNow = { SelectionOpen.Locked },
+                awaitOpen = { SelectionOpen.Locked },
+            )
+        }
+        assertNull("a locked selection exposes no saved gain", locked.session.selectedGain)
+        assertTrue("the load reports that the selection stayed locked", locked.selectionLocked)
+        /** Session that opens later, so the gain arrives with the address. */
+        val unlocked = runBlocking {
+            sessionForLoad(
+                read = read,
+                openNow = { SelectionOpen.Locked },
+                awaitOpen = { SelectionOpen.Opened(plaintext = openedWithGain) },
+            )
+        }
+        assertEquals(savedUri, unlocked.session.selected)
+        assertEquals(SAVED_TRACK_GAIN, unlocked.session.selectedGain ?: 0.0f, 0.0f)
     }
 
     /** A cache that stays locked leaves the stored selection unopened and flags that keeping it is required. */

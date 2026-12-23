@@ -337,19 +337,186 @@ object SessionStore {
         return withOpenedSelection(session = stored.session, opened = opened)
     }
 
+    // What:     `internal data class OpenedSelection` holds the three values one sealed selection carries: the
+    //           selected track's URI, its display path, and the gain the track is known to have.
+    // Why:      One value keeps the parser's three answers together, and the gain stays nullable so a session saved
+    //           by an older version (or an unmeasured track) opens with none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // type OpenedSelection = {
+    //   selected: string | null;
+    //   selectedDisplay: string | null;
+    //   selectedGain: number | null;
+    // };
+    // ```
+    /** One sealed selection's decoded values: the URI, the display path, and the optional known gain. */
+    internal data class OpenedSelection(
+        /** Selected track URI, or null when the sealed bytes held none. */
+        val selected: String?,
+        /** Selected track display path, or null when the sealed bytes held none. */
+        val selectedDisplay: String?,
+        /** Gain sealed with the track's address, or null when the store saved none. */
+        val selectedGain: Float?,
+    )
+
+    // What:     `private const val GAIN_LINE_PREFIX` is the marker of the sealed payload's optional third line, which
+    //           carries the gain as its raw 32-bit pattern in decimal.
+    // Why:      A marker keeps the gain line apart from an older payload's two lines and lets a malformed line read
+    //           as "no gain" without losing the track.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const GAIN_LINE_PREFIX = "gain=";
+    // ```
+    /** Marker of the sealed payload's optional third line, which holds the gain's raw bits in decimal. */
+    private const val GAIN_LINE_PREFIX: String = "gain="
+
+    // What:     `internal fun selectionPayload(selected, selectedDisplay, selectedGain)` builds the plain text the
+    //           sealing hook encrypts: the URI, a newline, the display path, and when the track has a known gain a
+    //           third line holding its raw bits as `gain=<bits>`.
+    // Why:      Nothing about the track stands in plain text in the preferences, and an unknown gain writes no third
+    //           line so an unmeasured track saves none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function selectionPayload(selected, selectedDisplay, selectedGain): string {
+    //   const base = `${selected ?? ""}\n${selectedDisplay ?? ""}`;
+    //   if (selected === null || selectedGain === null) return base;
+    //   return `${base}\ngain=${floatToRawBits(selectedGain)}`;
+    // }
+    // ```
     /**
-     * Splits opened selected-track bytes into the selected URI and its display path.
+     * Returns the plain text sealed under the selected-track record.
+     *
+     * @param selected selected track URI, or null when nothing is selected
+     * @param selectedDisplay display path the library showed for the selected track, or null
+     * @param selectedGain gain the track is known to have, or null to write none
+     */
+    internal fun selectionPayload(
+        selected: String?,
+        selectedDisplay: String?,
+        selectedGain: Float?,
+    ): String {
+        // What:     `val base: String = "${...}\n${...}"` joins the URI and display path with one newline, the
+        //           same first two lines older stores hold.
+        // Why:      The format stays readable by an older parser's first two fields.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const base = `${selected ?? ""}\n${selectedDisplay ?? ""}`;
+        // ```
+        /** URI and display path as the first two newline-separated lines. */
+        val base: String = "${selected.orEmpty()}\n${selectedDisplay.orEmpty()}"
+        // What:     `if (selected == null || selectedGain == null) return base` omits the gain line when no track is
+        //           selected or no gain is known.
+        // Why:      An unmeasured track started at the ceiling must not save that ceiling as a measurement.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (selected === null || selectedGain === null) return base;
+        // ```
+        if (selected == null || selectedGain == null) {
+            return base
+        }
+        // What:     `selectedGain.toRawBits()` reads the `Float`'s 32 IEEE-754 bits as an `Int`; the `toString()`
+        //           writes them in decimal after `gain=`.
+        // Why:      Raw bits round-trip the exact gain without decimal rounding.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `${base}\ngain=${floatToRawBits(selectedGain)}`;
+        // ```
+        return "$base\n$GAIN_LINE_PREFIX${selectedGain.toRawBits()}"
+    }
+
+    // What:     `private fun parseSelectionGain(line)` turns the optional third payload line back into a gain, or
+    //           null when the line is absent, lacks the marker, is not a decimal integer, or is not a usable gain.
+    // Why:      An older session has two lines and must still open, and a damaged gain line must leave the track
+    //           without a gain instead of refusing the whole selection.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function parseSelectionGain(line: string | null): number | null {
+    //   if (line === null || !line.startsWith("gain=")) return null;
+    //   const bits = Number.parseInt(line.slice(5), 10);
+    //   if (Number.isNaN(bits)) return null;
+    //   const gain = intBitsToFloat(bits);
+    //   if (Number.isNaN(gain) || gain <= 0 || gain > 1) return null;
+    //   return gain;
+    // }
+    // ```
+    /** Returns the usable gain on a sealed payload's optional third [line], or null when none is usable. */
+    private fun parseSelectionGain(line: String?): Float? {
+        // What:     `if (line == null || !line.startsWith(GAIN_LINE_PREFIX)) return null` treats a missing or
+        //           unrecognized line as no saved gain.
+        // Why:      A payload from an older version literally has only two lines and must open without a gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (line === null || !line.startsWith("gain=")) return null;
+        // ```
+        if (line == null || !line.startsWith(GAIN_LINE_PREFIX)) {
+            return null
+        }
+        // What:     `line.removePrefix(GAIN_LINE_PREFIX).toIntOrNull() ?: return null` parses the decimal raw bits, or
+        //           returns null when the text is not an integer.
+        // Why:      A malformed gain line loses only the gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const bits = Number.parseInt(line.slice(5), 10);
+        // if (Number.isNaN(bits)) return null;
+        // ```
+        /** Raw 32-bit pattern of the saved gain, or null when the line was not an integer. */
+        val bits: Int = line.removePrefix(GAIN_LINE_PREFIX).toIntOrNull() ?: return null
+        // What:     `Float.fromBits(bits)` builds the `Float` whose raw IEEE-754 bits are `bits`.
+        // Why:      It is the exact inverse of the `toRawBits()` the payload writer used.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const gain = intBitsToFloat(bits);
+        // ```
+        /** Gain decoded from the saved raw bits. */
+        val gain: Float = Float.fromBits(bits)
+        // What:     `if (gain.isNaN() || gain <= 0.0f || gain > 1.0f) return null` rejects a non-finite, zero,
+        //           negative, or above-unity gain.
+        // Why:      Attenuation gains lie in `(0, 1]`; a damaged value must not reach the native engine.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (Number.isNaN(gain) || gain <= 0 || gain > 1) return null;
+        // ```
+        if (gain.isNaN() || gain <= 0.0f || gain > 1.0f) {
+            return null
+        }
+        // What:     Return the decoded gain.
+        // Why:      The selection's saved gain is usable.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return gain;
+        // ```
+        return gain
+    }
+
+    /**
+     * Splits opened selected-track bytes into the selected URI, its display path, and its optional saved gain.
      *
      * @param plainBytes UTF-8 bytes the sealed selection carried
      */
-    internal fun parseSelection(plainBytes: ByteArray): Pair<String?, String?> {
-        /** Selected URI and display path split on the first newline. */
-        val parts: List<String> = String(plainBytes, Charsets.UTF_8).split('\n', limit = 2)
+    internal fun parseSelection(plainBytes: ByteArray): OpenedSelection {
+        /** Selected URI, display path, and optional gain line split into at most three pieces. */
+        val parts: List<String> = String(plainBytes, Charsets.UTF_8).split('\n', limit = 3)
         /** Selected track URI, or null when the first line is empty. */
         val uri: String? = parts.getOrNull(0)?.takeIf { it.isNotEmpty() }
         /** Selected track display path, or null when the second line is empty or absent. */
         val display: String? = parts.getOrNull(1)?.takeIf { it.isNotEmpty() }
-        return uri to display
+        return OpenedSelection(
+            selected = uri,
+            selectedDisplay = display,
+            selectedGain = parseSelectionGain(line = parts.getOrNull(2)),
+        )
     }
 
     /**
@@ -359,17 +526,21 @@ object SessionStore {
      * @param opened plaintext bytes opened from the sealed selection, or null when none opened
      */
     internal fun withOpenedSelection(session: Session, opened: ByteArray?): Session {
-        // What:     `val pair = opened?.let(::parseSelection) ?: (null to null)` parses the selection or takes two
-        //           nulls.
-        // Why:      an unopened selection leaves the session without a selected track, as before.
+        // What:     `val selection = if (opened == null) null else parseSelection(opened)` parses the selection or
+        //           takes null.
+        // Why:      an unopened selection leaves the session without a selected track or gain, as before.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const pair = opened === null ? [null, null] : parseSelection(opened);
+        // const selection = opened === null ? null : parseSelection(opened);
         // ```
-        /** Selected URI and display path parsed from [opened], or two nulls. */
-        val pair: Pair<String?, String?> = if (opened == null) null to null else parseSelection(opened)
-        return session.copy(selected = pair.first, selectedDisplay = pair.second)
+        /** Selection parsed from [opened], or null when nothing opened. */
+        val selection: OpenedSelection? = if (opened == null) null else parseSelection(opened)
+        return session.copy(
+            selected = selection?.selected,
+            selectedDisplay = selection?.selectedDisplay,
+            selectedGain = selection?.selectedGain,
+        )
     }
 
     /** Persists current state using only the four-state playback schema and sealed selected-track fields. */
@@ -385,10 +556,14 @@ object SessionStore {
      * @param keepLockedSelection whether a selection that stayed locked must stay stored instead of being removed
      */
     internal fun save(context: Context, session: Session, keepLockedSelection: Boolean) {
-        /** Base64 sealed selected track and display path, or null when neither is set or sealing failed. */
+        /** Base64 sealed selection with its optional gain, or null when nothing is set or sealing failed. */
         val sealedEncoded: String? = if (session.selected != null || session.selectedDisplay != null) {
-            /** Plain text of the selected URI and display path, one per line. */
-            val payload = "${session.selected.orEmpty()}\n${session.selectedDisplay.orEmpty()}"
+            /** Plain text of the selected URI, display path, and known gain, the gain inside the seal only. */
+            val payload: String = selectionPayload(
+                selected = session.selected,
+                selectedDisplay = session.selectedDisplay,
+                selectedGain = session.selectedGain,
+            )
             sealBytes(context, payload.toByteArray(Charsets.UTF_8))
                 ?.let { bytes -> android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP) }
         } else {

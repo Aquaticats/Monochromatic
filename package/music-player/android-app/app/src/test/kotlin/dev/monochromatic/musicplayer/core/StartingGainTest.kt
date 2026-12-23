@@ -43,6 +43,9 @@ private const val TABLE_GAIN: Float = 0.625f
 /** A gain an invented lookup resolves while the file opens. */
 private const val OPENING_GAIN: Float = 0.75f
 
+/** A gain invented as sealed with the saved track's address in the session. */
+private const val SAVED_GAIN: Float = 0.5f
+
 /** A gain an invented lookup resolves later for a track. */
 private const val LATE_GAIN: Float = 0.5f
 
@@ -194,5 +197,131 @@ class StartingGainTest {
             gain = OPENING_GAIN,
         )
         assertEquals(GainDelivery.ForOpening(OPENING_GAIN), secondTap)
+    }
+
+    /** The table is read once more before the native load when the load's first read found nothing. */
+    @Test
+    fun theTableIsReadAgainWhenTheLoadFoundNothingAndFilledBeforeTheNativeLoad() {
+        /** Number of fresh table reads the resolution made. */
+        var tableReads: Int = 0
+        /** Resolution whose load-time table read missed and whose fresh read found the filled table. */
+        val resolved: StartGainResolution = resolveStartGain(
+            tableGainAtLoad = null,
+            readTableGain = {
+                tableReads += 1
+                TABLE_GAIN
+            },
+            savedGain = null,
+            gainFoundWhileOpening = null,
+        )
+        assertEquals("the table is read once more", 1, tableReads)
+        assertEquals(TABLE_GAIN, resolved.gain, 0.0f)
+        assertEquals("table", resolved.source)
+        assertEquals(TABLE_GAIN, resolved.knownGain ?: 0.0f, 0.0f)
+        assertEquals(null, resolved.lateGain)
+    }
+
+    /** A table hit at load reads the table no second time and asks the cache nothing further. */
+    @Test
+    fun aTableHitAtLoadReadsTheTableNoSecondTime() {
+        /** Number of fresh table reads the resolution made. */
+        var tableReads: Int = 0
+        /** Resolution whose load-time table read already found the gain. */
+        val resolved: StartGainResolution = resolveStartGain(
+            tableGainAtLoad = TABLE_GAIN,
+            readTableGain = {
+                tableReads += 1
+                OPENING_GAIN
+            },
+            savedGain = SAVED_GAIN,
+            gainFoundWhileOpening = OPENING_GAIN,
+        )
+        assertEquals("a table hit asks nothing further", 0, tableReads)
+        assertEquals(TABLE_GAIN, resolved.gain, 0.0f)
+        assertEquals("table", resolved.source)
+        assertTrue("a table hit asks the cache nothing further", !gainLookupNeeded(tableGain = TABLE_GAIN))
+    }
+
+    /** The sources rank table, then saved session, then opening answer, then the ceiling. */
+    @Test
+    fun theSourcesRankTableThenSavedSessionThenOpeningThenNone() {
+        assertEquals("table", startingGainSourceLabel(TABLE_GAIN, SAVED_GAIN, OPENING_GAIN))
+        assertEquals(TABLE_GAIN, startingGain(TABLE_GAIN, SAVED_GAIN, OPENING_GAIN), 0.0f)
+        assertEquals("saved-session", startingGainSourceLabel(null, SAVED_GAIN, OPENING_GAIN))
+        assertEquals(SAVED_GAIN, startingGain(null, SAVED_GAIN, OPENING_GAIN), 0.0f)
+        assertEquals("cache-while-opening", startingGainSourceLabel(null, null, OPENING_GAIN))
+        assertEquals(OPENING_GAIN, startingGain(null, null, OPENING_GAIN), 0.0f)
+        assertEquals("none", startingGainSourceLabel(null, null, null))
+        assertEquals(CEILING, startingGain(null, null, null), 0.0f)
+    }
+
+    /** A start from the saved session still asks the cache, and a table miss reads the table once more. */
+    @Test
+    fun aSavedSessionStartStillAsksTheCache() {
+        assertTrue("a saved gain without a table entry asks the cache", gainLookupNeeded(tableGain = null))
+        /** Number of fresh table reads the resolution made. */
+        var tableReads: Int = 0
+        /** Resolution of a saved-session start whose cache attempt found no table entry. */
+        val resolved: StartGainResolution = resolveStartGain(
+            tableGainAtLoad = null,
+            readTableGain = {
+                tableReads += 1
+                null
+            },
+            savedGain = SAVED_GAIN,
+            gainFoundWhileOpening = null,
+        )
+        assertEquals(1, tableReads)
+        assertEquals(SAVED_GAIN, resolved.gain, 0.0f)
+        assertEquals("saved-session", resolved.source)
+    }
+
+    /** A track that plays at the ceiling because it is unmeasured is known to have no gain. */
+    @Test
+    fun anUnmeasuredTrackIsKnownToHaveNoGain() {
+        assertEquals(null, knownStartingGain(tableGain = null, savedGain = null, gainFoundWhileOpening = null))
+        assertEquals(CEILING, startingGain(tableGain = null, savedGain = null, gainFoundWhileOpening = null), 0.0f)
+        assertEquals("none", startingGainSourceLabel(tableGain = null, savedGain = null, gainFoundWhileOpening = null))
+        /** Resolution of a load with no gain from any source. */
+        val resolved: StartGainResolution = resolveStartGain(
+            tableGainAtLoad = null,
+            readTableGain = { null },
+            savedGain = null,
+            gainFoundWhileOpening = null,
+        )
+        assertEquals(null, resolved.knownGain)
+    }
+
+    /** A replaced file's new gain differs from the saved gain and arrives as a late gain after the saved start. */
+    @Test
+    fun aReplacedFilesNewGainIsALateGainAfterASavedSessionStart() {
+        /** Resolution whose saved gain differs from the cache's answer during the open. */
+        val resolved: StartGainResolution = resolveStartGain(
+            tableGainAtLoad = null,
+            readTableGain = { null },
+            savedGain = SAVED_GAIN,
+            gainFoundWhileOpening = OPENING_GAIN,
+        )
+        assertEquals("the start keeps the saved gain", SAVED_GAIN, resolved.gain, 0.0f)
+        assertEquals("saved-session", resolved.source)
+        assertEquals(SAVED_GAIN, resolved.knownGain ?: 0.0f, 0.0f)
+        assertEquals("the differing answer is the late gain", OPENING_GAIN, resolved.lateGain ?: 0.0f, 0.0f)
+        /** Resolution whose cache answer agrees with the saved gain. */
+        val unchanged: StartGainResolution = resolveStartGain(
+            tableGainAtLoad = null,
+            readTableGain = { null },
+            savedGain = SAVED_GAIN,
+            gainFoundWhileOpening = SAVED_GAIN,
+        )
+        assertEquals("an agreeing answer is no late gain", null, unchanged.lateGain)
+        assertEquals(
+            GainDelivery.ForLoadedTrack(OPENING_GAIN),
+            gainDelivery(
+                generation = FIRST_GENERATION,
+                pendingGeneration = null,
+                loadedGeneration = FIRST_GENERATION,
+                gain = OPENING_GAIN,
+            ),
+        )
     }
 }

@@ -19,6 +19,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+/** Gain the invented saved track is known to have. */
+private const val SAVED_TRACK_GAIN: Float = 0.625f
+
 /** Verifies the non-waiting load finish and the deferred paused restore of a locked saved selection. */
 @RunWith(RobolectricTestRunner::class)
 class LibraryLoadSessionTest {
@@ -98,6 +101,29 @@ class LibraryLoadSessionTest {
         assertEquals(listOf(7.25), engine.seeks)
         assertEquals("the saved track is current", savedUri, controller.loadedUriSnapshot())
         assertFalse("the restored track stays paused", engine.playing)
+    }
+
+    /** A locked selection that opens later restores the saved track with the gain sealed with its address. */
+    @Test(timeout = 10_000L)
+    fun aLockedSavedSelectionRestoresWithItsSavedGainAfterUnlock() {
+        /** Plaintext bytes the sealed selection opens to, carrying the saved gain on its third line. */
+        val withGainBytes: ByteArray =
+            "$savedUri\n$savedDisplay\ngain=${SAVED_TRACK_GAIN.toRawBits()}".toByteArray(Charsets.UTF_8)
+        /** Load session whose immediate open is locked and whose wait opens the bytes with the gain. */
+        val loader = LibraryLoadSession(
+            controller = controller,
+            read = read,
+            openNow = { SelectionOpen.Locked },
+            awaitOpen = { SelectionOpen.Opened(plaintext = withGainBytes) },
+        )
+        /** Session the load finishes with while the selection is locked. */
+        val resolved: SessionForLoad = loader.resolveNow()
+        controller.beginLoad()
+        controller.finishLoad(listOf(savedTrack, otherTrack), resolved.session)
+        /** Result of the deferred restore after unlock. */
+        val restored: DeferredSelectionRestore = runBlocking { loader.restoreWhenUnlocked() }
+        assertTrue("the deferred restore reports a restored track", restored.restored)
+        assertEquals(listOf<Float?>(SAVED_TRACK_GAIN), engine.loadSavedGains)
     }
 
     /** A paused row chosen while the cache was locked wins over the saved track when it opens. */

@@ -800,6 +800,10 @@ Playback targets attenuate-only true-peak normalisation to a `-1 dBTP` ceiling.
 A track that already fits under that ceiling is not boosted.
 Both apps keep the gains of measured tracks in memory,
 so a track that was measured before starts at its own level and never waits for the cache.
+On Android the saved session also keeps the selected track's known gain sealed with its address,
+so a resume by media key and the launch restore start at that gain at once;
+a saved gain still asks the cache,
+and a different answer when the file was replaced arrives as a late gain.
 A track with no measured gain yet starts at the ceiling gain;
 when the measured gain arrives before its first sample was heard it becomes the level the track starts at,
 and once a sample was heard a late gain moves by at most 1 dB per second.
