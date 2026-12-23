@@ -1,7 +1,0 @@
-{
-  "extends": "@monochromatic-dev/config-typescript/dom",
-  "include": [
-    "e2e/**/*.ts",
-    "bin/**/*.ts",
-  ],
-}
