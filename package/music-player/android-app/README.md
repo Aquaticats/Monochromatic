@@ -156,6 +156,39 @@ so nothing is re-measured.
 `LibraryLoadSessionWalkPendingTest`,
 `LockedCacheLoadTest` and `PlaybackServiceIndexWalkWiringTest` pin these cases.
 
+## Music-folder cache operations
+
+[`MusicFolderCache.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderCache.kt) serves truepeak-core's
+`CacheFolder` and `AppFolder` traits over Android folder grants.
+It resolves the topmost persisted grant that contains the remembered opened folder
+and already holds the hidden `.monochromatic-music-player` folder,
+or the opened folder itself;
+grants of other providers are never compared as paths,
+and the chosen folder is read from `LibraryRoot.rememberedRoot`
+rather than inferred from the grant list.
+Provider calls obtain a detached descriptor for one read or write at a time
+and close it on every path;
+renames refuse an existing target,
+and any provider-chosen different name removes the new file.
+`music_folder_cache_folders.rs` implements the traits and the temporary-name write protocol;
+`music_folder_cache_jni.rs` and `music_folder_cache_jni_store.rs` run every Kotlin call
+on a dedicated `music-folder-provider` thread,
+so a hanging provider blocks only the library worker that waits on it,
+never the main thread,
+the cache actor or a track start.
+Errors keep provider words out of logs
+and map a missing folder,
+a provider without create support,
+a refused write and a full card
+to distinct `io::ErrorKind` values
+(`NotFound`,
+`Unsupported`,
+`PermissionDenied`,
+`StorageFull`).
+The app's own folder `music-folder-library` holds the notes and installation writer number
+and is excluded from backup and device transfer
+in both `backup_rules.xml` and `data_extraction_rules.xml`.
+
 ## Prepare the Android toolchain
 
 Run commands from the repository root.

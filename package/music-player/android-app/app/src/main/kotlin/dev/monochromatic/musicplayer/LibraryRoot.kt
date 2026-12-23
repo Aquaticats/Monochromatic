@@ -400,6 +400,16 @@ object LibraryRoot {
     }
 
     /**
+     * Returns the saved folder URI whether or not a live grant still backs it, so a chosen folder that vanished is
+     * not mistaken for the media library.
+     */
+    fun rememberedRoot(context: Context): Uri? {
+        /** Saved folder URI text, or null when none was remembered. */
+        val saved: String = prefs(context).getString(KEY_TREE_URI, null) ?: return null
+        return saved.toUri()
+    }
+
+    /**
      * Reads the saved root's preferences file in full on the calling thread, so a later main-thread read finds it
      * in memory.
      */

@@ -205,6 +205,18 @@ mod fingerprint;
 /// import * as cacheBudgetJni from "./cache_budget_jni";
 /// ```
 mod cache_budget_jni;
+/// Host tests of the Android folder traits over an in-memory stand-in.
+#[cfg(test)]
+mod music_folder_cache_tests;
+/// Android cache-folder and app-folder trait implementations over low-level provider operations.
+mod music_folder_cache_folders;
+/// JNI bridge from those traits to Kotlin's MusicFolderCache.
+mod music_folder_cache_jni;
+/// JNI store that runs every Kotlin folder call on its dedicated provider thread.
+mod music_folder_cache_jni_store;
+/// Kotlin descriptor calls of the Android folder bridge,
+/// plus its note and writer-number calls.
+mod music_folder_cache_jni_calls;
 /// What:
 ///      `mod jni_call;` declares the JNI environment helper submodule (the sibling file `jni_call.rs`).
 /// Why:
