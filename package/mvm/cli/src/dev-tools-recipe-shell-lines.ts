@@ -23,6 +23,7 @@ import {
   DEV_TOOLS_ROOT,
   DEV_TOOLS_RUSTUP_CARGO_HOME,
   DEV_TOOLS_RUSTUP_HOME,
+  DEV_TOOLS_RUSTUP_INIT_PATH,
 } from './dev-tools-recipe-paths.ts';
 import {
   DEV_TOOLS_PACKAGES,
@@ -255,7 +256,7 @@ export function devToolsRecipeTemplateOf(pins: DevToolsRecipePins,): string {
     `chmod 0755 ${DEV_TOOLS_BIN_DIR}/rustup`,
     ...linksLinesOf(pins,),
     ...guestAccountLinesOf(),
-    `rm --force ${DEV_TOOLS_DOWNLOAD_PATH} /root/mvm-dev-tools-rustup-init`,
+    `rm --force ${DEV_TOOLS_DOWNLOAD_PATH} ${DEV_TOOLS_RUSTUP_INIT_PATH}`,
     'apt-get --option Acquire::Retries=2 clean',
     'rm --recursive --force /var/lib/apt/lists/*',
     ...manifestLinesOf(pins,),

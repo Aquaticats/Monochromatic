@@ -1,0 +1,271 @@
+/**
+ Unit tests for the Podman dev-tools image: its Containerfile runs the recipe
+ and the machine-traces removal script, the default image is built on first
+ use and reused afterwards, an old image goes only once no container uses it,
+ and a lock-less run falls back to the plain Ubuntu image.
+
+ Every case uses `fixture.fake-podman.ts` as the Podman command. HOME,
+ XDG_CACHE_HOME and the fake-Podman state live in a disposable folder, and the
+ lock is copied from the repository into a temporary lock root. The stateful
+ scenarios run one after another inside one case because they share the
+ stand-in's state folder.
+
+ @module
+ */
+
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+//region Disposable home and stand-ins
+
+/**
+ Workspace root holding the lock copied into the lock root.
+ */
+const REPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
+/**
+ Disposable home for this test process.
+ */
+const home = await mkdtemp(join(scratchRoot(), 'mvm-dev-tools-podman-',),);
+process.env.HOME = home;
+process.env.XDG_CACHE_HOME = join(home, 'cache',);
+/**
+ Folder holding the stand-in Podman's state and calls log.
+ */
+const PODMAN_STATE = join(home, 'fake-podman-state',);
+await mkdir(PODMAN_STATE, { recursive: true, },);
+process.env.MVM_FAKE_PODMAN_DIR = PODMAN_STATE;
+process.env.MVM_PODMAN_COMMAND = JSON.stringify([
+  process.execPath,
+  join(import.meta.dirname, 'fixture.fake-podman.ts',),
+],);
+/**
+ Lock root with a copy of the repository lock.
+ */
+const LOCK_ROOT = join(home, 'lock-root',);
+await mkdir(LOCK_ROOT, { recursive: true, },);
+await copyFile(
+  join(REPO_ROOT, 'chromapm.lock.json',),
+  join(LOCK_ROOT, 'chromapm.lock.json',),
+);
+process.env.MVM_DEV_TOOLS_LOCK_ROOT = LOCK_ROOT;
+
+const {
+  containerfileOf,
+  devToolsRecipeOf,
+  ensureDefaultPodmanImage,
+  listPodmanDevToolsImages,
+  PODMAN_BASE_IMAGE,
+  PODMAN_DEV_TOOLS_IMAGE_NAME,
+  PODMAN_DEV_TOOLS_LABEL,
+  podmanCreate,
+  podmanDevToolsImagesOf,
+  updatePodmanDevToolsImage,
+} = await import('../dist/final/node/index.mjs');
+
+//endregion Disposable home and stand-ins
+
+//region Helpers
+
+/**
+ Reads the stand-in's recorded invocations.
+
+ @returns one argument array per Podman call
+
+ @example
+ ```ts
+ const calls = await podmanCalls();
+ ```
+ */
+async function podmanCalls(): Promise<readonly (readonly string[])[]> {
+  /**
+   Calls log text, empty before the first call.
+   */
+  const text = await readFile(join(PODMAN_STATE, 'calls.jsonl',), 'utf8',).catch(function empty() {
+    return '';
+  },);
+  return text.split('\n',)
+    .filter(function kept(line,) {
+      return line !== '';
+    },)
+    .map(function parsed(line,) {
+      return JSON.parse(line,) as readonly string[];
+    },);
+}
+
+/**
+ Reads the stand-in's image rows.
+
+ @returns image rows in the stand-in state
+
+ @example
+ ```ts
+ const images = await fakeImages();
+ ```
+ */
+async function fakeImages(): Promise<readonly { RepoTags: string[] }[]> {
+  /**
+   State text written by the stand-in.
+   */
+  const text = await readFile(join(PODMAN_STATE, 'state.json',), 'utf8',).catch(function empty() {
+    return '{"builds":[],"containers":[],"images":[]}';
+  },);
+  return (JSON.parse(text,) as { images: { RepoTags: string[] }[] }).images;
+}
+
+/**
+ Writes the stand-in's state before one step.
+
+ @param state - image and container rows to start with
+
+ @example
+ ```ts
+ await writeFakeState({ images: [], containers: [] });
+ ```
+ */
+async function writeFakeState(state: {
+  readonly builds?: readonly string[];
+  readonly containers?: readonly { Image: string; Labels: Record<string, string>; Names: string[]; State: string }[];
+  readonly images?: readonly { Created: number; RepoTags: string[] }[];
+},): Promise<void> {
+  await writeFile(
+    join(PODMAN_STATE, 'state.json',),
+    JSON.stringify({
+      builds: state.builds ?? [],
+      containers: state.containers ?? [],
+      images: state.images ?? [],
+    },),
+  );
+}
+
+//endregion Helpers
+
+await describe({
+  name: 'Podman dev-tools image',
+  children: [
+    it({
+      name: 'parses only dev-tools image tags newest first and runs both bake scripts from its Containerfile',
+      fn: async () => {
+        /**
+         Listing rows with mixed repositories and both Podman tag fields.
+         */
+        const rows = podmanDevToolsImagesOf(JSON.stringify([
+          { Created: 10, RepoTags: [`${PODMAN_DEV_TOOLS_IMAGE_NAME}:old`,], },
+          { Created: 20, Names: [`${PODMAN_DEV_TOOLS_IMAGE_NAME}:new`,], },
+          { Created: 30, RepoTags: ['docker.io/library/ubuntu:24.04',], },
+        ],),);
+        expect(rows,).toEqual([
+          { created: 20, reference: `${PODMAN_DEV_TOOLS_IMAGE_NAME}:new`, },
+          { created: 10, reference: `${PODMAN_DEV_TOOLS_IMAGE_NAME}:old`, },
+        ],);
+        /**
+         Recipe the image holds.
+         */
+        const recipe = await devToolsRecipeOf({ root: LOCK_ROOT, },);
+        /**
+         Containerfile text generated for the recipe.
+         */
+        const text = containerfileOf(recipe,);
+        expect(text,).toContain(`FROM ${PODMAN_BASE_IMAGE}`,);
+        expect(text,).toContain(`LABEL ${PODMAN_DEV_TOOLS_LABEL}="${recipe.digest}"`,);
+        expect(text,).toContain('COPY mvm-dev-tools-recipe.sh /root/mvm-dev-tools-recipe.sh',);
+        expect(text,).toContain('COPY mvm-machine-traces-removal.sh /root/mvm-machine-traces-removal.sh',);
+        expect(text.indexOf('/bin/sh /root/mvm-dev-tools-recipe.sh',),).toBeGreaterThan(-1,);
+        expect(text.indexOf('/bin/sh /root/mvm-machine-traces-removal.sh',),).toBeGreaterThan(
+          text.indexOf('/bin/sh /root/mvm-dev-tools-recipe.sh',),
+        );
+        expect(text,).toContain('rm --force /root/mvm-dev-tools-recipe.sh /root/mvm-machine-traces-removal.sh',);
+      },
+    },),
+    it({
+      name: 'builds on first use, reuses the digest image, falls back without a lock, and prunes only unused old images',
+      fn: async () => {
+        await writeFakeState({},);
+        /**
+         Recipe whose digest names the current image.
+         */
+        const recipe = await devToolsRecipeOf({ root: LOCK_ROOT, },);
+        /**
+         Reference the first build must produce.
+         */
+        const current = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:${recipe.digest}`;
+        expect(await ensureDefaultPodmanImage(),).toBe(current,);
+        /**
+         Builds after first use.
+         */
+        const builtCount = (await podmanCalls()).filter(function build(args,) {
+          return args[0] === 'build';
+        },).length;
+        expect(builtCount,).toBe(1,);
+        expect(await ensureDefaultPodmanImage(),).toBe(current,);
+        /**
+         Builds after the second selection, which reuses the image.
+         */
+        const buildCountAfterReuse = (await podmanCalls()).filter(function build(args,) {
+          return args[0] === 'build';
+        },).length;
+        expect(buildCountAfterReuse,).toBe(builtCount,);
+        await podmanCreate({ image: '', name: 'dev-tools-default', },);
+        expect(
+          await readFile(join(PODMAN_STATE, 'state.json',), 'utf8',),
+        ).toContain(current,);
+
+        /**
+         Folder with no lock above it for the plain fallback.
+         */
+        const noLock = join(home, 'no-lock',);
+        await mkdir(noLock, { recursive: true, },);
+        process.env.MVM_DEV_TOOLS_LOCK_ROOT = noLock;
+        /**
+         Image chosen when no lock is found.
+         */
+        const plain = await ensureDefaultPodmanImage();
+        process.env.MVM_DEV_TOOLS_LOCK_ROOT = LOCK_ROOT;
+        expect(plain,).toBe(PODMAN_BASE_IMAGE,);
+
+        /**
+         Older reference the update must prune when no container uses it.
+         */
+        const old = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:older`;
+        await writeFakeState({
+          images: [
+            { Created: 1, RepoTags: [old,], },
+          ],
+        },);
+        expect(await updatePodmanDevToolsImage(),).toBe(current,);
+        expect(
+          (await fakeImages()).map(function tag(row,) {
+            return row.RepoTags[0];
+          },),
+        ).toEqual([current,],);
+        await writeFakeState({
+          containers: [
+            { Image: old, Labels: {}, Names: ['mvm-holds-old',], State: 'running', },
+          ],
+          images: [
+            { Created: 1, RepoTags: [old,], },
+          ],
+        },);
+        await updatePodmanDevToolsImage();
+        expect(
+          (await fakeImages()).some(function oldKept(row,) {
+            return row.RepoTags.includes(old,);
+          },),
+        ).toBe(true,);
+        expect((await listPodmanDevToolsImages()).length,).toBeGreaterThan(0,);
+      },
+    },),
+  ],
+},);

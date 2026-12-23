@@ -18,7 +18,6 @@ import {
   floorsInEffect,
 } from '../size-request.ts';
 import {
-  PODMAN_DEFAULT_IMAGE,
   PODMAN_IDLE_COMMAND,
   podmanContainerName,
   validatePodmanName,
@@ -80,7 +79,7 @@ export function listedNames({
 
  @param name - machine name without mvm's prefix
 
- @param image - container image, or omitted for Alpine
+ @param image - container image, or omitted for the dev-tools image (plain Ubuntu without a lock)
 
  @param vcpus - fewest virtual CPUs the container may have, or omitted for the default floor
 

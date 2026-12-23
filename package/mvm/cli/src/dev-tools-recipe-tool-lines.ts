@@ -24,6 +24,7 @@ import {
   DEV_TOOLS_ROOT,
   DEV_TOOLS_RUSTUP_CARGO_HOME,
   DEV_TOOLS_RUSTUP_HOME,
+  DEV_TOOLS_RUSTUP_INIT_PATH,
 } from './dev-tools-recipe-paths.ts';
 import {
   DEV_TOOLS_PACKAGES,
@@ -211,11 +212,11 @@ export function rustLinesOf(pins: DevToolsRecipePins,): readonly string[] {
     .join('',);
   return [
     `echo ${quotedWord(`mvm dev tools: installing rustup ${pins.rustupInit.release}`,)}`,
-    `curl --fail --location --retry 2 --max-time 600 --output /root/mvm-dev-tools-rustup-init ${pins.rustupInit.url}`,
-    String.raw`printf '%s  %s\n' ${pins.rustupInit.sha256} /root/mvm-dev-tools-rustup-init | sha256sum --check --strict -`,
-    'chmod 0755 /root/mvm-dev-tools-rustup-init',
-    `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} /root/mvm-dev-tools-rustup-init --yes --profile minimal --default-toolchain ${quotedWord(pins.rust.release,)} --no-modify-path`,
-    'rm --force /root/mvm-dev-tools-rustup-init',
+    `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_RUSTUP_INIT_PATH} ${pins.rustupInit.url}`,
+    String.raw`printf '%s  %s\n' ${pins.rustupInit.sha256} ${DEV_TOOLS_RUSTUP_INIT_PATH} | sha256sum --check --strict -`,
+    `chmod 0755 ${DEV_TOOLS_RUSTUP_INIT_PATH}`,
+    `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} ${DEV_TOOLS_RUSTUP_INIT_PATH} --yes --profile minimal --default-toolchain ${quotedWord(pins.rust.release,)} --no-modify-path`,
+    `rm --force ${DEV_TOOLS_RUSTUP_INIT_PATH}`,
     `echo ${quotedWord(`mvm dev tools: installing Rust ${pins.rust.release}`,)}`,
     `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup toolchain install ${quotedWord(pins.rust.release,)} --profile minimal${componentFlags} --no-self-update`,
     `RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} CARGO_HOME=${DEV_TOOLS_RUSTUP_CARGO_HOME} ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup default ${quotedWord(pins.rust.release,)} >/dev/null`,
