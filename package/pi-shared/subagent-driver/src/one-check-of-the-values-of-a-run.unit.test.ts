@@ -353,9 +353,18 @@ const COMMANDS: readonly CommandUnderTest[] = [
       'retryBaseSeconds',
       'startPauseSeconds',
     ],
-    optionOf: optionNameOf,
+    optionOf: function optionOfDriver(key,) {
+      const names: Partial<Record<keyof typeof VALID, string>> = {
+        promptFile: 'prompt-file',
+        wallSeconds: 'wall-seconds',
+      };
+      return names[key] ?? optionNameOf(key,);
+    },
     parse: function parseDriver(key, value) {
-      const option = `--${optionNameOf(key,)}`;
+      const optionNames: Partial<Record<keyof typeof VALID, string>> = {
+        promptFile: 'prompt-file',
+        wallSeconds: 'wall-seconds',
+      };
       return parseDriverOptions(wordsOf({
         base: {
           '--run-folder': '/run',
@@ -367,7 +376,7 @@ const COMMANDS: readonly CommandUnderTest[] = [
           '--turn-cap': '8',
         },
         changed: {
-          option,
+          option: `--${optionNames[key] ?? optionNameOf(key,)}`,
           value: String(value,),
         },
       },),);
@@ -564,23 +573,16 @@ const COMMANDS: readonly CommandUnderTest[] = [
     ],
     optionOf: optionNameOf,
     parse: function parseSendBack(key, value) {
-      const base = (key === 'briefFile')
-        ? {
-          '--name': 'a',
-          '--run': '1',
-        }
-        : {
-          '--name': 'a',
-          '--run': '1',
-          '--turn-cap-continue': '',
-        };
-      return parseSendBackOptions(wordsOf({
-        base,
-        changed: {
-          option: `--${optionNameOf(key,)}`,
-          value: String(value,),
-        },
-      },),);
+      const entries: Record<string, string> = {
+        '--name': 'a',
+        '--run': '1',
+        ...((key === 'briefFile') ? {} : { '--turn-cap-continue': '', }),
+      };
+      entries[`--${optionNameOf(key,)}`] = String(value,);
+      return parseSendBackOptions(Object.entries(entries,)
+        .map(function wordOf([option, optionValue,],) {
+          return (option === '--turn-cap-continue') ? option : `${option}=${optionValue}`;
+        },),);
     },
   },
   {
@@ -718,19 +720,21 @@ const START_COMMAND_FILES = [
  ```
  */
 function codeWithoutComments(source: string,): string {
-  const kept: string[] = [];
-  let inBlock = false;
+  const state: { inBlock: boolean; readonly kept: string[] } = {
+    inBlock: false,
+    kept: [],
+  };
   for (const line of source.split('\n',)) {
     const trimmed = line.trim();
-    if (inBlock) {
+    if (state.inBlock) {
       if (trimmed.includes('*/',)) {
-        inBlock = false;
+        state.inBlock = false;
       }
       continue;
     }
     if (trimmed.startsWith('/*',)) {
       if (!trimmed.includes('*/',)) {
-        inBlock = true;
+        state.inBlock = true;
       }
       continue;
     }
@@ -738,9 +742,9 @@ function codeWithoutComments(source: string,): string {
       continue;
     }
     const commentAt = line.indexOf('//',);
-    kept.push((commentAt === (-1)) ? line : line.slice(0, commentAt,),);
+    state.kept.push((commentAt === (-1)) ? line : line.slice(0, commentAt,),);
   }
-  return kept.join('\n',);
+  return state.kept.join('\n',);
 }
 
 await describe({
@@ -972,17 +976,10 @@ await describe({
           name: 'send-back refuses a run number or turn cap that is not a whole number with the shared words',
           fn: async () => {
             for (const key of ['runNumber', 'turnCap',] as const) {
-              expect(messageOf(() => parseSendBackOptions(wordsOf({
-                base: {
-                  '--name': 'a',
-                  '--run': '1',
-                  '--turn-cap-continue': '',
-                },
-                changed: {
-                  option: `--${optionNameOf(key,)}`,
-                  value: '1.5',
-                },
-              },),),),).toContain(`--${optionNameOf(key,)} must be a whole number above zero`,);
+              const words = (key === 'runNumber')
+                ? ['--name=a', '--run=1.5', '--turn-cap-continue',]
+                : ['--name=a', '--run=1', '--turn-cap-continue', '--turn-cap=1.5',];
+              expect(messageOf(() => parseSendBackOptions(words,),),).toContain(`--${optionNameOf(key,)} must be a whole number above zero`,);
             }
           },
         },),
@@ -1026,15 +1023,15 @@ await describe({
               'is too small to start a Pi run',
               'names no run folder',
             ];
-            const sharedFiles: readonly string[] = [
+            const sharedFiles = new Set([
               'checking-the-values-of-a-run.ts',
               'absolute-folder-of-a-run.ts',
               'checking-a-batch-entry.ts',
               'checking-a-time-limit.ts',
               'the-time-limit-of-one-task.ts',
-            ];
+            ],);
             const files = START_COMMAND_FILES.filter(function isAStartCommand(file,) {
-              return !sharedFiles.includes(file,);
+              return !sharedFiles.has(file,);
             },);
             const codes = await Promise.all(files.map(async function codeOf(file,) {
               return [file, codeWithoutComments(await readFile(join(SOURCE_FOLDER, file,), 'utf8',),),] as const;
