@@ -3,6 +3,75 @@
 Pi Spawn provides `spawn-pi`,
 a visible child Pi session launcher with result forwarding back into the parent Pi session.
 
+## What it does
+
+Run `spawn-pi` from a Pi session with this extension loaded,
+passing the child prompt.
+The sample shell starts in an invented project folder
+and prints the invented parent Pi session mapping the extension writes:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/spawn-child.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-child-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-child-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-child-still-light.svg">
+<img src="asset/readme/spawn-child-animated-light.svg" width="1024" height="464" alt="Terminal recording: spawn-pi starts an invented child Pi session, and the labelled parent Pi stand-in shows the forwarded last assistant message.">
+</picture>
+</a>
+
+The CLI prints a spawn identifier and opens a terminal window running `pi` on that prompt.
+When the child finishes,
+the parent Pi session receives the child's session details and last assistant message.
+
+The recordings use labelled stand-ins for `terminal-exec`,
+`pi` and a parent Pi session:
+no terminal window opens,
+no model is called,
+and the task,
+child answer and session identifiers are invented.
+Lines from the stand-ins start with `terminal-exec (stand-in):`,
+`pi (stand-in):` or `parent pi (stand-in):`.
+The `until grep` command waits for the `pi` stand-in to write `~/stand-in.log`,
+and the `parent-pi` stand-in prints the message the parent Pi session receives.
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+Pass `--cwd` to choose the child's working directory and `--extra-arguments` to add Pi flags:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/extra-arguments-and-cwd.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/extra-arguments-and-cwd-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/extra-arguments-and-cwd-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/extra-arguments-and-cwd-still-light.svg">
+<img src="asset/readme/extra-arguments-and-cwd-animated-light.svg" width="1024" height="376" alt="Terminal recording: spawn-pi passes a working directory and extra Pi arguments to the labelled child Pi stand-in.">
+</picture>
+</a>
+
+The child runs in the chosen folder and receives the extra `--model` and `--thinking` flags.
+
+If no parent Pi session mapping exists,
+`spawn-pi` warns and starts an unlinked child without result forwarding:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/without-parent-session.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/without-parent-session-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/without-parent-session-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/without-parent-session-still-light.svg">
+<img src="asset/readme/without-parent-session-animated-light.svg" width="1024" height="310" alt="Terminal recording: spawn-pi warns that it found no parent Pi session, launches the labelled child stand-in without result forwarding, and prints its JSON result.">
+</picture>
+</a>
+
+The child terminal still opens,
+and the CLI prints `{"resultForwarding":false}`.
+The stand-in log shows `PI_SPAWN_ID=(unset)`,
+so the child has no result-forwarding identity.
+
+**Known issue**:
+the line that starts with `logger file sink:` is an internal notice.
+It appears in a folder with no `node_modules` in it or above it,
+and nothing is wrong when you see it
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
 ## Pi dependency trust
 
 PZB:
