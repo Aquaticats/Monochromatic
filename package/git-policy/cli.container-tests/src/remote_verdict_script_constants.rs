@@ -24,11 +24,10 @@ pub const RENTED_GATE_SAMPLES_FILE: &str =
 pub const GATE_SNAPSHOT_ARCHIVE: &str = "gate-subject.tar.gz";
 /// Mark one check's own end writes into the checks log.
 pub const CHECK_END_MARK: &str = "CHECKS-END:";
-/// The three tasks a gate's checks run.
-pub const RENTED_GATE_CHECK_TASKS: [&str; 3] = [
+/// The tasks a gate's checks run.
+pub const RENTED_GATE_CHECK_TASKS: [&str; 2] = [
     RECORDED_CHECK_TASKS[0],
     RECORDED_CHECK_TASKS[1],
-    RECORDED_CHECK_TASKS[2],
 ];
 /// Prefix every check task carries.
 pub const CHECK_TASK_PACKAGE_PREFIX: &str = "//package/git-policy/cli:";

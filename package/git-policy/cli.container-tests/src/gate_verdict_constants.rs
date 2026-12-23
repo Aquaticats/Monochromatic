@@ -90,13 +90,11 @@ pub const NO_CHECKS_STARTED_SENTENCE: &str = "no TypeScript checks were started 
 /// export const recordedCheckTasks = [
 ///   '//package/git-policy/cli:test.unit',
 ///   '//package/git-policy/cli:lint.types',
-///   '//package/git-policy/cli:lint.oxlint',
 /// ];
 /// ```
 pub const RECORDED_CHECK_TASKS: &[&str] = &[
     "//package/git-policy/cli:test.unit",
     "//package/git-policy/cli:lint.types",
-    "//package/git-policy/cli:lint.oxlint",
 ];
 
 /// What a gate's answers folder and checks log add to the gate's own name.

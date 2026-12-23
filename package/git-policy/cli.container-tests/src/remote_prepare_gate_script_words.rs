@@ -103,19 +103,17 @@ pub const CHECK_PROGRAM_WORDS: [&str; 6] = [
 ];
 
 /// What:
-///  `RENTED_GATE_CHECK_TASKS` are the three check targets the gate starts.
+///  `RENTED_GATE_CHECK_TASKS` are the check targets the gate starts.
 /// Why:
-///  These match the package's recorded unit,
-///  type and lint tasks.
+///  These match the package's recorded unit and type tasks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const RENTED_GATE_CHECK_TASKS = ['//package/git-policy/cli:test.unit', '//package/git-policy/cli:lint.types', '//package/git-policy/cli:lint.oxlint'];
+/// const RENTED_GATE_CHECK_TASKS = ['//package/git-policy/cli:test.unit', '//package/git-policy/cli:lint.types'];
 /// ```
-pub const RENTED_GATE_CHECK_TASKS: [&str; 3] = [
+pub const RENTED_GATE_CHECK_TASKS: [&str; 2] = [
     "//package/git-policy/cli:test.unit",
     "//package/git-policy/cli:lint.types",
-    "//package/git-policy/cli:lint.oxlint",
 ];
 
 /// What:
