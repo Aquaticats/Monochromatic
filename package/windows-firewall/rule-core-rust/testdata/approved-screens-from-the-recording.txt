@@ -97,6 +97,8 @@ One kind of rule, for a program or a whole folder. Enter never changes anything.
     4  visitors  port 25565, your home network
                  java.exe
 
+  To find one in the list:  wfwc rules <words from its path>
+
   Type a number to change or delete one, or press Enter to leave: [Enter]
   To find any other rule on this PC:  wfwc rules file sharing
 

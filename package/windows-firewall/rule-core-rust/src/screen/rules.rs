@@ -191,6 +191,12 @@ pub fn rules_list_screen(
         lines.push(row_line);
     }
     lines.push(Line::empty());
+    lines.push(command_line(
+        "  To find one in the list:  ",
+        "wfwc rules <words from its path>",
+        "",
+    ));
+    lines.push(Line::empty());
     return Screen::new(lines, Some(rule_choice_question(list.entries.len())));
 }
 

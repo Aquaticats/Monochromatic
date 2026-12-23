@@ -290,6 +290,13 @@ fn long_rules_list_starts_with_heading_and_ends_with_question() {
     );
     assert!(text.contains("folder48"));
     assert!(text.contains("program9.exe"));
+    let tail: Vec<&str> = text.lines().rev().take(4).collect();
+    assert!(
+        tail.iter()
+            .any(|line| return line.contains("To find one in the list:")
+                && line.contains("wfwc rules <words from its path>")),
+        "tail: {tail:?}"
+    );
 }
 
 #[test]

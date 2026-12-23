@@ -250,6 +250,8 @@ fn lasting_answer_in_rules_list_shows_no_duration() {
         "    1  allowed   cargo.exe",
         "                 C:\\Games\\cargo.exe",
         "",
+        "  To find one in the list:  wfwc rules <words from its path>",
+        "",
         "  Type a number to change or delete one, or press Enter to leave: ",
     ]
     .join("\n");
