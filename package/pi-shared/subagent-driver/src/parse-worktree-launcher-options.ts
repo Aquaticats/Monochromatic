@@ -6,6 +6,10 @@
 
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
+import {
+  TASK_TIME_LIMIT_NOT_ENFORCED_OPTION,
+  secondsWithinTheTaskTimeLimit,
+} from './the-time-limit-of-one-task.ts';
 import { IDLE_SECONDS_OF_A_RUN, } from './driver-constants.ts';
 import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
@@ -36,7 +40,7 @@ import {
 export const WORKTREE_LAUNCHER_USAGE: string =
   'start-pi-run-in-a-worktree --name=<run name> --branch=<branch> --prompt=<file> --cpu-percent=<percent> --memory=<size> --tasks=<count> --wall=<seconds> '
     + '[--base=<commit or branch>] [--run=<number>] [--session=<file>] [--provider=<name>] [--model=<name>] [--turn-cap=<n>] '
-    + '[--idle-seconds=<n>] [--runs-folder=<folder>] [--checkout-folder=<folder>] [--wait-for-the-git-wrapper]';
+    + '[--no-enforce-task-time-limit] [--idle-seconds=<n>] [--runs-folder=<folder>] [--checkout-folder=<folder>] [--wait-for-the-git-wrapper]';
 
 /**
  The branch name that tells the launcher to run in the checkout itself, without making a worktree.
@@ -293,10 +297,13 @@ export function parseWorktreeLauncherOptions({
       value: parsed.tasks,
       name: 'tasks',
     },),),
-    wallSeconds: requiredSeconds(optionOf({
-      value: parsed.wall,
-      name: 'wall',
-    },),),
+    wallSeconds: secondsWithinTheTaskTimeLimit({
+      option: optionOf({
+        value: parsed.wall,
+        name: 'wall',
+      },),
+      notEnforced: parsed[TASK_TIME_LIMIT_NOT_ENFORCED_OPTION] === true,
+    },),
     ...(parsed.run === undefined ? {} : { runNumber: requiredPositiveNumber(optionOf({
       value: parsed.run,
       name: 'run',
@@ -367,6 +374,7 @@ type WrittenValues = {
   readonly memory?: string;
   readonly tasks?: string;
   readonly wall?: string;
+  readonly [TASK_TIME_LIMIT_NOT_ENFORCED_OPTION]?: boolean;
   readonly run?: string;
   readonly session?: string;
   readonly provider?: string;
@@ -415,6 +423,7 @@ function writtenValuesIn(commandLine: readonly string[],): WrittenValues {
         memory: { type: 'string', },
         tasks: { type: 'string', },
         wall: { type: 'string', },
+        [TASK_TIME_LIMIT_NOT_ENFORCED_OPTION]: { type: 'boolean', },
         run: { type: 'string', },
         session: { type: 'string', },
         provider: { type: 'string', },
