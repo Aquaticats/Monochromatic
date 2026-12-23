@@ -152,6 +152,15 @@ pub(crate) struct ActorState {
     /// Count of single-track lookups in host tests.
     #[cfg(test)]
     pub(crate) track_lookups: usize,
+    /// Count of table-fill rows visited in host tests, held or not.
+    #[cfg(test)]
+    pub(crate) gain_rows_visited: usize,
+    /// Count of table-fill rows looked up in host tests.
+    #[cfg(test)]
+    pub(crate) gain_rows_looked_up: usize,
+    /// Count of cache-records preload calls in host tests.
+    #[cfg(test)]
+    pub(crate) preload_calls: usize,
 }
 
 /// Cache operations performed on the actor thread.
@@ -162,6 +171,14 @@ impl ActorState {
         unit: &str,
         listed: &PrivacyCacheListed,
     ) -> Option<Decision> {
+        // What:     Mark the first screen seen on the first lookup so preload runs after it.
+        // Why:      A headless start with no window still runs the cache-records preload before the library walk.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.noteFirstScreen();
+        // ```
+        self.note_first_screen();
         #[cfg(test)]
         {
             self.track_lookups += 1;

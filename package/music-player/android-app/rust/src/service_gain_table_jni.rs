@@ -2,10 +2,10 @@
 //!
 //! What:
 //! `nativeTableGain` answers one track's saved gain from the table without waiting for the cache actor,
-//! and `nativeSetStartableTracks` sends the player's ordered startable addresses without waiting for a reply.
+//! and `nativeSetStartableTracks` names the playing and open pages plus the visible rows without waiting.
 //! Why:
 //! A track start on Android reads the table at once,
-//! including a start from the notification, a headset or a car with no window open.
+//! and every scroll sends only page names and bounded visible rows.
 
 /// Import JNI helpers for reading strings and array elements inside a panic-guarded body.
 use crate::jni_call::{
@@ -13,8 +13,11 @@ use crate::jni_call::{
     ReadJavaString,
     run_with_env,
 };
-/// Import the service handle reference helper.
-use crate::service::service_ref;
+/// Import the service handle reference helper and the compact startable message.
+use crate::service::{
+    StartableRequest,
+    service_ref,
+};
 /// Import the JNI error result type used by helper bodies.
 use jni::errors::Result as JniResult;
 /// Import the JNI array, class and string wrapper types used by the entries.
@@ -45,6 +48,27 @@ use jni::{
 /// const GAIN_NOT_KNOWN = Number.NaN; // Kotlin's Float.isNaN maps it back to null
 /// ```
 const GAIN_NOT_KNOWN: jfloat = f32::NAN;
+
+/// Helper body reading one Java string where an empty string means no value.
+struct ReadOptionalJavaString<'a, 'local> {
+    /// Borrowed Java string to convert.
+    text: &'a JString<'local>,
+}
+
+/// Run the optional Java string conversion inside the borrowed JNI environment.
+impl<'local> JniBody<'local, Option<String>> for ReadOptionalJavaString<'_, 'local> {
+    /// Read the string and map an empty value to None.
+    fn run(
+        self,
+        env: &mut Env<'local>,
+    ) -> JniResult<Option<String>> {
+        let text: String = self.text.try_to_string(env)?;
+        if text.is_empty() {
+            return Ok(None);
+        }
+        return Ok(Some(text));
+    }
+}
 
 /// Helper body reading a Java string array into owned Rust strings.
 struct ReadJavaStrings<'a, 'local> {
@@ -153,13 +177,17 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeTab
     };
 }
 
-/// Send the player's ordered startable track addresses to the actor without waiting for a reply.
+/// Send the named pages, saved track, and visible rows to the actor without waiting for a reply.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSetStartableTracks<'local>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,
-    uris: JObjectArray<'local, JString<'local>>,
+    saved: JString<'local>,
+    playing_page: JString<'local>,
+    open_page: JString<'local>,
+    visible_page: JObjectArray<'local, JString<'local>>,
+    visible_search: JObjectArray<'local, JString<'local>>,
 ) {
     // What:     Rebuild the service handle reference, returning when there is no service.
     // Why:      With no service yet there is no gain table to prefer these tracks in.
@@ -171,28 +199,77 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSet
     let Some(service) = service_ref(handle) else {
         return;
     };
-    // What:     Read the Java address array into owned Rust strings.
-    // Why:      The actor keeps the ordered list after the JNI call returns.
+    // What:     Read the saved track and page names, where an empty string means absent.
+    // Why:      Page names keep the message constant-size whatever the page's row count.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const addresses = runWithEnv(env, "nativeSetStartableTracks", () => readStrings(uris)); if (addresses === null) return;
+    // const saved = runWithEnv(env, "saved", () => optionalString(savedArg));
     // ```
-    let Some(addresses) = run_with_env(
+    let Some(saved_option) = run_with_env(
         &mut env,
-        "nativeSetStartableTracks",
-        ReadJavaStrings {
-            texts: &uris,
+        "nativeSetStartableTracks.saved",
+        ReadOptionalJavaString {
+            text: &saved,
         },
     ) else {
         return;
     };
-    // What:     Queue the addresses for the actor and return without waiting for any reply.
+    let Some(playing_page_option) = run_with_env(
+        &mut env,
+        "nativeSetStartableTracks.playing",
+        ReadOptionalJavaString {
+            text: &playing_page,
+        },
+    ) else {
+        return;
+    };
+    let Some(open_page_option) = run_with_env(
+        &mut env,
+        "nativeSetStartableTracks.open",
+        ReadOptionalJavaString {
+            text: &open_page,
+        },
+    ) else {
+        return;
+    };
+    // What:     Read the two visible-row arrays into owned Rust strings.
+    // Why:      The actor keeps these screenful lists after the JNI call returns.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const visiblePage = readStrings(visiblePageArg); const visibleSearch = readStrings(visibleSearchArg);
+    // ```
+    let Some(visible_page_rows) = run_with_env(
+        &mut env,
+        "nativeSetStartableTracks.visible_page",
+        ReadJavaStrings {
+            texts: &visible_page,
+        },
+    ) else {
+        return;
+    };
+    let Some(visible_search_rows) = run_with_env(
+        &mut env,
+        "nativeSetStartableTracks.visible_search",
+        ReadJavaStrings {
+            texts: &visible_search,
+        },
+    ) else {
+        return;
+    };
+    // What:     Queue the compact message for the actor and return without waiting for any reply.
     // Why:      The player sends this message without blocking a frame on the cache actor.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // service.setStartableTracks(addresses);
+    // service.setStartableRequest({ saved, playingPage: playing_page, openPage: open_page, visiblePage, visibleSearch });
     // ```
-    service.set_startable_tracks(addresses);
+    service.set_startable_request(StartableRequest {
+        saved: saved_option,
+        playing_page: playing_page_option,
+        open_page: open_page_option,
+        visible_page: visible_page_rows,
+        visible_search: visible_search_rows,
+    });
 }

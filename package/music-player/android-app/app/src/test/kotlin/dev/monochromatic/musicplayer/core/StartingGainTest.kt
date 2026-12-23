@@ -66,6 +66,39 @@ class StartingGainTest {
         assertTrue("a table hit asks nothing more", !gainLookupNeeded(tableGain = TABLE_GAIN))
     }
 
+    /** A miss that finds its saved gain in the cache while the file opens starts at that gain. */
+    @Test
+    fun aMissThatFindsTheSavedGainInTheCacheWhileTheFileOpensStartsAtThatGain() {
+        // What:     A table miss starts the lookup while the file opens; the cache answer belongs to that opening.
+        // Why:      The saved gain is used before the native load when the cache answers in time.
+        assertTrue("a table miss asks the cache", gainLookupNeeded(tableGain = null))
+        /** Action chosen for the cache's answer while the file opens. */
+        val delivery: GainDelivery = gainDelivery(
+            generation = FIRST_GENERATION,
+            pendingGeneration = FIRST_GENERATION,
+            loadedGeneration = NO_LOADED_GENERATION,
+            gain = OPENING_GAIN,
+        )
+        assertEquals(GainDelivery.ForOpening(OPENING_GAIN), delivery)
+        /** Gain stored on the opening load when the cache answer arrived. */
+        val stored: Float = (delivery as GainDelivery.ForOpening).gain
+        assertEquals(OPENING_GAIN, startingGain(tableGain = null, gainFoundWhileOpening = stored), 0.0f)
+        assertEquals(
+            "cache-while-opening",
+            startingGainSourceLabel(tableGain = null, gainFoundWhileOpening = stored),
+        )
+    }
+
+    /** The start log's source label names the table, the opening cache answer, or none. */
+    @Test
+    fun theStartSourceLabelNamesTheTableTheOpeningCacheAnswerOrNone() {
+        // What:     `assertEquals` compares each branch of the pure label rule with its expected log word.
+        // Why:      The emulator check reads the source label from the start line.
+        assertEquals("table", startingGainSourceLabel(tableGain = TABLE_GAIN, gainFoundWhileOpening = OPENING_GAIN))
+        assertEquals("cache-while-opening", startingGainSourceLabel(tableGain = null, gainFoundWhileOpening = OPENING_GAIN))
+        assertEquals("none", startingGainSourceLabel(tableGain = null, gainFoundWhileOpening = null))
+    }
+
     /** A gain resolved while the file opens is stored for that opening load and becomes its starting gain. */
     @Test
     fun aGainThatArrivesWhileTheFileOpensIsUsedAtTheStart() {

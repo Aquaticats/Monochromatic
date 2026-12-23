@@ -307,8 +307,8 @@ pub(crate) fn run(
                     answer,
                 } => actor.receive_keystore_retry_answer(attempt, answer),
                 Read::SetStartableTracks {
-                    addresses,
-                } => actor.set_startable_tracks(addresses),
+                    request: startable,
+                } => actor.set_startable_request(startable),
                 #[cfg(test)]
                 Read::Hold {
                     started,

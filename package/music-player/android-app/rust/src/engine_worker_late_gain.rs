@@ -232,6 +232,7 @@ impl CallbackGain {
     /// ```ts
     /// targetGain(): number { return this.change.targetGain(); }
     /// ```
+    #[cfg(test)]
     pub(crate) fn target_gain(&self) -> f32 {
         // What:     Return the inner state's current target widened or narrowed to `f32`.
         // Why:      It is the value the worker last stored as the track's normalization gain.

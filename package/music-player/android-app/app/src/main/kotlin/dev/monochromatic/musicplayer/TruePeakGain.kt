@@ -6,6 +6,10 @@
 package dev.monochromatic.musicplayer
 
 import android.content.Context
+import dev.monochromatic.musicplayer.core.StartableTracks
+import dev.monochromatic.musicplayer.core.displayRootOf
+import dev.monochromatic.musicplayer.core.pageIdentityForDisplayPath
+import dev.monochromatic.musicplayer.core.relativeDisplayPaths
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +26,14 @@ object TruePeakGain {
     /** The cached native service handle, `0` until created. */
     @Volatile
     private var handle: Long = 0L
+
+    /**
+     * What:     `pendingStartable` holds the newest compact startable message sent before the native service existed.
+     * Why:      A player composition can run before the library scan creates the service; the handle creation sends
+     *           this message so those startable tracks are still preferred.
+     */
+    @Volatile
+    private var pendingStartable: StartableTracks? = null
 
     /** Whether the first cache access after a lost or unreachable answer still checks for a new generation. */
     private val generationCheckPending: AtomicBoolean = AtomicBoolean(false)
@@ -72,7 +84,23 @@ object TruePeakGain {
                     KeystoreNotices.reportKeystoreAnswer(answer)
                 },
             )
-            handle = NativeBridge.nativeTruePeakServiceCreateWithKeystore(cacheDir, loader)
+            /** Shared native service handle this first call created, or 0 when creation failed. */
+            val created: Long = NativeBridge.nativeTruePeakServiceCreateWithKeystore(cacheDir, loader)
+            handle = created
+            // What:     Send the newest compact startable message that arrived before the service existed.
+            // Why:      The actor fills those tracks first, and the player's composition never created the service
+            //           itself in the host tests or before the scan.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const pending = pendingStartable;
+            // if (created !== 0n && pending !== null) sendStartable(created, pending);
+            // ```
+            /** Newest compact startable message stored before this service existed, or null when none arrived. */
+            val pending: StartableTracks? = pendingStartable
+            if (created != 0L && pending != null) {
+                sendStartable(created, pending)
+            }
         }
         return handle
     }
@@ -159,6 +187,166 @@ object TruePeakGain {
         }
     }
 
+    // What:     `fun tableGain(uri: String): Float?` reads one track's saved gain from the native memory table,
+    //           returning null when it is not known or no cache service exists yet.
+    // Why:      A track start reads this without creating the service and without waiting for the cache actor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function tableGain(uri: string): number | null {
+    //   if (handle === 0n) return null;
+    //   const gain = NativeBridge.nativeTableGain(handle, uri);
+    //   return Number.isNaN(gain) ? null : gain;
+    // }
+    // ```
+    /**
+     * Returns the gain saved in the shared memory table for [uri], or null when it is not known.
+     *
+     * @param uri track address whose saved gain is read
+     */
+    fun tableGain(uri: String): Float? {
+        /**
+         * What:     `val h: Long = handle` reads the shared native service handle without creating it.
+         * Why:      A load before any service exists must not bring one up or wait for anything.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const h = handle;
+         * ```
+         */
+        val h: Long = handle
+        // What:     `if (h == 0L) return null` answers "not known" when no service has opened yet.
+        // Why:      There is no table to read before the service exists.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (h === 0n) return null;
+        // ```
+        if (h == 0L) {
+            return null
+        }
+        /**
+         * What:     `val gain: Float = NativeBridge.nativeTableGain(h, uri)` asks the table for the track's gain.
+         * Why:      The native side answers from the lock-free snapshot without a message or a wait.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const gain = NativeBridge.nativeTableGain(h, uri);
+         * ```
+         */
+        val gain: Float = NativeBridge.nativeTableGain(h, uri)
+        // What:     `if (gain.isNaN()) return null` maps the not-known sentinel to a Kotlin null.
+        // Why:      Callers tell a saved gain from a table miss with one nullable answer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (Number.isNaN(gain)) return null;
+        // ```
+        if (gain.isNaN()) {
+            return null
+        }
+        // What:     Return the known gain.
+        // Why:      The start uses it as its starting gain and asks for no further lookup.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return gain;
+        // ```
+        return gain
+    }
+
+    /** Send one compact startable message through the native entry. */
+    private fun sendStartable(
+        h: Long,
+        request: StartableTracks,
+    ) {
+        // What:     Pass empty strings for absent values and the two bounded visible-row arrays.
+        // Why:      The JNI entry reads fixed arguments whose absent strings mean none.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // NativeBridge.nativeSetStartableTracks(h, request.saved ?? "", request.playingPage ?? "",
+        //   request.openPage ?? "", request.visiblePage.toTypedArray(), request.visibleSearch.toTypedArray());
+        // ```
+        NativeBridge.nativeSetStartableTracks(
+            handle = h,
+            saved = request.saved ?: "",
+            playingPage = request.playingPage ?: "",
+            openPage = request.openPage ?: "",
+            visiblePage = request.visiblePage.toTypedArray(),
+            visibleSearch = request.visibleSearch.toTypedArray(),
+        )
+    }
+
+    /**
+     * What:     `suspend fun setStartableTracks(request: StartableTracks)` sends the compact startable message to
+     *           the native actor on the IO dispatcher, without waiting for a reply.
+     * Why:      The message names pages plus visible rows, so it costs the same whatever the page or library holds,
+     *           and sending it off the main thread never makes a frame wait for the cache actor.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * async function setStartableTracks(request: StartableTracks): Promise<void> {
+     *   await withContext(IO, () => {
+     *     pendingStartable = request;
+     *     if (handle !== 0n) sendStartable(handle, request);
+     *   });
+     * }
+     * ```
+     *
+     * @param request saved track, named pages, and visible rows in priority order
+     */
+    suspend fun setStartableTracks(request: StartableTracks) {
+        // What:     `withContext(Dispatchers.IO) { ... }` runs the handle lookup and fire-and-forget call off
+        //           the main thread.
+        // Why:      Opening the service or queueing the message must never stall a Compose frame.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // await withContext(Dispatchers.IO, async () => { /* ... */ });
+        // ```
+        withContext(Dispatchers.IO) {
+            // What:     `pendingStartable = request` keeps the newest message for a service that does not exist yet.
+            // Why:      Composition before the library scan creates the service must not call native code or lose the
+            //           startable preference.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // pendingStartable = request;
+            // ```
+            pendingStartable = request
+            /**
+             * What:     `val h: Long = handle` reads the existing shared service handle without creating one.
+             * Why:      The host tests have no native library, and only the scan's own handle creation brings the
+             *           service up on a device.
+             *
+             * In TS you'd write (pseudocode):
+             * ```ts
+             * const h = handle;
+             * ```
+             */
+            val h: Long = handle
+            // What:     `if (h == 0L) return@withContext` stops when no service has opened yet.
+            // Why:      The pending message is sent when the handle creation runs.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (h === 0n) return;
+            // ```
+            if (h == 0L) {
+                return@withContext
+            }
+            // What:     Send the compact message without waiting for the actor.
+            // Why:      Only the visible arrays are copied; page identities stay single strings.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // sendStartable(h, request);
+            // ```
+            sendStartable(h = h, request = request)
+        }
+    }
+
     /** Flush unsaved encrypted cache writes to disk. */
     fun flush(context: Context) {
         /** Shared native service handle. */
@@ -216,23 +404,32 @@ object TruePeakGain {
             val appContext: Context = context.applicationContext
             /** Opener that hands the native side detached descriptors for Opus lock reads. */
             val opener: PeakCacheFileOpener = PeakCacheFileOpener(appContext)
-            /** Track URI and metadata pairs grouped by unit identity, preserving scan order. */
-            val byUnit: Map<String, List<Pair<String, TrackFingerprint.CacheMeta>>> = tracks.mapNotNull { track ->
-                TrackCacheMetadata.of(track.uri)?.let { meta -> track.uri to meta }
-            }.filter { (_, meta) -> meta.unit.isNotEmpty() }.groupBy { (_, meta) -> meta.unit }
+            /** Segments of the library root that the scan paths are relative to, from the first track source. */
+            val root: List<String>? = tracks.firstOrNull()?.let { track -> displayRootOf(track.uri) }
+            /** Relative display path of each scanned track, the same paths `buildLibrary` paginates. */
+            val displayPaths: List<String> = relativeDisplayPaths(tracks.map { track -> track.displayPath }, root)
+            /** Track URI, metadata, and page identity grouped by unit identity, preserving scan order. */
+            val byUnit: Map<String, List<Triple<String, TrackFingerprint.CacheMeta, String>>> =
+                tracks.mapIndexedNotNull { index, track ->
+                    TrackCacheMetadata.of(track.uri)?.let { meta ->
+                        Triple(track.uri, meta, pageIdentityForDisplayPath(displayPaths[index]))
+                    }
+                }.filter { (_, meta, _) -> meta.unit.isNotEmpty() }.groupBy { (_, meta, _) -> meta.unit }
             /** Whether any registered view opened the library secret. */
             var anyUnlocked: Boolean = false
             for ((unit, entries) in byUnit) {
                 /** Parent folder names of the unit's files. */
-                val folders: Array<String> = entries.map { (_, meta) -> meta.folder }.toTypedArray()
+                val folders: Array<String> = entries.map { (_, meta, _) -> meta.folder }.toTypedArray()
                 /** File names of the unit's files. */
-                val names: Array<String> = entries.map { (_, meta) -> meta.name }.toTypedArray()
+                val names: Array<String> = entries.map { (_, meta, _) -> meta.name }.toTypedArray()
                 /** Byte sizes of the unit's files. */
-                val sizes: LongArray = entries.map { (_, meta) -> meta.size }.toLongArray()
+                val sizes: LongArray = entries.map { (_, meta, _) -> meta.size }.toLongArray()
                 /** Modification times in nanoseconds of the unit's files. */
-                val mtimes: LongArray = entries.map { (_, meta) -> meta.mtimeNs }.toLongArray()
+                val mtimes: LongArray = entries.map { (_, meta, _) -> meta.mtimeNs }.toLongArray()
                 /** Content URIs of the unit's files. */
-                val uris: Array<String> = entries.map { (uri, _) -> uri }.toTypedArray()
+                val uris: Array<String> = entries.map { (uri, _, _) -> uri }.toTypedArray()
+                /** Page identities of the unit's files. */
+                val pages: Array<String> = entries.map { (_, _, page) -> page }.toTypedArray()
                 /** Whether this view registration opened the library secret. */
                 val opened: Boolean = NativeBridge.nativeRegisterView(
                     h,
@@ -242,6 +439,7 @@ object TruePeakGain {
                     sizes,
                     mtimes,
                     uris,
+                    pages,
                     opener,
                 )
                 if (opened) {

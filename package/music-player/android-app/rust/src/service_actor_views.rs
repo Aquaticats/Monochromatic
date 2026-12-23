@@ -24,6 +24,7 @@ use crate::service_views::{
     UnitView,
     ViewPayload,
 };
+use super::gain_table::ViewListingRow;
 
 /// Import the actor state this module extends.
 use super::ActorState;
@@ -322,13 +323,18 @@ impl ActorState {
         // ```ts
         // const oldEntries = this.views.get(unit)?.listed.map((listed, i) => [uris[i], listed]) ?? [];
         // ```
-        let old_entries: Vec<(String, PrivacyCacheListed)> = match self.views.get(&unit) {
+        let old_entries: Vec<ViewListingRow> = match self.views.get(&unit) {
             Some(view) => {
-                let mut collected: Vec<(String, PrivacyCacheListed)> = Vec::with_capacity(view.listed.len());
+                let mut collected: Vec<ViewListingRow> = Vec::with_capacity(view.listed.len());
                 for (index, listed) in view.listed.iter().enumerate() {
-                    if let Some(uri) = view.uris.get(index) {
-                        collected.push((uri.clone(), listed.clone()));
-                    }
+                    let (Some(uri), Some(page)) = (view.uris.get(index), view.page_of_index(index)) else {
+                        continue;
+                    };
+                    collected.push(ViewListingRow {
+                        uri: uri.clone(),
+                        listed: listed.clone(),
+                        page: page.to_owned(),
+                    });
                 }
                 collected
             }

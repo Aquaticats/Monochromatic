@@ -56,6 +56,11 @@ pub(crate) struct ViewPayload {
     /// Content URIs paired with `listed`,
     /// used to ask Kotlin for a descriptor.
     pub(crate) uris: Vec<String>,
+    /// What:
+    ///     `pages` holds each row's page identity, so the actor can name a whole page without copying its rows.
+    /// Why:
+    ///     A startable message names the playing folder and the open page by identity and sends only visible rows.
+    pub(crate) pages: Vec<String>,
     /// Opener for reading Opus content IDs through descriptors supplied by Kotlin.
     pub(crate) opener: Option<SharedFileOpener>,
 }
@@ -75,6 +80,16 @@ pub(crate) struct UnitView {
     ///     Startable addresses arrive without metadata,
     ///     so the fill finds their metadata rows by address here.
     uri_indices: HashMap<String, usize>,
+    /// What:
+    ///     `page_indices` maps each page identity to the row positions this view holds for that page.
+    /// Why:
+    ///     A startable message names a page instead of sending its entire row list.
+    page_indices: HashMap<String, Vec<usize>>,
+    /// What:
+    ///     `row_pages` keeps each row's page identity for listing-change comparisons and snapshots.
+    /// Why:
+    ///     A changed page assignment must count as a listing change that rewrites the gain table.
+    row_pages: Vec<String>,
     /// Page cluster last computed for each file.
     clusters: Vec<Option<u64>>,
     /// Whether a lookup did not find a file's size-and-time record yet.
@@ -124,9 +139,22 @@ impl UnitView {
         for (index, uri) in payload.uris.iter().enumerate() {
             uri_indices.insert(uri.clone(), index);
         }
+        // What:     `let mut page_indices: HashMap<String, Vec<usize>> = HashMap::new();` collects each page's rows.
+        // Why:      The fill resolves a named page to its row positions without scanning a page's address list.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pageIndices = new Map<string, number[]>();
+        // ```
+        let mut page_indices: HashMap<String, Vec<usize>> = HashMap::new();
+        for (index, page) in payload.pages.iter().enumerate() {
+            page_indices.entry(page.clone()).or_default().push(index);
+        }
         return UnitView {
             listed: Arc::from(payload.listed),
             uris: Arc::from(payload.uris),
+            page_indices,
+            row_pages: payload.pages,
             indices,
             uri_indices,
             clusters: vec![None; count],
@@ -194,6 +222,52 @@ impl UnitView {
         // return this.uriIndices.get(uri);
         // ```
         return self.uri_indices.get(uri).copied();
+    }
+
+    /// What:
+    ///     `page_rows(&self, page: &str) -> Option<&[usize]>` returns the row positions of one named page.
+    /// Why:
+    ///     The library fill walks a page in bounded slices without copying its whole address list.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pageRows(page: string): number[] | undefined { return this.pageIndices.get(page); }
+    /// ```
+    pub(crate) fn page_rows(
+        &self,
+        page: &str,
+    ) -> Option<&[usize]> {
+        // What:     Look up the named page's row list in the view's page index.
+        // Why:      Absence means this unit has no rows of that page.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.pageIndices.get(page);
+        // ```
+        return self.page_indices.get(page).map(Vec::as_slice);
+    }
+
+    /// What:
+    ///     `page_of_index(&self, index: usize) -> Option<&str>` returns one row's page identity.
+    /// Why:
+    ///     A listing snapshot records each row's page so a changed page assignment counts as a change.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pageOfIndex(index: number): string | undefined { return this.rowPages[index]; }
+    /// ```
+    pub(crate) fn page_of_index(
+        &self,
+        index: usize,
+    ) -> Option<&str> {
+        // What:     Read the page identity stored for the row at `index`.
+        // Why:      Missing positions contribute no page identity.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.rowPages[index];
+        // ```
+        return self.row_pages.get(index).map(String::as_str);
     }
 
     /// Remember the page cluster computed for every row of a page that belongs to this view.

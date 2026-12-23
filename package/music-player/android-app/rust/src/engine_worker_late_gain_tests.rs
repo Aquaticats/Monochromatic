@@ -194,7 +194,7 @@ fn a_volume_change_applies_at_once_while_the_level_moves() {
     );
     let change = decibels_between(level_before_full, half.current_gain());
     assert!(
-        change >= -DB_EPSILON && change <= LIMIT_DB_PER_SECOND + DB_EPSILON,
+        (-DB_EPSILON..=LIMIT_DB_PER_SECOND + DB_EPSILON).contains(&change),
         "the level still moves at most the limit; moved {change} dB"
     );
 }

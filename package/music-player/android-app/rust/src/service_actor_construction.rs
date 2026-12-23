@@ -17,8 +17,10 @@ use truepeak_core::{
     KeystoreAnswer,
     KeystoreRetryClock,
     PrivacyCacheLibrary,
-    cache_budget,
 };
+/// Import the cache budget for tests that build actor state with a budgeted table.
+#[cfg(test)]
+use truepeak_core::cache_budget;
 
 /// Import the monotone instant used to time the once-per-launch fill log.
 use std::time::Instant;
@@ -39,13 +41,14 @@ impl ActorState {
     ///     keystore answer,
     ///     retry clock and worker answer sink one service run supplies.
     /// Why:
-    ///     production and tests construct the same fields once,
+    ///     tests construct the same fields once with a budgeted table,
     ///     including an initially unknown answer whose first quiet ask runs on a worker.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// static new(library, keystore, known, source, clock, sink): ActorState { /* fields */ }
     /// ```
+    #[cfg(test)]
     pub(crate) fn new(
         library: Option<PrivacyCacheLibrary>,
         keystore: KeystoreAnswer,
@@ -145,6 +148,12 @@ impl ActorState {
             service_started: Instant::now(),
             #[cfg(test)]
             track_lookups: 0,
+            #[cfg(test)]
+            gain_rows_visited: 0,
+            #[cfg(test)]
+            gain_rows_looked_up: 0,
+            #[cfg(test)]
+            preload_calls: 0,
         };
     }
 }

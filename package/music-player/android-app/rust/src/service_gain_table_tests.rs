@@ -19,15 +19,19 @@ use std::path::{
 };
 /// Import the bounded reply channel used by the forget request and the held-actor answer.
 use std::sync::mpsc;
-/// Import the thread helper for the bounded at-once answer check.
+/// Import the thread helper for the at-once answer check while the actor is held.
 use std::thread;
 /// Import the duration and instant types for bounded test waits.
 use std::time::{
     Duration,
     Instant,
 };
+/// Import the compact startable message and the service handle.
+use crate::service::{
+    StartableRequest,
+    TruePeakService,
+};
 /// Import the actor construction identity and the view payload type.
-use crate::service::TruePeakService;
 use crate::service_run::android_identity;
 use crate::service_views::ViewPayload;
 /// Import the shared cache and gain-table types used by the fixtures.
@@ -45,6 +49,12 @@ use truepeak_core::{
 const UNIT: &str = "external_primary";
 /// Folder name shared by the fixture's tracks.
 const FOLDER: &str = "Album";
+/// Page identity of the fixture's playing-folder rows.
+const PLAYING_PAGE: &str = "folder:Album";
+/// Page identity of the fixture's open-page rows.
+const OPEN_PAGE: &str = "folder:Later";
+/// Page identity of the fixture's rest-of-library rows.
+const REST_PAGE: &str = "folder:Rest";
 /// Base modification time of the fixture's tracks.
 const BASE_MTIME_NS: i128 = 1_650_000_000_000_000_000;
 /// Spacing between the fixture's modification times.
@@ -130,6 +140,8 @@ struct Fixture {
     listed: Vec<PrivacyCacheListed>,
     /// Track addresses aligned with `listed`.
     uris: Vec<String>,
+    /// Page identities aligned with `listed`.
+    pages: Vec<String>,
     /// Content IDs aligned with `listed`.
     content_ids: Vec<u128>,
 }
@@ -150,19 +162,39 @@ fn uri_for(track: usize) -> String {
     return format!("content://test/audio/track-{track:05}");
 }
 
+/// Build one track's page identity for the fixture's three groups.
+fn page_for(
+    track: usize,
+    playing_rows: usize,
+    open_rows: usize,
+) -> String {
+    if track < playing_rows {
+        return PLAYING_PAGE.to_owned();
+    }
+    if track < playing_rows + open_rows {
+        return OPEN_PAGE.to_owned();
+    }
+    return REST_PAGE.to_owned();
+}
+
 /// Build a closed encrypted store holding `tracks` measured tracks.
 fn prepare_store(
     scratch: &Scratch,
     label: &str,
     tracks: usize,
 ) -> Fixture {
+    let slice: usize = super::gain_table::FILL_SLICE_TRACKS;
+    let playing_rows: usize = tracks.min(slice);
+    let open_rows: usize = tracks.saturating_sub(playing_rows).min(4);
     let cache_root = scratch.path().join(format!("peak-cache-{label}"));
     let mut listed: Vec<PrivacyCacheListed> = Vec::with_capacity(tracks);
     let mut uris: Vec<String> = Vec::with_capacity(tracks);
+    let mut pages: Vec<String> = Vec::with_capacity(tracks);
     let mut content_ids: Vec<u128> = Vec::with_capacity(tracks);
     for track in 0..tracks {
         listed.push(listed_track(track));
         uris.push(uri_for(track));
+        pages.push(page_for(track, playing_rows, open_rows));
         content_ids.push(content_for(track));
     }
     let mut library = PrivacyCacheLibrary::open(
@@ -176,15 +208,15 @@ fn prepare_store(
         .unlock(&[], KeystoreAnswer::Opened(SECRET), &mut |_| return None)
         .expect("test cache opens");
     let clusters = library.clusters(&listed);
-    for track in 0..tracks {
+    for (track, content_id) in content_ids.iter().enumerate() {
         library
-            .resolve(&listed, &clusters, track, content_ids[track])
+            .resolve(&listed, &clusters, track, *content_id)
             .expect("test track resolves");
         library.put_measurement(
             &listed,
             &clusters,
             track,
-            content_ids[track],
+            *content_id,
             decision_for(track),
             0,
         );
@@ -195,6 +227,7 @@ fn prepare_store(
         cache_root,
         listed,
         uris,
+        pages,
         content_ids,
     };
 }
@@ -221,18 +254,28 @@ fn open_actor(
     );
 }
 
-/// Build the view payload for one fixture.
-fn payload_of(
-    _fixture: &Fixture,
+/// Build a view payload from rows, addresses, and page identities.
+fn payload_rows(
     listed: Vec<PrivacyCacheListed>,
     uris: Vec<String>,
+    pages: Vec<String>,
 ) -> ViewPayload {
     return ViewPayload {
         unit: UNIT.to_owned(),
         listed,
         uris,
+        pages,
         opener: None,
     };
+}
+
+/// Build the view payload for one fixture.
+fn payload_of(fixture: &Fixture) -> ViewPayload {
+    return payload_rows(
+        fixture.listed.clone(),
+        fixture.uris.clone(),
+        fixture.pages.clone(),
+    );
 }
 
 /// Read the table gain for one fixture track through the lock-free reader.
@@ -246,6 +289,23 @@ fn table_gain(
         .gain(track_gain_key(&fixture.uris[track]));
 }
 
+/// Build a startable message with the given groups.
+fn startable_request(
+    saved: Option<String>,
+    playing_page: Option<&str>,
+    open_page: Option<&str>,
+    visible_page: Vec<String>,
+    visible_search: Vec<String>,
+) -> StartableRequest {
+    return StartableRequest {
+        saved,
+        playing_page: playing_page.map(str::to_owned),
+        open_page: open_page.map(str::to_owned),
+        visible_page,
+        visible_search,
+    };
+}
+
 /// Run idle fill steps until no table work remains, failing if the bound is exceeded.
 fn fill_until_done(actor: &mut ActorState) {
     let mut steps: usize = 0;
@@ -256,28 +316,63 @@ fn fill_until_done(actor: &mut ActorState) {
     }
 }
 
-/// Total lock and record store reads the actor's library has performed.
-fn total_reads(actor: &ActorState) -> (u64, u64, u64) {
-    let library = actor.library.as_ref().expect("test library");
-    let locks = library.lock_reads();
-    let stores = library.store_reads();
-    return (
-        locks.0 + stores.0,
-        locks.1 + stores.1,
-        locks.2 + stores.2,
-    );
+/// Run idle preload slices until the library reports no more slices left.
+fn preload_until_done(actor: &mut ActorState) {
+    let mut steps: usize = 0;
+    while actor.gain_table_fill.preload_due && actor.has_pending_gain_fill() {
+        assert!(steps < MAX_FILL_STEPS, "the preload did not finish within the bound");
+        actor.run_gain_table_step();
+        steps += 1;
+    }
 }
 
-/// Difference of two read counter triples.
-fn delta(
-    before: (u64, u64, u64),
-    after: (u64, u64, u64),
-) -> (u64, u64, u64) {
-    return (
-        after.0 - before.0,
-        after.1 - before.1,
-        after.2 - before.2,
-    );
+/// Snapshot of the actor's fill counters used by count assertions.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct FillCounts {
+    /// Rows a slice visited, held or not.
+    visited: usize,
+    /// Rows looked up in the cache.
+    looked_up: usize,
+    /// Preload calls made.
+    preloads: usize,
+}
+
+/// Read the actor's fill counters.
+fn fill_counts(actor: &ActorState) -> FillCounts {
+    return FillCounts {
+        visited: actor.gain_rows_visited,
+        looked_up: actor.gain_rows_looked_up,
+        preloads: actor.preload_calls,
+    };
+}
+
+/// Difference of two fill counter snapshots.
+fn count_delta(
+    before: FillCounts,
+    after: FillCounts,
+) -> FillCounts {
+    return FillCounts {
+        visited: after.visited - before.visited,
+        looked_up: after.looked_up - before.looked_up,
+        preloads: after.preloads - before.preloads,
+    };
+}
+
+/// Collect every file under `dir` for the preload error fixture.
+fn files_under(dir: &Path) -> Vec<PathBuf> {
+    let mut files: Vec<PathBuf> = Vec::new();
+    let Ok(entries) = fs::read_dir(dir) else {
+        return files;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            files.extend(files_under(&path));
+        } else {
+            files.push(path);
+        }
+    }
+    return files;
 }
 
 /// The table fills after unlock in priority order, in slices, with a page read answered between them.
@@ -288,36 +383,45 @@ fn the_gain_table_fills_after_unlock_in_priority_order_and_in_slices_with_a_page
     let scratch = Scratch::new("order");
     let fixture = prepare_store(&scratch, "order", total);
     let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::Opened(SECRET));
-    assert!(actor.register_view(payload_of(
-        &fixture,
-        fixture.listed.clone(),
-        fixture.uris.clone(),
-    )));
+    assert!(actor.register_view(payload_of(&fixture)));
     assert_eq!(actor.opened, Some(Opened::Keystore));
+    assert!(
+        !actor.gain_table_fill.preload_due,
+        "preload waits for the first screen"
+    );
 
-    let startable_indices: Vec<usize> = (slice..slice + slice + 4).rev().collect();
-    let startable_uris: Vec<String> = startable_indices
-        .iter()
-        .map(|track| return fixture.uris[*track].clone())
-        .collect();
-    actor.set_startable_tracks(startable_uris);
-    let first_slice: &[usize] = &startable_indices[..slice];
-    let rest_of_startable: &[usize] = &startable_indices[slice..];
+    let visible_page_track: usize = 2 * slice + 1;
+    let visible_search_track: usize = 2 * slice + 2;
+    actor.set_startable_request(startable_request(
+        Some(fixture.uris[0].clone()),
+        Some(PLAYING_PAGE),
+        Some(OPEN_PAGE),
+        vec![fixture.uris[visible_page_track].clone()],
+        vec![fixture.uris[visible_search_track].clone()],
+    ));
+    assert!(actor.gain_table_fill.preload_due, "the first screen schedules preload");
+    assert!(actor.has_pending_gain_fill(), "the table fill has work after unlock");
 
     actor.run_gain_table_step();
-    for track in 0..total {
-        let expected = if first_slice.contains(&track) {
-            Some(gain_for(track))
-        } else {
-            None
-        };
+    assert_eq!(
+        table_gain(&actor, &fixture, 0),
+        Some(gain_for(0)),
+        "the saved track fills in the first idle slice"
+    );
+    assert!(table_gain(&actor, &fixture, 1).is_none(), "the playing page waits for the next slice");
+
+    actor.run_gain_table_step();
+    for track in 0..slice {
         assert_eq!(
             table_gain(&actor, &fixture, track),
-            expected,
-            "after the first idle slice only the first startable slice is filled; track {track}"
+            Some(gain_for(track)),
+            "the playing folder page fills in one bounded slice; track {track}"
         );
     }
-    assert!(actor.has_pending_gain_fill(), "the table fill has more slices to run");
+    assert!(
+        table_gain(&actor, &fixture, slice).is_none(),
+        "the open page waits for the next slice"
+    );
 
     let page = actor.get_page_reply(UNIT, &fixture.listed, None);
     assert_eq!(page.decisions.len(), total);
@@ -328,26 +432,45 @@ fn the_gain_table_fills_after_unlock_in_priority_order_and_in_slices_with_a_page
             .all(|(track, decision)| return *decision == Some(decision_for(track))),
         "the page read returns before the next fill slice"
     );
-    assert!(
-        actor.has_pending_gain_fill(),
-        "the page read did not consume the remaining fill slices"
-    );
+    assert!(actor.has_pending_gain_fill(), "the page read did not consume the remaining fill slices");
 
     actor.run_gain_table_step();
-    for track in rest_of_startable {
-        assert_eq!(table_gain(&actor, &fixture, *track), Some(gain_for(*track)));
-    }
-    for track in 0..slice {
+    assert_eq!(
+        table_gain(&actor, &fixture, visible_page_track),
+        Some(gain_for(visible_page_track)),
+        "the visible open-page row fills before the rest of its page"
+    );
+    assert!(table_gain(&actor, &fixture, slice).is_none(), "the open page still waits");
+
+    actor.run_gain_table_step();
+    for track in slice..slice + 4 {
         assert_eq!(
             table_gain(&actor, &fixture, track),
-            None,
-            "the rest of the library waits for the preload and its own slices; track {track}"
+            Some(gain_for(track)),
+            "the open page fills after the visible row; track {track}"
+        );
+    }
+    actor.run_gain_table_step();
+    assert_eq!(
+        table_gain(&actor, &fixture, visible_search_track),
+        Some(gain_for(visible_search_track)),
+        "the visible Search row fills before preload and the library"
+    );
+    for track in slice + 4..total {
+        if track == visible_page_track || track == visible_search_track {
+            continue;
+        }
+        assert!(
+            table_gain(&actor, &fixture, track).is_none(),
+            "the rest of the library waits for preload; track {track}"
         );
     }
 
-    actor.run_gain_table_step();
+    preload_until_done(&mut actor);
     for track in 0..total {
-        let expected = if startable_indices.contains(&track) {
+        let expected = if track < slice || (slice..slice + 4).contains(&track)
+            || track == visible_page_track || track == visible_search_track
+        {
             Some(gain_for(track))
         } else {
             None
@@ -355,25 +478,25 @@ fn the_gain_table_fills_after_unlock_in_priority_order_and_in_slices_with_a_page
         assert_eq!(
             table_gain(&actor, &fixture, track),
             expected,
-            "the preload step writes no entry and leaves the startable entries in place; track {track}"
+            "the preload steps write no entry and leave the startable entries in place; track {track}"
         );
     }
 
+    let before_library = fill_counts(&actor);
     actor.run_gain_table_step();
-    for track in 0..slice {
-        assert_eq!(
-            table_gain(&actor, &fixture, track),
-            Some(gain_for(track)),
-            "the first library slice is filled after the preload"
-        );
-    }
-    for track in 2 * slice + 4..total {
-        assert_eq!(
-            table_gain(&actor, &fixture, track),
-            None,
-            "the later library slice waits for the next idle step"
-        );
-    }
+    let library_counts = count_delta(before_library, fill_counts(&actor));
+    assert_eq!(
+        library_counts.visited, slice,
+        "one library slice visits a bounded number of rows, held or not"
+    );
+    assert_eq!(
+        library_counts.looked_up, 0,
+        "rows already in the table are not looked up again"
+    );
+    assert!(
+        table_gain(&actor, &fixture, total - 1).is_none(),
+        "the last library row waits for a later slice"
+    );
 
     fill_until_done(&mut actor);
     for track in 0..total {
@@ -393,14 +516,16 @@ fn a_locked_cache_leaves_the_gain_table_empty() {
     let fixture = prepare_store(&scratch, "locked", 8);
     let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::NeedsYou);
     assert!(
-        !actor.register_view(payload_of(
-            &fixture,
-            fixture.listed.clone(),
-            fixture.uris.clone(),
-        )),
+        !actor.register_view(payload_of(&fixture)),
         "a needs-you keystore leaves the cache locked"
     );
-    actor.set_startable_tracks(vec![fixture.uris[0].clone()]);
+    actor.set_startable_request(startable_request(
+        Some(fixture.uris[0].clone()),
+        Some(PLAYING_PAGE),
+        None,
+        Vec::new(),
+        Vec::new(),
+    ));
     for _ in 0..3 {
         actor.run_gain_table_step();
     }
@@ -421,11 +546,14 @@ fn a_replaced_or_removed_file_and_a_forgotten_measurement_drop_their_gain_table_
     let scratch = Scratch::new("replaced");
     let fixture = prepare_store(&scratch, "replaced", 6);
     let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::Opened(SECRET));
-    assert!(actor.register_view(payload_of(
-        &fixture,
-        fixture.listed.clone(),
-        fixture.uris.clone(),
-    )));
+    assert!(actor.register_view(payload_of(&fixture)));
+    actor.set_startable_request(startable_request(
+        None,
+        Some(PLAYING_PAGE),
+        None,
+        Vec::new(),
+        Vec::new(),
+    ));
     fill_until_done(&mut actor);
     for track in 0..6 {
         assert_eq!(table_gain(&actor, &fixture, track), Some(gain_for(track)));
@@ -433,6 +561,7 @@ fn a_replaced_or_removed_file_and_a_forgotten_measurement_drop_their_gain_table_
 
     let mut changed_listed: Vec<PrivacyCacheListed> = Vec::new();
     let mut changed_uris: Vec<String> = Vec::new();
+    let mut changed_pages: Vec<String> = Vec::new();
     let kept: [usize; 4] = [0, 1, 2, 5];
     for track in kept {
         let mut listed = fixture.listed[track].clone();
@@ -442,8 +571,9 @@ fn a_replaced_or_removed_file_and_a_forgotten_measurement_drop_their_gain_table_
         }
         changed_listed.push(listed);
         changed_uris.push(fixture.uris[track].clone());
+        changed_pages.push(fixture.pages[track].clone());
     }
-    assert!(actor.register_view(payload_of(&fixture, changed_listed, changed_uris)));
+    assert!(actor.register_view(payload_rows(changed_listed, changed_uris, changed_pages)));
     assert_eq!(
         table_gain(&actor, &fixture, 1),
         None,
@@ -491,11 +621,14 @@ fn a_new_measurement_replaces_its_gain_table_entry() {
     let scratch = Scratch::new("new-measurement");
     let fixture = prepare_store(&scratch, "new-measurement", 4);
     let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::Opened(SECRET));
-    assert!(actor.register_view(payload_of(
-        &fixture,
-        fixture.listed.clone(),
-        fixture.uris.clone(),
-    )));
+    assert!(actor.register_view(payload_of(&fixture)));
+    actor.set_startable_request(startable_request(
+        None,
+        Some(PLAYING_PAGE),
+        None,
+        Vec::new(),
+        Vec::new(),
+    ));
     fill_until_done(&mut actor);
     assert_eq!(table_gain(&actor, &fixture, 0), Some(gain_for(0)));
     let before_entries = actor.gain_table.entry_count();
@@ -525,6 +658,43 @@ fn a_new_measurement_replaces_its_gain_table_entry() {
     );
 }
 
+/// A save schedules the cache-records preload again for the next idle step.
+#[test]
+fn a_save_schedules_another_preload_slice() {
+    let scratch = Scratch::new("after-save");
+    let fixture = prepare_store(&scratch, "after-save", 4);
+    let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::Opened(SECRET));
+    assert!(actor.register_view(payload_of(&fixture)));
+    actor.set_startable_request(startable_request(
+        None,
+        Some(PLAYING_PAGE),
+        None,
+        Vec::new(),
+        Vec::new(),
+    ));
+    fill_until_done(&mut actor);
+    assert!(!actor.gain_table_fill.preload_due, "the first preload pass finished");
+    let before = fill_counts(&actor);
+    actor.put(Write {
+        unit: UNIT.to_owned(),
+        listed: fixture.listed[0].clone(),
+        content_id: fixture.content_ids[0],
+        decision: Decision {
+            gain: gain_for(0) * 0.5,
+            kind: DecisionKind::FullScanExact,
+            measured_peak: 0.95,
+            duration_secs: 210.5,
+        },
+        applied: None,
+    });
+    actor.flush();
+    assert!(actor.gain_table_fill.preload_due, "a save makes the next idle step preload again");
+    preload_until_done(&mut actor);
+    assert!(!actor.gain_table_fill.preload_due, "the post-save preload pass ended");
+    let after = count_delta(before, fill_counts(&actor));
+    assert!(after.preloads > 0, "the save's preload called the library again");
+}
+
 /// A full table stops reading the rest of the library, while startable tracks still enter.
 #[test]
 fn a_full_gain_table_stops_reading_the_library_but_still_takes_startable_tracks() {
@@ -533,22 +703,24 @@ fn a_full_gain_table_stops_reading_the_library_but_still_takes_startable_tracks(
     let scratch = Scratch::new("full");
     let fixture = prepare_store(&scratch, "full", total);
     let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::Opened(SECRET));
-    assert!(actor.register_view(payload_of(
-        &fixture,
-        fixture.listed.clone(),
-        fixture.uris.clone(),
-    )));
+    assert!(actor.register_view(payload_of(&fixture)));
     actor.replace_gain_table_for_test(SMALL_TABLE_ENTRIES);
     let late_startable: usize = slice + 1;
-    actor.set_startable_tracks(vec![fixture.uris[late_startable].clone()]);
+    actor.set_startable_request(startable_request(
+        Some(fixture.uris[late_startable].clone()),
+        None,
+        None,
+        Vec::new(),
+        Vec::new(),
+    ));
 
     actor.run_gain_table_step();
     assert_eq!(
         table_gain(&actor, &fixture, late_startable),
         Some(gain_for(late_startable)),
-        "the startable slice filled before the library"
+        "the startable track filled before the library"
     );
-    actor.run_gain_table_step();
+    preload_until_done(&mut actor);
     actor.run_gain_table_step();
     assert_eq!(
         actor.gain_table.entry_count(),
@@ -561,26 +733,30 @@ fn a_full_gain_table_stops_reading_the_library_but_still_takes_startable_tracks(
         "the startable entry stays at the bound"
     );
 
-    let before = total_reads(&actor);
+    let before = fill_counts(&actor);
     actor.run_gain_table_step();
-    let reads = delta(before, total_reads(&actor));
+    let after = count_delta(before, fill_counts(&actor));
     assert_eq!(
-        reads,
-        (0, 0, 0),
-        "a full table reads nothing for the rest of the library; reads={reads:?}"
+        after,
+        FillCounts {
+            visited: 0,
+            looked_up: 0,
+            preloads: 0,
+        },
+        "a full table reads nothing for the rest of the library; counts={after:?}"
     );
     assert!(!actor.has_pending_gain_fill(), "no rest-of-library fill work remains");
 
     let next_startable: usize = slice + 2;
-    actor.set_startable_tracks(vec![fixture.uris[next_startable].clone()]);
+    actor.set_startable_request(startable_request(
+        Some(fixture.uris[next_startable].clone()),
+        None,
+        None,
+        Vec::new(),
+        Vec::new(),
+    ));
     assert!(actor.has_pending_gain_fill(), "a new startable address schedules fill work");
-    let before_startable = total_reads(&actor);
     actor.run_gain_table_step();
-    let startable_reads = delta(before_startable, total_reads(&actor));
-    assert!(
-        startable_reads.0 > 0 || startable_reads.1 > 0,
-        "a startable track still reads at the bound; reads={startable_reads:?}"
-    );
     assert_eq!(
         table_gain(&actor, &fixture, next_startable),
         Some(gain_for(next_startable)),
@@ -598,13 +774,16 @@ fn the_at_once_answer_returns_the_gain_while_the_actor_is_held_busy() {
         fixture.cache_root.to_string_lossy().into_owned(),
         KeystoreAnswer::Opened(SECRET),
     );
-    assert!(service.register_view(payload_of(
-        &fixture,
-        fixture.listed.clone(),
-        fixture.uris.clone(),
-    )));
+    assert!(service.register_view(payload_of(&fixture)));
     let uri = fixture.uris[0].clone();
     let expected = gain_for(0);
+    service.set_startable_request(startable_request(
+        Some(uri.clone()),
+        None,
+        None,
+        Vec::new(),
+        Vec::new(),
+    ));
     let deadline: Instant = Instant::now() + Duration::from_secs(FILL_WAIT_SECONDS);
     while service.gain_of_track(&uri).is_none() {
         assert!(Instant::now() < deadline, "the service did not fill the table in time");
@@ -627,4 +806,285 @@ fn the_at_once_answer_returns_the_gain_while_the_actor_is_held_busy() {
             Err(_) => panic!("the table answer waited for the held actor"),
         }
     });
+}
+
+/// A repeated startable message looks up no page row again and never restarts preload.
+#[test]
+fn a_startable_message_names_pages_and_does_not_relookup_a_filled_page_or_restart_preload() {
+    let slice: usize = super::gain_table::FILL_SLICE_TRACKS;
+    let scratch = Scratch::new("repeat-message");
+    let fixture = prepare_store(&scratch, "repeat-message", slice + 8);
+    let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::Opened(SECRET));
+    assert!(actor.register_view(payload_of(&fixture)));
+    let first_request: StartableRequest = startable_request(
+        Some(fixture.uris[0].clone()),
+        Some(PLAYING_PAGE),
+        None,
+        vec![fixture.uris[1].clone()],
+        vec![fixture.uris[2].clone()],
+    );
+    actor.set_startable_request(first_request.clone());
+    fill_until_done(&mut actor);
+    assert!(actor.gain_table_fill.logged, "the first fill pass ended");
+    let before = fill_counts(&actor);
+
+    actor.set_startable_request(first_request.clone());
+    assert!(!actor.has_pending_gain_fill(), "the repeated message schedules no work");
+    actor.run_gain_table_step();
+    let repeated = count_delta(before, fill_counts(&actor));
+    assert_eq!(
+        repeated,
+        FillCounts {
+            visited: 0,
+            looked_up: 0,
+            preloads: 0,
+        },
+        "a page already in the table is not looked up again and preload does not restart; counts={repeated:?}"
+    );
+    assert!(!actor.gain_table_fill.preload_due, "the second message did not schedule preload");
+}
+
+/// A changed visible row looks up only that row and never schedules preload.
+#[test]
+fn a_changed_visible_row_looks_up_only_that_row_before_the_library_walk() {
+    let slice: usize = super::gain_table::FILL_SLICE_TRACKS;
+    let scratch = Scratch::new("visible-row");
+    let fixture = prepare_store(&scratch, "visible-row", slice + 8);
+    let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::Opened(SECRET));
+    assert!(actor.register_view(payload_of(&fixture)));
+    actor.set_startable_request(startable_request(
+        None,
+        Some(PLAYING_PAGE),
+        None,
+        Vec::new(),
+        Vec::new(),
+    ));
+    preload_until_done(&mut actor);
+    assert!(actor.gain_table_fill.preload_ran, "the first screen's preload finished");
+    assert!(
+        table_gain(&actor, &fixture, slice + 1).is_none(),
+        "the rest-of-library track is not held yet"
+    );
+    let before = fill_counts(&actor);
+    actor.set_startable_request(startable_request(
+        None,
+        Some(PLAYING_PAGE),
+        None,
+        Vec::new(),
+        vec![fixture.uris[slice + 1].clone()],
+    ));
+    assert!(actor.has_pending_gain_fill(), "a new visible row schedules its one lookup");
+    actor.run_gain_table_step();
+    let next = count_delta(before, fill_counts(&actor));
+    assert_eq!(
+        next.visited, 1,
+        "only the new visible row is visited, not the page or library; counts={next:?}"
+    );
+    assert_eq!(next.looked_up, 1, "only the new visible row is looked up; counts={next:?}");
+    assert_eq!(next.preloads, 0, "a changed visible row does not schedule preload");
+    assert_eq!(
+        table_gain(&actor, &fixture, slice + 1),
+        Some(gain_for(slice + 1)),
+        "the new visible row's gain enters the table"
+    );
+}
+
+/// One library slice visits a bounded number of rows, and the walk reruns only after a listing or lock change.
+#[test]
+fn one_library_slice_visits_bounded_rows_and_walks_again_only_after_listing_change_or_lock() {
+    let slice: usize = super::gain_table::FILL_SLICE_TRACKS;
+    let total: usize = slice + 8;
+    let scratch = Scratch::new("walk");
+    let fixture = prepare_store(&scratch, "walk", total);
+    let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::Opened(SECRET));
+    assert!(actor.register_view(payload_of(&fixture)));
+    actor.set_startable_request(startable_request(
+        Some(fixture.uris[0].clone()),
+        None,
+        None,
+        Vec::new(),
+        Vec::new(),
+    ));
+    fill_until_done(&mut actor);
+    assert!(actor.gain_table_fill.library_walk_done, "the library walk finished");
+
+    let done_before = fill_counts(&actor);
+    assert!(actor.register_view(payload_of(&fixture)));
+    assert!(!actor.has_pending_gain_fill(), "an unchanged listing does not restart the walk");
+    actor.run_gain_table_step();
+    let unchanged = count_delta(done_before, fill_counts(&actor));
+    assert_eq!(
+        unchanged,
+        FillCounts {
+            visited: 0,
+            looked_up: 0,
+            preloads: 0,
+        },
+        "the walk does not run again for an unchanged listing; counts={unchanged:?}"
+    );
+
+    let mut added_listed = fixture.listed.clone();
+    let mut added_uris = fixture.uris.clone();
+    let mut added_pages = fixture.pages.clone();
+    added_listed.push(PrivacyCacheListed {
+        folder: vec![FOLDER.to_owned()],
+        name: "track-added.mp3".to_owned(),
+        size: BASE_SIZE + total as u64,
+        mtime_ns: BASE_MTIME_NS + total as i128 * MTIME_STEP_NS,
+        btime_ns: None,
+    });
+    added_uris.push("content://test/audio/track-added".to_owned());
+    added_pages.push(REST_PAGE.to_owned());
+    assert!(actor.register_view(payload_rows(added_listed, added_uris, added_pages)));
+    assert!(actor.has_pending_gain_fill(), "a changed listing restarts the walk");
+    let changed_before = fill_counts(&actor);
+    actor.run_gain_table_step();
+    let changed = count_delta(changed_before, fill_counts(&actor));
+    assert_eq!(
+        changed.visited, slice,
+        "one library slice visits one bounded slice of rows even when most are held; counts={changed:?}"
+    );
+    assert!(
+        changed.looked_up <= slice,
+        "lookups stay bounded by the slice; counts={changed:?}"
+    );
+    assert!(
+        changed.looked_up < changed.visited,
+        "rows already in the table are not looked up again; counts={changed:?}"
+    );
+    fill_until_done(&mut actor);
+
+    actor.note_cache_locked();
+    assert_eq!(actor.gain_table.entry_count(), 0, "a lock empties the table");
+    assert!(!actor.has_pending_gain_fill(), "a locked cache schedules no fill work");
+    assert!(actor.ensure_unlocked(Some(UNIT), &[]), "the cache unlocks again");
+    assert!(actor.has_pending_gain_fill(), "a lock in between restarts the fill");
+    fill_until_done(&mut actor);
+    assert_eq!(
+        actor.gain_table.entry_count(),
+        total,
+        "the walk refilled every measured track after unlock"
+    );
+}
+
+/// A preload I/O error keeps held gains and retries at the next save.
+#[test]
+fn a_preload_io_error_keeps_held_gains_and_retries_at_next_save() {
+    let scratch = Scratch::new("preload-error");
+    let fixture = prepare_store(&scratch, "preload-error", 4);
+    let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::Opened(SECRET));
+    assert!(actor.register_view(payload_of(&fixture)));
+    actor.gain_table.record(track_gain_key(&fixture.uris[0]), gain_for(0));
+    assert_eq!(table_gain(&actor, &fixture, 0), Some(gain_for(0)), "the saved track is held");
+    actor.note_first_screen();
+    assert!(actor.gain_table_fill.preload_due, "the first screen schedules preload");
+
+    let files: Vec<PathBuf> = files_under(&fixture.cache_root);
+    let mut saved_bytes: Vec<(PathBuf, Vec<u8>)> = Vec::new();
+    for path in files {
+        let bytes = fs::read(&path).expect("cache file readable");
+        fs::write(&path, []).expect("cache file truncated");
+        saved_bytes.push((path, bytes));
+    }
+    actor.run_gain_table_step();
+    assert_eq!(
+        table_gain(&actor, &fixture, 0),
+        Some(gain_for(0)),
+        "the preload I/O error keeps the held gain"
+    );
+    assert!(actor.preload_calls >= 1, "the preload ran and reported the I/O error");
+    assert!(
+        !actor.gain_table_fill.preload_due,
+        "the failed preload waits for the next save rather than retrying every idle step"
+    );
+    assert!(!actor.has_pending_gain_fill(), "the failed preload schedules no immediate retry");
+
+    for (path, bytes) in saved_bytes {
+        fs::write(&path, bytes).expect("cache file restored");
+    }
+    actor.put(Write {
+        unit: UNIT.to_owned(),
+        listed: fixture.listed[2].clone(),
+        content_id: fixture.content_ids[2],
+        decision: decision_for(2),
+        applied: None,
+    });
+    actor.flush();
+    assert!(actor.gain_table_fill.preload_due, "a save retries the preload");
+    let before_retry = fill_counts(&actor);
+    preload_until_done(&mut actor);
+    let retried = count_delta(before_retry, fill_counts(&actor));
+    assert!(retried.preloads >= 1, "the save's idle step calls preload again");
+    assert_eq!(
+        table_gain(&actor, &fixture, 0),
+        Some(gain_for(0)),
+        "the held gain survives the retry"
+    );
+}
+
+/// Two tracks with the same file name keep separate entries from their whole addresses.
+#[test]
+fn tracks_sharing_a_file_name_keep_separate_table_entries_from_their_whole_addresses() {
+    let scratch = Scratch::new("whole-address");
+    let cache_root = scratch.path().join("peak-cache-whole-address");
+    let listed_one: PrivacyCacheListed = PrivacyCacheListed {
+        folder: vec!["AlbumOne".to_owned()],
+        name: "same.mp3".to_owned(),
+        size: BASE_SIZE,
+        mtime_ns: BASE_MTIME_NS,
+        btime_ns: None,
+    };
+    let listed_two: PrivacyCacheListed = PrivacyCacheListed {
+        folder: vec!["AlbumTwo".to_owned()],
+        name: "same.mp3".to_owned(),
+        size: BASE_SIZE + 1,
+        mtime_ns: BASE_MTIME_NS + MTIME_STEP_NS,
+        btime_ns: None,
+    };
+    let listed: Vec<PrivacyCacheListed> = vec![listed_one, listed_two];
+    let uris: Vec<String> = vec![
+        "content://test/audio/dir-one/same.mp3".to_owned(),
+        "content://test/audio/dir-two/same.mp3".to_owned(),
+    ];
+    let pages: Vec<String> = vec![PLAYING_PAGE.to_owned(), PLAYING_PAGE.to_owned()];
+    let mut library = PrivacyCacheLibrary::open(
+        &cache_root,
+        android_identity(),
+        TEST_CACHE_CAP,
+        TEST_CACHE_TRANSIENT,
+    )
+    .expect("privacy cache library opens");
+    library
+        .unlock(&[], KeystoreAnswer::Opened(SECRET), &mut |_| return None)
+        .expect("test cache opens");
+    let clusters = library.clusters(&listed);
+    for (track, decision) in [decision_for(0), decision_for(1)].into_iter().enumerate() {
+        library
+            .resolve(&listed, &clusters, track, content_for(track))
+            .expect("test track resolves");
+        library.put_measurement(&listed, &clusters, track, content_for(track), decision, 0);
+    }
+    library.save().expect("test page saves");
+    drop(library);
+    let mut actor = open_actor(&cache_root, KeystoreAnswer::Opened(SECRET));
+    assert!(actor.register_view(payload_rows(listed, uris.clone(), pages)));
+    actor.set_startable_request(startable_request(
+        None,
+        Some(PLAYING_PAGE),
+        None,
+        Vec::new(),
+        Vec::new(),
+    ));
+    fill_until_done(&mut actor);
+    assert_ne!(track_gain_key(&uris[0]), track_gain_key(&uris[1]));
+    assert_eq!(
+        actor.gain_table_reader.gain(track_gain_key(&uris[0])),
+        Some(gain_for(0)),
+        "the first whole address keeps its own gain"
+    );
+    assert_eq!(
+        actor.gain_table_reader.gain(track_gain_key(&uris[1])),
+        Some(gain_for(1)),
+        "the second whole address keeps its own gain"
+    );
 }

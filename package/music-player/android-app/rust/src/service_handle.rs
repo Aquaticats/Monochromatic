@@ -28,6 +28,7 @@ use super::{
     Mutation,
     Read,
     SharedQueues,
+    StartableRequest,
     TruePeakService,
     Write,
 };
@@ -102,20 +103,20 @@ impl TruePeakService {
     }
 
     /// What:
-    ///     `pub(crate) fn set_startable_tracks(&self, addresses: Vec<String>)` queues the player's ordered
-    ///     startable track addresses and returns without waiting for the actor.
+    ///     `pub(crate) fn set_startable_request(&self, request: StartableRequest)` queues the player's compact
+    ///     startable-tracks message and returns without waiting for the actor.
     /// Why:
     ///     The message is fire-and-forget:
-    ///     the player names the saved track, folder being played, open page and visible search results
+    ///     the player names the saved track, playing page, open page and only visible rows
     ///     without blocking a frame on the cache actor.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// setStartableTracks(addresses: string[]): void { this.queue.push({ kind: "setStartableTracks", addresses }); }
+    /// setStartableRequest(request: StartableRequest): void { this.queue.push({ kind: "setStartableTracks", request }); }
     /// ```
-    pub(crate) fn set_startable_tracks(
+    pub(crate) fn set_startable_request(
         &self,
-        addresses: Vec<String>,
+        request: StartableRequest,
     ) {
         // What:     Lock the queue guard, append the message when the queue is open, and wake the actor.
         // Why:      The caller returns after queueing, so no request ever waits on this message.
@@ -123,7 +124,7 @@ impl TruePeakService {
         // In TS you'd write (pseudocode):
         // ```ts
         // const guard = this.state.lock(); if (!guard.open) return;
-        // guard.reads.push({ kind: "setStartableTracks", addresses }); this.wake.notifyOne();
+        // guard.reads.push({ kind: "setStartableTracks", request }); this.wake.notifyOne();
         // ```
         let mut guard = self
             .shared
@@ -134,7 +135,7 @@ impl TruePeakService {
             return;
         }
         guard.reads.push_back(Read::SetStartableTracks {
-            addresses,
+            request,
         });
         self.shared.wake.notify_one();
     }

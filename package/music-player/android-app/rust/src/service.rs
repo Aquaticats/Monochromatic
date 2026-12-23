@@ -60,6 +60,32 @@ pub(crate) struct PageReply {
     pub(crate) whole_page: bool,
 }
 
+/// What:
+///     `StartableRequest` names the tracks that can start next without copying whole pages.
+/// Why:
+///     The player sends it on every scroll and start, so it holds page identities and only the visible rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StartableRequest = {
+///   saved: string | null; playingPage: string | null; openPage: string | null;
+///   visiblePage: string[]; visibleSearch: string[];
+/// };
+/// ```
+#[derive(Clone, Debug)]
+pub(crate) struct StartableRequest {
+    /// Saved or selected track address, or None when nothing is selected.
+    pub(crate) saved: Option<String>,
+    /// Page identity of the folder being played, or None when no track is playing.
+    pub(crate) playing_page: Option<String>,
+    /// Page identity of the open page, or None when none is open.
+    pub(crate) open_page: Option<String>,
+    /// Track addresses of the visible open-page rows, at most one screenful.
+    pub(crate) visible_page: Vec<String>,
+    /// Track addresses of the visible Search result rows, at most one screenful.
+    pub(crate) visible_search: Vec<String>,
+}
+
 /// Read requests served ahead of queued mutations.
 pub(crate) enum Read {
     /// Look up one track's cached decision.
@@ -141,10 +167,10 @@ pub(crate) enum Read {
         /// Quiet keystore answer read on the worker thread.
         answer: KeystoreAnswer,
     },
-    /// The player's ordered track addresses that can start next, sent without a reply.
+    /// The player's startable tracks, sent without a reply.
     SetStartableTracks {
-        /// Track addresses in priority order: saved track, playing folder, open page, visible search results.
-        addresses: Vec<String>,
+        /// Named pages plus the saved track and visible rows that can start next.
+        request: StartableRequest,
     },
     /// A host-test hold that keeps the actor busy until the test drops its release sender.
     #[cfg(test)]

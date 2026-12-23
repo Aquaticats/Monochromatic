@@ -108,6 +108,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import android.net.Uri
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
@@ -217,6 +218,38 @@ import dev.monochromatic.musicplayer.core.buildPlayerContent
 import dev.monochromatic.musicplayer.core.SearchResultKind
 import dev.monochromatic.musicplayer.core.playingResultId
 import dev.monochromatic.musicplayer.core.searchStateFor
+// What:     `import dev.monochromatic.musicplayer.core.StartableTracks` brings in the compact message value.
+// Why:      The player sends named pages plus visible rows instead of copying whole pages.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { StartableTracks } from "./core/StartableTracks";
+// ```
+import dev.monochromatic.musicplayer.core.StartableTracks
+// What:     `import dev.monochromatic.musicplayer.core.pageIdentityForItems` brings in the page-name rule.
+// Why:      The saved track, playing folder, and open page travel as page identities or one address.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { pageIdentityForItems } from "./core/StartableTracks";
+// ```
+import dev.monochromatic.musicplayer.core.pageIdentityForItems
+// What:     `import dev.monochromatic.musicplayer.core.visiblePageTrackUris` brings in the bounded visible-row rule.
+// Why:      Only the open page's screenful of rows is sent.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { visiblePageTrackUris } from "./core/StartableTracks";
+// ```
+import dev.monochromatic.musicplayer.core.visiblePageTrackUris
+// What:     `import dev.monochromatic.musicplayer.core.visibleSearchResultUris` brings in the visible Search row rule.
+// Why:      Only the laid-out Search rows' track addresses are sent.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { visibleSearchResultUris } from "./core/StartableTracks";
+// ```
+import dev.monochromatic.musicplayer.core.visibleSearchResultUris
 
 // What:     `sealed interface PlayerRoute` names the five destinations the host can show.
 // Why:      One closed type lets the host draw exactly one destination and makes Back a total function.
@@ -626,6 +659,10 @@ fun playerHost(
     val firstVisibleTrack: MutableIntState = remember { mutableIntStateOf(NO_VISIBLE_TRACK) }
     /** Count of track rows on screen, which a page too wide for one read looks up first. */
     val visibleTrackCount: MutableIntState = remember { mutableIntStateOf(0) }
+    /** Library indices of the track rows laid out on screen, collected from the track list. */
+    val visibleTrackIndices: MutableState<List<Int>> = remember { mutableStateOf(emptyList()) }
+    /** Indices of Search result rows laid out on screen, collected from the Search list. */
+    var visibleSearchIndices: List<Int> by remember { mutableStateOf(emptyList()) }
     /** Source of each visible row's supporting line, which reads that row's own measure when the row is drawn. */
     val rowLines: TrackRowLineSource = remember(state.pageItems, trackRowsTemplate, controller) {
         TrackRowLineSource.forPage(
@@ -673,6 +710,67 @@ fun playerHost(
         state.pageItems.mapNotNull { entry ->
             controller.uriAt(entry.index)?.let { uri -> Track(uri = uri, displayPath = entry.name) }
         }
+    }
+    /** Compact startable message: saved track, named pages, and only the visible rows. */
+    val startableRequest: StartableTracks = remember(
+        route,
+        state.currentIndex,
+        state.playingPageIndex,
+        state.playingItems,
+        state.selectedPage,
+        state.pageItems,
+        state.pageLabels,
+        pageTracks,
+        controller.urisSnapshot(),
+        visibleTrackIndices.value,
+        visibleSearchIndices,
+        controller.searchHost?.shownAnswer,
+    ) {
+        /** Tab label of the folder being played, or null when no track is playing. */
+        val playingLabel: String? = state.playingPageIndex?.let { index -> state.pageLabels.getOrNull(index) }
+        /** Page identity of the folder being played, which may differ from the open page. */
+        val playingPage: String? = pageIdentityForItems(label = playingLabel, items = state.playingItems)
+        /** Tab label of the open page, or null when the library has no page. */
+        val openLabel: String? = state.pageLabels.getOrNull(state.selectedPage)
+        /** Page identity of the open page. */
+        val openPage: String? = pageIdentityForItems(label = openLabel, items = state.pageItems)
+        /** Visible open-page track addresses, at most one screenful. */
+        val visiblePage: List<String> = if (route == PlayerRoute.Player) {
+            visiblePageTrackUris(
+                pageIndices = visibleTrackIndices.value,
+                uriAt = { index -> controller.uriAt(index) },
+            )
+        } else {
+            emptyList()
+        }
+        /** Visible Search result track addresses while the Search page is open, otherwise empty. */
+        val visibleSearch: List<String> = if (route == PlayerRoute.Search) {
+            visibleSearchResultUris(
+                state = controller.searchHost?.shownAnswer?.state,
+                visibleIndices = visibleSearchIndices,
+            )
+        } else {
+            emptyList()
+        }
+        StartableTracks(
+            saved = state.currentIndex?.let { index -> controller.uriAt(index) },
+            playingPage = playingPage,
+            openPage = openPage,
+            visiblePage = visiblePage,
+            visibleSearch = visibleSearch,
+        )
+    }
+    // What:     `LaunchedEffect(startableRequest) { TruePeakGain.setStartableTracks(startableRequest) }` sends the
+    //           compact named-page and visible-row message whenever it changes.
+    // Why:      The actor fills these tracks first and keeps them at the table bound; the player never waits for it,
+    //           and the message size does not grow with the page or library.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => { void TruePeakGain.setStartableTracks(startableRequest); }, [startableRequest]);
+    // ```
+    LaunchedEffect(startableRequest) {
+        TruePeakGain.setStartableTracks(startableRequest)
     }
     // What:     `LaunchedEffect(staleMeasures, pageTracks)` hands the page and its reads to `pageMeasurePasses`, which
     //           reads the unmeasured tracks, a pass per sweep step.
@@ -1889,6 +1987,7 @@ fun playerHost(
                                 LocalPlayingIndex provides state.currentIndex,
                                 LocalFirstVisibleTrack provides firstVisibleTrack,
                                 LocalVisibleTrackCount provides visibleTrackCount,
+                                LocalVisibleTrackIndices provides visibleTrackIndices,
                             ) {
                                 playerContent(
                                     model = model,
@@ -2017,6 +2116,7 @@ fun playerHost(
                             },
                             isPlaying = state.playing,
                             complete = answer?.complete ?: true,
+                            onVisibleResultRows = { indices -> visibleSearchIndices = indices },
                             folderBrowser = { browserModifier ->
                                 // The retained browser keeps its header (D51), which also pads for the status bar, so
                                 // the rail letters never draw over the clock while the keyboard shortens the viewport.

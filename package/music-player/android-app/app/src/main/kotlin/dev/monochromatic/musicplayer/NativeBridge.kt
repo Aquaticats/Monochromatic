@@ -262,6 +262,7 @@ object NativeBridge {
         sizes: LongArray,
         mtimes: LongArray,
         uris: Array<String>,
+        pages: Array<String>,
         opener: PeakCacheFileOpener,
     ): Boolean
 
@@ -460,6 +461,52 @@ object NativeBridge {
         size: Long,
         mtimeNs: Long,
     ): Boolean
+
+    // What:     `external fun nativeTableGain(handle: Long, uri: String): Float` answers the gain saved in the
+    //           shared in-memory table for one track address, or `NaN` when the table has no entry for it.
+    // Why:      A track start reads its saved gain from memory without creating the cache service and without
+    //           waiting for its actor; the caller turns `NaN` into "not known".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeTableGain(handle: bigint, uri: string): number; // NaN = not known
+    // ```
+    /**
+     * Answers the gain saved in the shared memory table for the track at [uri], or NaN when it is not known.
+     *
+     * @param handle native cache-service handle, or 0 when no service has opened
+     * @param uri track address whose table gain is read
+     */
+    external fun nativeTableGain(handle: Long, uri: String): Float
+
+    // What:     `external fun nativeSetStartableTracks` sends the saved track, named pages, and only the visible
+    //           rows to the native cache actor without waiting for a reply.
+    // Why:      The message stays constant-size whatever the page or library size, and the player never blocks a
+    //           frame on the cache actor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeSetStartableTracks(handle: bigint, saved: string, playingPage: string, openPage: string,
+    //   visiblePage: string[], visibleSearch: string[]): void;
+    // ```
+    /**
+     * Sends the saved track, named pages, and visible rows to the native cache actor without waiting for a reply.
+     *
+     * @param handle native cache-service handle
+     * @param saved saved or selected track address, or an empty string when none is selected
+     * @param playingPage page identity of the folder being played, or an empty string when none
+     * @param openPage page identity of the open page, or an empty string when none
+     * @param visiblePage track addresses of the visible open-page rows
+     * @param visibleSearch track addresses of the visible Search result rows
+     */
+    external fun nativeSetStartableTracks(
+        handle: Long,
+        saved: String,
+        playingPage: String,
+        openPage: String,
+        visiblePage: Array<String>,
+        visibleSearch: Array<String>,
+    )
 
     // What:     `external fun nativeEngineCreate(): Long` is a JNI native function returning a `Long`
     //           (64-bit signed integer). The `Long` is an OPAQUE HANDLE: a native pointer/address
