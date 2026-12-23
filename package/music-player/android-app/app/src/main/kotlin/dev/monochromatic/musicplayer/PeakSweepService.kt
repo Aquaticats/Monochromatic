@@ -224,9 +224,15 @@ class PeakSweepService : Service() {
                 FolderIndexSource.mediaStoreMarkOf(applicationContext, chosenRoot)
             }
         }
+        /** Result of the production folder walk or device-library listing, with whether every folder was listed. */
+        val loaded = LibrarySource.load(applicationContext)
         /** The production track enumeration, the exact list the background worker also walks. */
-        val library = LibrarySource.load(applicationContext)
-        TruePeakGain.registerViews(applicationContext, library)
+        val library = loaded.tracks
+        if (loaded.complete) {
+            TruePeakGain.registerViews(applicationContext, library)
+        } else {
+            Log.w(TAG, "the folder walk was not whole; the cache views keep what they had")
+        }
         /** Read of the stored sweep ledger, which is locked when the cache stayed locked. */
         val ledgerRead: SweepLedgerRead = readSweepLedger(applicationContext)
         // What:     `val ledger: SweepLedger = ledgerRead.ledgerOrNull() ?: run { Log.i(...); return false }` stops a
@@ -256,9 +262,15 @@ class PeakSweepService : Service() {
         /** The planned tracks in plan order. */
         val tracks: List<Track> = plan.todo.mapNotNull { uri -> byUri[uri] }
         if (tracks.isEmpty()) {
-            TruePeakGain.viewLookupsDone(library)
+            if (loaded.complete) TruePeakGain.viewLookupsDone(library)
             if (chosenKey != null && chosenMark != null) {
-                writeSweepLook(applicationContext, chosenKey, chosenMark, trackCount = library.size)
+                writeSweepLook(
+                    applicationContext,
+                    chosenKey,
+                    chosenMark,
+                    trackCount = library.size,
+                    complete = loaded.complete,
+                )
             }
             Log.i(TAG, "PeakSweepService found no new tracks to index library=${library.size}")
             return false
@@ -320,14 +332,20 @@ class PeakSweepService : Service() {
         SweepProgress.report(done = tally.total, total = tally.total)
         newPublisher.report(done = tally.total, total = tally.total)
         newPublisher.complete()
-        TruePeakGain.viewLookupsDone(library)
+        if (loaded.complete) TruePeakGain.viewLookupsDone(library)
         Log.i(TAG, "PeakSweepService indexed ${tally.processed} of ${tally.total} tracks")
         MeasureInvalidation.report(done.map { (uri, _) -> uri })
         /** The ledger with this sweep's results and the files that failed for the first time. */
         val record: SweepRecord = ledger.record(done = done.toList(), failures = failures.toList())
         writeSweepLedger(applicationContext, record.ledger)
         if (chosenKey != null && chosenMark != null) {
-            writeSweepLook(applicationContext, chosenKey, chosenMark, trackCount = library.size)
+            writeSweepLook(
+                applicationContext,
+                chosenKey,
+                chosenMark,
+                trackCount = library.size,
+                complete = loaded.complete,
+            )
         }
         if (record.newFailures.isNotEmpty()) {
             Log.w(TAG, "PeakSweepService could not decode ${record.newFailures.size} files")

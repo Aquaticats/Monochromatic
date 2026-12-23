@@ -230,4 +230,53 @@ class FolderIndexDifferenceTest {
             FolderWalkGate.needsWalk("other", mark, 3L),
         )
     }
+
+    /** An incomplete walk adds the tracks it found without dropping tracks only the index listed. */
+    @Test(timeout = 10_000L)
+    fun anIncompleteWalkAddsItsTracksWithoutDroppingIndexRows() {
+        FolderIndexWalkOverlay.clear()
+        FolderIndexWalkOverlay.record(
+            folderKey = "tree",
+            indexed = listOf(indexOnly, shared),
+            walked = listOf(shared, walkOnly),
+            complete = false,
+        )
+        assertEquals(
+            listOf(indexOnly, shared, walkOnly),
+            FolderIndexWalkOverlay.apply(folderKey = "tree", indexed = listOf(indexOnly, shared)),
+        )
+    }
+
+    /** An incomplete walk keeps an earlier complete walk's removals and still adds its own tracks. */
+    @Test(timeout = 10_000L)
+    fun anIncompleteWalkKeepsEarlierRemovalsAndAddsItsOwnTracks() {
+        FolderIndexWalkOverlay.clear()
+        FolderIndexWalkOverlay.record(
+            folderKey = "tree",
+            indexed = listOf(indexOnly, shared),
+            walked = listOf(shared),
+        )
+        FolderIndexWalkOverlay.record(
+            folderKey = "tree",
+            indexed = listOf(indexOnly, shared),
+            walked = listOf(shared, walkOnly),
+            complete = false,
+        )
+        assertEquals(
+            listOf(shared, walkOnly),
+            FolderIndexWalkOverlay.apply(folderKey = "tree", indexed = listOf(indexOnly, shared)),
+        )
+    }
+
+    /** Forgetting a finished walk makes the gate ask for a walk again. */
+    @Test(timeout = 10_000L)
+    fun forgettingAFinishedWalkMakesTheGateAskAgain() {
+        FolderWalkGate.clear()
+        /** The media index mark of the forgotten walk. */
+        val mark: MediaStoreMark = MediaStoreMark(version = "v1", generation = 7L)
+        FolderWalkGate.recordFinishedWalk("tree", mark, 3L)
+        assertFalse("the recorded walk needs no new walk", FolderWalkGate.needsWalk("tree", mark, 3L))
+        FolderWalkGate.forgetFinishedWalk("tree")
+        assertTrue("after an incomplete walk a walk is needed again", FolderWalkGate.needsWalk("tree", mark, 3L))
+    }
 }

@@ -455,6 +455,28 @@ class BackgroundSweepRunTest {
         assertEquals(SweepLook("content://invented/tree", INDEX_VERSION, FIRST_GENERATION), storedLookRaw())
     }
 
+    /** An incomplete walk does not replace the stored complete look, even when it listed tracks. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun anIncompleteWalkIsNoCompleteLook() {
+        /** Mark of the earlier complete look. */
+        val completeMark: MediaStoreMark = MediaStoreMark(version = INDEX_VERSION, generation = FIRST_GENERATION)
+        /** Mark of the incomplete walk. */
+        val incompleteMark: MediaStoreMark = MediaStoreMark(version = INDEX_VERSION, generation = SECOND_GENERATION)
+        writeSweepLook(context, folderKey = "content://invented/tree", mark = completeMark, trackCount = 2)
+        writeSweepLook(
+            context,
+            folderKey = "content://invented/tree",
+            mark = incompleteMark,
+            trackCount = 3,
+            complete = false,
+        )
+        assertEquals(
+            "the earlier complete look stays",
+            SweepLook("content://invented/tree", INDEX_VERSION, FIRST_GENERATION),
+            storedLookRaw(),
+        )
+    }
+
     /** A folder chosen anew is looked at again even when its mark equals the old folder's mark. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aFolderChosenAnewIsLookedAtAgain() {

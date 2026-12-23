@@ -92,8 +92,18 @@ import android.os.IBinder
 // ```
 import android.database.ContentObserver
 import dev.monochromatic.musicplayer.core.FolderIndexWalkOverlay
+// What:     `import dev.monochromatic.musicplayer.core.FolderWalkResult` and `tracksAfterWalk` bring the walk result
+//           type and the rule that keeps unlisted folders' tracks.
+// Why:      every caller acts on whether the walk was whole instead of treating it as a bare list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FolderWalkResult, tracksAfterWalk } from "./core/FolderWalkResult";
+// ```
+import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.FolderWalkGate
 import dev.monochromatic.musicplayer.core.MediaStoreMark
+import dev.monochromatic.musicplayer.core.tracksAfterWalk
 import dev.monochromatic.musicplayer.core.RescanPlan
 // What:     `import dev.monochromatic.musicplayer.core.Session` brings the pure saved-session value.
 // Why:      the load reads the plain session first and later applies the one whose selection opened from the cache.
@@ -578,8 +588,18 @@ class PlaybackService : MediaSessionService() {
             val markAtStart: MediaStoreMark? = withContext(Dispatchers.IO) {
                 FolderIndexSource.mediaStoreMarkOf(this@PlaybackService, treeUri)
             }
-            /** Tracks the folder walk found, or null when the walk failed and the library must stay as listed. */
-            val walked: List<Track>? = try {
+            // What:     `val walk: FolderWalkResult? = try { ... }` asks the folder walk and keeps null only when it
+            //           threw before returning a result; a failed folder inside the walk already comes back marked
+            //           incomplete with whatever it listed.
+            // Why:      callers must act on the walk's own completeness and keep the library when it failed entirely.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let walk: FolderWalkResult | null;
+            // try { walk = await SafTreeSource.query(contentResolver, treeUri); } catch (e) { walk = null; }
+            // ```
+            /** Result of the unseen folder walk, or null when it threw before returning. */
+            val walk: FolderWalkResult? = try {
                 SafTreeSource.query(contentResolver, treeUri)
             } catch (cancellation: CancellationException) {
                 throw cancellation
@@ -591,43 +611,87 @@ class PlaybackService : MediaSessionService() {
                 )
                 null
             }
-            if (walked != null) {
-                // What:     `FolderIndexWalkOverlay.record(folderKey = treeUri.toString(), indexed = indexed`,
-                //           `walked = walked)` replaces this folder's remembered index-versus-walk difference.
-                // Why:      every later index listing of this folder then keeps what only the walk found and leaves out
-                //           what only the index listed, until a newer walk says otherwise.
+            if (walk != null) {
+                // What:     `if (walk.complete) { ... } else { ... }` applies the whole-walk rules or the
+                //           incomplete-walk rules. Its sibling is treating every result as whole, which would treat
+                //           unlisted folders' tracks as deleted.
+                // Why:      only a whole walk removes tracks, records the finished look and tells the cache files are
+                //           gone; an incomplete walk keeps unlisted folders and adds what it found.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // FolderIndexWalkOverlay.record(treeUri.toString(), indexed, walked);
+                // if (walk.complete) { /* replace, record, register */ }
+                // else { /* merge, add overlay, forget gate, register merged */ }
                 // ```
-                FolderIndexWalkOverlay.record(
-                    folderKey = treeUri.toString(),
-                    indexed = indexed,
-                    walked = walked,
-                )
-                controller.reconcileFromScan(walked, followCurrent = false)
-                controller.finishPendingSavedSelectionAfterWalk()
-                walkFinishedForSelection = true
-                if (markAtStart != null) {
-                    // What:     `FolderWalkGate.recordFinishedWalk(...)` remembers the index mark and observer count
-                    //           this successful walk observed.
-                    // Why:      a later return to the front leaves the walk out when both still match.
+                if (walk.complete) {
+                    FolderIndexWalkOverlay.record(
+                        folderKey = treeUri.toString(),
+                        indexed = indexed,
+                        walked = walk.tracks,
+                    )
+                    controller.reconcileFromScan(walk.tracks, followCurrent = false)
+                    controller.finishPendingSavedSelectionAfterWalk()
+                    walkFinishedForSelection = true
+                    if (markAtStart != null) {
+                        FolderWalkGate.recordFinishedWalk(
+                            folderKey = treeUri.toString(),
+                            mark = markAtStart,
+                            folderChanges = folderChangesAtStart,
+                        )
+                    }
+                    TruePeakGain.registerViews(this@PlaybackService, walk.tracks)
+                    analyzeNewTracks()
+                    Log.i(LOG_TAG, "the unseen folder walk finished; the library was reconciled")
+                } else {
+                    // What:     `val tracks: List<Track> = tracksAfterWalk(...)` keeps the tracks of folders this
+                    //           incomplete walk could not list, adds the ones it found and leaves the playing and
+                    //           selected track in place.
+                    // Why:      a drive that is unplugged or a folder that fails must not clear the screen.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // FolderWalkGate.recordFinishedWalk(treeUri.toString(), markAtStart, folderChangesAtStart);
+                    // const tracks = tracksAfterWalk(walk.tracks, controller.libraryTracks(), false);
                     // ```
-                    FolderWalkGate.recordFinishedWalk(
+                    /** Tracks to show after the incomplete walk. */
+                    val tracks: List<Track> = tracksAfterWalk(
+                        walked = walk.tracks,
+                        previous = controller.libraryTracks(),
+                        complete = false,
+                    )
+                    FolderIndexWalkOverlay.record(
                         folderKey = treeUri.toString(),
-                        mark = markAtStart,
-                        folderChanges = folderChangesAtStart,
+                        indexed = indexed,
+                        walked = walk.tracks,
+                        complete = false,
+                    )
+                    // What:     `FolderWalkGate.forgetFinishedWalk(...)` forgets any earlier finished walk so the next
+                    //           return asks for a whole walk again.
+                    // Why:      an incomplete walk must not count as complete in the gate.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // FolderWalkGate.forgetFinishedWalk(treeUri.toString());
+                    // ```
+                    FolderWalkGate.forgetFinishedWalk(treeUri.toString())
+                    controller.reconcileFromScan(tracks, followCurrent = false)
+                    TruePeakGain.registerViews(this@PlaybackService, tracks)
+                    TruePeakGain.walkEnded(treeUri.toString())
+                    analyzeNewTracks()
+                    Log.w(
+                        LOG_TAG,
+                        "the unseen folder walk was not whole; kept unlisted tracks and added ${walk.tracks.size}",
                     )
                 }
-                TruePeakGain.registerViews(this@PlaybackService, walked)
-                analyzeNewTracks()
-                Log.i(LOG_TAG, "the unseen folder walk finished; the library was reconciled")
             } else {
+                // What:     `FolderWalkGate.forgetFinishedWalk(...)` forgets any earlier finished walk after a walk
+                //           that threw before returning.
+                // Why:      an incomplete look must not leave an earlier finished walk standing.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // FolderWalkGate.forgetFinishedWalk(treeUri.toString());
+                // ```
+                FolderWalkGate.forgetFinishedWalk(treeUri.toString())
                 // What:     `TruePeakGain.walkEnded(treeUri.toString())` tells the peak cache that no more
                 //           folders come.
                 // Why:      The cache starts anew only after the walk it waits for. A finished walk says so by
@@ -1384,7 +1448,7 @@ class PlaybackService : MediaSessionService() {
                 source = { onBatch ->
                     if (indexed != null) {
                         onBatch(indexed)
-                        indexed
+                        FolderWalkResult(tracks = indexed, files = emptyList(), complete = true)
                     } else {
                         LibrarySource.load(this@PlaybackService, onBatch)
                     }
@@ -1397,8 +1461,14 @@ class PlaybackService : MediaSessionService() {
             )
             /** The complete library built by the ingest, or null when the source and the ingest disagreed. */
             val final = outcome.final
-            /** The source's own sorted list, used when the ingest could not be trusted. */
-            val tracks: List<Track> = outcome.returned
+            /** Whether the walk or listing that supplied the tracks was whole. */
+            val complete: Boolean = outcome.complete
+            /** The source's sorted list, with unlisted folders kept while the walk is incomplete. */
+            val tracks: List<Track> = tracksAfterWalk(
+                walked = outcome.returned,
+                previous = controller.libraryTracks(),
+                complete = complete,
+            )
             TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
             // What:     `val result = controller.finishLoad(tracks, session)` declares a read-only
             //           `FinishLoadResult` local. `finishLoad` runs the terminal step: it keeps a
@@ -1446,7 +1516,10 @@ class PlaybackService : MediaSessionService() {
              * its source and use.
              */
             val result = try {
-                if (final != null) {
+                if (!complete && tracks.isEmpty()) {
+                    controller.libraryLoadFailed()
+                    null
+                } else if (complete && final != null) {
                     controller.finishBuilt(final.built, loadSession, feedSearch = false).also { outcome.complete() }
                 } else {
                     controller.finishLoad(tracks, loadSession)
@@ -1572,7 +1645,7 @@ class PlaybackService : MediaSessionService() {
             if (rawIndexed != null && heldTree != null) {
                 startBackgroundWalk(heldTree, rawIndexed)
             } else {
-                controller.finishPendingSavedSelectionAfterWalk()
+                if (complete) controller.finishPendingSavedSelectionAfterWalk()
                 analyzeNewTracks()
             }
         }
@@ -1692,7 +1765,7 @@ class PlaybackService : MediaSessionService() {
                 source = { onBatch ->
                     if (indexed != null) {
                         onBatch(indexed)
-                        indexed
+                        FolderWalkResult(tracks = indexed, files = emptyList(), complete = true)
                     } else {
                         LibrarySource.scanRoot(this@PlaybackService, treeUri, onBatch)
                     }
@@ -1703,8 +1776,18 @@ class PlaybackService : MediaSessionService() {
                     }
                 },
             )
-            /** The source's own sorted list of the picked folder. */
-            val tracks: List<Track> = outcome.returned
+            /** Whether the picked folder's walk listed every folder. */
+            val complete: Boolean = outcome.complete
+            /** Previous tracks that belonged to this same picked folder, kept when its walk is incomplete. */
+            val previousInFolder: List<Track> = controller.libraryTracks().filter { track ->
+                TrackCacheMetadata.of(track.uri)?.unit == treeUri.toString()
+            }
+            /** The picked folder's tracks, with unlisted folders kept while the walk is incomplete. */
+            val tracks: List<Track> = tracksAfterWalk(
+                walked = outcome.returned,
+                previous = previousInFolder,
+                complete = complete,
+            )
             TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
             // What:     `sessionRestored = true` flips the save gate just BEFORE delivering the
             //           picked folder.
@@ -1731,7 +1814,9 @@ class PlaybackService : MediaSessionService() {
             /** The complete library built by the ingest, or null when the source and the ingest disagreed. */
             val final = outcome.final
             try {
-                if (final != null) {
+                if (!complete && tracks.isEmpty()) {
+                    controller.libraryLoadFailed()
+                } else if (complete && final != null) {
                     controller.openBuilt(final.built, feedSearch = false)
                     outcome.complete()
                 } else {
@@ -1752,7 +1837,7 @@ class PlaybackService : MediaSessionService() {
             if (rawIndexed != null) {
                 startBackgroundWalk(treeUri, rawIndexed)
             } else {
-                controller.finishPendingSavedSelectionAfterWalk()
+                if (complete) controller.finishPendingSavedSelectionAfterWalk()
                 analyzeNewTracks()
             }
         }
@@ -1850,18 +1935,24 @@ class PlaybackService : MediaSessionService() {
              * Defines tracks value for this music-player component; the TypeScript-oriented notes above explain
              * its source and use.
              */
-            val tracks = if (indexed != null) indexed else LibrarySource.load(this@PlaybackService)
-            TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
-            // What:     `controller.reconcileLibrary(tracks)` reconciles the queue with the
-            //           scan, preserving the playing track by URI WITHOUT restarting playback.
-            // Why:      The live update: added/removed/renamed files show up, the current track
-            //           keeps playing if it survives.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.controller.reconcileLibrary(tracks);
-            // ```
-            controller.reconcileFromScan(tracks)
+            /** Result of this rescan's walk or listing, with whether every folder was listed. */
+            val loaded: FolderWalkResult = if (indexed != null) {
+                FolderWalkResult(tracks = indexed, files = emptyList(), complete = true)
+            } else {
+                LibrarySource.load(this@PlaybackService)
+            }
+            /** Tracks to show, keeping unlisted folders when the walk was not whole. */
+            val tracks: List<Track> = tracksAfterWalk(
+                walked = loaded.tracks,
+                previous = controller.libraryTracks(),
+                complete = loaded.complete,
+            )
+            if (!loaded.complete && tracks.isEmpty()) {
+                controller.libraryLoadFailed()
+            } else {
+                TruePeakGain.registerViews(this@PlaybackService, tracks, walkFollows = indexed != null)
+                controller.reconcileFromScan(tracks)
+            }
             // What:     `Log.i(...)` records the reconcile count for verification.
             // Why:      Trace the live-update path.
             //
@@ -1916,7 +2007,7 @@ class PlaybackService : MediaSessionService() {
                     analyzeNewTracks()
                 }
             } else {
-                controller.finishPendingSavedSelectionAfterWalk()
+                if (loaded.complete) controller.finishPendingSavedSelectionAfterWalk()
                 analyzeNewTracks()
             }
         }

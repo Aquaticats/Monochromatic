@@ -13,6 +13,7 @@ package dev.monochromatic.musicplayer
 
 import android.util.Log
 import dev.monochromatic.musicplayer.core.BuiltLibrary
+import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.FinalLibrary
 import dev.monochromatic.musicplayer.core.LibraryFeed
 import dev.monochromatic.musicplayer.core.LibraryIngest
@@ -47,6 +48,8 @@ class ScanOutcome(
     val final: FinalLibrary?,
     /** The sorted list the source returned, used when [final] is null. */
     val returned: List<Track>,
+    /** Whether the walk or listing that supplied the tracks was whole; a plain list defaults to whole. */
+    val complete: Boolean = true,
 ) : AutoCloseable {
     /** Whether [complete] or [close] has already released the ingest. */
     private val released = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -100,7 +103,7 @@ class LibraryScanner(
      * [source] receives the callback to report each batch to and returns the source's own sorted list at the end.
      */
     suspend fun scan(
-        source: suspend (suspend (List<Track>) -> Unit) -> List<Track>,
+        source: suspend (suspend (List<Track>) -> Unit) -> FolderWalkResult,
         publish: (BuiltLibrary) -> Unit,
     ): ScanOutcome {
         /** Identity of this scan, which only the newest scan holds. */
@@ -125,20 +128,22 @@ class LibraryScanner(
         /** Whether the ingest was handed to the caller, which then owns ending it. */
         var handedOver = false
         try {
+            /** The source's result, whose tracks are the source's sorted list. */
+            val loaded: FolderWalkResult = source { added -> ingest.accept(added) }
             /** The source's own sorted list, returned when it finishes. */
-            val returned: List<Track> = source { added -> ingest.accept(added) }
+            val returned: List<Track> = loaded.tracks
             ensureCurrent(token)
             if (ingest.found != returned.size) {
                 Log.w(SCANNER_LOG_TAG, "scan reported ${ingest.found} tracks but returned ${returned.size}")
                 handedOver = true
                 ingest.cancel()
-                return ScanOutcome(ingest, null, returned)
+                return ScanOutcome(ingest, null, returned, loaded.complete)
             }
             /** The complete library, built off the main thread. */
             val final: FinalLibrary = withContext(Dispatchers.Default) { ingest.finish() }
             ensureCurrent(token)
             handedOver = true
-            return ScanOutcome(ingest, final, returned)
+            return ScanOutcome(ingest, final, returned, loaded.complete)
         } finally {
             if (!handedOver) {
                 ingest.cancel()

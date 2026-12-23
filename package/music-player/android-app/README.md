@@ -103,6 +103,18 @@ and one that opens after the walk end restores from the walked library.
 The peak cache views and the analysis receive the tracks the finished walk found,
 and a walk that follows an index listing starts the analysis only once the walk ends;
 a failed walk starts it with the index listing.
+Each walk answers with a `FolderWalkResult` of [`core/FolderWalkResult.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/FolderWalkResult.kt):
+the tracks,
+one `WalkedFile` per audio file with its path below the opened folder,
+size and provider time for the music-folder cache,
+and whether every folder below the opened one was listed.
+A walk that left folders out keeps their tracks on the screen,
+adds what it found,
+keeps the playing and selected track,
+counts as neither a finished walk in `FolderWalkGate` nor a complete look in `SweepLookStore`,
+and never tells the cache locks or registered views that files are gone;
+an incomplete walk that read nothing is not shown as an empty folder.
+Only a whole walk removes tracks or marks files gone.
 
 Only rows below the chosen folder on its own volume count,
 compared as path parts,
@@ -154,7 +166,9 @@ so nothing is re-measured.
 `FolderIndexDifferenceTest`,
 `PlayerControllerPendingSelectionTest`,
 `LibraryLoadSessionWalkPendingTest`,
-`LockedCacheLoadTest` and `PlaybackServiceIndexWalkWiringTest` pin these cases.
+`LockedCacheLoadTest`,
+`FolderWalkResultTest`,
+`SafTreeSourceWalkTest` and `PlaybackServiceIndexWalkWiringTest` pin these cases.
 
 ## Music-folder cache operations
 
@@ -1764,9 +1778,9 @@ Android 11 and later) with the mark stored on disk in the plain
 `sweep_look` preferences for the chosen folder (`SweepLookStore.kt`).
 The worker and `PeakSweepService` record the mark only after a complete look whose new tracks are measured;
 a partial,
-stopped or cancelled look leaves the old record so the next run looks again,
-and so does a listing without tracks,
-because a failed scan gives one too.
+stopped,
+cancelled or incomplete walk leaves the old record so the next run looks again,
+and so does a listing without tracks.
 The unseen folder walk after a launch records nothing:
 what it finds is measured after it.
 A background run whose mark still matches ends without listing the folder,

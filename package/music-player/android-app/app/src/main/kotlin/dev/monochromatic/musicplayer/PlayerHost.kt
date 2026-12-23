@@ -1271,10 +1271,16 @@ fun playerHost(
     // ```
     /** Reloads the library off the main thread, then reconciles the controller on the main thread. */
     suspend fun reconcile() {
-        /** Tracks read from the current library after the change. */
-        val tracks: List<Track> = withContext(Dispatchers.IO) { LibrarySource.load(context) }
-        TruePeakGain.registerViews(context, tracks)
-        controller.reconcileFromScan(tracks)
+        /** Result of the walk or listing read from the current library after the change. */
+        val loaded = withContext(Dispatchers.IO) { LibrarySource.load(context) }
+        /** Tracks read from the current library, keeping unlisted folders when the walk is incomplete. */
+        val tracks: List<Track> = loaded.tracksKeepingMissing(controller.libraryTracks())
+        if (!loaded.complete && tracks.isEmpty()) {
+            controller.libraryLoadFailed()
+        } else {
+            TruePeakGain.registerViews(context, tracks)
+            controller.reconcileFromScan(tracks)
+        }
         Log.i(LOG_TAG, "player host library reconciled tracks=${tracks.size}")
     }
 

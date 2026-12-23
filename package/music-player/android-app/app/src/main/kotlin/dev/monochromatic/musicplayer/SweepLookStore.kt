@@ -89,8 +89,18 @@ internal fun readSweepLook(context: Context): SweepLook? {
  * @param folderKey text of the granted folder tree URI
  * @param mark media index version and generation the complete look started with
  * @param trackCount number of tracks the look listed
+ * @param complete whether the walk listed every folder; an incomplete walk is no complete look
  */
-internal fun writeSweepLook(context: Context, folderKey: String, mark: MediaStoreMark, trackCount: Int) {
+internal fun writeSweepLook(
+    context: Context,
+    folderKey: String,
+    mark: MediaStoreMark,
+    trackCount: Int,
+    complete: Boolean = true,
+) {
+    if (!complete) {
+        return
+    }
     if (trackCount == 0) {
         return
     }

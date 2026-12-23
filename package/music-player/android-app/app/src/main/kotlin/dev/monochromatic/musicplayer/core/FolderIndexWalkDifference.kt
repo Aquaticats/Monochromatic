@@ -254,9 +254,10 @@ object FolderIndexWalkOverlay {
      *
      * @param folderKey text of the granted folder tree URI
      * @param indexed tracks the media index listed when the walk started
-     * @param walked tracks the finished folder walk listed
+     * @param walked tracks the folder walk listed
+     * @param complete whether the walk listed every folder; an incomplete walk only adds its own tracks
      */
-    fun record(folderKey: String, indexed: List<Track>, walked: List<Track>) {
+    fun record(folderKey: String, indexed: List<Track>, walked: List<Track>, complete: Boolean = true) {
         // What:     `val difference = FolderIndexDifference.between(indexed, walked)` computes the two sets of the
         //           finished walk.
         // Why:      every later listing of this folder lays exactly this computed difference over itself.
@@ -265,8 +266,40 @@ object FolderIndexWalkOverlay {
         // ```ts
         // const difference = FolderIndexDifference.between(indexed, walked);
         // ```
-        /** Difference the finished walk established. */
+        /** Difference between the index listing and the walk just finished. */
         val difference: FolderIndexDifference = FolderIndexDifference.between(indexed = indexed, walked = walked)
+        // What:     `if (!complete) { ... return }` keeps the additions of an incomplete walk while preserving any
+        //           earlier complete walk's removals, so no folder it could not list loses tracks.
+        // Why:      only a whole walk may mark a file as gone; an incomplete walk still adds what it found.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!complete) {
+        //   const previous = differences.get(folderKey);
+        //   const walkOnly = dedupeByUri([...(previous?.walkOnlyTracks ?? []), ...difference.walkOnlyTracks]);
+        //   const indexOnly = previous?.indexOnlyUris ?? new Set<string>();
+        //   if (walkOnly.length === 0 && indexOnly.size === 0) differences.delete(folderKey);
+        //   else differences.set(folderKey, new FolderIndexDifference(walkOnly, indexOnly));
+        //   return;
+        // }
+        // ```
+        if (!complete) {
+            /** Earlier difference of this folder, or null when none was recorded. */
+            val previous: FolderIndexDifference? = differences[folderKey]
+            /** Walk-only tracks of the earlier difference and this walk, newest row per URI. */
+            val walkOnly: List<Track> = (previous?.walkOnlyTracks.orEmpty() + difference.walkOnlyTracks)
+                .associateBy { track -> track.uri }
+                .values
+                .toList()
+            /** Removals only whole walks established, kept unchanged. */
+            val indexOnly: Set<String> = previous?.indexOnlyUris.orEmpty()
+            if (walkOnly.isEmpty() && indexOnly.isEmpty()) {
+                differences.remove(folderKey)
+                return
+            }
+            differences[folderKey] = FolderIndexDifference(walkOnlyTracks = walkOnly, indexOnlyUris = indexOnly)
+            return
+        }
         // What:     `if (walkOnlyTracks.isEmpty() && indexOnlyUris.isEmpty())` tests for an agreement so complete that
         //           no rule needs remembering.
         // Why:      dropping an empty difference keeps a matching walk from leaving a map entry behind.
