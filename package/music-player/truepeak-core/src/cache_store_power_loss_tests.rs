@@ -270,6 +270,33 @@ fn saves_after_a_merge_cut_anywhere_keep_the_merged_levels() {
     });
 }
 
+/// A start reads what the system still holds in memory,
+/// so what it opens with may not have reached the disk.
+/// The manifest a merge forced there must outlast the saves after that start.
+#[test]
+fn saves_after_a_quick_restart_cut_anywhere_keep_the_merged_levels() {
+    let scratch = Scratch::new("restart");
+    let mut seeded = Store::open(&scratch.0, config(true)).expect("open");
+    for number in 0..FAN_IN as u64 {
+        seeded.save(&[batch(number)]).expect("save");
+    }
+    assert_eq!(seeded.segments(), 1, "the merge ran");
+    let before = copy_of(&scratch.0);
+    let next: u64 = FAN_IN as u64;
+    seeded.save(&[batch(next)]).expect("save");
+    drop(seeded);
+    let mut restarted = Store::open(&scratch.0, config(true)).expect("open again");
+    restarted.save(&[batch(next + 1)]).expect("save");
+    restarted.save(&[batch(next + 2)]).expect("save");
+    drop(restarted);
+    let after = copy_of(&scratch.0);
+    cut_every_way(&scratch.0, &before, &after, &mut |told| {
+        let mut writing = Store::open(&scratch.0, config(true)).expect("open after a power loss");
+        let found = answered(&mut writing, next + 3);
+        assert!(found[..FAN_IN].iter().all(|held| return *held), "merged levels are gone: {told}");
+    });
+}
+
 #[test]
 fn a_lock_rebuild_cut_anywhere_leaves_the_old_records_or_the_new() {
     let scratch = Scratch::new("rebuild");

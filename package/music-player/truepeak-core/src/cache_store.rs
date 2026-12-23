@@ -82,18 +82,42 @@ pub(crate) const SLOT_OVERHEAD: usize = 96;
 const MANIFEST_HEAD: &str = "monochromatic-cache-store v3";
 
 /// What:
-///     `const MANIFEST_SLOTS: [&str; 3]` names the files a manifest is written to in turn.
-///     `[&str; 3]` is an array of exactly three borrowed strings (not a growable `Vec<String>`).
+///     `const FORCED_MANIFEST: &str` names the file of the manifest that is forced to the disk.
 /// Why:
-///     One slot keeps the last manifest that was forced to the disk,
-///     and the two others take the unforced writes in turn,
-///     so a power loss never leaves a store without a manifest it can read.
+///     It is written only before merged segments are deleted.
+///     No other write touches it,
+///     whatever a power loss makes of the others,
+///     also when the program was started again in between and read those from memory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MANIFEST_SLOTS = ["manifest-a", "manifest-b", "manifest-c"] as const;
+/// const FORCED_MANIFEST = "manifest-forced";
 /// ```
-const MANIFEST_SLOTS: [&str; 3] = ["manifest-a", "manifest-b", "manifest-c"];
+const FORCED_MANIFEST: &str = "manifest-forced";
+
+/// What:
+///     `const SAVED_MANIFESTS: [&str; 2]` names the files a manifest that is not forced is written to in turn.
+///     `[&str; 2]` is an array of exactly two borrowed strings (not a growable `Vec<String>`).
+/// Why:
+///     A power loss can empty the one written last,
+///     and then the other still counts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SAVED_MANIFESTS = ["manifest-a", "manifest-b"] as const;
+/// ```
+const SAVED_MANIFESTS: [&str; 2] = ["manifest-a", "manifest-b"];
+
+/// What:
+///     `const MANIFEST_SLOTS: [&str; 3]` names every file a manifest can stand in.
+/// Why:
+///     The opening reads all of them and takes the latest that is whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MANIFEST_SLOTS = [FORCED_MANIFEST, ...SAVED_MANIFESTS] as const;
+/// ```
+const MANIFEST_SLOTS: [&str; 3] = [FORCED_MANIFEST, SAVED_MANIFESTS[0], SAVED_MANIFESTS[1]];
 
 /// Measured I/O statistics exposed for tests and diagnostics.
 #[derive(Clone, Default, Debug)]
@@ -222,11 +246,12 @@ pub struct Store {
     /// Manifest sequence number of the last write.
     seq: u64,
     /// What:
-    ///     `kept: Option<&'static str>` is the manifest slot no unforced write may touch,
-    ///     or `None` for a store that has none yet.
+    ///     `kept: Option<&'static str>` is the manifest this store was opened with,
+    ///     or `None` for a new store and after a forced manifest took its place.
     ///     `&'static str` borrows a name built into the program (not an owned `String`).
     /// Why:
-    ///     That slot holds the manifest this store was opened with or last forced to the disk.
+    ///     It mostly reached the disk long ago,
+    ///     so no write goes over it before a forced one says the same and more.
     kept: Option<&'static str>,
     /// What:
     ///     `broken_input: Option<usize>` is the segment a merge found unreadable,

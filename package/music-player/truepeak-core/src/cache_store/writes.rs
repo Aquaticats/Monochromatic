@@ -2,8 +2,9 @@
 
 /// Import the store types and manifest constants this module extends.
 use super::{
+    FORCED_MANIFEST,
     MANIFEST_HEAD,
-    MANIFEST_SLOTS,
+    SAVED_MANIFESTS,
     Seg,
     Store,
     sync_dir,
@@ -36,9 +37,11 @@ use twox_hash::XxHash3_64;
 
 /// Manifest and segment writes for a store.
 impl Store {
-    /// Write the next manifest slot with an XXH3-64 check line,
-    /// never over the kept one,
-    /// and force it to the disk only when the caller is about to delete files.
+    /// Write the next manifest with an XXH3-64 check line.
+    /// One that is forced to the disk,
+    /// because the caller is about to delete files,
+    /// has a file of its own;
+    /// any other goes over neither that file nor the one this store was opened with.
     pub(super) fn write_manifest(
         &mut self,
         sync: bool,
@@ -59,20 +62,26 @@ impl Store {
         }
         let checksum = XxHash3_64::oneshot(body.as_bytes());
         body.push_str(&format!("check {checksum:016x}\n"));
-        // What:     The slots open to this write are all but the kept one, taken in turn by `seq`.
-        //           `.copied()` turns borrowed array elements into the `&'static str` values themselves.
-        // Why:      A write that a power loss empties must not be the only manifest, nor replace the kept one.
+        // What:     A forced manifest goes to its own file. Any other takes the two files for saves in turn by
+        //           `seq`, without the one this store was opened with. `.copied()` turns borrowed array
+        //           elements into the `&'static str` values themselves.
+        // Why:      A write that a power loss empties must replace neither the forced manifest nor the opened one.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const open = SLOTS.filter((slot) => slot !== this.kept); const name = open[this.seq % open.length];
+        // const open = SAVED.filter((slot) => slot !== this.kept);
+        // const name = sync ? FORCED : open[this.seq % open.length];
         // ```
-        let free: Vec<&'static str> = MANIFEST_SLOTS
+        let free: Vec<&'static str> = SAVED_MANIFESTS
             .iter()
             .copied()
             .filter(|slot| return Some(*slot) != self.kept)
             .collect();
-        let name: &'static str = free[(self.seq % free.len() as u64) as usize];
+        let name: &'static str = if sync {
+            FORCED_MANIFEST
+        } else {
+            free[(self.seq % free.len() as u64) as usize]
+        };
         let tmp_path = self.dir.join(format!("{name}.tmp"));
         let mut file = fs::File::create(&tmp_path)?;
         file.write_all(body.as_bytes())?;
@@ -94,7 +103,7 @@ impl Store {
         if sync {
             sync_dir(&self.dir)?;
             self.stats.fsyncs += 1;
-            self.kept = Some(name);
+            self.kept = None;
         }
         return Ok(());
     }
