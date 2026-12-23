@@ -17,7 +17,9 @@ and opens a fix-forward issue for each package it newly breaks.
 
 ## What it does
 
-The commands typed in these recordings are `task-command`, `task-append`, `task-depends` and `task-daily-update-status`,
+The commands typed in these recordings are `task-command`,
+`task-append`,
+`task-depends` and `task-daily-update-status`,
 the package's bin names;
 each scenario's shell start-up maps them to bundles built from the same entries.
 The recordings use invented files and names.
@@ -50,7 +52,8 @@ Append lines to an existing file:
 </picture>
 </a>
 
-Run a command when a source file is newer than its output, and skip it when the output is fresh:
+Run a command when a source file is newer than its output,
+and skip it when the output is fresh:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-depends-only-when-stale.cast">
 <picture>
