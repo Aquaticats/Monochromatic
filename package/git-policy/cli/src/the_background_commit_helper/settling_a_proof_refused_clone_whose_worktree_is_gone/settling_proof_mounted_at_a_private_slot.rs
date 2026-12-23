@@ -105,6 +105,19 @@ fn end_the_process_here_when_a_test_asks(point: &str) {
     }
 }
 
+/// What:
+///     The reason a person reads when the recorded slot path cannot be read as text.
+/// Why:
+///     The private slot is made beside the recorded one,
+///     which needs the path as text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SLOT_PATH_IS_NOT_TEXT = 'the recorded slot path is not UTF-8 text, ...';
+/// ```
+const THE_SLOT_PATH_IS_NOT_TEXT: &str =
+    "the recorded slot path is not UTF-8 text, so the clone cannot be mounted to be proved";
+
 /// Wait for a mount without writing a notice.
 fn no_mount_notice(_elapsed: Duration) {}
 
@@ -295,7 +308,7 @@ pub(crate) fn prove_the_gone_clones_tree(
     let record: &BindingRecord = request.record;
     let slot_path: PathBuf = match record.slot_path() {
         Some(path) => path,
-        None => return Err(String::from("the record names no slot path")),
+        None => return Err(String::from(THE_SLOT_PATH_IS_NOT_TEXT)),
     };
     let fills = fill_proof_for_settle(request.home, request.slot, record)?;
     proof_names_the_adds_origin(&fills.proof, record)?;
