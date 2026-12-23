@@ -660,7 +660,9 @@ it copies the package's `src` folder beside the build and stages the workspace d
 for a package that runs its shipped source at run time.
 A scenario then types the README's built-output command,
 such as `node node_modules/@scope/package/dist/final/node/index.mjs`.
-The matching `record` options are `--install-in-home` and, with it, `--stage-package-source`.
+The matching `record` options are `--install-in-home` and,
+with it,
+`--stage-package-source`.
 
 Replay one package or every package:
 
