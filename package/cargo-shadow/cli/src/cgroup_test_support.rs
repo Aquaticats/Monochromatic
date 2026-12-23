@@ -57,6 +57,18 @@ use crate::control_group::{
     detect_route,
     parse_record,
 };
+/// What:
+/// `the_same_test_in_a_child_started_through` starts the running test a second time,
+/// with another program before it.
+/// Why:
+/// A shell closes descriptors there,
+/// before the test program of the child begins.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { theSameTestInAChildStartedThrough } from './test_scratch/probe_test_in_a_child'
+/// ```
+use crate::test_scratch::probe_test_in_a_child::the_same_test_in_a_child_started_through;
 
 /// Re-exports the one helper that plants a real leftover unit under this account's manager,
 /// so the controls of the end of a run and of the stop a recovery makes share one way of making that state.
@@ -570,6 +582,73 @@ pub(crate) fn the_numbers_a_mark_may_be_given() -> std::ops::RangeInclusive<i32>
     // ```
     return above_the_three_streams
         ..=crate::scope_start_mark::THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER;
+}
+
+/// What:
+/// `fn run_this_test_again_with_no_descriptor_at_the_numbers_a_mark_may_be_given(limit)` starts the running test a second time,
+/// in a child process that holds nothing at any number of `the_numbers_a_mark_may_be_given`.
+/// Why:
+/// A control that takes some of these numbers itself needs them free when it begins,
+/// and the program that started the tests may have left a descriptor open at any of them,
+/// inherited by this process:
+/// `hold_descriptor` then cannot take that number.
+/// So a shell closes the whole range before the child test program begins,
+/// and the control takes there exactly the numbers its state needs.
+/// Nothing of this process's own table changes,
+/// so this does not depend on the runner giving each test a process of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runThisTestAgainWithNoDescriptorAtTheNumbersAMarkMayBeGiven(limit: number): void {
+///   const closings = theNumbersAMarkMayBeGiven().map((n) => ` ${n}>&-`).join('')
+///   theSameTestInAChildStartedThrough(['sh', '-c', `exec${closings}; exec "$@"`, 'sh'], limit, {})
+/// }
+/// ```
+pub(crate) fn run_this_test_again_with_no_descriptor_at_the_numbers_a_mark_may_be_given(
+    limit: Duration
+) {
+    // What:     `closings` is the text that closes each number in the shell's `exec` line.  `String` is owned, growable text,
+    //           where its sibling `&str` is a borrowed view that cannot grow.
+    // Why:      The line is made from the range, so it names no number of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let closings = ''
+    // ```
+    let mut closings: String = String::new();
+    for number in the_numbers_a_mark_may_be_given() {
+        // What:     this appends ` 3>&-` and the like, which closes descriptor 3.  `format!` makes a `String`, and `&` lends it.
+        // Why:      A shell closes a number with this redirection, also one that is not open.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // closings += ` ${number}>&-`
+        // ```
+        closings.push_str(&format!(" {number}>&-"));
+    }
+    // What:     `through` is the program and arguments that go before the test program's own: the shell, its script, and the
+    //           name the shell calls itself.  `[OsString; 4]` is a list of fixed length, where its sibling `Vec` can grow;
+    //           `OsString` is an argument as the system holds it, where `String` must be valid UTF-8, and `.into()` converts.
+    // Why:      The script ends by becoming the test program, which then starts with the range closed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const through = ['sh', '-c', `exec${closings}; exec "$@"`, 'sh']
+    // ```
+    let through: [std::ffi::OsString; 4] = [
+        "sh".into(),
+        "-c".into(),
+        format!(r#"exec{closings}; exec "$@""#).into(),
+        "sh".into(),
+    ];
+    // What:     `&through` lends the list, and `&[]` lends an empty list of added environment variables.
+    // Why:      The call fails this test where the child's run of it failed, or where the child ran no test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // theSameTestInAChildStartedThrough(through, limit, {})
+    // ```
+    the_same_test_in_a_child_started_through(&through, limit, &[]);
 }
 
 /// What:

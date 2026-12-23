@@ -51,6 +51,18 @@ use crate::bounded_run_deadline_refusal::{
     the_words_of_a_launcher_that_knows_no_assignment,
 };
 /// What:
+/// `run_this_test_again_with_no_descriptor_at_the_numbers_a_mark_may_be_given` starts the running test a second time,
+/// in a child process whose numbers a mark may be given are all free.
+/// Why:
+/// The controls that take those numbers need them free,
+/// whatever the program that started the tests left open there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runThisTestAgainWithNoDescriptorAtTheNumbersAMarkMayBeGiven } from './cgroup_test_support'
+/// ```
+use crate::cgroup_test_support::run_this_test_again_with_no_descriptor_at_the_numbers_a_mark_may_be_given;
+/// What:
 /// `use crate::control_group::runtime_max_property;` imports the one place a launcher's deadline argument is built.
 /// Why:
 /// The command of the first control prints the launcher's sentence over the deadline this call really derived,
@@ -513,6 +525,20 @@ fn the_command_does_not_hold_the_mark_channel() {
 /// ```
 #[test]
 fn the_number_the_mark_takes_is_one_this_process_does_not_hold() {
+    // What:     `is_the_child()` asks whether this run is the second one, which began with nothing at the numbers a mark may be
+    //           given; `a_bound().limit * 3` is three times the bound of one run of this file.
+    // Why:      The control takes the two ends of the range below and leaves the rest free, so the first run only starts the second.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!isTheChild()) { runThisTestAgainWithNoDescriptorAtTheNumbersAMarkMayBeGiven(aBound().limit * 3); return }
+    // ```
+    if !is_the_child() {
+        run_this_test_again_with_no_descriptor_at_the_numbers_a_mark_may_be_given(
+            a_bound().limit * 3,
+        );
+        return;
+    }
     // What:     `lowest` and `highest` are the two ends of the range a mark may be given, taken from the crate's own constants.
     // Why:      The control holds those two numbers, so it must name them the way the run names them.
     //
@@ -1212,6 +1238,21 @@ fn every_descriptor_the_marker_line_names_is_one_a_posix_shell_may_name() {
 #[test]
 fn a_start_without_a_channel_runs_the_command_once() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
+    // What:     `is_the_child()` asks whether this run is the second one, which began with nothing at the numbers a mark may be
+    //           given; `a_bound().limit * 3` is three times the bound of one run of this file.
+    // Why:      The control takes every one of those numbers below, so the first run only starts the second; the child makes one bounded
+    //           run, and a test program starts around it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!isTheChild()) { runThisTestAgainWithNoDescriptorAtTheNumbersAMarkMayBeGiven(aBound().limit * 3); return }
+    // ```
+    if !is_the_child() {
+        run_this_test_again_with_no_descriptor_at_the_numbers_a_mark_may_be_given(
+            a_bound().limit * 3,
+        );
+        return;
+    }
     let directory: tempfile::TempDir = scratch();
     // What:     `holder` is the descriptor every held number is taken from, above the range a mark may be given.
     // Why:      The state is this process's own table, and the source of the held numbers must not sit in it.
