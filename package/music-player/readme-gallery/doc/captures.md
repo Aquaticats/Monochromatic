@@ -1,7 +1,7 @@
 # What the gallery captures
 
 Unapproved and non-final.
-Captured with the gallery at commit `9481adcab260` in the nested Wayland compositor (monochromatic-nested-wayland-session 0.7.1),
+Captured with the gallery at commit `464cfe7c12af` in the nested Wayland compositor (monochromatic-nested-wayland-session 0.7.1),
 headless,
 with a private appearance portal and a private PipeWire null sink.
 Every desktop image below was written by `pants --no-pantsd run //package/music-player/readme-gallery:capture.desktop`,
@@ -436,10 +436,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-settings-two-pane-light.png`,
-  356213 bytes
+  356237 bytes
 - AVIF:
-  52178 bytes,
-  SSIMULACRA 2 85.18 at `q50 s6 444 ssim`
+  52166 bytes,
+  SSIMULACRA 2 85.14 at `q50 s6 444 ssim`
 
 ### `desktop-text-size-two-pane-light.avif`
 
@@ -459,10 +459,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-text-size-two-pane-light.png`,
-  295447 bytes
+  295472 bytes
 - AVIF:
-  76522 bytes,
-  SSIMULACRA 2 85.45 at `q60 s6 444 ssim`
+  76630 bytes,
+  SSIMULACRA 2 85.44 at `q60 s6 444 ssim`
 
 ### `desktop-memory-two-pane-light.avif`
 
@@ -483,10 +483,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-memory-two-pane-light.png`,
-  271989 bytes
+  272010 bytes
 - AVIF:
-  65463 bytes,
-  SSIMULACRA 2 85.00 at `q60 s6 422 ssim`
+  67660 bytes,
+  SSIMULACRA 2 85.45 at `q60 s6 444 ssim`
 
 ### `desktop-licenses-two-pane-light.avif`
 
@@ -507,10 +507,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-licenses-two-pane-light.png`,
-  360142 bytes
+  360169 bytes
 - AVIF:
-  95353 bytes,
-  SSIMULACRA 2 85.16 at `q60 s6 444 ssim`
+  95429 bytes,
+  SSIMULACRA 2 85.12 at `q60 s6 444 ssim`
 
 ### `desktop-copy-two-pane-light.avif`
 
@@ -820,10 +820,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-settings-two-pane-dark.png`,
-  360038 bytes
+  360063 bytes
 - AVIF:
-  61067 bytes,
-  SSIMULACRA 2 88.07 at `q60 s6 444 ssim`
+  61075 bytes,
+  SSIMULACRA 2 88.06 at `q60 s6 444 ssim`
 
 ### `desktop-text-size-two-pane-dark.avif`
 
@@ -843,10 +843,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-text-size-two-pane-dark.png`,
-  299123 bytes
+  299149 bytes
 - AVIF:
-  77874 bytes,
-  SSIMULACRA 2 86.32 at `q60 s6 420 iq`
+  77898 bytes,
+  SSIMULACRA 2 86.33 at `q60 s6 420 iq`
 
 ### `desktop-memory-two-pane-dark.avif`
 
@@ -867,10 +867,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-memory-two-pane-dark.png`,
-  275791 bytes
+  275817 bytes
 - AVIF:
-  67273 bytes,
-  SSIMULACRA 2 86.73 at `q60 s6 420 iq`
+  67395 bytes,
+  SSIMULACRA 2 86.61 at `q60 s6 420 iq`
 
 ### `desktop-licenses-two-pane-dark.avif`
 
@@ -891,9 +891,9 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-licenses-two-pane-dark.png`,
-  365481 bytes
+  365507 bytes
 - AVIF:
-  92085 bytes,
+  92146 bytes,
   SSIMULACRA 2 86.07 at `q60 s6 420 iq`
 
 ### `desktop-copy-two-pane-dark.avif`
@@ -1677,9 +1677,9 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-template-none-two-pane-light.png`,
-  367251 bytes
+  367276 bytes
 - AVIF:
-  53526 bytes,
+  53535 bytes,
   SSIMULACRA 2 85.11 at `q50 s6 444 ssim`
 
 ### `desktop-template-none-two-pane-dark.avif`
@@ -1701,9 +1701,9 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-template-none-two-pane-dark.png`,
-  371478 bytes
+  371502 bytes
 - AVIF:
-  62278 bytes,
+  62291 bytes,
   SSIMULACRA 2 87.99 at `q60 s6 444 ssim`
 
 ### `desktop-trash-two-pane-dark.avif`
