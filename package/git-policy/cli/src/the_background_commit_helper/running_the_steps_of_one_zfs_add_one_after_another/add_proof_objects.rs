@@ -86,7 +86,7 @@ pub(crate) fn recorded_tree_of_the_mounted_clone(
 
 /// Compare a live tree with an expected whole-tree digest.
 /// A missing expected digest cannot prove that a previously checked tree is still intact.
-fn check_the_tree_against_digest(
+pub(crate) fn check_the_tree_against_digest(
     slot_path: &Path,
     expected: Option<&str>,
 ) -> Result<(), String> {

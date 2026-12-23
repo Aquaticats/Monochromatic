@@ -88,10 +88,10 @@ pub enum SettledCloneEnd {
 /// Only `NotFound` is absence,
 /// an unreadable path or an input error leaves the worktree not known gone.
 fn one_path_is_gone(path: Option<std::path::PathBuf>) -> bool {
-    let Some(path) = path else {
+    let Some(found) = path else {
         return true;
     };
-    return match std::fs::symlink_metadata(path.as_path()) {
+    return match std::fs::symlink_metadata(found.as_path()) {
         Ok(_found) => false,
         Err(error) => error.kind() == std::io::ErrorKind::NotFound,
     };

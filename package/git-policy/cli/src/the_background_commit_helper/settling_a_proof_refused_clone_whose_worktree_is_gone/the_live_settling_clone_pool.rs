@@ -3,7 +3,7 @@
 //!  over this machine's typed ZFS device and the add's own tree proof.
 //! Why:
 //!  The service settles a proof-refused clone through the same proof the add's resume runs:
-//!  the clone is mounted at its slot first when it is unmounted,
+//!  the clone is mounted at a private slot first because its own slot is gone,
 //!  its tree is compared with the fill proof,
 //!  the write watch is checked after the unmount,
 //!  and only then are its own snapshots and its head destroyed.
@@ -20,7 +20,7 @@ use super::settling_clone_pool::{
     SettlingClonePool,
     TheSettleProofRequest,
 };
-use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::StepRefusal;
+use super::settling_proof_mounted_at_a_private_slot::prove_the_gone_clones_tree;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_budget::the_removals_request_budget;
@@ -33,18 +33,6 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapsho
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_name_outcome::{
     NameOutcome,
     SubmittedName,
-};
-use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_keep_tree_after_a_late_write::{
-    MountTheCloneAtItsSlot,
-    keep_the_tree_if_written_after_the_comparison,
-};
-use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_objects::{
-    TheProofPlace,
-    keep_a_tree_the_add_did_not_write_for,
-};
-use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_unmount::{
-    AddedCloneUnmount,
-    unmount_a_recorded_clone,
 };
 
 /// What:
@@ -72,11 +60,6 @@ impl TheLiveSettlingClonePool {
             device,
         });
     }
-}
-
-/// A proof or unmount refusal's sentence.
-fn the_refusal_message(refusal: StepRefusal) -> String {
-    return refusal.message;
 }
 
 /// An error's text as the sentence a refusal carries.
@@ -133,50 +116,7 @@ impl SettlingClonePool for TheLiveSettlingClonePool {
         &self,
         request: TheSettleProofRequest<'_>,
     ) -> Result<(), String> {
-        let slot_path = match request.record.slot_path() {
-            Some(path) => path,
-            None => return Err(String::from("the record names no slot path")),
-        };
-        let place = TheProofPlace {
-            common_dir: request.common_dir,
-            home: request.home,
-            slot: request.slot,
-            destination: slot_path.as_path(),
-            device: &self.device,
-        };
-        let writes = keep_a_tree_the_add_did_not_write_for(
-            place,
-            request.record,
-            request.baseline,
-        )
-        .map_err(the_refusal_message)?;
-        let (unmounted, _lines): (AddedCloneUnmount, Vec<String>) = unmount_a_recorded_clone(
-            request.common_dir,
-            slot_path.as_path(),
-            request.record,
-            &self.device,
-        )
-        .map_err(the_refusal_message)?;
-        if let AddedCloneUnmount::HeldByAnotherNamespace = unmounted {
-            return Err(format!(
-                "another mount namespace holds the clone `{}`, so it cannot be unmounted and its snapshot and its head stay",
-                request.record.clone_dataset
-            ));
-        }
-        let remount: MountTheCloneAtItsSlot<'_> = MountTheCloneAtItsSlot {
-            device: &self.device,
-            record: request.record,
-            slot: request.slot,
-            slot_path: slot_path.as_path(),
-        };
-        return keep_the_tree_if_written_after_the_comparison(
-            writes,
-            request.slot,
-            slot_path.as_path(),
-            request.record,
-            request.home,
-            &remount,
-        );
+        return prove_the_gone_clones_tree(request, &self.device);
     }
 
     fn listed_snapshots(
