@@ -143,6 +143,23 @@ pub(crate) fn apply_firewall_changes(
     additions: &[FirewallRule],
     removals: &[FirewallRule],
 ) -> Result<(), AccessError> {
+    return apply_firewall_changes_with_progress(additions, removals, &mut |_, _, _| {});
+}
+
+/// What:
+///     `apply_firewall_changes_with_progress` does the same batch change and reports counts as values.
+/// Why:
+///     A long change shows how many rules were added or removed so far.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function applyFirewallChangesWithProgress(additions, removals, onProgress): void
+/// ```
+pub(crate) fn apply_firewall_changes_with_progress(
+    additions: &[FirewallRule],
+    removals: &[FirewallRule],
+    on_progress: &mut dyn FnMut(&'static str, usize, usize),
+) -> Result<(), AccessError> {
     let _com: ComApartment = ComApartment::new()?;
     let policy: INetFwPolicy2 = create_in_process(&NetFwPolicy2, "CoCreateInstance(NetFwPolicy2)")?;
     let rules: INetFwRules = policy_rules(&policy)?;
@@ -162,10 +179,16 @@ pub(crate) fn apply_firewall_changes(
         .map(|index| return initial_rules[*index].clone())
         .collect();
     // Additions happen first, so an old block still exists while a replacement allow is added.
+    if !additions.is_empty() {
+        on_progress("adding", 0, additions.len());
+    }
     let mut added: Vec<FirewallRule> = Vec::new();
     for addition in additions {
         match add_rule_object(&rules, addition) {
-            Ok(()) => added.push(addition.clone()),
+            Ok(()) => {
+                added.push(addition.clone());
+                on_progress("added", added.len(), additions.len());
+            }
             Err(error) => {
                 let (left_added, left_removed) = take_back(
                     &policy,
@@ -183,6 +206,7 @@ pub(crate) fn apply_firewall_changes(
     let mut selected_pre: Vec<usize> = Vec::new();
     let mut reports: Vec<NameDeletionReport> = Vec::new();
     if !removal_values.is_empty() {
+        on_progress("removing", 0, removal_values.len());
         let pre_objects = match enumerate_objects(&policy) {
             Ok(found) => found,
             Err(error) => {
@@ -220,6 +244,7 @@ pub(crate) fn apply_firewall_changes(
             );
             return Err(rollback_failure(error, &left_added, &left_removed));
         }
+        on_progress("removed", removal_values.len(), removal_values.len());
     }
     if let Err(error) = verify_after_change(
         &policy,

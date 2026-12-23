@@ -1,5 +1,6 @@
 //! Controls for the Windows owner and DACL checks.
 
+use crate::win::acl::check_program_folder_safe;
 use crate::win::acl_data_folder::{
     RepairReport,
     repair_data_folder_at,
@@ -8,7 +9,10 @@ use crate::win::acl_inspect::{
     DaclReport,
     inspect_dacl,
 };
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use windows::Win32::Foundation::{
     ERROR_SUCCESS as ACL_SUCCESS,
     HLOCAL as AclHlocal,
@@ -36,12 +40,34 @@ fn folder_with_sddl(
     sddl: &str,
     owner_sid: Option<&str>,
 ) -> (PathBuf, PathBuf) {
+    ensure_review_parent();
     let folder: PathBuf = PathBuf::from(format!(
         r"C:\wfwc-review-tests\{}-{name}",
         std::process::id()
     ));
     std::fs::create_dir_all(&folder).expect("create test folder");
     let root: PathBuf = folder.clone();
+    apply_sddl(folder.as_path(), sddl, owner_sid);
+    return (root, folder);
+}
+
+/// Keeps the shared test parent trusted for checks that walk the whole ancestor chain.
+fn ensure_review_parent() {
+    let parent: PathBuf = PathBuf::from(r"C:\wfwc-review-tests");
+    std::fs::create_dir_all(&parent).expect("create review parent");
+    apply_sddl(
+        parent.as_path(),
+        "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;GRGX;;;BU)",
+        None,
+    );
+}
+
+/// Applies one SDDL DACL and owner to one existing test path.
+fn apply_sddl(
+    path: &Path,
+    sddl: &str,
+    owner_sid: Option<&str>,
+) {
     let mut descriptor: AclDescriptor = AclDescriptor::default();
     let sddl_text: AclString = AclString::from(sddl);
     // SAFETY: the SDDL text outlives the call and the descriptor is freed below.
@@ -62,7 +88,7 @@ fn folder_with_sddl(
         unsafe { AclGetDescriptorDacl(descriptor, &mut present, &mut dacl, &mut defaulted) }
             .is_ok()
     );
-    let folder_text: AclString = AclString::from(folder.to_str().expect("utf8 path"));
+    let folder_text: AclString = AclString::from(path.to_str().expect("utf8 path"));
     let owner_text: AclString = AclString::from(owner_sid.unwrap_or("S-1-5-32-544"));
     let mut owner_psid: windows::Win32::Security::PSID = windows::Win32::Security::PSID::default();
     // SAFETY: the SID text outlives the call and the SID is freed below.
@@ -94,7 +120,6 @@ fn folder_with_sddl(
         let _ = AclLocalFree(Some(AclHlocal(owner_psid.0)));
         let _ = AclLocalFree(Some(AclHlocal(descriptor.0)));
     }
-    return (root, folder);
 }
 
 /// A small UTF-16 helper with a terminating zero for the test Win32 calls.
@@ -110,6 +135,126 @@ impl AclString {
             width: text.encode_utf16().chain(std::iter::once(0)).collect(),
         };
     }
+}
+
+/// The exact Windows 11 root folder owner and DACL text seen on an ordinary PC.
+const WINDOWS_ROOT_OWNER_SID: &str =
+    "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464";
+/// The exact Windows 11 root folder owner and DACL text seen on an ordinary PC.
+const WINDOWS_ROOT_SDDL: &str = "D:PAI(A;;LC;;;AU)(A;OICIIO;SDGXGWGR;;;AU)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)(A;;0x1000a1;;;S-1-15-3-65536-1888954469-739942743-1668119174-2468466756-4239452838-1296943325-355587736-700089176)";
+/// The program-folder DACL ordinary users may read and execute.
+const PROGRAM_SAFE_SDDL: &str = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;GRGX;;;BU)";
+
+/// Creates one executable under one ancestor folder with the given SDDL and owner.
+fn program_under_ancestor(
+    name: &str,
+    ancestor_sddl: &str,
+    ancestor_owner: &str,
+) -> (PathBuf, PathBuf) {
+    ensure_review_parent();
+    let root: PathBuf = PathBuf::from(format!(
+        r"C:\wfwc-review-tests\{}-{name}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&root).expect("create ancestor root");
+    apply_sddl(root.as_path(), ancestor_sddl, Some(ancestor_owner));
+    let program_folder: PathBuf = root.join("wfwc");
+    std::fs::create_dir_all(&program_folder).expect("create program folder");
+    apply_sddl(program_folder.as_path(), PROGRAM_SAFE_SDDL, None);
+    let exe: PathBuf = program_folder.join("wfwc-svc.exe");
+    std::fs::write(&exe, b"program").expect("write exe");
+    apply_sddl(
+        exe.as_path(),
+        "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;BU)",
+        None,
+    );
+    return (root, exe);
+}
+
+/// An ordinary Windows 11 root DACL is safe above a program folder.
+#[test]
+fn windows_root_text_as_ancestor_is_safe() {
+    let (root, exe) =
+        program_under_ancestor("root-text-safe", WINDOWS_ROOT_SDDL, WINDOWS_ROOT_OWNER_SID);
+    check_program_folder_safe(exe.as_path()).expect("Windows 11 root DACL is safe");
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// Each right that lets an ordinary account replace a folder above the program is refused.
+#[test]
+fn ancestor_replacement_rights_are_refused() {
+    for (name, right) in [
+        ("delete", "0x10000"),
+        ("write-dac", "0x40000"),
+        ("write-owner", "0x80000"),
+        ("delete-child", "0x40"),
+        ("generic-all", "0x10000000"),
+    ] {
+        let sddl = format!("D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;{right};;;BU)");
+        let (root, exe) = program_under_ancestor(name, sddl.as_str(), "S-1-5-32-544");
+        let result = check_program_folder_safe(exe.as_path());
+        assert!(result.is_err(), "{name} on an ancestor must be refused");
+        let _ = std::fs::remove_dir_all(root);
+    }
+}
+
+/// An inherit-only write entry on an ancestor does not answer for the folder itself.
+#[test]
+fn ancestor_inherit_only_delete_is_safe() {
+    let (root, exe) = program_under_ancestor(
+        "ancestor-inherit-delete",
+        "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;OICIIO;0x10000;;;BU)",
+        "S-1-5-32-544",
+    );
+    check_program_folder_safe(exe.as_path()).expect("inherit-only delete on an ancestor is safe");
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// FILE_DELETE_CHILD on an ancestor is part of the replacement check.
+#[test]
+fn ancestor_delete_child_is_recorded_as_replacer() {
+    let (root, folder) = folder_with_sddl(
+        "ancestor-delete-child-report",
+        "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x40;;;BU)",
+        None,
+    );
+    let report: DaclReport = inspect_dacl(folder.as_path()).expect("inspect");
+    assert!(report.foreign_replacer);
+    assert!(report.ancestor_foreign_replacer);
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// An unknown account with only read access on the program folder and file is harmless.
+#[test]
+fn program_read_only_unknown_account_is_safe() {
+    let (root, folder) = folder_with_sddl(
+        "program-unknown-read",
+        "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1000a1;;;S-1-15-3-65536-1888954469-739942743-1668119174-2468466756-4239452838-1296943325-355587736-700089176)",
+        None,
+    );
+    let exe: PathBuf = folder.join("wfwc-svc.exe");
+    std::fs::write(&exe, b"program").expect("write exe");
+    apply_sddl(
+        exe.as_path(),
+        "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1000a1;;;S-1-15-3-65536-1888954469-739942743-1668119174-2468466756-4239452838-1296943325-355587736-700089176)",
+        None,
+    );
+    check_program_folder_safe(exe.as_path()).expect("read-only unknown account is safe");
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// Writing inherited by new files inside the program folder is refused.
+#[test]
+fn program_inherit_only_writer_is_refused() {
+    let (root, folder) = folder_with_sddl(
+        "program-inherit-write",
+        "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;OICIIO;GW;;;AU)",
+        None,
+    );
+    let exe: PathBuf = folder.join("wfwc-svc.exe");
+    std::fs::write(&exe, b"program").expect("write exe");
+    assert!(check_program_folder_safe(exe.as_path()).is_err());
+    let _ = std::fs::remove_dir_all(root);
 }
 
 /// A program folder every user may write is refused.
@@ -151,6 +296,25 @@ fn creator_owner_only_inherit_only() {
     let report: DaclReport = inspect_dacl(folder.as_path()).expect("inspect");
     assert!(!report.foreign_writer);
     assert!(!report.foreign_allow);
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// An inherit-only creator-owner full-control entry inherited from Program Files is safe.
+#[test]
+fn program_creator_owner_inherit_only_generic_all_is_safe() {
+    let (root, folder) = folder_with_sddl(
+        "creator-inherit-only-generic-all",
+        "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;OICIIO;GA;;;CO)(A;;GRGX;;;BU)",
+        None,
+    );
+    let exe: PathBuf = folder.join("wfwc-svc.exe");
+    std::fs::write(&exe, b"program").expect("write exe");
+    apply_sddl(
+        exe.as_path(),
+        "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;BU)",
+        None,
+    );
+    check_program_folder_safe(exe.as_path()).expect("creator owner inherit-only is safe");
     let _ = std::fs::remove_dir_all(root);
 }
 

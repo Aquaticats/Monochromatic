@@ -360,6 +360,147 @@ pub mod start_failure;
 /// ```
 pub mod state_store;
 /// What:
+///     `mod takeover_coverage` declares the old-rule coverage decisions.
+/// Why:
+///     Each older wfwc rule is covered and removed or kept with its reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_coverage from './takeover_coverage.ts';
+/// ```
+mod takeover_coverage;
+/// What:
+///     `pub mod takeover_files` declares the shared older and new file names.
+/// Why:
+///     Takeover keeps old files under one fixed suffix.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_files from './takeover_files.ts';
+/// ```
+pub mod takeover_files;
+/// What:
+///     `pub mod takeover_fingerprint` declares the staged program file fingerprint.
+/// Why:
+///     The end of takeover checks that the active service program is the staged one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_fingerprint from './takeover_fingerprint.ts';
+/// ```
+pub mod takeover_fingerprint;
+/// What:
+///     `pub mod takeover_journal` declares the resumable takeover journal.
+/// Why:
+///     A killed takeover continues from its recorded phase and rollback restores removed rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_journal from './takeover_journal.ts';
+/// ```
+pub mod takeover_journal;
+/// What:
+///     `pub mod takeover_old` declares the older watch list and metadata readers.
+/// Why:
+///     Takeover reads the exact version 1 formats the older version wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_old from './takeover_old.ts';
+/// ```
+pub mod takeover_old;
+/// What:
+///     `mod takeover_origin` declares the older rule origin reader.
+/// Why:
+///     Every older wfwc rule is tied to a folder,
+///     a program or unreadable identity.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_origin from './takeover_origin.ts';
+/// ```
+mod takeover_origin;
+/// What:
+///     `pub mod takeover_plan` declares the pure takeover planner.
+/// Why:
+///     One planner gives both dry-run numbers and apply values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_plan from './takeover_plan.ts';
+/// ```
+pub mod takeover_plan;
+/// What:
+///     `mod takeover_plan_folders` declares the older folder checks and reasons.
+/// Why:
+///     The planner and coverage share them under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_plan_folders from './takeover_plan_folders.ts';
+/// ```
+mod takeover_plan_folders;
+/// What:
+///     `pub mod takeover_prepared` declares the prepared state and report writer.
+/// Why:
+///     New state and report are written whole before the old service stops.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_prepared from './takeover_prepared.ts';
+/// ```
+pub mod takeover_prepared;
+/// What:
+///     `mod takeover_programs` declares single-program answer building.
+/// Why:
+///     Single programs become one answer each with signer looked up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_programs from './takeover_programs.ts';
+/// ```
+mod takeover_programs;
+/// What:
+///     `pub mod takeover_report` declares the plan report types.
+/// Why:
+///     The dry-run prints these counts and kept items before confirmation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_report from './takeover_report.ts';
+/// ```
+pub mod takeover_report;
+/// What:
+///     `pub mod takeover_service_settings` declares the shared service configuration and old settings.
+/// Why:
+///     Fresh install and takeover write one setup and rollback restores the old settings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_service_settings from './takeover_service_settings.ts';
+/// ```
+pub mod takeover_service_settings;
+/// What:
+///     `pub mod takeover_stored_rule` declares the journal's serializable firewall rule.
+/// Why:
+///     Rollback restores removed older rules exactly from the journal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_stored_rule from './takeover_stored_rule.ts';
+/// ```
+pub mod takeover_stored_rule;
+/// What:
+///     `pub mod takeover_trust` declares the watch-file rights decision.
+/// Why:
+///     Untrusted older watch files are refused before any takeover.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as takeover_trust from './takeover_trust.ts';
+/// ```
+pub mod takeover_trust;
+/// What:
 ///     `pub mod trouble` declares the once-at-start and once-at-end trouble log state.
 /// Why:
 ///     Runtime troubles are logged only when they change.

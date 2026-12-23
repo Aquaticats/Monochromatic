@@ -804,12 +804,13 @@ pub use firewall_policy_windows::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { addFirewallRule, applyFirewallChanges, deleteFirewallRule, firewallRules } from './firewall_windows.ts';
+/// export { addFirewallRule, applyFirewallChanges, applyFirewallChangesWithProgress, deleteFirewallRule, firewallRules } from './firewall_windows.ts';
 /// ```
 #[cfg(windows)]
 pub use firewall_windows::{
     add_firewall_rule,
     apply_firewall_changes,
+    apply_firewall_changes_with_progress,
     delete_firewall_rule,
     firewall_rules,
 };

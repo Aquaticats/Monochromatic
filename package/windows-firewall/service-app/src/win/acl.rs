@@ -176,6 +176,7 @@ pub(crate) const DATA_FOLDER_SDDL: &str = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
 pub(super) const WRITE_MASK: u32 = 0x0000_0002
     | 0x0000_0004
     | 0x0000_0010
+    | 0x0000_0040
     | 0x0000_0100
     | 0x0001_0000
     | 0x0004_0000
@@ -190,10 +191,24 @@ pub(super) const WRITE_MASK: u32 = 0x0000_0002
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const REPLACE_MASK = 0x00010000 | 0x00040000 | 0x00080000 | 0x10000000 | 0x40000000;
+/// const REPLACE_MASK = 0x40 | 0x00010000 | 0x00040000 | 0x00080000 | 0x10000000 | 0x40000000;
 /// ```
 pub(super) const REPLACE_MASK: u32 =
-    0x0001_0000 | 0x0004_0000 | 0x0008_0000 | 0x1000_0000 | 0x4000_0000;
+    0x0000_0040 | 0x0001_0000 | 0x0004_0000 | 0x0008_0000 | 0x1000_0000 | 0x4000_0000;
+/// What:
+///     `ANCESTOR_REPLACE_MASK` is every right that lets an account rename,
+///     delete or re-permission a folder above the program,
+///     or delete what is inside it.
+/// Why:
+///     Reading,
+///     inherited entries and generic write on an ancestor do not let an account replace the program folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ANCESTOR_REPLACE_MASK = 0x40 | 0x00010000 | 0x00040000 | 0x00080000 | 0x10000000;
+/// ```
+pub(super) const ANCESTOR_REPLACE_MASK: u32 =
+    0x0000_0040 | 0x0001_0000 | 0x0004_0000 | 0x0008_0000 | 0x1000_0000;
 
 /// What:
 ///     `data_folder` returns `%ProgramData%\wfwc`.
@@ -319,7 +334,7 @@ pub fn check_program_folder_safe(exe: &Path) -> Result<(), String> {
             ));
         }
         let report: DaclReport = inspect_dacl(path.as_path())?;
-        if !report.owner_trusted || report.foreign_allow || report.foreign_replacer {
+        if !report.owner_trusted || report.foreign_unknown_ace || report.ancestor_foreign_replacer {
             return Err(format!(
                 "refusing to run from {}: an ordinary account can replace or re-permission a folder above it",
                 path.display()
@@ -340,7 +355,8 @@ pub fn check_program_folder_safe(exe: &Path) -> Result<(), String> {
                 path.display()
             ));
         }
-        if report.foreign_writer || report.foreign_allow || report.allowed_count == 0 {
+        if report.program_foreign_writer || report.foreign_unknown_ace || report.allowed_count == 0
+        {
             return Err(format!(
                 "refusing to run from {}: ordinary accounts can write or change it; move wfwc-svc.exe to a folder only administrators can write",
                 path.display()

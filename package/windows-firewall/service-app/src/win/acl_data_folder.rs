@@ -234,10 +234,26 @@ pub fn repair_data_folder_at(
     state: &Path,
 ) -> Result<RepairReport, String> {
     if is_reparse_point(folder)? {
-        return Err(format!(
-            "the data folder {} is a link or junction; remove it by hand before installing",
-            folder.display()
-        ));
+        let parent: &Path = folder.parent().unwrap_or_else(|| return Path::new("."));
+        let base: String = folder
+            .file_name()
+            .map(|name| return name.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let mut target_name: String = format!("{base}.untrusted");
+        let mut counter: u32 = 1;
+        while parent.join(target_name.as_str()).exists() {
+            target_name = format!("{base}.untrusted-{counter}");
+            counter = counter.saturating_add(1);
+        }
+        std::fs::rename(folder, parent.join(target_name.as_str()))
+            .map_err(|error| return format!("cannot move the data folder link aside: {error}"))?;
+        std::fs::create_dir_all(folder)
+            .map_err(|error| return format!("cannot create {}: {error}", folder.display()))?;
+        apply_system_admin_dacl(folder)?;
+        return Ok(RepairReport {
+            repaired: true,
+            renamed: vec![target_name],
+        });
     }
     if !folder.exists() {
         std::fs::create_dir_all(folder)

@@ -1,0 +1,377 @@
+//! What:
+//!     Staging,
+//!     swapping and restoring the older and new wfwc program and data files.
+//! Why:
+//!     Old files keep their named copies,
+//!     every step is idempotent for a resumed takeover,
+//!     and rollback puts the old files back.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function stageNewBinaries(sourceFolder: string, programFolder: string): boolean
+//! export function swapBinaries(programFolder: string, installedCommand: boolean): void
+//! export function keepOldDataFiles(dataFolder: string): void
+//! export function restoreOldDataFiles(dataFolder: string): void
+//! ```
+
+/// What:
+///     `Path, PathBuf` name file and folder places as borrowed or owned paths.
+/// Why:
+///     The takeover steps pass every file and folder place as one standard path value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Path, PathBuf } from 'std::path';
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// What:
+///     `COMMAND_PROGRAM_FILE, NEW_SERVICE_STATE_FILE, OLD_LOGS_FOLDER, OLD_POLICY_BACKUP_FILE, OLD_WATCHES_FILE, SERVICE_PROGRAM_FILE, kept_older_name` name the older,
+///     new and kept files takeover reads and writes.
+/// Why:
+///     One set of names keeps the plan,
+///     rename and rollback in step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { COMMAND_PROGRAM_FILE, NEW_SERVICE_STATE_FILE, OLD_LOGS_FOLDER, OLD_POLICY_BACKUP_FILE, OLD_WATCHES_FILE, SERVICE_PROGRAM_FILE, kept_older_name } from 'crate::takeover_files';
+/// ```
+use crate::takeover_files::{
+    COMMAND_PROGRAM_FILE,
+    NEW_SERVICE_STATE_FILE,
+    OLD_LOGS_FOLDER,
+    OLD_POLICY_BACKUP_FILE,
+    OLD_WATCHES_FILE,
+    SERVICE_PROGRAM_FILE,
+    kept_older_name,
+};
+
+/// What:
+///     `NEW_ASIDE_SUFFIX` names new files moved aside by rollback.
+/// Why:
+///     Rollback keeps the new state and programs for inspection instead of deleting them.
+pub const NEW_ASIDE_SUFFIX: &str = ".new-wfwc";
+
+/// What:
+///     `path_exists` checks an entry without following a link or losing a broken link.
+/// Why:
+///     File moves must recognize existing links,
+///     folders and files alike.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pathExists(path: string): boolean
+/// ```
+fn path_exists(path: &Path) -> bool {
+    return std::fs::symlink_metadata(path).is_ok();
+}
+
+/// What:
+///     `rename_idempotent` renames one entry when the source exists.
+/// Why:
+///     A killed step resumes on the next attempt without failing on an already moved file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function renameIfExists(from: string, to: string): void
+/// ```
+fn rename_if_exists(
+    from: &Path,
+    to: &Path,
+) -> Result<(), String> {
+    if !path_exists(from) {
+        return Ok(());
+    }
+    if path_exists(to) {
+        return Err(format!(
+            "cannot rename {} to {}: the target already exists",
+            from.display(),
+            to.display()
+        ));
+    }
+    return std::fs::rename(from, to).map_err(|error| {
+        return format!(
+            "cannot rename {} to {}: {error}",
+            from.display(),
+            to.display()
+        );
+    });
+}
+
+/// What:
+///     `copy_synced` copies one program file and flushes it to disk.
+/// Why:
+///     The staged new binary must be whole before the old service stops.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function copySynced(source: string, target: string): void
+/// ```
+fn copy_synced(
+    source: &Path,
+    target: &Path,
+) -> Result<(), String> {
+    let bytes: Vec<u8> = std::fs::read(source)
+        .map_err(|error| return format!("cannot read {}: {error}", source.display()))?;
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .open(target)
+        .map_err(|error| return format!("cannot open {}: {error}", target.display()))?;
+    /// What:
+    ///     `Write` provide the read,
+    ///     buffered-line and write methods this module calls.
+    /// Why:
+    ///     Files and command input are read and written through standard IO traits.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { Write } from 'std::io';
+    /// ```
+    use std::io::Write;
+    file.write_all(bytes.as_slice())
+        .map_err(|error| return format!("cannot write {}: {error}", target.display()))?;
+    file.flush()
+        .map_err(|error| return format!("cannot flush {}: {error}", target.display()))?;
+    file.sync_all()
+        .map_err(|error| return format!("cannot sync {}: {error}", target.display()))?;
+    return Ok(());
+}
+
+/// What:
+///     `stage_new_binaries` copies the new programs beside the old ones with `.new` names.
+/// Why:
+///     Old service keeps running until the new programs and state are ready.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stageNewBinaries(sourceFolder: string, programFolder: string): boolean
+/// ```
+pub(crate) fn stage_new_binaries(
+    source_folder: &Path,
+    program_folder: &Path,
+) -> Result<bool, String> {
+    let source_service: PathBuf = source_folder.join(SERVICE_PROGRAM_FILE);
+    let target_service: PathBuf = program_folder.join(format!("{SERVICE_PROGRAM_FILE}.new"));
+    if !source_service.is_file() {
+        return Err(format!(
+            "the new service program {} is missing",
+            source_service.display()
+        ));
+    }
+    copy_synced(source_service.as_path(), target_service.as_path())?;
+    let source_command: PathBuf = source_folder.join(COMMAND_PROGRAM_FILE);
+    let target_command: PathBuf = program_folder.join(format!("{COMMAND_PROGRAM_FILE}.new"));
+    if source_command.is_file() {
+        copy_synced(source_command.as_path(), target_command.as_path())?;
+        return Ok(true);
+    }
+    return Ok(false);
+}
+
+/// What:
+///     `swap_one_binary` puts one staged new program in place after keeping the old one.
+/// Why:
+///     The resumed step recognizes whether the old file is still active,
+///     already kept or the new program already moved in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function swapOneBinary(programFolder: string, name: string, hasNew: boolean): void
+/// ```
+fn swap_one_binary(
+    program_folder: &Path,
+    name: &str,
+    has_new: bool,
+) -> Result<(), String> {
+    let active: PathBuf = program_folder.join(name);
+    let kept: PathBuf = program_folder.join(kept_older_name(name));
+    let staged: PathBuf = program_folder.join(format!("{name}.new"));
+    if path_exists(kept.as_path()) {
+        if path_exists(active.as_path()) {
+            if path_exists(staged.as_path()) {
+                let _ = std::fs::remove_file(staged.as_path());
+            }
+            return Ok(());
+        }
+        if path_exists(staged.as_path()) {
+            return std::fs::rename(staged.as_path(), active.as_path()).map_err(|error| {
+                return format!("cannot put new {} in place: {error}", name);
+            });
+        }
+        if has_new {
+            return Err(format!("the staged new {name} is missing"));
+        }
+        return Ok(());
+    }
+    if path_exists(active.as_path()) {
+        std::fs::rename(active.as_path(), kept.as_path()).map_err(|error| {
+            return format!("cannot keep old {name}: {error}");
+        })?;
+    }
+    if path_exists(staged.as_path()) {
+        return std::fs::rename(staged.as_path(), active.as_path()).map_err(|error| {
+            return format!("cannot put new {} in place: {error}", name);
+        });
+    }
+    if has_new {
+        return Err(format!("the staged new {name} is missing"));
+    }
+    return Ok(());
+}
+
+/// What:
+///     `swap_binaries` replaces the older programs with the staged new ones and keeps the old.
+/// Why:
+///     The service name and paths stay the same while the old files remain under kept names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function swapBinaries(programFolder: string, installedCommand: boolean): void
+/// ```
+pub(crate) fn swap_binaries(
+    program_folder: &Path,
+    installed_command: bool,
+) -> Result<(), String> {
+    swap_one_binary(program_folder, SERVICE_PROGRAM_FILE, true)?;
+    return swap_one_binary(program_folder, COMMAND_PROGRAM_FILE, installed_command);
+}
+
+/// What:
+///     `keep_old_data_files` renames the older watch list,
+///     policy backup and logs folder to their kept names.
+/// Why:
+///     New service state has different files and old files stay recoverable by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keepOldDataFiles(dataFolder: string): void
+/// ```
+pub(crate) fn keep_old_data_files(data_folder: &Path) -> Result<(), String> {
+    for name in [OLD_WATCHES_FILE, OLD_POLICY_BACKUP_FILE, OLD_LOGS_FOLDER] {
+        let original: PathBuf = data_folder.join(name);
+        let kept: PathBuf = data_folder.join(kept_older_name(name));
+        if path_exists(original.as_path()) && path_exists(kept.as_path()) {
+            return Err(format!(
+                "both {} and kept {} exist; refusing to guess which to keep",
+                original.display(),
+                kept.display()
+            ));
+        }
+        rename_if_exists(original.as_path(), kept.as_path())?;
+    }
+    return Ok(());
+}
+
+/// What:
+///     `move_aside` renames a new file to its `.new-wfwc` name idempotently during rollback.
+/// Why:
+///     Rollback puts old files back without deleting the new ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function moveAside(source: string): void
+/// ```
+fn move_aside(source: &Path) -> Result<(), String> {
+    if !path_exists(source) {
+        return Ok(());
+    }
+    let mut name: std::ffi::OsString = source
+        .file_name()
+        .map(|value| return value.to_os_string())
+        .unwrap_or_default();
+    name.push(NEW_ASIDE_SUFFIX);
+    let target: PathBuf = match source.parent() {
+        Some(parent) => parent.join(name),
+        None => PathBuf::from(name),
+    };
+    if path_exists(target.as_path()) {
+        std::fs::remove_file(target.as_path()).map_err(|error| {
+            return format!("cannot replace {}: {error}", target.display());
+        })?;
+    }
+    return std::fs::rename(source, target.as_path()).map_err(|error| {
+        return format!("cannot move {} aside: {error}", source.display());
+    });
+}
+
+/// What:
+///     `restore_one_binary` puts back one old program from its kept name.
+/// Why:
+///     Rollback resumes safely whether the new program is still active or already moved aside.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function restoreOneBinary(programFolder: string, name: string, hadNew: boolean): void
+/// ```
+fn restore_one_binary(
+    program_folder: &Path,
+    name: &str,
+    had_new: bool,
+) -> Result<(), String> {
+    let active: PathBuf = program_folder.join(name);
+    let kept: PathBuf = program_folder.join(kept_older_name(name));
+    if path_exists(kept.as_path()) {
+        if path_exists(active.as_path()) && had_new {
+            move_aside(active.as_path())?;
+        }
+        return std::fs::rename(kept.as_path(), active.as_path()).map_err(|error| {
+            return format!("cannot restore old {name}: {error}");
+        });
+    }
+    return Ok(());
+}
+
+/// What:
+///     `restore_binaries` puts the older programs back and moves new ones aside.
+/// Why:
+///     The old service starts from the same path after rollback.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function restoreBinaries(programFolder: string, hadNewCommand: boolean): void
+/// ```
+pub(crate) fn restore_binaries(
+    program_folder: &Path,
+    had_new_command: bool,
+) -> Result<(), String> {
+    restore_one_binary(program_folder, SERVICE_PROGRAM_FILE, true)?;
+    return restore_one_binary(program_folder, COMMAND_PROGRAM_FILE, had_new_command);
+}
+
+/// What:
+///     `restore_old_data_files` puts old data files back and moves new state aside.
+/// Why:
+///     Rollback returns the old version to its watch list and policy backup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function restoreOldDataFiles(dataFolder: string): void
+/// ```
+pub(crate) fn restore_old_data_files(data_folder: &Path) -> Result<(), String> {
+    for name in [OLD_WATCHES_FILE, OLD_POLICY_BACKUP_FILE, OLD_LOGS_FOLDER] {
+        let original: PathBuf = data_folder.join(name);
+        let kept: PathBuf = data_folder.join(kept_older_name(name));
+        if path_exists(kept.as_path()) && path_exists(original.as_path()) {
+            return Err(format!(
+                "both {} and kept {} exist; refusing to overwrite",
+                original.display(),
+                kept.display()
+            ));
+        }
+        if path_exists(kept.as_path()) {
+            std::fs::rename(kept.as_path(), original.as_path()).map_err(|error| {
+                return format!("cannot restore {}: {error}", original.display());
+            })?;
+        }
+    }
+    let state: PathBuf = data_folder.join(NEW_SERVICE_STATE_FILE);
+    move_aside(state.as_path())?;
+    let report: PathBuf = data_folder.join(crate::takeover_files::TAKEOVER_REPORT_FILE);
+    move_aside(report.as_path())?;
+    return Ok(());
+}
