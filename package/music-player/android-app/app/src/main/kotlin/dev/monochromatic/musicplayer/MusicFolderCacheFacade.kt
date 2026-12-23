@@ -1,0 +1,109 @@
+// The facade over the native owner, MusicFolderCache, in the words the process owner of the folder asks in.
+
+// What:     `package dev.monochromatic.musicplayer` is the namespace of the app's own classes.
+// Why:      it sits between the process owner of the folder and the facade over the native owner.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the file path.
+// ```
+package dev.monochromatic.musicplayer
+
+// What:     `Context` gives the resolver and the app's files.
+// Why:      the facade over the native owner needs both.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Context } from "android/content";
+// ```
+import android.content.Context
+
+// What:     `Uri` is a parsed address.
+// Why:      the facade is made for the tree address of the folder.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // the built-in URL
+// ```
+import android.net.Uri
+// What:     `FolderWalkResult` is what one walk of the chosen folder found, with whether it was whole.
+// Why:      a walk is handed to the folder's library so the file in the folder follows what is there.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FolderWalkResult } from "./core/FolderWalkResult";
+// ```
+import dev.monochromatic.musicplayer.core.FolderWalkResult
+
+/** Code the native answer gives the event of an opened folder. */
+private const val OPENED_EVENT_KIND: Int = 1
+
+/**
+ * What:
+ * `class` implementing the interface over [MusicFolderCache], whose answers it turns into the owner's.
+ * Why:
+ * the owner is tested with a stand-in, and only this file knows the fields of a native answer.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * class MusicFolderCacheFacade implements MusicFolderFacade {}
+ * ```
+ */
+internal class MusicFolderCacheFacade(
+    context: Context,
+    folder: Uri,
+) : MusicFolderFacade {
+    /** Facade over the native owner; making it asks no provider. */
+    private val cache = MusicFolderCache(context = context, openedTreeUri = folder)
+
+    /** Opens the folder on the native owner's thread. */
+    override fun start() {
+        cache.start()
+    }
+
+    /** Waits for the next answer; null once closed or ended. */
+    override fun nextEvent(): MusicFolderAnswer? = cache.nextEvent()?.let(::answerOf)
+
+    /** Hands one walk on. */
+    override fun look(walk: FolderWalkResult) {
+        cache.look(walk)
+    }
+
+    /** Address of the track at [path] below the folder. */
+    override fun trackUriOf(path: String): String? = cache.trackUriOf(path)
+
+    /** Ends the owner's work; a waiting [nextEvent] returns null. */
+    override fun close() {
+        cache.close()
+    }
+}
+
+/** Turns a native answer into the owner's. */
+internal fun answerOf(event: MusicFolderEventResult): MusicFolderAnswer {
+    /** Levels of the paths that carry one. */
+    val levels: List<MusicFolderLevel> = event.paths.indices.mapNotNull { index ->
+        event.gains.getOrNull(index)?.takeUnless { gain -> gain.isNaN() }?.let { gain ->
+            MusicFolderLevel(path = event.paths[index], gain = gain, kind = event.kinds[index])
+        }
+    }
+    if (event.kind == OPENED_EVENT_KIND) {
+        return MusicFolderAnswer.Opened(paths = event.paths.toList(), levels = levels)
+    }
+    /** The failed write with what the message about it needs, or null after one that worked. */
+    val failure: MusicFolderWriteFailureReport? = if (event.errorCode == MUSIC_FOLDER_ERROR_NONE) {
+        null
+    } else {
+        MusicFolderWriteFailureReport(
+            errorCode = event.errorCode,
+            failure = event.failure,
+            earlierWriteWorked = event.earlierWriteWorked,
+            bytesNeeded = event.bytesNeeded,
+        )
+    }
+    return MusicFolderAnswer.Written(
+        levels = levels,
+        noLongerCounting = event.changedPaths.toList(),
+        recordsWritten = event.written,
+        failure = failure,
+    )
+}

@@ -212,19 +212,20 @@ It opens the remembered folder when the playback service is created,
 when a folder is picked and when a rescan runs,
 and it closes that folder when another is chosen or the grant is gone.
 It asks [`MusicFolderFacade`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderFacade.kt),
-which `PresentMusicFolderFacade.kt` provides over `MusicFolderCache`.
-That file polls for answers and remembers whether a write worked,
-and it carries neither the exception nor the bytes a failed write needed,
-so it goes once `MusicFolderCache` takes the interface on.
+which `MusicFolderCacheFacade.kt` provides over `MusicFolderCache`.
+An answer about a failed write carries the exception,
+whether an earlier write worked and how many bytes were needed,
+which decide the message.
 
 The path from a launch to the first level:
 
 1. `PlaybackService.onCreate` asks the owner to follow the remembered folder,
    and returns at once.
 2. The owner's thread reads the remembered folder and its grant.
-3. A thread for this folder makes the facade,
-   which asks the provider which granted folder holds the cache.
-4. The library worker reads this device's files and answers "opened".
+3. The facade is made and opened,
+   which asks no provider.
+4. The library worker asks the provider which granted folder holds the cache,
+   reads this device's files and answers "opened".
 5. The levels go into the native gain table,
    which needs no key store.
 

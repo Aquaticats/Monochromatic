@@ -147,7 +147,7 @@ object MusicFolderProcessOwner {
         notices = teller
         /** The owner being made. */
         val made = MusicFolderOwner(
-            facadeFor = { folder -> PresentMusicFolderFacade(app, folder.toUri()) },
+            facadeFor = { folder -> MusicFolderCacheFacade(app, folder.toUri()) },
             gains = NativeMusicFolderGains(app),
             writes = teller,
             control = Executors.newSingleThreadExecutor { task ->

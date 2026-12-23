@@ -493,54 +493,8 @@ class MusicFolderCache(
 
     //endregion
 
-    /**
-     * Queues one event's levels and changed-path removals into the cache service's gain table.
-     *
-     * What:
-     * `applyEventToGainTable` translates opened-folder paths to track URIs and calls the non-blocking native queue.
-     * Why:
-     * the next launch task can hand each opened or looked event straight to the shared ranking.
-     */
-    fun applyEventToGainTable(serviceHandle: Long, event: MusicFolderEventResult) {
-        /** Track URIs whose old levels the event found changed. */
-        val changedUris: List<String> = event.changedPaths.mapNotNull { path -> trackUriOf(path) }
-        if (changedUris.isNotEmpty()) {
-            NativeBridge.nativeForgetMusicFolderLevels(serviceHandle, changedUris.toTypedArray())
-        }
-        /** Track URIs carrying levels aligned with their gains and kinds. */
-        val uris: MutableList<String> = mutableListOf()
-        /** Gains aligned with [uris]. */
-        val gains: MutableList<Float> = mutableListOf()
-        /** Rank bytes aligned with [uris]. */
-        val kinds: MutableList<Byte> = mutableListOf()
-        for (index in event.paths.indices) {
-            /** Track URI of this path, or null when the provider cannot name it yet. */
-            val uri: String? = trackUriOf(event.paths[index])
-            /** Gain of this path, or null when the event carries none. */
-            val gain: Float? = event.gains.getOrNull(index)
-            /** Rank byte of this path, falling back to a whole-file measurement. */
-            val kind: Byte = event.kinds.getOrNull(index) ?: FULL_SCAN_KIND_CODE
-            if (uri != null && gain != null && !gain.isNaN()) {
-                uris.add(uri)
-                gains.add(gain)
-                kinds.add(kind)
-            }
-        }
-        if (uris.isNotEmpty()) {
-            NativeBridge.nativeSetMusicFolderLevels(
-                serviceHandle,
-                uris.toTypedArray(),
-                gains.toFloatArray(),
-                kinds.toByteArray(),
-            )
-        }
-    }
-
     /** Companion holding the remembered-folder constructor. */
     companion object {
-        /** Wire rank byte of a whole-file measurement, the fallback when a kind byte is absent. */
-        private const val FULL_SCAN_KIND_CODE: Byte = 2
-
         /**
          * Builds a store for the folder the app remembered choosing, or null when none is remembered.
          *
