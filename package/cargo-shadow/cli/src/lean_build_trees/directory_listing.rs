@@ -153,7 +153,7 @@ pub fn directories_of(path: &Path) -> Vec<PathBuf> {
 /// const entriesOf = (directory: string): DirEntry[] => { try { return [...readdirSync(directory, { withFileTypes: true })]; } catch (error) { if (error.code === 'ENOENT') return []; throw error; } };
 /// ```
 pub fn entries_of(directory: &Path) -> Result<Vec<fs::DirEntry>, NotRead> {
-    let entries: fs::ReadDir = match fs::read_dir(directory) {
+    let opened: fs::ReadDir = match fs::read_dir(directory) {
         Ok(found) => found,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(error) => {
@@ -163,6 +163,18 @@ pub fn entries_of(directory: &Path) -> Result<Vec<fs::DirEntry>, NotRead> {
             });
         }
     };
+    // What: `#[cfg(..)]` above a line compiles it only in the named build. A test build reads the entries through a switch that can
+    // fail one of them; every other build reads them as they are.
+    // Why: no folder can be made to fail part of the way on demand, and the arm that answers it needs a control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const entries = underTest ? withTheArmedFailure(directory, opened) : opened
+    // ```
+    #[cfg(not(test))]
+    let entries: fs::ReadDir = opened;
+    #[cfg(test)]
+    let entries = crate::failpoints::directory_listing::with_the_armed_failure(directory, opened);
     let mut found: Vec<fs::DirEntry> = Vec::new();
     for listing in entries {
         let entry: fs::DirEntry = match listing {
@@ -201,3 +213,8 @@ pub fn directories_read(directory: &Path) -> Result<Vec<PathBuf>, NotRead> {
     found.sort();
     return Ok(found);
 }
+
+/// The control of a listing that fails part of the way.
+#[cfg(test)]
+#[path = "directory_listing_tests.rs"]
+mod directory_listing_tests;

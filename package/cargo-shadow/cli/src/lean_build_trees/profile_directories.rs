@@ -267,3 +267,11 @@ fn has_a_lock_file(directory: &Path) -> bool {
     }
     return false;
 }
+
+/// The controls of the walk that finds profile directories:
+/// its depth,
+/// its marks,
+/// its deadline and a folder it cannot list.
+#[cfg(test)]
+#[path = "profile_directories_tests.rs"]
+mod profile_directories_tests;
