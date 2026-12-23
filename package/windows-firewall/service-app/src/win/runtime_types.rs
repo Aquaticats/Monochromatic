@@ -172,10 +172,11 @@ pub struct Runtime {
     pub dirty: bool,
     /// Whether a folder scan worker is already running.
     pub scan_in_progress: bool,
-    /// Whether today's recent refusals were already seeded from the log or state file.
-    pub refusals_seeded: bool,
-    /// Whether a worker is reading today's recent refusals right now.
-    pub refusals_seeding: bool,
+    /// The state of the startup recent-refusal worker.
+    pub refusal_seed: crate::startup_seed_state::SeedState,
+    /// The Unix moment the live refusal watch began,
+    /// so the log counts only refusals older than it.
+    pub refusal_watch_started_unix: i64,
     /// Active troubles already logged once.
     pub troubles: crate::trouble::Troubles,
     /// The one pop-up window currently standing,

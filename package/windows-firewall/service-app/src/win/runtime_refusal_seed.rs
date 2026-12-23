@@ -51,6 +51,17 @@ use std::time::Duration;
 /// ```
 use crate::core::ServiceCore;
 /// What:
+///     `crate::refusal_log_time::log_connections_before` filters refusals newer than the live watch start.
+/// Why:
+///     Each refusal is counted once,
+///     either live or from the log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { logConnectionsBefore } from '../refusal_log_time.ts';
+/// ```
+use crate::refusal_log_time::log_connections_before;
+/// What:
 ///     `crate::win::runtime::RuntimeEvent` is the event the finished read is sent on.
 /// Why:
 ///     The runtime thread owns the state and applies the result.
@@ -119,6 +130,7 @@ pub(crate) fn spawn_recent_refusal_seed(
     sender: Sender<RuntimeEvent>,
     mut worker_core: ServiceCore,
     boot_id: u32,
+    watch_started_unix: i64,
 ) {
     let _worker = thread::spawn(move || {
         let day: String = runtime_files::now_local_day();
@@ -126,6 +138,7 @@ pub(crate) fn spawn_recent_refusal_seed(
         let within: Duration =
             Duration::from_secs(runtime_files::seconds_since_local_midnight().max(60));
         let recent = recent_refused_connections(within, RECENT_REFUSAL_LIMIT);
+        // `now` is the moment the worker finished preparing rows for the main-thread recheck.
         let now: i64 = now_unix_seconds().unwrap_or(0);
         // `entries` is the prepared rows, or the event log failure text.
         let entries: Result<Vec<wfwc_service_messages::StoppedEntry>, String> = match recent {
@@ -134,12 +147,13 @@ pub(crate) fn spawn_recent_refusal_seed(
                     worker_core.refusal.context = value.clone();
                 }
                 let mut prepared: Vec<wfwc_service_messages::StoppedEntry> = Vec::new();
+                let older = log_connections_before(list.as_slice(), watch_started_unix);
                 if worker_core.data.stopped.day != day
                     || worker_core.data.stopped.entries.is_empty()
                 {
-                    for connection in &list {
+                    for connection in &older {
                         if let Some(entry) =
-                            worker_core.prepare_log_refusal(connection, day.as_str(), now, boot_id)
+                            worker_core.classify_log_refusal(connection, day.as_str(), now, boot_id)
                         {
                             prepared.push(entry);
                         }
@@ -156,4 +170,50 @@ pub(crate) fn spawn_recent_refusal_seed(
             now,
         });
     });
+}
+
+/// What:
+///     The recent-refusal merge method of Runtime.
+/// Why:
+///     It lives beside the worker under the repository line limit.
+impl crate::win::runtime::Runtime {
+    /// What:
+    ///     `record_recent_refusals` adds today's recent Security 5157 events at start.
+    /// Why:
+    ///     A refusal that happened before the service started still appears in today's list.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// recordRecentRefusals(): void
+    /// ```
+    pub(crate) fn apply_recent_refusals(
+        &mut self,
+        day: String,
+        context: Option<crate::refusal_cause::RefusalContext>,
+        entries: Result<Vec<wfwc_service_messages::StoppedEntry>, String>,
+        now: i64,
+    ) -> Result<(), String> {
+        // `prepared` keeps a failed read retryable on the next tick.
+        let prepared = match entries {
+            Ok(value) => {
+                self.refusal_seed.finish(true);
+                value
+            }
+            Err(error) => {
+                self.refusal_seed.finish(false);
+                // `Err` carries the event log failure text to trouble reporting.
+                return Err(error);
+            }
+        };
+        if let Some(value) = context {
+            self.core.refusal.context = value;
+        }
+        for entry in prepared {
+            let _ = self
+                .core
+                .accept_log_entry(day.as_str(), entry, now, self.boot_id);
+        }
+        self.dirty = true;
+        return Ok(());
+    }
 }

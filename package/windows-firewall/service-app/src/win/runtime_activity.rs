@@ -329,37 +329,6 @@ impl Runtime {
         self.maybe_start_popup(now);
     }
     /// What:
-    ///     `record_recent_refusals` adds today's recent Security 5157 events at start.
-    /// Why:
-    ///     A refusal that happened before the service started still appears in today's list.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// recordRecentRefusals(): void
-    /// ```
-    pub(crate) fn apply_recent_refusals(
-        &mut self,
-        day: String,
-        context: Option<crate::refusal_cause::RefusalContext>,
-        entries: Result<Vec<wfwc_service_messages::StoppedEntry>, String>,
-        _now: i64,
-    ) -> Result<(), String> {
-        crate::startup_seed_state::finish_seed(
-            &mut self.refusals_seeded,
-            &mut self.refusals_seeding,
-        );
-        let prepared = entries?;
-        if let Some(value) = context {
-            self.core.refusal.context = value;
-        }
-        for entry in prepared {
-            let _ = self.core.merge_stopped_entry(day.as_str(), entry);
-        }
-        self.dirty = true;
-        return Ok(());
-    }
-
-    /// What:
     ///     `ensure_watcher` replaces the folder watcher when current rules change their watch roots.
     /// Why:
     ///     The service watches only folders its rules need and retries failed roots later.
@@ -479,7 +448,7 @@ impl Runtime {
             next_expiry,
             missing_rearm,
             scan_in_progress: self.scan_in_progress,
-            seed_pending: !self.refusals_seeded,
+            seed_pending: !self.refusal_seed.is_done(),
             has_ending_answer,
             popup_watch: self.active_popup.is_some()
                 || self.permission_launcher.is_some()

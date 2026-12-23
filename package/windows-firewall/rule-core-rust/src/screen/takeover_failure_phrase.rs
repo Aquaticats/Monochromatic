@@ -86,3 +86,17 @@ pub fn takeover_failure_phrase_with_direction(
     // `.to_string()` copies the static phrase into the owned detail the report carries.
     return phrase.to_string();
 }
+
+/// What:
+///     `takeover_other_build_phrase` says the take-over went on with another build than the one that began it.
+/// Why:
+///     A person who downloaded a newer wfwc in between learns why the service program differs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverOtherBuildPhrase(): string { return "another build of wfwc began this"; }
+/// ```
+pub fn takeover_other_build_phrase() -> String {
+    // `.to_string()` owns the plain phrase rule-core hands to the screen.
+    return "another build of wfwc began this".to_string();
+}

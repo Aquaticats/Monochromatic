@@ -907,6 +907,13 @@
   The older version is not running again.
   Type C:\wfwc-new\wfwc.exe again to finish putting it back.
 
+=== Taking the older version's place, failed because another build began it
+  Taking over the older wfwc failed.
+  What failed: finishing the take-over
+  Why: another build of wfwc began this
+  The older version is running again.
+  Type C:\wfwc-new\wfwc.exe to try again.
+
 === Taking the older version's place, failed and going back failed with its own reason
   Taking over the older wfwc failed.
   What failed: setting the older wfwc's files aside

@@ -239,3 +239,17 @@ fn allowing_a_program_leaves_refused_visitors_listed() {
     decide(&mut core, &decision(Action::Allow, program_target(PROGRAM)));
     assert_eq!(core.data.stopped.entries.len(), 1);
 }
+
+/// A prepared log row is checked again against an allow made while the worker ran.
+#[test]
+fn prepared_log_entry_rechecks_current_allow() {
+    let mut main_core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let mut worker_core: ServiceCore = main_core.clone();
+    let allow: Rule = decision(Action::Allow, program_target(PROGRAM));
+    decide(&mut main_core, &allow);
+    let entry = worker_core
+        .classify_log_refusal(&refused(Direction::Outgoing, 80), DAY, DECIDED_AT, BOOT)
+        .expect("worker prepares a row");
+    assert!(!main_core.accept_log_entry(DAY, entry, DECIDED_AT, BOOT));
+    assert!(main_core.data.stopped.entries.is_empty());
+}

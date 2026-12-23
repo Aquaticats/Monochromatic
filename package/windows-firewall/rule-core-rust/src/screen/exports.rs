@@ -447,6 +447,7 @@ pub use super::takeover_ending_screens::{
 pub use super::takeover_failure_phrase::{
     takeover_failure_phrase,
     takeover_failure_phrase_with_direction,
+    takeover_other_build_phrase,
 };
 /// What:
 ///     `super::takeover_offer::takeover_duration_phrase` and `takeover_offer_screen`

@@ -313,14 +313,12 @@ impl Runtime {
         };
         let day: String = runtime_files::now_local_day();
         self.core.reset_day_if_needed(&day);
-        if crate::startup_seed_state::take_seed_spawn(
-            &mut self.refusals_seeding,
-            self.refusals_seeded,
-        ) {
+        if self.refusal_seed.take_spawn() {
             crate::win::runtime_refusal_seed::spawn_recent_refusal_seed(
                 self.sender.clone(),
                 self.core.clone(),
                 self.boot_id,
+                self.refusal_watch_started_unix,
             );
         }
         let mut need_reconcile: bool = false;

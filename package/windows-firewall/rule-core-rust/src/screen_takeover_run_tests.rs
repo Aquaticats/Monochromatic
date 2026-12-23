@@ -542,3 +542,21 @@ fn done_screen_without_numbers_leaves_counts_out() {
         "An older wfwc taken over without numbers",
     );
 }
+
+/// A different build of wfwc that began the take-over says so plainly.
+#[test]
+fn failed_screen_says_another_build_began_this() {
+    let report: TakeoverFailureReport = TakeoverFailureReport {
+        detail: takeover_failure_phrase(Some(&line("done", 8, 8))),
+        reason: Some(crate::TakeoverFailureReason::Other {
+            message: takeover_other_build_phrase(),
+        }),
+        going_back_failed: false,
+        going_back_reason: None,
+        older: OlderVersionState::RunningAgain,
+    };
+    assert_screen_matches_section(
+        &takeover_run_failed_screen(&report, PROGRAM),
+        "Taking the older version's place, failed because another build began it",
+    );
+}

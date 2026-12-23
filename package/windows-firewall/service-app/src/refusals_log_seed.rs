@@ -90,6 +90,73 @@ use wfwc_windows_access::{
 /// ```
 impl ServiceCore {
     /// What:
+    ///     `classify_log_refusal` builds and classifies one log refusal without asking about explained answers.
+    /// Why:
+    ///     Only this slow work runs in the worker;
+    ///     the runtime checks current answers again before merging.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function classifyLogRefusal(connection: RefusedConnection, day: string, now: number, boot: number): StoppedEntry | undefined
+    /// ```
+    pub fn classify_log_refusal(
+        &mut self,
+        connection: &RefusedConnection,
+        day: &str,
+        now_unix_seconds: i64,
+        current_boot_id: u32,
+    ) -> Option<StoppedEntry> {
+        self.reset_day_if_needed(day);
+        // `entry` is the row built from this log connection.
+        let mut entry: StoppedEntry = stopped_entry_from_connection(connection);
+        // `cause` names a Windows, other-program or policy rule that stopped this refusal.
+        let cause: BlockCause = classify_connection(
+            connection,
+            &self.refusal.context,
+            self.refusal.rules.as_slice(),
+            self.refusal.names.as_slice(),
+        );
+        if let BlockCause::Rule {
+            name,
+            managed,
+        } = &cause
+        {
+            entry.blocked_by_rule = Some(StoppingRule {
+                name: name.clone(),
+                managed: *managed,
+            });
+        }
+        let _ = (now_unix_seconds, current_boot_id);
+        return Some(entry);
+    }
+
+    /// What:
+    ///     `accept_log_entry` checks one prepared row against current answers and merges it.
+    /// Why:
+    ///     An answer made while the worker ran must keep its program off the stopped list.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function acceptLogEntry(day: string, entry: StoppedEntry, now: number, boot: number): boolean
+    /// ```
+    pub fn accept_log_entry(
+        &mut self,
+        day: &str,
+        entry: StoppedEntry,
+        now_unix_seconds: i64,
+        current_boot_id: u32,
+    ) -> bool {
+        if entry_is_explained(self, &entry, now_unix_seconds, current_boot_id)
+            || self.is_refusal_from_before_an_allow(&entry, now_unix_seconds, current_boot_id, true)
+        {
+            // `false` says a current answer explains this refusal, so it is not added.
+            return false;
+        }
+        self.merge_stopped_entry(day, entry);
+        return true;
+    }
+
+    /// What:
     ///     `prepare_log_refusal` performs the slow checks for one log refusal without touching the stopped list.
     /// Why:
     ///     A worker can prepare many entries on a clone of the core while the runtime answers clients.
@@ -148,7 +215,7 @@ impl ServiceCore {
         &mut self,
         day: &str,
         entry: StoppedEntry,
-    ) -> bool {
+    ) {
         self.reset_day_if_needed(day);
         for existing in &mut self.data.stopped.entries {
             let same: bool = existing.program == entry.program
@@ -172,7 +239,7 @@ impl ServiceCore {
                         existing.ports_truncated = true;
                     }
                 }
-                return true;
+                return;
             }
         }
         if self.data.stopped.entries.len() < MAX_STOPPED_ENTRIES {
@@ -180,6 +247,5 @@ impl ServiceCore {
         } else {
             self.data.stopped.left_out_count = self.data.stopped.left_out_count.saturating_add(1);
         }
-        return true;
     }
 }

@@ -366,6 +366,16 @@ pub mod reconcile;
 /// ```
 mod refusal_cause;
 /// What:
+///     `mod refusal_log_time` declares comparing event times with the live watch start.
+/// Why:
+///     Refusals after the watch began are counted live and not again from the log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as refusal_log_time from './refusal_log_time.ts';
+/// ```
+pub mod refusal_log_time;
+/// What:
 ///     `mod refusals` declares the file `src/refusals.rs` with refusal recording and expiry.
 /// Why:
 ///     New refusals and time passing both change the stopped and answer state.

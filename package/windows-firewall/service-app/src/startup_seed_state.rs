@@ -1,61 +1,109 @@
 //! What:
-//!     The state of the startup recent-refusal worker.
+//!     The three states of the startup recent-refusal worker.
 //! Why:
-//!     The runtime thread starts that worker once and stays free for pipe answers while it runs.
+//!     The runtime starts that worker once,
+//!     retries after a failed read,
+//!     and stops trying after success.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function takeSeedSpawn(seeding: { value: boolean }, seeded: boolean): boolean
-//! export function finishSeed(seeded: { value: boolean }, seeding: { value: boolean }): void
+//! export type SeedState = 'not_yet' | 'reading' | 'done';
 //! ```
 
 /// What:
-///     `take_seed_spawn` claims the one startup spawn when no seed result is present yet.
+///     `SeedState` is whether the startup recent-refusal read has not started,
+///     is running,
+///     or finished.
 /// Why:
-///     Each tick before the worker answers must not start a second slow Security log read.
+///     Three named states read easier than two booleans and keep a failure retryable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function takeSeedSpawn(seeding: boolean, seeded: boolean): boolean {
-///   return !seeded && !seeding;
-/// }
+/// type SeedState = 'not_yet' | 'reading' | 'done';
 /// ```
-pub fn take_seed_spawn(
-    seeding: &mut bool,
-    seeded: bool,
-) -> bool {
-    if seeded || *seeding {
-        // `false` says a worker already runs or the seed is already done.
-        return false;
-    }
-    *seeding = true;
-    return true;
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum SeedState {
+    /// No worker has run yet,
+    /// or the last one failed and the next tick may try again.
+    #[default]
+    NotYet,
+    /// A worker is reading and classifying recent refusals right now.
+    Reading,
+    /// The recent refusals were read and applied;
+    /// no retry is needed.
+    Done,
 }
 
 /// What:
-///     `finish_seed` marks the recent-refusal worker done whether it read or failed.
+///     `SeedState` methods move between its three states.
 /// Why:
-///     A finished worker frees the slot and the seeded flag records what is known now.
+///     The runtime asks whether to spawn and reports success or failure through these one-line calls.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function finishSeed(seeded: boolean, seeding: boolean): void {
-///   seeding = false;
-///   seeded = true;
+/// class SeedState {
+///   takeSpawn(): boolean { if (this === 'not_yet') { this.state = 'reading'; return true; } return false; }
+///   finish(success: boolean): SeedState { return success ? 'done' : 'not_yet'; }
 /// }
 /// ```
-pub fn finish_seed(
-    seeded: &mut bool,
-    seeding: &mut bool,
-) {
-    *seeding = false;
-    *seeded = true;
+impl SeedState {
+    /// What:
+    ///     `take_spawn` claims the one worker start when the state is `NotYet`.
+    /// Why:
+    ///     Each tick must not start a second worker while one reads the log.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// takeSpawn(): boolean
+    /// ```
+    pub fn take_spawn(&mut self) -> bool {
+        if *self != SeedState::NotYet {
+            // `false` says a worker already runs or the seed is already done.
+            return false;
+        }
+        *self = SeedState::Reading;
+        return true;
+    }
+
+    /// What:
+    ///     `finish` becomes `Done` only on success and `NotYet` on failure so a later tick retries.
+    /// Why:
+    ///     A Security log that cannot be read once must be read again on the next try.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// finish(success: boolean): SeedState { return success ? 'done' : 'not_yet'; }
+    /// ```
+    pub fn finish(
+        &mut self,
+        success: bool,
+    ) {
+        *self = if success {
+            SeedState::Done
+        } else {
+            SeedState::NotYet
+        };
+    }
+
+    /// What:
+    ///     `is_done` says whether the recent refusals were already seeded.
+    /// Why:
+    ///     The wake schedule keeps no seed wake pending after success.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// isDone(): boolean { return this === 'done'; }
+    /// ```
+    pub fn is_done(&self) -> bool {
+        return *self == SeedState::Done;
+    }
 }
 
 /// What:
 ///     `mod tests` declares the startup worker controls.
 /// Why:
-///     The spawn and finish rules are pure and tested on Linux.
+///     The spawn,
+///     retry and finish rules are pure and tested on Linux.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
