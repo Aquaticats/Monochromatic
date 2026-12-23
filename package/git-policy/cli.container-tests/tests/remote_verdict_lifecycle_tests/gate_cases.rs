@@ -835,8 +835,7 @@ fn checks_call_destroys_its_machine() {
 }
 
 /// The sum the provider deletion time must be derived from,
-/// built here from each
-/// existing bound rather than from the module's own sum constant.
+/// built here from each existing bound rather than from the module's own sum constant.
 fn expected_step_bounds_milliseconds() -> i64 {
     return PREPARE_TIMEOUT_MS
         + GATE_PREPARE_TIMEOUT_MS

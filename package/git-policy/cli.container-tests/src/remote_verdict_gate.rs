@@ -329,11 +329,7 @@ pub fn remote_gate_main<Machine: RemoteGateMachineOperations + ?Sized>(
         console.stderr_line(format!("git-policy rented gate: {reason}").as_str());
     }
     let _watch = machine.announce_the_machine_on_interrupt(&chosen, &backend)?;
-    let create_words: Vec<String> = gate_machine_create_words_with(
-        sizing_kind_of(&backend),
-        options.checks_deadline_seconds,
-        options.keep_machine,
-    );
+    let create_words: Vec<String> = gate_machine_create_words_with(sizing_kind_of(&backend), options.checks_deadline_seconds, options.keep_machine);
     let made_now: bool = machine.make_the_machine_when_none_is_listed(
         &chosen,
         &backend,
