@@ -6707,8 +6707,7 @@ owner @{HOME}/temp/agent/** rw,
 ```
 
 The denial,
-cause and tradeoff are in
-[the `pdfunite` record](apparmor-pdfunite-cannot-read-pdfs-outside-the-xdg-user-folders.md).
+cause and tradeoff are in [the `pdfunite` record](apparmor-pdfunite-cannot-read-pdfs-outside-the-xdg-user-folders.md).
 
 ## Splitting PDFs under `~/Plain` on 2026-12-21T21:34:59-05:00
 
@@ -6774,3 +6773,20 @@ owner /checkout{,/**} rwlk -> /checkout{,/**},
 The refusal,
 controls and tradeoff are in
 [the container checkout record](apparmor-git-profile-denies-a-container-checkout-in-slash-checkout.md).
+
+## Fixture repositories under the task's Cargo build directory on 2026-12-23T13:50:09-05:00
+
+Pi added three rules to `/etc/apparmor.d/local/git` and reloaded the profile:
+
+```text
+# /etc/apparmor.d/local/git
+owner /mnt/encrypted/temp/agent/build-of-a-message-names-a-few-programs-and-counts-the-rest/** rwlk -> /mnt/encrypted/temp/agent/build-of-a-message-names-a-few-programs-and-counts-the-rest/**,
+owner /mnt/encrypted/temp/agent/build-of-a-message-names-a-few-programs-and-counts-the-rest/**/hooks/* mix,
+owner /mnt/encrypted/temp/agent/build-of-a-message-names-a-few-programs-and-counts-the-rest/debug/build/monochromatic-git-policy-cli/test-fixtures/process-[0-9]*/native-unit-[0-9]*-[0-9]*-forward-ladder-ceiling/filters/git-lfs ix,
+```
+
+The file before the rules has SHA-256 `225fc54d1b19ada90a147007e255ede705f61e6488c4f810762776bcdf8963ca`
+and the file after them has SHA-256 `7620bdbeede649ad2b6775821b849670b06a3dee7c96baed3a43ba4463144e60`.
+The refusal,
+controls and tradeoff are in
+[the build directory fixtures record](apparmor-git-profile-denies-fixture-repositories-under-the-cargo-build-directory.md).
