@@ -218,9 +218,9 @@ private fun openSelectionNowThroughNative(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return decodeSelectedOpen(tagged);
+    // return decodeSelectedOpen(tagged, sealed);
     // ```
-    return decodeSelectedOpen(tagged = tagged)
+    return decodeSelectedOpen(tagged = tagged, sealed = sealed)
 }
 
 // What:     `private fun openSelectionAwaitingUnlockThroughNative(context, sealed)` creates the service when needed
@@ -281,17 +281,19 @@ private fun openSelectionAwaitingUnlockThroughNative(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return decodeSelectedOpen(tagged);
+    // return decodeSelectedOpen(tagged, sealed);
     // ```
-    return decodeSelectedOpen(tagged = tagged)
+    return decodeSelectedOpen(tagged = tagged, sealed = sealed)
 }
 
-// What:     `private fun decodeSelectedOpen(tagged)` turns the tagged byte array back into one `SelectionOpen`.
-// Why:      one decoder keeps the wire tags and the Kotlin answers from drifting apart.
+// What:     `private fun decodeSelectedOpen(tagged, sealed)` turns the tagged byte array back into one `SelectionOpen`
+//           and remembers the opened payload of [sealed].
+// Why:      one decoder keeps the wire tags and the Kotlin answers from drifting apart, and an opened selection can
+//           be saved again without sealing it through the actor.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function decodeSelectedOpen(tagged: Uint8Array | null): SelectionOpen {
+// function decodeSelectedOpen(tagged: Uint8Array | null, sealed: Uint8Array): SelectionOpen {
 //   if (tagged === null || tagged.length === 0) return { kind: "unusable" };
 //   if (tagged[0] === SELECTED_OPENED) return { kind: "opened", plaintext: tagged.slice(1) };
 //   if (tagged[0] === SELECTED_LOCKED) return { kind: "locked" };
@@ -301,6 +303,7 @@ private fun openSelectionAwaitingUnlockThroughNative(
 /** Decodes the native tagged reply into one opening answer, warning when a reply is missing or unrecognized. */
 private fun decodeSelectedOpen(
     tagged: ByteArray?,
+    sealed: ByteArray,
 ): SelectionOpen {
     // What:     `val bytes: ByteArray = tagged ?: ByteArray(0)` treats a missing reply as an empty one.
     // Why:      the checks below then map both to the unusable answer with the same warning.
@@ -345,7 +348,10 @@ private fun decodeSelectedOpen(
             // ```ts
             // return { kind: "opened", plaintext: bytes.slice(1) };
             // ```
-            SelectionOpen.Opened(plaintext = bytes.copyOfRange(1, bytes.size))
+            /** Plaintext bytes carried after the tag byte. */
+            val plaintext: ByteArray = bytes.copyOfRange(1, bytes.size)
+            SessionStore.rememberSealedSelection(sealed = sealed, plaintext = plaintext)
+            SelectionOpen.Opened(plaintext = plaintext)
         }
         SELECTED_LOCKED -> SelectionOpen.Locked
         SELECTED_UNUSABLE -> SelectionOpen.Unusable

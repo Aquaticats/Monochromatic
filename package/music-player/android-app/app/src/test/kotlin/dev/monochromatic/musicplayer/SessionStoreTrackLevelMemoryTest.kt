@@ -105,6 +105,7 @@ class SessionStoreTrackLevelMemoryTest {
             SessionStore.saveAutoPlayOnSelect(context, enabled = false)
             SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(title)\$")
             SessionStore.save(context, dev.monochromatic.musicplayer.core.Session(selected = "content://invented/a/1"))
+            SessionStore.awaitPendingSaves()
             assertEquals(
                 TrackLevelMemoryLimit.Chosen(megabytes = 32),
                 SessionStore.loadTrackLevelMemoryLimit(context, 2048),

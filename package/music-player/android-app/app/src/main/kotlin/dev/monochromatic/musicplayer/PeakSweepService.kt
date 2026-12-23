@@ -97,7 +97,26 @@ class PeakSweepService : Service() {
         retryFailed = intent?.getBooleanExtra(EXTRA_RETRY_FAILED, false) ?: false
         /** Frame shown until the library is read and the total is known, an indeterminate bar. */
         val firstFrame: AnalysisNotificationContent = analysisNotificationContent(done = 0, total = 0, paused = false)
-        promoteToForeground(firstFrame)
+        // What:     `if (!promoteToForeground(firstFrame)) { ... }` stops a service whose foreground promotion
+        //           Android refused because the app is in the background.
+        // Why:      without a foreground promotion the started service would be ended by the platform and the
+        //           sweep would never run; instead stop it cleanly and leave the sweep for an allowed moment.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!promoteToForeground(firstFrame)) {
+        //   markDeferredRetry(retryFailed);
+        //   removeNotification();
+        //   stopSelf();
+        //   return START_NOT_STICKY;
+        // }
+        // ```
+        if (!promoteToForeground(firstFrame)) {
+            markDeferredRetry(retryFailed = retryFailed)
+            removeNotification()
+            stopSelf()
+            return START_NOT_STICKY
+        }
         /** Publisher of the first pass, assigned before the coroutine launches so a repeat start sees it. */
         val firstPublisher: AnalysisNotificationPublisher = newPublisherFor(firstFrame)
         publisher = firstPublisher
@@ -106,10 +125,24 @@ class PeakSweepService : Service() {
             var pass = 0
             /** Publisher of the pass about to run; the first pass reuses [firstPublisher]. */
             var passPublisher: AnalysisNotificationPublisher = firstPublisher
+            /** Whether every pass could enter the foreground; false ends the run with a deferred retry. */
+            var foregroundReady: Boolean = true
             do {
                 rerunRequested = false
                 if (pass > 0) {
-                    promoteToForeground(firstFrame)
+                    // What:     `if (!promoteToForeground(firstFrame)) { foregroundReady = false; break }` stops
+                    //           a later pass whose foreground promotion was refused.
+                    // Why:      the pass must not run without its foreground notification, and the waiting sweep
+                    //           is retried at the next allowed moment instead.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (!promoteToForeground(firstFrame)) { foregroundReady = false; break; }
+                    // ```
+                    if (!promoteToForeground(firstFrame)) {
+                        foregroundReady = false
+                        break
+                    }
                     passPublisher = newPublisherFor(firstFrame)
                     publisher = passPublisher
                 }
@@ -128,7 +161,26 @@ class PeakSweepService : Service() {
                 AnalysisControl.setActiveTotal(0)
                 Log.i(TAG, "PeakSweepService pass $pass finished completed=$completed again=$rerunRequested")
             } while (rerunRequested)
-            ServiceCompat.stopForeground(this@PeakSweepService, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            // What:     `if (!foregroundReady)` marks the sweep as waiting and removes the notification; otherwise
+            //           it only stops the foreground state.
+            // Why:      the refused pass left no valid notification to keep, and its work must be retried later.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!foregroundReady) {
+            //   markDeferredRetry(retryFailed);
+            //   removeNotification();
+            // } else {
+            //   ServiceCompat.stopForeground(this, START_NOT_STICKY);
+            // }
+            // stopSelf();
+            // ```
+            if (!foregroundReady) {
+                markDeferredRetry(retryFailed = retryFailed)
+                removeNotification()
+            } else {
+                ServiceCompat.stopForeground(this@PeakSweepService, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            }
             stopSelf()
         }
         return START_NOT_STICKY
@@ -175,6 +227,7 @@ class PeakSweepService : Service() {
             uris = library.map { track -> track.uri },
             signatureOf = TrackSignatures::of,
             retryFailed = retryFailed.also { retryFailed = false },
+            exactSignatureOf = TrackSignatures::exactOf,
         )
         /** Signature of each planned file as the scan just read it, kept for the ledger record. */
         val signatures: Map<String, Long> = plan.todo.associateWith { uri -> TrackSignatures.of(uri) }
@@ -260,18 +313,48 @@ class PeakSweepService : Service() {
         return true
     }
 
-    /** Promotes the service to foreground with the notification for [content]. */
-    private fun promoteToForeground(content: AnalysisNotificationContent) {
-        ServiceCompat.startForeground(
-            this,
-            ANALYSIS_NOTIFICATION_ID,
-            buildAnalysisNotification(this, content),
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-            } else {
-                0
-            },
-        )
+    /** Promotes the service to foreground with the notification for [content], answering whether Android allowed it. */
+    private fun promoteToForeground(content: AnalysisNotificationContent): Boolean {
+        // What:     `return try { ServiceCompat.startForeground(...); true } catch (refusal: IllegalStateException)`
+        //           answers whether the promotion succeeded.
+        // Why:      Android 12 and later throw `ForegroundServiceStartNotAllowedException` when the app is in the
+        //           background, and the service must stop and defer its sweep instead of letting that end the app.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { ServiceCompat.startForeground(...); return true; }
+        // catch (refusal) {
+        //   if (!isForegroundServiceStartNotAllowed(refusal)) throw refusal;
+        //   Log.w(TAG, "...", refusal); return false;
+        // }
+        // ```
+        return try {
+            ServiceCompat.startForeground(
+                this,
+                ANALYSIS_NOTIFICATION_ID,
+                buildAnalysisNotification(this, content),
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                } else {
+                    0
+                },
+            )
+            true
+        } catch (refusal: IllegalStateException) {
+            // What:     `if (!isForegroundServiceStartNotAllowed(refusal)) throw refusal` rethrows every error that
+            //           is not Android's background refusal.
+            // Why:      a missing permission or another failure is not this condition and must stay visible.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!isForegroundServiceStartNotAllowed(refusal)) throw refusal;
+            // ```
+            if (!isForegroundServiceStartNotAllowed(refusal)) {
+                throw refusal
+            }
+            Log.w(TAG, "PeakSweepService could not enter the foreground; retrying when allowed", refusal)
+            false
+        }
     }
 
     /**
@@ -347,6 +430,81 @@ class PeakSweepService : Service() {
         /** True until the first check of this process, which is the start that retries failed files. */
         private val processStart = AtomicBoolean(true)
 
+        /** Whether a refused sweep start waits for an allowed moment. */
+        private val deferredRetry: AtomicBoolean = AtomicBoolean(false)
+
+        /** Whether the deferred sweep tries earlier failures again on its retry. */
+        @Volatile
+        private var deferredRetryFailed: Boolean = false
+
+        /** Guards updates to [deferredRetry] and [deferredRetryFailed] so they stay one state. */
+        private val deferredRetryLock: Any = Any()
+
+        /** Keeps one deferred retry from starting the same sweep twice when two allowed moments arrive together. */
+        private val deferredRetryInFlight: AtomicBoolean = AtomicBoolean(false)
+
+        /** Records that a refused start still owes a sweep, keeping an earlier failure retry request. */
+        private fun markDeferredRetry(retryFailed: Boolean) {
+            synchronized(deferredRetryLock) {
+                deferredRetry.set(true)
+                deferredRetryFailed = deferredRetryFailed || retryFailed
+            }
+        }
+
+        /** Clears the waiting state after the sweep started or the ledger showed nothing to measure. */
+        private fun clearDeferredRetry() {
+            synchronized(deferredRetryLock) {
+                deferredRetry.set(false)
+                deferredRetryFailed = false
+            }
+        }
+
+        /** Answers whether a refused sweep start still waits for an allowed moment. */
+        internal fun hasDeferredRetry(): Boolean = deferredRetry.get()
+
+        /** Forgets the process-wide start state; tests use it between cases. */
+        internal fun resetStartStateForTests() {
+            synchronized(deferredRetryLock) {
+                deferredRetry.set(false)
+                deferredRetryFailed = false
+            }
+            deferredRetryInFlight.set(false)
+            processStart.set(true)
+        }
+
+        /**
+         * Retries a sweep start that Android refused in the background, once when [hasDeferredRetry] holds.
+         *
+         * @param context any context of this app
+         * @param uris URIs of every track of the library as it is now
+         */
+        internal fun retryDeferredIfAny(context: Context, uris: List<String>) {
+            if (!deferredRetry.get()) {
+                return
+            }
+            // What:     `if (!deferredRetryInFlight.compareAndSet(false, true)) return` lets only one retry run at a
+            //           time.
+            // Why:      the app returning to the front and a playback notification update may arrive together, and
+            //           the same refused sweep must start once, not twice.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!deferredRetryInFlight.compareAndSet(false, true)) return;
+            // try { if (deferredRetry.get()) startIfNeeded(context, uris); }
+            // finally { deferredRetryInFlight.set(false); }
+            // ```
+            if (!deferredRetryInFlight.compareAndSet(false, true)) {
+                return
+            }
+            try {
+                if (deferredRetry.get()) {
+                    startIfNeeded(context, uris)
+                }
+            } finally {
+                deferredRetryInFlight.set(false)
+            }
+        }
+
         /**
          * Starts the foreground sweep when a music source can be read and the library holds work for the analysis: new
          * files, files whose size or time changed, and, at the app's start or beside such work, files that failed
@@ -376,21 +534,82 @@ class PeakSweepService : Service() {
                 Log.i(TAG, "PeakSweepService not started; the cache stayed locked")
                 return
             }
+            /** Whether the deferred retry still has to try earlier failures again. */
+            val deferredFailureRetry: Boolean = synchronized(deferredRetryLock) { deferredRetryFailed }
             /** What a sweep would analyze now. */
             val plan: SweepPlan = ledger.plan(
                 uris = uris,
                 signatureOf = TrackSignatures::of,
-                retryFailed = processStart.getAndSet(false),
+                retryFailed = processStart.getAndSet(false) || deferredFailureRetry,
+                exactSignatureOf = TrackSignatures::exactOf,
             )
             if (!shouldStartAnalysis(sourceReadable = sourceReadable, plan = plan)) {
                 Log.i(TAG, "PeakSweepService not started readable=$sourceReadable work=${plan.todo.size}")
+                if (plan.todo.isEmpty()) {
+                    clearDeferredRetry()
+                }
                 return
             }
             Log.i(TAG, "PeakSweepService starting fresh=${plan.fresh} retried=${plan.retried}")
-            ContextCompat.startForegroundService(
-                context,
-                Intent(context, PeakSweepService::class.java).putExtra(EXTRA_RETRY_FAILED, plan.retried > 0),
-            )
+            // What:     `try { ContextCompat.startForegroundService(...); clearDeferredRetry() } catch (refusal:
+            //           IllegalStateException)` asks Android to start the service and keeps a refused request.
+            // Why:      Android 12 and later refuse foreground-service starts from a background app, and this must
+            //           never throw out of the app; the sweep waits for an allowed moment instead.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // try {
+            //   ContextCompat.startForegroundService(context, intent);
+            //   clearDeferredRetry();
+            // } catch (refusal) {
+            //   if (!isForegroundServiceStartNotAllowed(refusal)) throw refusal;
+            //   Log.w(TAG, "...", refusal);
+            //   markDeferredRetry(plan.retried > 0);
+            // }
+            // ```
+            try {
+                // What:     `clearDeferredRetry()` runs before the start call so a service that refuses its
+                //           foreground promotion afterwards leaves its own waiting mark in place.
+                // Why:      clearing after the call could wipe a mark `onStartCommand` set when promotion failed.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // clearDeferredRetry();
+                // ContextCompat.startForegroundService(context, intent);
+                // ```
+                // What:     `clearDeferredRetry()` runs before the start call so a service that refuses its
+                //           foreground promotion afterwards leaves its own waiting mark in place.
+                // Why:      clearing after the call could wipe a mark `onStartCommand` set when promotion failed.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // clearDeferredRetry();
+                // ContextCompat.startForegroundService(context, intent);
+                // ```
+                clearDeferredRetry()
+                ContextCompat.startForegroundService(
+                    context,
+                    Intent(context, PeakSweepService::class.java).putExtra(EXTRA_RETRY_FAILED, plan.retried > 0),
+                )
+            } catch (refusal: IllegalStateException) {
+                // What:     `if (!isForegroundServiceStartNotAllowed(refusal)) throw refusal` keeps other start
+                //           failures visible.
+                // Why:      only the background refusal is deferred; any other error is not this condition.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (!isForegroundServiceStartNotAllowed(refusal)) throw refusal;
+                // ```
+                if (!isForegroundServiceStartNotAllowed(refusal)) {
+                    throw refusal
+                }
+                Log.w(
+                    TAG,
+                    "PeakSweepService start refused while the app was in the background; retrying when allowed",
+                    refusal,
+                )
+                markDeferredRetry(retryFailed = plan.retried > 0)
+            }
         }
     }
 }

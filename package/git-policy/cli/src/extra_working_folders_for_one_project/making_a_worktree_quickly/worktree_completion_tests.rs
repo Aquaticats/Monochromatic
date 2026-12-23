@@ -1931,10 +1931,12 @@ fn change_group(
 ///  A file's attributes,
 ///  group and special bits are data no commit holds,
 ///  and a replacement that dropped them would change who may read or run the file.
+///  The file is given a second group only where this account belongs to one a file can hold;
+///  without one the group it already has and every permission bit are still planted and checked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // plant xattr, ACL, other group and 0o7755; record; install; expect every one of them is on the rewritten copy
+/// // plant xattr, ACL and 0o7755; give it a second group when the account has one; record; install; expect all of them on the rewritten copy
 /// ```
 #[cfg(unix)]
 #[test]
@@ -1978,6 +1980,14 @@ fn replacement_keeps_attributes_access_lists_group_and_special_mode_bits() {
     let counted: libc::c_int = unsafe { libc::getgroups(32, groups.as_mut_ptr()) };
     assert!(counted >= 0, "the group list cannot be read");
     let effective_group: u32 = unsafe { libc::getegid() };
+    // What: The group the fixture file must start in, whether this account can give it a second one or not.
+    // Why:  The replacement is checked against the group the file really held, so a control without a second group still checks its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let planted_gid: number = effective_group;
+    // ```
+    let mut planted_gid: u32 = effective_group;
     let mut other_group: Option<u32> = None;
     for candidate in groups[..usize::try_from(counted).expect("a count")]
         .iter()
@@ -1988,18 +1998,12 @@ fn replacement_keeps_attributes_access_lists_group_and_special_mode_bits() {
         }
         if change_group(group_path.as_path(), candidate) {
             other_group = Some(candidate);
+            planted_gid = candidate;
             break;
         }
     }
     let group_planted: bool = match other_group {
-        Some(_gid) => {
-            std::fs::set_permissions(
-                group_path.as_path(),
-                std::fs::Permissions::from_mode(0o7755),
-            )
-            .expect("special bits");
-            true
-        }
+        Some(_gid) => true,
         None => {
             eprintln!(
                 "GROUP CONTROL NOT RUN: this process belongs to no other group a file of its own can have"
@@ -2007,23 +2011,40 @@ fn replacement_keeps_attributes_access_lists_group_and_special_mode_bits() {
             false
         }
     };
+    // What: Give the fixture file its executable and special permission bits, including set-user-id, set-group-id and sticky.
+    // Why:  The file's record names Git mode 100755, and the inspection keeps a copy whose owner-execute bit disagrees with that mode, so the bits are planted even where the group control did not run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmod(group_path, 0o7755);
+    // ```
+    std::fs::set_permissions(
+        group_path.as_path(),
+        std::fs::Permissions::from_mode(0o7755),
+    )
+    .expect("special bits");
     let owner_before: u32 = std::fs::metadata(group_path.as_path())
         .expect("group metadata")
         .uid();
+    let planted: std::fs::Metadata =
+        std::fs::metadata(group_path.as_path()).expect("group metadata");
+    assert_eq!(
+        planted.gid(),
+        planted_gid,
+        "the fixture file starts in the group it was planted with"
+    );
     if group_planted {
-        let planted: std::fs::Metadata =
-            std::fs::metadata(group_path.as_path()).expect("group metadata");
         assert_eq!(
             planted.gid(),
             other_group.expect("the chosen group"),
             "the fixture file starts in the other group"
         );
-        assert_eq!(
-            planted.permissions().mode() & 0o7777,
-            0o7755,
-            "the fixture file starts with every permission bit"
-        );
     }
+    assert_eq!(
+        planted.permissions().mode() & 0o7777,
+        0o7755,
+        "the fixture file starts with every permission bit"
+    );
     let records: Vec<AddedPath> = vec![
         record(
             repo.as_path(),
@@ -2080,25 +2101,23 @@ fn replacement_keeps_attributes_access_lists_group_and_special_mode_bits() {
             "the access-control list survived"
         );
     }
-    if group_planted {
-        let metadata: std::fs::Metadata =
-            std::fs::metadata(group_path.as_path()).expect("group metadata");
-        assert_eq!(
-            metadata.gid(),
-            other_group.expect("the chosen group"),
-            "the replacement kept the file's group"
-        );
-        assert_eq!(
-            metadata.uid(),
-            owner_before,
-            "the replacement kept the file's owner"
-        );
-        assert_eq!(
-            metadata.permissions().mode() & 0o7777,
-            0o7755,
-            "the replacement kept every permission bit"
-        );
-    }
+    let metadata: std::fs::Metadata =
+        std::fs::metadata(group_path.as_path()).expect("group metadata");
+    assert_eq!(
+        metadata.gid(),
+        planted_gid,
+        "the replacement kept the file's group"
+    );
+    assert_eq!(
+        metadata.uid(),
+        owner_before,
+        "the replacement kept the file's owner"
+    );
+    assert_eq!(
+        metadata.permissions().mode() & 0o7777,
+        0o7755,
+        "the replacement kept every permission bit"
+    );
     remove(root.as_path());
 }
 

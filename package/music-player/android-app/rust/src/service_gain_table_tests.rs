@@ -312,6 +312,7 @@ fn payload_rows(
         uris,
         pages,
         opener: None,
+        walk_follows: false,
     };
 }
 

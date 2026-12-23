@@ -21,6 +21,10 @@ use std::collections::VecDeque;
 /// Import the bounded reply channel sender used by queued requests.
 use std::sync::mpsc::SyncSender;
 /// Import synchronization primitives shared between the handle and actor thread.
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 use std::sync::{
     Arc,
     Condvar,
@@ -34,13 +38,14 @@ use jni::sys::jlong;
 use truepeak_core::{
     Decision,
     GainsOfTracksReader,
-    KeystoreAnswer,
     PrivacyCacheListed,
     track_gain_key,
 };
 
 /// Import the Android view payload the actor stores for lock recovery.
 use crate::service_views::ViewPayload;
+/// Import the quiet keystore call outcome carried back by worker answers.
+use crate::service_keystore::KeystoreCallOutcome;
 
 /// Handle methods that queue requests for the actor.
 #[path = "service_handle.rs"]
@@ -182,34 +187,50 @@ pub(crate) enum Read {
         /// One-slot reply channel for the three-way opening answer.
         reply: SyncSender<SelectedOpenState>,
     },
+    /// Tell the actor an unseen folder walk ended and try the whole listing's locks once more.
+    WalkEnded {
+        /// Unit identity whose unseen walk ended.
+        unit: String,
+    },
     /// Wait until the cache unlocks or the keystore settles without unlocking it.
     AwaitUnlocked {
         /// One-slot reply channel carrying whether the cache is unlocked.
         reply: SyncSender<bool>,
-    },
-    /// Take the secret that unlock asked Kotlin to reseal.
-    TakeReseal {
-        /// One-slot reply channel for the pending secret.
-        reply: SyncSender<Option<[u8; 32]>>,
     },
     /// Drain queued mutations and save all unsaved records to disk.
     Flush {
         /// One-slot reply channel signalled after the flush completes.
         reply: SyncSender<()>,
     },
-    /// A worker's quiet answer to the service's first keystore ask.
+    /// A worker's quiet outcome to the service's first keystore ask.
     KeystoreInitialAnswer {
-        /// Identifier of the first quiet ask this answer belongs to.
+        /// Identifier of the first quiet ask this outcome belongs to.
         id: u64,
-        /// Quiet keystore answer read on the worker thread.
-        answer: KeystoreAnswer,
+        /// Quiet keystore outcome read on the worker thread.
+        outcome: KeystoreCallOutcome,
     },
-    /// A worker's quiet answer to one scheduled keystore retry.
+    /// A worker's quiet outcome to one scheduled keystore retry.
     KeystoreRetryAnswer {
         /// Attempt number the retry schedule marked in flight.
         attempt: u64,
-        /// Quiet keystore answer read on the worker thread.
-        answer: KeystoreAnswer,
+        /// Quiet keystore outcome read on the worker thread.
+        outcome: KeystoreCallOutcome,
+    },
+    /// A worker's quiet outcome to one late retry after the window ended while the call still ran.
+    KeystoreLateAnswer {
+        /// Attempt number the actor marked in flight for this late call.
+        attempt: u64,
+        /// Quiet keystore outcome read on the worker thread.
+        outcome: KeystoreCallOutcome,
+    },
+    /// A worker's result from sealing one recovered secret.
+    KeystoreSealFinished {
+        /// Attempt number the actor marked in flight for this seal.
+        attempt: u64,
+        /// Secret the worker tried to seal.
+        secret: [u8; 32],
+        /// Whether the platform keystore wrote the new seal.
+        sealed: bool,
     },
     /// The player's startable tracks,
     /// sent without a reply.
@@ -246,6 +267,25 @@ pub(crate) struct Write {
     pub(crate) decision: Decision,
     /// Optional reply channel signalled after the write is applied.
     pub(crate) applied: Option<SyncSender<()>>,
+}
+
+/// What:
+///     `FolderLockReport` carries one finished folder's path components and files from the listing
+///     to the actor's early time-lock attempt.
+/// Why:
+///     The actor needs only names,
+///     sizes and times to try a folder's time locks without opening music.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FolderLockReport = { folder: string[]; files: PrivacyCacheListed[] };
+/// ```
+pub(crate) struct FolderLockReport {
+    /// Folder path components relative to the library unit;
+    /// empty means the unit root.
+    pub(crate) folder: Vec<String>,
+    /// Files the listing found in this folder.
+    pub(crate) files: Vec<PrivacyCacheListed>,
 }
 
 /// One removal writing a `Forgotten` tombstone for a track.
@@ -287,6 +327,8 @@ pub(crate) struct QueueState {
     pub(crate) reads: VecDeque<Read>,
     /// Mutations waiting for the actor thread.
     pub(crate) writes: VecDeque<Mutation>,
+    /// Finished folder reports waiting for an early time-lock attempt.
+    pub(crate) folder_locks: VecDeque<FolderLockReport>,
     /// Whether the handle still accepts new work.
     pub(crate) open: bool,
 }
@@ -297,6 +339,9 @@ pub(crate) struct SharedQueues {
     pub(crate) state: Mutex<QueueState>,
     /// Wakeup signal for the actor thread.
     pub(crate) wake: Condvar,
+    /// Whether the actor last reported the cache unlocked;
+    /// read lock-free by the JNI handle.
+    pub(crate) cache_open: AtomicBool,
 }
 
 /// Shared queue construction and worker answer delivery.
@@ -315,9 +360,11 @@ impl SharedQueues {
             state: Mutex::new(QueueState {
                 reads: VecDeque::new(),
                 writes: VecDeque::new(),
+                folder_locks: VecDeque::new(),
                 open: true,
             }),
             wake: Condvar::new(),
+            cache_open: AtomicBool::new(false),
         };
     }
 
@@ -341,6 +388,50 @@ impl SharedQueues {
         guard.reads.push_back(read);
         self.wake.notify_one();
     }
+
+    /// What:
+    ///     `is_cache_open` reports whether the last actor step left the cache unlocked.
+    /// Why:
+    ///     A folder report then costs nothing,
+    ///     and the JNI entry can answer before reading arrays.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// isCacheOpen(): boolean { return this.cacheOpen.load(); }
+    /// ```
+    pub(crate) fn is_cache_open(&self) -> bool {
+        return self.cache_open.load(Ordering::Acquire);
+    }
+
+    /// What:
+    ///     `set_cache_open` records the actor's unlocked state and drops queued folder reports when a lock opens.
+    /// Why:
+    ///     Reports queued during the listing must not be tried once the cache already opened.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setCacheOpen(open: boolean): void {
+    ///   if (open && !this.cacheOpen.swap(true)) { lock(this.state).folderLocks.clear(); }
+    ///   else if (!open) this.cacheOpen.store(false);
+    /// }
+    /// ```
+    pub(crate) fn set_cache_open(
+        &self,
+        open: bool,
+    ) {
+        if open {
+            let was_open: bool = self.cache_open.swap(true, Ordering::AcqRel);
+            if !was_open {
+                let mut guard = self
+                    .state
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                guard.folder_locks.clear();
+            }
+            return;
+        }
+        self.cache_open.store(false, Ordering::Release);
+    }
 }
 
 /// Handle Kotlin holds as a `jlong` (`Arc<SharedQueues>` is `Send + Sync`).
@@ -362,6 +453,20 @@ pub struct TruePeakService {
 
 /// Read one track's saved gain from the table without waiting for the actor thread.
 impl TruePeakService {
+    /// What:
+    ///     `is_cache_open` answers whether the actor last left the cache unlocked,
+    ///     without waiting.
+    /// Why:
+    ///     A folder report can then return at once without reading its arrays or queueing a message.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// isCacheOpen(): boolean { return this.shared.isCacheOpen(); }
+    /// ```
+    pub(crate) fn is_cache_open(&self) -> bool {
+        return self.shared.is_cache_open();
+    }
+
     /// What:
     ///     `pub(crate) fn gain_of_track(&self, address: &str) -> Option<f32>` reads the saved gain for one
     ///     track address from the table snapshot.

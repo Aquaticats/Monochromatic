@@ -176,6 +176,7 @@ class LockedCacheLoadTest {
             .putLong("position_bits", 7.25.toRawBits())
             .commit()
         SessionStore.save(context, Session(selected = null, positionSecs = 0.0, volume = 0.5f), keepLockedSelection = true)
+        SessionStore.awaitPendingSaves()
         /** Preferences after the save that kept the locked selection. */
         val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         assertEquals(KEPT_SEALED_TEXT, preferences.getString(KEY_SELECTED_SEALED, null))
@@ -187,7 +188,81 @@ class LockedCacheLoadTest {
         )
         assertEquals(0.5f, preferences.getFloat("volume", 1.0f), 0.0f)
         SessionStore.save(context, Session(selected = null), keepLockedSelection = false)
+        SessionStore.awaitPendingSaves()
         assertNull("a resolved empty selection clears the stored sealed bytes", preferences.getString(KEY_SELECTED_SEALED, null))
+    }
+
+    /** Saving while a legacy plain stored selection waits keeps its URI, name and saved second. */
+    @Test
+    fun aSaveWhileAPlainStoredSelectionWaitsKeepsItStored() {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString("selected", savedUri)
+            .putString("selected_display", savedDisplay)
+            .putLong("position_bits", 7.25.toRawBits())
+            .commit()
+        SessionStore.save(
+            context,
+            Session(selected = null, positionSecs = 0.0, volume = 0.5f),
+            keepLockedSelection = true,
+        )
+        SessionStore.awaitPendingSaves()
+        /** Preferences after the save that kept the waiting plain selection. */
+        val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        assertEquals(savedUri, preferences.getString("selected", null))
+        assertEquals(savedDisplay, preferences.getString("selected_display", null))
+        assertEquals(
+            "the stored plain selection's saved second stays when the library names nothing yet",
+            7.25,
+            Double.fromBits(preferences.getLong("position_bits", 0L)),
+            0.0,
+        )
+    }
+
+    /** A walk that found no saved track keeps the stored selection and position through the saves it triggers. */
+    @Test
+    fun aPendingSavedTrackKeepsTheStoredSelectionThroughTheWalkSaves() {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString(KEY_SELECTED_SEALED, KEPT_SEALED_TEXT)
+            .putLong("position_bits", 7.25.toRawBits())
+            .commit()
+        /** Controller whose walk reconcile triggers the service save callback. */
+        val controller = PlayerController(ReportingAudioEngine())
+        /** Whether the service's save gate has flipped after the library load. */
+        var restored: Boolean = false
+        controller.onPersist = {
+            if (restored) {
+                SessionStore.save(
+                    context,
+                    controller.currentSession(),
+                    keepLockedSelection = controller.keepStoredSelectionWhenSaving(false),
+                )
+            }
+        }
+        controller.beginLoad()
+        controller.finishLoad(
+            listOf(Track("content://invented/beta/4", "Beta/Four.mp3")),
+            Session(selected = savedUri, positionSecs = 7.25),
+        )
+        restored = true
+        runBlocking {
+            controller.reconcileFromScan(
+                listOf(
+                    Track("content://invented/beta/4", "Beta/Four.mp3"),
+                    Track("content://invented/beta/5", "Beta/Five.mp3"),
+                ),
+                followCurrent = false,
+            )
+        }
+        SessionStore.awaitPendingSaves()
+        /** Preferences after the walk reconcile save while the saved track still waits. */
+        val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        assertEquals(KEPT_SEALED_TEXT, preferences.getString(KEY_SELECTED_SEALED, null))
+        assertEquals(
+            "the stored saved second stays while the walk may still find the saved track",
+            7.25,
+            Double.fromBits(preferences.getLong("position_bits", 0L)),
+            0.0,
+        )
     }
 
     /** A failed sealing of a selected track keeps the stored sealed bytes rather than removing them. */
@@ -201,6 +276,7 @@ class LockedCacheLoadTest {
         SessionStore.sealBytes = { _, _ -> null }
         try {
             SessionStore.save(context, Session(selected = savedUri))
+            SessionStore.awaitPendingSaves()
         } finally {
             SessionStore.sealBytes = previousSeal
         }

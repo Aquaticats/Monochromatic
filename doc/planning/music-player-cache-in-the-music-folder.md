@@ -597,6 +597,38 @@ through a folder grant from the system's picker:
   It would accept one that pretends to be an MP3,
   which the app does not do.
 
+[Folders that cannot be written were produced there on 2026-12-23](../audit/music-player-what-android-says-about-a-folder-that-cannot-be-written-2026-12-23.md):
+
+- Only writing decides here too.
+  An app whose folder says that it takes new files (`FLAG_DIR_SUPPORTS_CREATE`) may still refuse them,
+  with any message it likes.
+  Without the flag it is certain that it takes none.
+- On a full card everything seems to work until the file is forced to the disk:
+  only then comes an error,
+  "sync failed",
+  which does not say that the card is full,
+  and the file is empty afterwards.
+  So a write counts only after `fsync` and,
+  for a new file,
+  after reading it back.
+  The text for a full drive is shown when the drive has less room left than the file needs;
+  the error alone does not say it.
+- When a card is pulled out while the app holds a file on it open for writing,
+  Android ends the app,
+  without any error in it.
+  So the cache's file is open only for the moment of a write,
+  and half a record left behind is what the format is made for.
+- A renamed or deleted folder and no chosen folder look the same in Android's list of grants.
+  The app therefore remembers its own choice,
+  and does not say that it plays from the media library when a chosen folder has gone.
+- The name of another app comes from its provider
+  (`resolveContentProvider` and the label of its application).
+
+A card that is mounted read-only,
+a write-protected one and a full internal storage could not be produced on the emulator.
+Their texts wait for a real one;
+until then the last text covers them.
+
 ## Still to be tried
 
 - What the owner's sync does with a file that is replaced while it is read.

@@ -121,7 +121,8 @@ a single watched Source Root and broad codec coverage.
    the rule is to measure and cache on disk and cache in memory aggressively,
    and only evict what doesn't fit.
    True-peak decisions are kept in an encrypted cache under `config_dir/peak-cache/`,
-   sealed by the operating system keystore and by time and Opus locks built from the music files.
+   sealed by the operating system keystore and by time and Opus locks built from the scan's listings and the content IDs the cache already holds;
+   building or renewing a lock opens no music file.
    The cache stores no readable track names,
    paths or tags.
    When the cache actor starts it deletes legacy unencrypted `decisions.db` and `peaks.db` files and their sidecars.
@@ -188,6 +189,10 @@ a single watched Source Root and broad codec coverage.
    skips exact cached results,
    reports each page's cached decisions and header lengths first,
    and rebuilds the folder locks for the swept tracks after measuring.
+   The lock renewal reads the actor's held listings and the cache's records in bounded slices,
+   opens no music file,
+   leaves a file the cache does not know yet out of the Opus locks until it is measured,
+   and does nothing when the unit is unchanged since its last relock.
    When the keystore cannot open the cache the app keeps running,
    rows show their peaks after unlocking,
    and the shared keystore notices explain the state.
@@ -522,7 +527,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    `spawn_queue_measurement` runs the detached background sweep over a queue's non-current tracks:
    it first peeks cached decisions and header lengths page by page in display order,
    then fans out one worker per logical core that skips exact cached results,
-   rebuilds the folder locks for the swept tracks after measuring,
+   rebuilds the folder locks for the swept tracks after measuring through the actor's sliced renewal
+   (`src/peakcache_service/actor_relock.rs`),
    and is never cancelled (a newer queue load makes the controller drop the older sweep's reports).
    Every sweep thread first drops itself to the platform's
   lowest scheduling tier so its CPU-bound decoding never competes with the audio thread or the UI:
@@ -1429,8 +1435,14 @@ because pages need every name.
 A restore lists the saved track's page first.
 
 The walk uses the file type of each directory entry and calls `is_file` only for symlinks.
-A `stat` per file made the walk of 1,000,000 files take 10.6 seconds instead of 1.4 on a warm cache,
+For each audio file it also reads size and times (`folder_listing.rs`),
+which the peak cache's locks and lookups need.
+That is one `stat` per file:
+it once made the walk of 1,000,000 files take 10.6 seconds instead of 1.4 on a warm cache,
 and 55 seconds on the one cold run measured.
+Once the cache lies in the music folder,
+[the list comes from its file](../../../doc/planning/music-player-cache-in-the-music-folder.md)
+and nothing waits for the walk.
 The file watcher registers its recursive watch on its own thread (28 to 45 seconds at 1,000,000 files,
 where it used to run before the walk on the engine thread) and ignores open and close events,
 which the walk itself raises.
@@ -1802,6 +1814,16 @@ without a new load);
 a replaced file leaves the list alone and is measured again when its size or modified time differs from the cache.
 Only "everything" walks and refreshes the whole library,
 and so does a set of more than 100,000 distinct paths.
+The rescan walk already reads each audio file's size and time for its folder listing,
+so it sends those listings to the cache actor as each folder completes;
+the actor compares them with its catalog,
+updates only changed or new rows,
+drops rows the walk no longer found,
+and marks those paths for lock renewal and a new measurement.
+No cached track is statted through the actor for an unchanged rescan,
+and a file changed in place while the app was not running is noticed by the walk's listing differing from the cache's recorded listing,
+it is measured again,
+and the same comparison catches it when a rescan follows lost watcher events.
 At most one refresh sweep runs;
 requests that arrive meanwhile merge into one follow-up that covers their union
 (`refresh_coalescer.rs`).

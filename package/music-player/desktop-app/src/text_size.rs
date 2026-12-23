@@ -267,12 +267,10 @@ impl TextSizes {
     /// ```
     #[must_use]
     pub fn spoken_summary(&self) -> String {
-        let parts: Vec<String> = TextElement::ALL
-            .iter()
-            .map(|element| {
-                return format!("{} {} pixels", element.label(), self.get(*element));
-            })
-            .collect();
+        let mut parts: Vec<String> = Vec::new();
+        for element in TextElement::ALL {
+            parts.push(format!("{} {} pixels", element.label(), self.get(element)));
+        }
         return parts.join(", ");
     }
 }

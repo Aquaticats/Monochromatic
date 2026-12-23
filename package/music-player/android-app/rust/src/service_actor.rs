@@ -77,6 +77,9 @@ mod selection;
 /// Filling and maintaining the in-memory table of track gains.
 #[path = "service_actor_gain_table.rs"]
 mod gain_table;
+/// Attempting finished folders' time locks while Android lists the library.
+#[path = "service_actor_folder_locks.rs"]
+mod folder_locks;
 
 /// Stable in-memory key for the dirty overlay (never persisted to disk).
 fn dirty_key(listed: &PrivacyCacheListed) -> String {
@@ -123,8 +126,30 @@ pub(crate) struct ActorState {
     pub(crate) next_keystore_ask: u64,
     /// Sink that carries a worker's quiet answer back to the actor.
     pub(crate) keystore_answer_sink: KeystoreAnswerSink,
-    /// The secret unlock asked Kotlin to reseal until Kotlin takes it.
+    /// The secret unlock asked Kotlin to reseal until a worker reports a written seal.
     pub(crate) pending_reseal: Option<[u8; 32]>,
+    /// Attempt number of the seal worker in flight,
+    /// if any.
+    pub(crate) reseal_in_flight: Option<u64>,
+    /// Number the next seal attempt receives.
+    pub(crate) next_reseal_attempt: u64,
+    /// Clock time when a failed seal is retried,
+    /// if any.
+    pub(crate) reseal_retry_at: Option<Duration>,
+    /// Seals that failed one after another,
+    /// which decides how long the next wait is.
+    pub(crate) reseal_failures: u32,
+    /// Whether the platform keystore call behind the last Unreachable answer is still running.
+    pub(crate) keystore_call_running: bool,
+    /// The unseen walk whose exact times are awaited,
+    /// if any;
+    /// the service runs one at a time.
+    pub(crate) pending_walk: Option<folder_locks::PendingWalk>,
+    /// Attempt number of a late keystore ask in flight after the retry window,
+    /// if any.
+    pub(crate) keystore_late_attempt: Option<u64>,
+    /// Clock time when a late keystore ask is due while the platform call still runs.
+    pub(crate) keystore_late_next_at: Option<Duration>,
     /// What:
     ///     Selected-open requests whose reply waits for the cache to unlock or the keystore to settle,
     ///     each paired with the retry-clock deadline after which it answers `Locked`.
@@ -217,10 +242,23 @@ pub(crate) struct ActorState {
     /// Count of failed save attempts during a memory-limit change in host tests.
     #[cfg(test)]
     pub(crate) memory_limit_save_failures: usize,
+    /// Count of finished folder lock attempts the actor ran in host tests.
+    #[cfg(test)]
+    pub(crate) folder_lock_attempts: usize,
 }
 
 /// Cache operations performed on the actor thread.
 impl ActorState {
+    /// Report whether an unseen walk that will report exact times is still pending.
+    pub(super) fn has_pending_walk(&self) -> bool {
+        return self.pending_walk.is_some();
+    }
+
+    /// Report whether unlocking must not start a new generation and waiting requests stay pending.
+    pub(super) fn unlock_wait_blocked(&self) -> bool {
+        return self.keystore_call_running || self.has_pending_walk();
+    }
+
     /// Read one decision from the dirty overlay or the unlocked cache library.
     pub(crate) fn get(
         &mut self,
@@ -464,3 +502,7 @@ mod selection_tests;
 #[cfg(test)]
 #[path = "service_gain_table_tests.rs"]
 mod gain_table_tests;
+/// Host tests of the Android service's early folder time-lock attempts.
+#[cfg(test)]
+#[path = "service_folder_locks_tests.rs"]
+mod folder_lock_tests;

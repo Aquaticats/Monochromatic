@@ -650,3 +650,744 @@ fn a_failed_decode_is_remembered_under_a_poisoned_failure_lock() {
     assert_eq!(failed, vec![broken.clone()], "the failed path is recorded");
     let _ = std::fs::remove_file(&broken);
 }
+
+/// Counts real file opens under the fixture library with Linux inotify.
+/// Why:
+/// a host test has to prove the actor opens no cached music file for the locks;
+/// watching the directories observes every open from any module without a test hook inside the cache crate.
+#[cfg(target_os = "linux")]
+mod opened_files {
+    use std::os::unix::ffi::OsStrExt;
+    use std::path::{
+        Path,
+        PathBuf,
+    };
+
+    /// One inotify descriptor watching every directory of a fixture tree for open events.
+    pub(super) struct OpenCounter {
+        /// The inotify instance,
+        /// created non-blocking so draining never waits.
+        fd: libc::c_int,
+        /// Watch descriptor paired with the directory path each one watches.
+        watched: Vec<(libc::c_int, PathBuf)>,
+    }
+
+    impl OpenCounter {
+        /// Start watching `root` and every directory below it for file opens.
+        pub(super) fn watch_tree(root: &Path) -> Self {
+            let fd = unsafe { libc::inotify_init1(libc::IN_NONBLOCK | libc::IN_CLOEXEC) };
+            assert!(fd >= 0, "inotify_init1 failed: {}", std::io::Error::last_os_error());
+            let mut counter = Self {
+                fd,
+                watched: Vec::new(),
+            };
+            counter.add_tree(root);
+            return counter;
+        }
+
+        /// Add watches on `root` and each of its subdirectories with an iterative folder walk.
+        fn add_tree(
+            &mut self,
+            root: &Path,
+        ) {
+            let mut stack: Vec<PathBuf> = vec![root.to_path_buf()];
+            while let Some(dir) = stack.pop() {
+                let c_path = std::ffi::CString::new(dir.as_os_str().as_bytes())
+                    .expect("the fixture path has no NUL byte");
+                let wd = unsafe { libc::inotify_add_watch(self.fd, c_path.as_ptr(), libc::IN_OPEN) };
+                assert!(wd >= 0, "inotify_add_watch failed for {}: {}", dir.display(), std::io::Error::last_os_error());
+                self.watched.push((wd, dir.clone()));
+                for entry in std::fs::read_dir(&dir).expect("the fixture folder is readable").flatten() {
+                    if entry.file_type().expect("the entry type is readable").is_dir() {
+                        stack.push(entry.path());
+                    }
+                }
+            }
+        }
+
+        /// Drain pending open events and return the full path of every opened file.
+        pub(super) fn take(&mut self) -> Vec<PathBuf> {
+            let mut buffer: [u8; 4096] = [0_u8; 4096];
+            let mut opened: Vec<PathBuf> = Vec::new();
+            loop {
+                let count = unsafe { libc::read(self.fd, buffer.as_mut_ptr().cast(), buffer.len()) };
+                if count < 0 {
+                    let error = std::io::Error::last_os_error();
+                    if error.kind() == std::io::ErrorKind::WouldBlock {
+                        break;
+                    }
+                    panic!("reading the inotify descriptor failed: {error}");
+                }
+                if count == 0 {
+                    break;
+                }
+                let mut offset: usize = 0;
+                while offset < count as usize {
+                    let header = unsafe {
+                        std::ptr::read_unaligned(
+                            buffer.as_ptr().add(offset).cast::<libc::inotify_event>(),
+                        )
+                    };
+                    let name_start: usize = offset + std::mem::size_of::<libc::inotify_event>();
+                    let name_length: usize = header.len as usize;
+                    let raw_name: &[u8] = &buffer[name_start..name_start + name_length];
+                    let name_end: usize = raw_name.iter().position(|byte| return *byte == 0).unwrap_or(raw_name.len());
+                    let name = std::ffi::OsStr::from_bytes(&raw_name[..name_end]);
+                    if header.mask & libc::IN_OPEN != 0
+                        && header.mask & libc::IN_ISDIR == 0
+                        && !name.is_empty()
+                    {
+                        for (wd, dir) in &self.watched {
+                            if *wd == header.wd {
+                                opened.push(dir.join(name));
+                                break;
+                            }
+                        }
+                    }
+                    offset += std::mem::size_of::<libc::inotify_event>() + name_length;
+                }
+            }
+            return opened;
+        }
+    }
+
+    impl Drop for OpenCounter {
+        fn drop(
+            &mut self,
+        ) {
+            unsafe {
+                libc::close(self.fd);
+            }
+        }
+    }
+}
+
+/// The test secret matches `CacheHandle::open_at`'s constant test answer.
+const RELOCK_TEST_SECRET: [u8; 32] = [0xA5_u8; 32];
+/// Subfolders in the cache relock fixture.
+const RELOCK_FOLDERS: usize = 6;
+/// Cached tracks per subfolder,
+/// giving several thousand tracks in all.
+const RELOCK_TRACKS_PER_FOLDER: usize = 500;
+
+/// Build a fresh disposable folder for one relock test.
+fn relock_unique_root(tag: &str) -> PathBuf {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("clock is after the epoch")
+        .as_nanos();
+    let root = crate::test_scratch::scratch_root().join(format!(
+        "mp-relock-{}-{nanos}-{tag}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&root).expect("the test root is created");
+    return root;
+}
+
+/// Write the large cached library fixture and return its paths in queue-independent order.
+fn relock_library_fixture(root: &Path) -> Vec<PathBuf> {
+    let mut paths: Vec<PathBuf> = Vec::new();
+    for folder_index in 0..RELOCK_FOLDERS {
+        let folder = root.join(format!("Album {folder_index}"));
+        std::fs::create_dir_all(&folder).expect("the fixture album is created");
+        for track_index in 0..RELOCK_TRACKS_PER_FOLDER {
+            let global: usize = folder_index * RELOCK_TRACKS_PER_FOLDER + track_index;
+            let extension: &str = if global % 2 == 0 { "opus" } else { "flac" };
+            let path = folder.join(format!("Track {track_index:04}.{extension}"));
+            let length: usize = 64 + global % 900;
+            std::fs::write(&path, vec![(global % 251) as u8; length]).expect("the fixture track is written");
+            paths.push(path);
+        }
+    }
+    return paths;
+}
+
+/// Seed a cache with contents,
+/// measurements and locks for every fixture track.
+fn seed_relock_cache(
+    cache_dir: &Path,
+    paths: &[PathBuf],
+) -> Vec<truepeak_core::PrivacyCacheListed> {
+    let listed: Vec<truepeak_core::PrivacyCacheListed> = paths
+        .iter()
+        .map(|path| return crate::peakcache::listed_from_path(path).expect("fixture metadata is readable"))
+        .collect();
+    let mut library = truepeak_core::PrivacyCacheLibrary::open(
+        cache_dir,
+        crate::peakcache::cache_identity(),
+        64 << 20,
+        16 << 20,
+    )
+    .expect("the seed cache opens");
+    let unlocked = library
+        .unlock(
+            &listed,
+            truepeak_core::KeystoreAnswer::Opened(RELOCK_TEST_SECRET),
+            &mut |_| return None,
+        )
+        .expect("the seed cache unlocks");
+    assert_eq!(
+        unlocked.opened,
+        truepeak_core::PrivacyCacheOpened::Keystore,
+        "the seed cache opened from its test secret"
+    );
+    let clusters = library.clusters(&listed);
+    let mut contents: Vec<Option<u128>> = Vec::with_capacity(listed.len());
+    for index in 0..listed.len() {
+        let reader = truepeak_core::FileReadAt::open(&paths[index]).expect("fixture track opens");
+        let (content, _reads) = truepeak_core::content_id(
+            &reader,
+            truepeak_core::ContentFormat::from_name(&listed[index].name),
+        )
+        .expect("fixture content id");
+        library
+            .resolve(&listed, &clusters, index, content)
+            .expect("fixture content resolves");
+        library.put_measurement(
+            &listed,
+            &clusters,
+            index,
+            content,
+            Decision {
+                gain: 0.5,
+                kind: truepeak_core::DecisionKind::FullScanExact,
+                measured_peak: 0.8,
+                duration_secs: 120.0,
+            },
+            0,
+        );
+        contents.push(Some(content));
+    }
+    let fresh: Vec<bool> = vec![true; listed.len()];
+    library
+        .relock(&listed, &fresh, &contents)
+        .expect("seed locks are written");
+    library.save().expect("seed cache is saved");
+    return listed;
+}
+
+/// Scan `root` through a controller so the actor catalog holds the walk's listings.
+fn scan_relock_root(
+    root: &Path,
+    cache: &CacheHandle,
+) {
+    let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, cache.clone());
+    controller.scan_root_into_queue(root.to_path_buf());
+    let _ = cache.read_stats();
+}
+
+/// Collect the bytes of every lock store file and units table under a cache folder.
+fn lock_files(cache_dir: &Path) -> std::collections::BTreeMap<String, Vec<u8>> {
+    let mut out: std::collections::BTreeMap<String, Vec<u8>> = std::collections::BTreeMap::new();
+    let mut stack: Vec<PathBuf> = vec![cache_dir.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                stack.push(path);
+                continue;
+            }
+            let relative = path
+                .strip_prefix(cache_dir)
+                .expect("cache entry is below the cache folder")
+                .to_string_lossy()
+                .into_owned();
+            if relative.contains("/locks/") || relative.ends_with("/units") {
+                out.insert(relative, std::fs::read(&path).expect("cache file is readable"));
+            }
+        }
+    }
+    return out;
+}
+
+/// Run a sweep synchronously on a worker thread and wait until its queued relock finished.
+fn run_sweep_and_wait(
+    cache: &CacheHandle,
+    tracks: Vec<PathBuf>,
+) {
+    let job = sweep_job(tracks, cache.clone());
+    let worker = thread::spawn(move || return run_sweep(job));
+    worker.join().expect("the sweep thread finishes");
+    cache.wait_for_writes();
+}
+
+/// Wait until a track's gain is present in the lock-free table.
+fn wait_for_relock_gain(
+    cache: &CacheHandle,
+    path: &Path,
+) {
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while std::time::Instant::now() < deadline {
+        if cache.gain_of_path(path).is_some() {
+            return;
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    panic!("the gain table did not fill for {}", path.display());
+}
+
+/// Wait until every path has a cached decision.
+fn wait_for_decisions(
+    cache: &CacheHandle,
+    paths: &[PathBuf],
+) {
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    loop {
+        if paths.iter().all(|path| return cache.get_path(path).is_some()) {
+            return;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the changed and new tracks did not get decisions before the deadline"
+        );
+        thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// A start and a rescan of thousands of cached tracks unchanged
+/// must stat no track and open no music file.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_start_and_an_unchanged_rescan_stat_and_open_no_cached_track() {
+    let root = relock_unique_root("rescan-unchanged");
+    let library_dir = root.join("library");
+    let cache_dir = root.join("cache");
+    let paths: Vec<PathBuf> = relock_library_fixture(&library_dir);
+    let _listed = seed_relock_cache(&cache_dir, &paths);
+    let cache = CacheHandle::open_at(cache_dir.clone());
+    let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, cache.clone());
+    controller.scan_root_into_queue(library_dir.clone());
+    let _ = cache.read_stats();
+    let _ = cache.lookup_page_with_fit(&paths[..20]);
+    wait_for_relock_gain(&cache, &paths[0]);
+
+    let mut counter = opened_files::OpenCounter::watch_tree(&library_dir);
+    crate::peakcache::reset_fingerprint_calls();
+    crate::peakcache::reset_listed_calls();
+    controller.prepare_peak_for_path(
+        &paths[0],
+        crate::decode::AudioSpec {
+            rate: 8_000,
+            channels: 1,
+            duration_secs: 120.0,
+        },
+    );
+    let _ = cache.read_stats();
+    assert!(counter.take().is_empty(), "a start opened a cached music file");
+    assert_eq!(
+        crate::peakcache::listed_calls(),
+        0,
+        "a start statted music files through the cache actor"
+    );
+    assert_eq!(
+        crate::peakcache::fingerprint_calls(),
+        0,
+        "a start statted music files for a fingerprint"
+    );
+
+    let (started_tx, started_rx) = std::sync::mpsc::channel::<()>();
+    let sender = started_tx.clone();
+    controller.sweep_sink = Arc::new(move |report| {
+        if matches!(report, crate::sweep_report::SweepReport::RefreshDone { .. }) {
+            let _ = sender.send(());
+        }
+    });
+    crate::peakcache::reset_fingerprint_calls();
+    crate::peakcache::reset_listed_calls();
+    controller.handle_command(crate::command::Command::Rescan);
+    started_rx
+        .recv_timeout(Duration::from_secs(30))
+        .expect("the rescan's refresh sweep finished");
+    let _ = cache.read_stats();
+
+    assert_eq!(
+        crate::peakcache::listed_calls(),
+        0,
+        "an unchanged rescan statted tracks through the cache actor"
+    );
+    assert_eq!(
+        crate::peakcache::fingerprint_calls(),
+        0,
+        "an unchanged rescan statted tracks for a fingerprint"
+    );
+    let opened: Vec<PathBuf> = counter.take();
+    assert!(
+        opened.is_empty(),
+        "an unchanged rescan opened {}, first {}",
+        opened.len(),
+        opened[0].display()
+    );
+    drop(controller);
+    drop(cache);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A start and a rescan with three changed,
+/// three new and three removed cached tracks
+/// must open and stat at most the changed and new tracks.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_start_and_a_rescan_with_a_few_changes_touch_at_most_those_files() {
+    let root = relock_unique_root("rescan-changes");
+    let library_dir = root.join("library");
+    let cache_dir = root.join("cache");
+    let paths: Vec<PathBuf> = relock_library_fixture(&library_dir);
+    let _listed = seed_relock_cache(&cache_dir, &paths);
+    let cache = CacheHandle::open_at(cache_dir.clone());
+    let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, cache.clone());
+    controller.scan_root_into_queue(library_dir.clone());
+    let _ = cache.read_stats();
+    let _ = cache.lookup_page_with_fit(&paths[..20]);
+    wait_for_relock_gain(&cache, &paths[0]);
+
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let tone = manifest.join("fixture").join("tone.flac");
+    let changed: Vec<PathBuf> = vec![paths[101].clone(), paths[103].clone(), paths[105].clone()];
+    let removed: Vec<PathBuf> = vec![paths[2000].clone(), paths[2002].clone(), paths[2004].clone()];
+    let _ = cache.lookup_page_with_fit(&removed);
+    wait_for_relock_gain(&cache, &removed[0]);
+    let new_folder = library_dir.join("Album 0");
+    let new_paths: Vec<PathBuf> = vec![
+        new_folder.join("New A.flac"),
+        new_folder.join("New B.flac"),
+        new_folder.join("New C.flac"),
+    ];
+    for path in &changed {
+        std::fs::copy(&tone, path).expect("changed track is written");
+    }
+    for path in &new_paths {
+        std::fs::copy(&tone, path).expect("new track is written");
+    }
+    for path in &removed {
+        std::fs::remove_file(path).expect("removed track is removed");
+    }
+    let mut expected_touched: HashSet<PathBuf> = changed.iter().cloned().collect();
+    expected_touched.extend(new_paths.iter().cloned());
+
+    let mut counter = opened_files::OpenCounter::watch_tree(&library_dir);
+    crate::peakcache::reset_fingerprint_calls();
+    crate::peakcache::reset_listed_calls();
+    controller.prepare_peak_for_path(
+        &paths[0],
+        crate::decode::AudioSpec {
+            rate: 8_000,
+            channels: 1,
+            duration_secs: 120.0,
+        },
+    );
+    let _ = cache.read_stats();
+    assert!(counter.take().is_empty(), "a start opened a cached music file");
+    assert_eq!(
+        crate::peakcache::listed_calls(),
+        0,
+        "a start statted music files through the cache actor"
+    );
+    assert_eq!(
+        crate::peakcache::fingerprint_calls(),
+        0,
+        "a start statted music files for a fingerprint"
+    );
+
+    let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
+    let sender = done_tx.clone();
+    controller.sweep_sink = Arc::new(move |report| {
+        if let crate::sweep_report::SweepReport::Progress { done, total, .. } = report
+            && total > 0
+            && done == total
+        {
+            let _ = sender.send(());
+        }
+    });
+    crate::peakcache::reset_fingerprint_calls();
+    crate::peakcache::reset_listed_calls();
+    controller.handle_command(crate::command::Command::Rescan);
+    done_rx
+        .recv_timeout(Duration::from_secs(30))
+        .expect("the rescan's loading sweep finished");
+    let expected_list: Vec<PathBuf> = expected_touched.iter().cloned().collect();
+    wait_for_decisions(&cache, &expected_list);
+    let _ = cache.read_stats();
+
+    assert!(
+        crate::peakcache::listed_calls() <= expected_touched.len(),
+        "the rescan statted {} tracks through the cache actor, more than the {} changed or new",
+        crate::peakcache::listed_calls(),
+        expected_touched.len()
+    );
+    assert!(
+        crate::peakcache::fingerprint_calls() <= expected_touched.len(),
+        "the rescan fingerprinted {} tracks, more than the {} changed or new",
+        crate::peakcache::fingerprint_calls(),
+        expected_touched.len()
+    );
+    let opened: HashSet<PathBuf> = counter.take().into_iter().collect();
+    let unexpected: Vec<PathBuf> = opened.difference(&expected_touched).cloned().collect();
+    assert!(
+        unexpected.is_empty(),
+        "a cached track opened beside the changed ones: {}",
+        unexpected[0].display()
+    );
+    assert_eq!(opened, expected_touched, "the changed and new tracks are the only ones opened");
+    assert_eq!(
+        cache.gain_of_path(&removed[0]),
+        None,
+        "a removed track dropped its gain-table entry"
+    );
+    drop(controller);
+    drop(cache);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// The inotify open counter must see one real open before its zero counts mean anything.
+#[cfg(target_os = "linux")]
+#[test]
+fn the_open_counter_sees_a_real_music_file_open() {
+    let root = relock_unique_root("counter");
+    let folder = root.join("Album");
+    std::fs::create_dir_all(&folder).expect("the fixture album is created");
+    let track = folder.join("one.flac");
+    std::fs::write(&track, b"bytes").expect("the fixture track is written");
+    let mut counter = opened_files::OpenCounter::watch_tree(&root);
+    drop(std::fs::File::open(&track).expect("the fixture track opens"));
+    assert_eq!(counter.take(), vec![track], "the counter reports the real open");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A start and a sweep over thousands of cached tracks must open no music file for the locks.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_start_and_a_sweep_of_cached_tracks_open_no_music_file_for_the_locks() {
+    let root = relock_unique_root("cached-sweep");
+    let library_dir = root.join("library");
+    let cache_dir = root.join("cache");
+    let paths: Vec<PathBuf> = relock_library_fixture(&library_dir);
+    let _listed = seed_relock_cache(&cache_dir, &paths);
+    let locks_before = lock_files(&cache_dir);
+    let cache = CacheHandle::open_at(cache_dir.clone());
+    scan_relock_root(&library_dir, &cache);
+    let _ = cache.lookup_page_with_fit(&paths[..20]);
+    wait_for_relock_gain(&cache, &paths[0]);
+    let mut counter = opened_files::OpenCounter::watch_tree(&library_dir);
+    let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, cache.clone());
+    controller.prepare_peak_for_path(
+        &paths[0],
+        crate::decode::AudioSpec {
+            rate: 8_000,
+            channels: 1,
+            duration_secs: 120.0,
+        },
+    );
+    let _ = cache.read_stats();
+    let start_opened: Vec<PathBuf> = counter.take();
+    assert!(
+        start_opened.is_empty(),
+        "a start opened a cached music file: {}",
+        start_opened[0].display()
+    );
+    crate::peakcache::reset_fingerprint_calls();
+    run_sweep_and_wait(&cache, paths.clone());
+    let sweep_opened: Vec<PathBuf> = counter.take();
+    if !sweep_opened.is_empty() {
+        panic!(
+            "a sweep opened {} cached music files, first {}",
+            sweep_opened.len(),
+            sweep_opened[0].display()
+        );
+    }
+    assert_eq!(
+        crate::peakcache::fingerprint_calls(),
+        0,
+        "an unchanged cached sweep statted files with fingerprint"
+    );
+    assert_eq!(lock_files(&cache_dir), locks_before, "an unchanged sweep rewrote the locks");
+    drop(controller);
+    drop(cache);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A sweep with three new files must open at most those three,
+/// never a cached track.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_sweep_after_three_new_files_opens_at_most_those_three() {
+    let root = relock_unique_root("three-new");
+    let library_dir = root.join("library");
+    let cache_dir = root.join("cache");
+    let cached_paths: Vec<PathBuf> = relock_library_fixture(&library_dir);
+    let _listed = seed_relock_cache(&cache_dir, &cached_paths);
+    let cache = CacheHandle::open_at(cache_dir.clone());
+    scan_relock_root(&library_dir, &cache);
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let new_folder = library_dir.join("Album 0");
+    let new_opus = new_folder.join("New A.opus");
+    let new_flac_a = new_folder.join("New B.flac");
+    let new_flac_b = new_folder.join("New C.flac");
+    std::fs::copy(manifest.join("fixture").join("tone.opus"), &new_opus).expect("new opus is copied");
+    std::fs::copy(manifest.join("fixture").join("tone.flac"), &new_flac_a).expect("new flac is copied");
+    std::fs::copy(manifest.join("fixture").join("tone.flac"), &new_flac_b).expect("second new flac is copied");
+    let new_paths: Vec<PathBuf> = vec![new_opus.clone(), new_flac_a.clone(), new_flac_b.clone()];
+    cache.refresh_listings(&new_paths);
+    let _ = cache.read_stats();
+    let mut all_paths: Vec<PathBuf> = cached_paths.clone();
+    all_paths.extend(new_paths.iter().cloned());
+    let mut counter = opened_files::OpenCounter::watch_tree(&library_dir);
+    cache.relock_unit(&all_paths);
+    cache.wait_for_writes();
+    let relock_opened: Vec<PathBuf> = counter.take();
+    assert!(
+        relock_opened.is_empty(),
+        "a relock before measuring opened a cached or new music file: {}",
+        relock_opened[0].display()
+    );
+    run_sweep_and_wait(&cache, all_paths);
+    let opened: Vec<PathBuf> = counter.take();
+    let unique_opened: HashSet<PathBuf> = opened.into_iter().collect();
+    let new_set: HashSet<PathBuf> = new_paths.iter().cloned().collect();
+    let unexpected: Vec<PathBuf> = unique_opened.difference(&new_set).cloned().collect();
+    assert!(
+        unexpected.is_empty(),
+        "a cached music file opened beside the new ones: {}",
+        unexpected[0].display()
+    );
+    assert_eq!(unique_opened, new_set, "the three new files are the only ones opened");
+    drop(cache);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Renewing locks after a changed mtime writes the same records as building them from the files.
+#[cfg(target_os = "linux")]
+#[test]
+fn renewed_locks_match_the_locks_built_from_the_files() {
+    let root = relock_unique_root("same-locks");
+    let library_dir = root.join("library");
+    let cache_dir = root.join("cache");
+    let album = library_dir.join("Album");
+    std::fs::create_dir_all(&album).expect("the fixture album is created");
+    let mut paths: Vec<PathBuf> = Vec::new();
+    for index in 0..24_usize {
+        let extension: &str = if index % 2 == 0 { "opus" } else { "flac" };
+        let path = album.join(format!("Track {index:02}.{extension}"));
+        std::fs::write(&path, vec![(index % 251) as u8; 96 + index]).expect("the fixture track is written");
+        paths.push(path);
+    }
+    let _listed = seed_relock_cache(&cache_dir, &paths);
+    let cache = CacheHandle::open_at(cache_dir.clone());
+    scan_relock_root(&library_dir, &cache);
+    let changed_path = paths[0].clone();
+    let file = std::fs::OpenOptions::new()
+        .write(true)
+        .open(&changed_path)
+        .expect("the changed fixture opens");
+    file.set_modified(UNIX_EPOCH + Duration::from_secs(1_800_000_000))
+        .expect("the changed fixture mtime is set");
+    drop(file);
+
+    let updated_listed: Vec<truepeak_core::PrivacyCacheListed> = paths
+        .iter()
+        .map(|path| return crate::peakcache::listed_from_path(path).expect("updated metadata is readable"))
+        .collect();
+    let mut contents: Vec<Option<u128>> = Vec::with_capacity(updated_listed.len());
+    for index in 0..updated_listed.len() {
+        let reader = truepeak_core::FileReadAt::open(&paths[index]).expect("control track opens");
+        let (content, _reads) = truepeak_core::content_id(
+            &reader,
+            truepeak_core::ContentFormat::from_name(&updated_listed[index].name),
+        )
+        .expect("control content id");
+        contents.push(Some(content));
+    }
+
+    cache.refresh_listings(std::slice::from_ref(&changed_path));
+    let _ = cache.read_stats();
+    let mut counter = opened_files::OpenCounter::watch_tree(&library_dir);
+    run_sweep_and_wait(&cache, paths.clone());
+    let opened: Vec<PathBuf> = counter.take();
+    if !opened.is_empty() {
+        panic!(
+            "renewing the locks opened {}, first {}",
+            opened.len(),
+            opened[0].display()
+        );
+    }
+
+    let generation_dir = std::fs::read_dir(&cache_dir)
+        .expect("the cache folder is readable")
+        .flatten()
+        .map(|entry| return entry.path())
+        .find(|path| return path.file_name().is_some_and(|name| return name.to_string_lossy().starts_with("gen-")))
+        .expect("the cache generation exists");
+    let salt_bytes = std::fs::read(generation_dir.join("salt")).expect("the salt file is readable");
+    let salt = u64::from_le_bytes([
+        salt_bytes[0], salt_bytes[1], salt_bytes[2], salt_bytes[3],
+        salt_bytes[4], salt_bytes[5], salt_bytes[6], salt_bytes[7],
+    ]);
+    let time_members: Vec<truepeak_core::cache_locks::Member> = updated_listed
+        .iter()
+        .map(|row| {
+            return truepeak_core::cache_locks::Member {
+                size: row.size,
+                digest: truepeak_core::cache_locks::member_digest(row.size, row.mtime_ns, row.btime_ns),
+            };
+        })
+        .collect();
+    let mut opus_members: Vec<truepeak_core::cache_locks::Member> = Vec::new();
+    for index in 0..updated_listed.len() {
+        if truepeak_core::ContentFormat::from_name(&updated_listed[index].name) == truepeak_core::ContentFormat::Opus
+            && let Some(content) = contents[index]
+        {
+            opus_members.push(truepeak_core::cache_locks::Member {
+                size: updated_listed[index].size,
+                digest: truepeak_core::cache_locks::opus_digest(content, updated_listed[index].size),
+            });
+        }
+    }
+    let mut expected_records: Vec<[u8; truepeak_core::cache_locks::REC_LEN]> = Vec::new();
+    for is_root in [true, false] {
+        let time_count = truepeak_core::cache_locks::lock_count(time_members.len(), is_root);
+        expected_records.extend(truepeak_core::cache_locks::build(&time_members, salt, &RELOCK_TEST_SECRET, time_count));
+        let opus_count = truepeak_core::cache_locks::lock_count(opus_members.len(), is_root);
+        expected_records.extend(truepeak_core::cache_locks::build(
+            &opus_members,
+            salt ^ truepeak_core::cache_locks::OPUS_SALT,
+            &RELOCK_TEST_SECRET,
+            opus_count,
+        ));
+    }
+    let locks_dir = generation_dir.join("locks");
+    let unit_lock_dir = std::fs::read_dir(&locks_dir)
+        .expect("the lock folder is readable")
+        .flatten()
+        .map(|entry| return entry.path())
+        .find(|path| return path.is_dir())
+        .expect("the unit lock store exists");
+    let mut lock_store = truepeak_core::cache_store::Store::open(
+        &unit_lock_dir,
+        truepeak_core::cache_store::Config {
+            family: 3,
+            rec_lens: vec![truepeak_core::cache_locks::REC_LEN],
+            key: truepeak_core::cache_derive::lock_file_key(salt),
+            cache_bytes: 16 << 20,
+            transient_bytes: 4 << 20,
+            merge: false,
+            fan_in: 8,
+        },
+    )
+    .expect("the lock store opens");
+    let mut raw_records: Vec<Vec<u8>> = Vec::new();
+    for record in &expected_records {
+        let id = u64::from_be_bytes([
+            record[0], record[1], record[2], record[3], record[4], record[5], record[6], record[7],
+        ]);
+        lock_store.get(0, id, &mut raw_records).expect("the lock lookup works");
+        assert!(
+            raw_records.iter().any(|raw| return raw.as_slice() == record.as_slice()),
+            "a renewed lock record differs from the record built from the files"
+        );
+    }
+    drop(lock_store);
+    drop(cache);
+    let _ = std::fs::remove_dir_all(&root);
+}

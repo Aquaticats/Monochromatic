@@ -108,6 +108,7 @@ pub(super) fn run(
             actor.read_ahead_wants_work(),
             actor.gain_fill_wants_work(),
             actor.preload_wants_work(),
+            actor.relock_wants_work(),
         ) {
             NextWork::Read(request) => match request {
                 Read::GetPath {
@@ -142,6 +143,12 @@ pub(super) fn run(
                 Read::AddPageListing {
                     pages,
                 } => actor.add_page_listing(pages),
+                Read::AddRescanListing {
+                    pages,
+                } => actor.add_rescan_listing(pages),
+                Read::RemoveListings {
+                    paths,
+                } => actor.remove_listings(&paths),
                 Read::RefreshListings {
                     paths,
                 } => actor.refresh_listings(&paths),
@@ -279,7 +286,14 @@ pub(super) fn run(
                 // ```
                 actor.flush_or_defer(reply);
             }
-            NextWork::RelockUnit(paths) => actor.relock_unit(&paths),
+            NextWork::RelockUnit(paths) => actor.start_relock_unit(paths),
+            NextWork::RelockSlice => actor.run_relock_slice(),
+            #[cfg(test)]
+            NextWork::WriteBarrier {
+                reply,
+            } => {
+                let _ = reply.send(());
+            }
             NextWork::SaveTick => actor.flush(),
             NextWork::RetryTick => actor.poll_keystore_retry(),
             NextWork::Stop => {
