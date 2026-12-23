@@ -32,6 +32,7 @@ import {
 import {
   press,
 } from './press.ts';
+import { pollUntilDeadline, } from './poll.ts';
 import { SESSION_READY_MS, } from './timing.ts';
 import {
   NO_INDEX,
@@ -42,6 +43,11 @@ import {
  Time given to the keyboard position to move between Settings rows without a state line, in milliseconds.
  */
 const MOVE_SETTLE_MS = 250;
+
+/**
+ Pause between two looks at which window has the keyboard, in milliseconds.
+ */
+const KEYBOARD_POLL_MS = 40;
 
 /**
  Whole MB typed in the memory field by the session.
@@ -180,6 +186,21 @@ async function runCase({
     what: 'the player page',
     timeoutMs: SESSION_READY_MS,
   },);
+  /**
+   Whether the player window got the keyboard. The page's first state line comes before the compositor hands the window
+   the keyboard, so a shortcut sent in between reaches nobody.
+   */
+  const hasKeyboard = await pollUntilDeadline({
+    timeoutMs: SESSION_READY_MS,
+    intervalMs: KEYBOARD_POLL_MS,
+    check: async function windowHasKeyboard(): Promise<boolean> {
+      return (await session.send('windows',)).includes('focused=true',);
+    },
+  },);
+  expect({
+    condition: hasKeyboard,
+    message: `the player window of ${testCase.label} never got the keyboard`,
+  },);
   recorder.setGroup('memory',);
   await recorder.check({
     id: `memory/${testCase.label}/opens-typed-and-stepped`,
@@ -228,7 +249,10 @@ async function runCase({
       await session.type(String(TYPED_MB,),);
       await wait(MOVE_SETTLE_MS,);
       await session.shot('page-typing',);
-      await press({
+      /**
+       State with the typed limit in force; the number gets the keyboard back in a state after it.
+       */
+      const applied = await press({
         session,
         act: tapKey('enter',),
         until: limitIs(TYPED_MB,),
@@ -236,7 +260,7 @@ async function runCase({
       },);
       await session.waitState({
         predicate: focusIs('memory-number',),
-        after: (await session.last()).seq,
+        after: applied.seq,
         what: 'focus back on the memory number',
       },);
       await press({
