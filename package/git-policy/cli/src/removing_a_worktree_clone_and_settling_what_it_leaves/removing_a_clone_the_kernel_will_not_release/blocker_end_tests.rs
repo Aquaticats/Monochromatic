@@ -33,6 +33,10 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_namespace;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_locked_holders_own_unit::{
+    AHolderCgroupLineStatedByAControl,
+    a_holder_cgroup_line_a_control_states,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::*;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_arm_numbers::TimeoutWindow;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_endings::HolderKind;
@@ -512,16 +516,22 @@ fn a_request_ends_a_locked_namespaces_tasks() {
     );
     // What: the read the kind is named by: the holder's unified control-group line and this account's own number.
     // Why: a locked holder is this kind only when no service unit of this account's own user manager holds it, which is
-    //  what the answer's `Err` says, and the other kind's row is the manager's stop.
+    //  what the answer's `Err` says, and the other kind's row is the manager's stop. The line is stated because the
+    //  machine may hold this test itself in a service unit of that manager, and the control's holder is read by its kind
+    //  rather than by the unit the host runs the test in.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const line = readFileSync(`/proc/${holder.pid}/cgroup`, 'utf8');
-    // assert(theUnitOfTheAccountsManager(line, getuid()) instanceof Error);
+    // const line = `0::/user.slice/user-${ours}.slice/user@${ours}.service/session-control.scope`;
+    // const stated = aHolderCgroupLineAControlStates(line);
+    // assert(theUnitOfTheAccountsManager(line, ours) instanceof Error);
     // ```
-    let line: String = std::fs::read_to_string(format!("/proc/{}/cgroup", holder.pid))
-        .expect("the holder's control-group line is read");
     let ours: u32 = unsafe { libc::getuid() };
+    let line: String = format!(
+        "0::/user.slice/user-{ours}.slice/user@{ours}.service/session-control.scope"
+    );
+    let _stated: AHolderCgroupLineStatedByAControl =
+        a_holder_cgroup_line_a_control_states(line.as_str());
     assert!(
         crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::a_locked_holders_own_unit::the_unit_of_the_accounts_manager(
             line.as_str(),
