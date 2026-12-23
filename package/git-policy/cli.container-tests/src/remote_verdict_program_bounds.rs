@@ -13,22 +13,18 @@ use std::path::Path;
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::LOWEST_DISK_WEIGHT;
 /// Import the disk-weight options record the container bounds builder takes.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
-/// Import the default container limits the gate's limits start from.
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::default_container_limits;
 
 /// Import the test image's package root and subject crate names that the bounds derive from.
 use crate::container_image_containerfile::{
     IMAGE_PACKAGE_ROOT,
     SUBJECT_CRATE,
 };
-/// Import the gate limit and bounds records,
-/// the CPU constant and the builders that turn the limits into the two containers' arguments.
+/// Import the gate limit and bounds records and the builders that turn a processor count into the two containers' arguments.
 use crate::container_image_gate_limits::{
-    GATE_CONTAINER_CPUS,
     GateContainerBounds,
     GateLimits,
     gate_container_bounds,
-    gate_limits_from,
+    gate_limits_for_cpus,
 };
 /// What:
 ///     `RENTED_BTRFS_ROOT` is the absolute host folder where the rented machine mounts its btrfs fixture filesystem.
@@ -153,15 +149,58 @@ pub fn clippy_toolchain_arguments(sysroot: &str) -> Vec<String> {
     ];
 }
 
-/// The bounds both gate containers share and their own limits.
-pub fn container_bounds_of(
+/// What:
+///     `rented_machine_processor_count` reads how many processors the rented gate's machine gives this process.
+/// Why:
+///     A rented machine is this run's alone,
+///     so the gate's containers get every processor it has;
+///     reading the count here lets them follow the machine instead of the workstation's shared four.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rentedMachineProcessorCount(): number {
+///   return Math.max(1, os.availableParallelism());
+/// }
+/// ```
+pub fn rented_machine_processor_count() -> u32 {
+    // What: `available_parallelism()` reports how many threads this process may run at once,
+    //     including its cgroup CPU quota; `map_or(1, ...)` substitutes one when the system gives no count.
+    // Why: the count comes from the rented machine at run time, and a host that reports no count
+    //     still gets a usable whole number of processors.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const count = os.availableParallelism() || 1;
+    // ```
+    let count: usize = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
+    // What: `u32::try_from(count).unwrap_or(u32::MAX)` keeps a count wider than four billion
+    //     from wrapping into a smaller number.
+    // Why: the gate limits take a `u32`, and a machine cannot hold more processors than that.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bounded = Math.min(count, 0xffffffff);
+    // ```
+    return u32::try_from(count).unwrap_or(u32::MAX);
+}
+
+/// What:
+///     `container_bounds_for_cpus` builds both gate containers' complete bounds at a stated processor count.
+/// Why:
+///     Tests state four or eight processors to check the exact arguments,
+///     and the shipped path passes the rented machine's own count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function containerBoundsForCpus({ cpus, includeDiskWeight, syscallProfile, options }): ProgramContainerBounds
+/// ```
+pub fn container_bounds_for_cpus(
+    cpus: u32,
     include_disk_weight: bool,
     syscall_profile: &SyscallProfile,
     options: &mut DiskWeightOptions<'_>,
 ) -> ProgramContainerBounds {
-    let mut given = default_container_limits();
-    given.cpus = f64::from(GATE_CONTAINER_CPUS);
-    let limits: GateLimits = gate_limits_from(&given, &[]);
+    let limits: GateLimits = gate_limits_for_cpus(cpus);
     let mut shared: Vec<String> = vec![
         String::from("--rm"),
         String::from("--init"),
@@ -170,8 +209,12 @@ pub fn container_bounds_of(
         String::from("apparmor=unconfined"),
     ];
     shared.extend(syscall_profile.arguments.iter().cloned());
-    let complete: GateContainerBounds =
-        gate_container_bounds(shared.as_slice(), &limits.limits, &limits.clippy_limits, options);
+    let complete: GateContainerBounds = gate_container_bounds(
+        shared.as_slice(),
+        &limits.limits,
+        &limits.clippy_limits,
+        options,
+    );
     if include_disk_weight {
         return ProgramContainerBounds {
             suite: complete.suite,
@@ -180,11 +223,30 @@ pub fn container_bounds_of(
     }
     let weight_word: String = format!("--blkio-weight={LOWEST_DISK_WEIGHT}");
     let conf_word: String = format!("--cgroup-conf=io.weight={LOWEST_DISK_WEIGHT}");
-    let keep = |argument: &String| -> bool {
-        return argument != &weight_word && argument != &conf_word;
-    };
+    let mut suite: Vec<String> = Vec::new();
+    for argument in complete.suite {
+        if argument != weight_word && argument != conf_word {
+            suite.push(argument);
+        }
+    }
+    let mut clippy: Vec<String> = Vec::new();
+    for argument in complete.clippy {
+        if argument != weight_word && argument != conf_word {
+            clippy.push(argument);
+        }
+    }
     return ProgramContainerBounds {
-        suite: complete.suite.into_iter().filter(keep).collect(),
-        clippy: complete.clippy.into_iter().filter(keep).collect(),
+        suite,
+        clippy,
     };
+}
+
+/// The bounds both gate containers share and their own limits on the rented machine.
+pub fn container_bounds_of(
+    include_disk_weight: bool,
+    syscall_profile: &SyscallProfile,
+    options: &mut DiskWeightOptions<'_>,
+) -> ProgramContainerBounds {
+    let cpus: u32 = rented_machine_processor_count();
+    return container_bounds_for_cpus(cpus, include_disk_weight, syscall_profile, options);
 }

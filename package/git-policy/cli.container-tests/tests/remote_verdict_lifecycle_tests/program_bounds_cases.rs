@@ -8,10 +8,12 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight
 use git_policy_cli_container_tests::remote_prepare_machine_constants::RENTED_BTRFS_ROOT;
 use git_policy_cli_container_tests::remote_verdict_program_bounds::{
     clippy_toolchain_arguments,
+    container_bounds_for_cpus,
     container_bounds_of,
     fixture_root_arguments,
     gate_container_arguments_of,
     gate_image_tag_of,
+    rented_machine_processor_count,
 };
 use git_policy_cli_container_tests::remote_verdict_program_operations::{
     ProgramContainerBounds,
@@ -65,11 +67,11 @@ fn container_bounds_follow_shared_limits_and_filter_disk_weight() {
         String::from("--cgroup-conf=io.weight=10"),
     ]);
     let complete: ProgramContainerBounds =
-        container_bounds_of(true, &profile, &mut options);
+        container_bounds_for_cpus(4, true, &profile, &mut options);
     assert_eq!(complete.suite, suite_expected);
     assert_eq!(complete.clippy, clippy_expected);
     let filtered: ProgramContainerBounds =
-        container_bounds_of(false, &profile, &mut options);
+        container_bounds_for_cpus(4, false, &profile, &mut options);
     let stripped_suite: Vec<String> = suite_expected
         .into_iter()
         .filter(|word| return !word.starts_with("--blkio-weight=")
@@ -82,6 +84,80 @@ fn container_bounds_follow_shared_limits_and_filter_disk_weight() {
         .collect();
     assert_eq!(filtered.suite, stripped_suite);
     assert_eq!(filtered.clippy, stripped_clippy);
+}
+
+#[test]
+fn eight_processors_grow_the_rented_gate_containers_and_suite_memory() {
+    let scratch = scratch_dir("program-bounds-eight");
+    let missing_root: PathBuf = scratch.path().join("missing-cgroup-root");
+    let profile = SyscallProfile {
+        arguments: vec![
+            String::from("--env"),
+            String::from("CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1"),
+        ],
+        lines: Vec::new(),
+    };
+    let mut options = DiskWeightOptions {
+        environment: None,
+        control_group_root: Some(missing_root.as_path()),
+        user_id: None,
+        rootful: None,
+        stderr: None,
+    };
+    let shared: Vec<String> = vec![
+        String::from("--rm"),
+        String::from("--init"),
+        String::from("--network=none"),
+        String::from("--security-opt"),
+        String::from("apparmor=unconfined"),
+        String::from("--env"),
+        String::from("CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1"),
+    ];
+    let mut suite_expected: Vec<String> = shared.clone();
+    suite_expected.extend([
+        String::from("--memory=8g"),
+        String::from("--cpus=8"),
+        String::from("--pids-limit=2048"),
+        String::from("--blkio-weight=10"),
+        String::from("--cgroup-conf=io.weight=10"),
+    ]);
+    let mut clippy_expected: Vec<String> = shared.clone();
+    clippy_expected.extend([
+        String::from("--memory=8g"),
+        String::from("--cpus=8"),
+        String::from("--pids-limit=2048"),
+        String::from("--blkio-weight=10"),
+        String::from("--cgroup-conf=io.weight=10"),
+    ]);
+    let complete: ProgramContainerBounds =
+        container_bounds_for_cpus(8, true, &profile, &mut options);
+    assert_eq!(complete.suite, suite_expected);
+    assert_eq!(complete.clippy, clippy_expected);
+}
+
+#[test]
+fn the_gate_program_bounds_read_this_machines_processor_count() {
+    let scratch = scratch_dir("program-bounds-this-machine");
+    let missing_root: PathBuf = scratch.path().join("missing-cgroup-root");
+    let profile = SyscallProfile {
+        arguments: Vec::new(),
+        lines: Vec::new(),
+    };
+    let mut options = DiskWeightOptions {
+        environment: None,
+        control_group_root: Some(missing_root.as_path()),
+        user_id: None,
+        rootful: None,
+        stderr: None,
+    };
+    let count: u32 = rented_machine_processor_count();
+    let system_threads: usize =
+        std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
+    assert_eq!(count, u32::try_from(system_threads).expect("processor count fits in u32"));
+    let actual: ProgramContainerBounds = container_bounds_of(true, &profile, &mut options);
+    let injected: ProgramContainerBounds =
+        container_bounds_for_cpus(count, true, &profile, &mut options);
+    assert_eq!(actual, injected);
 }
 
 #[test]

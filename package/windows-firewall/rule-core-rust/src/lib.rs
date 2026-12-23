@@ -579,14 +579,18 @@ pub use takeover_progress::{
 /// What:
 ///     `follows_update` says whether a stored program rule follows a file
 ///     that moved to a new version folder under the same valid signer.
+///     `folder_follows_update` asks the same about the name of one folder.
 /// Why:
 ///     Callers ask the update question from the crate root without naming the update-following module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { followsUpdate } from './update_following.ts';
+/// export { folderFollowsUpdate, followsUpdate } from './update_following.ts';
 /// ```
-pub use update_following::follows_update;
+pub use update_following::{
+    folder_follows_update,
+    follows_update,
+};
 /// What:
 ///     `WindowsPath` is one Windows path stored as text whose equality and hash ignore letter case.
 /// Why:

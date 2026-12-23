@@ -11145,8 +11145,8 @@ and the same account runs the work.
 ```sh
 # Run from the repository top level. Every step gives the round's own two letters with --prefix, and the
 # machine's name begins those two letters and the hyphen after them. The sample name and the sample prefix word
-# are refused on purpose, so a pasted example reaches no provider. Beam, Google Cloud and the virtual provider
-# take the four vCPUs and sixteen gibibytes the gate asks them for; OVHcloud takes its catalogue flavor.
+# are refused on purpose, so a pasted example reaches no provider. Beam takes four vCPUs and Google Cloud
+# and the virtual provider take eight, with sixteen and thirty-two gibibytes; OVHcloud takes its catalogue flavor.
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample sample-r1
 # Add --keep-machine when the next call will use the machine at once;
 # without it the call destroys the machine at its end.
@@ -11210,17 +11210,20 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   which ends a machine on whichever provider holds it.
   A call asks for the size its work needs,
   eight vCPUs and sixteen gibibytes on OVHcloud and libvirt,
-  and four vCPUs and sixteen gibibytes on Beam,
-  Google Cloud and the virtual provider:
+  eight vCPUs and thirty-two gibibytes on Google Cloud and the virtual provider,
+  and four vCPUs and sixteen gibibytes on Beam:
   OVHcloud through the catalogue flavor `c3-16-flex`,
   which `--flavor <size>` may replace
   (`launcher exec -- mvm --backend ovh sizes` prints the catalogue's words with their hourly prices),
   and Beam,
   Google Cloud,
-  the virtual provider and libvirt through `mvm create --vcpus <count> --memory 16`.
+  the virtual provider and libvirt through `mvm create --vcpus <count> --memory <gibibytes>`.
   Beam asks four because its account limits concurrent vCPUs;
-  Google Cloud asks four because its global CPU quota is close to Beam's plan;
-  and the virtual provider asks four because its create may land on Beam.
+  Google Cloud asks eight because its `CPUS_ALL_REGIONS` quota allows 32 processors at once,
+  where Beam's allows 30 (read on 2026-12-23);
+  and the virtual provider asks eight,
+  Google Cloud's size,
+  because its create may land there.
   `--flavor` on a backend with no catalogue of named sizes is refused before anything reaches a provider,
   naming the two floors the gate asks for and the command
   `launcher exec -- mvm --backend <kind> sizes --vcpus <count> --memory 16` to type.
@@ -11228,6 +11231,20 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   Google Cloud,
   the virtual provider and libvirt.
   `--checks-deadline-seconds <count>` bounds each check.
+  On Google Cloud the create also carries `--delete-after <duration>`,
+  with a time computed from the existing preparation,
+  checks,
+  gate,
+  log-follow and destroy bounds plus this call's checks deadline;
+  `--keep-machine` adds one following call's bounds because a later call does not extend the creation time,
+  every other backend keeps its previous create words,
+  and the virtual provider gets no option because `mvm` refuses it there
+  (`package/mvm/cli/README.md`,
+  `--delete-after`).
+  The time is capped at Google Cloud's longest accepted run time of 120 days
+  (`package/mvm/cli/README.md`,
+  Google's run-time limits),
+  so a huge deadline still creates a machine.
 - On OVHcloud the machine is made from the catalogue image `Ubuntu 26.04`
   (`package/git-policy/cli.container-tests/src/rented_options_machine_image.rs`),
   because a gate's containers run on the machine's own kernel
@@ -11261,11 +11278,13 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   the suite's container is started with the gate's own fixture tmpfs and container bounds,
   and Clippy runs from the repository's locked toolchain.
   The container bounds are the gate's own measured ones,
-  four CPUs,
-  4 GiB for the suite,
+  with the processor count read from the rented machine at run time,
+  the suite's memory bound one assumed gibibyte per test thread above the measured four,
   8 GiB each for the build and Clippy,
-  and 1024 processes
-  (`package/git-policy/cli.container-tests/src/container_image_gate_limits.rs`);
+  and 256 processes per test thread
+  (`package/git-policy/cli.container-tests/src/container_image_gate_limits.rs`,
+  `package/git-policy/cli.container-tests/src/remote_verdict_program_bounds.rs`,
+  `package/git-policy/cli.container-tests/src/remote_prepare_gate_images_bounds.rs`);
   what a rented run does not carry is this workstation's systemd unit caps,
   which exist because that machine is shared.
 - `checks <machine>` runs only the two checks,
@@ -12295,7 +12314,8 @@ because a release waits on that gate and its suite is what the CPUs shorten
   because it compiles nothing and no measurement of it exists.
   A host with less than 8 GiB to spare runs the build from `--memory`,
   which bounds the build and the suite together,
-  and a gate given more than four CPUs compiles more jobs at once and wants its `--memory` raised the same way.
+  and a gate given more than four CPUs compiles more jobs at once and wants its `--memory` raised the same way,
+  while the suite's own memory bound follows its test threads.
 
 A bound a person passes after the `--` still wins,
 with one exception:

@@ -332,6 +332,7 @@ export {
 export {
   GUEST_AGENT_COMMAND_OOM_DROP_IN_PATH,
   GUEST_AGENT_DROP_IN_PATH,
+  GUEST_BAKE_READY_MARKER_PATH,
   vmAutologin,
 } from './cloud-init-init-systems.ts';
 /**
@@ -448,6 +449,7 @@ export { userCacheHome, } from './user-cache-home.ts';
  */
 export * from './path-exists.ts';
 export * from './registry.ts';
+export * from './registry-image-file-names.ts';
 /**
  The image registry's own resolver, exposed under a distinct name because the
  OVHcloud backend exports a `resolveImage` too.

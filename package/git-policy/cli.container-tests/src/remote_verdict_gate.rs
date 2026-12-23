@@ -69,7 +69,7 @@ use crate::rented_options_command_line::{
 };
 /// Import the machine image words builder and its two printed image and kernel lines.
 use crate::rented_options_machine_image::{
-    gate_machine_create_words,
+    gate_machine_create_words_with,
     gate_machine_image_line_of,
     gate_machine_kernel_line_of,
 };
@@ -329,7 +329,7 @@ pub fn remote_gate_main<Machine: RemoteGateMachineOperations + ?Sized>(
         console.stderr_line(format!("git-policy rented gate: {reason}").as_str());
     }
     let _watch = machine.announce_the_machine_on_interrupt(&chosen, &backend)?;
-    let create_words: Vec<String> = gate_machine_create_words(sizing_kind_of(&backend));
+    let create_words: Vec<String> = gate_machine_create_words_with(sizing_kind_of(&backend), options.checks_deadline_seconds, options.keep_machine);
     let made_now: bool = machine.make_the_machine_when_none_is_listed(
         &chosen,
         &backend,
