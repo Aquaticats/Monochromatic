@@ -29,7 +29,6 @@ import {
   oldCpuFieldRefusalOf,
   oldCpuOptionRefusalOf,
   parseWorktreeLauncherOptions,
-  wakeResumeWordsOf,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -314,18 +313,6 @@ await describe({
             }
             expect(noSession,).toBeInstanceOf(Error,);
             expect((noSession as Error).message,).toContain('--cpu=400',);
-          },
-        },),
-        it({
-          name: 'has the new wake words carry --cpu-percent rather than the old name',
-          fn: async () => {
-            const words = wakeResumeWordsOf({
-              commandLine: ['--name=a-round', '--cpu-percent=400', '--prompt=/runs/a.md',],
-              wakePrompt: '/runs/a-1/wake-prompt.md',
-              sessionFile: RECORDED_SESSION,
-            },);
-            expect(words,).toContain('--cpu-percent=400',);
-            expect(words,).not.toContain('--cpu=400',);
           },
         },),
       ],

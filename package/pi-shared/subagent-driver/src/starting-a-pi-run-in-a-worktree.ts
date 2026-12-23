@@ -81,7 +81,7 @@ const git = gitRunnerOf({
  policy wrapper, a scratch folder may be named for the run, the prompt file can be read, the base names a commit, and no unit already
  holds the run's name. One line is printed per step, and the driver's own files land in the run folder.
 
- @param request - the run's typed settings, the session file it resumes, any placement chosen beforehand, and the launcher a wake starts again
+ @param request - the run's typed settings, the session file it resumes and any placement chosen beforehand
 
  @returns the status the command exits with
 
@@ -89,7 +89,7 @@ const git = gitRunnerOf({
 
  @example
  ```ts
- const { status } = await startAPiRunInAWorktree({ options, launcher: { entry: '/pkg/src/start-pi-run-in-a-worktree.ts', commandLine: [], }, },);
+ const { status } = await startAPiRunInAWorktree({ options, },);
  ```
  */
 export async function startAPiRunInAWorktree(request: WorktreeStartRequest,): Promise<WorktreeStartResult> {

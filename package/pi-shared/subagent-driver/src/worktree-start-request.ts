@@ -44,24 +44,6 @@ export type WorktreeStartPlacement = {
 };
 
 /**
- The launcher a wake starts again: its own entry, and the words it was given.
-
- A run started through the pool gate wakes the launcher rather than the gate, and carries the launcher's words with the pool the gate
- wrote into them.
- */
-export type WorktreeLauncherProgram = {
-  /**
-   The launcher's own entry, which a wake starts again.
-   */
-  readonly entry: string;
-
-  /**
-   The launcher's own words, which a wake rewrites to resume this run.
-   */
-  readonly commandLine: readonly string[];
-};
-
-/**
  The settings the start sequence reads when it places the run itself.
  */
 export type WorktreeStartOptions = Omit<WorktreeLauncherOptions, 'session'>;
@@ -122,11 +104,6 @@ export type WorktreeStartRequest =
      How many times this run's name was woken before this launch, when a wake started it.
      */
     readonly wakesSoFar?: number;
-
-    /**
-     The launcher a wake starts again, when a caller still carries the program its command line named.
-     */
-    readonly launcher?: WorktreeLauncherProgram;
   }
     | {
     /**
@@ -148,11 +125,6 @@ export type WorktreeStartRequest =
      How many times this run's name was woken before this launch, when a wake started it.
      */
       readonly wakesSoFar?: number;
-
-    /**
-     The launcher a wake starts again, when a caller still carries the program its command line named.
-     */
-      readonly launcher?: WorktreeLauncherProgram;
     };
 
 /**

@@ -389,10 +389,6 @@ await describe({
             const result = await startAPiRunInAWorktree({
               options,
               ...(session === undefined ? {} : { session, }),
-              launcher: {
-                entry: command,
-                commandLine: words,
-              },
             },);
             /**
              The unit command the function asked the unit manager for.
