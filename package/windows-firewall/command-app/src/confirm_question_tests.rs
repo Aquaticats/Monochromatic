@@ -77,6 +77,15 @@ fn confirm_question_exit_codes_follow_the_service_answer() {
 /// The hidden word appears in no help page.
 #[test]
 fn hidden_confirm_question_stays_out_of_help() {
+    // What:     `crate::cli::{ ParsedLine, parse_words }` parse a word list without clap's
+    //           process exit, returning the parsed line so the test can read its text.
+    // Why:      The test checks that neither the top-level help nor a subcommand help
+    //           mentions the hidden confirmation word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // import { ParsedLine, parseWords } from './cli.ts';
+    // ```
     use crate::cli::{
         ParsedLine,
         parse_words,

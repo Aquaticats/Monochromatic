@@ -26,9 +26,14 @@
 /// ```
 use crate::setup_plan::SetupState;
 /// What:
-///     `crate::win::setup_registry` reads and writes the machine PATH value.
+///     `crate::win::setup_registry` reads and writes the machine PATH value and its registry type.
 /// Why:
 ///     This file observes and repairs PATH through that one low-level module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as setupRegistry from './setup_registry.ts';
+/// ```
 use crate::win::setup_registry;
 /// What:
 ///     `crate::win::setup_system` holds the SCM,
@@ -56,32 +61,25 @@ use std::path::{
     PathBuf,
 };
 /// What:
-///     `wfwc_rule_core::{ SetupHolds, SetupStep, WindowsPath }` are the setup values.
-/// Why:
-///     The pure planner and the screens share these setup values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SetupHolds, SetupStep, WindowsPath } from 'wfwc_rule_core';
-/// ```
-/// What:
 ///     `wfwc_rule_core::WindowsPath` is the case-insensitive Windows path value.
 /// Why:
-///     Setup returns its folder as a Windows path.
-use wfwc_rule_core::WindowsPath;
-/// What:
-///     This import brings the names below into this file.
-/// Why:
-///     The file uses those names directly.
-/// What:
-///     `wfwc_windows_access::{ refused_connections_recorded, set_refused_connections_recorded }`
-///     read and switch recorded refusals.
-/// Why:
-///     Setup observes and switches on Windows' recording of refused connections.
+///     Setup returns its install folder and checks program paths as Windows path text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { refusedConnectionsRecorded, setRefusedConnectionsRecorded } from 'wfwc_windows_access';
+/// import { WindowsPath } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::WindowsPath;
+/// What:
+///     `wfwc_windows_access::refused_connections_recorded` reads whether Windows records
+///     refused connections.
+/// Why:
+///     Setup observes that item on this PC,
+///     and a read failure falls back to the service's recording flag.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { refusedConnectionsRecorded } from 'wfwc_windows_access';
 /// ```
 use wfwc_windows_access::refused_connections_recorded;
 
@@ -96,7 +94,7 @@ use wfwc_windows_access::refused_connections_recorded;
 /// ```
 pub(super) const MARKER_FILE: &str = wfwc_rule_core::INSTALL_LAYOUT_MARKER_FILE;
 /// What:
-///     `MARKER_TEXT` identifies this design G command build's install.
+///     `MARKER_TEXT` identifies this build's install in the marker file.
 /// Why:
 ///     A second setup reads it back to know the folder belongs to this build.
 ///
