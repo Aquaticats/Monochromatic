@@ -78,14 +78,32 @@ pub(crate) fn wire(app: &AppWindow) {
     // ```ts
     // app.onFolderWriteNoticeLearnMore((url) => { lastUrl = url.toString(); });
     // ```
-    app.on_folder_write_notice_learn_more(move |url: SharedString| {
-        tracing::info!(
-            url = %url,
-            "folder write notice Learn more handed the help address to its callback"
-        );
-        LEARNED_URL.with(|learned| {
-            *learned.borrow_mut() = Some(url.to_string());
-        });
+    app.on_folder_write_notice_learn_more(record_learned_url);
+}
+
+/// What:
+/// `record_learned_url(url)` records the help address the Learn more callback received.
+/// Why:
+/// the preview entry and the tests check that the address reaches the callback without opening anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordLearnedUrl(url: string): void { lastUrl = url; }
+/// ```
+#[cfg_attr(
+    dylint_lib = "monochromatic_lint_closure",
+    expect(
+        avoidable_closure,
+        reason = "the thread-local with call runs the closure immediately and keeps no reference to it"
+    )
+)]
+fn record_learned_url(url: SharedString) {
+    tracing::info!(
+        url = %url,
+        "folder write notice Learn more handed the help address to its callback"
+    );
+    LEARNED_URL.with(|learned| {
+        *learned.borrow_mut() = Some(url.to_string());
     });
 }
 
