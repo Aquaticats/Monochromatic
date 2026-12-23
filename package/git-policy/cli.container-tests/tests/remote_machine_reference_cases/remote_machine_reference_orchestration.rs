@@ -14,7 +14,11 @@ use git_policy_cli_container_tests::release_smoke_running_a_command::CommandOutc
 use git_policy_cli_container_tests::remote_machine_create::{
     RemoteMachineCreateFailure, make_the_machine_when_none_is_listed,
 };
-use git_policy_cli_container_tests::remote_machine_destroy::destroy_the_machines_of_the_round;
+use git_policy_cli_container_tests::remote_machine_destroy::{
+    MachineDestroyOutcome,
+    destroy_one_machine,
+    destroy_the_machines_of_the_round,
+};
 use git_policy_cli_container_tests::remote_machine_error::RemoteMachineFailure;
 use git_policy_cli_container_tests::remote_machine_listing::{
     MachineListing, MachinesOfThePrefixListing, machine_listing,
@@ -300,6 +304,86 @@ fn replay_main(input: &Value, expected: &Value, id: &str) {
         ("recipeCalls", recipe_calls_value(runner.recipe_calls.as_slice())),
     ]);
     assert_eq!(actual, *expected_value, "case {id}");
+}
+
+/// What:
+///  Runs `destroy_one_machine` over scripted listings and destroy recipe answers.
+/// Why:
+///  the gate call's cleanup must count an already gone machine as destroyed,
+///  destroy a listed one, and report a step or listing failure that leaves it standing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(await destroyOneMachine({ runner, chosen, backend })).toEqual({ kind: 'already-gone' });
+/// ```
+#[test]
+fn one_machine_destroy_tells_a_gone_machine_from_a_failed_destroy() {
+    let backend: GuestBackend = backend_of(&object_value(Vec::new()));
+    let scratch = scratch_dir("one-machine-destroy");
+    let chosen: GuestFacts = GuestFacts {
+        name: String::from("zh-r1"),
+        log_dir: scratch.path().to_string_lossy().into_owned(),
+    };
+    let listing = |stdout: &str| -> Value {
+        return object_value(vec![
+            ("status", Value::from(0)),
+            ("stdout", Value::String(stdout.to_owned())),
+        ]);
+    };
+    let answers_of = |listings: Vec<Value>| -> Value {
+        return object_value(vec![(
+            "answers",
+            object_value(vec![("list", Value::Array(listings))]),
+        )]);
+    };
+    let gone_input: Value = answers_of(vec![listing("")]);
+    let mut gone_runner: ScriptedRunner =
+        ScriptedRunner::from_input(&gone_input, &Value::Null);
+    assert_eq!(
+        destroy_one_machine(&mut gone_runner, &chosen, &backend),
+        MachineDestroyOutcome::AlreadyGone
+    );
+    assert!(gone_runner.recipe_calls.is_empty());
+    assert_eq!(gone_runner.calls.len(), 1);
+    let listed_input: Value = answers_of(vec![
+        listing("zh-r1                    active\n"),
+        listing(""),
+    ]);
+    let mut listed_runner: ScriptedRunner =
+        ScriptedRunner::from_input(&listed_input, &Value::Null);
+    assert_eq!(
+        destroy_one_machine(&mut listed_runner, &chosen, &backend),
+        MachineDestroyOutcome::Destroyed
+    );
+    assert_eq!(listed_runner.recipe_calls.len(), 1);
+    assert_eq!(listed_runner.recipe_calls[0].step, "destroy");
+    assert_eq!(listed_runner.calls.len(), 2);
+    let failed_input: Value = answers_of(vec![
+        listing("zh-r1                    active\n"),
+        listing("zh-r1                    active\n"),
+    ]);
+    let failures: Value = object_value(vec![("destroy zh-r1", Value::from(1))]);
+    let mut failed_runner: ScriptedRunner =
+        ScriptedRunner::from_input(&failed_input, &failures);
+    assert_eq!(
+        destroy_one_machine(&mut failed_runner, &chosen, &backend),
+        MachineDestroyOutcome::Failed {
+            reason: String::from("the guest recipe's destroy step exited 1"),
+        }
+    );
+    assert_eq!(failed_runner.recipe_calls.len(), 1);
+    assert_eq!(failed_runner.calls.len(), 2);
+    let failed_then_gone_input: Value = answers_of(vec![
+        listing("zh-r1                    active\n"),
+        listing(""),
+    ]);
+    let mut failed_then_gone_runner: ScriptedRunner =
+        ScriptedRunner::from_input(&failed_then_gone_input, &failures);
+    assert_eq!(
+        destroy_one_machine(&mut failed_then_gone_runner, &chosen, &backend),
+        MachineDestroyOutcome::Destroyed
+    );
+    assert_eq!(failed_then_gone_runner.recipe_calls.len(), 1);
 }
 
 /// What:

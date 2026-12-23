@@ -66,6 +66,9 @@ struct RunRemoteGateCommand {
         allow_hyphen_values = true
     )]
     checks_deadline_seconds: Vec<String>,
+    /// Keep the machine after the call, for a caller that will use it again at once.
+    #[arg(long = "keep-machine", action = ArgAction::SetTrue)]
+    keep_machine: bool,
     /// Step word and machine name words.
     #[arg(value_name = "WORDS")]
     words: Vec<String>,
@@ -108,6 +111,7 @@ fn run_command_line(raw_args: &[String]) -> Result<i32, RemoteVerdictError> {
         parsed.prefix.len(),
         parsed.flavor.len(),
         parsed.checks_deadline_seconds.len(),
+        parsed.keep_machine,
         parsed.words.len(),
     );
     let call = RemoteGateCall {

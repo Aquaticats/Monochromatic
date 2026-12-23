@@ -65,6 +65,11 @@ The only replacements applied to captured values are:
 `scratchFolderOf` records only path shape and directory status,
 never the random suffix or operating-system error text.
 
+Since 2026-12-22 the gate and checks lifecycle tests expect the call to destroy its machine
+once its logs are on the host,
+because a rented machine bills until it is destroyed,
+while the recorded pure cases stay as captured.
+
 ## Limitations and gaps
 
 - Run cases use a disposable fake `mvm` program in scratch.

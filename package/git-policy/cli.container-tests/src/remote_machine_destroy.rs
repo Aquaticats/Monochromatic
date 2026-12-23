@@ -17,6 +17,146 @@ use crate::remote_machine_recipe_step::run_guest_recipe_step;
 
 const MACHINES_STILL_STANDING_STATUS: i32 = 1;
 
+/// What happened when a gate call destroyed the one machine it drove.
+/// Why:
+///  A gate call must tell a machine it ended from one the provider already took back,
+///  and from one whose destroy could not be proved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type MachineDestroyOutcome = { kind: 'destroyed' } | { kind: 'already-gone' } | { kind: 'failed'; reason: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum MachineDestroyOutcome {
+    /// What:
+    ///  `Destroyed` means the machine was listed, its destroy step ran and the listing after it no longer names it.
+    /// Why:
+    ///  The call may stop billing and keep its own verdict.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'destroyed' };
+    /// ```
+    Destroyed,
+    /// What:
+    ///  `AlreadyGone` means the listing before the destroy named no machine of the call's name.
+    /// Why:
+    ///  A spot machine the provider took back costs nothing, so it counts as destroyed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'already-gone' };
+    /// ```
+    AlreadyGone,
+    /// What:
+    ///  `Failed` names why the call could not prove the machine gone.
+    /// Why:
+    ///  The call must say the machine may still be billed and print the command that ends it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'failed'; reason: string };
+    /// ```
+    Failed {
+        /// What:
+        ///  `reason` is the sentence said about the listing or the destroy step.
+        /// Why:
+        ///  A person reads why the machine may still stand.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// readonly reason: string;
+        /// ```
+        reason: String,
+    },
+}
+
+/// Read the round's listed names, or a sentence saying the listing could not be read.
+fn names_of_the_round_or_reason<R: RemoteMachineProgramRunner>(
+    runner: &mut R,
+    prefix: &str,
+    chosen: &GuestFacts,
+    backend: &GuestBackend,
+) -> Result<Vec<String>, String> {
+    return match machines_of_the_prefix_listed(runner, prefix, backend) {
+        MachinesOfThePrefixListing::Read {
+            names,
+        } => Ok(names),
+        MachinesOfThePrefixListing::Unreadable(unreadable) => Err(format!(
+            "could not read whether '{}' stands: {} failed and said:\n{}",
+            chosen.name, unreadable.command, unreadable.said
+        )),
+    };
+}
+
+/// Destroy the one machine a gate call drove and prove it gone.
+pub fn destroy_one_machine<R: RemoteMachineProgramRunner>(
+    runner: &mut R,
+    chosen: &GuestFacts,
+    backend: &GuestBackend,
+) -> MachineDestroyOutcome {
+    let prefix: String = match prefix_of_the_machines_name(chosen.name.as_str()) {
+        Ok(found) => found,
+        Err(error) => {
+            return MachineDestroyOutcome::Failed {
+                reason: String::from(error.message()),
+            };
+        }
+    };
+    let listed_before: Vec<String> = match names_of_the_round_or_reason(
+        runner,
+        prefix.as_str(),
+        chosen,
+        backend,
+    ) {
+        Ok(names) => names,
+        Err(reason) => return MachineDestroyOutcome::Failed {
+            reason,
+        },
+    };
+    if !listed_before.iter().any(|name| return name == &chosen.name) {
+        return MachineDestroyOutcome::AlreadyGone;
+    }
+    let step_failure: Option<String> = match run_guest_recipe_step(
+        runner,
+        chosen.name.as_str(),
+        chosen.log_dir.as_str(),
+        "destroy",
+        &[],
+        backend,
+    ) {
+        Ok(()) => None,
+        Err(error) => Some(String::from(error.message())),
+    };
+    let listed_after: Vec<String> = match names_of_the_round_or_reason(
+        runner,
+        prefix.as_str(),
+        chosen,
+        backend,
+    ) {
+        Ok(names) => names,
+        Err(reason) => {
+            let failed_reason: String = match step_failure {
+                Some(step) => format!("{step}; and then {reason}"),
+                None => reason,
+            };
+            return MachineDestroyOutcome::Failed {
+                reason: failed_reason,
+            };
+        }
+    };
+    if listed_after.iter().any(|name| return name == &chosen.name) {
+        let reason: String = match step_failure {
+            Some(step) => step,
+            None => String::from("the listing read after the destroy still names the machine"),
+        };
+        return MachineDestroyOutcome::Failed {
+            reason,
+        };
+    }
+    return MachineDestroyOutcome::Destroyed;
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 struct FailedDestroy {
     name: String,
