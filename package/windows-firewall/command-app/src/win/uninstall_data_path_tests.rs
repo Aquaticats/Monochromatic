@@ -254,9 +254,10 @@ fn state_file_in_trusted_data_folder_is_read() {
 }
 
 /// What:
-///     `state_file_in_untrusted_data_folder_is_ignored` proves a folder ordinary users own decides nothing.
+///     `state_file_in_untrusted_data_folder_is_ignored` proves a state file in a folder ordinary users
+///     own decides nothing for removal.
 /// Why:
-///     On the code before the fix an ordinary user's service-state.json became the kept decisions of removal.
+///     An ordinary user's `service-state.json` must not become the kept decisions of removal.
 #[test]
 fn state_file_in_untrusted_data_folder_is_ignored() {
     let folder: PathBuf = PathBuf::from(r"C:\ProgramData\wfwc");

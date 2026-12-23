@@ -1,7 +1,7 @@
 //! What:
 //!     The command line as clap reads it and the nearest-command suggestion for a mistyped command.
 //! Why:
-//!     The commands are exactly the seven of design G,
+//!     The commands are exactly the seven wfwc offers,
 //!     and a mistyped command gets the nearest real one in the screens' own words.
 //!
 //! In TS you'd write (pseudocode):
@@ -121,7 +121,7 @@ pub struct CliArgs {
 }
 
 /// What:
-///     `CommandArgs` lists the seven commands of design G from the sibling file.
+///     `CommandArgs` lists the seven commands wfwc offers from the sibling file.
 /// Why:
 ///     This file stays under the line limit while callers still use `cli::CommandArgs`.
 ///

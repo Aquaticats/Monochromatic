@@ -21,18 +21,33 @@
 ///     `std::path::PathBuf` owns the state and data folder paths removal reads.
 /// Why:
 ///     Removal reads stored answers before deleting the folder that holds them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
 use std::path::PathBuf;
 
 /// What:
 ///     `crate::environment::ReadAnswer` is the command-side read reply kind.
 /// Why:
 ///     The inventory tries the service's read channel first when it runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ReadAnswer } from './environment.ts';
+/// ```
 use crate::environment::ReadAnswer;
 /// What:
 ///     `crate::uninstall_plan::{ own_rules, rules_of_ending_answers, split_answers, unknown_own_rules }`
 ///     decide which rules go and which answers last.
 /// Why:
 ///     These choices are pure and tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ruleBelongsToEndingAnswer, ruleIsUnknownWfwc, ruleIsWfwcOwn, splitAnswers } from './uninstall_plan.ts';
+/// ```
 use crate::uninstall_plan::{
     rule_belongs_to_ending_answer,
     rule_is_unknown_wfwc,
@@ -43,6 +58,11 @@ use crate::uninstall_plan::{
 ///     `crate::uninstall_types::{ DecisionsChoice, UninstallInventory }` are the inventory values.
 /// Why:
 ///     The command reads one plain inventory value from this file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DecisionsChoice, UninstallInventory } from './uninstall_types.ts';
+/// ```
 use crate::uninstall_types::{
     DecisionsChoice,
     UninstallInventory,
@@ -51,11 +71,21 @@ use crate::uninstall_types::{
 ///     `wfwc_rule_core::Rule` is one stored answer read from state or kept file.
 /// Why:
 ///     Removal counts and splits stored answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Rule } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::Rule;
 /// What:
 ///     `wfwc_service_messages::{ Request, Reply }` read the stored answers when the service runs.
 /// Why:
 ///     An ordinary person asks the service rather than the protected state file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Reply, Request } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     Reply,
     Request,
@@ -65,6 +95,11 @@ use wfwc_service_messages::{
 ///     read and change Windows Firewall rules.
 /// Why:
 ///     Removal deletes only rules wfwc owns and never touches another rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FirewallRule, applyFirewallChanges, firewallRules } from 'wfwc_windows_access';
+/// ```
 use wfwc_windows_access::{
     FirewallRule,
     apply_firewall_changes,

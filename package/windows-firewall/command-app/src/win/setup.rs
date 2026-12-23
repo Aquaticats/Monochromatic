@@ -419,6 +419,11 @@ pub(super) fn run_service_command(action: &str) -> Result<(), String> {
 ///     `perform_setup_steps` is re-exported from the sibling setup steps file.
 /// Why:
 ///     Callers keep using the setup module while the steps live under the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { performSetupSteps } from './setup_steps.ts';
+/// ```
 pub use crate::win::setup_steps::perform_setup_steps;
 /// What:
 ///     `mod tests` declares the sidecar tests for setup file checks.

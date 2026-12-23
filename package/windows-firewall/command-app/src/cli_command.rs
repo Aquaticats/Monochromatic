@@ -30,7 +30,7 @@ use crate::uninstall_types::DecisionsChoice;
 use clap::Subcommand;
 
 /// What:
-///     `CommandArgs` lists the seven commands of design G.
+///     `CommandArgs` lists the seven commands wfwc offers.
 /// Why:
 ///     There are no other commands and no hidden ones.
 ///

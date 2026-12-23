@@ -14,6 +14,11 @@
 ///     `crate::environment::{ ChangeAnswer, ReadAnswer }` are the command-side answer kinds.
 /// Why:
 ///     The pipe client maps replies to the commands' plain answer values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChangeAnswer, ReadAnswer } from './environment.ts';
+/// ```
 use crate::environment::{
     ChangeAnswer,
     ReadAnswer,
@@ -23,6 +28,11 @@ use crate::environment::{
 ///     are the shared Windows client calls and message values.
 /// Why:
 ///     The client checks the pipe owner and sends versioned frames under the time limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Reply, Request, callChangeWithProgress, callRead } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     Reply,
     Request,

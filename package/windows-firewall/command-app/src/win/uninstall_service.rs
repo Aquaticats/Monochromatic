@@ -15,6 +15,11 @@
 ///     `std::time::Duration` sets the short wait between service status checks.
 /// Why:
 ///     Removal waits for the service to stop before deleting it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Durations are milliseconds from Date.now() or setTimeout.
+/// ```
 use std::time::Duration;
 
 /// What:

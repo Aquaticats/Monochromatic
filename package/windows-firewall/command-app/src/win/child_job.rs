@@ -43,6 +43,11 @@ use std::process::Child;
 ///     `windows::Win32::Foundation::{ CloseHandle, HANDLE }` own the job handle and close it when dropped.
 /// Why:
 ///     Closing the last job handle is what ends every process in the job.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI binding to Win32 Win32 Foundation.
+/// ```
 use windows::Win32::Foundation::{
     CloseHandle,
     HANDLE,
@@ -52,6 +57,11 @@ use windows::Win32::Foundation::{
 ///     create the kill-on-close job and put the child in it.
 /// Why:
 ///     The raised part can then die at any instant without leaving its child behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI binding to Win32 Win32 System JobObjects.
+/// ```
 use windows::Win32::System::JobObjects::{
     AssignProcessToJobObject,
     CreateJobObjectW,
@@ -64,6 +74,11 @@ use windows::Win32::System::JobObjects::{
 ///     `windows::core::PCWSTR` lends a null name to `CreateJobObjectW`.
 /// Why:
 ///     An unnamed job needs no sharing across processes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native FFI binding to Win32 core.
+/// ```
 use windows::core::PCWSTR;
 
 /// What:

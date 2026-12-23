@@ -30,6 +30,11 @@ use std::os::windows::fs::MetadataExt;
 /// Why:
 ///     Removal moves and deletes the install,
 ///     data and person folders through these paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,

@@ -32,6 +32,11 @@ use std::io::{
 ///     `std::sync::atomic::{ AtomicUsize, Ordering }` remembers the width of the progress line shown.
 /// Why:
 ///     The next progress line and the next screen overwrite that one line instead of adding lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let progressLineWidth: number = 0;
+/// ```
 use std::sync::atomic::{
     AtomicUsize,
     Ordering,

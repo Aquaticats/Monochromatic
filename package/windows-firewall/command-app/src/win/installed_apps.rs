@@ -21,6 +21,11 @@
 ///     `std::path::Path` borrows the install folder whose files give the size.
 /// Why:
 ///     Estimated size and the icon path both come from the installed program folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import path from 'node:path';
+/// ```
 use std::path::Path;
 
 /// What:

@@ -19,6 +19,11 @@
 ///     are the action shapes and rechecks.
 /// Why:
 ///     The raised part receives and validates only these structured values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ElevatedAction, ElevatedResult, decodeElevatedAction, encodeElevatedResult, validateElevatedAction } from './confirmed_check.ts';
+/// ```
 use crate::confirmed_check::{
     ElevatedAction,
     ElevatedResult,
@@ -30,6 +35,11 @@ use crate::confirmed_check::{
 ///     `crate::environment::ChangeAnswer` is the command-side change answer.
 /// Why:
 ///     The raised part reports a refused change as data.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ChangeAnswer, ConfirmedChange } from './environment.ts';
+/// ```
 use crate::environment::{
     ChangeAnswer,
     ConfirmedChange,
@@ -52,21 +62,41 @@ use crate::setup_run::{
 ///     `crate::uninstall_types::UninstallOutcome` is what the Windows removal returned.
 /// Why:
 ///     The raised copy reports the removal summary or failure as structured data.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UninstallOutcome } from './uninstall_types.ts';
+/// ```
 use crate::uninstall_types::UninstallOutcome;
 /// What:
 ///     `crate::win::elevation_apply::apply_confirmed_change` sends one confirmed change to the service.
 /// Why:
 ///     The raised part applies the change through the one sender.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { applyConfirmedChange } from './elevation_apply.ts';
+/// ```
 use crate::win::elevation_apply::apply_confirmed_change;
 /// What:
 ///     `crate::win::elevation_pipe::open_client_pipe` connects with identification-only security.
 /// Why:
 ///     The raised copy checks its server is the console process that started it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openClientPipe } from './elevation_pipe.ts';
+/// ```
 use crate::win::elevation_pipe::open_client_pipe;
 /// What:
 ///     `crate::win::elevation_pipe_io::PipeStream` is the connected stream to the console.
 /// Why:
 ///     Both sides exchange framed messages over this one stream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PipeStream } from './elevation_pipe_io.ts';
+/// ```
 use crate::win::elevation_pipe_io::PipeStream;
 /// What:
 ///     `std::sync::mpsc::{ Receiver, RecvTimeoutError, channel }` carries worker progress and results.
@@ -96,6 +126,11 @@ use std::time::Duration;
 ///     `wfwc_rule_core::WindowsPath` is this crate's case-insensitive Windows path text.
 /// Why:
 ///     Validation checks setup steps against the fixed install folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WindowsPath } from 'wfwc_rule_core';
+/// ```
 use wfwc_rule_core::WindowsPath;
 /// What:
 ///     `wfwc_rule_core::screen::TakeoverResult` is the raised part's take-over ending value.
@@ -111,6 +146,11 @@ use wfwc_rule_core::screen::TakeoverResult;
 ///     `wfwc_service_messages::{ read_frame, write_frame }` are the shared framed message helpers.
 /// Why:
 ///     A half-written message waits for the rest and an oversized one is refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFrame, writeFrame } from 'wfwc_service_messages';
+/// ```
 use wfwc_service_messages::{
     read_frame,
     write_frame,
