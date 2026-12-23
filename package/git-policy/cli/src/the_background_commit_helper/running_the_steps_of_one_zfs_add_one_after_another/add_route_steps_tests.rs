@@ -151,3 +151,44 @@ fn the_mount_step_files_the_request_before_the_intent_and_removes_it_once_answer
         "the entry is removed only once the wait is answered"
     );
 }
+
+/// What:
+///  The mount step checks the slot folder before it writes the request or asks for the mount.
+/// Why:
+///  An explicit add at a slot a person wrote into after a restart would otherwise mount
+///  the clone over those entries, which the recovery's own mount path refuses.
+///  The step opens the kernel's device,
+///  so the order is read from the source,
+///  as the request-filing control above does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(body.indexOf('refuse_a_slot_that_holds_other_entries')).toBeLessThan(body.indexOf('request_the_mount'));
+/// ```
+#[test]
+fn the_mount_step_refuses_a_slot_holding_other_entries_before_asking_for_the_mount() {
+    let source: &str = include_str!("add_route_steps.rs");
+    let code: Vec<&str> = source
+        .lines()
+        .map(str::trim_start)
+        .filter(|line| return !line.starts_with("//"))
+        .collect();
+    let joined: String = code.join("\n").split_whitespace().collect();
+    let step: usize = joined
+        .find("pubfnstep_mount(")
+        .expect("the mount step is a function of this file");
+    let body: &str = &joined[step..];
+    let checked: usize = body
+        .find("refuse_a_slot_that_holds_other_entries(")
+        .expect("the mount step checks the slot folder");
+    let filed: usize = body
+        .find("RecordedWait::publish(")
+        .expect("the mount step files the clone's request");
+    let asked: usize = body
+        .find(".request_the_mount(")
+        .expect("the mount step asks for the mount");
+    assert!(
+        checked < filed && checked < asked,
+        "the slot folder is checked before anything asks for the mount"
+    );
+}

@@ -10,6 +10,7 @@ use super::{
     prove_an_unmounted_clone,
     refuse_a_slot_that_holds_other_entries,
 };
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::record_naming;
@@ -353,6 +354,40 @@ fn an_absent_slot_folder_mounts_and_a_file_at_the_slot_is_refused() {
     assert_eq!(
         std::fs::read(fixture.slot.as_path()).expect("the file stays"),
         b"not a folder\n"
+    );
+    remove(fixture.root.as_path());
+}
+
+/// The release mount entry itself refuses a slot holding a person's entries
+/// before it touches the pool device.
+#[test]
+fn the_live_mount_refuses_a_slot_holding_entries_before_any_pool_request() {
+    let fixture: SlotFixture = slot_fixture("mount-slot-live-refuses");
+    std::fs::write(fixture.slot.join("notes.txt"), b"my notes\n").expect("the person's file");
+    let device_file: PathBuf = fixture.root.join("a-file-opened-as-the-device");
+    std::fs::write(device_file.as_path(), b"every request through this file refuses")
+        .expect("the device file");
+    let device: OpenedDevice = OpenedDevice {
+        device: monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice::open_at(
+            device_file.as_path(),
+        )
+        .expect("the device file opens"),
+    };
+    let refused: String = super::mount_the_clone_at_its_slot(
+        &device,
+        &fixture.record,
+        "topic",
+        fixture.slot.as_path(),
+    )
+    .expect_err("the release mount entry refuses a slot holding the person's file");
+    assert!(
+        refused.contains(fixture.slot.display().to_string().as_str()),
+        "{refused}"
+    );
+    assert!(refused.contains("not mounted over them"), "{refused}");
+    assert_eq!(
+        std::fs::read(fixture.slot.join("notes.txt")).expect("the file stays"),
+        b"my notes\n"
     );
     remove(fixture.root.as_path());
 }
