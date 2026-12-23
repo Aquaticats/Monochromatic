@@ -499,9 +499,6 @@ The answer and emphasis helpers are `Question::interpret`,
 - `TakeoverEnding`,
   `TAKEOVER_ENDING_WHAT`,
   `format_takeover_ending_line`,
-  `format_takeover_ending_line_with_state`,
-  `format_takeover_ending_line_with_details`,
-  `format_takeover_ending_line_with_reasons`,
   `TakeoverEndingDetails`,
   `parse_takeover_ending_details` and
   `parse_takeover_ending_line`:

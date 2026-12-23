@@ -8,8 +8,7 @@
 //! ```ts
 //! export type TakeoverEnding = 'done' | 'declined' | 'rolled_back' | 'plan_changed' | 'failed' | 'rollback_failed';
 //! export type TakeoverEndingDetails = { ending: TakeoverEnding; oldServiceWasRunning?: boolean };
-//! export function formatTakeoverEndingLine(ending: TakeoverEnding): string
-//! export function formatTakeoverEndingLineWithState(ending: TakeoverEnding, oldServiceWasRunning: boolean | undefined): string
+//! export function formatTakeoverEndingLine(details: TakeoverEndingDetails): string
 //! export function parseTakeoverEndingDetails(text: string): TakeoverEndingDetails | undefined
 //! export function parseTakeoverEndingLine(text: string): TakeoverEnding | undefined
 //! ```
@@ -106,6 +105,29 @@ pub struct TakeoverEndingDetails {
     pub putting_back: Option<bool>,
 }
 
+/// Making the details of an ending.
+impl TakeoverEndingDetails {
+    /// What:
+    ///     `only` is an ending of which nothing else is known.
+    /// Why:
+    ///     Most endings carry one or two facts,
+    ///     and whoever writes one names those and takes the rest from here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static only(ending: TakeoverEnding): TakeoverEndingDetails { return { ending }; }
+    /// ```
+    pub fn only(ending: TakeoverEnding) -> Self {
+        return Self {
+            ending,
+            old_service_was_running: None,
+            reason: None,
+            going_back_reason: None,
+            putting_back: None,
+        };
+    }
+}
+
 /// What:
 ///     `TakeoverEndingLine` is the JSON shape of one ending line.
 ///     Its sibling is the formatted text,
@@ -151,120 +173,39 @@ struct TakeoverEndingLine {
 }
 
 /// What:
-///     `format_takeover_ending_line` writes one ending as one JSON object line.
+///     `format_takeover_ending_line` writes one ending with what is known about it as one JSON object line.
 /// Why:
 ///     The service prints this line after every ending,
 ///     including failed endings that return an error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function formatTakeoverEndingLine(ending: TakeoverEnding): string {
-///   const count = ending === 'done' || ending === 'rolled_back' ? 1 : 0;
-///   return JSON.stringify({ what: TAKEOVER_ENDING_WHAT, ending, count, of: 1 });
+/// function formatTakeoverEndingLine(details: TakeoverEndingDetails): string {
+///   const count = details.ending === 'done' || details.ending === 'rolled_back' ? 1 : 0;
+///   return JSON.stringify({ what: TAKEOVER_ENDING_WHAT, ...details, count, of: 1 });
 /// }
 /// ```
-pub fn format_takeover_ending_line(ending: TakeoverEnding) -> String {
-    return format_takeover_ending_line_with_state(ending, None);
-}
-
-/// What:
-///     `format_takeover_ending_line_with_state` writes one ending line and optionally the old service's state.
-/// Why:
-///     A rollback ending carries whether the old service was running before the take-over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function formatTakeoverEndingLineWithState(ending: TakeoverEnding, oldServiceWasRunning: boolean | undefined): string {
-///   const count = ending === 'done' || ending === 'rolled_back' ? 1 : 0;
-///   const line = { what: TAKEOVER_ENDING_WHAT, ending, count, of: 1 };
-///   if (oldServiceWasRunning !== undefined) line.old_service_was_running = oldServiceWasRunning;
-///   return JSON.stringify(line);
-/// }
-/// ```
-pub fn format_takeover_ending_line_with_state(
-    ending: TakeoverEnding,
-    old_service_was_running: Option<bool>,
-) -> String {
-    return format_takeover_ending_line_with_details(ending, old_service_was_running, None);
-}
-
-/// What:
-///     `format_takeover_ending_line_with_details` writes one ending line with its old-service state and reason.
-/// Why:
-///     The console needs the structured reason of a failed step to show why under what failed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function formatTakeoverEndingLineWithDetails(ending: TakeoverEnding, oldServiceWasRunning: boolean | undefined, reason: TakeoverFailureReason | undefined): string
-/// ```
-pub fn format_takeover_ending_line_with_details(
-    ending: TakeoverEnding,
-    old_service_was_running: Option<bool>,
-    reason: Option<TakeoverFailureReason>,
-) -> String {
-    return format_takeover_ending_line_with_reasons(ending, old_service_was_running, reason, None);
-}
-
-/// What:
-///     `format_takeover_ending_line_with_reasons` writes one ending line with both failure reasons.
-/// Why:
-///     A failure screen tells the forward reason and a differing put-back reason apart.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function formatTakeoverEndingLineWithReasons(ending: TakeoverEnding, oldServiceWasRunning: boolean | undefined, reason: TakeoverFailureReason | undefined, goingBackReason: TakeoverFailureReason | undefined): string
-/// ```
-pub fn format_takeover_ending_line_with_reasons(
-    ending: TakeoverEnding,
-    old_service_was_running: Option<bool>,
-    reason: Option<TakeoverFailureReason>,
-    going_back_reason: Option<TakeoverFailureReason>,
-) -> String {
-    return format_takeover_ending_line_with_direction(
-        ending,
-        old_service_was_running,
-        reason,
-        going_back_reason,
-        None,
-    );
-}
-
-/// What:
-///     `format_takeover_ending_line_with_direction` writes one ending line with the started direction.
-/// Why:
-///     The service program knows whether it started forward or toward putting the older version back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function formatTakeoverEndingLineWithDirection(ending: TakeoverEnding, oldServiceWasRunning: boolean | undefined, reason: TakeoverFailureReason | undefined, goingBackReason: TakeoverFailureReason | undefined, puttingBack: boolean | undefined): string
-/// ```
-pub fn format_takeover_ending_line_with_direction(
-    ending: TakeoverEnding,
-    old_service_was_running: Option<bool>,
-    reason: Option<TakeoverFailureReason>,
-    going_back_reason: Option<TakeoverFailureReason>,
-    putting_back: Option<bool>,
-) -> String {
-    // `count` is one for endings that completed work and zero for endings that changed nothing.
-    let count: usize = match ending {
+pub fn format_takeover_ending_line(details: TakeoverEndingDetails) -> String {
+    // `count` is one when the command finished what it began.
+    let count: usize = match details.ending {
         TakeoverEnding::Done | TakeoverEnding::RolledBack => 1,
         TakeoverEnding::Declined
         | TakeoverEnding::PlanChanged
         | TakeoverEnding::Failed
         | TakeoverEnding::RollbackFailed => 0,
     };
-    // `TakeoverEndingLine` writes the same field names with the ending name from the enum.
     let line: TakeoverEndingLine = TakeoverEndingLine {
         what: TAKEOVER_ENDING_WHAT.to_string(),
-        ending,
+        ending: details.ending,
         count,
         of: 1,
-        old_service_was_running,
-        reason,
-        going_back_reason,
-        putting_back,
+        old_service_was_running: details.old_service_was_running,
+        reason: details.reason,
+        going_back_reason: details.going_back_reason,
+        putting_back: details.putting_back,
     };
-    // Serializing plain fields and an enum cannot fail; an empty fallback would read as an unknown ending.
+    // `.unwrap_or_default()` gives an empty text if serde could not write it,
+    // which plain texts, numbers and truth values never cause.
     return serde_json::to_string(&line).unwrap_or_default();
 }
 

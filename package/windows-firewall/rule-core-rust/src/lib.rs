@@ -534,23 +534,19 @@ pub use store::{
 };
 /// What:
 ///     The take-over ending value,
-///     its line formatters and its line reader exported at the crate root.
+///     the line that is written for it and its reader exported at the crate root.
 /// Why:
 ///     The service and the command share one definition of every ending name and its reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { TakeoverEnding, TakeoverEndingDetails, TAKEOVER_ENDING_WHAT, formatTakeoverEndingLine, formatTakeoverEndingLineWithDetails, formatTakeoverEndingLineWithState, parseTakeoverEndingDetails, parseTakeoverEndingLine } from './takeover_ending.ts';
+/// export { TakeoverEnding, TakeoverEndingDetails, TAKEOVER_ENDING_WHAT, formatTakeoverEndingLine, parseTakeoverEndingDetails, parseTakeoverEndingLine } from './takeover_ending.ts';
 /// ```
 pub use takeover_ending::{
     TAKEOVER_ENDING_WHAT,
     TakeoverEnding,
     TakeoverEndingDetails,
     format_takeover_ending_line,
-    format_takeover_ending_line_with_details,
-    format_takeover_ending_line_with_direction,
-    format_takeover_ending_line_with_reasons,
-    format_takeover_ending_line_with_state,
     parse_takeover_ending_details,
     parse_takeover_ending_line,
 };

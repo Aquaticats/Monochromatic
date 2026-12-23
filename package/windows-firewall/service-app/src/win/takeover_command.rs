@@ -155,21 +155,20 @@ use crate::win::takeover_rules::print_rule_progress;
 ///     `PlanChanged`,
 ///     `Failed`,
 ///     `RollbackFailed`),
-///     and `format_takeover_ending_line_with_state` builds the one JSON line
-///     carrying `what: "ending"`,
-///     that name and a rollback's old-service state.
+///     `TakeoverEndingDetails` is that name with what else is known,
+///     and `format_takeover_ending_line` builds the one JSON line of it.
 /// Why:
 ///     `ProgressReporter::ending` writes that line for each outcome and the command prints each outcome
 ///     in human mode.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverEnding, formatTakeoverEndingLineWithState } from 'wfwc_rule_core';
+/// import { TakeoverEnding, TakeoverEndingDetails, formatTakeoverEndingLine } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     TakeoverEnding,
-    TakeoverFailureReason,
-    format_takeover_ending_line_with_direction,
+    TakeoverEndingDetails,
+    format_takeover_ending_line,
 };
 
 /// What:
@@ -244,74 +243,45 @@ impl ProgressReporter {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// ending(ending: TakeoverEnding): void { if (this.json) console.log(formatTakeoverEndingLine(ending)); }
+    /// ending(details: TakeoverEndingDetails): void { if (this.json) console.log(formatTakeoverEndingLine(details)); }
     /// ```
     fn ending(
         &self,
-        ending: TakeoverEnding,
-    ) {
-        self.ending_with_state(ending, None);
-    }
-
-    /// What:
-    ///     `ending_with_state` writes one ending line in JSON mode and adds the old service's before state.
-    /// Why:
-    ///     The console judges a put-back against whether the older service ran before the take-over.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// endingWithState(ending: TakeoverEnding, oldServiceWasRunning: boolean | undefined): void {
-    ///   if (this.json) console.log(formatTakeoverEndingLineWithState(ending, oldServiceWasRunning));
-    /// }
-    /// ```
-    fn ending_with_state(
-        &self,
-        ending: TakeoverEnding,
-        old_service_was_running: Option<bool>,
-    ) {
-        // `direction` is put-back for a rollback ending and forward for a done ending.
-        let direction: Option<bool> = match ending {
-            TakeoverEnding::RolledBack => Some(true),
-            TakeoverEnding::Done
-            | TakeoverEnding::Declined
-            | TakeoverEnding::PlanChanged
-            | TakeoverEnding::Failed
-            | TakeoverEnding::RollbackFailed => Some(false),
-        };
-        self.ending_with_details(ending, old_service_was_running, None, None, direction);
-    }
-
-    /// What:
-    ///     `ending_with_details` writes one ending line with old-service state and a failure reason.
-    /// Why:
-    ///     The console reads the structured reason from the line instead of guessing from error text.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// endingWithDetails(ending: TakeoverEnding, oldServiceWasRunning: boolean | undefined, reason: TakeoverFailureReason | undefined): void {
-    ///   if (this.json) console.log(formatTakeoverEndingLineWithDetails(ending, oldServiceWasRunning, reason));
-    /// }
-    /// ```
-    fn ending_with_details(
-        &self,
-        ending: TakeoverEnding,
-        old_service_was_running: Option<bool>,
-        reason: Option<&TakeoverFailureReason>,
-        going_back_reason: Option<&TakeoverFailureReason>,
-        putting_back: Option<bool>,
+        details: TakeoverEndingDetails,
     ) {
         if self.json {
-            println!(
-                "{}",
-                format_takeover_ending_line_with_direction(
-                    ending,
-                    old_service_was_running,
-                    reason.cloned(),
-                    going_back_reason.cloned(),
-                    putting_back
-                )
-            );
+            println!("{}", format_takeover_ending_line(details));
         }
+    }
+
+    /// What:
+    ///     `older_is_back` reports that the older version was put back.
+    /// Why:
+    ///     Taking over ends like this too,
+    ///     when it goes on with a putting back that was cut off.
+    ///     The older service is only started again when it ran before.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// olderIsBack(oldServiceWasRunning: boolean): void
+    /// ```
+    fn older_is_back(
+        &self,
+        old_service_was_running: bool,
+    ) {
+        let how_it_is: &str = if old_service_was_running {
+            "running"
+        } else {
+            "stopped"
+        };
+        self.outcome(&format!(
+            "rollback finished; the older wfwc service is {how_it_is} again"
+        ));
+        self.ending(TakeoverEndingDetails {
+            old_service_was_running: Some(old_service_was_running),
+            putting_back: Some(true),
+            ..TakeoverEndingDetails::only(TakeoverEnding::RolledBack)
+        });
     }
 }
 
@@ -510,13 +480,7 @@ pub(crate) fn takeover_apply_command(arguments: &[String]) -> Result<(), String>
     let decided: TakeoverOutcome = match outcome {
         Ok(value) => value,
         Err(failure) => {
-            reporter.ending_with_details(
-                failure.ending,
-                None,
-                Some(&failure.reason),
-                failure.going_back_reason.as_deref(),
-                Some(failure.putting_back),
-            );
+            reporter.ending(failure.ending_details());
             return Err(failure.message);
         }
     };
@@ -525,24 +489,19 @@ pub(crate) fn takeover_apply_command(arguments: &[String]) -> Result<(), String>
             plan,
         } => {
             reporter.outcome("took over the older wfwc installation; the new service is running");
-            reporter.ending(TakeoverEnding::Done);
+            reporter.ending(TakeoverEndingDetails::only(TakeoverEnding::Done));
             if !reporter.json {
                 println!("old files kept as: {}", plan.old_files_kept.join(", "));
             }
         }
         TakeoverOutcome::Declined => {
             reporter.outcome("nothing changed");
-            reporter.ending(TakeoverEnding::Declined);
+            reporter.ending(TakeoverEndingDetails::only(TakeoverEnding::Declined));
         }
         TakeoverOutcome::RolledBack {
             old_service_was_running,
         } => {
-            if old_service_was_running {
-                reporter.outcome("rollback finished; the older wfwc service is running again");
-            } else {
-                reporter.outcome("rollback finished; the older wfwc service is stopped again");
-            }
-            reporter.ending_with_state(TakeoverEnding::RolledBack, Some(old_service_was_running));
+            reporter.older_is_back(old_service_was_running);
         }
     }
     return Ok(());
@@ -582,13 +541,7 @@ pub(crate) fn takeover_rollback_command(arguments: &[String]) -> Result<(), Stri
     let decided: TakeoverOutcome = match outcome {
         Ok(value) => value,
         Err(failure) => {
-            reporter.ending_with_details(
-                failure.ending,
-                None,
-                Some(&failure.reason),
-                failure.going_back_reason.as_deref(),
-                Some(failure.putting_back),
-            );
+            reporter.ending(failure.ending_details());
             return Err(failure.message);
         }
     };
@@ -596,16 +549,11 @@ pub(crate) fn takeover_rollback_command(arguments: &[String]) -> Result<(), Stri
         TakeoverOutcome::RolledBack {
             old_service_was_running,
         } => {
-            if old_service_was_running {
-                reporter.outcome("rollback finished; the older wfwc service is running again");
-            } else {
-                reporter.outcome("rollback finished; the older wfwc service is stopped again");
-            }
-            reporter.ending_with_state(TakeoverEnding::RolledBack, Some(old_service_was_running));
+            reporter.older_is_back(old_service_was_running);
         }
         TakeoverOutcome::Declined => {
             reporter.outcome("nothing changed");
-            reporter.ending(TakeoverEnding::Declined);
+            reporter.ending(TakeoverEndingDetails::only(TakeoverEnding::Declined));
         }
         TakeoverOutcome::Done {
             ..

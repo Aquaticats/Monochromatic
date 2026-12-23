@@ -10,16 +10,19 @@
 //! ```
 
 /// What:
-///     `TakeoverEnding` is the shared ending name value from rule-core.
+///     `wfwc_rule_core::{ TakeoverEnding, TakeoverEndingDetails, TakeoverFailureReason }` are the name of an ending,
+///     that name with what is known about it,
+///     and why something failed.
 /// Why:
-///     The service writes the same names the console reads.
+///     The service writes the same names and reasons the console reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverEnding } from 'wfwc-rule-core';
+/// import { TakeoverEnding, TakeoverEndingDetails, TakeoverFailureReason } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     TakeoverEnding,
+    TakeoverEndingDetails,
     TakeoverFailureReason,
 };
 
@@ -69,6 +72,22 @@ impl TakeoverFailure {
     /// static failed(message: string): TakeoverFailure
     /// ```
     pub fn failed(message: String) -> Self {
+        return Self::ending_with(TakeoverEnding::Failed, message);
+    }
+
+    /// What:
+    ///     `ending_with` builds a failure of which only its ending and its message are known.
+    /// Why:
+    ///     The three endings of a failure differ in nothing else.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// private static endingWith(ending: TakeoverEnding, message: string): TakeoverFailure
+    /// ```
+    fn ending_with(
+        ending: TakeoverEnding,
+        message: String,
+    ) -> Self {
         return Self {
             reason: TakeoverFailureReason::Other {
                 message: message.clone(),
@@ -76,7 +95,26 @@ impl TakeoverFailure {
             going_back_reason: None,
             putting_back: false,
             message,
-            ending: TakeoverEnding::Failed,
+            ending,
+        };
+    }
+
+    /// What:
+    ///     `ending_details` is what the ending line says about this failure.
+    /// Why:
+    ///     Taking over and putting back both end with it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// endingDetails(): TakeoverEndingDetails
+    /// ```
+    pub fn ending_details(&self) -> TakeoverEndingDetails {
+        return TakeoverEndingDetails {
+            reason: Some(self.reason.clone()),
+            // `as_deref()` looks into the box and `cloned()` copies what is there.
+            going_back_reason: self.going_back_reason.as_deref().cloned(),
+            putting_back: Some(self.putting_back),
+            ..TakeoverEndingDetails::only(self.ending)
         };
     }
 
@@ -141,15 +179,7 @@ impl TakeoverFailure {
     /// static planChanged(message: string): TakeoverFailure
     /// ```
     pub fn plan_changed(message: String) -> Self {
-        return Self {
-            reason: TakeoverFailureReason::Other {
-                message: message.clone(),
-            },
-            going_back_reason: None,
-            putting_back: false,
-            message,
-            ending: TakeoverEnding::PlanChanged,
-        };
+        return Self::ending_with(TakeoverEnding::PlanChanged, message);
     }
 
     /// What:
@@ -162,15 +192,7 @@ impl TakeoverFailure {
     /// static rollbackFailed(message: string): TakeoverFailure
     /// ```
     pub fn rollback_failed(message: String) -> Self {
-        return Self {
-            reason: TakeoverFailureReason::Other {
-                message: message.clone(),
-            },
-            going_back_reason: None,
-            putting_back: false,
-            message,
-            ending: TakeoverEnding::RollbackFailed,
-        };
+        return Self::ending_with(TakeoverEnding::RollbackFailed, message);
     }
 }
 

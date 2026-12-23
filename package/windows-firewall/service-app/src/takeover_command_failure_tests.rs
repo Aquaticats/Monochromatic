@@ -6,16 +6,20 @@
 ///     `Declined`,
 ///     `RolledBack`,
 ///     `PlanChanged`,
-///     `Failed` or `RollbackFailed`.
+///     `Failed` or `RollbackFailed`,
+///     and `TakeoverFailureReason` is why something failed.
 /// Why:
 ///     The controls compare the ending stored in each built `TakeoverFailure`
 ///     against the `TakeoverEnding` it must carry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TakeoverEnding } from 'wfwc_rule_core';
+/// import { TakeoverEnding, TakeoverFailureReason } from 'wfwc_rule_core';
 /// ```
-use wfwc_rule_core::TakeoverEnding;
+use wfwc_rule_core::{
+    TakeoverEnding,
+    TakeoverFailureReason,
+};
 
 /// What:
 ///     `TakeoverFailure` is the failure value a takeover or rollback command returns,
@@ -57,4 +61,25 @@ fn rollback_failure_keeps_its_started_direction() {
     let back = failure.with_putting_back(true);
     assert!(back.putting_back);
     assert_eq!(back.ending, TakeoverEnding::RollbackFailed);
+}
+
+/// The ending line of a failure carries both reasons and the direction.
+#[test]
+fn ending_details_hold_everything_known_about_the_failure() {
+    let first: TakeoverFailureReason = TakeoverFailureReason::Other {
+        message: "first".to_string(),
+    };
+    let back: TakeoverFailureReason = TakeoverFailureReason::Other {
+        message: "back".to_string(),
+    };
+    let details = TakeoverFailure::rollback_failed("both".to_string())
+        .with_reason(first.clone())
+        .with_going_back_reason(back.clone())
+        .with_putting_back(true)
+        .ending_details();
+    assert_eq!(details.ending, TakeoverEnding::RollbackFailed);
+    assert_eq!(details.reason, Some(first));
+    assert_eq!(details.going_back_reason, Some(back));
+    assert_eq!(details.putting_back, Some(true));
+    assert_eq!(details.old_service_was_running, None);
 }
