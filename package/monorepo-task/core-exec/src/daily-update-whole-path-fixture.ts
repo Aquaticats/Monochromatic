@@ -25,7 +25,10 @@ import {
   join,
 } from 'node:path';
 
-import { FAKE_GH, } from './daily-update-whole-path-github-fixture.ts';
+import {
+  FAKE_GH,
+  parseGhCall,
+} from './daily-update-whole-path-github-fixture.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   FAILED_PACKAGES_PATH,
@@ -33,9 +36,16 @@ import {
 } from '../dist/final/node/testing.mjs';
 import type {
   RecordedGhCall as RecordedGhCallShape,
+  RecordedMvmCall as RecordedMvmCallShape,
+  RecordedSystemdRunCall as RecordedSystemdRunCallShape,
   WholePathOptions as WholePathOptionsShape,
   WholePathResult as WholePathResultShape,
 } from './daily-update-whole-path-fixture-types.ts';
+import {
+  layOutMvmFixture,
+  parseMvmCalls,
+  parseSystemdRunCalls,
+} from './daily-update-whole-path-mvm-fixture.ts';
 
 import {
   FAKE_NOTIFY_SEND,
@@ -65,6 +75,16 @@ import {
 export type RecordedGhCall = RecordedGhCallShape;
 
 /**
+ A call the stand-in `mvm` received; defined in `daily-update-whole-path-fixture-types.ts`.
+ */
+export type RecordedMvmCall = RecordedMvmCallShape;
+
+/**
+ A call the stand-in `systemd-run` received; defined in `daily-update-whole-path-fixture-types.ts`.
+ */
+export type RecordedSystemdRunCall = RecordedSystemdRunCallShape;
+
+/**
  What the whole run left behind; defined in `daily-update-whole-path-fixture-types.ts`.
  */
 export type WholePathResult = WholePathResultShape;
@@ -84,51 +104,6 @@ const SOURCE_DIRECTORY = join(import.meta.dirname,);
  Name of the stand-in notifier program in the fixture's program folder.
  */
 const NOTIFIER_STAND_IN_NAME = 'daily-update-notification-stand-in';
-
-/**
- Reads one line the stand-in `gh` recorded.
-
- @param line - one JSON line
-
- @returns the recorded call
-
- @throws Error when the line is not a recorded call
-
- @example
- ```ts
- const call = parseGhCall('{"args":[],"stdin":"","environment":{}}',);
- ```
- */
-export function parseGhCall(line: string,): RecordedGhCall {
-  /**
-   The parsed line.
-   */
-  const parsed: unknown = JSON.parse(line,);
-  if (
-    ((typeof parsed) !== 'object') || (parsed === null)
-      || (!('args' in parsed))
-      || (!Array.isArray(parsed.args,))
-      || (!('stdin' in parsed))
-      || ((typeof parsed.stdin) !== 'string')
-      || (!('environment' in parsed))
-      || ((typeof parsed.environment) !== 'object')
-      || (parsed.environment === null)
-  ) {
-    throw new Error(`the stand-in gh recorded a line that is not a call: ${line}`,);
-  }
-  /**
-   The environment values the call carried, as text.
-   */
-  const environment: Record<string, string> = {};
-  for (const [name, value,] of Object.entries(parsed.environment,))
-    environment[name] = String(value,);
-  return {
-    args: parsed.args
-      .map(String,),
-    stdin: parsed.stdin,
-    environment,
-  };
-}
 
 /**
  Runs the real daily update over the disposable repository with the stand-in `gh`.
@@ -156,6 +131,8 @@ export async function runWholePath({
   pnpmSkipsLockfileWrite,
   cargoShadowSkipsLockWrite,
   hasGlobalToolchain,
+  mvmFailBackends = [],
+  mvmUnusableBackends = [],
 }: WholePathOptions,): Promise<WholePathResult> {
   /**
    The disposable folder that holds the whole run, removed when the function ends.
@@ -213,6 +190,23 @@ export async function runWholePath({
     'notifications.jsonl',
   );
   /**
+   Fixture home folder the cloud credential stores live under.
+   */
+  const home = join(
+    base,
+    'home',
+  );
+  /**
+   The stand-in mvm programs, their logs and the environment entries they add.
+   */
+  const mvmFixture = await layOutMvmFixture({
+    base,
+    bin,
+    home,
+    mvmFailBackends,
+    mvmUnusableBackends,
+  },);
+  /**
    Environment of every process: the stand-ins first on `PATH`, fixture-owned homes, no ambient credentials.
    */
   const environment: Readonly<Record<string, string>> = {
@@ -221,10 +215,7 @@ export async function runWholePath({
       '/usr/bin',
       '/bin',
     ].join(delimiter,),
-    HOME: join(
-      base,
-      'home',
-    ),
+    HOME: home,
     XDG_CONFIG_HOME: join(
       base,
       'config',
@@ -260,6 +251,7 @@ export async function runWholePath({
     FIXTURE_PNPM_SKIPS_LOCKFILE_WRITE: pnpmSkipsLockfileWrite ? '1' : '0',
     FIXTURE_CARGO_SHADOW_SKIPS_LOCK_WRITE: cargoShadowSkipsLockWrite ? '1' : '0',
     FIXTURE_GLOBAL_LOCK: globalLock,
+    ...mvmFixture.environment,
   };
   // Only the program folders the fixture names are on `PATH`: the folder that holds the node symlink also holds the
   // repository's Git wrapper, which needs a user service manager that a disposable repository must not start.
@@ -299,14 +291,6 @@ export async function runWholePath({
       directory: bin,
       name: NOTIFIER_STAND_IN_NAME,
       content: FAKE_NOTIFY_SEND,
-    },),
-    put({
-      path: ghLog,
-      content: '',
-    },),
-    put({
-      path: notificationLog,
-      content: '',
     },),
     // A machine that never had a machine-global toolchain has neither file; the fixture must not paint one in.
     ...hasGlobalToolchain
@@ -404,7 +388,9 @@ export async function runWholePath({
       .filter(function nonEmpty(line,) {
         return line !== '';
       },)
-      .map(parseGhCall,),
+      .map(function parseCall(line,) {
+        return parseGhCall(line,);
+      },),
     notifications: parseNotificationRecords(await readTextOrEmpty(notificationLog,),),
     commitSubjects: commits.map(function subjectOf(commit,) {
       return commit.subject;
@@ -414,5 +400,7 @@ export async function runWholePath({
     pendingText,
     globalLockExists: globalLockAfter !== undefined,
     globalPlanExists: globalPlanAfter !== undefined,
+    mvmCalls: parseMvmCalls(await readTextOrEmpty(mvmFixture.mvmLog,),),
+    systemdRunCalls: parseSystemdRunCalls(await readTextOrEmpty(mvmFixture.systemdRunLog,),),
   };
 }

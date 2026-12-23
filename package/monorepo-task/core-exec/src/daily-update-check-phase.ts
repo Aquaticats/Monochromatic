@@ -107,6 +107,10 @@ export async function attemptStep<Value,>({
 
  @param groups - the update's groups in the order they run
 
+ @param updateImages - after the groups' commits, the step that renews the mvm images
+
+ @param releaseRunLock - releases the checkout's run lock before work that outlives this run
+
  @returns the groups' reports, the exit status the update alone decides, and what the checks found
 
  @example
@@ -118,10 +122,18 @@ export async function runUpdateWithChecks({
   effects,
   checkEffects,
   groups,
+  releaseRunLock,
+  updateImages,
 }: {
   readonly effects: DailyUpdateEffects;
   readonly checkEffects: CheckEffects;
   readonly groups: readonly UpdateGroup[];
+  readonly releaseRunLock?: () => Promise<void>;
+  readonly updateImages?: (request: {
+    readonly effects: DailyUpdateEffects;
+    readonly problems: string[];
+    readonly releaseRunLock?: () => Promise<void>;
+  },) => Promise<void>;
 },): Promise<UpdateWithChecksResult> {
   /**
    Problems of the check phase, told to the owner at the end.
@@ -226,6 +238,20 @@ export async function runUpdateWithChecks({
       },);
     },
   },);
+  if (updateImages !== undefined) {
+    await attemptStep({
+      effects,
+      problems,
+      name: 'Updating the mvm images',
+      run: function images() {
+        return updateImages({
+          effects,
+          problems,
+          ...(releaseRunLock === undefined ? {} : { releaseRunLock, }),
+        },);
+      },
+    },);
+  }
   // One notification for the whole run: the groups' problems and the checks' problems together, then what the check
   // pass selected and skipped and when the last full Rust pass ran.
   /**

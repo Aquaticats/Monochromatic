@@ -266,7 +266,8 @@ async function readTextOrEmpty(path: string,): Promise<string> {
     );
   }
   catch (error) {
-    if (!(Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')))
+    if (!(Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT')))
       throw error;
     say(`${path} does not exist: ${error.message}`,);
     return '';
