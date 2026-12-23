@@ -1,0 +1,99 @@
+//! The engine as Kotlin drives it:
+//! its handle,
+//! its worker thread and the stand-in output.
+//! It shows that each call reaches the worker and that what is heard follows.
+
+use std::os::fd::AsRawFd;
+use std::time::{
+    Duration,
+    Instant,
+};
+
+use super::Engine;
+use crate::engine_worker::test_output::{
+    FakeSpeaker,
+    TRACK_RATE,
+    wav_track,
+};
+
+// How long a step may take before the test gives up on it; the worker answers within milliseconds,
+// and the deadline only keeps a broken engine from hanging the run.
+const DEADLINE: Duration = Duration::from_secs(30);
+// The pause between two looks.
+const LOOK: Duration = Duration::from_millis(2);
+// The first and the second part of the test track, told apart by their sign.
+const FIRST: i16 = i16::MAX / 2 + 1;
+const SECOND: i16 = -FIRST;
+
+// Looks until the answer is there.
+fn wait_for<T>(
+    what: &str,
+    mut look: impl FnMut() -> Option<T>,
+) -> T {
+    let start = Instant::now();
+    loop {
+        if let Some(found) = look() {
+            return found;
+        }
+        assert!(start.elapsed() < DEADLINE, "never saw {what}");
+        std::thread::sleep(LOOK);
+    }
+}
+
+// The first sample of the next block that has sound, as a device asking over and over would hear it.
+fn next_sound(
+    speaker: &FakeSpeaker,
+    wanted: impl Fn(f32) -> bool,
+) -> f32 {
+    return wait_for("the wanted sound", || {
+        return speaker.pull(4)?.first().copied().filter(|sample| return *sample != 0.0 && wanted(*sample));
+    });
+}
+
+// Load, pause, resume, volume, gain, seek, end and a failed load, each through the handle's own calls.
+#[test]
+fn a_track_is_played_paused_sought_and_ended_through_the_engine() {
+    let speaker = FakeSpeaker::default();
+    let mut engine = Engine::spawn_with_output(speaker.clone()).expect("the worker thread starts");
+    let second = TRACK_RATE as usize;
+    let mut samples = vec![FIRST; second];
+    samples.extend(vec![SECOND; second]);
+    let track = wav_track(&samples);
+
+    engine.load(track.as_raw_fd(), true, 0.5).expect("the load is queued");
+    let at_start = next_sound(&speaker, |_| return true);
+    assert_eq!(at_start, 0.25);
+    assert!(engine.is_playing());
+    assert!(engine.play_when_ready());
+    assert_eq!(engine.duration_sec(), 2.0);
+    assert!(engine.position_sec() > 0.0);
+
+    engine.pause();
+    let paused_at = engine.position_sec();
+    assert_eq!(speaker.pull(4), Some(vec![0.0; 4]));
+    assert_eq!(engine.position_sec(), paused_at);
+    assert!(!engine.is_playing());
+    assert!(!engine.play_when_ready());
+    engine.play();
+    assert_eq!(next_sound(&speaker, |_| return true), 0.25);
+
+    engine.set_volume(0.5);
+    assert_eq!(next_sound(&speaker, |_| return true), 0.125);
+    engine.set_normalization_gain(0.25);
+    next_sound(&speaker, |sample| return sample < 0.125);
+
+    engine.seek_to(1.0);
+    next_sound(&speaker, |sample| return sample < 0.0);
+    assert!(engine.position_sec() >= 1.0);
+
+    wait_for("the end of the track", || {
+        speaker.pull(second);
+        return engine.is_ended().then_some(());
+    });
+    assert!(!engine.is_playing());
+
+    assert_eq!(engine.failed_load(), 0);
+    let nothing = std::fs::File::open("/dev/null").expect("an empty file");
+    engine.load(nothing.as_raw_fd(), true, 1.0).expect("the load is queued");
+    wait_for("the failed load", || return (engine.failed_load() == 2).then_some(()));
+}

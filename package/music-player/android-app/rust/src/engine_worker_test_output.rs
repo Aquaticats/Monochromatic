@@ -32,6 +32,7 @@ use std::sync::{
 /// ```
 use std::sync::atomic::{
     AtomicBool,
+    AtomicUsize,
     Ordering,
 };
 
@@ -174,4 +175,60 @@ impl Drop for FakeStream {
     fn drop(&mut self) {
         *self.speaker.render_slot() = None;
     }
+}
+
+/// The rate of the tracks the engine's tests make:
+/// low,
+/// so a track of seconds is small.
+pub(crate) const TRACK_RATE: u32 = 8000;
+
+/// What:
+///      `pub(crate) fn wav_track(samples: &[i16]) -> std::fs::File` makes a one-channel 16-bit WAV file
+///      of these samples and returns it open.
+///      `&[i16]` is a lent run of signed 16-bit integers,
+///      `std::fs::File` an open file.
+/// Why:
+///      A load takes an open file,
+///      as the app hands one over,
+///      and the real decoder reads it.
+///      The name is removed at once,
+///      so no run leaves a file behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function wavTrack(samples: Int16Array): FileHandle
+/// ```
+pub(crate) fn wav_track(samples: &[i16]) -> std::fs::File {
+    /// What:
+    ///      A counter every call moves on,
+    ///      shared by the threads of one test run.
+    /// Why:
+    ///      Two tracks of one process get two names.
+    static MADE: AtomicUsize = AtomicUsize::new(0);
+    let number = MADE.fetch_add(1, Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!("musicplayer-native-{}-{number}.wav", std::process::id()));
+    let data_bytes = (samples.len() * size_of::<i16>()) as u32;
+    let block_align = size_of::<i16>() as u16;
+    let mut bytes: Vec<u8> = Vec::new();
+    bytes.extend_from_slice(b"RIFF");
+    // The size of what follows this field: the rest of the header and the samples.
+    bytes.extend_from_slice(&(data_bytes + 36).to_le_bytes());
+    bytes.extend_from_slice(b"WAVEfmt ");
+    // The format chunk of plain PCM: its size, the PCM tag, one channel.
+    bytes.extend_from_slice(&16u32.to_le_bytes());
+    bytes.extend_from_slice(&1u16.to_le_bytes());
+    bytes.extend_from_slice(&1u16.to_le_bytes());
+    bytes.extend_from_slice(&TRACK_RATE.to_le_bytes());
+    bytes.extend_from_slice(&(TRACK_RATE * u32::from(block_align)).to_le_bytes());
+    bytes.extend_from_slice(&block_align.to_le_bytes());
+    bytes.extend_from_slice(&(i16::BITS as u16).to_le_bytes());
+    bytes.extend_from_slice(b"data");
+    bytes.extend_from_slice(&data_bytes.to_le_bytes());
+    for sample in samples {
+        bytes.extend_from_slice(&sample.to_le_bytes());
+    }
+    std::fs::write(&path, bytes).expect("the test track is written");
+    let file = std::fs::File::open(&path).expect("the test track opens");
+    std::fs::remove_file(&path).expect("the test track's name is removed");
+    return file;
 }

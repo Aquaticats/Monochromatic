@@ -1,7 +1,11 @@
 //! Tests for the worker's seek and output-reconfiguration failure paths.
 
 use super::*;
-use super::test_output::FakeSpeaker;
+use super::test_output::{
+    FakeSpeaker,
+    TRACK_RATE,
+    wav_track,
+};
 use crate::decode::{
     AudioSpec,
     Source,
@@ -76,4 +80,155 @@ fn a_failed_output_start_leaves_no_ring_producer_behind() {
     assert!(result.is_err());
     assert!(state.prod.is_none());
     assert!(state.stream.is_none());
+}
+
+// A sample of a test track as 16-bit PCM and the value the decoder makes of it.
+const HALF: i16 = i16::MAX / 2 + 1;
+const HALF_VALUE: f32 = 0.5;
+// A second value, told apart from the first by its sign.
+const OTHER: i16 = -(HALF / 2);
+const OTHER_VALUE: f32 = -0.25;
+
+// A worker with nothing loaded, the stand-in it plays into, and its control block.
+fn idle_worker() -> (WorkerState<FakeSpeaker>, FakeSpeaker, Arc<Control>) {
+    let speaker = FakeSpeaker::default();
+    let state = WorkerState::new(speaker.clone());
+    return (state, speaker, Arc::new(Control::new()));
+}
+
+// Decodes until the ring takes no more or the track has no more.
+fn fill(
+    state: &mut WorkerState<FakeSpeaker>,
+    control: &Control,
+) {
+    while pump(state, control) {}
+}
+
+// One block of a loaded track.
+fn block(speaker: &FakeSpeaker) -> Vec<f32> {
+    return speaker.pull(4).expect("an output is open");
+}
+
+// A load opens an output of the track's format, publishes its facts and starts at the gain it was given.
+#[test]
+fn a_loaded_track_starts_at_its_starting_gain_with_its_facts_published() {
+    let (mut state, speaker, control) = idle_worker();
+    let gain: f32 = 0.5;
+    let frames = TRACK_RATE as usize * 2;
+
+    handle_load(&mut state, &control, wav_track(&vec![HALF; frames]), true, gain);
+    fill(&mut state, &control);
+
+    assert_eq!(speaker.opened(), vec![(TRACK_RATE, 1)]);
+    assert_eq!(control.rate.load(Ordering::Acquire), TRACK_RATE);
+    assert_eq!(control.duration_ms.load(Ordering::Acquire), 2000);
+    assert!(control.playing.load(Ordering::Acquire));
+    assert_eq!(block(&speaker), vec![HALF_VALUE * gain; 4]);
+}
+
+// A track that is paused gives silence, moves no position and keeps its samples for the resume.
+#[test]
+fn a_paused_track_is_silent_and_resumes_where_it_stopped() {
+    let (mut state, speaker, control) = idle_worker();
+    let mut samples = vec![HALF; 4];
+    samples.extend([OTHER; 4]);
+
+    handle_load(&mut state, &control, wav_track(&samples), false, 1.0);
+    fill(&mut state, &control);
+
+    assert_eq!(block(&speaker), vec![0.0; 4]);
+    assert_eq!(control.frames_played.load(Ordering::Acquire), 0);
+    control.playing.store(true, Ordering::Release);
+    assert_eq!(block(&speaker), vec![HALF_VALUE; 4]);
+    control.playing.store(false, Ordering::Release);
+    assert_eq!(block(&speaker), vec![0.0; 4]);
+    control.playing.store(true, Ordering::Release);
+    assert_eq!(block(&speaker), vec![OTHER_VALUE; 4]);
+}
+
+// The last samples are followed by silence and the end flag, and the next load starts clean.
+#[test]
+fn a_track_ends_with_its_last_sample_and_the_next_load_starts_clean() {
+    let (mut state, speaker, control) = idle_worker();
+
+    handle_load(&mut state, &control, wav_track(&[HALF; 6]), true, 1.0);
+    fill(&mut state, &control);
+    assert_eq!(block(&speaker), vec![HALF_VALUE; 4]);
+    assert!(!control.ended.load(Ordering::Acquire));
+    assert_eq!(block(&speaker), vec![HALF_VALUE, HALF_VALUE, 0.0, 0.0]);
+    assert!(control.ended.load(Ordering::Acquire));
+    assert_eq!(control.frames_played.load(Ordering::Acquire), 6);
+
+    handle_load(&mut state, &control, wav_track(&[OTHER; 8]), true, 1.0);
+    assert!(!control.ended.load(Ordering::Acquire));
+    assert_eq!(control.frames_played.load(Ordering::Acquire), 0);
+    fill(&mut state, &control);
+    assert_eq!(block(&speaker), vec![OTHER_VALUE; 4]);
+}
+
+// A load in the middle of a track drops what was decoded of it and not yet heard.
+#[test]
+fn a_change_of_track_drops_the_samples_of_the_old_one() {
+    let (mut state, speaker, control) = idle_worker();
+
+    handle_load(&mut state, &control, wav_track(&vec![HALF; TRACK_RATE as usize * 3]), true, 1.0);
+    fill(&mut state, &control);
+    // The ring is full and part of a chunk waits for room, or there would be nothing to drop.
+    assert!(state.pending_pos < state.pending.len());
+    handle_load(&mut state, &control, wav_track(&[OTHER; 8]), true, 1.0);
+    fill(&mut state, &control);
+
+    assert_eq!(block(&speaker), vec![OTHER_VALUE; 4]);
+}
+
+// A seek plays from the new place, publishes it, and drops what was decoded before it.
+// The target lies well inside the second part: the WAV reader lands on the packet boundary before the target,
+// so the first samples after a seek may be up to one packet early.
+#[test]
+fn a_seek_plays_from_the_new_place_and_publishes_it() {
+    let (mut state, speaker, control) = idle_worker();
+    let second = TRACK_RATE as usize;
+    let mut samples = vec![HALF; second * 2];
+    samples.extend(vec![OTHER; second]);
+
+    handle_load(&mut state, &control, wav_track(&samples), true, 1.0);
+    fill(&mut state, &control);
+    assert!(state.pending_pos < state.pending.len());
+    assert_eq!(block(&speaker), vec![HALF_VALUE; 4]);
+    control.ended.store(true, Ordering::Release);
+    handle_seek(&mut state, &control, 2.5);
+    fill(&mut state, &control);
+
+    assert_eq!(control.start_frame.load(Ordering::Acquire), u64::from(TRACK_RATE) * 5 / 2);
+    assert_eq!(control.frames_played.load(Ordering::Acquire), 0);
+    assert!(!control.ended.load(Ordering::Acquire));
+    assert_eq!(block(&speaker), vec![OTHER_VALUE; 4]);
+}
+
+// An output that cannot be opened again after a seek takes the track with it, so nothing decodes into nowhere.
+#[test]
+fn an_output_that_cannot_reopen_after_a_seek_drops_the_track() {
+    let (mut state, speaker, control) = idle_worker();
+    handle_load(&mut state, &control, wav_track(&[HALF; 8]), true, 1.0);
+    speaker.refuse_openings();
+
+    handle_seek(&mut state, &control, 0.0);
+
+    assert!(state.source.is_none());
+    assert!(state.stream.is_none());
+    assert!(speaker.pull(4).is_none());
+}
+
+// A load whose output does not open is reported by its number, with no track facts left behind.
+#[test]
+fn a_load_whose_output_cannot_open_is_reported_as_failed() {
+    let (mut state, speaker, control) = idle_worker();
+    speaker.refuse_openings();
+
+    handle_load(&mut state, &control, wav_track(&[HALF; 8]), true, 1.0);
+
+    assert_eq!(control.failed_load.load(Ordering::Acquire), 1);
+    assert_eq!(control.rate.load(Ordering::Acquire), 0);
+    assert!(!control.playing.load(Ordering::Acquire));
+    assert!(state.source.is_none());
 }

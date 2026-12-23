@@ -1555,3 +1555,17 @@ impl Drop for Engine {
         }
     }
 }
+
+/// What:
+///      `#[cfg(test)] #[path = "engine_tests.rs"] mod tests;` attaches the sibling file of tests,
+///      compiled by the test runner only.
+/// Why:
+///      The handle and its worker thread are driven together over a stand-in output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // engine.test.ts
+/// ```
+#[cfg(test)]
+#[path = "engine_tests.rs"]
+mod tests;
