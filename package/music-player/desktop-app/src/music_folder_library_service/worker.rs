@@ -1,9 +1,6 @@
 //! The message loop and failure-notice conversion of the desktop worker.
 
 /// What:
-/// imports `super::*` so worker can reach the shared types and helpers it names.
-use super::*;
-/// What:
 /// imports `truepeak_core::Decision` so worker can reach the shared types and helpers it names.
 use truepeak_core::Decision;
 /// What:

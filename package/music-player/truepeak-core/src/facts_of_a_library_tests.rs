@@ -683,7 +683,7 @@ fn watcher_changes_add_and_change_files_and_mark_removed_gone_leaving_others_alo
     let gone = measured_fact(b"gone.flac", 20, NON_WHOLE_TIME + 1, 0.6, DecisionKind::FullScanExact, identity);
     let mut facts = LibraryFacts::from_own_records(identity, vec![kept, gone]);
     let added = observed(b"new.flac", 30, NON_WHOLE_TIME + 2);
-    let report = facts.apply_changes(&[added.clone()], &[b"gone.flac".to_vec()], 12);
+    let report = facts.apply_changes(std::slice::from_ref(&added), &[b"gone.flac".to_vec()], 12);
     assert_eq!(ids(&report.new_files), vec![b"new.flac".as_slice()]);
     assert_eq!(ids(&report.gone), vec![b"gone.flac".as_slice()]);
     let list = facts.launch_list();

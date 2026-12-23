@@ -1098,13 +1098,13 @@ fn a_read_only_folder_tells_settings_and_a_write_after_it_is_writable_clears_it(
             "Settings was told about the folder"
         );
     }
-    let mut permissions = std::fs::metadata(&cache_folder).expect("cache metadata").permissions();
+    let mut writable_permissions = std::fs::metadata(&cache_folder).expect("cache metadata").permissions();
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        permissions.set_mode(0o755);
+        writable_permissions.set_mode(0o755);
     }
-    std::fs::set_permissions(&cache_folder, permissions).expect("make cache folder writable");
+    std::fs::set_permissions(&cache_folder, writable_permissions).expect("make cache folder writable");
     for entry in std::fs::read_dir(&cache_folder).expect("cache folder").filter_map(|e| return e.ok()) {
         let mut file_permissions = std::fs::metadata(entry.path()).expect("metadata").permissions();
         #[cfg(unix)]
@@ -1167,7 +1167,7 @@ fn a_measured_batch_goes_to_the_facts_with_one_write() {
     let after = cache_snapshot(&root.join(".monochromatic-music-player"));
     let changed = after
         .iter()
-        .filter(|(name, bytes, _)| return !before.iter().any(|(old, old_bytes, _)| old == name && old_bytes == bytes))
+        .filter(|(name, bytes, _)| return !before.iter().any(|(old, old_bytes, _)| return old == name && old_bytes == bytes))
         .count();
     assert_eq!(changed, 1, "the two measured levels went out in one facts write");
 }
