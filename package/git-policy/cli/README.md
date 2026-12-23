@@ -11231,6 +11231,20 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   Google Cloud,
   the virtual provider and libvirt.
   `--checks-deadline-seconds <count>` bounds each check.
+  On Google Cloud the create also carries `--delete-after <duration>`,
+  with a time computed from the existing preparation,
+  checks,
+  gate,
+  log-follow and destroy bounds plus this call's checks deadline;
+  `--keep-machine` adds one following call's bounds because a later call does not extend the creation time,
+  every other backend keeps its previous create words,
+  and the virtual provider gets no option because `mvm` refuses it there
+  (`package/mvm/cli/README.md`,
+  `--delete-after`).
+  The time is capped at Google Cloud's longest accepted run time of 120 days
+  (`package/mvm/cli/README.md`,
+  Google's run-time limits),
+  so a huge deadline still creates a machine.
 - On OVHcloud the machine is made from the catalogue image `Ubuntu 26.04`
   (`package/git-policy/cli.container-tests/src/rented_options_machine_image.rs`),
   because a gate's containers run on the machine's own kernel

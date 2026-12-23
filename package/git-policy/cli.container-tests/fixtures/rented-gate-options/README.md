@@ -50,6 +50,12 @@ the Rust port and its test binding.
 The source files are byte-identical at branch HEAD `3af15d15c180d57222bb899de1a05b70365f0930`
 and at the recorded capture commit.
 
+One expected value no longer matches that capture:
+`machine-image/gateMachineCreateWords/create-words-gcloud` now holds the
+`--delete-after <duration>` words issue 7258's second point adds for a Google
+Cloud gate or checks call.
+All other cases stay as captured.
+
 The cases cover the terms of these TypeScript test files:
 
 - `package/git-policy/cli/bin/native-rented-gate-options.unit.test.ts`.

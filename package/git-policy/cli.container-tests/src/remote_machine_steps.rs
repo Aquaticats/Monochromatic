@@ -39,9 +39,9 @@ use crate::rented_commit_source::RentedFetchedCommit;
 
 /// How much longer the log follower waits past an action's own timeout,
 /// so the step's own timeout refusal is read before the follower gives up.
-pub(crate) const FOLLOW_FINISH_MARGIN_MS: i64 = 120_000;
+pub const FOLLOW_FINISH_MARGIN_MS: i64 = 120_000;
 /// The bound the prepare script runs inside the machine under.
-pub(crate) const PREPARE_TIMEOUT_MS: i64 = 1_800_000;
+pub const PREPARE_TIMEOUT_MS: i64 = 1_800_000;
 
 /// What:
 ///  `fn failure_of_pins` turns a pins read failure into the rented machine failure of the same class.
