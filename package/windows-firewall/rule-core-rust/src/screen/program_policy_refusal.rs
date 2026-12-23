@@ -63,22 +63,6 @@ use crate::screen::text::sanitize_external;
 use crate::word_lookup_types::ProgramMatch;
 
 /// What:
-///     `indented_line` wraps one sentence in the two-space screen margin.
-/// Why:
-///     Every sentence of this refusal lines up like the confirmations it stands beside.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const indentedLine = (text: string): Line => Line.plain(`  ${text}`);
-/// ```
-fn indented_line(text: &str) -> Line {
-    // What: `format!` builds an owned `String` and `&full` borrows it for `Line::plain`.
-    // Why: Every sentence starts with the same two-space margin.
-    let full: String = format!("  {text}");
-    return Line::plain(&full);
-}
-
-/// What:
 ///     `program_blocked_by_policy_screen` names every policy rule keeping a program off the internet
 ///     and says allowing changes nothing.
 /// Why:
@@ -99,7 +83,7 @@ pub fn program_blocked_by_policy_screen(
     let name: String = program_display_name(program);
     for rule_name in rule_names {
         let safe_name: String = sanitize_external(rule_name);
-        lines.push(indented_line(&format!(
+        lines.push(Line::indented(&format!(
             "A rule named \"{safe_name}\" keeps {name} off the internet."
         )));
     }
@@ -108,7 +92,7 @@ pub fn program_blocked_by_policy_screen(
     } else {
         "Whoever manages this PC set those rules, so allowing changes nothing."
     };
-    lines.push(indented_line(closing));
-    lines.push(indented_line("Nothing was changed."));
+    lines.push(Line::indented(closing));
+    lines.push(Line::indented("Nothing was changed."));
     return Screen::new(lines, None);
 }

@@ -163,22 +163,6 @@ use crate::screen::values::{
 use crate::windows_programs::is_windows_itself;
 
 /// What:
-///     `change_confirmation_line` builds a plain confirmation sentence line with a two-space lead.
-/// Why:
-///     Every confirmation line starts indented by two spaces.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function indentedLine(text: string): Line { return Line.plain(`  ${text}`); }
-/// ```
-fn indented_line(text: &str) -> Line {
-    // What: `format!` builds an owned `String`; `&full` borrows it for `Line::plain`.
-    // Why: Every confirmation sentence starts with the same two-space margin.
-    let full: String = format!("  {text}");
-    return Line::plain(&full);
-}
-
-/// What:
 ///     `program_change_confirmation_screen` shows the program file and full path before allowing or blocking it,
 ///     with any blocked folder,
 ///     signer or shared-host warning.
@@ -210,14 +194,14 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
         ]);
         lines.push(Line::new(name_spans));
         // The second line says what Windows itself does on the network.
-        lines.push(indented_line(
+        lines.push(Line::indented(
             "It opens shared folders and looks for other PCs on the network.",
         ));
         // The third line says what this answer lets Windows do or stops it doing.
         if is_allow {
-            lines.push(indented_line("Allowing it lets Windows reach them."));
+            lines.push(Line::indented("Allowing it lets Windows reach them."));
         } else {
-            lines.push(indented_line(
+            lines.push(Line::indented(
                 "Blocking it keeps Windows from reaching them, so shared folders may stop opening.",
             ));
         }
@@ -235,7 +219,7 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
             Span::plain(" runs many parts of Windows at once."),
         ]);
         lines.push(Line::new(first_spans));
-        lines.push(indented_line(
+        lines.push(Line::indented(
             "Allowing it would let all of them use the internet, not just the one that was stopped.",
         ));
         for rule_line in blocking_rules_lines(change) {
@@ -265,15 +249,15 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
         let folder_text: String = sanitized_path(&folder.path);
         let other: usize = folder.other_programs_blocked;
         if other == 0 {
-            lines.push(indented_line(&format!(
+            lines.push(Line::indented(&format!(
                 "You blocked its folder, {folder_text}."
             )));
         } else if other == 1 {
-            lines.push(indented_line(&format!(
+            lines.push(Line::indented(&format!(
                 "You blocked its folder, {folder_text}. The other program stays blocked."
             )));
         } else {
-            lines.push(indented_line(&format!(
+            lines.push(Line::indented(&format!(
                 "You blocked its folder, {folder_text}. The other {other} stay blocked."
             )));
         }
@@ -284,7 +268,7 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
         && !company.trim().is_empty()
     {
         let company_text: String = sanitize_external(company);
-        lines.push(indented_line(&format!(
+        lines.push(Line::indented(&format!(
             "Signed by {company_text}, so this also covers its updates."
         )));
     }
@@ -339,7 +323,7 @@ pub fn folder_block_confirmation_screen(request: &FolderBlockRequest) -> Screen 
     lines.push(folder_looking_line(&request.path, request.program_count));
     lines.push(Line::empty());
     if request.program_count == 0 {
-        lines.push(indented_line(
+        lines.push(Line::indented(
             "Programs that appear in this folder later will be blocked, by themselves.",
         ));
     } else {
@@ -348,7 +332,7 @@ pub fn folder_block_confirmation_screen(request: &FolderBlockRequest) -> Screen 
             .programs_with_own_decision
             .min(request.program_count);
         if own == 0 {
-            lines.push(indented_line(
+            lines.push(Line::indented(
                 "None of them will be able to use the internet.",
             ));
         } else {
@@ -361,16 +345,16 @@ pub fn folder_block_confirmation_screen(request: &FolderBlockRequest) -> Screen 
             // `.saturating_sub` subtracts without going below zero when all keep their own answer.
             let rest: usize = request.program_count.saturating_sub(own);
             if rest == 0 {
-                lines.push(indented_line(&format!(
+                lines.push(Line::indented(&format!(
                     "{keep} None of them follows this folder decision."
                 )));
             } else {
-                lines.push(indented_line(&format!(
+                lines.push(Line::indented(&format!(
                     "{keep} The rest will be stopped from using the internet."
                 )));
             }
         }
-        lines.push(indented_line(
+        lines.push(Line::indented(
             "Programs that appear in this folder later are blocked too, by themselves.",
         ));
     }
@@ -392,7 +376,7 @@ pub fn folder_allow_confirmation_screen(request: &FolderAllowRequest) -> Screen 
     lines.push(folder_looking_line(&request.path, request.program_count));
     lines.push(Line::empty());
     if request.program_count == 0 {
-        lines.push(indented_line(
+        lines.push(Line::indented(
             "Programs that appear in this folder later will be allowed, by themselves.",
         ));
     } else {
@@ -402,7 +386,7 @@ pub fn folder_allow_confirmation_screen(request: &FolderAllowRequest) -> Screen 
         let blocked: usize = request.programs_blocked_by_other_rules;
         if own == 0 {
             if blocked == 0 {
-                lines.push(indented_line(
+                lines.push(Line::indented(
                     "All of them will be able to use the internet.",
                 ));
             }
@@ -414,15 +398,15 @@ pub fn folder_allow_confirmation_screen(request: &FolderAllowRequest) -> Screen 
             };
             let rest: usize = request.program_count.saturating_sub(own);
             if rest == 0 {
-                lines.push(indented_line(&format!(
+                lines.push(Line::indented(&format!(
                     "{keep} None of them follows this folder decision."
                 )));
             } else if blocked == 0 {
-                lines.push(indented_line(&format!(
+                lines.push(Line::indented(&format!(
                     "{keep} The rest can use the internet."
                 )));
             } else {
-                lines.push(indented_line(&keep));
+                lines.push(Line::indented(&keep));
             }
         }
         // "Of them" means the programs that were found,
@@ -430,7 +414,7 @@ pub fn folder_allow_confirmation_screen(request: &FolderAllowRequest) -> Screen 
         for blocked_line in folder_blocked_by_other_rules_lines(request) {
             lines.push(blocked_line);
         }
-        lines.push(indented_line(
+        lines.push(Line::indented(
             "Programs that appear in this folder later are allowed too, by themselves.",
         ));
     }

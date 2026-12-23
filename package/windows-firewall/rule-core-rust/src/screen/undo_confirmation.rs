@@ -114,17 +114,6 @@ use crate::screen::values::{
 };
 
 /// What:
-///     `indented_line` wraps one sentence in the two-space screen margin.
-/// Why:
-///     Undo lines share the indentation of every confirmation screen.
-fn indented_line(text: &str) -> Line {
-    // What: `format!` builds an owned `String` and `&full` borrows it for `Line::plain`.
-    // Why: Every undo sentence starts with the same two-space margin.
-    let full: String = format!("  {text}");
-    return Line::plain(&full);
-}
-
-/// What:
 ///     `undo_rule_phrase` writes the relative clause that says what an existing rule did.
 /// Why:
 ///     `you deleted the rule "X", which ...` needs a verb phrase that reads as one sentence.
@@ -309,13 +298,13 @@ pub fn undo_confirmation_screen(
             } else {
                 undo_after_sentence(true, &undo.after, now_unix_seconds, false)
             };
-            lines.push(indented_line(&format!(
+            lines.push(Line::indented(&format!(
                 "{ago} you allowed {file_name}. {after}"
             )));
             lines.push(program_place_line("  ", path));
             if !restored_rule_names.is_empty() {
                 let returned: String = restored_rules_sentence(restored_rule_names.as_slice());
-                lines.push(indented_line(&returned));
+                lines.push(Line::indented(&returned));
             }
         }
         UndoneChange::ProgramBlocked {
@@ -323,7 +312,7 @@ pub fn undo_confirmation_screen(
         } => {
             let file_name: String = program_file_name(path);
             let after: String = undo_after_sentence(false, &undo.after, now_unix_seconds, false);
-            lines.push(indented_line(&format!(
+            lines.push(Line::indented(&format!(
                 "{ago} you blocked {file_name}. {after}"
             )));
             lines.push(program_place_line("  ", path));
@@ -333,7 +322,7 @@ pub fn undo_confirmation_screen(
         } => {
             let folder_text: String = sanitized_path(path);
             let after: String = undo_after_sentence(true, &undo.after, now_unix_seconds, true);
-            lines.push(indented_line(&format!(
+            lines.push(Line::indented(&format!(
                 "{ago} you allowed the folder {folder_text}. {after}"
             )));
         }
@@ -342,7 +331,7 @@ pub fn undo_confirmation_screen(
         } => {
             let folder_text: String = sanitized_path(path);
             let after: String = undo_after_sentence(false, &undo.after, now_unix_seconds, true);
-            lines.push(indented_line(&format!(
+            lines.push(Line::indented(&format!(
                 "{ago} you blocked the folder {folder_text}. {after}"
             )));
         }
@@ -354,11 +343,11 @@ pub fn undo_confirmation_screen(
             let restored: Option<&String> = restored_rule_name.as_ref();
             // `if let Some(rule_name)` runs only when a Windows rule comes back.
             if let Some(rule_name) = restored {
-                lines.push(indented_line(&format!(
+                lines.push(Line::indented(&format!(
                     "{ago} you let in visitors on port {port}. They will be turned away again."
                 )));
                 let safe_name: String = sanitize_external(rule_name);
-                lines.push(indented_line(&format!(
+                lines.push(Line::indented(&format!(
                     "The rule \"{safe_name}\" comes back."
                 )));
             } else {
@@ -368,7 +357,7 @@ pub fn undo_confirmation_screen(
                         ..
                     } => {
                         let safe_name: String = sanitize_external(name);
-                        lines.push(indented_line(&format!(
+                        lines.push(Line::indented(&format!(
                             "{ago} you let in visitors on port {port}. The rule \"{safe_name}\" still lets them in."
                         )));
                     }
@@ -376,12 +365,12 @@ pub fn undo_confirmation_screen(
                         rules_read_failed: true,
                         ..
                     } => {
-                        lines.push(indented_line(&format!(
+                        lines.push(Line::indented(&format!(
                             "{ago} you let in visitors on port {port}. Other rules could not be read, so what happens to visitors now is unknown."
                         )));
                     }
                     _ => {
-                        lines.push(indented_line(&format!(
+                        lines.push(Line::indented(&format!(
                             "{ago} you let in visitors on port {port}. They will be turned away again."
                         )));
                     }
@@ -394,7 +383,7 @@ pub fn undo_confirmation_screen(
         } => {
             let subject: String = rule_undo_subject(rule, name.as_ref());
             let returned: String = rule_return_sentence(rule, &undo.after, now_unix_seconds);
-            lines.push(indented_line(&format!(
+            lines.push(Line::indented(&format!(
                 "{ago} you deleted {subject}. {returned}"
             )));
         }
@@ -404,7 +393,7 @@ pub fn undo_confirmation_screen(
         } => {
             let subject: String = rule_undo_subject(rule, name.as_ref());
             let returned: String = rule_return_sentence(rule, &undo.after, now_unix_seconds);
-            lines.push(indented_line(&format!(
+            lines.push(Line::indented(&format!(
                 "{ago} you changed {subject}. {returned}"
             )));
         }

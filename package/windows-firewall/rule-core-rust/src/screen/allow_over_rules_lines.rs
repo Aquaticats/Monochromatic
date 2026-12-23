@@ -99,17 +99,6 @@ use crate::screen::values::{
 use crate::word_lookup_types::ProgramMatch;
 
 /// What:
-///     `indented_line` wraps one sentence in the two-space screen margin.
-/// Why:
-///     These note lines share the indentation of every confirmation screen.
-fn indented_line(text: &str) -> Line {
-    // What: `format!` builds an owned `String` and `&full` borrows it for `Line::plain`.
-    // Why: Every note sentence starts with the same two-space margin.
-    let full: String = format!("  {text}");
-    return Line::plain(&full);
-}
-
-/// What:
 ///     `blocking_rules_lines` writes each whole-program rule that keeps one program off the internet,
 ///     its Windows origin when it came with Windows,
 ///     and that yes deletes them.
@@ -128,11 +117,11 @@ pub(super) fn blocking_rules_lines(change: &ProgramChange) -> Vec<Line> {
     // Each blocking rule adds its quoted name and its Windows origin when it has one.
     for rule in &change.blocking_rules {
         let name: String = sanitize_external(&rule.name);
-        lines.push(indented_line(&format!(
+        lines.push(Line::indented(&format!(
             "A rule named \"{name}\" keeps it off the internet."
         )));
         if rule.came_with_windows {
-            lines.push(indented_line(
+            lines.push(Line::indented(
                 "This rule came with Windows. An update of Windows may bring it back.",
             ));
         }
@@ -140,9 +129,9 @@ pub(super) fn blocking_rules_lines(change: &ProgramChange) -> Vec<Line> {
     // `len()` counts the rules so the deletion sentence speaks of one or several.
     let count: usize = change.blocking_rules.len();
     if count == 1 {
-        lines.push(indented_line("This deletes that rule."));
+        lines.push(Line::indented("This deletes that rule."));
     } else if count > 1 {
-        lines.push(indented_line("This deletes those rules."));
+        lines.push(Line::indented("This deletes those rules."));
     }
     return lines;
 }
@@ -190,7 +179,7 @@ pub(super) fn folder_blocked_by_other_rules_lines(request: &FolderAllowRequest) 
         format!("{blocked} of them stay")
     };
     let whom: &str = if blocked == 1 { "it" } else { "them" };
-    lines.push(indented_line(&format!(
+    lines.push(Line::indented(&format!(
         "{who_stays} blocked, because {rule_noun}{windows_phrase} {keep_verb} {whom} off the internet:"
     )));
     for rule in &request.blocking_rules {
@@ -198,7 +187,7 @@ pub(super) fn folder_blocked_by_other_rules_lines(request: &FolderAllowRequest) 
         lines.push(Line::plain(&format!("    \"{safe_name}\"")));
     }
     if request.more_blocking_rules == 1 {
-        lines.push(indented_line(
+        lines.push(Line::indented(
             "1 more rule keeps a program in this folder blocked.",
         ));
     } else if request.more_blocking_rules > 1 {
@@ -206,10 +195,10 @@ pub(super) fn folder_blocked_by_other_rules_lines(request: &FolderAllowRequest) 
             "{} more rules keep programs in this folder blocked.",
             request.more_blocking_rules
         );
-        lines.push(indented_line(&more));
+        lines.push(Line::indented(&more));
     }
     if !all_stay && request.programs_with_own_decision == 0 {
-        lines.push(indented_line(
+        lines.push(Line::indented(
             "The others will be able to use the internet.",
         ));
     }
@@ -218,7 +207,7 @@ pub(super) fn folder_blocked_by_other_rules_lines(request: &FolderAllowRequest) 
     } else {
         "those rules"
     };
-    lines.push(indented_line(&format!(
+    lines.push(Line::indented(&format!(
         "Allowing the folder does not delete {deleted_word}."
     )));
     if let Some(path) = &request.blocked_program_path {
@@ -257,7 +246,7 @@ pub fn with_a_rule_that_blocks_some(
 ) -> Screen {
     let name: String = program_display_name(program);
     let safe_rule: String = sanitize_external(rule_name);
-    done.lines.push(indented_line(&format!(
+    done.lines.push(Line::indented(&format!(
         "A rule named \"{safe_rule}\" still blocks some connections of {name}."
     )));
     done.lines.push(command_line(
