@@ -3,8 +3,8 @@
  Labelled stand-ins for the README recordings of `@monochromatic-dev/pi-shared-subagent-driver`.
 
  Each symlink in the invented home's `bin` chooses one program by its own name.
- The stand-ins answer only the requests these recordings make, with sample data,
- and say `stand-in` on standard error when they run.
+ The stand-ins answer only the requests these recordings make, with sample text
+ answers, and say `stand-in` on standard error when they run.
 
  @module
  */
@@ -17,11 +17,11 @@ import {
 } from 'node:events';
 import {
   access,
+  readFile,
   writeFile,
 } from 'node:fs/promises';
 import {
   basename,
-  join,
 } from 'node:path';
 import {
   argv,
@@ -36,9 +36,9 @@ import {
 } from 'node:timers/promises';
 
 /**
- The name the program was started under, which is the symlink's name.
+ The name the program was started under.
  */
-const PROGRAM = basename(argv[1] ?? '',);
+const NAME = basename(argv[1] ?? '',);
 
 /**
  Arguments after the program name.
@@ -51,48 +51,45 @@ const ARGS = argv.slice(2,);
 const HOME = env.HOME ?? '/home/recorder';
 
 /**
+ The request as one line.
+ */
+const REQUEST = ARGS.join(' ',);
+
+/**
+ The mark the stand-in unit writes when its command has ended.
+ */
+const DONE_MARK = `${HOME}/.standin-unit-done`;
+
+/**
+ Position `findIndex` answers when nothing matched.
+ */
+const NOT_FOUND = -1;
+
+/**
  Nanoseconds in one microsecond.
  */
 const NANOSECONDS_PER_MICROSECOND = 1_000n;
 
 /**
- Microseconds in one minute.
+ Microseconds the invented unit has been up.
  */
-const MICROSECONDS_PER_MINUTE = 60_000_000;
+const UNIT_START_MICROSECONDS_AGO = 2_880_000_000;
 
 /**
- The position `findIndex` answers when no element matches.
+ The invented unit's start on the monotonic clock, in microseconds.
  */
-const NOT_FOUND = -1;
+const UNIT_START = String(
+  Number(hrtime.bigint() / NANOSECONDS_PER_MICROSECOND,) - UNIT_START_MICROSECONDS_AGO,
+);
 
 /**
- Minutes the invented unit has been up in the recording.
+ The waits of the unit-state check, in milliseconds.
  */
-const INVENTED_UNIT_MINUTES = 48;
-
-/**
- Milliseconds the state check waits before looking for the unit's end mark.
- */
-const UNIT_END_FIRST_LOOK_MILLISECONDS = 1_000;
-
-/**
- Milliseconds the state check waits again when the mark is not there yet.
- */
-const UNIT_END_SECOND_LOOK_MILLISECONDS = 2_000;
-
-/**
- Milliseconds the state check waits before answering after the mark appears.
- */
-const UNIT_STATE_SETTLE_MILLISECONDS = 500;
-
-/**
- Writes the line every stand-in prints when it runs.
-
- @param extra - what this stand-in answers
- */
-function notice(extra: string,): void {
-  stderr.write(`${PROGRAM} (stand-in): ${extra}\n`,);
-}
+const WAITS = {
+  first: 1_000,
+  second: 2_000,
+  settle: 500,
+} as const;
 
 /**
  Reports an unexpected request and ends with status 2.
@@ -100,7 +97,7 @@ function notice(extra: string,): void {
  @param detail - the request this stand-in does not answer
  */
 function fail(detail: string,): never {
-  notice(`unexpected request: ${detail}`);
+  stderr.write(`${NAME} (stand-in): unexpected request: ${detail}\n`,);
   exit(2,);
 }
 
@@ -124,7 +121,7 @@ async function pathIsThere(path: string,): Promise<boolean> {
     ) {
       return false;
     }
-    stderr.write(`${PROGRAM} (stand-in): could not look at ${path}: ${String(error,)}\n`,);
+    stderr.write(`${NAME} (stand-in): could not look at ${path}: ${String(error,)}\n`,);
     throw error;
   }
 }
@@ -136,7 +133,7 @@ async function pathIsThere(path: string,): Promise<boolean> {
 
  @param words - its arguments
 
- @param environment - the environment it gets, or this process's own when absent
+ @param environment - its environment, or this process's own when absent
 
  @returns the status the program exited with
  */
@@ -150,191 +147,24 @@ async function runProgram({
   readonly environment?: NodeJS.ProcessEnv;
 },): Promise<number> {
   /**
-   The program's process.
-   */
-  const child = spawn(
-    program,
-    [...words,],
-    {
-      stdio: 'inherit',
-      ...(environment === undefined ? {} : { env: environment, }),
-    },
-  );
-  /**
    What the process reported when it closed.
    */
   const closed: readonly unknown[] = await once(
-    child,
+    spawn(
+      program,
+      [...words,],
+      {
+        stdio: 'inherit',
+        ...(environment === undefined ? {} : { env: environment, }),
+      },
+    ),
     'close',
   );
   /**
-   The status the process exited with.
+   The status it exited with.
    */
   const [status,] = closed;
   return ((typeof status) === 'number') ? status : 1;
-}
-
-/**
- Answers the service-manager requests of the recordings.
-
- @example
- ```ts
- await systemctl();
- ```
- */
-async function systemctl(): Promise<void> {
-  notice('answers only the service-manager requests of these recordings');
-  /**
-   The request as one line.
-   */
-  const shown = ARGS.join(' ',);
-  if (shown.includes('--property=Id,ActiveState,ActiveEnterTimestampMonotonic,MainPID')) {
-    /**
-     The monotonic clock's reading now, in microseconds.
-     */
-    const nowMicroseconds = Number(hrtime.bigint() / NANOSECONDS_PER_MICROSECOND,);
-    /**
-     The invented unit's start on that clock.
-     */
-    const started = nowMicroseconds - (INVENTED_UNIT_MINUTES * MICROSECONDS_PER_MINUTE);
-    stdout.write([
-      'Id=pi-copy-route.service',
-      'ActiveState=active',
-      `ActiveEnterTimestampMonotonic=${String(started,)}`,
-      'MainPID=4001',
-      '',
-    ].join('\n',),);
-    return;
-  }
-  if (shown.includes('--property=LoadState') && shown.includes('pi-hello-agent.service')) {
-    stdout.write('not-found\n',);
-    return;
-  }
-  if (shown.includes('--property=ActiveState') && shown.includes('pi-hello-agent.service')) {
-    /**
-     The mark the stand-in unit writes when its command has ended.
-     */
-    const doneFile = join(
-      HOME,
-      '.standin-unit-done',
-    );
-    await wait(UNIT_END_FIRST_LOOK_MILLISECONDS,);
-    if (!(await pathIsThere(doneFile,))) {
-      await wait(UNIT_END_SECOND_LOOK_MILLISECONDS,);
-    }
-    if (!(await pathIsThere(doneFile,))) {
-      fail(`unit of systemctl ${shown} did not end in 3 s`);
-    }
-    await wait(UNIT_STATE_SETTLE_MILLISECONDS,);
-    stdout.write('inactive\n',);
-    return;
-  }
-  if (shown.includes('is-active') && shown.includes('pi-hello-agent.service')) {
-    stdout.write('inactive\n',);
-    process.exitCode = 3;
-    return;
-  }
-  fail(`systemctl ${shown}`);
-}
-
-/**
- Prints the invented process table of the recordings.
-
- @example
- ```ts
- ps();
- ```
- */
-function ps(): void {
-  notice('prints the invented process table of these recordings');
-  if (ARGS.includes('-e',) && ARGS.includes('--no-headers',)) {
-    stdout.write([
-      ' 4001     1    2880 S -                 node drive-pi-subagent.mjs --run-folder=pi-runs/copy-route-4',
-      ' 4100  4001     420 S do_wait           bash -c node tools/lint.mjs',
-      ' 4101  4100     360 R -                 node tools/lint.mjs',
-      '',
-    ].join('\n',),);
-    return;
-  }
-  fail(`ps ${ARGS.join(' ',)}`);
-}
-
-/**
- Answers the environment launcher's question about the session `PATH`.
-
- @example
- ```ts
- launcher();
- ```
- */
-function launcher(): void {
-  notice('prints the PATH of this recording shell');
-  if (ARGS.join(' ',) === 'exec -- printenv PATH') {
-    stdout.write(`${env.PATH ?? ''}\n`,);
-    return;
-  }
-  fail(`launcher ${ARGS.join(' ',)}`);
-}
-
-/**
- Answers the Git policy wrapper preflight and passes `rev-parse` to real Git.
-
- @example
- ```ts
- await git();
- ```
- */
-async function git(): Promise<void> {
-  notice('answers the wrapper preflight and passes rev-parse to real Git');
-  if ((ARGS[0] === 'monochromatic-git-policy-cli') && (ARGS[1] === '--help')) {
-    stdout.write('Usage: git monochromatic-git-policy-cli <command> [options]\n',);
-    return;
-  }
-  if (ARGS[0] === 'rev-parse') {
-    process.exitCode = await runProgram({
-      program: '/usr/bin/git',
-      words: ARGS,
-    },);
-    return;
-  }
-  fail(`git ${ARGS.join(' ',)}`);
-}
-
-/**
- Answers Pi's help request and runs this package's own stand-in Pi for RPC.
-
- @example
- ```ts
- await pi();
- ```
- */
-async function pi(): Promise<void> {
-  notice('answers Pi help and runs the package\'s stand-in Pi');
-  if (ARGS.includes('--help',)) {
-    stdout.write('Usage: pi [options] (stand-in)\n',);
-    return;
-  }
-  /**
-   The package's own stand-in Pi entry in the installed home.
-   */
-  const entry = join(
-    HOME,
-    'node_modules',
-    '@monochromatic-dev',
-    'pi-shared-subagent-driver',
-    'dist',
-    'final',
-    'node',
-    'a-stand-in-pi-that-takes-a-turn.mjs',
-  );
-  process.exitCode = await runProgram({
-    program: process.execPath,
-    words: [
-      entry,
-      ...ARGS,
-    ],
-    environment: env,
-  },);
 }
 
 /**
@@ -343,11 +173,6 @@ async function pi(): Promise<void> {
  @param words - the arguments after `systemd-run`
 
  @returns the unit environment and the command words
-
- @example
- ```ts
- const invocation = unitInvocationOf(['--setenv=HOME=/home/recorder', '/bin/true']);
- ```
  */
 function unitInvocationOf(words: readonly string[],): {
   readonly environment: Record<string, string>;
@@ -358,14 +183,12 @@ function unitInvocationOf(words: readonly string[],): {
    */
   const environment: Record<string, string> = {};
   /**
-   The position of the command word, or minus one when there is none.
+   The position of the command word.
    */
   const commandAt = words.findIndex(function isACommandWord(word,) {
     return !word.startsWith('--',);
   },);
-  if (commandAt === NOT_FOUND) {
-    fail(`systemd-run ${words.join(' ',)}`);
-  }
+  if (commandAt === NOT_FOUND) fail(`systemd-run ${words.join(' ',)}`);
   for (const word of words.slice(
     0,
     commandAt,
@@ -383,62 +206,110 @@ function unitInvocationOf(words: readonly string[],): {
   };
 }
 
-/**
- Runs the unit command in this shell's place and marks the unit done.
-
- @example
- ```ts
- await systemdRun();
- ```
- */
-async function systemdRun(): Promise<void> {
-  notice('runs the unit command in this recording container');
+if (NAME === 'launcher') {
+  stderr.write(`${NAME} (stand-in): prints the PATH of this recording shell\n`,);
+  if (REQUEST !== 'exec -- printenv PATH') fail(`launcher ${REQUEST}`);
+  stdout.write(`${env.PATH ?? ''}\n`,);
+}
+else if (NAME === 'ps') {
+  stderr.write(`${NAME} (stand-in): prints the invented process table of these recordings\n`,);
+  if (!ARGS.includes('-e',)) fail(`ps ${REQUEST}`);
+  if (!ARGS.includes('--no-headers',)) fail(`ps ${REQUEST}`);
+  stdout.write(await readFile(`${HOME}/stand-ins/ps-table.txt`,),);
+}
+else if (NAME === 'git') {
+  stderr.write(`${NAME} (stand-in): answers the wrapper preflight and passes rev-parse to real Git\n`,);
+  if (
+    (ARGS[0] === 'monochromatic-git-policy-cli')
+      && (ARGS[1] === '--help')
+  ) {
+    stdout.write('Usage: git monochromatic-git-policy-cli <command> [options]\n',);
+    exit(0,);
+  }
+  if (ARGS[0] === 'rev-parse') {
+    process.exitCode = await runProgram({
+      program: '/usr/bin/git',
+      words: ARGS,
+    },);
+  }
+  else {
+    fail(`git ${REQUEST}`);
+  }
+}
+else if (NAME === 'pi') {
+  stderr.write(`${NAME} (stand-in): answers Pi help and runs the package's stand-in Pi\n`,);
+  if (ARGS.includes('--help',)) {
+    stdout.write('Usage: pi [options] (stand-in)\n',);
+  }
+  else {
+    process.exitCode = await runProgram({
+      program: process.execPath,
+      words: [
+        `${HOME}/node_modules/@monochromatic-dev/pi-shared-subagent-driver/dist/final/node/a-stand-in-pi-that-takes-a-turn.mjs`,
+        ...ARGS,
+      ],
+      environment: env,
+    },);
+  }
+}
+else if (NAME === 'systemctl') {
+  stderr.write(`${NAME} (stand-in): answers only the service-manager requests of these recordings\n`,);
+  if (REQUEST.includes('--property=Id,ActiveState')) {
+    /**
+     The unit property template.
+     */
+    const template = await readFile(
+      `${HOME}/stand-ins/systemctl-properties.txt`,
+      'utf8',
+    );
+    stdout.write(template.replace(
+      '@START@',
+      UNIT_START,
+    ),);
+  }
+  else if (REQUEST.includes('--property=LoadState')) {
+    stdout.write('not-found\n',);
+  }
+  else if (REQUEST.includes('--property=ActiveState')) {
+    await wait(WAITS.first,);
+    if (!(await pathIsThere(DONE_MARK,))) await wait(WAITS.second,);
+    if (!(await pathIsThere(DONE_MARK,))) fail(`unit of systemctl ${REQUEST} did not end in 3 s`);
+    await wait(WAITS.settle,);
+    stdout.write('inactive\n',);
+  }
+  else if (REQUEST.includes('is-active')) {
+    stdout.write('inactive\n',);
+    process.exitCode = 3;
+  }
+  else {
+    fail(`systemctl ${REQUEST}`);
+  }
+}
+else if (NAME === 'systemd-run') {
+  stderr.write(`${NAME} (stand-in): runs the unit command in this recording container\n`,);
   if (ARGS.some(function isManagerCheck(word,) {
     return word.includes('-manager-check',);
   },)) {
-    return;
+    exit(0,);
   }
   /**
-   The environment and command words of the unit request.
+   The unit's environment, command word and arguments.
    */
-  const invocation = unitInvocationOf(ARGS,);
-  /**
-   The environment the unit's process gets.
-   */
-  const { environment, } = invocation;
-  /**
-   The command word and its arguments.
-   */
-  const [command, ...rest] = invocation.command;
-  if (command === undefined) {
-    fail(`systemd-run ${ARGS.join(' ',)}`);
-  }
-  /**
-   The status the unit command exited with.
-   */
-  const status = await runProgram({
+  const {
+    environment,
+    command: [command, ...words],
+  } = unitInvocationOf(ARGS,);
+  if (command === undefined) fail(`systemd-run ${REQUEST}`);
+  process.exitCode = await runProgram({
     program: command,
-    words: rest,
+    words,
     environment,
   },);
-  /**
-   The home folder the unit's environment names.
-   */
-  const unitHome = environment.HOME ?? HOME;
   await writeFile(
-    join(
-      unitHome,
-      '.standin-unit-done',
-    ),
-    `${String(status,)}\n`,
+    `${environment.HOME ?? HOME}/.standin-unit-done`,
+    `${String(process.exitCode,)}\n`,
   );
-  process.exitCode = status;
 }
-
-if (PROGRAM === 'systemctl') await systemctl();
-else if (PROGRAM === 'ps') ps();
-else if (PROGRAM === 'launcher') launcher();
-else if (PROGRAM === 'git') await git();
-else if (PROGRAM === 'pi') await pi();
-else if (PROGRAM === 'systemd-run') await systemdRun();
-else fail(`unknown program name ${PROGRAM}`);
+else {
+  fail(`unknown program name ${NAME}`);
+}

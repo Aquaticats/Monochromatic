@@ -33,14 +33,29 @@ Start a run in a capped unit and watch it end:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/start-a-run-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/start-a-run-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/start-a-run-still-light.svg">
-<img src="asset/readme/start-a-run-animated-light.svg" width="1024" height="508" alt="Terminal recording: start-pi-run-in-a-worktree shows prompt.md and README.md, starts a run with a stand-in systemd-run and Pi, and removes the scratch folder after the run ends.">
+<img src="asset/readme/start-a-run-animated-light.svg" width="1024" height="596" alt="Terminal recording: start-pi-run-in-a-worktree shows prompt.md and README.md, starts a run with a stand-in systemd-run and Pi, removes the scratch folder, and shows summary.json fields.">
 </picture>
 </a>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
-The launcher starts the driver in a capped systemd unit;
+The launcher starts the driver in a capped systemd unit,
+and the recording passes `--branch=none`,
+so the run works in the checkout itself;
 the run's feed and summary are in the run folder it names.
+The `rg` command reads `endReason`,
+`turns` and `lastAssistantText` from the run's `summary.json`.
+
+**Known issue**:
+`start-pi-run-in-a-worktree` prints `the scratch folder ... held no keep/, so it was removed: nothing was removed` for an empty scratch folder
+([issue 7247](https://github.com/Aquaticats/Monochromatic/issues/7247)).
+
+**Known issue**:
+`start-pi-run-in-a-worktree` reads its runs folder before making it,
+so a run whose `--runs-folder` (or the default `~/temp/agent/pi-runs`) does not exist yet ends with an uncaught `ENOENT`
+before it makes a worktree or unit;
+the recording creates the empty runs folder before the first prompt
+([issue 7243](https://github.com/Aquaticats/Monochromatic/issues/7243)).
 
 See which running runs are past a limit their finished runs set:
 
@@ -66,13 +81,6 @@ Inspect one running run:
 <img src="asset/readme/check-in-on-a-run-animated-light.svg" width="1024" height="552" alt="Terminal recording: check-in-on-pi-runs shows a running feed, then describes the unit, its open bash call, and the three processes under the agent.">
 </picture>
 </a>
-
-**Known issue**:
-`start-pi-run-in-a-worktree` reads its runs folder before making it,
-so a run whose `--runs-folder` (or the default `~/temp/agent/pi-runs`) does not exist yet ends with an uncaught `ENOENT`
-before it makes a worktree or unit;
-the recording creates the empty runs folder before the first prompt
-([issue 7243](https://github.com/Aquaticats/Monochromatic/issues/7243)).
 
 Four more commands start those runs:
 `start-pi-run-when-a-pool-has-room` counts the provider pools and chooses one,

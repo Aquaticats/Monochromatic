@@ -2,6 +2,7 @@
   "command": "node",
   "entry": "dist/final/node/watch-overdue-pi-runs.mjs",
   "installInHome": true,
+  "stagePackageSource": true,
   "build": [
     {
       "program": "pants",

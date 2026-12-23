@@ -67,7 +67,7 @@ const scenario: Scenario = {
   name: 'start-a-run',
   title: 'start-pi-run-in-a-worktree starts a run and waits for it to end',
   columns: 100,
-  rows: 22,
+  rows: 26,
   sampleFiles: [
     {
       path: '.bashrc',
@@ -78,12 +78,16 @@ const scenario: Scenario = {
       from: 'files/subagent-driver-standins.ts',
     },
     {
+      path: 'stand-ins/systemctl-properties.txt',
+      from: 'files/systemctl-properties.txt',
+    },
+    {
       path: 'Projects/agent-demo/README.md',
       content: 'An invented project for the recording.\n',
     },
     {
       path: 'Projects/agent-demo/prompt.md',
-      content: 'Write one sentence in README.md and commit it.\n',
+      content: 'Reply with exactly: the stand-in Pi took the prompt\n',
     },
   ],
   steps: [
@@ -127,7 +131,23 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: PROMPT,
       label: 'prompt after the run ended',
+      readingPauseMs: 1_000,
+    },
+    {
+      kind: 'type',
+      text: 'rg --color=never \'"endReason"|"turns"|"lastAssistantText"\' ~/temp/agent/pi-runs/hello-agent-1/summary.json',
+    },
+    {
+      kind: 'waitFor',
+      text: '"lastAssistantText": "the stand-in Pi took the prompt"',
+      label: 'summary fields of the run',
       readingPauseMs: 1_500,
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after the summary fields',
+      readingPauseMs: 1_000,
     },
     {
       kind: 'type',

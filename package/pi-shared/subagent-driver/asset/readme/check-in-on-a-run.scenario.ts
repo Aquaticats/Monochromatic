@@ -33,7 +33,7 @@ function bashrcText(): string {
     'chmod u+x "$HOME/node_modules/@monochromatic-dev/pi-shared-subagent-driver/dist/final/node/check-in-on-pi-runs.mjs"',
     'ln --symbolic --force -- "$HOME/node_modules/@monochromatic-dev/pi-shared-subagent-driver/dist/final/node/check-in-on-pi-runs.mjs" "$HOME/bin/check-in-on-pi-runs"',
     'export PATH="$HOME/bin:$PATH"',
-    'touch --date="6 minutes ago" "$HOME/pi-runs/copy-route-4/feed.jsonl"',
+    'touch --date="7 minutes ago" "$HOME/pi-runs/copy-route-4/feed.jsonl"',
     '',
   ].join('\n',);
 }
@@ -65,6 +65,14 @@ const scenario: Scenario = {
     {
       path: 'stand-ins/subagent-driver-standins.ts',
       from: 'files/subagent-driver-standins.ts',
+    },
+    {
+      path: 'stand-ins/ps-table.txt',
+      from: 'files/ps-table.txt',
+    },
+    {
+      path: 'stand-ins/systemctl-properties.txt',
+      from: 'files/systemctl-properties.txt',
     },
     {
       path: 'pi-runs/copy-route-4/feed.jsonl',
