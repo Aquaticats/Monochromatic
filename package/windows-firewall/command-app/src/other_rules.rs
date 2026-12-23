@@ -346,20 +346,24 @@ fn lowercase_path_key(path: &WindowsPath) -> String {
 }
 
 /// What:
-///     `folder_blocking_summary` counts distinct programs in a folder that whole-program block rules keep off,
+///     `folder_blocking_summary` counts distinct programs present in a folder that whole-program block rules keep off,
 ///     names up to three distinct rules,
 ///     and picks one blocked program path for a follow-up command.
 /// Why:
 ///     Allowing a folder deletes none of those rules,
-///     and the person needs to know how many programs stay blocked and how to go on for one.
+///     and a rule may outlive its program,
+///     so only programs found in the folder now are counted,
+///     which says how many stay blocked and how to go on for one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function folderBlockingSummary(rules: OtherRule[], folder: WindowsPath): FolderBlockingSummary
+/// function folderBlockingSummary(rules: OtherRule[], folder: WindowsPath,
+///   programsNow: FolderProgram[]): FolderBlockingSummary
 /// ```
 pub fn folder_blocking_summary(
     rules: &[OtherRule],
     folder: &WindowsPath,
+    programs_now: &[crate::environment::FolderProgram],
 ) -> FolderBlockingSummary {
     // What: `Vec::new()` starts the empty owned lists of distinct program paths and blocking rules.
     // Why: One rule may block many programs, and one program may have several blocking rules.
@@ -382,8 +386,16 @@ pub fn folder_blocking_summary(
         if !program.is_in_folder(folder) {
             continue;
         }
-        if !programs.contains(&program) {
-            programs.push(program);
+        // What: `present` is the folder program this rule names when the program is still there.
+        // Why: A rule outlives a deleted program and must not count or name that gone program.
+        let present: Option<&crate::environment::FolderProgram> = programs_now
+            .iter()
+            .find(|found| return found.path == program);
+        let Some(found) = present else {
+            continue;
+        };
+        if !programs.contains(&found.path) {
+            programs.push(found.path.clone());
         }
         let came_with_windows: bool = is_windows_builtin_other(rule);
         if !came_with_windows {

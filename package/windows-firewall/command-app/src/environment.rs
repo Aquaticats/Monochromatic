@@ -493,6 +493,26 @@ pub struct ProgramDescription {
 }
 
 /// What:
+///     `FolderProgram` is one program file found under a folder:
+///     the path as found and the real path links resolve to.
+/// Why:
+///     Windows rules name a program by its real path,
+///     while a folder decision and its screens name the path as found.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FolderProgram = { path: WindowsPath; realPath: WindowsPath };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FolderProgram {
+    /// The path as found under the folder.
+    pub path: WindowsPath,
+    /// The real path links resolve to,
+    /// which Windows firewall rules name.
+    pub real_path: WindowsPath,
+}
+
+/// What:
 ///     `Environment` is everything a command needs from the machine:
 ///     the terminal,
 ///     saved per-person files,
@@ -543,12 +563,12 @@ pub trait Environment {
         &mut self,
         path: &WindowsPath,
     ) -> ProgramDescription;
-    /// Counts the `.exe` programs under one folder,
+    /// Lists the `.exe` programs under one folder with their real paths,
     /// saying it is still searching when the walk takes long.
-    fn folder_program_count(
+    fn folder_programs(
         &mut self,
         path: &WindowsPath,
-    ) -> Result<usize, String>;
+    ) -> Result<Vec<FolderProgram>, String>;
     /// Reads what waits for visitors on one local port and protocol,
     /// or with no answer when the service reply did not arrive.
     fn waiting_program(

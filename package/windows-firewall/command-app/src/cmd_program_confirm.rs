@@ -41,8 +41,9 @@ use crate::deletion_facts::{
     programs_with_own_decision,
 };
 /// What:
-///     `crate::environment::{ ConfirmedChange, Environment, ReadAnswer }` are the change request,
-///     the machine boundary and the service's three-way reply.
+///     `crate::environment::{ ConfirmedChange, Environment, FolderProgram, ReadAnswer }` are the change request,
+///     the machine boundary,
+///     one program found in a folder and the service's three-way reply.
 /// Why:
 ///     Both confirmations ask the service for stored answers and send one confirmed change as data.
 ///
@@ -53,6 +54,7 @@ use crate::deletion_facts::{
 use crate::environment::{
     ConfirmedChange,
     Environment,
+    FolderProgram,
     ReadAnswer,
 };
 /// What:
@@ -430,17 +432,18 @@ pub(crate) fn confirm_folder_change(
     path: WindowsPath,
     yes: bool,
 ) -> i32 {
-    let count_result: Result<usize, String> = env.folder_program_count(&path);
-    // What:     `Result<usize, String>` is either `Ok(count)` or `Err(message)`;
-    //           this `match` reads the count or prints why the folder could not be counted.
-    // Why:      A folder that cannot be counted must not be confirmed as if it held no programs.
+    let programs_result: Result<Vec<FolderProgram>, String> = env.folder_programs(&path);
+    // What:     `Result<Vec<FolderProgram>, String>` is either `Ok(programs)` or `Err(message)`;
+    //           this `match` reads the programs or prints why the folder could not be listed.
+    // Why:      A folder that cannot be listed must not be confirmed as if it held no programs,
+    //           and the allow question needs the programs that are there now.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let programCount: number;
-    // try { programCount = env.folderProgramCount(path); } catch (message) { showScreen(env, changeFailedScreen(message)); return 1; }
+    // let programs: FolderProgram[];
+    // try { programs = env.folderPrograms(path); } catch (message) { showScreen(env, changeFailedScreen(message)); return 1; }
     // ```
-    let program_count: usize = match count_result {
+    let programs: Vec<FolderProgram> = match programs_result {
         Ok(value) => value,
         Err(message) => {
             let screen: Screen = change_failed_screen(message.as_str());
@@ -448,6 +451,7 @@ pub(crate) fn confirm_folder_change(
             return 1;
         }
     };
+    let program_count: usize = programs.len();
     let answers_answer: ReadAnswer<AnswersView> = env.service_answers();
     let answers: AnswersView = match answers_answer {
         ReadAnswer::Value(value) => value,
@@ -471,7 +475,7 @@ pub(crate) fn confirm_folder_change(
         // Why: Allowing the folder deletes none of those rules,
         // so the question says how many stay blocked and how to go on for one.
         let summary: FolderBlockingSummary = match env.all_other_rules() {
-            Ok(rules) => folder_blocking_summary(rules.as_slice(), &path),
+            Ok(rules) => folder_blocking_summary(rules.as_slice(), &path, programs.as_slice()),
             Err(_) => FolderBlockingSummary::default(),
         };
         let request: FolderAllowRequest = FolderAllowRequest {

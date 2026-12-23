@@ -159,6 +159,7 @@ pub struct FakeEnvironment {
     pub rules_list: Option<SavedRulesList>,
     pub descriptions: BTreeMap<String, ProgramDescription>,
     pub folder_count: Result<usize, String>,
+    pub programs_in_folder: Option<Result<Vec<crate::environment::FolderProgram>, String>>,
     pub listening: ReadAnswer<wfwc_rule_core::screen::WaitingProgram>,
     pub all_other_rules: Result<Vec<OtherRule>, String>,
     pub change_answers: VecDeque<ChangeAnswer>,
@@ -269,6 +270,7 @@ impl FakeEnvironment {
             rules_list: None,
             descriptions: BTreeMap::new(),
             folder_count: Ok(0),
+            programs_in_folder: None,
             listening: ReadAnswer::Value(wfwc_rule_core::screen::WaitingProgram::Nothing),
             all_other_rules: Ok(Vec::new()),
             change_answers: VecDeque::new(),
@@ -507,11 +509,27 @@ impl Environment for FakeEnvironment {
             .cloned()
             .unwrap_or_default();
     }
-    fn folder_program_count(
+    fn folder_programs(
         &mut self,
-        _path: &WindowsPath,
-    ) -> Result<usize, String> {
-        return self.folder_count.clone();
+        path: &WindowsPath,
+    ) -> Result<Vec<crate::environment::FolderProgram>, String> {
+        if let Some(programs) = &self.programs_in_folder {
+            return programs.clone();
+        }
+        return match &self.folder_count {
+            Ok(count) => {
+                let mut programs: Vec<crate::environment::FolderProgram> = Vec::new();
+                for index in 0..*count {
+                    let text = format!(r"{}ake-p{}.exe", path.as_str(), index);
+                    programs.push(crate::environment::FolderProgram {
+                        path: WindowsPath::new(text.as_str()),
+                        real_path: WindowsPath::new(text.as_str()),
+                    });
+                }
+                return Ok(programs);
+            }
+            Err(message) => return Err(message.clone()),
+        };
     }
     fn waiting_program(
         &mut self,

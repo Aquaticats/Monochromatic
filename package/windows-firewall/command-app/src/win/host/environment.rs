@@ -220,12 +220,13 @@ impl Environment for WindowsHost {
     ) -> ProgramDescription {
         return crate::win::host_programs::describe_program(path);
     }
-    /// Counts the `.exe` programs under one folder and shows still searching if the walk is slow.
-    fn folder_program_count(
+    /// Lists the `.exe` programs under one folder with their real paths
+    /// and shows still searching if the walk is slow.
+    fn folder_programs(
         &mut self,
         path: &WindowsPath,
-    ) -> Result<usize, String> {
-        return crate::win::host_programs::folder_program_count(self, path);
+    ) -> Result<Vec<crate::environment::FolderProgram>, String> {
+        return crate::win::host_programs::folder_programs(self, path);
     }
     /// Reads what waits for visitors on one local port and protocol.
     fn waiting_program(

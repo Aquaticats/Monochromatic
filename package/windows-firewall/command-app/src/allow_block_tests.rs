@@ -841,6 +841,20 @@ fn allow_folder_names_programs_and_rules_that_keep_them_blocked() {
     let folder = r"C:\Games";
     let mut env = FakeEnvironment::new().with_input("n");
     env.folder_count = Ok(3);
+    env.programs_in_folder = Some(Ok(vec![
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\one.exe"),
+            real_path: WindowsPath::new(r"C:\Games\one.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\two.exe"),
+            real_path: WindowsPath::new(r"C:\Games\two.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\three.exe"),
+            real_path: WindowsPath::new(r"C:\Games\three.exe"),
+        },
+    ]));
     env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
         path: WindowsPath::new(folder),
     });
@@ -1040,4 +1054,57 @@ fn allow_program_leaves_port_limited_rule_and_names_it_afterwards() {
         } => {}
         other => panic!("limited rule must not travel as a deletion: {other:?}"),
     }
+}
+
+// A folder counts only programs present now, not a program whose blocking rule outlived it.
+#[test]
+fn allow_folder_ignores_rule_for_program_that_is_gone() {
+    let folder = r"C:\Games";
+    let mut env = FakeEnvironment::new().with_input("n");
+    env.folder_count = Ok(5);
+    env.programs_in_folder = Some(Ok(vec![
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\one.exe"),
+            real_path: WindowsPath::new(r"C:\Games\one.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\two.exe"),
+            real_path: WindowsPath::new(r"C:\Games\two.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\three.exe"),
+            real_path: WindowsPath::new(r"C:\Games\three.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\four.exe"),
+            real_path: WindowsPath::new(r"C:\Games\four.exe"),
+        },
+        crate::environment::FolderProgram {
+            path: WindowsPath::new(r"C:\Games\five.exe"),
+            real_path: WindowsPath::new(r"C:\Games\five.exe"),
+        },
+    ]));
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Folder {
+        path: WindowsPath::new(folder),
+    });
+    let mut present = FakeEnvironment::other_rule("Block One", Action::Block, "");
+    present.direction = wfwc_rule_core::Direction::Outgoing;
+    present.application_name = r"C:\Games\one.exe".to_string();
+    present.grouping = "Other program".to_string();
+    let mut gone = FakeEnvironment::other_rule("Block Gone", Action::Block, "");
+    gone.direction = wfwc_rule_core::Direction::Outgoing;
+    gone.application_name = r"C:\Games\gone.exe".to_string();
+    gone.grouping = "Other program".to_string();
+    env.all_other_rules = Ok(vec![present, gone]);
+    let (code, output) = run_words(&mut env, &["allow", folder]);
+    assert_eq!(code, 1);
+    assert!(
+        output.contains("1 of them stays blocked, because a rule keeps it off the internet:"),
+        "output: {output}"
+    );
+    assert!(
+        !output.contains("2 of them stay blocked"),
+        "output: {output}"
+    );
+    assert!(!output.contains("Block Gone"), "output: {output}");
 }

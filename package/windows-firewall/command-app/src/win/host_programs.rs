@@ -131,18 +131,29 @@ pub(super) fn describe_program(path: &WindowsPath) -> ProgramDescription {
 }
 
 /// What:
-///     `folder_program_count` counts `.exe` programs under a folder and prints still searching when slow.
+///     `folder_programs` lists `.exe` programs under a folder with their found and real paths
+///     and prints still searching when the walk is slow.
 /// Why:
-///     A large folder takes seconds and the person needs to know where it looks.
-pub(super) fn folder_program_count(
+///     Rules name a program by its real path while screens and folder decisions use the found path.
+pub(super) fn folder_programs(
     _env: &mut dyn Environment,
     path: &WindowsPath,
-) -> Result<usize, String> {
+) -> Result<Vec<crate::environment::FolderProgram>, String> {
     let folder: std::path::PathBuf = std::path::PathBuf::from(path.as_str());
-    let (sender, receiver) = std::sync::mpsc::channel::<Result<usize, String>>();
+    let (sender, receiver) =
+        std::sync::mpsc::channel::<Result<Vec<crate::environment::FolderProgram>, String>>();
     let _thread = std::thread::spawn(move || {
         let result = program_files_in_folder(folder.as_path())
-            .map(|files| return files.len())
+            .map(|files| {
+                let mut programs: Vec<crate::environment::FolderProgram> = Vec::new();
+                for file in files {
+                    programs.push(crate::environment::FolderProgram {
+                        path: WindowsPath::new(file.found_path.to_string_lossy().as_ref()),
+                        real_path: WindowsPath::new(file.real_path.to_string_lossy().as_ref()),
+                    });
+                }
+                return programs;
+            })
             .map_err(|error| return error.to_string());
         let _ = sender.send(result);
     });
