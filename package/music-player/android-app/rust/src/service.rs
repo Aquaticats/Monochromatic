@@ -187,6 +187,11 @@ pub(crate) enum Read {
         /// One-slot reply channel for the three-way opening answer.
         reply: SyncSender<SelectedOpenState>,
     },
+    /// Tell the actor an unseen folder walk ended and try the whole listing's locks once more.
+    WalkEnded {
+        /// Unit identity whose unseen walk ended.
+        unit: String,
+    },
     /// Wait until the cache unlocks or the keystore settles without unlocking it.
     AwaitUnlocked {
         /// One-slot reply channel carrying whether the cache is unlocked.

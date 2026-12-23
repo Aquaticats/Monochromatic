@@ -156,6 +156,16 @@ import kotlinx.coroutines.withContext
 import dev.monochromatic.musicplayer.core.TrackSignatures
 import dev.monochromatic.musicplayer.core.wholeSecondNanosOfSeconds
 
+// What:     `import dev.monochromatic.musicplayer.core.MediaStoreMark` brings the pure pair of version and generation
+//           values the folder walk gate compares.
+// Why:      reading the index mark here keeps MediaStore access beside the index listing that uses the same volume.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { MediaStoreMark } from "./core/FolderWalkGate";
+// ```
+import dev.monochromatic.musicplayer.core.MediaStoreMark
+
 // What:     `object FolderIndexSource` is the singleton namespace that lists a chosen folder from the media index.
 // Why:      It holds no state, so one shared namespace is enough.
 //
@@ -250,6 +260,80 @@ object FolderIndexSource {
             folderParts = path.folderParts,
             mediaVolume = mediaVolume,
         )
+    }
+
+    // What:     `fun mediaStoreMarkOf(context, treeUri): MediaStoreMark?` reads the media index version and
+    //           generation of the volume covering [treeUri], or null before Android 11 or when either cannot be read.
+    // Why:      the folder walk can be left out on a return to the front only when both values match the last
+    //           finished walk, and a null answer keeps the walk as the safe route.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function mediaStoreMarkOf(context: Context, treeUri: Uri): MediaStoreMark | null { ... }
+    // ```
+    /**
+     * Reads the media index version and generation of the volume covering [treeUri], or answers null when the release
+     * has no such values or they cannot be read.
+     *
+     * @param context context whose content resolver answers the media index values
+     * @param treeUri granted folder tree URI
+     */
+    internal fun mediaStoreMarkOf(context: Context, treeUri: Uri): MediaStoreMark? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return null
+        }
+        // What:     `val folder: IndexFolder = indexFolderOf(treeUri) ?: return null` resolves the tree to the media
+        //           index volume, or gives up when another provider granted it.
+        // Why:      version and generation belong to the media index volume that covers the chosen folder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const folder = indexFolderOf(treeUri); if (folder === null) return null;
+        // ```
+        /** Chosen folder resolved to the media index volume. */
+        val folder: IndexFolder = indexFolderOf(treeUri) ?: return null
+        // What:     `try { ... } catch (expectedFailure: Exception) { Log.w(...); return null }` reads the two values
+        //           and turns a provider failure into a null mark with its cause logged.
+        // Why:      an unreadable mark must never crash a foreground return; a null mark makes the walk run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { const version = MediaStore.getVersion(context, folder.mediaVolume); ... }
+        // catch (error) { console.warn("...", error); return null; }
+        // ```
+        return try {
+            // What:     `val version: String? = MediaStore.getVersion(context, folder.mediaVolume)` reads the volume's
+            //           version text, which may be null when the provider answers none.
+            // Why:      a version change is one of the two signs that the index moved since the last finished walk.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const version = MediaStore.getVersion(context, folder.mediaVolume);
+            // ```
+            /** Media index version text of the volume, or null when none was answered. */
+            val version: String? = MediaStore.getVersion(context, folder.mediaVolume)
+            if (version == null) {
+                return null
+            }
+            // What:     `val generation: Long = MediaStore.getGeneration(context, folder.mediaVolume)` reads the
+            //           volume's generation number.
+            // Why:      a generation change is the other sign that the index moved since the last finished walk.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const generation = MediaStore.getGeneration(context, folder.mediaVolume);
+            // ```
+            /** Media index generation number of the volume. */
+            val generation: Long = MediaStore.getGeneration(context, folder.mediaVolume)
+            MediaStoreMark(version = version, generation = generation)
+        } catch (expectedFailure: Exception) {
+            Log.w(
+                SOURCE_TAG,
+                "could not read the media index version and generation; the folder walk stays the safe route",
+                expectedFailure,
+            )
+            null
+        }
     }
 
     // What:     `suspend fun query(context, treeUri): List<Track>?` lists the chosen folder's tracks from the media

@@ -81,6 +81,28 @@ and reconciles what the index lacks (hidden folders,
 files not yet indexed) or still lists,
 without moving the viewed page,
 the selection or the playing track.
+The difference between the index listing and the last finished walk of a folder is remembered for the life of the process
+([`core/FolderIndexWalkDifference.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/FolderIndexWalkDifference.kt))
+and laid over every later listing from the index:
+what only the walk had stays in,
+what only the index had stays out,
+until a newer walk says otherwise.
+A return to the front with an unchanged library therefore changes nothing on the screen,
+in the queue or in the saved session.
+Where the media index's version and generation (Android 11 and later) and the granted folder observer's report count
+are the same as at the last finished walk of this process,
+the return to the front leaves the folder walk out;
+a missing mark or an observer report keeps the walk running.
+At a launch a saved track that the index does not list stands without a selection on screen while the stored selection
+is kept;
+the unseen walk restores it paused at its saved second and gain as soon as it lists the track,
+unless somebody chose another track meanwhile,
+and a walk that finished without the track drops the wait.
+A locked saved selection that opens before the walk end waits the same way,
+and one that opens after the walk end restores from the walked library.
+The peak cache views and the analysis receive the tracks the finished walk found,
+and a walk that follows an index listing starts the analysis only once the walk ends;
+a failed walk starts it with the index listing.
 
 Only rows below the chosen folder on its own volume count,
 compared as path parts,
@@ -100,6 +122,25 @@ size and time key the walk gives the same file.
 Both sources cut a modification time to its whole second ([`core/FolderIndexPath.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/FolderIndexPath.kt)),
 because the media index reports whole seconds while the document provider may report milliseconds,
 so an unchanged library writes nothing to the encrypted cache at a launch and its time locks open.
+An index registration records that the unseen walk follows,
+so the cache stays closed and starts no generation while the walk is to end;
+only time and Opus locks or the keystore's answer may open it meanwhile.
+Each finished folder reports its exact times to the cache actor,
+and queued reports are replaced only by one with the same folder and the same rows,
+times included;
+none is dropped while the cache is closed,
+so memory is bounded by the listing's own rows (one whole-second copy per folder at most)
+and the queue is cleared when the cache opens.
+When the walk ends or fails,
+every folder it reported is tried first,
+then the exact times of the whole listing,
+root locks included,
+and only then may the normal unlock path start a new generation.
+A cancelled walk ends nothing:
+the newer listing that replaced it keeps the wait and what was reported so far,
+and a listing of another folder ends it.
+A return to the front that leaves the walk out ends the wait at once,
+because an earlier walk of the process has brought every time.
 The first launch after this change finds the records and locks written under millisecond times do not match:
 the keystore opens the cache without a prompt,
 the records are rewritten once,
@@ -108,7 +149,12 @@ so nothing is re-measured.
 
 `FolderIndexSourceTest`,
 `FolderIndexPathTest`,
-`LoadingNoticeWiringTest` and `PlayerControllerBuiltTest` pin these cases.
+`LoadingNoticeWiringTest`,
+`PlayerControllerBuiltTest`,
+`FolderIndexDifferenceTest`,
+`PlayerControllerPendingSelectionTest`,
+`LibraryLoadSessionWalkPendingTest`,
+`LockedCacheLoadTest` and `PlaybackServiceIndexWalkWiringTest` pin these cases.
 
 ## Prepare the Android toolchain
 
@@ -439,6 +485,8 @@ matched by file name,
 size and time,
 and stores the content ID each cache record carries;
 no music file is opened to renew a lock.
+That lookup logs its elapsed milliseconds and row count without names,
+so a phone run can tell whether the whole-library step matters.
 A new or changed file keeps no content ID until its measurement arrives through
 `ActorState::put`,
 which carries the content ID of the file the sweep opened to measure.
@@ -476,6 +524,9 @@ it keeps a stored sealed selection when the cache stayed locked or sealing faile
 A locked selection waits off the main thread in `SavedSessionResume.answerAsync`,
 which logs `play request waits for the cached selection to unlock`,
 and ends when the cache unlocks or when the keystore's final answer or shared retry schedule ends it.
+It keeps waiting while a platform keystore call still runs or an unseen walk is to end,
+without holding a thread the app needs and without delaying the library,
+so a late Opened answer can still restore the saved track in that session.
 A request that stays locked logs `play request resumes nothing: the cache stayed locked`;
 an unusable selection logs `play request resumes nothing: no unlocked cache opens the saved selection`.
 A newer Play,

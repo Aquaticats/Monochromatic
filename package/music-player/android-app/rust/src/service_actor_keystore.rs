@@ -40,6 +40,11 @@ use crate::service_keystore::{
 /// Import the actor state these operations extend.
 use super::ActorState;
 
+/// How often the wait after a failed seal is doubled:
+/// from one second to about seventeen minutes.
+/// The owner's phone tried once a second without end when a release build could not reach the keystore.
+const RESEAL_LONGEST_DOUBLINGS: u32 = 10;
+
 /// Quiet keystore ask,
 /// retry,
 /// reseal operations over the actor state.
@@ -691,6 +696,7 @@ impl ActorState {
         self.reseal_in_flight = None;
         if sealed {
             tracing::info!(sealed = true, "android peak cache secret seal written");
+            self.reseal_failures = 0;
             if self.pending_reseal == Some(secret) {
                 self.pending_reseal = None;
                 self.reseal_retry_at = None;
@@ -699,9 +705,25 @@ impl ActorState {
             }
             return;
         }
-        tracing::warn!(sealed = false, "android peak cache secret seal failed; retry scheduled");
+        // What:     Wait twice as long after each failure, up to the longest wait.
+        // Why:      A keystore that keeps refusing must not wake the phone every second. The cache is open already,
+        //           and the secret is needed again only at the next start.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const wait = KEYSTORE_RETRY_SPACING * 2 ** Math.min(this.resealFailures, RESEAL_LONGEST_DOUBLINGS);
+        // this.resealFailures += 1;
+        // ```
+        let wait: Duration = KEYSTORE_RETRY_SPACING * 2_u32.pow(self.reseal_failures.min(RESEAL_LONGEST_DOUBLINGS));
+        self.reseal_failures = self.reseal_failures.saturating_add(1);
+        tracing::warn!(
+            sealed = false,
+            failures = self.reseal_failures,
+            next_try_in_s = wait.as_secs(),
+            "android peak cache secret seal failed; retry scheduled"
+        );
         if self.pending_reseal.is_some() {
-            self.reseal_retry_at = Some(self.retry_clock.now() + KEYSTORE_RETRY_SPACING);
+            self.reseal_retry_at = Some(self.retry_clock.now() + wait);
         }
     }
 }

@@ -285,7 +285,11 @@ object NativeBridge {
         uris: Array<String>,
         pages: Array<String>,
         opener: PeakCacheFileOpener,
+        walkFollows: Boolean,
     ): Boolean
+
+    /** Tells the native actor an unseen folder walk ended, opened, failed or was cancelled. */
+    external fun nativeWalkEnded(handle: Long, unit: String)
 
     // What:     `external fun nativeReportFolderFiles(...)` hands one finished folder's files
     //           (names, sizes, modification times) to the native cache actor without waiting.

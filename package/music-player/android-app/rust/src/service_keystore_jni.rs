@@ -123,7 +123,20 @@ impl JniKeystoreAsker {
                     _ => Ok(KeystoreCallOutcome::finished(KeystoreAnswer::Lost)),
                 };
             });
-        return result.unwrap_or(KeystoreCallOutcome::finished(KeystoreAnswer::Unreachable));
+        // What:     `match result` hands out the answer, or logs why Kotlin could not be asked.
+        // Why:      A release build whose method was missing went unnoticed for as long as this error was dropped.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { return ask(); } catch (error) { console.warn(error); return { answer: "unreachable" }; }
+        // ```
+        return match result {
+            Ok(outcome) => outcome,
+            Err(error) => {
+                tracing::warn!(%error, "the keystore loader could not be asked");
+                KeystoreCallOutcome::finished(KeystoreAnswer::Unreachable)
+            }
+        };
     }
 
     /// Call Kotlin's bounded seal method for one recovered 32-byte secret.
@@ -148,7 +161,20 @@ impl JniKeystoreAsker {
             )?;
             return sealed.z();
         });
-        return result.unwrap_or(false);
+        // What:     `match result` says whether the seal was written, or logs why Kotlin could not be asked.
+        // Why:      The retry alone does not show that the call itself never arrives.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { return seal(secret); } catch (error) { console.warn(error); return false; }
+        // ```
+        return match result {
+            Ok(sealed) => sealed,
+            Err(error) => {
+                tracing::warn!(%error, "the keystore loader could not be asked to seal");
+                false
+            }
+        };
     }
 }
 

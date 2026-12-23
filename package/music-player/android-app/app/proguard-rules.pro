@@ -12,6 +12,14 @@
     void place(int, java.lang.String, int, int, int, float);
 }
 
+# The cache actor asks this loader for the cache's secret in the keystore, and has it stored there.
+# Without this rule R8 removed all three, since only Rust calls them, and no release ever reached the keystore.
+-keepclassmembers class dev.monochromatic.musicplayer.PeakKeystoreLoader {
+    int loadQuietly();
+    byte[] takeSecret();
+    boolean sealSecret(byte[]);
+}
+
 # The cache actor asks this opener for a detached descriptor while trying Opus locks.
 -keepclassmembers class dev.monochromatic.musicplayer.PeakCacheFileOpener {
     int openFd(java.lang.String);

@@ -113,6 +113,29 @@ fn next_work(
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     loop {
+        // What:     Ask whether the next read ends the wait for a walk: its end, or a registration no walk follows.
+        // Why:      Such a read may start a new cache. The folders the walk reported stand in a queue of their own, and
+        //           one of them may open the old cache, so all of them are tried first.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const next = state.reads[0];
+        // const endsWait = next?.kind === "walkEnded" || (next?.kind === "registerView" && !next.payload.walkFollows);
+        // if (endsWait && state.folderLocks.length > 0) return { kind: "folderLocks", report: state.folderLocks.shift() };
+        // ```
+        let ends_the_wait: bool = match guard.reads.front() {
+            Some(Read::WalkEnded {
+                ..
+            }) => true,
+            Some(Read::RegisterView {
+                payload,
+                ..
+            }) => !payload.walk_follows,
+            _ => false,
+        };
+        if ends_the_wait && let Some(report) = guard.folder_locks.pop_front() {
+            return NextWork::FolderLocks(report);
+        }
         if let Some(read) = guard.reads.pop_front() {
             if let Read::Flush {
                 reply,
@@ -315,6 +338,9 @@ pub(crate) fn run(
                 } => {
                     actor.open_selected_request(sealed, wait_for_unlock, reply);
                 }
+                Read::WalkEnded {
+                    unit,
+                } => actor.walk_ended(&unit),
                 Read::AwaitUnlocked {
                     reply,
                 } => actor.await_unlocked_request(reply),

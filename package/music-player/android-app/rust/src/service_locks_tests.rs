@@ -365,6 +365,7 @@ fn payload_of(
         uris: uris.to_vec(),
         pages: vec!["folder:Album".to_owned(); listed.len()],
         opener: Some(Arc::clone(opener) as SharedFileOpener),
+        walk_follows: false,
     };
 }
 

@@ -601,7 +601,11 @@ object TruePeakGain {
      * @param context any context of this app
      * @param tracks every track of the active library source
      */
-    suspend fun registerViews(context: Context, tracks: List<Track>) {
+    suspend fun registerViews(
+        context: Context,
+        tracks: List<Track>,
+        walkFollows: Boolean = false,
+    ) {
         withContext(Dispatchers.IO) {
             /** Shared native service handle. */
             val h = handle(context)
@@ -649,6 +653,7 @@ object TruePeakGain {
                     uris,
                     pages,
                     opener,
+                    walkFollows,
                 )
                 if (opened) {
                     anyUnlocked = true
@@ -659,6 +664,16 @@ object TruePeakGain {
             }
             finishGenerationCheck(context, unlockedByRegistration = anyUnlocked)
         }
+    }
+
+    /** Tells the native side an unseen folder walk ended, opened, failed or was cancelled. */
+    internal fun walkEnded(unit: String) {
+        /** Shared native service handle as it exists now, or zero before creation. */
+        val h: Long = currentHandle()
+        if (h == 0L || unit.isEmpty()) {
+            return
+        }
+        NativeBridge.nativeWalkEnded(h, unit)
     }
 
     /**

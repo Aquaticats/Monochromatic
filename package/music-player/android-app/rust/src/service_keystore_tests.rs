@@ -129,6 +129,7 @@ fn payload_of(rows: &[PrivacyCacheListed]) -> ViewPayload {
         uris: vec![String::new(); rows.len()],
         pages: vec!["folder:Album".to_owned(); rows.len()],
         opener: None,
+        walk_follows: false,
     };
 }
 
@@ -693,6 +694,37 @@ fn a_failed_seal_is_retried_until_it_is_written() {
     }
     assert!(actor.pending_reseal.is_none(), "a written retry clears the pending secret");
     assert_eq!(attempts.load(Ordering::SeqCst), 2);
+}
+
+/// A keystore that keeps refusing is asked less and less often,
+/// and a written seal starts the count anew.
+#[test]
+fn the_wait_doubles_while_seals_keep_failing() {
+    let scratch = Scratch::new("seal-wait-doubles");
+    let cache_root = scratch.path().join("peak-cache");
+    let rows = rows_for(10);
+    seed_generation(&cache_root, &rows, SEED_SECRET, false, true);
+    let source = KeystoreSource::callback_with_seal(
+        || return KeystoreCallOutcome::finished(KeystoreAnswer::Lost),
+        |_secret| return false,
+    );
+    let (mut actor, answers) = actor_with_source(&cache_root, source, KeystoreRetryClock::manual());
+    start_initial_ask(&mut actor, &answers);
+    assert!(actor.register_view(payload_of(&rows)));
+    let mut waits: Vec<Duration> = Vec::new();
+    for _ in 0..14 {
+        let attempt: u64 = actor.reseal_in_flight.expect("a seal is under way");
+        actor.receive_keystore_seal_finished(attempt, SEED_SECRET, false);
+        waits.push(actor.reseal_retry_at.expect("a failed seal is tried again"));
+        actor.reseal_in_flight = Some(attempt + 1);
+    }
+    assert_eq!(waits[0], KEYSTORE_RETRY_SPACING, "the first retry comes soon");
+    for (earlier, later) in waits.iter().zip(waits.iter().skip(1)).take(10) {
+        assert_eq!(*later, *earlier * 2, "each wait is twice the one before");
+    }
+    assert_eq!(waits[13], waits[10], "and then stays at the longest");
+    actor.receive_keystore_seal_finished(actor.reseal_in_flight.expect("a seal is under way"), SEED_SECRET, true);
+    assert_eq!(actor.reseal_failures, 0, "a written seal starts the count anew");
 }
 
 /// A brand-new store seals its new secret at once without another caller event.

@@ -216,6 +216,18 @@ mod cache_budget_jni;
 /// import * as jniCall from "./jni_call";
 /// ```
 mod jni_call;
+
+/// What:
+///      `mod kotlin_methods_kept_in_release_tests;` declares the check of the R8 rules against this crate's calls.
+/// Why:
+///      A Kotlin method only Rust calls is removed from the release build when no rule keeps it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a test file of its own
+/// ```
+#[cfg(test)]
+mod kotlin_methods_kept_in_release_tests;
 /// What:
 ///      `mod service_memory_limit;` declares the whole-MB memory limit to byte budget conversion.
 ///  It compiles on host too because the sizes JNI export and host tests use the same rule.
