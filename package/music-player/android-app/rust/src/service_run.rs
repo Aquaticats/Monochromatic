@@ -230,6 +230,8 @@ pub(crate) fn run(
         KeystoreRetryClock::production(),
         sink,
         gain_table,
+        cap,
+        transient,
     );
     if !keystore_known {
         actor.begin_initial_keystore_ask();
@@ -309,6 +311,9 @@ pub(crate) fn run(
                 Read::SetStartableTracks {
                     request: startable,
                 } => actor.set_startable_request(startable),
+                Read::SetMemoryLimit {
+                    megabytes,
+                } => actor.set_memory_limit(megabytes),
                 #[cfg(test)]
                 Read::Hold {
                     started,

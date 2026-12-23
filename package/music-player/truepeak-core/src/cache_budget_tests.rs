@@ -166,3 +166,57 @@ fn automatic_and_largest_caps_follow_device_memory_and_fall_back_when_read_fails
     assert!(largest >= cache_budget::CAP_MIN);
     assert!(largest >= automatic);
 }
+
+/// The transient budget for a chosen cap follows available memory and falls back to a quarter of the cap.
+/// What:
+///     `transient_for_cap_uses_available_memory_and_falls_back_to_a_quarter_cap` checks known RAM snapshots
+///     and the live helper's lower bound.
+/// Why:
+///     A chosen limit must use the same transient sort rule as the automatic limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(transientForCapFor(16 << 20, Some((8n << 30n, 4n << 30n)))).toBe(1n << 30n);
+/// expect(transientForCapFor(16 << 20, undefined)).toBe(4 << 20);
+/// ```
+#[test]
+fn transient_for_cap_uses_available_memory_and_falls_back_to_a_quarter_cap() {
+    // What:     Choose a cap and two RAM readings for the deterministic checks.
+    // Why:      Explicit byte sizes isolate the helper from the host's changing free memory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cap = 16 << 20; const total = 8n << 30n; const available = 4n << 30n;
+    // ```
+    let cap: usize = 16 << 20;
+    let total: u64 = 8 << 30;
+    let available: u64 = 4 << 30;
+    // What:     Check the available-memory branch uses one quarter of available RAM.
+    // Why:      The chosen cap must not change the documented spare-memory floor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(transientForCapFor(cap, [total, available])).toBe(transientFor(cap, available));
+    // ```
+    assert_eq!(
+        cache_budget::transient_for_cap_for(cap, Some((total, available))),
+        cache_budget::transient_for(cap, available)
+    );
+    assert_eq!(cache_budget::transient_for_cap_for(cap, Some((total, available))), 1 << 30);
+    // What:     Check a failed RAM read uses one quarter of the chosen cap.
+    // Why:      A device whose RAM query fails still gets a bounded transient budget.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(transientForCapFor(cap, undefined)).toBe(4 << 20);
+    // ```
+    assert_eq!(cache_budget::transient_for_cap_for(cap, None), cap / 4);
+    // What:     Check the live helper never goes below the quarter-cap floor.
+    // Why:      Available memory is outside the test's control, but the floor is fixed by the cap.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(transientForCap(cap)).toBeGreaterThanOrEqual(4 << 20);
+    // ```
+    assert!(cache_budget::transient_for_cap(cap) >= cap / 4);
+}

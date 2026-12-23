@@ -15,8 +15,9 @@ use truepeak_core::{
     GainsOfTracksHeldInMemory,
     KeystoreAnswer,
     PrivacyCacheListed,
-    cache_budget,
 };
+/// Import the whole-MB to byte budget conversion shared with the actor's limit message.
+use crate::service_memory_limit::memory_limit_budget;
 
 /// Import the registered view payload type.
 use crate::service_views::ViewPayload;
@@ -40,19 +41,37 @@ impl TruePeakService {
         cache_root: String,
         keystore: KeystoreAnswer,
     ) -> TruePeakService {
-        return Self::spawn(cache_root, keystore, true, KeystoreSource::constant(keystore));
+        return Self::spawn(cache_root, keystore, true, KeystoreSource::constant(keystore), None);
     }
 
-    /// Spawn the actor thread for `cache_root` whose first keystore answer arrives from a worker.
+    /// Spawn the actor thread for `cache_root` with an initial memory limit and a quiet keystore source.
     pub(crate) fn open_with_source(
         cache_root: String,
         source: KeystoreSource,
+        megabytes: Option<usize>,
     ) -> TruePeakService {
         return Self::spawn(
             cache_root,
             KeystoreAnswer::Unreachable,
             false,
             source,
+            megabytes,
+        );
+    }
+
+    /// Spawn one test service with an already answered keystore result and an initial memory limit.
+    #[cfg(test)]
+    pub(crate) fn open_with_limit(
+        cache_root: String,
+        keystore: KeystoreAnswer,
+        megabytes: Option<usize>,
+    ) -> TruePeakService {
+        return Self::spawn(
+            cache_root,
+            keystore,
+            true,
+            KeystoreSource::constant(keystore),
+            megabytes,
         );
     }
 
@@ -62,20 +81,30 @@ impl TruePeakService {
         initial_answer: KeystoreAnswer,
         keystore_known: bool,
         source: KeystoreSource,
+        megabytes: Option<usize>,
     ) -> TruePeakService {
         let shared = Arc::new(SharedQueues::new());
         let worker_shared = Arc::clone(&shared);
-        // What:     Read the cache budget once and derive the gain table's share with `cache_budget::split`.
-        // Why:      The table and the opened library share one cap, and the table stays inside its named share.
+        // What:     Resolve the initial limit and derive the gain table's share with `cache_budget::split`.
+        // Why:      A limit given before the service exists opens the cache and table under it from the first fill.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const [cap, transient] = cacheBudget.current();
+        // const [cap, transient] = memoryLimitBudget(megabytes);
         // const gainTable = GainsOfTracksHeldInMemory.new(cacheBudget.split(cap).gainTable);
         // ```
-        let (cap, transient) = cache_budget::current();
+        let (cap, transient): (usize, usize) = memory_limit_budget(megabytes);
         let gain_table: GainsOfTracksHeldInMemory =
-            GainsOfTracksHeldInMemory::new(cache_budget::split(cap).gain_table);
+            GainsOfTracksHeldInMemory::new(truepeak_core::cache_budget::split(cap).gain_table);
+        // What:     Keep the initial cap on the handle in test builds for the pre-service limit check.
+        // Why:      The test proves the cache service opened with the limit given before it existed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const openedWithCap = cap;
+        // ```
+        #[cfg(test)]
+        let opened_with_cap: usize = cap;
         // What:     Clone a lock-free reader before the writer moves into the actor thread.
         // Why:      The handle answers starts at once while the actor thread fills and updates the table.
         //
@@ -99,6 +128,8 @@ impl TruePeakService {
         return TruePeakService {
             shared,
             gain_table_reader,
+            #[cfg(test)]
+            opened_with_cap,
         };
     }
 
