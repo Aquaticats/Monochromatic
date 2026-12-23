@@ -662,7 +662,7 @@ fn added_old_seconds() -> u64 {
 }
 
 /// What:
-///  Builds a runnable shell script that replaces the three checks with stand-in commands.
+///  Builds a runnable shell script that replaces the checks with stand-in commands.
 /// Why:
 ///  the script's real subshell lines must write every check's own mark even when one check fails.
 ///
@@ -672,7 +672,7 @@ fn added_old_seconds() -> u64 {
 /// ```
 fn check_marks_fixture_script(checks_script: &str, folder: &Path, log_path: &Path) -> String {
     // `stand_in_by_task` maps each check task to a stand-in command and its exit status.
-    let stand_ins: [(&str, &str, i32); 3] = [
+    let stand_ins: [(&str, &str, i32); 2] = [
         (
             "//package/git-policy/cli:test.unit",
             "sh -c 'printf \"%s\\n\" \"a stand-in test that fails\"; exit 7'",
@@ -682,11 +682,6 @@ fn check_marks_fixture_script(checks_script: &str, folder: &Path, log_path: &Pat
             "//package/git-policy/cli:lint.types",
             "sh -c 'printf \"%s\\n\" \"a stand-in type check that passes\"'",
             0,
-        ),
-        (
-            "//package/git-policy/cli:lint.oxlint",
-            "sh -c 'printf \"%s\\n\" \"a stand-in lint that warns\"; exit 1'",
-            1,
         ),
     ];
     // `check_lines` are the script's own check-start lines.
@@ -791,7 +786,7 @@ fn checks_script_subshelves_write_every_check_mark_including_a_failing_status() 
             .clone();
         answers_by_name.push((source_name, line));
     }
-    for (source_name, exit_status) in [("test.unit", 7), ("lint.types", 0), ("lint.oxlint", 1)] {
+    for (source_name, exit_status) in [("test.unit", 7), ("lint.types", 0)] {
         let line: &String = &answers_by_name
             .iter()
             .find(|(name, _)| return name == source_name)

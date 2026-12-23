@@ -26,8 +26,7 @@
         "checksStartDeadlineMilliseconds": 120000,
         "recordedCheckTasks": [
           "//package/git-policy/cli:test.unit",
-          "//package/git-policy/cli:lint.types",
-          "//package/git-policy/cli:lint.oxlint"
+          "//package/git-policy/cli:lint.types"
         ]
       }
     },
@@ -164,7 +163,7 @@
             "<root>/logs/gpc-gate-a-on-47eb745abb-<stamp>-ts-checks"
           ]
         ],
-        "startedRecordText": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-47eb745abb-<stamp>\",\n  \"unit\": \"gpc-gate-a-on-47eb745abb-<stamp>-ts-checks\",\n  \"commit\": \"47eb745abb\",\n  \"worktree\": \"<root>/worktree\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+        "startedRecordText": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-47eb745abb-<stamp>\",\n  \"unit\": \"gpc-gate-a-on-47eb745abb-<stamp>-ts-checks\",\n  \"commit\": \"47eb745abb\",\n  \"worktree\": \"<root>/worktree\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n",
         "logDirectoryEntries": [
           "gpc-gate-a-on-47eb745abb-<stamp>-ts-checks"
         ],
@@ -187,10 +186,6 @@
               {
                 "task": "//package/git-policy/cli:lint.types",
                 "label": "package-git-policy-cli-lint-types"
-              },
-              {
-                "task": "//package/git-policy/cli:lint.oxlint",
-                "label": "package-git-policy-cli-lint-oxlint"
               }
             ],
             "end": {
@@ -246,7 +241,7 @@
             "<root>/logs/gpc-gate-a-on-47eb745abb-<stamp>-ts-checks"
           ]
         ],
-        "startedRecordText": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-47eb745abb-<stamp>\",\n  \"unit\": \"gpc-gate-a-on-47eb745abb-<stamp>-ts-checks\",\n  \"commit\": \"47eb745abb\",\n  \"worktree\": \"<root>/worktree\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+        "startedRecordText": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-47eb745abb-<stamp>\",\n  \"unit\": \"gpc-gate-a-on-47eb745abb-<stamp>-ts-checks\",\n  \"commit\": \"47eb745abb\",\n  \"worktree\": \"<root>/worktree\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    }\n  ]\n}\n",
         "logDirectoryEntries": [
           "gpc-gate-a-on-47eb745abb-<stamp>-ts-checks"
         ],
@@ -269,10 +264,6 @@
               {
                 "task": "//package/git-policy/cli:lint.types",
                 "label": "package-git-policy-cli-lint-types"
-              },
-              {
-                "task": "//package/git-policy/cli:lint.oxlint",
-                "label": "package-git-policy-cli-lint-oxlint"
               }
             ],
             "end": {

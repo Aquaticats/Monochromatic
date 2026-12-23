@@ -58,7 +58,7 @@ struct RunRemoteGateCommand {
         allow_hyphen_values = true
     )]
     flavor: Vec<String>,
-    /// Seconds each TypeScript check may run.
+    /// Seconds each Rust check may run.
     #[arg(
         long = "checks-deadline-seconds",
         value_name = "SECONDS",

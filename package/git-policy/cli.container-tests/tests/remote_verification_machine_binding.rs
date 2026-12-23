@@ -113,7 +113,7 @@ fn read_calls(paths: &CasePaths) -> Vec<Value> {
 }
 
 fn checks_log_text() -> String {
-    let tasks = ["test.unit", "lint.types", "lint.oxlint"];
+    let tasks = ["test.unit", "lint.types"];
     let mut text: String = String::new();
     for task in tasks {
         text.push_str(format!("1796091005 CHECKS-END: {task} 0\n").as_str());

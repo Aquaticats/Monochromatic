@@ -36,7 +36,7 @@ pub struct HostCommandAnswer {
 pub struct GateScriptRequest<'request> {
     /// Archive path inside the guest's shared folder.
     pub archive_path: &'request str,
-    /// Deadline every TypeScript check is given.
+    /// Deadline every Rust check is given.
     pub checks_deadline_seconds: f64,
     /// Commit the machine checks out, when it fetches instead of pushing.
     pub fetched_commit: Option<&'request RentedFetchedCommit>,

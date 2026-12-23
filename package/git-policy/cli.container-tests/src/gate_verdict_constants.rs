@@ -61,7 +61,7 @@ pub const VERDICT_LINE_LIMIT: usize = 40;
 /// ```
 pub const NO_VERDICT_TAIL_LINES: usize = 30;
 
-/// The sentence printed when no TypeScript checks were started beside a gate.
+/// The sentence printed when no Rust checks were started beside a gate.
 ///
 /// What:
 ///     `&str` is a static borrowed literal;
@@ -73,9 +73,9 @@ pub const NO_VERDICT_TAIL_LINES: usize = 30;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export const noChecksStartedSentence =
-///   'no TypeScript checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.';
+///   'no Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.';
 /// ```
-pub const NO_CHECKS_STARTED_SENTENCE: &str = "no TypeScript checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.";
+pub const NO_CHECKS_STARTED_SENTENCE: &str = "no Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.";
 
 /// The checks this package starts when nothing names others.
 ///

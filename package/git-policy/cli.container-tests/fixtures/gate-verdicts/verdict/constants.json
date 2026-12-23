@@ -25,11 +25,10 @@
         "defaultVerdictPollMilliseconds": 20000,
         "verdictLineLimit": 40,
         "noVerdictTailLines": 30,
-        "noChecksStartedSentence": "no TypeScript checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.",
+        "noChecksStartedSentence": "no Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.",
         "recordedCheckTasks": [
           "//package/git-policy/cli:test.unit",
-          "//package/git-policy/cli:lint.types",
-          "//package/git-policy/cli:lint.oxlint"
+          "//package/git-policy/cli:lint.types"
         ],
         "answersDirectorySuffix": "-ts-checks",
         "startedAnswerFileName": "started.json",

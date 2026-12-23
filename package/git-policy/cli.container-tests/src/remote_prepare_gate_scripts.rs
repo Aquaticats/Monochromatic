@@ -205,7 +205,7 @@ pub fn gate_script_of(
 /// What:
 ///  `checks_script_of` returns the script a rented machine runs when only the checks are asked for.
 /// Why:
-///  A round mending a check lays the pushed tree down itself and reads back all three marks.
+///  A round mending a check lays the pushed tree down itself and reads back every check mark.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

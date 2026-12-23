@@ -31,7 +31,7 @@ fn fetch_success_checks_out_the_commit_and_skips_archive_push() {
     let source = RentedCommitSource::Fetch {
         fetched: fetched.clone(),
     };
-    let mut machine = machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0, 0]).as_str());
+    let mut machine = machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
     machine.fetch_ok = true;
     let call = call_of(
         &["--prefix", "zb-", "--backend", "libvirt", "checks", "zb-r1"],
@@ -67,7 +67,7 @@ fn failed_fetch_falls_back_to_archive_push_with_one_reason_line() {
     let source = RentedCommitSource::Fetch {
         fetched: fetched.clone(),
     };
-    let mut machine = machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0, 0]).as_str());
+    let mut machine = machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
     machine.fetch_ok = false;
     let call = call_of(
         &["--prefix", "zb-", "--backend", "libvirt", "checks", "zb-r1"],

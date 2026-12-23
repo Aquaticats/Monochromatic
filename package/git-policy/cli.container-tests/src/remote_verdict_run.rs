@@ -96,7 +96,7 @@ pub fn run_the_gate<Machine: RemoteGateMachineOperations + ?Sized>(
     });
 }
 
-/// Run only the TypeScript checks in the machine.
+/// Run only the Rust checks in the machine.
 pub fn run_the_checks<Machine: RemoteGateMachineOperations + ?Sized>(
     machine: &Machine,
     chosen: &GuestFacts,
