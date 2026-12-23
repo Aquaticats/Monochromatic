@@ -106,10 +106,19 @@ This page says in what order, and how each piece is shown to work.
   The service itself starts it, so questions for it do not go through the channel other programs can read.
 - The service starts the window of piece 6 by itself, on branch `feat/windows-firewall-pop-up-in-service`.
   Seen on the test machine: the question, two programs one after the other, asking again after 30 seconds,
-  and Windows' permission window where it is needed. Not finished.
-- Undo has two faults in the service, being mended on the same branch:
-  it puts back a copy of the whole list, so a block that came in between is lost,
-  and it counts the minute until Windows' permission comes instead of until the person typed `wfwc undo`.
+  and Windows' permission window where it is needed.
+  The branch was read and looked at, and is finished at `9062f34c738` until the parts are joined.
+  The permission window opens about 0.2 s after the click, and a 500 MB program seen for the first time no longer holds the service up:
+  it answers others within 0.12 s, while the question for that program itself comes after about 12 s.
+  When a person opens the notifications of Windows, they cover the window; it is there again when they close them.
+- Undo takes back only what the person changed, and counts the minute until the person typed `wfwc undo`.
+  Both are in the service on that branch; the command has to send that moment.
+- To do when the parts are joined:
+  - `wfwc undo` has to take back an answer given in the window too.
+    The command knows only its own last change today, so the service has to say what the last change was.
+  - `wfwc.exe` needs the hidden words `--confirm-popup-question <number>` with the exit codes 0 (answered), 2 (the person said no) and 3 (failed).
+  - Everything shown on Windows is shown again with the rights on `C:\` as Windows sets them,
+    also locking, signing out, an ordinary person and a full-screen program, which were shown before the last changes to the window's code.
 - A block stops visitors too, not only going out, because the person is told that the program cannot use the internet.
 - For piece 5: a failed change says "nothing was changed", so a change that fails halfway has to be taken back first.
 - "Until the PC restarts" is recognised by the number Windows gives each start.
