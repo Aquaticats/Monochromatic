@@ -119,8 +119,8 @@ and every later write to a broken pipe ends every thread of the run
 (issue 6604:
 a threaded run of ten library modules ended with `signal: 13` after 2,985 of its 7,764 tests,
 and the two controls that ran such a start were `src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/starting_git_with_the_callers_arguments_tests.rs`'s `unstartable_program_is_an_error`
-and `package/starting-and-watching-programs/core-rust/src/a_start_that_is_tried_again_and_output_that_outlives_the_command/start_retry_tests.rs`'s `a_failed_exec_returns_its_error_at_once`,
-which is `a_failed_exec_returns_its_error_and_puts_the_signal_action_back` since 2026-11-27;
+and `package/starting-and-watching-programs/core-rust/src/a_start_that_is_tried_again_and_output_that_outlives_the_command/start_retry_tests.rs`'s `a_failed_exec_returns_its_error_and_puts_the_signal_action_back`,
+which bore its earlier name until 2026-11-27;
 the measurement is in `doc/troubleshooting/rust-exec-leaves-sigpipe-at-its-default-in-the-calling-process.md`).
 So a control that runs one of those starts,
 or a body that ends the process by a signal
@@ -2893,15 +2893,33 @@ which `package/git-policy/cli/README.md` lists under "The gate on a rented machi
 # word are refused on purpose, so a pasted example reaches no provider. Beam first, where the gate asks Beam for the
 # eight vCPUs and sixteen gibibytes its work needs.
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample sample-r1
+# Add --keep-machine when the next call will use the machine at once;
+# without it the call destroys the machine at its end.
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- \
+  --backend beam --prefix sample --keep-machine checks sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample checks sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample destroy sample-r1
 ```
+
+A gate call destroys its machine once the verdict is known and the logs are copied off,
+for a green call, a red call and a call that stops with an error after the machine was made or found,
+because a rented machine bills by the second until it is destroyed.
+`--keep-machine` keeps it for a caller that will use it again at once,
+and the call's last line says it is billed until it is destroyed.
+A log whose pull fails twice keeps the machine because it holds the only copy,
+and the call prints how to fetch the logs and destroy it and ends nonzero.
+A destroy that cannot be proved gone leaves the gate's verdict as printed,
+says the machine may still be billed with the command that destroys it,
+and ends the call nonzero;
+a machine already gone counts as destroyed
+(`finish_the_machine` in
+`package/git-policy/cli.container-tests/src/remote_verdict_gate_report.rs`).
 
 A whole gate's call ends with the status of three parts,
 and zero means all three answered zero.
 The three are the gate's own program,
 the four controls of a PID namespace its suite's container cannot run,
-and the package's three TypeScript checks.
+and the package's three checks.
 Each check's answer is the mark its own subshell writes as it ends.
 So a check that ended non-zero,
 one the deadline stopped,
@@ -2968,7 +2986,7 @@ rather than running,
 The other way the defect could have been answered is a refusal that names the call which prepares the machine,
 which costs a round a whole gate,
 whose suite alone took 963.1 seconds in the run of 2026-11-30T18:07:39-05:00,
-for a round that wants to mend one TypeScript check.
+for a round that wants to mend one check.
 
 A call asks for the size its work needs,
 eight vCPUs and sixteen gibibytes on OVHcloud and libvirt and four vCPUs and sixteen gibibytes on Beam,
@@ -3097,8 +3115,11 @@ and each needs a program the four everyday actions never start:
   (both answered `podman version 6.2.1` on 2026-12-01),
   and copies its own seccomp profile to `/usr/share/containers/seccomp.json`,
   which is the file the gate's containers derive theirs from.
-- the three TypeScript checks are the workspace's tasks,
-  started by `pants --no-pantsd` through the environment launcher and run by Node,
+- the three checks are the workspace's tasks,
+  started by `pants --no-pantsd` through the environment launcher:
+  `test.unit` runs the Rust tests of `cli.container-tests`, `cli.e2e` and `cli.mutation`
+  (the package has no TypeScript unit test any more),
+  while `lint.types` and `lint.oxlint` run the workspace's TypeScript tools through Node,
   so the machine needs the Node release `chromapm.lock.json` pins (`node_lines` in `package/git-policy/cli.container-tests/src/remote_prepare_gate_prepare_script.rs`),
   the `pnpm` release that lock pins (the same tarball the shared preparation already unpacks),
   and the Pants release and environment launcher the shared preparation already installs.

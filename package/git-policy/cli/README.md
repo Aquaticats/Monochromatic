@@ -10666,8 +10666,10 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   and `--refresh` first re-resolves only the entries a raised floor made unsatisfiable,
   which writes a lockfile before it checks again.
   It exits nonzero when any locked check failed.
-- `native.ts-checks` runs this package's TypeScript unit tests,
-  its type check and its lint,
+- `native.ts-checks` runs this package's checks:
+  `test.unit` (the Rust tests of `cli.container-tests`, `cli.e2e` and `cli.mutation`;
+  the package has no TypeScript unit test any more),
+  its type check `lint.types` and its lint `lint.oxlint`,
   or any tasks the command line names,
   each in its own capped systemd scope and all at once,
   and prints one line per check.
@@ -10854,7 +10856,7 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
   or `GIT_POLICY_GATE_WORKTREE`) at the commit `main` points at now,
   then starts a gate there labelled `<worktree name minus gate->-on-<sha>`,
   so the log names the commit it tested,
-  and starts the package's three TypeScript checks on that same worktree:
+  and starts the package's three checks on that same worktree:
   `test.unit`,
   `lint.types`,
   and `lint.oxlint`,
@@ -10902,7 +10904,7 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
   whatever that status was:
   the gate's own answer is that line,
   never this command's exit status.
-  After the gate's lines come the answers of the three TypeScript checks started beside it,
+  After the gate's lines come the answers of the three checks started beside it,
   read from the folder the gate's own unit names,
   so a gate with no checks beside it,
   which is every gate started by hand or by an older command,
@@ -10934,7 +10936,7 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
 ### The gate on a rented machine
 
 One task runs the same four steps of the gate on a machine this round rents,
-with the package's three TypeScript checks beside them,
+with the package's three checks beside them,
 and answers with the gate's own status:
 `native.rented.gate`
 (`package/git-policy/cli.container-tests/src/bin/run_remote_gate.rs`).
@@ -10977,12 +10979,12 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   refuses an unpushed commit here with the command that pushes it,
   falls back to pushing this worktree's tracked files with one line when the remote does not answer,
   runs the gate's own steps there,
-  starts the package's three TypeScript checks beside them,
+  starts the package's three checks beside them,
   streams the machine's output
   and ends with the status of the whole thing:
   zero only when the gate's own program,
   the four controls of a PID namespace its suite's container cannot run,
-  and all three TypeScript checks answered zero.
+  and all three checks answered zero.
   A check that ended non-zero,
   one stopped at the deadline it was given,
   and one that left no answer at all are each printed with the check's own name
@@ -11071,7 +11073,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   (`package/git-policy/cli.container-tests/src/container_image_gate_limits.rs`);
   what a rented run does not carry is this workstation's systemd unit caps,
   which exist because that machine is shared.
-- `checks <machine>` runs only the three TypeScript checks,
+- `checks <machine>` runs only the three checks,
   which is what a round runs while it mends one.
   It lays the tree down itself by checking out the full commit from the anonymous remote (or unpacking the pushed
   snapshot when the remote did not answer),
@@ -11238,7 +11240,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.branch -- ./beam.js
 ### The checks and the install
 
 Two further commands fold the coordinator's last scratch scripts into the package:
-the one that ran a change's TypeScript checks,
+the one that ran a change's checks,
 and the one that installed a released wrapper and sampled a commit with it.
 They replace `~/temp/agent/gate/ts-checks.ts` and `~/temp/agent/upgrade-wrapper.ts`,
 which stay where they are until the coordinator has switched over;
@@ -11252,7 +11254,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- 0.6.1-alpha.10
 pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1-alpha.10
 ```
 
-- `native.ts-checks` runs a change's TypeScript checks and unit tests,
+- `native.ts-checks` runs a change's checks and tests,
   one per task,
   all at once,
   each in a transient systemd user scope of its own
@@ -11263,7 +11265,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   a check that failed prints its status and then the lines that name the failure and the tail of its output,
   which is what a person reads.
   The tasks are this package's three checks when the command line names none:
-  `test.unit`,
+  `test.unit` (the Rust tests of `cli.container-tests`, `cli.e2e` and `cli.mutation`),
   `lint.types`,
   and `lint.oxlint`,
   which are the three a batch gate's launcher starts beside the gate.
@@ -12205,8 +12207,9 @@ Each file unit of `native.mutation.parallel` runs the image `localhost/git-polic
 one tag per file).
 Those tags do not exist after a gate,
 so before it starts any unit the launcher makes them
-(`bin/native-mutation-parallel.ts`,
-`ensureUnitImages` in the shared package;
+(`package/git-policy/cli.mutation/src/bin/launch_git_workers.rs`
+over `run_parallel_git_commands_shared_launcher.rs`,
+whose `ensure_unit_images` is the shared launcher's;
 its README,
 "Image tags",
 has the rules):
@@ -12221,7 +12224,8 @@ The gate image is the one the last `native.test.container` built,
 or `development` when that variable is not set in the launcher's shell
 (`gate_image_tag_of` in
 `package/git-policy/cli.container-tests/src/gate_manifest_image_tag.rs` and `remote_verdict_program_bounds.rs`,
-and `gateImageTagOf` in `bin/native-gate-image-tag.ts` which the mutation tasks and their launcher use,
+and `gate_image_tag_of` in `package/git-policy/cli.mutation/src/git_campaign_inputs_gate_image_tag.rs`,
+which the mutation tasks and their launcher use,
 so they name one image).
 To make the tags from another gate image,
 pass `--from-tag <tag>` after the `--`:
@@ -12335,17 +12339,24 @@ leaves no record.
 `--cpus` is recorded but not compared,
 because fewer CPUs only slow the suite.
 The record also holds `harnessId`,
-the `plantedHarnessId` literal in `bin/native-planted-controls-harness.ts`:
-the digest of the sources that run and judge the controls
-(`bin/native-planted-controls.ts`,
-`bin/native-planted-controls-outcome.ts` and `package/test-container/core/src/native-verification-process.ts`).
+the value `running_planted_harness_id` in `package/git-policy/cli.mutation/src/planted_proof_identity.rs`
+computes:
+the digest of the sources that run and judge the controls,
+embedded at compile time by `RUNNING_SOURCES` in that file
+(`planted_guards_run_controls.rs`,
+`planted_guards_run_control.rs`,
+`planted_guards_commands.rs`,
+`planted_guards_host.rs`,
+`planted_guards_result.rs`,
+`planted_evidence_outcome.rs`,
+`fuzz_controls_plant.rs` and `base_image_command_process.rs`).
 It is part of the loaded code,
 not hashed from disk afterwards,
 so an edit between loading and writing cannot publish a record for code that never ran,
 and it is content-derived,
 so two branches that change the judge differently cannot share an identity the way a counter would.
-A unit test asserts that the literal equals the digest of the sources and prints the digest to write,
-so editing any of them without updating the literal fails the test,
+The test beside that module asserts that the running identity equals the digest read from those files,
+so editing any of them without updating the computed identity fails the test,
 and a record of another identity is not proof.
 Limits are not parsed as Podman parses a command line.
 The runners write only `--rm`,
@@ -12378,8 +12389,8 @@ the digest of the controls and the runner and judge identity are part of the cam
 so a campaign run after either changed is another directory that keeps no scored results.
 
 `native.mutation.parallel` runs the controls beside the file units,
-never before them (`bin/native-mutation-parallel.ts`,
-`bin/native-planted-parallel.ts`).
+never before them (`package/git-policy/cli.mutation/src/planted_units_parallel_start.rs`,
+started by `launch_git_workers.rs`).
 Before it starts anything it resolves the image ID of every unit's tag,
 and looks for a proving record with the reader above,
 at the memory and process limit the units will run with.
@@ -13649,7 +13660,7 @@ From lines 49582 to 49588 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-The release's host gate (`bin/native-release-host-controls.ts`) refused the first `0.6.1-alpha.9` dispatch
+The release's host gate (now `package/git-policy/cli.container-tests/src/bin/run_release_host_controls.rs`) refused the first `0.6.1-alpha.9` dispatch
 on nine failing tests outside its three btrfs controls;
 since `50161f7161` it refuses only when a required control fails,
 is missing or did not run,

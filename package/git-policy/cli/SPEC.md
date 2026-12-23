@@ -30457,9 +30457,9 @@ For each scenario:
 A performance budget is accepted only after at least one measured baseline on each enforced operating system.
 CI compares like-for-like scenarios and reports both absolute and relative regression.
 
-## TypeScript check scopes
+## Check scopes
 
-The package's TypeScript checks (`run_verification_checks` in
+The package's checks (`run_verification_checks` in
 `package/git-policy/cli.container-tests/src/bounded_check_command_cli_run.rs`)
 run one task per capped transient systemd user scope
 (`run_in_capped_scope` in `package/git-policy/cli.container-tests/src/bounded_check_command_scope_run.rs`).
