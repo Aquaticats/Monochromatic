@@ -1982,6 +1982,10 @@ and the plan writes the package list and shard matrix into the quick job's outpu
 fetches each package's locked Cargo dependencies,
 then checks the package with `closure-lint.config.jsonc`,
 which selects only `rust/avoidable-closure` at error severity.
+With `--config`,
+the linter resolves the configured library path against the working directory,
+so that file names the library from the checkout root,
+where the job runs the linter.
 
 `src/ci-push-checks-closure-packages.ts` turns the job red for any error finding,
 any package whose linter output says the rule skipped it or could not run,

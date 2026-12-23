@@ -48,3 +48,6 @@ export {
   PACKAGE_SYSTEM_LIBRARIES,
   systemLibrariesFor,
 } from './ci-push-checks-closure-system-libraries.ts';
+export {
+  CLOSURE_LIBRARY_PATH,
+} from './lint-monochromatic-lint-warm.ts';

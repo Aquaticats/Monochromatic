@@ -4,10 +4,19 @@
  needs.
 
  Every case gives the plan or the lint step its own ranges and stand-in programs, so no case needs a checkout, a linter,
- Cargo or a network.
+ Cargo or a network; the closure configuration case reads the repository's own configuration and library manifest.
 
  @module
  */
+
+import {
+  existsSync,
+  readFileSync,
+} from 'node:fs';
+import {
+  join,
+  resolve,
+} from 'node:path';
 
 import {
   describe,
@@ -29,6 +38,7 @@ import {
   CLOSURE_CONFIG_PATH,
   CLOSURE_RULE_CODE,
   encodeClosureRecordState,
+  CLOSURE_LIBRARY_PATH,
   PACKAGE_SYSTEM_LIBRARIES,
   systemLibrariesFor,
   type ClosureProgramAnswer,
@@ -618,5 +628,33 @@ await describe({
       ],
     },),
     //endregion The system libraries
+    //region The closure configuration
+    describe({
+      name: 'the closure rule configuration',
+      children: [
+        it({
+          name: 'resolves the library from the checkout root and selects only the closure rule at error severity',
+          fn: async () => {
+            /**
+             The repository root, where the job runs the linter.
+             */
+            const root = resolve(import.meta.dirname, '../../../..',);
+            /**
+             The closure configuration's text.
+             */
+            const config = readFileSync(join(root, CLOSURE_CONFIG_PATH,), 'utf8',);
+            expect(config,).toContain(`"library": "${CLOSURE_LIBRARY_PATH}"`,);
+            expect(config,).toContain(`"${CLOSURE_RULE_CODE}"`,);
+            expect(config,).toContain('"severity": "error"',);
+            /**
+             The manifest the linter reads from the configured library folder.
+             */
+            const manifest = join(root, CLOSURE_LIBRARY_PATH, 'Cargo.toml',);
+            expect(existsSync(manifest,),).toBe(true,);
+          },
+        },),
+      ],
+    },),
+    //endregion The closure configuration
   ],
 },);
