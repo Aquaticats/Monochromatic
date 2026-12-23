@@ -87,10 +87,7 @@ use wfwc_rule_core::screen::{
 /// ```ts
 /// import { refusedConnectionsRecorded, setRefusedConnectionsRecorded } from 'wfwc_windows_access';
 /// ```
-use wfwc_windows_access::{
-    refused_connections_recorded,
-    set_refused_connections_recorded,
-};
+use wfwc_windows_access::refused_connections_recorded;
 
 /// What:
 ///     `MARKER_FILE` names the file this build writes into its install folder.
@@ -362,8 +359,22 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
                 setup_system::start_service_and_wait()?;
             }
             ScreenSetupStep::SwitchOnRecording => {
-                set_refused_connections_recorded(true)
-                    .map_err(|error| return format!("cannot switch on recording: {error}"))?;
+                let request = wfwc_service_messages::Request::SwitchRecordingOn;
+                let answer = crate::win::pipe_client::send_change(&request);
+                match answer {
+                    crate::environment::ChangeAnswer::Changed {
+                        ..
+                    } => {}
+                    crate::environment::ChangeAnswer::Refused {
+                        reason,
+                    } => return Err(format!("cannot switch on recording: {reason}")),
+                    _ => {
+                        return Err(
+                            "cannot switch on recording: the background service did not answer"
+                                .to_string(),
+                        );
+                    }
+                }
             }
             ScreenSetupStep::PutOnPath {
                 ..

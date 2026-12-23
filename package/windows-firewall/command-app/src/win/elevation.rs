@@ -134,6 +134,7 @@ use windows::Win32::System::Threading::{
 /// // Native Win32 ShellExecuteEx with the runas verb.
 /// ```
 use windows::Win32::UI::Shell::{
+    SEE_MASK_FLAG_NO_UI,
     SEE_MASK_NOCLOSEPROCESS,
     SHELLEXECUTEINFOW,
     ShellExecuteExW,
@@ -396,7 +397,7 @@ pub fn launch_elevated(action: &ElevatedAction) -> Result<ElevatedResult, String
     ));
     let mut info: SHELLEXECUTEINFOW = SHELLEXECUTEINFOW {
         cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
-        fMask: SEE_MASK_NOCLOSEPROCESS,
+        fMask: SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI,
         lpVerb: PCWSTR(verb.as_ptr()),
         lpFile: PCWSTR(file.as_ptr()),
         lpParameters: PCWSTR(parameters.as_ptr()),
