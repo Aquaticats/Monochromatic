@@ -960,7 +960,8 @@ A create with no `--image` also reads one
 started beside its machine-type plan,
 and boots the newest mvm-labelled dev-tools image under 24 hours old when its
 disk fits the 50 GiB boot disk;
-the image carries `mvm=true`, `mvm-image-made-at` and `mvm-image-digest`.
+the image carries `mvm=true`,
+`mvm-image-made-at` and `mvm-image-digest`.
 Otherwise it boots the plain `ubuntu-2404-lts-amd64` family,
 says so in one line,
 and starts a bake in the detached user unit
@@ -968,14 +969,16 @@ and starts a bake in the detached user unit
 an unreadable listing or a refused stored image falls back to the plain family
 with a line saying why.
 `--image ubuntu-plain` boots the plain family and starts no bake,
-and a named `--image`, an arm64 create and a create too small for the image's
+and a named `--image`,
+an arm64 create and a create too small for the image's
 disk keep what they did before.
 Expired mvm-labelled images met by a listing are deleted,
 `mvm --backend gcloud update` removes expired images it meets,
 and `mvm --backend gcloud leftovers` names each stored image with its age and
 `mvm --backend gcloud remove-image <name>`;
 neither that command nor any other touches an image without mvm's label.
-The rules, the life of an image and the cited Google Cloud pages are in
+The rules,
+the life of an image and the cited Google Cloud pages are in
 [what a baked dev-tools image in Google Cloud is](doc/what-a-baked-dev-tools-image-in-google-cloud-is.md).
 
 `mvm --backend gcloud list` reads `gcloud compute instances list --format=json`,
