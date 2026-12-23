@@ -269,12 +269,11 @@ pub(crate) fn apply_limit(
     // ```ts
     // if (cache) cache.setMemoryLimit(chosen);
     // ```
-    APPLIER.with(|applier| {
-        let borrowed = applier.borrow();
-        if let Some(apply) = borrowed.as_ref() {
-            apply(chosen);
-        }
-    });
+    let applier = APPLIER.take();
+    if let Some(apply) = applier.as_ref() {
+        apply(chosen);
+    }
+    APPLIER.set(applier);
     if let Err(error) = SAVER.get()(chosen) {
         tracing::warn!(?error, ?chosen, "failed to save the memory limit setting");
     }
