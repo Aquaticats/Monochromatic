@@ -460,7 +460,7 @@ function listInstances({
             },
           ],
           ...((instance.terminationTimestamp === undefined) ? {} : {
-            scheduling: { terminationTimestamp: instance.terminationTimestamp, },
+            resourceStatus: { scheduling: { terminationTimestamp: instance.terminationTimestamp, }, },
           }),
           selfLink: `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`,
           status: instance.status ?? 'RUNNING',

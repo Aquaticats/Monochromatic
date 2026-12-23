@@ -394,7 +394,7 @@ await describe({
             stderr: '',
             stdout: JSON.stringify([{
               name: 'mvm-dev',
-              scheduling: { terminationTimestamp, },
+              resourceStatus: { scheduling: { terminationTimestamp, }, },
               status: 'RUNNING',
               zone: 'northamerica-northeast1-a',
             },],),
