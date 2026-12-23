@@ -1406,3 +1406,82 @@ fn policy_rule_cannot_be_deleted_or_allowed_over() {
     assert!(matches!(delete.reply, Reply::Refused { .. }));
     assert!(core.data.rules.is_empty());
 }
+
+/// A refused allow over rules leaves the whole service state exactly as it was.
+#[test]
+fn refused_allow_over_rules_keeps_whole_service_state() {
+    let blocker: OtherRule = blocking_other("Block One", false);
+    let plain: FirewallRule = firewall_rule_from_other(&blocker);
+    let mut data: ServiceData = ServiceData::new();
+    data.rules.push(Rule::new(
+        "old-block",
+        Action::Block,
+        Target::Program {
+            path: WindowsPath::new(r"C:\Apps\ace.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    ));
+    let mut core: ServiceCore = ServiceCore::new(data);
+    let before: ServiceData = core.data.clone();
+    let allow: Rule = Rule::new(
+        "",
+        Action::Allow,
+        Target::Program {
+            path: WindowsPath::new(r"C:\Apps\ace.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    );
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::PutAnswerOverRules {
+            seen: seen_program(Some("Contoso")),
+            answer: allow,
+            blocking_rules: vec![blocker],
+        },
+        &observed_program(Some("Contoso")),
+        None,
+        std::slice::from_ref(&plain),
+        100,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::Refused { .. }));
+    assert!(outcome.plan.is_none());
+    assert_eq!(core.data, before);
+}
+
+/// A stale observed signer refuses the allow over rules without changing any state.
+#[test]
+fn stale_seen_allow_over_rules_keeps_whole_service_state() {
+    let blocker: OtherRule = blocking_other("Block One", false);
+    let plain: FirewallRule = firewall_rule_from_other(&blocker);
+    let mut core: ServiceCore = ServiceCore::new(ServiceData::new());
+    let before: ServiceData = core.data.clone();
+    let allow: Rule = Rule::new(
+        "allow-1",
+        Action::Allow,
+        Target::Program {
+            path: WindowsPath::new(r"C:\Apps\ace.exe"),
+            signer: None,
+            limit: None,
+        },
+        Expiry::Forever,
+    );
+    let outcome: ChangeOutcome = core.apply_change(
+        &Request::PutAnswerOverRules {
+            seen: seen_program(Some("Contoso")),
+            answer: allow,
+            blocking_rules: vec![blocker],
+        },
+        &observed_program(Some("Other")),
+        None,
+        std::slice::from_ref(&plain),
+        100,
+        1,
+    );
+    assert!(matches!(outcome.reply, Reply::NotAsSeen { .. }));
+    assert!(outcome.plan.is_none());
+    assert_eq!(core.data, before);
+}

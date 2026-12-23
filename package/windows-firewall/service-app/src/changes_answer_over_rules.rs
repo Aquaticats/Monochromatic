@@ -170,6 +170,10 @@ impl ServiceCore {
                 plain_rules.push(plain_blocking);
             }
         }
+        // What: `data_before` keeps the whole service state before the answer put changes it.
+        // Why: Any refused or unexpected outcome must leave the decision, undo and known files
+        // exactly as they were, so a refusal can never store a decision while saying nothing changed.
+        let data_before = self.data.clone();
         let mut outcome: ChangeOutcome = self.change_put_answer(
             seen,
             answer,
@@ -180,6 +184,7 @@ impl ServiceCore {
             current_boot_id,
         );
         if !matches!(outcome.reply, Reply::Changed { .. }) {
+            self.data = data_before;
             return outcome;
         }
         let previous: Option<UndoRecord> = self.data.undo.take();
@@ -193,26 +198,20 @@ impl ServiceCore {
             ..
         }) = previous
         else {
-            // What: Restore `previous` when the answer put produced a record this combined change cannot extend.
-            // Why: The reply then cannot promise an undo that would leave the new rules out.
+            // What: Restore the whole state when the answer put produced a record this change cannot extend.
+            // Why: The reply then cannot promise an undo that would leave the new rules out,
+            // and restoring only undo would still leave the new answer stored.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // self.data.undo = previous;
+            // self.data = dataBefore;
             // return refused('the program answer produced no undo record');
             // ```
-            self.data.undo = previous;
+            self.data = data_before;
             return refused("the program answer produced no undo record");
         };
         let Some(plan) = outcome.plan.as_mut() else {
-            self.data.undo = Some(UndoRecord {
-                made_at_unix_seconds: now_unix_seconds,
-                action: UndoAction::RulesEdit {
-                    added: Some(added),
-                    removed,
-                    after,
-                },
-            });
+            self.data = data_before;
             return refused("allowing the program produced no Windows plan");
         };
         // What: `.push(...)` adds every blocking rule removal to the same Windows plan.
