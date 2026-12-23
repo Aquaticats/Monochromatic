@@ -95,7 +95,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 
 // What:     `import androidx.compose.foundation.layout.PaddingValues` sets the reset button's inner padding.
-// Why:      Zero horizontal padding puts the reset's text at the title's text, while vertical padding keeps it 48 dp tall.
+// Why:      Zero horizontal padding puts the reset's text at the title's text, while vertical padding
+//           keeps it 48 dp tall.
 //
 // In TS you'd write (pseudocode):
 // ```ts
