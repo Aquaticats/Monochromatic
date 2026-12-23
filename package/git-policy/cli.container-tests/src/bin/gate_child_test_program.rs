@@ -37,6 +37,18 @@ use rustix::process::{
 // process.on('SIGTERM', () => {});
 // ```
 unsafe extern "C" {
+    /// What:
+    ///     `signal(signum, handler)` is the C library's call that sets the disposition of one signal,
+    ///     where `handler` is either a function pointer or the special ignore value,
+    ///     and answers the disposition that was there before.
+    /// Why:
+    ///     `ignore_sigterm` below needs the C library's ignore disposition,
+    ///     which the standard library exposes no way to set for one signal.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// process.on('SIGTERM', () => {});
+    /// ```
     // Set one signal's disposition and answer the previous one.
     fn signal(
         signum: i32,
