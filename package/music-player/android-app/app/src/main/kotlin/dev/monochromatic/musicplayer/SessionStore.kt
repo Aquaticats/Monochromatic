@@ -73,6 +73,15 @@ import android.util.Log
 // import { TemplateKind, evaluateTemplate, parseTemplate } from "./core/TrackTemplate";
 // ```
 import dev.monochromatic.musicplayer.core.PlayingTrackFields
+// What:     `import dev.monochromatic.musicplayer.core.ReadOnlyFolderSituation` names the remembered read-only folder
+//           situations.
+// Why:      A stored situation is decoded back to this enum, and an unknown stored name reads as no remembered one.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { ReadOnlyFolderSituation } from "./core/ReadOnlyFolderNotice";
+// ```
+import dev.monochromatic.musicplayer.core.ReadOnlyFolderSituation
 import dev.monochromatic.musicplayer.core.TEMPLATE_SAMPLE_TRACKS
 import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_MIN_MB
 import dev.monochromatic.musicplayer.core.TemplateKind
@@ -271,6 +280,17 @@ object SessionStore {
     // ```
     /** Preference key of the flag that records that the app asked for the notification permission. */
     private const val KEY_NOTIFICATION_ACCESS_REQUESTED: String = "notification_access_requested"
+
+    // What:     `private const val KEY_READ_ONLY_FOLDER_NOTICE_PREFIX` starts each remembered read-only folder key.
+    // Why:      D147 remembers the last posted situation per folder; the suffix is the folder's SHA-256 fingerprint,
+    //           so the remembered state holds no readable path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const KEY_READ_ONLY_FOLDER_NOTICE_PREFIX = "read_only_folder_notice_";
+    // ```
+    /** Prefix of the preference key that remembers one folder's last posted read-only situation. */
+    private const val KEY_READ_ONLY_FOLDER_NOTICE_PREFIX: String = "read_only_folder_notice_"
 
     // What:     `private const val KEY_TEMPLATE_PREFIX: String = "template_"` starts each template's preference key.
     // Why:      Each template kind keeps its own text, so its key is this prefix followed by the kind's name.
@@ -1286,6 +1306,79 @@ object SessionStore {
     fun saveNotificationAccessRequested(context: Context, requested: Boolean) {
         prefs(context).edit {
             putBoolean(KEY_NOTIFICATION_ACCESS_REQUESTED, requested)
+        }
+    }
+
+    // What:     `fun loadReadOnlyFolderNoticeSituation(context, folderFingerprint)` reads a folder's remembered
+    //           situation.
+    // Why:      D147 posts once for a folder and a situation and keeps that across restarts; a missing key or an
+    //           unknown stored name means nothing was posted for that folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function loadReadOnlyFolderNoticeSituation(context, fingerprint): ReadOnlyFolderSituation | null {
+    //   const stored = prefs(context).getString(KEY_PREFIX + fingerprint, null);
+    //   return ReadOnlyFolderSituation.entries.find((entry) => entry.name === stored) ?? null;
+    // }
+    // ```
+    /**
+     * Returns the last posted read-only situation remembered for a folder fingerprint, or null when none is stored.
+     *
+     * @param context any context of this app
+     * @param folderFingerprint SHA-256 fingerprint of the folder, never its readable path
+     * @return the remembered situation, or null when absent or not a known situation name
+     */
+    fun loadReadOnlyFolderNoticeSituation(context: Context, folderFingerprint: String): ReadOnlyFolderSituation? {
+        // What:     `val stored` reads the enum name under the fingerprint-prefixed key, or null when absent.
+        // Why:      The value names only the situation; the key suffix is already a one-way digest of the folder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stored = prefs(context).getString(KEY_READ_ONLY_FOLDER_NOTICE_PREFIX + folderFingerprint, null);
+        // ```
+        /** Stored situation name, or null when this folder has no remembered post. */
+        val stored: String? = prefs(context).getString(KEY_READ_ONLY_FOLDER_NOTICE_PREFIX + folderFingerprint, null)
+        // What:     The tail expression finds the enum entry whose name equals [stored], or null when none matches.
+        // Why:      An unknown or legacy stored name reads as no remembered situation instead of crashing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return ReadOnlyFolderSituation.entries.find((entry) => entry.name === stored) ?? null;
+        // ```
+        return ReadOnlyFolderSituation.entries.firstOrNull { situation -> situation.name == stored }
+    }
+
+    // What:     `fun saveReadOnlyFolderNoticeSituation(context, folderFingerprint, situation)` writes a folder's
+    //           last posted situation.
+    // Why:      D147 remembers a successful post across restarts; only the situation name is stored, never a path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function saveReadOnlyFolderNoticeSituation(context, fingerprint, situation): void {
+    //   prefs(context).edit { putString(KEY_PREFIX + fingerprint, situation.name); };
+    // }
+    // ```
+    /**
+     * Stores [situation] as the last posted read-only situation for a folder fingerprint.
+     *
+     * @param context any context of this app
+     * @param folderFingerprint SHA-256 fingerprint of the folder, never its readable path
+     * @param situation the situation that was just posted
+     */
+    fun saveReadOnlyFolderNoticeSituation(
+        context: Context,
+        folderFingerprint: String,
+        situation: ReadOnlyFolderSituation,
+    ) {
+        prefs(context).edit {
+            // What:     `putString(key, situation.name)` stores only the enum's name under the fingerprint key.
+            // Why:      The next pass can compare the situation without any readable folder text in storage.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // prefs.putString(KEY_PREFIX + fingerprint, situation.name);
+            // ```
+            putString(KEY_READ_ONLY_FOLDER_NOTICE_PREFIX + folderFingerprint, situation.name)
         }
     }
 

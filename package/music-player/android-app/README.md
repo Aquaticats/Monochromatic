@@ -1069,14 +1069,13 @@ and the per-frame count of glyph pixels inside the band,
 are in [`tabletop-hinge-band-frames-2026-12-03.md`](tabletop-hinge-band-frames-2026-12-03.md)
 (the round that took them is unapproved and non-final).
 
-## The read-only folder notice
+## The read-only folder message
 
-The notice for a folder the app cannot write to lives in
-[`core/ReadOnlyFolderNotice.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ReadOnlyFolderNotice.kt)
-for its texts and situations,
+The texts and situations for a folder the app cannot write to live in
+[`core/ReadOnlyFolderNotice.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ReadOnlyFolderNotice.kt),
+and the Settings line with its link lives in
 [`ReadOnlyFolderNoticeView.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/ReadOnlyFolderNoticeView.kt)
-for its drawing,
-and [`SettingsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsPage.kt) for the Settings line.
+and [`SettingsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsPage.kt).
 The wording follows the design in
 [`doc/planning/music-player-cache-in-the-music-folder.md`](../../../doc/planning/music-player-cache-in-the-music-folder.md):
 Android's media library,
@@ -1087,34 +1086,54 @@ anything else with the system's own reason,
 and the three changes (a drive that turned read-only,
 a folder that could be written before,
 a full drive).
-Each notice has one bold first line,
-one paragraph below it,
-and two actions,
-**OK** and **Learn more**,
-at least 48 by 48 dp.
-It carries no warning sign and no warning colour;
-calls to the three change situations get a wider border and a small shadow as well.
-The help address is
-`https://github.com/Aquaticats/Monochromatic/blob/music-player-v<version>/package/music-player/help/music-in-a-folder-the-player-cannot-write-to.md`,
-built by `readOnlyFolderHelpUrl`;
-**Learn more** hands it to a callback and opens nothing itself.
-
-The player screen draws it in two placements through the optional parameters of `playerContent`:
-`TAKES_ROOM` puts it under the top bar and moves the list down,
-while `OVER_LIST_END` floats it over the end of the list,
-above the player's controls,
-without resizing the list.
-The list then keeps as much room at its end as the notice covers,
-so the last track can be scrolled clear of it and played.
-Nothing in the app opens the notice yet;
-the only entries that show it are `ReadOnlyFolderNoticeWiringTest` and the preview parameters of `playerContent`.
 Settings shows one line with the notice's title and the same link while it is true,
 on a neutral surface and in normal weight,
 because it is information and no setting.
+
+The message itself is a system notification (D147),
+never part of the player's window.
+[`ReadOnlyFolderNotification.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/ReadOnlyFolderNotification.kt)
+and
+[`core/ReadOnlyFolderNotification.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ReadOnlyFolderNotification.kt)
+post it:
+`postReadOnlyFolderNotification` takes a folder identifier and a situation,
+queues the work on one daemon worker,
+and returns at once,
+so the window,
+playback and measuring never wait on the notification service.
+The notification has the bold first line as its title,
+the paragraph as its text shown whole with the expanded big-text style,
+and one **Learn more** action that opens the help address of the app's build tag
+(`https://github.com/Aquaticats/Monochromatic/blob/music-player-v<version>/package/music-player/help/music-in-a-folder-the-player-cannot-write-to.md`,
+built by `readOnlyFolderHelpUrl`).
+Tapping the notification opens the app and closes it.
+The steady-state situations use the low-importance channel `read-only-folder`,
+and the three change situations use the default-importance channel `read-only-folder-change`,
+so the person can switch each off alone apart from the analysis channels.
+
+It is posted once for a folder and a situation and again only when that folder's situation changes.
+The session preferences remember the last posted situation under the folder's SHA-256 fingerprint,
+never under a readable path,
+so the limit survives a restart.
+A refused or failed post logs one warning line without a folder,
+file or track name,
+remembers nothing,
+and shows nothing in the app.
+A successful post adds one debug-style info line naming only the situation.
+The notification permission is still asked for only by the first analysis (D107);
+this message asks no second time.
+The in-window notice placements and their `roomAtEnd` list padding were taken out,
+and nothing calls `postReadOnlyFolderNotification` for real folders yet:
+that call belongs to the task that sees the first failed write.
+
 `ReadOnlyFolderNoticeTest` compares every Android text,
 change flag and address with the design,
-and `ReadOnlyFolderNoticeWiringTest` renders both placements and the Settings line under Robolectric,
-including the whole text at the largest text size.
+`core/ReadOnlyFolderNotificationTest` covers the fingerprint,
+change rule and delivery guards,
+`ReadOnlyFolderNotificationTest` covers the notification,
+channels,
+memory and failure logs under Robolectric,
+and `ReadOnlyFolderNoticeWiringTest` renders the Settings line.
 Unapproved and non-final:
 an agent round wrote this section,
 and it stands open until the owner checks it.
