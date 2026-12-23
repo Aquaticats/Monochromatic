@@ -166,6 +166,9 @@ pub(crate) fn prepare_the_recovery_slot(
         if is_our_staging
             && let Ok(metadata) = entry_metadata_at(&folder, name.as_os_str())
             && metadata.is_file()
+            && let Ok(found) =
+                read_plain_file_at(&folder, Path::new(name.as_os_str()), GIT_FILE_LIMIT)
+            && pointer.as_bytes().starts_with(found.as_slice())
         {
             own_staging.push(name.clone());
         } else {

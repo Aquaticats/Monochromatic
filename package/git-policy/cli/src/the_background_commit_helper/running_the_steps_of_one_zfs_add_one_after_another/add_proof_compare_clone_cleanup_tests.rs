@@ -535,11 +535,11 @@ fn a_kept_tree_clears_the_compare_clone_a_killed_cleanup_left() {
     let fixture: ACompareCloneFixture =
         an_empty_fixture("compare-clone-kept-path-clears-leftovers");
     let cleanup: ATestCleanup = ATestCleanup::new(&fixture);
+    let clone_root: PathBuf = publish_a_kept_path_for_a_draft(&fixture);
     let stopped: Result<(), String> =
         run_the_cleanup(&fixture, &cleanup, &StopAt(CompareCloneSeam::RequestWritten));
     assert!(stopped.is_err(), "the cleanup stops after the request is written");
     assert!(cleanup.mounted.get(), "the killed request left the clone mounted");
-    let clone_root: PathBuf = publish_a_kept_path_for_a_draft(&fixture);
     let device: OpenedDevice = unused_device(&fixture);
     let cleaner: CleanTheFixtureWithTheFake = CleanTheFixtureWithTheFake {
         cleanup: &cleanup,

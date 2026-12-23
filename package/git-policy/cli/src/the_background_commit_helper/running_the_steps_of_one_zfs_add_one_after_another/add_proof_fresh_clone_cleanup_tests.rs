@@ -9,6 +9,7 @@ use super::{
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::record_naming;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::staging_beside;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
@@ -97,6 +98,42 @@ fn a_partial_pointer_left_by_a_kill_is_completed() {
         fixture.temp_slot.as_str(),
     )
     .expect("a partial pointer is a leftover and gets the whole pointer");
+    assert_eq!(
+        std::fs::read(pointer_path.as_path()).expect("pointer reads"),
+        expected,
+        "the complete pointer stands"
+    );
+    remove(fixture.root.as_path());
+}
+
+/// A staging file a killed pointer write left is removed and the pointer is completed.
+#[test]
+fn an_abandoned_pointer_staging_file_is_removed() {
+    let fixture: RecoverySlotFixture =
+        a_recovery_slot_fixture("recovery-slot-abandoned-staging");
+    std::fs::create_dir_all(fixture.temp_path.as_path()).expect("recovery slot folder");
+    let pointer_path: PathBuf = fixture.temp_path.join(".git");
+    let expected: Vec<u8> = expected_pointer(&fixture);
+    let staged: tempfile::NamedTempFile =
+        staging_beside(pointer_path.as_path()).expect("the staging file is made");
+    let (staging_file, staging_path): (std::fs::File, PathBuf) =
+        staged.keep().expect("the staging file stays as a kill would leave it");
+    std::fs::write(
+        staging_path.as_path(),
+        &expected[..expected.len() / 2],
+    )
+    .expect("the staging file is partway written");
+    drop(staging_file);
+    prepare_the_recovery_slot(
+        &fixture.record,
+        fixture.slot_path.as_path(),
+        fixture.temp_slot.as_str(),
+    )
+    .expect("the abandoned staging file is cleared and the pointer is completed");
+    assert!(
+        !staging_path.exists(),
+        "the abandoned staging file is removed"
+    );
     assert_eq!(
         std::fs::read(pointer_path.as_path()).expect("pointer reads"),
         expected,
