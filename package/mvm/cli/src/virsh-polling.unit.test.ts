@@ -18,12 +18,15 @@ import {
 
 import {
   waitForGuestAgent,
+  waitForGuestBakeReady,
   waitForShutdown,
 } from '../dist/final/node/index.mjs';
 
 type FakeVirshMode =
   | 'guest-ready-second'
     | 'guest-timeout'
+    | 'marker-missing'
+    | 'marker-second'
     | 'shutdown-second';
 
 type FakeVirshFixture = AsyncDisposable & {
@@ -67,6 +70,22 @@ else if (mode === 'guest-timeout') {
 }
 else if (mode === 'shutdown-second') {
   process.stdout.write(count === 1 ? 'running\\n' : 'shut off\\n');
+}
+else if (mode === 'marker-second') {
+  if (count === 1) {
+    process.stderr.write("error: guest agent command failed: unable to execute QEMU agent command 'guest-file-open': failed to open file '/run/mvm-bake-ready' (mode: 'rb'): No such file or directory\\n");
+    process.exitCode = 1;
+  }
+  else if (count === 2) {
+    process.stdout.write('{"return":123}\\n');
+  }
+  else {
+    process.stdout.write('{"return":{}}\\n');
+  }
+}
+else if (mode === 'marker-missing') {
+  process.stderr.write("error: guest agent command failed: unable to execute QEMU agent command 'guest-file-open': failed to open file '/run/mvm-bake-ready' (mode: 'rb'): No such file or directory\\n");
+  process.exitCode = 1;
 }
 else {
   throw new Error('unsupported fake virsh mode');
@@ -165,6 +184,33 @@ await describe({
         await using fixture = await installFakeVirsh('shutdown-second',);
         await waitForShutdown({ name: 'test', },);
         expect(await readCallCount(fixture,),).toBe(2,);
+      },
+    },),
+    it({
+      name: 'waits for the bake-ready marker after one missing open and closes its handle',
+      fn: async () => {
+        await using fixture = await installFakeVirsh('marker-second',);
+        await waitForGuestBakeReady({ name: 'test', },);
+        expect(await readCallCount(fixture,),).toBe(3,);
+      },
+    },),
+    it({
+      name: 'times out the bake-ready marker wait while it stays missing',
+      fn: async () => {
+        await using fixture = await installFakeVirsh('marker-missing',);
+        let caught: unknown;
+        try {
+          await waitForGuestBakeReady({
+            name: 'test',
+            timeoutMs: 0,
+          },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('did not finish within 0s',);
+        expect(await readCallCount(fixture,),).toBe(1,);
       },
     },),
   ],

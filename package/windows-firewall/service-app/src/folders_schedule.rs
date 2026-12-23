@@ -1,11 +1,12 @@
 //! What:
-//!     Which watched folder to check next and which files could need a signature.
+//!     Which files could need a look at their signature.
 //! Why:
-//!     The scheduling decisions live in a sibling file under the repository line limit.
+//!     Reading a signature reads the whole file,
+//!     so it is done only where a decision depends on it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // Folder scheduling methods of ServiceCore.
+//! // `signatureMightBeNeeded` and `versionRootsForPath` of ServiceCore.
 //! ```
 
 /// What:
@@ -19,41 +20,26 @@
 /// ```
 use crate::core::ServiceCore;
 /// What:
-///     `crate::data::{ FULL_FOLDER_CHECK_SECONDS, FolderCheckTime }` hold the five-minute gap and check times.
+///     `crate::folders::lowercase_name` gives the name of a file in small letters.
 /// Why:
-///     The next folder is chosen from the stored check times.
+///     A program keeps its name through an update,
+///     so another name needs no signature.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FULL_FOLDER_CHECK_SECONDS, FolderCheckTime } from './data';
+/// import { lowercaseName } from './folders.ts';
 /// ```
-use crate::data::FULL_FOLDER_CHECK_SECONDS;
+use crate::folders::lowercase_name;
 /// What:
-///     `crate::folders::check_time_for` reads one root's stored check time.
+///     `crate::paths::version_roots` lists the folders above the version folders in a path.
 /// Why:
-///     The scheduler counts the gap from the last completed scan.
+///     A new version of a program appears beside the old one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { checkTimeFor } from './folders';
+/// import { versionRoots } from './paths.ts';
 /// ```
-use crate::folders::{
-    check_time_for,
-    lowercase_name,
-};
-/// What:
-///     `crate::paths::{ all_watch_roots, version_roots }` list watched roots and version roots.
-/// Why:
-///     Scheduling uses every watched root and program rules also watch version folders.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { allWatchRoots, versionRoots } from './paths';
-/// ```
-use crate::paths::{
-    all_watch_roots,
-    version_roots,
-};
+use crate::paths::version_roots;
 /// What:
 ///     `wfwc_rule_core::{ Target, WindowsPath, follows_update }` are the rule targets and path matching.
 /// Why:
@@ -69,51 +55,8 @@ use wfwc_rule_core::{
     follows_update,
 };
 
-/// The scheduling methods of `ServiceCore`.
+/// What the service asks about signatures.
 impl ServiceCore {
-    /// What:
-    ///     `next_folder_to_check` returns one folder to scan now:
-    ///     a queued notice first,
-    ///     then the least recently checked root past its five-minute gap.
-    /// Why:
-    ///     Checks run one at a time and gently,
-    ///     while a notice is looked at shortly after it arrives.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// nextFolderToCheck(now: number): WindowsPath | undefined
-    /// ```
-    pub fn next_folder_to_check(
-        &mut self,
-        now_unix_seconds: i64,
-    ) -> Option<WindowsPath> {
-        if !self.notice_checks.is_empty() {
-            return Some(self.notice_checks.remove(0));
-        }
-        let roots: Vec<WindowsPath> = all_watch_roots(self.data.rules.as_slice());
-        let mut chosen: Option<WindowsPath> = None;
-        let mut chosen_time: Option<i64> = None;
-        for root in roots {
-            let checked_at: Option<i64> =
-                check_time_for(self.data.last_folder_checks.as_slice(), &root);
-            let due: bool = match checked_at {
-                None => true,
-                Some(at) => now_unix_seconds.saturating_sub(at) >= FULL_FOLDER_CHECK_SECONDS,
-            };
-            if !due {
-                continue;
-            }
-            let better: bool = match chosen_time {
-                None => true,
-                Some(time) => checked_at.unwrap_or(i64::MIN) < time,
-            };
-            if better {
-                chosen = Some(root);
-                chosen_time = Some(checked_at.unwrap_or(i64::MIN));
-            }
-        }
-        return chosen;
-    }
     /// What:
     ///     `signature_might_be_needed` says whether one scanned file could match a stored program answer by update.
     /// Why:

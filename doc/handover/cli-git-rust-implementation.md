@@ -184,6 +184,12 @@ Still open:
     and its install follows.
   - The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
     ([why it did not](../troubleshooting/systemd-tmpfiles-cannot-empty-a-folder-its-owner-may-not-write-to.md)).
+- **An add that has to start again takes minutes** (issue 7264):
+  a commit that lands on `main` during `git worktree add` makes the wrapper throw its first copy away,
+  and proving that nobody wrote into it took between 210 and 2,560 seconds in the last 14 cases.
+  Branch `docs/git-policy-cli-why-a-fresh-copy-counts-as-written-to` measures why;
+  the repair comes after issue 7259,
+  which changes the same files.
 - **CachyOS guests in `mvm`** (issue 7257),
   asked for by the owner on 2026-12-23,
   plain and with the dev tools baked in.

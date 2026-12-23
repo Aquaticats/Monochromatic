@@ -75,7 +75,7 @@ export function gcloudSshReadyPollMs(): number {
 /**
  Longest one readiness `gcloud compute ssh` call may run.
  */
-const READY_PROBE_TIMEOUT_MS = 60_000;
+export const READY_PROBE_TIMEOUT_MS = 60_000;
 
 /**
  Lower-cased substrings that mean IAP or the guest is not ready yet and the

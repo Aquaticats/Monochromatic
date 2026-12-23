@@ -36,6 +36,10 @@ import {
   gcloudNetworkRoute,
   validateGcloudName,
 } from './config.ts';
+import { PLAIN_CACHYOS_IMAGE_NAME, } from '../../plain-cachyos-image-name.ts';
+import { CACHYOS_IMAGE_NAME, } from '../../cachyos-image-name.ts';
+import { GCLOUD_CACHYOS_ACCOUNT_LABEL, } from './cachyos-guest.ts';
+import { gcloudCachyosImageForCreate, } from './cachyos-image-for-create.ts';
 import {
   gcloudBootImageOf,
   lookUpGcloudStoredImages,
@@ -143,6 +147,11 @@ export async function gcloudCreate({
     ...(network === undefined ? {} : { network, }),
   },);
   validateGcloudName(name,);
+  if (image === CACHYOS_IMAGE_NAME) {
+    throw new Error(
+      `image "${CACHYOS_IMAGE_NAME}" is not available on Google Cloud yet: the dev-tools CachyOS image is not built there; ask for the plain CachyOS Server Edition machine with --image ${PLAIN_CACHYOS_IMAGE_NAME}`,
+    );
+  }
   if ((deleteAfter !== undefined) && (deleteAfter.trim() === '')) {
     throw new Error(
       '--delete-after needs a duration such as 30m or 1d2h3m4s, and the one given was empty',
@@ -294,9 +303,27 @@ export async function gcloudCreate({
     rl.info(note,);
   }
   /**
+   The plain CachyOS image, made now when none is stored; absent for every other image.
+   */
+  const cachyosImage = (image === PLAIN_CACHYOS_IMAGE_NAME)
+    ? await gcloudCachyosImageForCreate({
+      project,
+      rl,
+      zones: [
+        ...new Set(orderedPlan.options
+          .map(function zoneOf(option,) {
+            return option.attempt
+              .zone;
+          },),),
+      ],
+    },)
+    : undefined;
+  /**
    Labels carried by the instance and its boot disk.
    */
-  const labels = gcloudLabelsOf(name,);
+  const labels = (cachyosImage === undefined)
+    ? gcloudLabelsOf(name,)
+    : `${gcloudLabelsOf(name,)},${GCLOUD_CACHYOS_ACCOUNT_LABEL}`;
   /**
    The machine this create made, with the line naming its size and price.
    */
@@ -304,12 +331,17 @@ export async function gcloudCreate({
     ...((deleteAfterValue === undefined) ? {} : { deleteAfter: deleteAfterValue, }),
     fullName,
     iapNatGate,
-    ...((imageChoice.bootImage === undefined)
-      ? ((image === undefined) ? {} : { image, })
-      : {
-        image: imageChoice.bootImage,
-        ...((imageChoice.imageProject === undefined) ? {} : { imageProject: imageChoice.imageProject, }),
-      }),
+    ...((cachyosImage !== undefined)
+      ? {
+        image: cachyosImage,
+        imageProject: project.id,
+      }
+      : (imageChoice.bootImage === undefined)
+        ? ((image === undefined) ? {} : { image, })
+        : {
+          image: imageChoice.bootImage,
+          ...((imageChoice.imageProject === undefined) ? {} : { imageProject: imageChoice.imageProject, }),
+        }),
     labels,
     name,
     plan: orderedPlan,

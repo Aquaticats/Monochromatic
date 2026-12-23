@@ -1,10 +1,9 @@
 //! What:
-//!     Applying folder scan results,
-//!     keeping rules for a folder whose drive is not there,
-//!     and choosing which watched folder to check next.
+//!     Putting the programs that were found in a folder into the state,
+//!     and keeping the rules for a folder whose drive is not there.
 //! Why:
-//!     Folders and the place where program versions appear are looked at on notices and now and then,
-//!     one at a time and gently.
+//!     The Windows rules are made from the programs known here.
+//!     When a folder is looked at is decided in `folder_checks.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -12,6 +11,17 @@
 //! export function applyProgramScan(core: ServiceCore, root: WindowsPath, files: PresentFile[], now: number): void
 //! export function noteFolderUnavailable(core: ServiceCore, folder: WindowsPath, now: number): void
 //! ```
+
+/// What:
+///     `std::collections::HashSet` is a set without an order.
+/// Why:
+///     The places a look replaces are asked for once per known program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `new Set()`.
+/// ```
+use std::collections::HashSet;
 
 /// What:
 ///     `crate::core::ServiceCore` holds the present files,
@@ -25,28 +35,28 @@
 /// ```
 use crate::core::ServiceCore;
 /// What:
-///     `crate::data::{ FolderCheckTime, FULL_FOLDER_CHECK_SECONDS }` record when each folder was last checked.
+///     `crate::data::FolderCheckTime` records when a folder was last checked and how long that took.
 /// Why:
-///     Full folder checks wait for the five-minute gap.
+///     Each full check leaves its time here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FolderCheckTime, FULL_FOLDER_CHECK_SECONDS } from './data.ts';
+/// import { FolderCheckTime } from './data.ts';
 /// ```
 use crate::data::FolderCheckTime;
 /// What:
-///     `crate::paths::{ all_watch_roots, root_covering_path, version_roots, watch_roots_for_rule }`
-///     find the folders a rule watches and the root a notice names.
+///     `crate::paths::{ lies_at_or_below, watch_roots_for_rule }` say whether a path lies in one of some places
+///     and which folders a rule watches.
 /// Why:
-///     Notices and scans both work on the same watch roots.
+///     A look replaces what is known at its places,
+///     and what was found for a program goes to the rules that watch its folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { allWatchRoots, rootCoveringPath, versionRoots, watchRootsForRule } from './paths.ts';
+/// import { liesAtOrBelow, watchRootsForRule } from './paths.ts';
 /// ```
 use crate::paths::{
-    all_watch_roots,
-    root_covering_path,
+    lies_at_or_below,
     watch_roots_for_rule,
 };
 /// What:
@@ -133,25 +143,6 @@ pub(crate) fn lowercase_name(path: &str) -> Option<String> {
 }
 
 /// What:
-///     `file_name_matches` says whether one path's lowercase file name equals `wanted`.
-/// Why:
-///     An update keeps the same file name while version folders may change.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function fileNameMatches(path: string, wanted: string): boolean
-/// ```
-fn file_name_matches(
-    path: &str,
-    wanted: &str,
-) -> bool {
-    return match lowercase_name(path) {
-        Some(name) => name == wanted,
-        None => false,
-    };
-}
-
-/// What:
 ///     `present_has_path` says whether a present-file list already holds a row at one path.
 /// Why:
 ///     Folder scans keep one row per path.
@@ -210,28 +201,31 @@ impl ServiceCore {
         folder: &WindowsPath,
         files: &[PresentFile],
     ) {
-        self.replace_present_under_parts(folder, files, &[]);
+        self.replace_present_at(&HashSet::from([folder.clone()]), files, &[]);
     }
 
     /// What:
-    ///     `replace_present_under_parts` replaces files under the readable part of a folder.
+    ///     `replace_present_at` replaces the known files at these places,
+    ///     each a folder with everything below it or a single file.
     /// Why:
+    ///     After a notice only the named places were looked at,
+    ///     and what is known about the rest of the folder stays.
     ///     Programs below an unreadable subfolder keep the rules they already had.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// replacePresentUnderParts(folder: WindowsPath, files: PresentFile[], unreadable: WindowsPath[]): void
+    /// replacePresentAt(places: Set<WindowsPath>, files: PresentFile[], unreadable: WindowsPath[]): void
     /// ```
-    fn replace_present_under_parts(
+    pub(crate) fn replace_present_at(
         &mut self,
-        folder: &WindowsPath,
+        places: &HashSet<WindowsPath>,
         files: &[PresentFile],
         unreadable: &[WindowsPath],
     ) {
         let old: Vec<PresentFile> = self.data.present.clone();
         let mut kept: Vec<PresentFile> = Vec::new();
         for entry in old {
-            let outside: bool = !entry.path.is_in_folder(folder);
+            let outside: bool = !lies_at_or_below(&entry.path, places);
             let kept_below_unreadable: bool = path_under_any(&entry.path, unreadable);
             if outside || kept_below_unreadable {
                 kept.push(entry);
@@ -283,7 +277,7 @@ impl ServiceCore {
         unreadable: &[WindowsPath],
         now_unix_seconds: i64,
     ) {
-        self.replace_present_under_parts(folder, files, unreadable);
+        self.replace_present_at(&HashSet::from([folder.clone()]), files, unreadable);
         self.record_folder_checked(folder, now_unix_seconds);
     }
 
@@ -302,7 +296,8 @@ impl ServiceCore {
         files: &[PresentFile],
         now_unix_seconds: i64,
     ) {
-        self.apply_program_watch_scan_keeping(root, files, &[], now_unix_seconds);
+        self.apply_program_watch_scan_keeping(root, files, &[]);
+        self.record_folder_checked(root, now_unix_seconds);
     }
 
     /// What:
@@ -312,14 +307,13 @@ impl ServiceCore {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// applyProgramWatchScanKeeping(root: WindowsPath, files: PresentFile[], unreadable: WindowsPath[], now: number): void
+    /// applyProgramWatchScanKeeping(root: WindowsPath, files: PresentFile[], unreadable: WindowsPath[]): void
     /// ```
     pub fn apply_program_watch_scan_keeping(
         &mut self,
         root: &WindowsPath,
         files: &[PresentFile],
         unreadable: &[WindowsPath],
-        now_unix_seconds: i64,
     ) {
         let rules = self.data.rules.clone();
         let old_present: Vec<PresentFile> = self.data.present.clone();
@@ -336,25 +330,26 @@ impl ServiceCore {
             if !roots.contains(root) {
                 continue;
             }
-            let file_name: String = match lowercase_name(stored_path.as_str()) {
-                Some(name) => name,
-                None => continue,
+            // What belongs to this answer: the file itself and the same file in another version's folder.
+            let belongs = |path: &WindowsPath| {
+                return path == stored_path
+                    || follows_update(
+                        stored_path,
+                        stored_signer.as_deref(),
+                        path,
+                        stored_signer.as_deref(),
+                    );
             };
             let mut kept: Vec<PresentFile> = Vec::new();
             for entry in self.data.present.drain(..) {
-                let same_family: bool = file_name_matches(entry.path.as_str(), file_name.as_str())
-                    && (root == &entry.path || entry.path.is_in_folder(root));
+                let same_family: bool = entry.path.is_in_folder(root) && belongs(&entry.path);
                 if !same_family || path_under_any(&entry.path, unreadable) {
                     kept.push(entry);
                 }
             }
             self.data.present = kept;
             for candidate in files {
-                let candidate_name: String = match lowercase_name(candidate.path.as_str()) {
-                    Some(name) => name,
-                    None => continue,
-                };
-                if candidate_name != file_name {
+                if !belongs(&candidate.path) {
                     continue;
                 }
                 let exact: bool = candidate.path == *stored_path;
@@ -364,7 +359,12 @@ impl ServiceCore {
                     &candidate.path,
                     candidate.signer.company(),
                 );
-                if !exact && !followed {
+                // The same path from another maker is no update,
+                // but a decision on a folder around it can still need it.
+                let in_a_decided_folder: bool = rules.iter().any(|other| {
+                    return matches!(&other.target, Target::Folder { path } if candidate.path.is_in_folder(path));
+                });
+                if !exact && !followed && !in_a_decided_folder {
                     continue;
                 }
                 if !present_has_path(self.data.present.as_slice(), candidate.path.as_str()) {
@@ -375,7 +375,6 @@ impl ServiceCore {
                 }
             }
         }
-        self.record_folder_checked(root, now_unix_seconds);
     }
 
     /// What:
@@ -418,31 +417,8 @@ impl ServiceCore {
         self.data.last_folder_checks.push(FolderCheckTime {
             folder: folder.clone(),
             checked_at_unix_seconds: now_unix_seconds,
+            took_milliseconds: 0,
         });
-    }
-
-    /// What:
-    ///     `note_folder_notice` queues the deepest watch root covering a Windows notice's path.
-    /// Why:
-    ///     Windows drops notices when many arrive at once,
-    ///     so the notice is only a hint to look at that place.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// noteFolderNotice(hint: WindowsPath): void
-    /// ```
-    pub fn note_folder_notice(
-        &mut self,
-        hint: &WindowsPath,
-    ) {
-        let roots: Vec<WindowsPath> = all_watch_roots(self.data.rules.as_slice());
-        let Some(root) = root_covering_path(roots.as_slice(), hint) else {
-            return;
-        };
-        if self.notice_checks.contains(&root) {
-            return;
-        }
-        self.notice_checks.push(root);
     }
 }
 

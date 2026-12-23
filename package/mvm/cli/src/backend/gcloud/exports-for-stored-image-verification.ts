@@ -62,5 +62,17 @@ export {
 } from './stored-image-store.ts';
 export { isStoredImageRefusal, } from './stored-image-refusal.ts';
 export { gcloudRemoveStoredImage, } from './remove-image.ts';
+export { CACHYOS_DISK_WRITE_SCRIPT, } from './cachyos-disk-write-script.ts';
+export {
+  CACHYOS_BAKE_LOCK_NAME,
+  CACHYOS_DISK_SIZE_GB,
+  CACHYOS_HELPER_MAX_RUN_SECONDS,
+} from './cachyos-image-bake.ts';
+export { GCLOUD_IMAGE_WAIT_POLL_ENV, } from './cachyos-image-for-create.ts';
+export {
+  cachyosImageLabels,
+  CACHYOS_IMAGE_LABEL_VALUE,
+  CACHYOS_IMAGE_NAME_PREFIX,
+} from './cachyos-image-labels.ts';
 export { repositoryRootFrom, } from '../../repository-root.ts';
 export { GCLOUD_PLAIN_IMAGE_NAME, } from './config.ts';

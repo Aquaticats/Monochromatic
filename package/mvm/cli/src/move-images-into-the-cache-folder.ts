@@ -83,7 +83,7 @@ import {
 import {
   IMAGE_FILE_NAMES_MVM_MADE,
   TEMPLATE_FILE_NAMES_MVM_BAKES,
-} from './registry.ts';
+} from './registry-image-file-names.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
