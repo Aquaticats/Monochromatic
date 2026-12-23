@@ -93,6 +93,9 @@ internal class MusicFolderKnownLevels(
     /** Levels measured here that no report has shown yet. */
     private val local: MutableMap<String, KnownTrack> = HashMap()
 
+    /** Rows that asked before the file was read, to be read again once it is. */
+    private val askedEarly: MutableSet<String> = HashSet()
+
     /** Callers of [await] still waiting. */
     private val waiters: MutableList<Waiter> = ArrayList()
 
@@ -117,6 +120,7 @@ internal class MusicFolderKnownLevels(
             looksAnswered = 0
             reported = emptyMap()
             local.clear()
+            askedEarly.clear()
             if (previous != null) {
                 atAnswer.remove(previous)
                 // `filter` and `forEach` are TS's array methods; `it` is the one argument.
@@ -131,6 +135,15 @@ internal class MusicFolderKnownLevels(
         synchronized(lock) {
             if (looked == folder) {
                 looksSent += 1
+            }
+        }
+    }
+
+    /** Notes rows of [uris] that got no answer because the file was not read yet. */
+    fun readAgain(asked: String, uris: List<String>) {
+        synchronized(lock) {
+            if (asked == folder && !read) {
+                askedEarly.addAll(uris)
             }
         }
     }
@@ -191,6 +204,7 @@ internal class MusicFolderKnownLevels(
                 place = MusicFolderPlace.PRIVATE
                 later { becamePrivate(ended) }
             }
+            tellChanged(emptyList())
             wake()
         }
     }
@@ -209,10 +223,18 @@ internal class MusicFolderKnownLevels(
             val differing: List<String> = tracks.keys.filter { uri -> tracks[uri] != reported[uri] } + gone
             reported = tracks
             local.keys.removeAll { uri -> tracks[uri]?.gain != null }
-            if (differing.isNotEmpty()) {
-                later { changed(differing) }
-            }
+            tellChanged(differing)
             wake()
+        }
+    }
+
+    /** Tells which rows to read again, with those that asked too early. Called with [lock] held. */
+    private fun tellChanged(differing: List<String>) {
+        /** Each row once. */
+        val again: List<String> = (differing + askedEarly).distinct()
+        askedEarly.clear()
+        if (again.isNotEmpty()) {
+            later { changed(again) }
         }
     }
 

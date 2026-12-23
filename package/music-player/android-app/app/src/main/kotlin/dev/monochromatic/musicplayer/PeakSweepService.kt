@@ -588,7 +588,6 @@ class PeakSweepService : Service() {
         fun startIfNeeded(context: Context, uris: List<String>) {
             /** Whether the library can be listed: music access or a held folder grant. */
             val sourceReadable: Boolean = hasAudioPermission(context) || LibraryRoot.heldRoot(context) != null
-            /** Read of the stored sweep ledger, which is locked when the cache stayed locked. */
             /** Chosen folder the tracks belong to, or null. */
             val folder: String? = uris.firstOrNull()?.let { uri -> MusicFolderMeasuring.folderOf(context, uri) }
             /** Where that folder's levels belong. */
@@ -601,6 +600,7 @@ class PeakSweepService : Service() {
             }
             /** Whether the folder's file is the place for levels. */
             val inFile: Boolean = place == MusicFolderPlace.FILE
+            /** Read of the stored sweep ledger, which is locked when the cache stayed locked. */
             val ledgerRead: SweepLedgerRead = readSweepLedger(context)
             // What:     `val ledger: SweepLedger = ledgerRead.ledgerOrNull() ?: run { Log.i(...); return }`
             //           stops starting

@@ -115,7 +115,12 @@ internal object MusicFolderMeasuring {
         for (uri in uris) {
             /** The level measured here, when this process measured it. */
             val level: MusicFolderMeasuredLevel = unwritten.remove(uri) ?: continue
-            keepPrivately(context, Uri.parse(uri), level)
+            /** Size and time of the file as it is now. */
+            val now: FileStamp = stampOf(context, Uri.parse(uri)) ?: continue
+            // A file changed since it was measured must not get the level of its old content.
+            if (now.sizeBytes == level.sizeBytes && now.modifiedMs == level.modifiedMs) {
+                keepPrivately(context, Uri.parse(uri), level)
+            }
         }
     }
 

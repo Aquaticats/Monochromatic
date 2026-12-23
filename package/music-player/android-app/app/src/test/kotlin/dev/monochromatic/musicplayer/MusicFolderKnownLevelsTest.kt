@@ -135,6 +135,17 @@ class MusicFolderKnownLevelsTest {
         }
     }
 
+    /** A row read before the file was is read again, also when the file holds nothing about it. */
+    @Test(timeout = LIMIT_MS)
+    fun aRowThatAskedTooEarlyIsReadAgain() {
+        /** Rows told to read again. */
+        val again: MutableList<String> = mutableListOf()
+        known.changed = { uris -> again.addAll(uris) }
+        known.readAgain(FOLDER, listOf(TRACK))
+        known.opened(FOLDER, emptyMap(), failed = false)
+        assertEquals(listOf(TRACK), again)
+    }
+
     /** The action left for the first answer runs once, at that answer. */
     @Test(timeout = LIMIT_MS)
     fun theActionForTheFirstAnswerRunsThen() {

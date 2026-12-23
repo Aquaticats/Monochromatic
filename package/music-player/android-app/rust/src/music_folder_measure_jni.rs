@@ -127,15 +127,20 @@ fn measure(
 
 /// The values of one `nativeMeasureTrack` call.
 struct MeasureBody<'a, 'local> {
+    /// The open file.
     fd: jint,
+    /// Its name,
+    /// which tells the format.
     name: &'a JString<'local>,
+    /// Its size in bytes.
     size: jlong,
+    /// Whether the whole file is measured.
     full: bool,
 }
 
-/// Reply `[gain, kind, peak, seconds]`,
-/// or null when the file cannot be measured.
+/// How the call runs once Java's environment is usable.
 impl<'local> JniBody<'local, JDoubleArray<'local>> for MeasureBody<'_, 'local> {
+    /// Measure and build the reply array.
     fn run(
         self,
         env: &mut Env<'local>,

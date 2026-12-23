@@ -72,10 +72,12 @@ internal class MusicFolderCacheFacade(
     /** Address of the track at [path] below the folder. */
     override fun trackUriOf(path: String): String? = cache.trackUriOf(path)
 
+    /** Holds one measured level. */
     override fun recordMeasured(level: MusicFolderMeasuredLevel) {
         cache.recordMeasured(level)
     }
 
+    /** Asks for the held levels to be written. */
     override fun flush() {
         cache.flush()
     }

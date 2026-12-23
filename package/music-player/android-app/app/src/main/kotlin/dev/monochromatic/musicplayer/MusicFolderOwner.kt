@@ -183,7 +183,6 @@ internal class MusicFolderOwner(
         control.execute { action() }
     }
 
-    /** Switches to [folder] on the control thread. */
     /** Holds one level measured for a track of [folder]; dropped when another folder is followed by now. */
     fun recordMeasured(folder: String, level: MusicFolderMeasuredLevel) {
         /** The open library, when it is still [folder]'s. */
@@ -198,6 +197,7 @@ internal class MusicFolderOwner(
         synchronized(lock) { open }?.facade?.flush()
     }
 
+    /** Switches to [folder] on the control thread. */
     private fun use(folder: String?) {
         /** Folder open before this switch. */
         val previous: OpenFolder?

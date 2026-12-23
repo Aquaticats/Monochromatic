@@ -260,6 +260,9 @@ object TrackMeasures {
         val known: MusicFolderKnownLevels = MusicFolderProcessOwner.of(context).known
         /** Whether the folder's file was read. */
         val read: Boolean = known.wasRead(folder)
+        if (!read) {
+            known.readAgain(folder, tracks.map { track -> track.uri })
+        }
         return tracks.associate { track ->
             /** What the file holds about the row. */
             val held: KnownTrack? = known.trackOf(track.uri)
@@ -275,6 +278,7 @@ object TrackMeasures {
         }
     }
 
+    /** The cached peaks of one page's rows, keyed by URI. */
     suspend fun readPagePeaks(context: Context, tracks: List<Track>): Map<String, MeasurePeakReading> =
         withContext(Dispatchers.IO) { peekPage(context, tracks, -1, -1).peaks }
 
@@ -300,10 +304,11 @@ object TrackMeasures {
         screenStart: Int,
         screenCount: Int,
     ): Map<String, TrackMeasure> = withContext(Dispatchers.IO) {
-        /** Native page reply holding the peaks around the screen and whether the page fit one read. */
+        // A folder that holds its own levels has nothing to warm in the private cache.
         if (folderServing(context, tracks) != null) {
             return@withContext emptyMap()
         }
+        /** Native page reply holding the peaks around the screen and whether the page fit one read. */
         val page: PagePeakReply = peekPage(context, tracks, screenStart, screenCount, ahead = true)
         if (page.wholePage || page.peaks.isEmpty()) {
             return@withContext emptyMap()

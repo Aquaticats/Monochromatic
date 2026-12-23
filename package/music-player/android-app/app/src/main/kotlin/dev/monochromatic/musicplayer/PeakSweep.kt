@@ -275,6 +275,8 @@ suspend fun measureAndCache(
     uri: Uri,
     dispatcher: CoroutineDispatcher = sweepDecodeDispatcher,
 ): SweepOutcome {
+    // A folder that holds its own levels is measured into its file instead.
+    MusicFolderMeasuring.sweepOne(context, uri, dispatcher)?.let { outcome -> return outcome }
     // What:     `val key: String = TrackFingerprint.of(context, uri) ?: return SweepOutcome.UNFINGERPRINTABLE`
     //           does four things on one line:
     //           - `TrackFingerprint.of(context, uri)` calls the fingerprint
@@ -309,8 +311,6 @@ suspend fun measureAndCache(
      * Defines key value for this music-player component; the TypeScript-oriented notes above explain its source
      * and use.
      */
-    // A folder that holds its own levels is measured into its file instead.
-    MusicFolderMeasuring.sweepOne(context, uri, dispatcher)?.let { outcome -> return outcome }
     val meta: TrackFingerprint.CacheMeta = TrackFingerprint.metaOf(context, uri)
         ?: return SweepOutcome.UNFINGERPRINTABLE
     // What:     There is no Kotlin-side cache check anymore. The native `nativeWarmTrack` checks the

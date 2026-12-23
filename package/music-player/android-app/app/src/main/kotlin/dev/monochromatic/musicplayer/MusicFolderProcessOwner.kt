@@ -141,13 +141,13 @@ object MusicFolderProcessOwner {
         Thread(task, "music-folder-keep").also { thread -> thread.isDaemon = true }
     }
 
-    /** The one owner; making it asks nothing. */
     /** Puts a test's owner in the place of the process's one; null brings the real one back. */
     @Synchronized
     internal fun replaceForTests(stand: MusicFolderOwner?) {
         owner = stand
     }
 
+    /** The one owner; making it asks nothing. */
     @Synchronized
     internal fun of(context: Context): MusicFolderOwner {
         owner?.let { made -> return made }
@@ -156,13 +156,13 @@ object MusicFolderProcessOwner {
         /** Teller of writes for this owner. */
         val teller = MusicFolderNotices(app)
         notices = teller
-        /** The owner being made. */
         /** What the process knows about the folder's file. */
         val known = MusicFolderKnownLevels()
         // The rows on screen read their length and peak again.
         known.changed = { uris -> MeasureInvalidation.report(uris) }
         // The private cache serves this folder now, so it learns the tracks the screen showed.
         known.becamePrivate = { MusicFolderPrivateViews.register(app) }
+        /** The owner being made. */
         val made = MusicFolderOwner(
             facadeFor = { folder -> MusicFolderCacheFacade(app, folder.toUri()) },
             gains = NativeMusicFolderGains(app),

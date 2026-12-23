@@ -136,18 +136,18 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
     }
 
     /**
+     * The same ledger without what it swept: for a folder that holds its own levels, whose file says what is
+     * measured, only the files that could not be decoded are remembered here.
+     */
+    fun failuresOnly(): SweepLedger = SweepLedger(LongArray(0), failed)
+
+    /**
      * Returns the ledger after a sweep.
      *
      * @param done tracks that were measured or already cached, as URI and signature pairs
      * @param failures tracks that could not be decoded, as URI and signature pairs
      * @return the new ledger, and the failed URIs that had not failed with this signature before
      */
-    /**
-     * The same ledger without what it swept: for a folder that holds its own levels, whose file says what is
-     * measured, only the files that could not be decoded are remembered here.
-     */
-    fun failuresOnly(): SweepLedger = SweepLedger(LongArray(0), failed)
-
     fun record(done: List<Pair<String, Long>>, failures: List<Pair<String, Long>>): SweepRecord {
         /** Keys of the tracks now swept. */
         val doneKeys: Set<Long> = done.map { (uri, signature) -> keyOf(uri, signature) }.toSet()

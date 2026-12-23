@@ -201,6 +201,19 @@ class MusicFolderMeasuringTest {
         assertEquals(0.125f, later)
     }
 
+    /** A file that changed after it was measured gets no private entry with the old level. */
+    @Test(timeout = CASE_MS)
+    fun aChangedFileIsNotKeptPrivately() {
+        answerFirstLook()
+        /** Levels stored privately. */
+        val stored: MutableList<String> = mutableListOf()
+        MusicFolderMeasuring.keepPrivately = { _, _, level -> stored.add(level.trackUri) }
+        runBlocking { measureAndCache(context, Uri.parse(track), Dispatchers.IO) }
+        MusicFolderMeasuring.stampOf = { _, _ -> FileStamp("One.flac", 11L, 1_000L) }
+        MusicFolderMeasuring.keepNotWritten(context, listOf(track))
+        assertEquals(emptyList<String>(), stored)
+    }
+
     /** A library that could not be opened sends measuring to the private cache. */
     @Test(timeout = CASE_MS)
     fun aLibraryThatCannotBeOpenedLeavesThePrivateWay() {

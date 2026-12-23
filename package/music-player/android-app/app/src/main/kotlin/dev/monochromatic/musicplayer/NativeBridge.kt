@@ -82,7 +82,7 @@ object NativeBridge {
     /** Asks the owner to write what waits. */
     external fun nativeMusicFolderFlush(handle: Long)
 
-    /** Sends one measured level to be written at the next flush. */
+    /** Measures an open file without touching any cache. */
     // What:     `external fun` names a function written in Rust; `DoubleArray?` may be null.
     // Why:      measures an open file without touching any cache: gain, kind, peak and seconds.
     //
@@ -92,7 +92,7 @@ object NativeBridge {
     // ```
     external fun nativeMeasureTrack(fd: Int, name: String, size: Long, full: Boolean): DoubleArray?
 
-    // Keeps a level the music folder refused in the private cache; `fd` is read to name the file by its content.
+    /** Keeps a level the music folder refused in the private cache; [fd] is read to name the file by its content. */
     external fun nativeStoreMeasured(
         handle: Long,
         fd: Int,
@@ -107,6 +107,7 @@ object NativeBridge {
         durationSeconds: Double,
     )
 
+    /** Sends one measured level to be written at the next flush. */
     external fun nativeMusicFolderRecordMeasured(
         handle: Long,
         trackUri: String,
