@@ -115,7 +115,7 @@ pub(super) struct ThisCommand {
 /// ```ts
 /// recordOf(procRoot, pid) // ProcessRecord | undefined
 /// ```
-fn record_of(
+pub(super) fn record_of(
     proc_root: &Path,
     pid: u32,
 ) -> Option<ProcessRecord> {
@@ -226,18 +226,16 @@ pub(super) fn the_programs_that_led_to(
 }
 
 /// What:
-///  Whether `candidate`,
-///  a record read before its command line was,
-///  led to this command or was started by it.
+///  Whether `candidate` led to this command or was started by it.
 /// Why:
 ///  Number and start time together name one process,
 ///  so a number that passed to another process matches neither.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// isPartOfThisCommand(procRoot, thisCommand, candidate)
+/// wasMetAmongParentsOrChildren(procRoot, thisCommand, candidate)
 /// ```
-fn is_part_of_this_command(
+fn was_met_among_parents_or_children(
     proc_root: &Path,
     command: &ThisCommand,
     candidate: &ProcessRecord,
@@ -269,38 +267,35 @@ fn is_part_of_this_command(
 }
 
 /// What:
-///  Whether the process `pid` names what `names_it` finds only as a part of this command.
-///  `impl Fn() -> bool` is a function passed in:
-///  it reads the process's command line again.
+///  Whether the process recorded as `before` is a part of this command and still holds its number.
 /// Why:
-///  The record is read before that read and again after it,
-///  so the words discounted are words of the very process whose parents were followed.
+///  The caller reads the record,
+///  then the command line,
+///  then asks this,
+///  so the words it discounts are words of the very process whose parents were followed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// namesItAsPartOfThisCommand(procRoot, command, pid, () => commandLineNamesPathIn(entry, root))
+/// isPartOfThisCommand(procRoot, command, before)
 /// ```
-pub(super) fn names_it_as_part_of_this_command(
+pub(super) fn is_part_of_this_command(
     proc_root: &Path,
     command: &ThisCommand,
-    pid: u32,
-    names_it: impl Fn() -> bool,
+    before: &ProcessRecord,
 ) -> bool {
-    let Some(before) = record_of(proc_root, pid) else {
-        return false;
-    };
     // Both `&` arguments are lent to the question and stay here.
-    if !names_it() || !is_part_of_this_command(proc_root, command, &before) {
+    if !was_met_among_parents_or_children(proc_root, command, before) {
         return false;
     }
-    // What: `Some(after) = ..` again, and the two start times are compared.
+    // What: `.cast_unsigned()` reads the signed number as the unsigned one, and `let Some(..) = .. else`
+    //       leaves early when the record is gone.
     // Why:  a number that passed to another process between the reads proves nothing about that process.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return recordOf(procRoot, pid)?.started === before.started;
+    // return recordOf(procRoot, before.pid)?.started === before.started;
     // ```
-    let Some(after) = record_of(proc_root, pid) else {
+    let Some(after) = record_of(proc_root, before.pid.cast_unsigned()) else {
         return false;
     };
     return after.started == before.started;

@@ -75,7 +75,8 @@
 use super::worktree_process_inside_deleted_suffix::without_deleted_suffix;
 use super::worktree_process_inside_parents_and_children_of_this_command::{
     ThisCommand,
-    names_it_as_part_of_this_command,
+    is_part_of_this_command,
+    record_of,
     the_programs_that_led_to,
 };
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside_answers::WorkingFolder;
@@ -198,17 +199,20 @@ where
             continue;
         };
         // What: a command line that names the worktree counts only when its program is no part of this command.
-        //       `|| return ..` is a function with no arguments, lent to the question so it can read again.
-        // Why:  the other kinds of evidence are a program standing or holding something there, whoever it is.
+        //       `let Some(..) = ..` inside an `if` takes the record out when there is one, and the command line
+        //       is read again after it.
+        // Why:  the other kinds of evidence are a program standing or holding something there, whoever it is,
+        //       and reading the record first makes the words and the parents those of one process.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (folder === 'command-line' && namesItAsPartOfThisCommand(procRoot, command, pid, () => commandLineNamesPathIn(entry, root))) continue;
+        // const before = folder === 'command-line' ? recordOf(procRoot, pid) : undefined;
+        // if (before && commandLineNamesPathIn(entry, root) && isPartOfThisCommand(procRoot, command, before)) continue;
         // ```
         if folder == WorkingFolder::CommandLine
-            && names_it_as_part_of_this_command(proc_root, &command, pid, || {
-                return command_line_names_path_in(entry.as_path(), root);
-            })
+            && let Some(before) = record_of(proc_root, pid)
+            && command_line_names_path_in(entry.as_path(), root)
+            && is_part_of_this_command(proc_root, &command, &before)
         {
             continue;
         }

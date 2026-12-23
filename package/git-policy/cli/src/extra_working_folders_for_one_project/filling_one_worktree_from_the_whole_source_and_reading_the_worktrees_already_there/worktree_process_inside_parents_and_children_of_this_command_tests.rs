@@ -11,7 +11,8 @@
 //! ```
 
 use super::{
-    names_it_as_part_of_this_command,
+    is_part_of_this_command,
+    record_of,
     the_programs_that_led_to,
 };
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside::process_working_inside_from;
@@ -215,20 +216,9 @@ fn a_number_that_passed_on_while_its_words_were_read_is_not_discounted() {
     a_hidden_process_naming(table.as_path(), 200, 1, 200, worktree.as_path());
     a_record(table.as_path(), THE_COMMAND, 200, 300);
     let command = the_programs_that_led_to(table.as_path(), THE_COMMAND);
-    assert!(names_it_as_part_of_this_command(
-        table.as_path(),
-        &command,
-        200,
-        || return true
-    ));
-    // The words are read while the number passes to a process that started later.
-    assert!(!names_it_as_part_of_this_command(
-        table.as_path(),
-        &command,
-        200,
-        || {
-            a_record(table.as_path(), 200, 1, 900);
-            return true;
-        }
-    ));
+    let before = record_of(table.as_path(), 200).expect("the parent's record");
+    assert!(is_part_of_this_command(table.as_path(), &command, &before));
+    // The number passes to a process that started later, after the record and the words were read.
+    a_record(table.as_path(), 200, 1, 900);
+    assert!(!is_part_of_this_command(table.as_path(), &command, &before));
 }

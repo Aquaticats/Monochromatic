@@ -2032,9 +2032,9 @@ provided all of these hold:
    so typing `git worktree remove <path>`,
    or running it from a script,
    is not working in the worktree;
-   nor does it count for a hidden program that led to the removal (a parent of the removing process,
-   such as a `sudo` or a shell outside its user namespace)
-   or one that process started;
+   nor does it count for a hidden program that led to the removal,
+   a parent of the removing process such as a `sudo` or a shell outside its user namespace,
+   or for one that process started;
    where a parent ended or its number passed to another process while it was read,
    no parent is left out;
    no program's name or kind decides this rule or appears in its reason;
