@@ -53,7 +53,9 @@ Append lines to an existing file:
 </a>
 
 Run a command when a source file is newer than its output,
-and skip it when the output is fresh:
+and skip it when the output is fresh.
+What the command prints is hidden when it succeeds and shown when it fails,
+so the word `built` does not appear:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-depends-only-when-stale.cast">
 <picture>
@@ -68,7 +70,10 @@ and skip it when the output is fresh:
 the verbose glob line says `matched 1 files` for one matching file
 ([issue 7244](https://github.com/Aquaticats/Monochromatic/issues/7244)).
 
-Read the daily update's state from the service manager and the repository's history:
+Read the daily update's state from the service manager and the repository's history.
+The command prints nothing when all is well;
+otherwise it says what is wrong and how to repair it.
+In this repository it runs as `pants --no-pantsd run //:chromapm.update.daily.status`:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/daily-update-status-timer-off.cast">
 <picture>
