@@ -8,8 +8,10 @@ use std::path::{
 
 use git_policy_cli_container_tests::container_image_containerfile::wrapper_crates;
 use git_policy_cli_container_tests::remote_verdict_error::RemoteVerdictError;
+use git_policy_cli_container_tests::remote_verdict_program_bounds::rented_machine_processor_count;
 use git_policy_cli_container_tests::remote_verdict_program_operations::BuiltImage;
 use git_policy_cli_container_tests::remote_verdict_program_operations::RemoteGateProgramOperations;
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::CPU_PERIOD_MICROSECONDS;
 use serde_json::Value;
 
 use crate::fixture_support::{
@@ -28,6 +30,45 @@ use crate::runner_support::{
     static_answer,
     write_scenario,
 };
+
+/// The processor count the captured TypeScript build cases were recorded at.
+const CAPTURED_BUILD_CASE_CPUS: u32 = 4;
+
+/// What:
+///     `expected_calls_with_this_machines_build_quota` rewrites the captured podman build CPU quota to this machine's processor count.
+/// Why:
+///     The captured build cases were recorded at four processors,
+///     while the rented gate's build container now takes the machine's own count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function expectedCallsWithThisMachinesBuildQuota(calls, capturedQuota, currentQuota) {
+///   return calls.map((call) => ({ ...call, args: call.args.map((arg) => arg === capturedQuota ? currentQuota : arg) }));
+/// }
+/// ```
+fn expected_calls_with_this_machines_build_quota(
+    expected_calls: &Value,
+    captured_quota: &str,
+    current_quota: &str,
+) -> Value {
+    let mut rewritten: Value = expected_calls.clone();
+    if let Value::Array(call_records) = &mut rewritten {
+        for record in call_records.iter_mut() {
+            if let Value::Object(fields) = record {
+                if let Some(Value::Array(args)) = fields.get_mut("args") {
+                    for argument in args.iter_mut() {
+                        if let Value::String(text) = argument {
+                            if text == captured_quota {
+                                *argument = Value::String(current_quota.to_string());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return rewritten;
+}
 
 /// Replay one build the test image case.
 fn replay_build_image(
@@ -117,7 +158,20 @@ fn replay_build_image(
     assert_eq!(actual_result, expected["result"]);
     let calls: Value =
         normalized_calls(&case_root.join("calls.jsonl"), roots.as_slice(), true);
-    assert_eq!(calls, expected["calls"]);
+    let captured_quota: String = format!(
+        "--cpu-quota={}",
+        u64::from(CAPTURED_BUILD_CASE_CPUS) * CPU_PERIOD_MICROSECONDS
+    );
+    let current_quota: String = format!(
+        "--cpu-quota={}",
+        u64::from(rented_machine_processor_count()) * CPU_PERIOD_MICROSECONDS
+    );
+    let expected_calls: Value = expected_calls_with_this_machines_build_quota(
+        &expected["calls"],
+        captured_quota.as_str(),
+        current_quota.as_str(),
+    );
+    assert_eq!(calls, expected_calls);
     let lines: Vec<String> = fixture.lines.borrow().clone();
     assert_eq!(
         Value::String(normalize_string(
