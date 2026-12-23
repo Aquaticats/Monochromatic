@@ -50,6 +50,7 @@ use crate::lean_build_trees::{
     list_trees,
 };
 use crate::lean_guard::GuardEnvironment;
+use crate::lean_keyed_folder::mark_built;
 use crate::lean_identity::{
     Deadline,
     FileTimes,
@@ -243,6 +244,29 @@ fn a_claim_a_stopped_run_left_in_the_trash_is_emptied_first() {
         collect_with(&base, now, move || return Some(generous), false);
     assert!(!claimed.exists(), "{collection:?}");
     assert_eq!(collection.given, 0, "{collection:?}");
+}
+
+#[test]
+fn a_build_that_stamps_the_ledger_after_the_walk_keeps_its_folder() {
+    let root = scratch();
+    let base: PathBuf = root.path().join("base");
+    let now: i64 = test_now();
+    let tree: PathBuf = make_tree(&base, "ab/00000000000016", Some(root.path()));
+    age_everything(&tree, now - 5 * DAY);
+    let stamped: PathBuf = tree.clone();
+    super::candidate::after_the_age_walk::set(move || {
+        // Times are whole seconds, so the stamp has to fall in a later one than the fixture's.
+        std::thread::sleep(Duration::from_millis(1100));
+        mark_built(&stamped, &[std::ffi::OsString::from("build")]);
+    });
+    let generous: u64 = FREE_SPACE_BOUND_BYTES + GIB;
+    let collection: FolderCollection =
+        collect_with(&base, now, move || return Some(generous), false);
+    assert_kept(
+        (verdict_of(&collection, &tree), tree.exists()),
+        FolderKeepCause::ChangedSinceSurveyed,
+        "stamped its ledger",
+    );
 }
 
 #[test]
