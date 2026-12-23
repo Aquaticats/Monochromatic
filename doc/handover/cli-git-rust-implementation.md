@@ -109,37 +109,63 @@ Still open:
   an unmounted clone is mounted before it is judged,
   an add without its first record is compared with its origin snapshot,
   and four arms had expected or served the wrong thing.
-  A guest run of `a601c151e08` is to confirm that.
-  Left:
-  the two steps `zfs-add-log-draft-before` and `-after` and the power steps on libvirt,
-  which alone can cut a guest's power;
-  Clippy and the linter over the new files;
-  the review,
+  Guest runs of `a601c151e08` are to confirm that,
+  one on a rented machine,
+  one on libvirt with the power cuts after it,
+  which build on the wrapper the ordinary arms compiled in the guest.
+
+  An independent review of the branch (Claude Sonnet,
+  2026-12-23) asked one question:
+  can it delete,
+  overwrite or hide something a person wrote?
+  No release before the first four are repaired:
+  - a file saved after its entry was compared and before the clone is unmounted is destroyed with the clone;
+    the cleanup of the comparison clone in between can take a minute;
+  - a file or link named `.claude` or `.claude/cli-git-trash` is accepted without a look;
+  - the mode,
+    the owner and the attributes of a folder are not compared;
+  - mounting an unmounted clone hides files a person put into the empty slot,
+    and the message does not name them.
+
+  After them,
+  because they leave things behind and lose nothing:
+  - a kill after a difference was found leaves the comparison clone for good:
+    the shortcut for a kept tree returns before the cleanup;
+  - the pointer of the comparison folder is written without an atomic rename,
+    so a kill there blocks every later comparison;
+  - an add whose restore made or removed a folder is always kept;
+  - when the root handler does not answer,
+    each Git command may wait again.
+
+  The review found no way for a destruction plan to reach a clone a person works in,
+  and none for a killed command to make a later one destroy another worktree's clone.
+  Then a guest run with a new arm for the first finding,
   the release and a new measurement of a worktree's creation.
 - **The default images of `mvm` carry the dev tools**
   ([plan](../planning/mvm-default-images-carry-the-repositorys-dev-tools.md)).
-  They merge in this order:
-  `feat/mvm-cli-bake-the-dev-tools-into-the-default-images`
-  (both local images ran for real;
-  its last whole check is running),
-  `feat/mvm-cli-bake-the-dev-tools-into-the-windows-images` (done but for the whole test run and its measurements),
-  `feat/mvm-cli-keep-a-days-dev-tools-template-on-beam`
-  (holds the Google Cloud branch;
-  both proven live),
-  `feat/packages-use-the-dev-tools-an-mvm-image-brings` (done;
-  GitHub checks it).
-  Then a rented check is timed with both images against the 565 seconds before its first check.
+  Every image is on `main`:
+  the Ubuntu template and the Podman image,
+  Windows,
+  Google Cloud and Beam.
+  Left:
+  `feat/packages-use-the-dev-tools-an-mvm-image-brings` holds `main` and runs its last tests;
+  then a rented check is timed with both images against the 565 seconds before its first check;
+  the daily update renews the local images and removes expired ones in the cloud
+  (`feat/monorepo-task-core-exec-the-daily-update-renews-the-mvm-images`);
+  one function starts every bake instead of five
+  (`refactor/mvm-cli-one-function-starts-every-image-bake`);
+  no Beam template has reached 24 hours yet.
 - **One start path for Pi agents.**
   The owner,
   2026-12-23:
   "This is a good opportunity to de-dup start paths too."
   [The map and the plan](../planning/one-start-path-for-pi-runs.md).
   On `main`:
-  the three start commands read one list of options.
+  the three start commands read one list of options,
+  and one table holds every default.
   Next,
   one agent each:
-  one table of defaults (`refactor/pi-shared-subagent-driver-one-table-of-defaults`),
-  one check of values,
+  one check of values (`refactor/pi-shared-subagent-driver-one-check-of-the-values-of-a-run`),
   one serializer,
   then the plan's tasks 2 to 4.
 - [Issue 7197](https://github.com/Aquaticats/Monochromatic/issues/7197) closes when the commit service has backed up a linked worktree with a new LFS file.
