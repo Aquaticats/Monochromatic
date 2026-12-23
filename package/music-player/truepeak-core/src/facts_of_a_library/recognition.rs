@@ -351,11 +351,64 @@ pub(super) fn name_key(
     return Some(name_input(size, parent, name));
 }
 
+/// Steps in which file systems and programs give a file's time,
+/// in nanoseconds,
+/// the coarsest first.
+/// What:
+///     a second (FAT,
+///     archives,
+///     Android's media index),
+///     a millisecond (Android's document providers),
+///     and a microsecond (some programs that copy files).
+/// Why:
+///     ext4,
+///     Btrfs and NTFS keep finer times,
+///     so one file has a time of its own on each device.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TIME_STEPS_NANOS = [1_000_000_000n, 1_000_000n, 1_000n] as const;
+/// ```
+const TIME_STEPS_NANOS: [i128; 3] = [1_000_000_000, 1_000_000, 1_000];
+
+/// What:
+///     `fn is_one_moment(one: i128, other: i128) -> bool` compares two times as finely as the coarser of them was given.
+/// Why:
+///     the desktop writes a file's time in nanoseconds and Android sees the same file's in milliseconds.
+///     Compared exactly,
+///     every level of the one would be measured again on the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isOneMoment(one: bigint, other: bigint): boolean { ... }
+/// ```
+fn is_one_moment(
+    one: i128,
+    other: i128,
+) -> bool {
+    // What:     Find the coarsest step that one of the times lies on exactly, and compare whole steps.
+    //           `rem_euclid` and `div_euclid` round down also for times before 1970, as cutting a time does.
+    // Why:      A time that lies on a step was most likely cut to it, so the finer one is cut the same way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const step of TIME_STEPS_NANOS) {
+    //   if (one % step === 0n || other % step === 0n) return floorDiv(one, step) === floorDiv(other, step);
+    // }
+    // ```
+    for step in TIME_STEPS_NANOS {
+        if one.rem_euclid(step) == 0 || other.rem_euclid(step) == 0 {
+            return one.div_euclid(step) == other.div_euclid(step);
+        }
+    }
+    return one == other;
+}
+
 /// What:
 ///     `pub(super) fn matches_same_path(fact: &TrackFact, file: &ObservedFile) -> bool`
 ///     says whether a stored fact recognizes a looked file at the same path.
 /// Why:
-///     Exact size and time match,
+///     The size matches exactly and the time as finely as both devices can tell it,
 ///     and a whole-second time shifted by a multiple of fifteen minutes still matches.
 ///
 /// In TS you'd write (pseudocode):
@@ -376,16 +429,16 @@ pub(super) fn matches_same_path(
     if fact.size != file.size {
         return false;
     }
-    // What:     Equal time recognizes the file at once.
+    // What:     One moment recognizes the file at once.
     // Why:      Path,
     //           size,
     //           and time all match.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (fact.timeNanos === file.timeNanos) return true;
+    // if (isOneMoment(fact.timeNanos, file.timeNanos)) return true;
     // ```
-    if fact.time_nanos == file.time_nanos {
+    if is_one_moment(fact.time_nanos, file.time_nanos) {
         return true;
     }
     // What:     Compare the two private cache stat keys.

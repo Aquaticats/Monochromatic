@@ -541,6 +541,36 @@ fn take_over_does_not_take_for_changed_present_file_at_same_path() {
     assert_eq!(entry_for(&facts.launch_list(), b"A/1.flac").level, None);
 }
 
+/// The desktop writes a file's time in nanoseconds,
+/// Android sees the same file's in milliseconds,
+/// and a sync may have cut it to a second.
+/// Each takes over the level the other one measured,
+/// and a later save of the file still counts as a change.
+#[test]
+fn a_level_is_taken_over_from_a_device_that_tells_times_more_or_less_finely() {
+    let identity = build_identity();
+    let milliseconds: i128 = NON_WHOLE_TIME - NON_WHOLE_TIME.rem_euclid(1_000_000);
+    let seconds: i128 = NON_WHOLE_TIME - NON_WHOLE_TIME.rem_euclid(1_000_000_000);
+    for (theirs, ours) in [
+        (NON_WHOLE_TIME, milliseconds),
+        (milliseconds, NON_WHOLE_TIME),
+        (NON_WHOLE_TIME, seconds),
+        (seconds, milliseconds),
+    ] {
+        let mut facts = LibraryFacts::new(identity);
+        let present = vec![observed(b"A/1.flac", 100, ours)];
+        facts.apply_look(&look_of(b"", present.clone(), true), 10);
+        let foreign = measured_fact(b"A/1.flac", 100, theirs, 0.7, DecisionKind::FullScanExact, identity);
+        let report = facts.take_over(&[foreign], &present);
+        assert_eq!(record_for(&report.records_to_add, b"A/1.flac").gain, Some(0.7), "{theirs} on a device that sees {ours}");
+        assert_eq!(record_for(&report.records_to_add, b"A/1.flac").time_nanos, ours, "the device keeps the time it sees");
+        assert!(facts.apply_look(&look_of(b"", present, true), 10).records_to_add.is_empty(), "the next look writes nothing");
+        let saved_again = vec![observed(b"A/1.flac", 100, ours + 1_000_000_000)];
+        let changed = facts.apply_look(&look_of(b"", saved_again, true), 10);
+        assert_eq!(ids(&changed.changed), vec![b"A/1.flac".as_slice()], "a file saved a second later has changed");
+    }
+}
+
 #[test]
 fn take_over_ignores_level_from_stale_identity() {
     let identity = build_identity();

@@ -404,6 +404,9 @@ and records outside the opened folder are untouched.
 Recognition uses path,
 size,
 and time,
+which is compared as finely as the coarser of the two devices tells it
+(Android's document providers cut a time to a millisecond,
+a FAT drive or an archive to a second),
 else a whole-second time modulo 15 minutes with the file's name
 through `cache_derive::stat_input`,
 else size with the parent folder's and file's name
