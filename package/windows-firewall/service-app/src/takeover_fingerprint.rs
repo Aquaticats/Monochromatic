@@ -20,14 +20,26 @@
 /// ```
 pub use wfwc_rule_core::FileFingerprint;
 /// What:
-///     `fingerprint_bytes` hashes one byte slice.
+///     `fingerprint_bytes` hashes one byte slice into a `FileFingerprint` (length and SHA-256 digest).
 /// Why:
-///     The console and takeover hash the same bytes with one function.
+///     This crate re-exports it so its own controls can hash fixed byte strings,
+///     and callers that already hold bytes hash them through the same rule-core function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fingerprintBytes } from 'wfwc_rule_core';
+/// ```
 pub use wfwc_rule_core::fingerprint_bytes;
 /// What:
-///     `fingerprint_file` reads one file and returns its fingerprint.
+///     `fingerprint_file` reads one file and returns its `FileFingerprint`.
 /// Why:
-///     Takeover hashes staged and active program files through one helper.
+///     Takeover hashes the staged and active service program with this re-exported rule-core helper,
+///     so the two fingerprints compare equal only for identical bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fingerprintFile } from 'wfwc_rule_core';
+/// ```
 pub use wfwc_rule_core::fingerprint_file;
 
 /// What:
