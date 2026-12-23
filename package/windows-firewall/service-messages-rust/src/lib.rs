@@ -186,7 +186,7 @@ pub use rule_choice_from_other::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { AnswerView, AnswersView, ClientMessage, DecidedBy, OtherRule, RefusalProtocol, Remaining, Reply, Request, RuleConflictNotice, SeenTarget, ServerMessage, ServiceStateView, StoppedEntry, StoppedView, UndecidedEvent } from './types.ts';
+/// export { AnswerView, AnswersView, ClientMessage, DecidedBy, KeptFolderView, KeptRuleView, OtherRule, RefusalProtocol, Remaining, Reply, Request, RuleConflictNotice, SeenTarget, ServerMessage, ServiceStateView, StoppedEntry, StoppedView, TakeoverKeptView, UndecidedEvent } from './types.ts';
 /// ```
 pub use types::{
     AnswerView,
@@ -195,6 +195,8 @@ pub use types::{
     ClientMessage,
     DecidedBy,
     LAST_START_FAILURE_VALUE,
+    KeptFolderView,
+    KeptRuleView,
     LastChangeView,
     OtherRule,
     PERMISSION_EXIT_ANSWERED,
@@ -211,5 +213,6 @@ pub use types::{
     ServiceStateView,
     StoppedEntry,
     StoppedView,
+    TakeoverKeptView,
     UndecidedEvent,
 };

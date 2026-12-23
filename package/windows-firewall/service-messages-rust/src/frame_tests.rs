@@ -257,6 +257,34 @@ fn other_rule_round_trips() {
     assert_eq!(decoded, message);
 }
 
+/// The left-alone reply and its reason kinds round-trip over the read channel.
+#[test]
+fn takeover_kept_reply_round_trips() {
+    let view: crate::types::TakeoverKeptView = crate::types::TakeoverKeptView {
+        rules: vec![crate::types::KeptRuleView {
+            name: "wfwc bbbb old.exe".to_string(),
+            program: r"C:\Tools\old.exe".to_string(),
+            reason: wfwc_rule_core::left_alone::LeftAloneReason::ServiceTied,
+            rule: None,
+        }],
+        folders: vec![crate::types::KeptFolderView {
+            id: "aaaaaaaaaaaa".to_string(),
+            root: r"C:\Old\Folder".to_string(),
+            reason: wfwc_rule_core::left_alone::LeftAloneReason::FolderExceptions,
+        }],
+    };
+    let message: ServerMessage = ServerMessage {
+        version: PROTOCOL_VERSION,
+        reply: Reply::TakeoverKept {
+            list: view.clone(),
+        },
+    };
+    let body: Vec<u8> = encode_server_message(&message).expect("the reply encodes");
+    let decoded: ServerMessage =
+        decode_server_message(body.as_slice()).expect("the reply decodes");
+    assert_eq!(decoded, message);
+}
+
 /// A malformed unknown request kind is invalid JSON rather than a panic.
 #[test]
 fn unknown_request_kind_is_refused() {
