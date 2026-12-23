@@ -529,6 +529,19 @@ fn take_over_two_foreign_levels_of_one_kind_that_differ_takes_none() {
 }
 
 #[test]
+fn take_over_does_not_take_for_changed_present_file_at_same_path() {
+    let identity = build_identity();
+    let mut facts = LibraryFacts::new(identity);
+    let present = vec![observed(b"A/1.flac", 100, OTHER_NON_WHOLE_TIME)];
+    let look = look_of(b"", present.clone(), true);
+    facts.apply_look(&look, 10);
+    let foreign = measured_fact(b"A/1.flac", 100, NON_WHOLE_TIME, 0.7, DecisionKind::FullScanExact, identity);
+    let report = facts.take_over(&[foreign], &present);
+    assert!(report.records_to_add.is_empty());
+    assert_eq!(entry_for(&facts.launch_list(), b"A/1.flac").level, None);
+}
+
+#[test]
 fn take_over_ignores_level_from_stale_identity() {
     let identity = build_identity();
     let mut facts = LibraryFacts::new(identity);
