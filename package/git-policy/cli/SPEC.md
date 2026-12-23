@@ -30341,14 +30341,16 @@ the worktree copy is replaced with those bytes only while it still holds the byt
 A partly staged file therefore takes the corrected staged bytes in the commit,
 keeps an unstaged edit in its worktree copy,
 and its real index entry follows the commit.
-A merge commit a plain `git merge` lands takes its sides' bytes and corrects nothing.
+A merge commit a plain `git merge` lands takes its sides' bytes and corrects nothing;
+a merge a person concludes with `git commit` after resolving its conflicts is a commit and is corrected.
 A file the linter cannot check,
 because its bytes are not UTF-8,
 the linter fails or stops showing work,
 or the repository linter configuration cannot be read or parsed,
 is committed as it was typed.
-The commit's pre-forward pass names it with one note on standard error,
-an engine-failure event with code `policy-incomplete`,
+A pre-forward pass names it with one note on standard error,
+an engine-failure event with code `policy-incomplete`;
+a direct check or fix prints the same event on standard output,
 and the post-commit pass does not repeat that note.
 
 ## Benchmark method

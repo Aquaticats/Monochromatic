@@ -8332,6 +8332,9 @@ and a configuration that does not name a policy behaves exactly as it did before
    code and fenced listings alone,
    and leaves a finding non-blocking at the policy's default `warn` severity.
   The text of the commit therefore differs from the text typed where a line was missing a break.
+  A commit whose selection is read-only (`-p`,
+  `-i`,
+  `--include`) records the bytes as they are and reports the finding instead.
   After the commit lands,
   each corrected file's working copy changes with the committed bytes
   while it still holds the bytes the correction was made from;
@@ -8341,9 +8344,10 @@ and a configuration that does not name a policy behaves exactly as it did before
   it is not valid UTF-8,
   the linter fails or stops showing work,
   or `monochromatic-lint.config.jsonc` cannot be read or parsed.
-  The commit's pre-forward check prints one line on standard error,
+  A pre-forward check (a commit or `git add`) prints one such line on standard error,
   naming the file and the reason,
   as an engine-failure event with code `policy-incomplete`;
+  `check` and `fix` print the same event on standard output;
   the post-commit check does not print that line again.
   `--no-enforce-markdown/autofix` leaves the policy out for one command.
   A file is left out through the repository's `monochromatic-lint.config.jsonc`:
