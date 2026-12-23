@@ -13,11 +13,16 @@
 //! await destroyTheAddedObjects(steps, record);
 //! ```
 
+use super::add_proof_fresh_clone::the_clone_holds_only_the_adds_changes;
 use super::add_proof_tree::{
     digest_for_rollback,
     the_tree_is_kept_line,
 };
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::read_fill_tree;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
+    FillTreeProof,
+    read_fill_tree,
+    read_fill_tree_proof,
+};
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
@@ -49,6 +54,20 @@ pub(crate) fn recorded_tree_of_the_mounted_clone(
         return Ok(None);
     }
     let slot = steps.route.slot.as_str();
+    match read_fill_tree_proof(steps.home_path, slot, &record.nonce) {
+        Ok(Some(FillTreeProof::OriginSnapshot(_snapshot))) => return Ok(None),
+        Ok(Some(FillTreeProof::Legacy(saved))) => return Ok(Some(saved)),
+        Ok(None) => {}
+        Err(error) => {
+            return Err(StepRefusal::refused(the_tree_is_kept_line(
+                slot,
+                steps.route.destination.as_path(),
+                record.clone_dataset.as_str(),
+                record.origin_snapshot.as_str(),
+                format!("the mount's tree record cannot be read ({error})").as_str(),
+            )));
+        }
+    }
     let reason = match read_fill_tree(steps.home_path, slot, &record.nonce) {
         Ok(Some(saved)) => return Ok(Some(saved)),
         Ok(None) => String::from("the mount recorded no tree digest for this add"),
@@ -96,6 +115,40 @@ pub(crate) fn keep_a_tree_the_add_did_not_write(
     record: &BindingRecord,
     baseline: Option<&str>,
 ) -> Result<(), StepRefusal> {
+    let slot = steps.route.slot.as_str();
+    if let Ok(Some(FillTreeProof::OriginSnapshot(snapshot))) =
+        read_fill_tree_proof(steps.home_path, slot, &record.nonce)
+    {
+        if !the_clone_is_mounted(steps, record)? {
+            return Ok(());
+        }
+        if snapshot != record.origin_snapshot {
+            return Err(StepRefusal::refused(the_tree_is_kept_line(
+                slot,
+                steps.route.destination.as_path(),
+                record.clone_dataset.as_str(),
+                record.origin_snapshot.as_str(),
+                "the fill's proof names another origin snapshot",
+            )));
+        }
+        return match the_clone_holds_only_the_adds_changes(
+            steps.route.common_dir.as_path(),
+            steps.home_path,
+            slot,
+            record,
+            steps.route.destination.as_path(),
+            steps.device,
+        ) {
+            Ok(()) => Ok(()),
+            Err(reason) => Err(StepRefusal::refused(the_tree_is_kept_line(
+                slot,
+                steps.route.destination.as_path(),
+                record.clone_dataset.as_str(),
+                record.origin_snapshot.as_str(),
+                reason.as_str(),
+            ))),
+        };
+    }
     let Some(mount) = recorded_tree_of_the_mounted_clone(steps, record)? else {
         return Ok(());
     };

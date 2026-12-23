@@ -27,7 +27,10 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 use super::add_proof_tree_entry::add_entry;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
     publish_fill_tree,
+    publish_origin_proof,
     read_fill_tree,
+    read_fill_tree_proof,
+    FillTreeProof,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_directory_chain::DirectoryChain;
@@ -217,11 +220,38 @@ pub(super) fn digest_for_rollback(
 }
 
 /// What:
+///  Record that this add's clone mounted,
+///  naming the origin snapshot and walking no file of the clone.
+/// Why:
+///  The fresh clone of the origin snapshot is the baseline a rollback compares against,
+///  so the normal add pays no whole-tree walk for the recovery.
+///
+/// # Errors
+/// The proof record cannot be written.
+pub(super) fn record_the_origin_mount(
+    home: &Path,
+    slot: &str,
+    nonce: &RequestNonce,
+    origin_snapshot: &str,
+) -> Result<(), String> {
+    if let Some(existing) = read_fill_tree_proof(home, slot, nonce)? {
+        return match existing {
+            FillTreeProof::OriginSnapshot(saved) if saved == origin_snapshot => Ok(()),
+            FillTreeProof::OriginSnapshot(_) | FillTreeProof::Legacy(_) => Err(format!(
+                "the clone at {slot} already has another mount proof, so this add cannot replace it"
+            )),
+        };
+    }
+    return publish_origin_proof(home, slot, nonce, origin_snapshot);
+}
+
+/// What:
 ///  Save both parts immediately after mounting this attempt's new clone.
 /// Why:
 ///  Only the first mount can establish the copied Git directory's identity.
 ///  The working tree will change during the fill,
 ///  while the Git copy must not.
+#[cfg(test)]
 pub(super) fn record_first_mount(
     home: &Path,
     slot: &str,

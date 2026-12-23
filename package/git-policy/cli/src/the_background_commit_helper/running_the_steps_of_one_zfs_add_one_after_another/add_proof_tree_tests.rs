@@ -312,3 +312,31 @@ fn one_failed_lookup_leaves_the_held_directory_ready_for_its_siblings() {
     assert!(link.is_symlink());
     remove(&root);
 }
+
+/// Recording the mounted clone names the origin snapshot and walks nothing.
+#[test]
+fn the_origin_mount_record_names_the_snapshot_and_refuses_another() {
+    use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
+        FillTreeProof,
+        read_fill_tree_proof,
+    };
+    let root: PathBuf = fixture("origin-mount-record");
+    let home = root.join("home");
+    std::fs::create_dir_all(home.as_path()).expect("the record home");
+    let nonce = crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce::fresh().expect("nonce");
+    super::record_the_origin_mount(home.as_path(), "topic", &nonce, "tank/checkout@origin")
+        .expect("the mount proof is written");
+    super::record_the_origin_mount(home.as_path(), "topic", &nonce, "tank/checkout@origin")
+        .expect("the same mount proof is accepted again");
+    let proof = read_fill_tree_proof(home.as_path(), "topic", &nonce)
+        .expect("proof reads")
+        .expect("proof stands");
+    assert_eq!(
+        proof,
+        FillTreeProof::OriginSnapshot(String::from("tank/checkout@origin"))
+    );
+    let refused = super::record_the_origin_mount(home.as_path(), "topic", &nonce, "tank/checkout@other")
+        .expect_err("another snapshot cannot replace the mount proof");
+    assert!(refused.contains("another mount proof"), "{refused}");
+    remove(root.as_path());
+}

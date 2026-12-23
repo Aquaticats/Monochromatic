@@ -16,12 +16,16 @@
 //! keepOnlyTheFillsTree(homePath, slot, record, slotPath);
 //! ```
 
+use super::add_proof_fresh_clone::the_clone_holds_only_the_adds_changes;
 use super::add_proof_tree::{
     digest_for_rollback,
     the_tree_is_kept_line,
 };
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
+    FillTreeProof,
+    read_fill_tree_proof,
+};
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::read_fill_tree;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
@@ -159,18 +163,117 @@ pub(super) fn the_origin_snapshot_is_the_records(
 }
 
 /// What:
+///  Keep a mounted tree unless this release can prove only the add changed it,
+///  settling an earlier release's digest record as that release did.
+/// Why:
+///  A fresh record names the origin snapshot,
+///  and zero written space after a sync is trusted,
+///  while any other difference is compared with a fresh clone of that snapshot.
+///
+/// # Errors
+/// The proof record is missing or damaged,
+/// a sync or read failed,
+/// or a difference is unexplained.
+pub(super) fn keep_the_adds_tree(
+    common_dir: &Path,
+    home_path: &Path,
+    slot: &str,
+    record: &BindingRecord,
+    slot_path: &Path,
+    device: &crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice,
+) -> Result<(), String> {
+    let proof = match read_fill_tree_proof(home_path, slot, &record.nonce) {
+        Ok(Some(proof)) => proof,
+        Ok(None) => {
+            return Err(the_tree_is_kept_line(
+                slot,
+                slot_path,
+                record.clone_dataset.as_str(),
+                record.origin_snapshot.as_str(),
+                "the fill recorded no tree digest for this add",
+            ));
+        }
+        Err(reason) => {
+            return Err(the_tree_is_kept_line(
+                slot,
+                slot_path,
+                record.clone_dataset.as_str(),
+                record.origin_snapshot.as_str(),
+                format!("its tree proof cannot be read ({reason})").as_str(),
+            ));
+        }
+    };
+    return match proof {
+        FillTreeProof::Legacy(digest) => {
+            let now: String = match digest_for_rollback(slot_path, &digest) {
+                Ok(now) => now,
+                Err(why) => {
+                    return Err(the_tree_is_kept_line(
+                        slot,
+                        slot_path,
+                        record.clone_dataset.as_str(),
+                        record.origin_snapshot.as_str(),
+                        format!("its tree could not be read ({why})").as_str(),
+                    ));
+                }
+            };
+            if now != digest {
+                return Err(the_tree_is_kept_line(
+                    slot,
+                    slot_path,
+                    record.clone_dataset.as_str(),
+                    record.origin_snapshot.as_str(),
+                    "the tree differs from the tree the add last wrote",
+                ));
+            }
+            Ok(())
+        }
+        FillTreeProof::OriginSnapshot(snapshot) => {
+            if snapshot != record.origin_snapshot {
+                return Err(the_tree_is_kept_line(
+                    slot,
+                    slot_path,
+                    record.clone_dataset.as_str(),
+                    record.origin_snapshot.as_str(),
+                    "the fill's proof names another origin snapshot",
+                ));
+            }
+            return match the_clone_holds_only_the_adds_changes(
+                common_dir,
+                home_path,
+                slot,
+                record,
+                slot_path,
+                device,
+            ) {
+                Ok(()) => Ok(()),
+                Err(reason) => Err(the_tree_is_kept_line(
+                    slot,
+                    slot_path,
+                    record.clone_dataset.as_str(),
+                    record.origin_snapshot.as_str(),
+                    reason.as_str(),
+                )),
+            };
+        }
+    };
+}
+
+/// What:
 ///  Refuse to unmount or destroy a mounted tree the fill cannot prove it last wrote.
 /// Why:
 ///  A person may have written into an interrupted slot;
 ///  a missing digest and a different digest both keep the tree,
 ///  clone,
 ///  snapshot and records.
+#[cfg(test)]
 pub(super) fn keep_only_the_fills_tree(
     home_path: &Path,
     slot: &str,
     record: &BindingRecord,
     slot_path: &Path,
 ) -> Result<(), String> {
+    use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::read_fill_tree;
     let recorded: String = match read_fill_tree(home_path, slot, &record.nonce) {
         Ok(Some(digest)) => digest,
         Ok(None) => {

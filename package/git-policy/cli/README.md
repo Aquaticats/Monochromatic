@@ -979,32 +979,52 @@ run the real Git unchanged.
   before that it rolls the add back,
   checking the live clone's GUID,
   creation transaction group and origin snapshot against the record,
-  unmounting the clone when it stands at the slot only while the mounted tree matches the digest the fill last wrote,
+  unmounting the clone when it stands at the slot only while its proof accepts the tree,
   destroying the clone and its origin snapshot by the identities the record carries,
   clearing the lock,
   the registration and the empty underlay,
   and removing the add's records.
   A changed clone,
-  a missing or different tree digest,
+  a missing,
+  damaged or different proof record,
   and a person's edit in the mounted tree keep the tree,
   clone,
   snapshot and records.
-  At mount the wrapper reads every entry,
-  including ignored files and the staged state in `.git/index`.
-  It saves a separate digest for the contents of the top-level `.git` folder.
-  The fill uses a private index outside the clone.
-  After leave-outs and after restore it scans the working files again,
-  keeping the original digest of the copied Git files.
-  Before retrying an unfinished fill or rolling back a mounted clone,
-  the wrapper rereads both parts of the live tree.
-  It can still check an older record with a single digest.
+  A normal add records no digest of the tree.
+  At mount it writes `<slot>.fill-tree` naming the origin snapshot.
+  After leave-outs it writes `<slot>.left-out-changes` naming the trash and its manifest hash.
+  After restore it writes `<slot>.restore-changes` naming removed paths and written paths with the stat data Git recorded.
+  Before rolling back a mounted clone the wrapper syncs the clone's file system and then the pool,
+  and reads the space written since the origin snapshot.
+  Zero written space proves nobody wrote,
+  and any other result compares the clone with a fresh clone of the same origin snapshot.
+  It accepts only differences the add's records explain:
+  a directory moved into the manifest's trash at the path its identity matches,
+  a removed path the restore record names,
+  or a written path whose stat data matches the restore record.
+  A missing,
+  unreadable,
+  damaged or other add's record explains nothing,
+  and so does a record of an older format.
+  An older add with its whole-tree digest record is still checked by that digest as before.
+  A changed clone,
+  a failed sync or read,
+  an unexplained difference and a person's edit keep the tree,
+  clone,
+  snapshot and records.
+  The fresh clone is mounted through the root handler at a private slot under the worktrees folder,
+  and removed after the comparison or on failure;
+  the private slot folder and its `.git` pointer stay so the handler keeps the slot identity it recorded,
+  and a recovery killed before the removal leaves its `<slot>.compare-clone` record for the next recovery of that slot to remove its clone first.
+  A second mount reply for the same attempt refuses another origin snapshot,
+  so it cannot adopt a new draft as the initial state.
   Missing evidence or a changed file stops the retry before it writes.
   A prepared exchange can finish publishing the pointer.
   It compares the index by staged entries,
   modes,
   flags and extensions other than rebuildable caches.
   It compares unrecognized index formats byte for byte.
-  For other files it records each file's length,
+  A whole-tree digest record of an earlier release records each file's length,
   mode,
   modification time and change time,
   so writing the old bytes back after an in-place edit still differs;

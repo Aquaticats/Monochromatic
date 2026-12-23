@@ -6061,8 +6061,7 @@ and every step reads the state a kill at the step before it leaves:
   when the mount table already shows it gone the settle goes on.
   When that task-table read found a holder or the handler refuses the unmount because another mount namespace holds a copy of the clone's mount that does not follow the host's unmount,
   the add cannot put the clone away and does not wait for that process:
-  it records or rechecks the tree digest for the fill,
-  reusing a digest just recorded for a fresh held clone without a second walk,
+  it checks the tree against the origin snapshot proof before the fill,
   publishes the fill's marker with `waived=unmount-held` beside the add's nonce,
   writes the binding back at `mounted` without a settle reason,
   rewrites the settle marker at `next=fill`,
@@ -6200,7 +6199,10 @@ one `key=value` line per field,
 flushed on every write,
 with the two inventories beside it,
 the capture under its own name,
-the fill tree's digest at `<slot>.fill-tree` while the mounted clone is filled,
+the origin snapshot proof at `<slot>.fill-tree` while the mounted clone is filled,
+the left-out paths and trash manifest hash at `<slot>.left-out-changes` after the leave-outs,
+the restore's changed paths and their stat data at `<slot>.restore-changes` after the restore,
+and the second clone's record at `<slot>.compare-clone` while a recovery compares the tree,
 and the proof settle's `<slot>.settle` marker beside them while a settle is running,
 whose `next=fill` names a clone kept mounted for the worktree after another mount namespace held its unmount.
 A record this release cannot read,
@@ -6222,38 +6224,60 @@ checks the result and marks the record `filled`;
 otherwise it rolls the add back,
 after checking the live clone's GUID,
 creation transaction group and origin snapshot against the record,
-unmounting a clone at the slot through the handler only when the mounted tree matches the digest the fill last wrote,
+unmounting a clone at the slot through the handler only when its proof accepts the tree,
 destroying the clone and its origin snapshot by the identities the record names,
 clearing the managed lock,
 the registration and the empty underlay,
 and removing the add's records and claim.
 A changed clone,
-a missing or different tree digest,
+a missing,
+damaged or different proof record,
 and a person's edit in the mounted tree keep the tree,
 clone,
 snapshot and records.
-At mount the wrapper reads every entry,
-including ignored files and the staged state in `.git/index`.
-It saves a separate digest for the contents of the top-level `.git` folder.
-The fill uses a private index outside the clone.
-After leave-outs and after restore it scans the working files again,
-keeping the original digest of the copied Git files.
-Before retrying an unfinished fill or rolling back a mounted clone,
-the wrapper rereads both parts of the live tree.
-It can still check an older record with a single digest.
+A normal add records no digest of the tree.
+At mount it writes the origin snapshot proof at `<slot>.fill-tree` and walks no entry of the clone.
+After the leave-outs it writes `<slot>.left-out-changes` with the trash name and the manifest's SHA-256.
+After the restore it writes `<slot>.restore-changes` with the paths the restore removed and the paths it wrote,
+each with the stat data the private index recorded for it.
+Before retrying an unfinished fill or rolling back a mounted clone it syncs the clone's file system and then the pool,
+and reads the space written since the origin snapshot.
+Zero written space proves nobody wrote,
+so the clone may go.
+Any other result makes a second clone of the same origin snapshot,
+has the root handler mount it at a private slot under the worktrees folder,
+and compares the two trees.
+Only differences the add's records explain are accepted:
+a directory moved into the manifest's trash at the path its identity matches,
+a path listed as removed by the restore record,
+or a written path whose stat data equals the restore record.
+A record that is missing,
+unreadable,
+damaged,
+belongs to another add or has an older format explains nothing,
+so the tree is kept.
+An older add whose whole-tree digest record names its own nonce is still checked against that digest as before.
+The fresh clone is removed after the comparison and after any failure;
+the private slot folder and its `.git` pointer stay so the handler keeps the slot identity it recorded,
+and a recovery killed before that removal leaves `<slot>.compare-clone` for the next recovery of the same slot to remove the clone first.
+A failed sync,
+a failed space read,
+a failed fresh clone,
+a changed clone and an unexplained difference keep the tree,
+clone,
+snapshot and records.
+A second mount reply for the same attempt refuses another origin snapshot.
 Missing evidence or a changed file stops the retry before it writes.
-A second mount reply for the same attempt compares the recorded digest before accepting the mount.
-It cannot adopt a new draft as the initial state.
 A prepared exchange can finish publishing the pointer.
 Once the manifest has the copied administration and its pointer,
-a repeated add skips the leave-outs and restore even if the rollback digest is missing.
+a repeated add skips the leave-outs and restore even if the rollback proof record is missing.
 For a recognized index it keeps paths,
 modes,
 object names,
 merge stages,
 flags and non-cache extensions.
 It compares unrecognized index formats byte for byte.
-For other files it records each file's length,
+A whole-tree digest record of an earlier release records each file's length,
 mode,
 modification time and change time,
 so writing the old bytes back after an in-place edit still differs;

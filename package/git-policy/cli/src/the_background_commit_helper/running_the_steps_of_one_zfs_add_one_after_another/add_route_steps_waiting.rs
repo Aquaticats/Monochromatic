@@ -15,9 +15,9 @@ use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
 
-use super::add_proof_tree::record_first_mount;
+use super::add_proof_tree::record_the_origin_mount;
 use super::unfinished_add_finish::fill_is_ready_to_exchange;
-use super::unfinished_add_rollback_checks::keep_only_the_fills_tree;
+use super::unfinished_add_rollback_checks::keep_the_adds_tree;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
@@ -86,11 +86,13 @@ pub(super) fn resume_the_mount(
     record: &mut BindingRecord,
 ) -> Result<(), StepRefusal> {
     if !fill_is_ready_to_exchange(record) {
-        keep_only_the_fills_tree(
+        keep_the_adds_tree(
+            steps.route.common_dir.as_path(),
             steps.home_path,
             steps.route.slot.as_str(),
             record,
             steps.route.destination.as_path(),
+            steps.device,
         )
         .map_err(StepRefusal::refused)?;
     }
@@ -105,11 +107,11 @@ pub(super) fn finish_mount(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
 ) -> Result<(), StepRefusal> {
-    record_first_mount(
+    record_the_origin_mount(
         steps.home_path,
         steps.route.slot.as_str(),
         &record.nonce,
-        steps.route.destination.as_path(),
+        record.origin_snapshot.as_str(),
     )
     .map_err(StepRefusal::refused)?;
     steps.stops.after("mount");

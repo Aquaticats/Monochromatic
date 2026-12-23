@@ -137,6 +137,134 @@ pub fn remove_the_fill_tree(
     let _removed: std::io::Result<()> = std::fs::remove_file(path.as_path());
 }
 
+/// What one fill-tree record says the rollback proof may do.
+/// Why:
+///  A record written by an earlier release holds one whole-tree digest,
+///  while a record of this release names the origin snapshot and needs no tree walk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FillTreeProof = { kind: 'legacy'; digest: string } | { kind: 'origin-snapshot'; snapshot: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum FillTreeProof {
+    /// A digest record an earlier release wrote,
+    /// settled as that release did.
+    Legacy(String),
+    /// The origin snapshot whose fresh clone the rollback compares against.
+    OriginSnapshot(String),
+}
+
+/// Write the mount proof that names the origin snapshot and records no tree.
+///
+/// # Errors
+/// The record cannot be written.
+pub(crate) fn publish_origin_proof(
+    home: &Path,
+    slot: &str,
+    nonce: &RequestNonce,
+    snapshot: &str,
+) -> Result<(), String> {
+    let path: PathBuf = home.join(fill_tree_name(slot));
+    let text: String = format!(
+        "nonce={}\nproof=origin-snapshot\nsnapshot={snapshot}\n",
+        nonce.as_str()
+    );
+    if let Err(error) = replace_private_file(path.as_path(), text.as_bytes()) {
+        return Err(format!(
+            "the mount proof record {} cannot be written ({error})",
+            path.display()
+        ));
+    }
+    return Ok(());
+}
+
+/// Read the mount proof record of this add.
+/// A missing,
+/// damaged or other add's record returns no proof and keeps the tree.
+///
+/// # Errors
+/// The record cannot be read,
+/// is not text,
+/// or holds no recognized proof.
+pub(crate) fn read_fill_tree_proof(
+    home: &Path,
+    slot: &str,
+    nonce: &RequestNonce,
+) -> Result<Option<FillTreeProof>, String> {
+    let path: PathBuf = home.join(fill_tree_name(slot));
+    let bytes: Vec<u8> = match read_regular_file(path.as_path(), FILL_TREE_LIMIT) {
+        Ok(found) => found,
+        Err(ReadRefusal::Missing) => return Ok(None),
+        Err(refusal) => {
+            return Err(format!(
+                "the fill tree record {} cannot be read ({refusal:?})",
+                path.display()
+            ));
+        }
+    };
+    let text: String = match String::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(_not_text) => return Err(format!("the fill tree record {} is not text", path.display())),
+    };
+    let mut record_nonce: Option<String> = None;
+    let mut tree: Option<String> = None;
+    let mut proof: Option<String> = None;
+    let mut snapshot: Option<String> = None;
+    for line in text.lines() {
+        let Some((key, value)) = line.split_once('=') else {
+            return Err(format!(
+                "the fill tree record {} holds a line without `=`",
+                path.display()
+            ));
+        };
+        match key {
+            "nonce" => record_nonce = Some(String::from(value)),
+            "tree" => tree = Some(String::from(value)),
+            "proof" => proof = Some(String::from(value)),
+            "snapshot" => snapshot = Some(String::from(value)),
+            _other => {}
+        }
+    }
+    if record_nonce.as_deref() != Some(nonce.as_str()) {
+        return Ok(None);
+    }
+    if let Some(kind) = proof.as_deref() {
+        if kind != "origin-snapshot" {
+            return Err(format!(
+                "the fill tree record {} names an unknown proof `{kind}`",
+                path.display()
+            ));
+        }
+        if tree.is_some() {
+            return Err(format!(
+                "the fill tree record {} carries both a tree digest and an origin proof",
+                path.display()
+            ));
+        }
+        let Some(recorded_snapshot) = snapshot else {
+            return Err(format!(
+                "the fill tree record {} names no origin snapshot",
+                path.display()
+            ));
+        };
+        return Ok(Some(FillTreeProof::OriginSnapshot(recorded_snapshot)));
+    }
+    if snapshot.is_some() {
+        return Err(format!(
+            "the fill tree record {} names a snapshot without an origin proof",
+            path.display()
+        ));
+    }
+    let Some(digest) = tree else {
+        return Err(format!(
+            "the fill tree record {} names no tree digest",
+            path.display()
+        ));
+    };
+    return Ok(Some(FillTreeProof::Legacy(digest)));
+}
+
 /// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "add_fill_tree_store_tests.rs"]

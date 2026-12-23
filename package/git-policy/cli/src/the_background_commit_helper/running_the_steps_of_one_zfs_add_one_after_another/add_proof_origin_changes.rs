@@ -1,0 +1,241 @@
+//! What:
+//!  The comparison of a mounted clone with a fresh clone of the same origin snapshot.
+//! Why:
+//!  A person's work may be written at any moment after the mount,
+//!  so a rollback accepts only differences the add's own records explain.
+//!  The walk follows no link and never runs Git.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const differs = compareCloneWithFreshCopy(cloneRoot, freshRoot, home, slot, nonce);
+//! ```
+
+use super::add_proof_origin_records::{
+    LeftOutChanges,
+    read_left_out_changes,
+};
+use super::add_proof_origin_restore_records::{
+    RestoreChanges,
+    read_restore_changes,
+};
+use super::add_proof_origin_tree_walk::{
+    TreeEntry,
+    entries_of,
+    has_stage_component,
+    same_object,
+    trash_manifest,
+};
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::{
+    MANIFEST_FILE_NAME,
+    TRASH_PARENT,
+};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::stat_fields;
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
+use std::os::unix::ffi::OsStrExt as _;
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// What:
+///  Compare a mounted clone with a fresh clone of the same origin snapshot,
+///  accepting only the differences the add's records explain.
+/// Why:
+///  Any other difference belongs to a person and the tree is kept.
+///
+/// # Errors
+/// A record or a tree cannot be read,
+/// or an unexplained difference exists.
+pub(crate) fn compare_a_clone_with_a_fresh_copy(
+    clone_root: &Path,
+    fresh_root: &Path,
+    home: &Path,
+    slot: &str,
+    nonce: &RequestNonce,
+) -> Result<(), String> {
+    let left_out: Option<LeftOutChanges> = read_left_out_changes(home, slot, nonce)?;
+    let restore: Option<RestoreChanges> = read_restore_changes(home, slot, nonce)?;
+    let fresh: BTreeMap<Vec<u8>, TreeEntry> = entries_of(fresh_root)?;
+    let current: BTreeMap<Vec<u8>, TreeEntry> = entries_of(clone_root)?;
+    let mut fresh_handled: BTreeSet<Vec<u8>> = BTreeSet::new();
+    let mut current_handled: BTreeSet<Vec<u8>> = BTreeSet::new();
+    if left_out.is_some() {
+        let parent_bytes: Vec<u8> = Path::new(".claude").join("cli-git-trash").as_os_str().as_bytes().to_vec();
+        if current.contains_key(parent_bytes.as_slice()) && !fresh.contains_key(parent_bytes.as_slice()) {
+            current_handled.insert(parent_bytes);
+        }
+        let claude_bytes: Vec<u8> = b".claude".to_vec();
+        if current.contains_key(claude_bytes.as_slice()) && !fresh.contains_key(claude_bytes.as_slice()) {
+            current_handled.insert(claude_bytes);
+        }
+    }
+    if let Some(record) = left_out.as_ref()
+        && let Some(manifest) = trash_manifest(clone_root, record)?
+    {
+            let trash_root: PathBuf = Path::new(TRASH_PARENT).join(manifest.name.as_str());
+            let trash_root_bytes: Vec<u8> = trash_root.as_os_str().as_bytes().to_vec();
+            let manifest_path: Vec<u8> = trash_root.join(MANIFEST_FILE_NAME).as_os_str().as_bytes().to_vec();
+            if !current.contains_key(trash_root_bytes.as_slice()) {
+                return Err(format!("the trash directory {} is missing", trash_root.display()));
+            }
+            if !current.contains_key(manifest_path.as_slice()) {
+                return Err(format!("the trash manifest {} is missing", trash_root.join(MANIFEST_FILE_NAME).display()));
+            }
+            current_handled.insert(trash_root_bytes.clone());
+            current_handled.insert(manifest_path);
+            let parent_bytes: Vec<u8> = Path::new(".claude").join("cli-git-trash").as_os_str().as_bytes().to_vec();
+            if current.contains_key(parent_bytes.as_slice()) && !fresh.contains_key(parent_bytes.as_slice()) {
+                current_handled.insert(parent_bytes);
+            }
+            let claude_bytes: Vec<u8> = b".claude".to_vec();
+            if current.contains_key(claude_bytes.as_slice()) && !fresh.contains_key(claude_bytes.as_slice()) {
+                current_handled.insert(claude_bytes);
+            }
+            for (index, moved) in manifest.entries.iter().enumerate() {
+                let mut found_path: Option<Vec<u8>> = None;
+                for (path, entry) in fresh.iter() {
+                    if entry.is_dir && same_object(&entry.identity, moved) {
+                        if found_path.is_some() {
+                            return Err(format!(
+                                "more than one folder of the fresh copy has the identity of trash entry d{index}"
+                            ));
+                        }
+                        found_path = Some(path.clone());
+                    }
+                }
+                let Some(fresh_path) = found_path else {
+                    return Err(format!(
+                        "no folder of the fresh copy has the identity of trash entry d{index}, so the trash cannot be explained"
+                    ));
+                };
+                let entry_name: String = crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name(index);
+                let trash_entry: Vec<u8> = trash_root.join(entry_name.as_str()).as_os_str().as_bytes().to_vec();
+                if !current.contains_key(trash_entry.as_slice()) {
+                    return Err(format!(
+                        "the trash entry {} is missing",
+                        trash_root.join(entry_name.as_str()).display()
+                    ));
+                }
+                let prefix_len: usize = fresh_path.len();
+                for (path, entry) in fresh.iter() {
+                    let mapped: Option<Vec<u8>> = if path == &fresh_path {
+                        Some(trash_entry.clone())
+                    } else if path.starts_with(fresh_path.as_slice()) && path.get(prefix_len) == Some(&b'/') {
+                        let mut joined: Vec<u8> = trash_entry.clone();
+                        joined.extend_from_slice(&path[prefix_len..]);
+                        Some(joined)
+                    } else {
+                        None
+                    };
+                    let Some(target) = mapped else { continue; };
+                    let suffix: &[u8] = &path[prefix_len..];
+                    let may_be_missing: bool = !entry.is_dir
+                        && (suffix == b"/.git" || has_stage_component(suffix) || has_stage_component(path));
+                    fresh_handled.insert(path.clone());
+                    match current.get(target.as_slice()) {
+                        Some(found) => {
+                            if found.facts != entry.facts {
+                                return Err(format!(
+                                    "{} differs from the fresh copy under trash entry {}",
+                                    String::from_utf8_lossy(path.as_slice()),
+                                    entry_name
+                                ));
+                            }
+                            current_handled.insert(target);
+                        }
+                        None if may_be_missing => {}
+                        None => {
+                            return Err(format!(
+                                "{} is missing under trash entry {}",
+                                String::from_utf8_lossy(path.as_slice()),
+                                entry_name
+                            ));
+                        }
+                    }
+                }
+            }
+    }
+    if let Some(changes) = restore.as_ref() {
+        for path in &changes.absent {
+            if current.contains_key(path.as_slice()) {
+                return Err(format!(
+                    "{} is present although the restore record says it was removed",
+                    String::from_utf8_lossy(path.as_slice())
+                ));
+            }
+            let mut prefix: Vec<u8> = path.clone();
+            prefix.push(b'/');
+            for fresh_path in fresh.keys() {
+                if fresh_path == path || fresh_path.starts_with(prefix.as_slice()) {
+                    fresh_handled.insert(fresh_path.clone());
+                }
+            }
+        }
+        for restored in &changes.present {
+            if !current.contains_key(restored.path.as_slice()) {
+                return Err(format!(
+                    "{} is missing although the restore record says the restore wrote it",
+                    String::from_utf8_lossy(restored.path.as_slice())
+                ));
+            }
+            let Some(now) = stat_fields(clone_root, restored.path.as_slice()) else {
+                return Err(format!(
+                    "{} cannot be examined for the restore record",
+                    String::from_utf8_lossy(restored.path.as_slice())
+                ));
+            };
+            let same: bool = now.ctime_seconds == restored.stored.ctime_seconds
+                && now.ctime_nanos == restored.stored.ctime_nanos
+                && now.mtime_seconds == restored.stored.mtime_seconds
+                && now.mtime_nanos == restored.stored.mtime_nanos
+                && now.ino == restored.stored.ino
+                && now.uid == restored.stored.uid
+                && now.gid == restored.stored.gid
+                && now.size == restored.stored.size;
+            if !same {
+                return Err(format!(
+                    "{} changed since the restore wrote it",
+                    String::from_utf8_lossy(restored.path.as_slice())
+                ));
+            }
+            fresh_handled.insert(restored.path.clone());
+            current_handled.insert(restored.path.clone());
+        }
+    }
+    for (path, entry) in fresh.iter() {
+        if fresh_handled.contains(path) {
+            continue;
+        }
+        let Some(found) = current.get(path.as_slice()) else {
+            return Err(format!(
+                "{} is missing from the clone",
+                String::from_utf8_lossy(path.as_slice())
+            ));
+        };
+        if found.facts != entry.facts {
+            return Err(format!(
+                "{} differs from the fresh copy",
+                String::from_utf8_lossy(path.as_slice())
+            ));
+        }
+        current_handled.insert(path.clone());
+    }
+    for path in current.keys() {
+        if !current_handled.contains(path.as_slice()) {
+            return Err(format!(
+                "{} is not in the fresh copy and no record explains it",
+                String::from_utf8_lossy(path.as_slice())
+            ));
+        }
+    }
+    return Ok(());
+}
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "add_proof_origin_changes_tests.rs"]
+mod tests;

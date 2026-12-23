@@ -280,6 +280,39 @@ impl OpenedDevice {
         return Ok(());
     }
 
+    /// Commit the pool's open transaction group and wait for it.
+    ///
+    /// # Errors
+    /// The pool refused the sync or the gate refused again.
+    pub(crate) fn sync_pool(
+        &self,
+        pool: &str,
+    ) -> Result<(), String> {
+        return match self.device.pool_sync(pool) {
+            Ok(()) => Ok(()),
+            Err(error) => Err(format!(
+                "the storage pool {pool} did not finish its sync ({error})"
+            )),
+        };
+    }
+
+    /// The space this clone references that its origin snapshot does not.
+    ///
+    /// # Errors
+    /// The pool refused the read.
+    pub(crate) fn written_since(
+        &self,
+        clone: &str,
+        snapshot: &str,
+    ) -> Result<u64, String> {
+        return match self.device.space_written(clone, snapshot) {
+            Ok(bytes) => Ok(bytes),
+            Err(error) => Err(format!(
+                "the space `{clone}` wrote since `{snapshot}` cannot be read ({error})"
+            )),
+        };
+    }
+
     /// The origin snapshot a clone dataset came from,
     /// when it is a clone.
     ///

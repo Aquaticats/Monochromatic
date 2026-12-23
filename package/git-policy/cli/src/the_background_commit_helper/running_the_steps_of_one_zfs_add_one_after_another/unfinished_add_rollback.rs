@@ -26,7 +26,7 @@ use super::add_proof_unmount::{
 };
 use super::clearing_the_registration_and_underlay_an_unfinished_add_leaves::clear_what_is_left;
 use super::unfinished_add_rollback_checks::{
-    keep_only_the_fills_tree,
+    keep_the_adds_tree,
     record_the_live_clones_identity,
     the_origin_snapshot_is_the_records,
 };
@@ -128,7 +128,7 @@ pub(super) fn roll_back_the_unfinished_add(
             found.is_some()
         };
         if mounted_before_cancel && !tree_proved {
-            keep_only_the_fills_tree(home_path, slot.as_str(), &record, slot_path.as_path())?;
+            keep_the_adds_tree(common_dir, home_path, slot.as_str(), &record, slot_path.as_path(), &device)?;
             tree_proved = true;
         }
         if live_clone.is_some() {
@@ -139,7 +139,7 @@ pub(super) fn roll_back_the_unfinished_add(
             found.is_some()
         };
         if mounted && !tree_proved {
-            keep_only_the_fills_tree(home_path, slot.as_str(), &record, slot_path.as_path())?;
+            keep_the_adds_tree(common_dir, home_path, slot.as_str(), &record, slot_path.as_path(), &device)?;
             tree_proved = true;
         }
         if mounted {

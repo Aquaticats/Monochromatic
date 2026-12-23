@@ -1,0 +1,169 @@
+//! What:
+//!  Proving that only the add's own recorded changes touched an interrupted clone,
+//!  using synced written space and a fresh clone of the origin snapshot.
+//! Why:
+//!  Zero written space after syncing the clone's file system and then the pool proves nobody wrote.
+//!  Otherwise a second clone mounted at a private slot is the baseline,
+//!  and the comparison accepts only differences the add's records explain.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const same = await proveOnlyTheAddChanged(record, cloneRoot, device, commonDir);
+//! ```
+
+use super::add_proof_compare_clone_record::{
+    compare_clone_name,
+    recovery_slot,
+};
+use super::add_proof_fresh_clone_cleanup::{
+    clean_up_compare_clone,
+    prepare_the_recovery_slot,
+};
+use super::add_proof_origin_changes::compare_a_clone_with_a_fresh_copy;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::wait_for_the_mount;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// Sync the file system that holds one open folder.
+fn sync_the_folder(folder: &Path) -> Result<(), String> {
+    let held: std::fs::File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(folder) {
+        Ok(file) => file,
+        Err(error) => {
+            return Err(format!(
+                "the clone folder {} cannot be opened for its sync ({error})",
+                folder.display()
+            ));
+        }
+    };
+    use std::os::fd::AsRawFd as _;
+    // SAFETY: the descriptor is open for the folder on the mount being synced.
+    let answer: libc::c_int = unsafe { libc::syncfs(held.as_raw_fd()) };
+    if answer != 0 {
+        return Err(format!(
+            "the clone folder {} could not be synced ({})",
+            folder.display(),
+            std::io::Error::last_os_error()
+        ));
+    }
+    return Ok(());
+}
+
+/// Wait for the second clone's mount without writing a notice.
+fn no_mount_notice(_elapsed: std::time::Duration) {}
+
+/// Mount the second clone and compare both trees.
+fn mount_and_compare(
+    device: &OpenedDevice,
+    temp_clone: &str,
+    temp_slot: &str,
+    temp_path: &Path,
+    clone_root: &Path,
+    home: &Path,
+    slot: &str,
+    record: &BindingRecord,
+) -> Result<(), String> {
+    device.set_clone_slot(temp_clone, temp_slot)?;
+    let mount_nonce: RequestNonce = match RequestNonce::fresh() {
+        Ok(nonce) => nonce,
+        Err(refusal) => return Err(refusal.message()),
+    };
+    device.request_the_mount(temp_clone, &mount_nonce)?;
+    wait_for_the_mount(temp_path, temp_clone, no_mount_notice)?;
+    return match compare_a_clone_with_a_fresh_copy(
+        clone_root,
+        temp_path,
+        home,
+        slot,
+        &record.nonce,
+    ) {
+        Ok(()) => Ok(()),
+        Err(reason) => Err(format!("the tree differs from the fresh copy: {reason}")),
+    };
+}
+
+/// What:
+///  Prove that nothing but the add's own recorded changes touched the clone.
+/// Why:
+///  Zero written space after syncing the clone's file system and the pool proves nobody wrote,
+///  and otherwise a fresh clone gives the baseline for comparing the clone.
+///
+/// # Errors
+/// A sync or space read failed,
+/// the fresh copy could not be made or removed,
+/// or the comparison found a difference no record explains.
+pub(crate) fn the_clone_holds_only_the_adds_changes(
+    common_dir: &Path,
+    home: &Path,
+    slot: &str,
+    record: &BindingRecord,
+    clone_root: &Path,
+    device: &OpenedDevice,
+) -> Result<(), String> {
+    sync_the_folder(clone_root)?;
+    device.sync_pool(record.pool.as_str())?;
+    let written: u64 = device.written_since(
+        record.clone_dataset.as_str(),
+        record.origin_snapshot.as_str(),
+    )?;
+    if written == 0 {
+        return Ok(());
+    }
+    let worktrees_parent: PathBuf = match clone_root.parent() {
+        Some(parent) => parent.to_path_buf(),
+        None => return Err(String::from("the clone root has no worktrees parent")),
+    };
+    clean_up_compare_clone(common_dir, home, slot, record, worktrees_parent.as_path(), device)?;
+    let temp_slot: String = recovery_slot(slot);
+    let temp_path: PathBuf = prepare_the_recovery_slot(record, clone_root, temp_slot.as_str())?;
+    let container: String = match record.clone_dataset.rsplit_once('/') {
+        Some((container, _leaf)) => String::from(container),
+        None => return Err(String::from("the clone dataset has no container")),
+    };
+    let temp_clone: String = format!("{container}/{temp_slot}");
+    let record_path: PathBuf = home.join(compare_clone_name(slot));
+    let text: String = format!(
+        "slot={slot}\ntempSlot={temp_slot}\nclone={temp_clone}\nsnapshot={}\nnonce={}\n",
+        record.origin_snapshot, record.nonce.as_str()
+    );
+    if let Err(error) = replace_private_file(record_path.as_path(), text.as_bytes()) {
+        return Err(format!(
+            "the compare-clone record {} cannot be written ({error})",
+            record_path.display()
+        ));
+    }
+    if let Err(error) = device.clone_the_origin(temp_clone.as_str(), record.origin_snapshot.as_str()) {
+        let _cleanup: Result<(), String> =
+            clean_up_compare_clone(common_dir, home, slot, record, worktrees_parent.as_path(), device);
+        return Err(error);
+    }
+    let mounted_and_compared: Result<(), String> = mount_and_compare(
+        device,
+        temp_clone.as_str(),
+        temp_slot.as_str(),
+        temp_path.as_path(),
+        clone_root,
+        home,
+        slot,
+        record,
+    );
+    let cleaned: Result<(), String> =
+        clean_up_compare_clone(common_dir, home, slot, record, worktrees_parent.as_path(), device);
+    return match (mounted_and_compared, cleaned) {
+        (Ok(()), Ok(())) => Ok(()),
+        (Err(reason), _) => Err(reason),
+        (Ok(()), Err(reason)) => Err(format!(
+            "the second clone could not be removed after the comparison ({reason})"
+        )),
+    };
+}
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "add_proof_fresh_clone_tests.rs"]
+mod tests;

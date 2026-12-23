@@ -4630,3 +4630,114 @@ fn an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal() {
     fixture.restore_the_proof_retry_file();
     fixture.write_the_cache_pin();
 }
+
+/// What:
+///  An add interrupted at each phase after the mount is compared with a fresh clone of its origin snapshot,
+///  once with no draft and once with a person's draft in the mounted slot.
+/// Why:
+///  No normal add walks the tree to record it now:
+///  an untouched clone must still roll back,
+///  a clone after the add's leave-outs or restore must roll back when its own records explain every difference,
+///  and any draft,
+///  at the mount,
+///  during the fill or after the last record,
+///  must keep the tree and survive.
+#[test]
+fn each_interrupted_phase_compares_with_the_origin_with_and_without_a_draft() {
+    if !guest() {
+        return;
+    }
+    let mut fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let phases: [(&str, bool); 8] = [
+        ("mount", false),
+        ("proof", false),
+        ("leave-outs", false),
+        ("index", false),
+        ("restore", false),
+        ("trash-entry", true),
+        ("publish", true),
+        ("exchange", true),
+    ];
+    for (phase, ends_whole) in phases {
+        for with_draft in [false, true] {
+            let name: String = format!("origin-{phase}-{}", if with_draft { "draft" } else { "clean" });
+            fixture.clear_the_slot(name.as_str());
+            let mut command: Command = fixture.add_command(name.as_str(), Some(phase));
+            let child: Child = spawn_owned(&mut command).expect("the add starts");
+            fixture.serve_the_real_handler_until_end(&child);
+            let killed: Output = output_of_the_started_child(child);
+            assert_eq!(
+                killed.status.signal(),
+                Some(libc::SIGKILL),
+                "the switch killed the add at {phase}: {}",
+                String::from_utf8_lossy(killed.stderr.as_slice())
+            );
+            fixture.select_recovery_program();
+            let slot: PathBuf = fixture.slot(name.as_str());
+            let draft: PathBuf = slot.join("draft.txt");
+            let draft_bytes: &[u8] = b"a person's draft\n";
+            if with_draft {
+                std::fs::write(draft.as_path(), draft_bytes).expect("the draft is written");
+            }
+            let next: Output = fixture.run_wrapper_at_with_handler(
+                fixture.root.as_path(),
+                &["status", "--porcelain"],
+            );
+            let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+            assert!(
+                next.status.success(),
+                "the next command succeeds at {phase} with draft {with_draft}: {said}"
+            );
+            if ends_whole {
+                assert!(
+                    said.contains(&format!("finished the exchange for the unfinished ZFS add at `{name}`")),
+                    "the next command finishes the exchange at {phase}: {said}"
+                );
+                assert!(fixture.mounted_at(slot.as_path()), "the clone stays mounted at {phase}");
+                if with_draft {
+                    assert_eq!(
+                        std::fs::read(draft.as_path()).expect("the draft stays after finishing the exchange"),
+                        draft_bytes
+                    );
+                }
+            } else if with_draft {
+                assert!(
+                    said.contains("cannot prove that the worktree") && said.contains("are kept"),
+                    "the draft keeps the tree at {phase}: {said}"
+                );
+                assert_eq!(
+                    std::fs::read(draft.as_path()).expect("the draft stays"),
+                    draft_bytes
+                );
+                assert!(fixture.dataset_stands(fixture.clone(name.as_str()).as_str()));
+                assert!(fixture.mounted_at(slot.as_path()));
+                std::fs::remove_file(draft.as_path()).expect("the test removes the draft");
+                let retry: Output = fixture.run_wrapper_at_with_handler(
+                    fixture.root.as_path(),
+                    &["status", "--porcelain"],
+                );
+                let retry_said: String = String::from_utf8_lossy(retry.stderr.as_slice()).into_owned();
+                assert!(
+                    retry.status.success() && retry_said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
+                    "after the draft goes the next command rolls the add back at {phase}: {retry_said}"
+                );
+                assert!(!fixture.dataset_stands(fixture.clone(name.as_str()).as_str()));
+                assert!(!fixture.mounted_at(slot.as_path()));
+            } else {
+                assert!(
+                    said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),
+                    "the untouched add rolls back at {phase}: {said}"
+                );
+                assert!(!fixture.dataset_stands(fixture.clone(name.as_str()).as_str()));
+                assert!(!fixture.mounted_at(slot.as_path()));
+                assert!(
+                    !fixture.common().join("worktrees").join(name.as_str()).exists(),
+                    "the registration is gone at {phase}"
+                );
+            }
+            let _ = std::fs::remove_file(draft.as_path());
+            fixture.clear_the_slot(name.as_str());
+        }
+    }
+}

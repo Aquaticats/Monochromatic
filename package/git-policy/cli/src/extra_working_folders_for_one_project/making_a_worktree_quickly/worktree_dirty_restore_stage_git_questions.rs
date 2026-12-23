@@ -130,6 +130,45 @@ pub(crate) fn ask(
     return Ok((output.code, output.stdout));
 }
 
+/// The words of the query that lists the untracked paths the clean removes.
+const UNTRACKED_WORDS: &[&str] = &[
+    "ls-files",
+    "--others",
+    "--exclude-standard",
+    "--directory",
+    "--no-empty-directory",
+    "-z",
+];
+
+/// What:
+///  The untracked paths of the stage that `git clean --force -d` removes,
+///  with a whole untracked directory collapsed to its path.
+/// Why:
+///  The restore record names them so a rollback accepts their absence only as the restore's own removal.
+///
+/// # Errors
+/// Git could not list them.
+pub(crate) fn listed_untracked(
+    context: &GitContext,
+    target: &Target,
+    stage: &Path,
+) -> Result<Vec<Vec<u8>>, String> {
+    let (listed, names) = ask(context, target, stage, UNTRACKED_WORDS)?;
+    if listed != Some(0) {
+        return Err(String::from(
+            "Git could not list the untracked files of the snapshot",
+        ));
+    }
+    let mut paths: Vec<Vec<u8>> = Vec::new();
+    for name in names.split(is_nul_byte).filter(is_nonempty_name) {
+        let trimmed: &[u8] = name.strip_suffix(b"/").unwrap_or(name);
+        if !trimmed.is_empty() {
+            paths.push(trimmed.to_vec());
+        }
+    }
+    return Ok(paths);
+}
+
 /// What:
 ///  The ignored paths of the stage,
 /// listed under the rules the stage has now,

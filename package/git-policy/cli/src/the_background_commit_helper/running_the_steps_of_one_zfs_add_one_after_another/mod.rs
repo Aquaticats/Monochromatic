@@ -17,6 +17,14 @@
 //! - `add_proof_tree.rs`:
 //!   the digest of a mounted copy's tree,
 //!   and the refusal that keeps a tree holding what the add did not write.
+//! - `add_proof_origin_records.rs`:
+//!   the left-out change record of one fill.
+//! - `add_proof_origin_restore_records.rs`:
+//!   the restore change record of one fill.
+//! - `add_proof_compare_clone_record.rs`:
+//!   the recovery's compare-clone record and the private slot it names.
+//! - `add_proof_origin_tree_walk.rs`:
+//!   walking both trees for the fresh-copy comparison.
 //! - `add_fill_conversion_write.rs`:
 //!   the paths a `.gitattributes` rule reaches,
 //!   written through Git's own conversion.
@@ -37,6 +45,16 @@
 //!   the marker,
 //!   the index,
 //!   the exchange and the end.
+//! - `add_proof_mount_request_back.rs`:
+//!   putting the clone's durable request back to `mount` after a refused unmount.
+//! - `add_proof_unmount.rs`:
+//!   unmounting the clone an add recorded through the handler and its receipt.
+//! - `add_proof_origin_changes.rs`:
+//!   the comparison of a mounted clone with a fresh copy of its origin snapshot.
+//! - `add_proof_fresh_clone_cleanup.rs`:
+//!   setting up and removing the recovery's second clone.
+//! - `add_proof_fresh_clone.rs`:
+//!   proving only the add's own changes touched the clone.
 //! - `unfinished_add_rollback_checks.rs`:
 //!   the identity and tree proofs a retry or rollback makes under the slot's claim.
 //! - `add_route_steps_waiting.rs`:
@@ -49,10 +67,6 @@
 //!   repairing the new worktree and handing its trash over.
 //! - `a_slot_that_already_has_a_root_record.rs`:
 //!   exclude a fresh clone that the recorded identities would prevent mounting.
-//! - `add_proof_mount_request_back.rs`:
-//!   putting the clone's durable request back to `mount` after a refused unmount.
-//! - `add_proof_unmount.rs`:
-//!   unmounting the clone an add recorded through the handler and its receipt.
 //! - `add_proof_objects.rs`:
 //!   destroying the clone and origin snapshot an add itself recorded.
 //! - `add_proof_retry.rs`:
@@ -120,6 +134,27 @@ mod add_proof_tree_entry;
 
 /// The digest of a mounted copy's tree and the refusal that keeps an outsiders' tree.
 pub(crate) mod add_proof_tree;
+
+/// The records of the fill's changes.
+pub(crate) mod add_proof_origin_records;
+
+/// The restore change record of one fill.
+pub(crate) mod add_proof_origin_restore_records;
+
+/// The recovery's compare-clone record.
+pub(crate) mod add_proof_compare_clone_record;
+
+/// Walking both trees for the fresh-copy comparison.
+pub(crate) mod add_proof_origin_tree_walk;
+
+/// The fresh-copy comparison of a mounted clone.
+pub(crate) mod add_proof_origin_changes;
+
+/// Setting up and removing the recovery's second clone.
+pub(crate) mod add_proof_fresh_clone_cleanup;
+
+/// Proving only the add's own changes touched the clone.
+pub(crate) mod add_proof_fresh_clone;
 
 /// Putting the clone's durable request back to `mount` after a refused unmount.
 pub(crate) mod add_proof_mount_request_back;
