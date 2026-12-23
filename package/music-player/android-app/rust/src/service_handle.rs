@@ -494,26 +494,6 @@ impl TruePeakService {
         return reply_rx.recv().unwrap_or(false);
     }
 
-    /// Fetch once any secret that `PrivacyCacheLibrary::unlock` asked Kotlin to seal.
-    pub(crate) fn take_reseal(&self) -> Option<[u8; 32]> {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return None;
-            }
-            guard.reads.push_back(Read::TakeReseal {
-                reply: reply_tx,
-            });
-            self.shared.wake.notify_one();
-        }
-        return reply_rx.recv().ok().flatten();
-    }
-
     /// Drain queued mutations and flush all unsaved records to disk.
     pub(crate) fn flush(&self) {
         let (reply_tx, reply_rx) = mpsc::sync_channel(1);

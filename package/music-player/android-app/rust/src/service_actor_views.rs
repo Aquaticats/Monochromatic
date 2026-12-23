@@ -80,7 +80,7 @@ impl ActorState {
             return false;
         }
         if let Some(secret) = unlocked.reseal {
-            self.pending_reseal = Some(secret);
+            self.request_reseal(secret);
         }
         tracing::info!(
             opened = ?unlocked.opened,
@@ -128,8 +128,8 @@ impl ActorState {
             Some(lib) => lib.cache().secret(),
             None => None,
         };
-        if secret.is_some() {
-            self.pending_reseal = secret;
+        if let Some(recovered) = secret {
+            self.request_reseal(recovered);
         }
     }
 

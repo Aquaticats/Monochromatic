@@ -126,8 +126,23 @@ pub(crate) struct ActorState {
     pub(crate) next_keystore_ask: u64,
     /// Sink that carries a worker's quiet answer back to the actor.
     pub(crate) keystore_answer_sink: KeystoreAnswerSink,
-    /// The secret unlock asked Kotlin to reseal until Kotlin takes it.
+    /// The secret unlock asked Kotlin to reseal until a worker reports a written seal.
     pub(crate) pending_reseal: Option<[u8; 32]>,
+    /// Attempt number of the seal worker in flight,
+    /// if any.
+    pub(crate) reseal_in_flight: Option<u64>,
+    /// Number the next seal attempt receives.
+    pub(crate) next_reseal_attempt: u64,
+    /// Clock time when a failed seal is retried,
+    /// if any.
+    pub(crate) reseal_retry_at: Option<Duration>,
+    /// Whether the platform keystore call behind the last Unreachable answer is still running.
+    pub(crate) keystore_call_running: bool,
+    /// Attempt number of a late keystore ask in flight after the retry window,
+    /// if any.
+    pub(crate) keystore_late_attempt: Option<u64>,
+    /// Clock time when a late keystore ask is due while the platform call still runs.
+    pub(crate) keystore_late_next_at: Option<Duration>,
     /// What:
     ///     Selected-open requests whose reply waits for the cache to unlock or the keystore to settle,
     ///     each paired with the retry-clock deadline after which it answers `Locked`.

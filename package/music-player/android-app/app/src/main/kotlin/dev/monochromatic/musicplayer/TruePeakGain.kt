@@ -93,6 +93,7 @@ object TruePeakGain {
                     keystoreAnsweredOpened = answer is PeakKeystoreAnswer.Opened
                     KeystoreNotices.reportKeystoreAnswer(answer)
                 },
+                sealAnswer = { secret -> PeakCacheKeystore.seal(appContext, secret) },
             )
             // What:     Read the pending whole-MB limit, using 0 for Automatic when none was stored.
             // Why:      The native create entry resolves this limit before opening the cache and gain table.
@@ -240,27 +241,6 @@ object TruePeakGain {
             }
         } else if (keystoreAnsweredOpened) {
             generationCheckPending.set(false)
-        }
-    }
-
-    /** If unlock created or rotated a secret, wrap and persist it via AndroidKeyStore. */
-    fun maybeReseal(context: Context) {
-        // What:     `val h: Long = currentHandle()` reads the existing service handle without creating or waiting.
-        // Why:      this runs after a main-thread save and must not wait for the process-start worker.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const h = currentHandle();
-        // ```
-        /** Shared native service handle as it existed at this call, or zero when not created yet. */
-        val h: Long = currentHandle()
-        if (h == 0L) {
-            return
-        }
-        /** Secret the native service asked to wrap again, or null when none was requested. */
-        val secret = NativeBridge.nativeTakeResealSecret(h) ?: return
-        if (secret.size == PeakCacheKeystore.SECRET_BYTES) {
-            PeakCacheKeystore.seal(context.applicationContext, secret)
         }
     }
 
@@ -524,12 +504,11 @@ object TruePeakGain {
     }
 
     /** Flush unsaved encrypted cache writes to disk. */
-    fun flush(context: Context) {
+    fun flush() {
         /** Shared native service handle, or zero when no service has opened yet. */
         val h: Long = currentHandle()
         if (h != 0L) {
             NativeBridge.nativeTruePeakFlush(h)
-            maybeReseal(context)
         }
     }
 
@@ -550,7 +529,6 @@ object TruePeakGain {
         /** Sealed bytes, or null when no working generation is available. */
         val sealed = NativeBridge.nativeSealSelected(h, plaintext)
         noteCacheAccess(context)
-        maybeReseal(context)
         return sealed
     }
 
@@ -680,7 +658,6 @@ object TruePeakGain {
                 FolderLockReporter.markCacheOpen()
             }
             finishGenerationCheck(context, unlockedByRegistration = anyUnlocked)
-            maybeReseal(context)
         }
     }
 
