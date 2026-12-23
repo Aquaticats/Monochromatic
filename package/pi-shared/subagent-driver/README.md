@@ -85,8 +85,9 @@ Inspect one running run:
 </a>
 
 Four more commands start those runs:
-`start-pi-run-when-a-pool-has-room` counts the provider pools and chooses one,
-`start-pi-run-in-a-worktree` makes the worktree and the unit,
+`start-pi-run-when-a-pool-has-room` counts the provider pools,
+chooses one and starts the run through the worktree launcher's own start sequence,
+`start-pi-run-in-a-worktree` is the one start path and makes the worktree, the run folder and the unit,
 `retry-pi-run-start-until-a-pool-has-room` waits for a slot,
 and `start-pi-runs-from-a-batch-list` starts a whole list of runs.
 
@@ -153,12 +154,17 @@ and each offers the step it owns:
 - `start-pi-run-when-a-pool-has-room`:
   counts the runs going now,
   chooses the pool one more run goes on,
-  and hands the worktree launcher the words the run needs.
+  and starts it through the same start sequence the worktree launcher calls,
+  in this command's own process.
 - `start-pi-run-in-a-worktree`:
+  is the one start path,
   makes the worktree,
+  the run's folder under the runs folder and its scratch folder,
   leaves its copied `node_modules` to the wrapper's relink,
   sizes the turn cap,
   starts the driver as a capped systemd unit,
+  waits for the unit,
+  clears the scratch folder beside its `keep/`,
   and removes the worktree once the run has finished with it.
 - `retry-pi-run-start-until-a-pool-has-room`:
   asks the pool gate again and again until a slot frees or its own deadline passes.
@@ -2046,7 +2052,14 @@ plus these:
   are each refused in one line naming what the start looked for
   (the same section).
 
-Every other word is the launcher's and is passed on untouched.
+The gate reads the words with the worktree launcher's own parser
+and starts the run through the same start sequence that launcher calls,
+in its own process.
+It writes the pool it chose into `--provider` and `--model`,
+multiplies `--wall` for a pool that answers more slowly,
+turns `--session-of` into `--session`,
+and adds `--no-enforce-task-time-limit` when that stretched wall passes the time one task has to fit in.
+Every other word is the launcher's.
 
 It answers one line,
 and exits `0` when it started a run,
@@ -2090,6 +2103,11 @@ It takes these options:
   `--tasks`,
   and `--wall`,
   which are all required.
+  A `--wall` above the time one task has to fit in,
+  `TASK_TIME_LIMIT_SECONDS` in `src/run-settings-of-one-run.ts`,
+  is refused before anything is made unless `--no-enforce-task-time-limit` is given.
+- `--no-enforce-task-time-limit`:
+  lets one task that cannot be split run past the time one task has to fit in.
 - `--branch=none` runs in the checkout itself and makes no worktree.
 - `--base`:
   the commit or branch the run's new branch starts at,
@@ -2216,6 +2234,8 @@ as the pool gate gives a run it moves there:
 both `opencode-go` and the flex pool carry a wall factor of two,
 which stretches `--wall` for the unit's `RuntimeMaxSec`,
 the driver's wall clock and the launcher's own wait.
+When the caller's own wall was within the time one task has to fit in and the stretch passes it,
+the stretched clock carries `--no-enforce-task-time-limit` by itself.
 A limits setting or a unit listing this launcher cannot read refuses the run that could have taken such a pool,
 naming the setting or the fault and starting nothing,
 because a run started on a guessed count could take a pool that is full.
@@ -3519,6 +3539,7 @@ so `200` is two processors),
 `memory`,
 `tasks`,
 `wall`,
+`noEnforceTaskTimeLimit`,
 `run`,
 `sessionOf`,
 `session`,
@@ -3530,6 +3551,11 @@ and never used when the run's branch already exists).
 An entry that names a field this command does not read refuses the whole list,
 with a message naming the field and the entry,
 so a field is never dropped silently.
+An entry that names none of `cpuPercent`, `memory`, `tasks` and `wall`
+gets the shared defaults in `src/run-settings-of-one-run.ts`.
+An entry whose `wall` is above the time one task has to fit in refuses the whole list
+unless its entry sets `noEnforceTaskTimeLimit` to `true`,
+which is for one task nobody can split.
 An entry whose `cpuPercent` is below `25` refuses the whole list before any entry starts,
 with the same refusal the launcher gives,
 so a batch list that can only fail is never started.
@@ -4901,7 +4927,7 @@ It starts nothing:
 wrote ~/temp/agent/pi-runs/a-round-prompt.md (628 words) and ~/temp/agent/pi-runs/batch-of-2026-12-02-a-round.json, a batch of one entry
 ```
 
-A limit the caller leaves out is the launcher's own default,
+A limit the caller leaves out is the shared default in `src/run-settings-of-one-run.ts`,
 never a number this command invented.
 
 ### `write-the-prompts-and-batches-of-a-file-of-briefs`
