@@ -138,3 +138,39 @@ A run that went badly belongs here as much as one that went well.
 - **Rounds:**
   one;
   the session added the call and its test.
+
+### Android's native owner of the library in the music folder is whole, 2026-12-23
+
+- **Asked:**
+  nine points in `package/music-player/android-app`,
+  each a fault read in the present code:
+  memory read after it was freed when a folder is closed,
+  waits that never end,
+  milliseconds taken for nanoseconds,
+  a provider asked on the caller's thread,
+  the exact error of a failed write,
+  and recording levels and the last place.
+- **Time:**
+  34 minutes,
+  ended by itself.
+- **Done:**
+  all nine points,
+  in Rust and Kotlin.
+  It replaced the raw pointer by a number in a table instead of guarding the pointer.
+  It mended two faults that nobody had named:
+  all folders shared one set of notes,
+  and a cache folder made late would have been made twice.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that it had not reproduced the read of freed memory,
+  and which native entries no test reaches.
+- **Found by the session:**
+  nothing to send back.
+  The report itself named the most important finding:
+  the shared rule compared file times exactly,
+  so no level of the desktop would have counted on a phone.
+  It left the rule alone because it decides what counts as the same file,
+  and proposed the mend;
+  the session made it.
+- **Rounds:**
+  one.
