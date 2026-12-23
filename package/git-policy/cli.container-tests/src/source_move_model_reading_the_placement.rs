@@ -16,30 +16,211 @@
 /// Import the placement records,
 /// answer and refusal.
 use crate::source_placement::PlacementAnswer;
+/// What:
+///  `PlacementData` is the plan's placement data as the placement step holds it.
+///  Its sibling `PlacementRow` is one row of that data.
+/// Why:
+///  the placement reader takes the rows already read and asks the rules about each file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const data: PlacementData = readPlacementData({ path });
+/// ```
 use crate::source_placement::PlacementData;
+/// What:
+///  `PlacementRow` is one placement row:
+///  crate,
+///  module,
+///  target folder and rules.
+///  Its sibling `PlacementData` is the whole plan's rows.
+/// Why:
+///  the placement reader matches each source file's path to its row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const row: PlacementRow = data.rows[0];
+/// ```
 use crate::source_placement::PlacementRow;
 /// Import the boundary traits and layout record.
 use crate::source_move_model_boundaries::MoveTargetChecks;
+/// What:
+///  `ReadsTheSourceLayout` is the seam that reads a crate's source layout,
+///  and `SourceLayoutFacts` is the three facts it answers.
+///  Their sibling `MoveTargetChecks` is the collision seam the placement read calls.
+/// Why:
+///  the placement reader reads the layout through that seam when its input names no layout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const layout = await readSourceLayout({ crateRoot, dataPath, liftsPath });
+/// ```
 use crate::source_move_model_boundaries::ReadsTheSourceLayout;
+/// What:
+///  `SourceLayoutFacts` is the three layout facts the mover's readers share:
+///  the program crate's name,
+///  source folder and edition.
+///  Its sibling `SourceLayoutRecord` is the same facts as the seam's answer record.
+/// Why:
+///  the placement rules read the program crate and source folder from those facts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const layout: SourceLayoutFacts = { programCrate, sourceFolder, edition };
+/// ```
 use crate::source_move_model_boundaries::SourceLayoutFacts;
+/// What:
+///  `SourceLayoutRecord` is the three layout facts the mover's readers and path planner share,
+///  as one integration record.
+///  Its sibling `SourceLayoutFacts` is the narrow shape the placement rules read.
+/// Why:
+///  the layout seam answers its answer in this record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const layout: SourceLayoutRecord = { programCrate, sourceFolder, edition };
+/// ```
 use crate::source_move_model_boundaries::SourceLayoutRecord;
 /// Import the constants and error types.
 use crate::source_move_model_constants::THE_REMOVED_ITEM_MARKER;
+/// What:
+///  `SourceFolderMoveRefusalError` is the mover's own refusal class,
+///  and `SourceMoveError` is the wider error that carries it.
+///  Their sibling `SourceMoveFailure` is a named failure an integration seam returned.
+/// Why:
+///  the placement reader refuses a file with no row through that message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new SourceFolderMoveRefusalError(message);
+/// ```
 use crate::source_move_model_error::SourceFolderMoveRefusalError;
+/// What:
+///  `SourceMoveError` is the one error shape this group's readers return,
+///  carrying each underlying class's name and sentence.
+///  Its sibling `SourceMoveFailure` is a named failure an integration seam returned.
+/// Why:
+///  the placement reader returns this error when the layout or a row refuses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new SourceFolderMoveRefusalError(message);
+/// ```
 use crate::source_move_model_error::SourceMoveError;
+/// What:
+///  `SourceMoveFailure` is a named failure an integration seam returned,
+///  such as the layout seam.
+///  Its sibling `SourceMoveError` is the wider error that carries it.
+/// Why:
+///  the placement reader turns a layout seam failure into its error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new NativeGateError(message);
+/// ```
 use crate::source_move_model_error::SourceMoveFailure;
 /// Import the Node path join and placement phases.
 use crate::source_move_model_node_paths::node_join;
+/// What:
+///  `PlaceSourceFilesInput` is what placing every file of one source folder is given,
+///  and `place_source_files` places them by the data and the rules.
+///  Their sibling `read_source_files` reads the folder's files first.
+/// Why:
+///  the placement reader delegates the rule work to that one call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = placeSourceFiles({ ... });
+/// ```
 use crate::source_placement_placing_a_folders_files::PlaceSourceFilesInput;
+/// What:
+///  `place_source_files` places every file of one source folder by the data and the rules.
+///  Its sibling `place_source_files` takes the inputs in the record above.
+/// Why:
+///  the placement reader hands the loaded records to that call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = placeSourceFiles({ ... });
+/// ```
 use crate::source_placement_placing_a_folders_files::place_source_files;
+/// What:
+///  `read_every_decided_row` reads every decided row of the tree from every JSON file of the decided folder.
+///  Its sibling `read_placement_data` reads the proposed rows instead.
+/// Why:
+///  a decided row places a file without asking the planning rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const decided = await readEveryDecidedRow({ folder: decidedPath });
+/// ```
 use crate::source_placement_reading_the_decided_rows::read_every_decided_row;
+/// What:
+///  `read_group_record` reads the group record of the path a caller names.
+///  Its sibling `read_placement_data` reads the planning rows instead.
+/// Why:
+///  the placement reader loads the group record when its input names no group.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = JSON.parse(await readText({ path: groupPath }));
+/// ```
 use crate::source_placement_reading_the_group_record::read_group_record;
+/// What:
+///  `read_placement_data` reads the planning data's `after_the_reformat` section from a JSON file.
+///  Its sibling `read_every_decided_row` reads the decided rows instead.
+/// Why:
+///  the placement reader reads the planning rows when its input names no data.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const data = await readPlacementData({ path: dataPath });
+/// ```
 use crate::source_placement_reading_the_planning_data::read_placement_data;
+/// What:
+///  `read_source_files` reads the files of one source folder with their text and path declarations.
+///  Its sibling `source_tree_files` only lists the files without reading them.
+/// Why:
+///  the placement reader asks the rules about the files that folder holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const files = await readSourceFiles({ crateRoot, folder });
+/// ```
 use crate::source_placement_reading_the_source_tree::read_source_files;
+/// What:
+///  `source_tree_files` lists every file under one folder in code-unit order.
+///  Its sibling `read_source_files` reads each of those files with its text.
+/// Why:
+///  the placement reader checks that a named source folder stands before reading it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const files = await sourceTreeFiles({ folder });
+/// ```
 use crate::source_placement_reading_the_source_tree::source_tree_files;
 /// Import group record and sorted maps.
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
+/// What:
+///  `BTreeMap` is a sorted map from one path to its placement or text.
+///  Its sibling `HashMap` would give those entries no stable order.
+/// Why:
+///  the placement reader keeps the decided rows and placements keyed in sorted order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rows = new Map<string, PlacementRow>();
+/// ```
 use std::collections::BTreeMap;
+/// What:
+///  `Path` is a borrowed filesystem path.
+///  Its sibling `PathBuf` is owned and would outlive the call that built it.
+/// Why:
+///  the input holds the crate root and file paths as borrowed paths for one read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const crateRoot: string = '...';
+/// ```
 use std::path::Path;
 
 /// The inputs of the full placement reader.

@@ -17,13 +17,77 @@
 
 /// Import serialization support for the mover records.
 use serde::Serialize;
+/// What:
+///  `Serializer` is the trait that writes one value of a type into serde's output.
+///  Its sibling `Serialize` on the record says what to write rather than where to write it.
+/// Why:
+///  the custom serialisers below write the undo log's steps and options in the TypeScript wire shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (serializer) => serializer.serialize(plainObject);
+/// ```
 use serde::Serializer;
 /// Import the report records a plan embeds.
 use crate::source_move_model_report_records::AllowListReport;
+/// What:
+///  `IndexReport` is what one target folder's index carries and the orders the page gives it.
+///  Its sibling `RewrittenFile` is one rewritten file rather than an index report.
+/// Why:
+///  a write plan embeds each target folder's index report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const report: IndexReport = { path, blockOrder, writtenOrder, wroteList };
+/// ```
 use crate::source_move_model_report_records::IndexReport;
+/// What:
+///  `RewrittenFile` is one file whose text the move rewrote,
+///  with its changed line numbers.
+///  Its sibling `Widened` is one item a move widened instead.
+/// Why:
+///  a write plan lists every rewritten file it produces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const file: RewrittenFile = { path, lines };
+/// ```
 use crate::source_move_model_report_records::RewrittenFile;
+/// What:
+///  `Widened` is one item a move widens to `pub(crate)`,
+///  with the user that reaches it.
+///  Its sibling `WidenedField` is one widened field rather than one widened item.
+/// Why:
+///  a write plan lists every widened item it causes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const widened: Widened = { file, line, item, usedBy, folder };
+/// ```
 use crate::source_move_model_report_records::Widened;
+/// What:
+///  `WidenedField` is one field a move widens,
+///  with the type whose visibility it takes.
+///  Its sibling `Widened` is one widened item rather than one field.
+/// Why:
+///  a write plan lists every widened field it causes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const field: WidenedField = { file, line, type };
+/// ```
 use crate::source_move_model_report_records::WidenedField;
+/// What:
+///  `WideningSummary` is what widening added,
+///  both written lines and fields.
+///  Its sibling `Widened` is one widened item rather than the whole summary.
+/// Why:
+///  a write plan prints the widening totals from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const summary: WideningSummary = { lines, outsideTests, fields };
+/// ```
 use crate::source_move_model_report_records::WideningSummary;
 /// Import the sentinel of an absent Git answer.
 use crate::source_move_model_constants::NoGitAnswer;
@@ -31,6 +95,16 @@ use crate::source_move_model_constants::NoGitAnswer;
 use crate::source_placement::SplitIndexPlacement;
 /// Import sorted maps and sets for plan lookups.
 use std::collections::BTreeMap;
+/// What:
+///  `BTreeSet` is a sorted set of names or paths the plan touches.
+///  Its sibling `HashSet` would give those entries no stable order.
+/// Why:
+///  a write plan keeps each written path and each rewritten file once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const paths = new Set<string>();
+/// ```
 use std::collections::BTreeSet;
 
 /// Share the path pair with reports without depending back on plans.
@@ -298,10 +372,17 @@ pub enum UndoStep {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UndoAnswerIndex {
     /// The string Git answered.
-    Answer(String),
+    Answer(
+        /// The text Git printed for the index,
+        /// kept verbatim as the stop reports it.
+        String,
+    ),
     /// Nothing was staged,
     /// so the no-git-answer sentinel stands here.
-    NoGitAnswer(NoGitAnswer),
+    NoGitAnswer(
+        /// The sentinel making "nothing staged" distinct from any string Git can print.
+        NoGitAnswer,
+    ),
 }
 
 /// Serialize a string answer directly and the sentinel as null.

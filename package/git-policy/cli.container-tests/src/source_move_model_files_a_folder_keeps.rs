@@ -16,13 +16,55 @@ use serde::Serialize;
 /// Import the placement answer,
 /// file placement and source file records.
 use crate::source_placement::FilePlacement;
+/// What:
+///  `PlacementAnswer` is every placement one read answered.
+///  Its sibling `SourceFile` is one source file the walk read.
+/// Why:
+///  which files stay behind is read from the answer's placements of one folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer: PlacementAnswer = readPlacement(...);
+/// ```
 use crate::source_placement::PlacementAnswer;
+/// What:
+///  `SourceFile` is one Rust source file of a source folder,
+///  with its path,
+///  text and declared modules.
+///  Its sibling `FilePlacement` is where the rules send that file.
+/// Why:
+///  the sidecar walk follows the source files standing beside the moved one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const file: SourceFile = tree.files[0];
+/// ```
 use crate::source_placement::SourceFile;
 /// Import the no-files-kept sentinel value and type.
 use crate::source_move_model_constants::NoFilesKept;
+/// What:
+///  `NO_FILES_KEPT` is the sentinel value a folder that keeps no file standing answers with.
+///  Its sibling `NoFilesKept` is the type that makes that sentinel distinct from a file list.
+/// Why:
+///  a folder whose every file leaves is told apart from one that keeps some files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const none = NO_FILES_KEPT;
+/// ```
 use crate::source_move_model_constants::NO_FILES_KEPT;
 /// Import the Node dirname and last-segment helpers.
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
+/// What:
+///  `last_segment` is the final slash-separated segment of one path.
+///  Its sibling `dirname_of` is the folder part of that path instead.
+/// Why:
+///  the sidecar walk matches sidecar file names by their last segment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const name = path.slice(path.lastIndexOf('/') + 1);
+/// ```
 use crate::source_move_model_path_of_each_move::last_segment;
 /// Import the sidecar module name and test-target facts from each file record.
 use std::collections::BTreeSet;
@@ -91,9 +133,16 @@ pub struct FilesLeavingAnswer {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TheFilesKept {
     /// Some files leave and some stay where they stand.
-    Files(TheFilesLeaving),
+    Files(
+        /// The files that leave and every file that stays beside them,
+        /// which the move reads to place the staying ones.
+        TheFilesLeaving,
+    ),
     /// No file stands behind while another leaves.
-    NoFilesKept(NoFilesKept),
+    NoFilesKept(
+        /// The sentinel making "no file stays" distinct from an empty file list.
+        NoFilesKept,
+    ),
 }
 
 /// The inputs of the sidecar-chain walk.

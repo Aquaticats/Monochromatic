@@ -15,7 +15,28 @@
 use serde::Serialize;
 /// Import the placement records a report embeds.
 use crate::source_placement::FilePlacement;
+/// What:
+///  `RefusedFile` is one file the planning data places nothing for,
+///  with its refusal sentence.
+///  Its sibling `FilePlacement` is one placed file instead.
+/// Why:
+///  a report lists the refused files beside the placements.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refused: RefusedFile = { path, message };
+/// ```
 use crate::source_placement::RefusedFile;
+/// What:
+///  `SplitIndexPlacement` is one old index read into one new index for a target folder.
+///  Its sibling `FilePlacement` is one placed file rather than a split index.
+/// Why:
+///  a report lists every split index the move wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const split: SplitIndexPlacement = answer.splitIndexes[0];
+/// ```
 use crate::source_placement::SplitIndexPlacement;
 /// Import sorted maps for first-word counts.
 use std::collections::BTreeMap;
