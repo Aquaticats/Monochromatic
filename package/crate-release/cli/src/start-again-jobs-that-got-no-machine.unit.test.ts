@@ -15,6 +15,7 @@ import type {
   ProgramCall,
   ProgramResult,
 } from './run-program.ts';
+import { waitForPublish } from './wait-run.ts';
 
 /**
  Looks and interval of the fixture wait.
@@ -527,6 +528,46 @@ await describe({
             });
             expect(result.calls).toHaveLength(1);
             expect(result.printed).toEqual([]);
+          },
+        }),
+      ],
+    }),
+    describe({
+      name: waitForPublish.name,
+      children: [
+        it({
+          name: 'starts no job again, since only the release wait does',
+          fn: async () => {
+            const calls: ProgramCall[] = [];
+            await waitForPublish({
+              options: {
+                ...options,
+                crateName: 'c',
+                sha: 'abcdef0',
+                version: '1.0.0',
+                workflow: 'cargo-publish.yml',
+                attempts: 1,
+                runLimit: 10,
+                tagTemplate: '{crate}-v{version}',
+                assetTemplates: [],
+                userAgent: 'agent',
+                maxTimeSeconds: 30,
+                shipsReleaseArchives: false,
+              },
+              run: async function run(call) {
+                calls.push(call);
+                if (call.args[1] === 'list')
+                  return json([{ databaseId: 42, headSha: 'abcdef0' }]);
+                if (call.args[1] === 'view')
+                  return view();
+                return recordedAnnotations;
+              },
+              sleep: async function sleep() {},
+              print: function print() {},
+            });
+            expect(calls.some(function isRerun(call) {
+              return call.args[1] === 'rerun';
+            })).toBe(false);
           },
         }),
       ],

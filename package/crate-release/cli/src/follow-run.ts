@@ -381,7 +381,7 @@ export async function followRunOutcome({
   workflow,
   runId,
   alreadyRead,
-  startAgain = false,
+  startAgain,
 }: {
   readonly options: FollowInput['options'];
   readonly run: WaitRunner;
@@ -390,7 +390,7 @@ export async function followRunOutcome({
   readonly workflow: string;
   readonly runId: string;
   readonly alreadyRead?: Lookup<RunOutcome>;
-  readonly startAgain?: boolean;
+  readonly startAgain: boolean;
 }): Promise<Lookup<RunOutcome>> {
   return await followLook({
     input: {
