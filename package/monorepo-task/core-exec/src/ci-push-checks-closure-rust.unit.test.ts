@@ -602,6 +602,7 @@ await describe({
               },),
               stderr: '',
             };
+            expect(closureRunProblemOf({ answer: failure, },),).toContain('processing failure',);
             /**
              The stand-in programs.
              */
