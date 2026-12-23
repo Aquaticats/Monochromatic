@@ -9604,7 +9604,7 @@ a ref store the configuration or the environment moves away
 (`extensions.refStorage` other than exactly `files`,
 including a `files://` or `reftable://` payload,
 a `reftable` folder in the common directory or a linked worktree's,
-`GIT_REFERENCE_BACKEND` other than exactly `files`,
+`GIT_REF_STORAGE_FORMAT` or its older name `GIT_REFERENCE_BACKEND` other than exactly `files`,
 an unparseable or over-large configuration),
 an object store or replacement base the environment moves away
 (`GIT_OBJECT_DIRECTORY`,
