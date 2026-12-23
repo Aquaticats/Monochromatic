@@ -49,6 +49,9 @@ The second row holds `shell` and `character`.
 
 The recordings use the bash hook loaded from `~/.bashrc`,
 the way [Install](#install) says.
+They run in a container,
+which the prompt marks with `⬢ [podman]`;
+outside of one there is no such mark.
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
