@@ -3415,30 +3415,40 @@ VirtIO ISO and serial drivers have separate checks.
 
 `mvm --backend libvirt update` without a flag renews every image it keeps:
 it downloads each base image again and bakes every template under a new dated
-name, even when nothing about them changed.
+name,
+even when nothing about them changed.
 `mvm --backend libvirt update --only-what-changed` renews only what changed:
 
 - a base image is downloaded only when its publisher offers other bytes,
   so a fixed digest matching the cache and a moving publisher whose checksum
   still names the cached bytes download nothing;
 - a plain template is rebuilt only when its base image changed or the way it is
-  baked changed, and the bake record beside the template records both digests;
+  baked changed,
+  and the bake record beside the template records both digests;
 - a dev-tools template is rebuilt only when its recipe digest or its base image
-  changed, except that the Windows dev-tools layer never installs Windows again
+  changed,
+  except that the Windows dev-tools layer never installs Windows again
   for a tool release;
-- a plain Windows evaluation template is renewed once it is 150 days old, which
-  is 30 days before Microsoft's 180-day evaluation period ends, so a guest made
+- a plain Windows evaluation template is renewed once it is 150 days old,
+  which is 30 days before Microsoft's 180-day evaluation period ends,
+  so a guest made
   just before the next renewal still has a month of use.
 
-When a publisher cannot be reached, that image and its templates stay as they
-are with one line, and the other images go on.
-A Windows evaluation template's age is read from its bake record, from the bake
-stamp in its name, or from its file's modification time.
+When a publisher cannot be reached,
+that image and its templates stay as they
+are with one line,
+and the other images go on.
+A Windows evaluation template's age is read from its bake record,
+from the bake
+stamp in its name,
+or from its file's modification time.
 The daily update runs every backend's update with `--only-what-changed`
 (`package/monorepo-task/core-exec/README.md`).
 `mvm --backend podman update` renews the Podman dev-tools image when its recipe
-digest changed, as does every update that renews the Ubuntu image;
-the two take turns under one lock, so they never build one Podman image at the
+digest changed,
+as does every update that renews the Ubuntu image;
+the two take turns under one lock,
+so they never build one Podman image at the
 same time.
 
 ### Replacing an image or template
@@ -3449,8 +3459,9 @@ An interrupted download or template bake therefore leaves nothing at the cached
 name,
 and the next run downloads or bakes it again instead of taking a partial
 file for a complete image.
-Both forms of `mvm update`, with and without `--only-what-changed`, apply that
-same rule to replacements:
+Both forms of `mvm update`,
+with and without `--only-what-changed`,
+apply that same rule to replacements:
 it downloads the new base image and bakes a new dated template beside the cached
 ones and renames each into place only when whole,
 so an update that fails or is interrupted leaves the cached images and
