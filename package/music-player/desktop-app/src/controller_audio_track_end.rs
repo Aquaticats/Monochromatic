@@ -447,6 +447,54 @@ impl Controller {
         self.gain_change.rewind_frames(unheard_frames);
         self.source = Some(source);
         self.spec = Some(staged.previous_spec);
+        self.find_the_audible_tracks_gain_again();
+    }
+
+    /// What:
+    ///      `fn find_the_audible_tracks_gain_again(&mut self)` looks the audible track's gain up in the table,
+    ///      or asks for it again when the table has none.
+    /// Why:
+    ///      Staging the next track retired the audible track's own measurement.
+    ///      Its result may have come in meanwhile and reached only the rows and the table,
+    ///      or it is still on its way,
+    ///      and without this the track would play at the ceiling gain to its end.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// findTheAudibleTracksGainAgain(): void {
+    ///   const path = this.queue.currentPath(); if (!path) return;
+    ///   const saved = this.peaks.gainOfPath(path);
+    ///   if (saved === undefined) this.pendingPeak = prepareTrackGain(path, this.peaks, this.peakGeneration, worker);
+    ///   else if (saved !== this.gainChange.targetGain()) this.gainChange.setMeasuredGain(saved);
+    /// }
+    /// ```
+    fn find_the_audible_tracks_gain_again(&mut self) {
+        let Some(path) = self.queue.current_path().cloned() else {
+            return;
+        };
+        match self.peaks.gain_of_path(&path) {
+            Some(gain) => {
+                // What:     Compare the exact bits of both gains before handing over the saved one.
+                // Why:      The same target given again would forget where the change began, and the next seek
+                //           could then not go back along it.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (gain !== this.gainChange.targetGain()) this.gainChange.setMeasuredGain(gain);
+                // ```
+                if gain.to_bits() != self.gain_change.target_gain().to_bits() {
+                    self.gain_change.set_measured_gain(gain);
+                }
+            }
+            None => {
+                self.pending_peak = Some(crate::peak_swap::prepare_track_gain(
+                    &path,
+                    &self.peaks,
+                    self.peak_generation,
+                    std::thread::current(),
+                ));
+            }
+        }
     }
 
     /// What:

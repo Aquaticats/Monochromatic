@@ -803,3 +803,43 @@ fn degenerate_inputs_do_not_panic() {
     short.process(&mut shorter_than_frame, 1.0);
     assert_eq!(shorter_than_frame[0].to_bits(), 1.0_f32.to_bits());
 }
+
+/// A gain that is measured before the first frame is the level the track starts at.
+#[test]
+fn a_gain_measured_before_the_first_frame_is_the_starting_level() {
+    let mut change = LateGainChange::new(48_000, 2, CEILING);
+    change.set_measured_gain(0.5);
+    assert_eq!(change.current_gain().to_bits(), 0.5_f32.to_bits());
+    assert_eq!(change.target_gain().to_bits(), 0.5_f32.to_bits());
+}
+
+/// A gain that is measured after the first frame moves the level slowly.
+#[test]
+fn a_gain_measured_after_the_first_frame_moves_the_level_slowly() {
+    let mut change = LateGainChange::new(48_000, 2, CEILING);
+    change.process(&mut [1.0_f32; 2], 1.0);
+    change.set_measured_gain(0.5);
+    assert_eq!(change.current_gain().to_bits(), CEILING.to_bits());
+    assert_eq!(change.target_gain().to_bits(), 0.5_f32.to_bits());
+}
+
+/// A block without one whole frame makes no sound, and an unusable gain changes nothing.
+#[test]
+fn an_empty_block_is_no_sound_and_an_unusable_measurement_changes_nothing() {
+    let mut change = LateGainChange::new(48_000, 2, CEILING);
+    change.process(&mut [1.0_f32; 1], 1.0);
+    change.set_measured_gain(f32::NAN);
+    assert_eq!(change.current_gain().to_bits(), CEILING.to_bits());
+    change.set_measured_gain(0.5);
+    assert_eq!(change.current_gain().to_bits(), 0.5_f32.to_bits());
+}
+
+/// A new track has not been heard, however much of the track before it was.
+#[test]
+fn a_new_track_takes_a_measured_gain_at_once_again() {
+    let mut change = LateGainChange::new(48_000, 2, CEILING);
+    change.process(&mut [1.0_f32; 2], 1.0);
+    change.start_track(48_000, 2, CEILING);
+    change.set_measured_gain(0.5);
+    assert_eq!(change.current_gain().to_bits(), 0.5_f32.to_bits());
+}

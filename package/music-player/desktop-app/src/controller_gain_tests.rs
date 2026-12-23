@@ -985,3 +985,104 @@ fn a_table_hit_publishes_the_cached_peak_by_message_without_waiting() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A gain that arrives while a restored track waits paused is its starting level; after the first sound it is not.
+/// What:
+///     `a_gain_that_arrives_before_any_sound_is_the_starting_level` lets one measurement arrive before a block is
+///     processed and one after.
+/// Why:
+///     The saved track is loaded paused at launch,
+///     and Play must not let its level slide.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(controller.gainChange.currentGain()).toBeCloseTo(0.35);
+/// ```
+#[test]
+fn a_gain_that_arrives_before_any_sound_is_the_starting_level() {
+    let dir = temp_cache("unheard");
+    let path = dir.join("track.flac");
+    for heard in [false, true] {
+        let mut controller = controller_with_cache(CacheHandle::open_at(dir.join("peak-cache")));
+        controller.prepare_peak_for_path(&path, spec(RATE, 1));
+        let (sender, receiver) = mpsc::channel();
+        controller.pending_peak = Some(PendingPeakMeasurement::from_receiver(receiver));
+        if heard {
+            controller.gain_change.process(&mut [1.0_f32], 1.0);
+        }
+        sender
+            .send(PeakGainResult {
+                fingerprint: None,
+                generation: controller.peak_generation,
+                gain: 0.35,
+                path: path.clone(),
+                decision: test_decision(0.35),
+            })
+            .expect("the measurement channel should stay open");
+        assert!(controller.poll_pending_peak());
+        let expected = if heard { fallback_track_gain() } else { 0.35 };
+        assert!(approx_eq(controller.gain_change.current_gain(), expected), "heard: {heard}");
+        assert!(approx_eq(controller.gain_change.target_gain(), 0.35), "heard: {heard}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A seek back over a staged track finds the old track's gain, whether it came in meanwhile or is still missing.
+/// What:
+///     `a_seek_back_over_a_staged_track_finds_the_old_tracks_gain_again` plays an unmeasured track until the next one
+///     is staged,
+///     then seeks once with the gain in the table and once with an empty table.
+/// Why:
+///     Staging retires the old track's measurement,
+///     and without a new lookup it would play at the ceiling gain to its end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(controller.gainChange.targetGain()).toBeCloseTo(0.5); // or expect(controller.pendingPeak).toBeTruthy();
+/// ```
+#[test]
+fn a_seek_back_over_a_staged_track_finds_the_old_tracks_gain_again() {
+    for arrived in [true, false] {
+        let dir = temp_cache(if arrived { "back-arrived" } else { "back-missing" });
+        let first = dir.join("t1.wav");
+        let second = dir.join("t2.wav");
+        write_level_wav(&first, 3);
+        write_level_wav(&second, 3);
+        let cache = CacheHandle::open_at(dir.join("peak-cache"));
+        cache.seed_gain_for_test(&first, 0.85);
+        cache.seed_gain_for_test(&second, 0.7);
+        let mut controller = controller_with_cache(cache);
+        controller.queue.set_tracks(vec![first.clone(), second.clone()]);
+        controller.queue.play_index(0);
+        assert!(controller.load_current());
+        controller.gain_change.start_track(RATE, 1, fallback_track_gain());
+        controller.set_playing(true);
+        let (producer, mut consumer) = ringbuf::HeapRb::<f32>::new(RATE as usize).split();
+        controller.producer = Some(producer);
+        let mut rounds = 0;
+        while controller.staged.is_none() {
+            pump_all(&mut controller);
+            let _ = consume(&mut consumer, 1_000);
+            rounds += 1;
+            assert!(rounds < 200, "the next track should be staged");
+        }
+        let later = CacheHandle::open_at(dir.join(if arrived { "with-gain" } else { "without-gain" }));
+        if arrived {
+            later.seed_gain_for_test(&first, 0.5);
+        }
+        controller.peaks = later;
+        controller.seek(1.0);
+        assert!(controller.staged.is_none(), "the seek cancels the staged track");
+        assert!(
+            approx_eq(controller.gain_change.current_gain(), fallback_track_gain()),
+            "the level goes on from what was heard"
+        );
+        if arrived {
+            assert!(approx_eq(controller.gain_change.target_gain(), 0.5));
+            assert!(controller.pending_peak.is_none());
+        } else {
+            assert!(controller.pending_peak.is_some(), "a missing gain is asked for again");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

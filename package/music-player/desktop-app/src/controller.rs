@@ -776,14 +776,15 @@ impl Controller {
         if result.generation != self.peak_generation {
             return false;
         }
-        // What:     `self.gain_change.set_target(result.gain);`. Give the late measured gain as the movement's target.
-        // Why:      The level moves to the measured gain by at most 1 dB per second instead of jumping.
+        // What:     `self.gain_change.set_measured_gain(result.gain);`. Hand over the late measured gain.
+        // Why:      The level moves to it by at most 1 dB per second, or takes it at once while no sound of the
+        //           track has been made, as with a restored track that waits paused.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.gainChange.setTarget(result.gain);
+        // this.gainChange.setMeasuredGain(result.gain);
         // ```
-        self.gain_change.set_target(result.gain);
+        self.gain_change.set_measured_gain(result.gain);
         // What:     `true`. Tail expression returns success.
         // Why:      Let callers know a live current-track result was applied.
         //

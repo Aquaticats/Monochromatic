@@ -315,6 +315,17 @@ pub struct LateGainChange {
     /// changeFrames: number;
     /// ```
     change_frames: u64,
+    /// What:
+    ///     `has_processed_frames: bool` says whether `process` has scaled a frame since `start_track`.
+    /// Why:
+    ///     Until then nobody can have heard this track's level,
+    ///     so a measured gain may set it at once.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// hasProcessedFrames: boolean;
+    /// ```
+    has_processed_frames: bool,
 }
 
 /// Methods of the caller-owned late gain state.
@@ -384,6 +395,7 @@ impl LateGainChange {
         self.step_factor = 1.0;
         self.change_start_gain = settled_gain;
         self.change_frames = 0;
+        self.has_processed_frames = false;
     }
 
     /// What:
@@ -417,6 +429,7 @@ impl LateGainChange {
             target_gain: 1.0,
             step_factor: 1.0,
             change_start_gain: 1.0,
+            has_processed_frames: false,
             change_frames: 0,
         };
         // What:     `change.start_track(sample_rate, channels, starting_gain);` fills in
@@ -574,6 +587,42 @@ impl LateGainChange {
         // this.stepFactor = factor;
         // ```
         self.step_factor = factor;
+    }
+
+    /// What:
+    ///     `pub fn set_measured_gain(&mut self, measured_gain: f32)` takes the gain a measurement found after the
+    ///     track was started:
+    ///     the level itself while no frame of the track has been processed,
+    ///     the target of a slow movement afterwards.
+    ///     An unusable number changes nothing.
+    /// Why:
+    ///     A restored track waits paused,
+    ///     and its gain often arrives before Play is pressed.
+    ///     Nobody has heard its level yet,
+    ///     so nothing has to move slowly,
+    ///     and the first sound is already right.
+    ///     `set_target` stays apart from this for a caller that builds a new state in the middle of a track.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setMeasuredGain(measuredGain: number): void {
+    ///   if (!isUsable(measuredGain)) return;
+    ///   if (this.hasProcessedFrames) this.setTarget(measuredGain);
+    ///   else this.startTrack(this.sampleRate, this.channels, measuredGain);
+    /// }
+    /// ```
+    pub fn set_measured_gain(
+        &mut self,
+        measured_gain: f32,
+    ) {
+        if valid_gain(measured_gain).is_none() {
+            return;
+        }
+        if self.has_processed_frames {
+            self.set_target(measured_gain);
+            return;
+        }
+        self.start_track(self.sample_rate, self.channels, measured_gain);
     }
 
     /// What:
@@ -810,6 +859,16 @@ impl LateGainChange {
         // const completeFramesLen = Math.floor(samples.length / channels) * channels;
         // ```
         let complete_frames_len = samples.len() / channels * channels;
+        // What:     Remember that a frame of this track has been scaled; a call with no whole frame changes nothing.
+        // Why:      From here on a measured gain must move slowly.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (completeFramesLen > 0) this.hasProcessedFrames = true;
+        // ```
+        if complete_frames_len > 0 {
+            self.has_processed_frames = true;
+        }
         // What:     `let complete_samples = &mut samples[..complete_frames_len];` borrows a
         //           mutable slice of the whole-frame prefix; `&mut` states ownership is lent
         //           for writing, and `..n` is Rust's range-index slice up to index `n`.
