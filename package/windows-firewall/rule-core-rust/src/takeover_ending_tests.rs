@@ -80,6 +80,8 @@ fn rollback_ending_carries_the_old_service_before_state() {
                 ending: TakeoverEnding::RolledBack,
                 old_service_was_running: Some(running),
                 reason: None,
+
+                going_back_reason: None,
             })
         );
     }
@@ -90,6 +92,8 @@ fn rollback_ending_carries_the_old_service_before_state() {
             ending: TakeoverEnding::RolledBack,
             old_service_was_running: None,
             reason: None,
+
+            going_back_reason: None,
         })
     );
     assert!(
@@ -116,6 +120,34 @@ fn failed_ending_carries_its_structured_reason() {
             ending: TakeoverEnding::Failed,
             old_service_was_running: None,
             reason: Some(reason),
+
+            going_back_reason: None,
+        })
+    );
+}
+
+/// A failed ending carries both distinct failure reasons through JSON.
+#[test]
+fn failed_ending_carries_a_put_back_reason() {
+    let first: crate::TakeoverFailureReason = crate::TakeoverFailureReason::Other {
+        message: "first failed".to_string(),
+    };
+    let back: crate::TakeoverFailureReason = crate::TakeoverFailureReason::Other {
+        message: "putting back failed".to_string(),
+    };
+    let line: String = crate::format_takeover_ending_line_with_reasons(
+        TakeoverEnding::RollbackFailed,
+        None,
+        Some(first.clone()),
+        Some(back.clone()),
+    );
+    assert_eq!(
+        parse_takeover_ending_details(line.as_str()),
+        Some(TakeoverEndingDetails {
+            ending: TakeoverEnding::RollbackFailed,
+            old_service_was_running: None,
+            reason: Some(first),
+            going_back_reason: Some(back),
         })
     );
 }

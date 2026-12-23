@@ -42,6 +42,9 @@ pub struct TakeoverFailure {
     pub ending: TakeoverEnding,
     /// The structured why the console screen prints under `Why:`.
     pub reason: TakeoverFailureReason,
+    /// Why putting the older version back failed,
+    /// when that failed too.
+    pub going_back_reason: Option<Box<TakeoverFailureReason>>,
 }
 
 /// What:
@@ -68,6 +71,7 @@ impl TakeoverFailure {
             reason: TakeoverFailureReason::Other {
                 message: message.clone(),
             },
+            going_back_reason: None,
             message,
             ending: TakeoverEnding::Failed,
         };
@@ -91,6 +95,23 @@ impl TakeoverFailure {
     }
 
     /// What:
+    ///     `with_going_back_reason` records why putting the older version back failed.
+    /// Why:
+    ///     The failure screen shows that reason below the first one when they differ.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// withGoingBackReason(reason: TakeoverFailureReason): TakeoverFailure
+    /// ```
+    pub fn with_going_back_reason(
+        mut self,
+        reason: TakeoverFailureReason,
+    ) -> Self {
+        self.going_back_reason = Some(Box::new(reason));
+        return self;
+    }
+
+    /// What:
     ///     `plan_changed` builds the refusal ending when the plan changed after confirmation.
     /// Why:
     ///     The console shows the plan-changed screen from this ending name.
@@ -104,6 +125,7 @@ impl TakeoverFailure {
             reason: TakeoverFailureReason::Other {
                 message: message.clone(),
             },
+            going_back_reason: None,
             message,
             ending: TakeoverEnding::PlanChanged,
         };
@@ -123,6 +145,7 @@ impl TakeoverFailure {
             reason: TakeoverFailureReason::Other {
                 message: message.clone(),
             },
+            going_back_reason: None,
             message,
             ending: TakeoverEnding::RollbackFailed,
         };

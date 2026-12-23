@@ -185,7 +185,7 @@ pub(crate) fn run_takeover(
     plan: &OlderTakeover,
     fingerprint: &FileFingerprint,
     progress: &mut dyn FnMut(SetupProgressEvent),
-) -> Result<Option<OlderVersionState>, TakeoverStepFailure> {
+) -> Result<crate::setup_run::TakeoverStepOutcome, TakeoverStepFailure> {
     // `service_program_path` gives the fixed program beside wfwc.
     let program_path: PathBuf = match service_program_path() {
         Ok(value) => value,
@@ -210,8 +210,31 @@ pub(crate) fn run_takeover(
                 ));
             }
         };
-    check_plan_again(&locked, plan, fingerprint)?;
-    return run_takeover_process(&locked, fingerprint, progress, plan.rolling_back);
+    if !plan.plan_unknown {
+        check_plan_again(&locked, plan, fingerprint)?;
+    }
+    // `ended` is a put-back state, a continued setup, or a step failure.
+    let ended = run_takeover_process(&locked, fingerprint, progress, plan);
+    return match ended {
+        Ok(Some(older)) => Ok(crate::setup_run::TakeoverStepOutcome::PutBack {
+            older,
+        }),
+        Ok(None) => {
+            // `done_plan` reads the real plan after a plan-less offer finished.
+            let done_plan: Option<OlderTakeover> = if plan.plan_unknown {
+                match crate::win::takeover_plan_command::read_takeover_plan() {
+                    Ok(real) => Some(crate::takeover_plan::to_older_takeover(&real)),
+                    Err(_) => None,
+                }
+            } else {
+                None
+            };
+            Ok(crate::setup_run::TakeoverStepOutcome::Continued {
+                plan: done_plan,
+            })
+        }
+        Err(failure) => Err(failure),
+    };
 }
 
 /// What:
@@ -236,6 +259,7 @@ fn before_start(
         reason: None,
         going_back_failed: false,
         older: look_up_older_version(fingerprint),
+        going_back_reason: None,
     };
     // `TakeoverStepFailure::Failed { report }` is the failure ending the console shows.
     return TakeoverStepFailure::Failed {
@@ -308,7 +332,7 @@ fn run_takeover_process(
     program: &LockedProgram,
     fingerprint: &FileFingerprint,
     progress: &mut dyn FnMut(SetupProgressEvent),
-    putting_back: bool,
+    plan: &OlderTakeover,
 ) -> Result<Option<OlderVersionState>, TakeoverStepFailure> {
     // `ChildJob::create` makes the job that kills the child when the raised part dies.
     let Some(job) = ChildJob::create() else {
@@ -384,11 +408,23 @@ fn run_takeover_process(
     if let Some(handle) = stderr_thread {
         let _ = handle.join();
     }
-    // `ending_reason` keeps the structured why before the ending details are consumed.
+    // `ending_reason` and `ending_going_back_reason` keep both reasons before the details are consumed.
     let ending_reason: Option<TakeoverFailureReason> = ending
         .as_ref()
         .and_then(|details| return details.reason.clone());
+    let ending_going_back_reason: Option<TakeoverFailureReason> = ending
+        .as_ref()
+        .and_then(|details| return details.going_back_reason.clone());
     let ending_kind: Option<TakeoverEnding> = ending.as_ref().map(|details| return details.ending);
+    // `putting_back` follows the plan or, without a plan, the ending the service chose.
+    let putting_back: bool = if plan.plan_unknown {
+        matches!(
+            ending_kind,
+            Some(TakeoverEnding::RolledBack) | Some(TakeoverEnding::RollbackFailed)
+        )
+    } else {
+        plan.rolling_back
+    };
     let old_service_was_running: Option<bool> = ending
         .as_ref()
         .and_then(|details| return details.old_service_was_running);
@@ -404,6 +440,7 @@ fn run_takeover_process(
         ending_kind,
         tracking.failure_line().or(tracking.last_line()),
         ending_reason,
+        ending_going_back_reason,
         older,
         putting_back,
         old_service_was_running,

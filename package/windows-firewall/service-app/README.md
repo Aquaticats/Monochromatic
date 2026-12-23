@@ -440,7 +440,7 @@ state and report files,
 layout marker,
 staged `.new` files and old `.new-wfwc` leftovers,
 and restarts the older service when it was running.
-Only the older installation and the takeover journal remain;
+Only the older installation and the takeover journal remain while putting back is unfinished;
 the journal records whether an older `wfwc-popup.exe` existed (`old_popup_binary`).
 A leftover that cannot be deleted because it is held open is ignored and does not fail going back.
 A killed rollback resumes on the next `takeover-rollback` or `takeover`,

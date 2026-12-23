@@ -317,6 +317,7 @@ fn run_setup_worker(
             holds: None,
             error: Some("cannot start setup work".to_string()),
             takeover: None,
+            done_plan: None,
         };
         let _ = write_result(stream, &result);
         return false;
@@ -360,6 +361,7 @@ fn run_setup_worker(
                     holds: None,
                     error: None,
                     takeover: Some(TakeoverResult::Interrupted),
+                    done_plan: None,
                 };
                 let _ = write_result(stream, &result);
                 return false;
@@ -415,10 +417,14 @@ fn setup_result(
     let outcome = crate::win::setup::perform_setup_steps(steps, progress);
     // `match` wraps the setup holds, put-back ending, error or take-over ending as a setup result.
     return match outcome {
-        Ok(SetupRunResult::Holds(holds)) => ElevatedResult::Setup {
+        Ok(SetupRunResult::Holds {
+            holds,
+            done_plan,
+        }) => ElevatedResult::Setup {
             holds: Some(holds),
             error: None,
             takeover: None,
+            done_plan,
         },
         Ok(SetupRunResult::PutBack {
             older,
@@ -428,16 +434,19 @@ fn setup_result(
             takeover: Some(TakeoverResult::PutBack {
                 older,
             }),
+            done_plan: None,
         },
         Err(SetupRunFailure::Message(message)) => ElevatedResult::Setup {
             holds: None,
             error: Some(message),
             takeover: None,
+            done_plan: None,
         },
         Err(SetupRunFailure::Takeover(failure)) => ElevatedResult::Setup {
             holds: None,
             error: None,
             takeover: Some(takeover_result_from_failure(failure)),
+            done_plan: None,
         },
     };
 }

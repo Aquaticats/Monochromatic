@@ -67,6 +67,8 @@ fn report() -> TakeoverFailureReport {
         reason: None,
         going_back_failed: false,
         older: OlderVersionState::RunningAgain,
+
+        going_back_reason: None,
     };
 }
 
@@ -169,6 +171,7 @@ fn every_ending_name_maps_to_its_console_result() {
             Some(TakeoverEnding::Done),
             Some(&last),
             None,
+            None,
             older,
             false,
             None
@@ -179,6 +182,7 @@ fn every_ending_name_maps_to_its_console_result() {
         takeover_step_result(
             Some(TakeoverEnding::Declined),
             Some(&last),
+            None,
             None,
             older,
             false,
@@ -191,6 +195,7 @@ fn every_ending_name_maps_to_its_console_result() {
             Some(TakeoverEnding::PlanChanged),
             Some(&last),
             None,
+            None,
             older,
             false,
             None
@@ -202,6 +207,7 @@ fn every_ending_name_maps_to_its_console_result() {
             Some(TakeoverEnding::RolledBack),
             Some(&last),
             None,
+            None,
             older,
             false,
             None
@@ -212,6 +218,8 @@ fn every_ending_name_maps_to_its_console_result() {
                 reason: None,
                 going_back_failed: false,
                 older,
+
+                going_back_reason: None,
             },
         })
     );
@@ -219,6 +227,7 @@ fn every_ending_name_maps_to_its_console_result() {
         takeover_step_result(
             Some(TakeoverEnding::Failed),
             Some(&last),
+            None,
             None,
             older,
             false,
@@ -230,6 +239,8 @@ fn every_ending_name_maps_to_its_console_result() {
                 reason: None,
                 going_back_failed: false,
                 older,
+
+                going_back_reason: None,
             },
         })
     );
@@ -237,6 +248,7 @@ fn every_ending_name_maps_to_its_console_result() {
         takeover_step_result(
             Some(TakeoverEnding::RollbackFailed),
             Some(&last),
+            None,
             None,
             older,
             false,
@@ -248,6 +260,8 @@ fn every_ending_name_maps_to_its_console_result() {
                 reason: None,
                 going_back_failed: true,
                 older,
+
+                going_back_reason: None,
             },
         })
     );
@@ -258,7 +272,7 @@ fn every_ending_name_maps_to_its_console_result() {
 fn no_ending_line_is_an_unknown_ending() {
     let older: OlderVersionState = OlderVersionState::CouldNotCheck;
     assert_eq!(
-        takeover_step_result(None, None, None, older, false, None),
+        takeover_step_result(None, None, None, None, older, false, None),
         Err(TakeoverStepFailure::UnknownEnding {
             older,
         })
@@ -308,6 +322,7 @@ fn putting_back_rolled_back_matches_the_before_state() {
             Some(TakeoverEnding::RolledBack),
             Some(&last),
             None,
+            None,
             OlderVersionState::RunningAgain,
             true,
             Some(true)
@@ -318,6 +333,7 @@ fn putting_back_rolled_back_matches_the_before_state() {
         takeover_step_result(
             Some(TakeoverEnding::RolledBack),
             Some(&last),
+            None,
             None,
             OlderVersionState::NotRunning,
             true,
@@ -338,6 +354,7 @@ fn putting_back_rolled_back_matches_the_before_state() {
                 Some(TakeoverEnding::RolledBack),
                 Some(&last),
                 None,
+                None,
                 older,
                 true,
                 Some(old_was_running)
@@ -352,6 +369,7 @@ fn putting_back_rolled_back_matches_the_before_state() {
         takeover_step_result(
             Some(TakeoverEnding::RolledBack),
             Some(&last),
+            None,
             None,
             OlderVersionState::RunningAgain,
             true,
@@ -374,6 +392,7 @@ fn putting_back_done_ending_is_a_failure() {
     let result = takeover_step_result(
         Some(TakeoverEnding::Done),
         Some(&last),
+        None,
         None,
         OlderVersionState::RunningAgain,
         true,

@@ -29,6 +29,7 @@ use wfwc_rule_core::screen::OlderTakeover;
 use crate::setup_plan::{
     older_version_from_marker,
     plan_takeover_setup,
+    setup_marker_text,
     takeover_plan_in_steps,
 };
 use crate::takeover_plan::{
@@ -40,63 +41,53 @@ use crate::takeover_plan::{
 /// even if a record were unfinished.
 #[test]
 fn healthy_final_marker_never_starts_a_second_program() {
-    let older: bool = older_version_from_marker(InstallMarker::Final, true, true, || -> bool {
-        panic!("a final marker must not read the take-over plan")
-    });
+    let older: bool = older_version_from_marker(InstallMarker::Final, true, true);
     assert!(!older);
 }
 
 /// The take-over marker text asks for the closer look and keeps the half-done offer.
 #[test]
 fn taking_over_marker_asks_for_the_plan_look() {
-    let mut looked: bool = false;
-    let unfinished: bool =
-        older_version_from_marker(InstallMarker::TakingOver, true, true, || -> bool {
-            looked = true;
-            return true;
-        });
-    assert!(looked);
-    assert!(unfinished);
-    let stale: bool =
-        older_version_from_marker(InstallMarker::TakingOver, true, true, || -> bool {
-            return false;
-        });
-    assert!(!stale);
+    assert!(older_version_from_marker(
+        InstallMarker::TakingOver,
+        true,
+        true
+    ));
+    assert!(older_version_from_marker(
+        InstallMarker::TakingOver,
+        false,
+        false
+    ));
 }
 
 /// A missing marker still recognizes an older install from its files without reading the plan.
 #[test]
 fn missing_marker_uses_files_without_a_plan_look() {
-    let look = || -> bool { panic!("a missing marker must not read the take-over plan here") };
     assert!(older_version_from_marker(
         InstallMarker::Missing,
         true,
-        false,
-        look
+        false
     ));
     assert!(older_version_from_marker(
         InstallMarker::Missing,
         false,
-        true,
-        look
+        true
     ));
     assert!(!older_version_from_marker(
         InstallMarker::Missing,
         false,
-        false,
-        look
+        false
     ));
 }
 
 /// Another marker text still leaves a foreign install alone without starting a plan program.
 #[test]
 fn other_marker_never_starts_a_program() {
-    let look = || -> bool { panic!("an unknown marker text must not read the take-over plan") };
-    let older: bool = older_version_from_marker(InstallMarker::Other, true, false, look);
+    let older: bool = older_version_from_marker(InstallMarker::Other, true, false);
     assert!(older);
-    let older_service: bool = older_version_from_marker(InstallMarker::Other, false, true, look);
+    let older_service: bool = older_version_from_marker(InstallMarker::Other, false, true);
     assert!(older_service);
-    let empty: bool = older_version_from_marker(InstallMarker::Other, false, false, look);
+    let empty: bool = older_version_from_marker(InstallMarker::Other, false, false);
     assert!(!empty);
 }
 
@@ -136,6 +127,8 @@ fn putting_back_plans_only_the_put_back_step() {
         programs: 1856,
         old_rules: 2009,
         rules_kept: 153,
+
+        plan_unknown: false,
     };
     let state: crate::setup_plan::SetupState = crate::setup_plan::SetupState {
         service_installed: false,
@@ -144,6 +137,7 @@ fn putting_back_plans_only_the_put_back_step() {
         on_path: false,
         firewall_off: true,
         install_entry_present: false,
+        marker_taking_over: false,
         ..crate::setup_plan::SetupState::default()
     };
     let folder = wfwc_rule_core::WindowsPath::new(r"C:\Program Files\wfwc");
@@ -236,4 +230,20 @@ fn first_setup_is_only_the_plan_that_puts_programs_in() {
     assert!(crate::setup_plan::is_first_setup(first.as_slice()));
     assert!(!crate::setup_plan::is_first_setup(mend.as_slice()));
     assert!(!crate::setup_plan::is_first_setup(replace.as_slice()));
+}
+
+/// Ordinary setup leaves a take-over marker alone and writes the final marker otherwise.
+#[test]
+fn ordinary_setup_never_replaces_the_take_over_marker() {
+    assert_eq!(setup_marker_text(InstallMarker::TakingOver), None);
+    for marker in [
+        InstallMarker::Missing,
+        InstallMarker::Final,
+        InstallMarker::Other,
+    ] {
+        assert_eq!(
+            setup_marker_text(marker),
+            Some(wfwc_rule_core::INSTALL_LAYOUT_MARKER_TEXT)
+        );
+    }
 }

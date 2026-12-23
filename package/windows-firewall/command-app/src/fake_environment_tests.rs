@@ -293,6 +293,8 @@ impl FakeEnvironment {
                 firewall_off: false,
                 firewall_kept_off_by_policy: false,
                 install_entry_present: true,
+
+                marker_taking_over: false,
             }),
             setup_outcomes: VecDeque::new(),
             setup_outcome: SetupOutcome::Done(SetupHolds {
@@ -606,7 +608,10 @@ impl Environment for FakeEnvironment {
         };
         if !self.elevated && !steps.is_empty() {
             self.permission_windows += 1;
-            if matches!(next, SetupOutcome::Done(_)) {
+            if matches!(
+                next,
+                SetupOutcome::Done(_) | SetupOutcome::TakeoverDone { .. }
+            ) {
                 self.setup_session_open = true;
             }
         }

@@ -52,6 +52,8 @@ fn older_env() -> FakeEnvironment {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
         install_entry_present: false,
+
+        marker_taking_over: false,
     });
     return env;
 }
@@ -160,5 +162,22 @@ fn doctor_put_back_is_one_cause_with_dependents_not_checked() {
         &output,
         wfwc_rule_core::screen::takeover_put_back_doctor_reason().as_str(),
         wfwc_rule_core::screen::takeover_put_back_doctor_detail(r"C:\wfwc-new\wfwc.exe").as_str(),
+    );
+}
+
+/// An unreadable plan with the take-over marker says half done and waits for it.
+#[test]
+fn doctor_unreadable_plan_with_take_over_marker_says_half_done() {
+    let mut env = older_env();
+    if let Ok(state) = &mut env.setup_state {
+        state.marker_taking_over = true;
+    }
+    env.takeover_plan = Err("cannot read the owner and ACL of C:\\ProgramData\\wfwc".to_string());
+    let (code, output) = run_words(&mut env, &["doctor"]);
+    assert_eq!(code, 1, "output: {output}");
+    assert_one_cause(
+        &output,
+        wfwc_rule_core::screen::takeover_half_done_doctor_reason().as_str(),
+        wfwc_rule_core::screen::takeover_half_done_doctor_detail(r"C:\wfwc-new\wfwc.exe").as_str(),
     );
 }

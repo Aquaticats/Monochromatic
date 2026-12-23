@@ -105,6 +105,7 @@ pub fn to_older_takeover(plan: &TakeoverPlan) -> OlderTakeover {
         older: plan.older,
         half_done: plan.unfinished,
         rolling_back: plan.rolling_back,
+        plan_unknown: false,
         problems: plan.problems.clone(),
         unreadable: plan.unreadable.clone(),
         folders: plan.folders,
@@ -114,6 +115,36 @@ pub fn to_older_takeover(plan: &TakeoverPlan) -> OlderTakeover {
         programs: plan.programs,
         old_rules: plan.old_rules,
         rules_kept: plan.rules_kept,
+    };
+}
+
+/// What:
+///     `takeover_plan_without_numbers` is the half-done plan used when the plan cannot be read.
+/// Why:
+///     The take-over marker alone tells that a take-over is unfinished without its counts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverPlanWithoutNumbers(): OlderTakeover {
+///   return { trusted: true, older: true, half_done: true, rolling_back: false, plan_unknown: true, ...zeros };
+/// }
+/// ```
+pub fn takeover_plan_without_numbers() -> OlderTakeover {
+    return OlderTakeover {
+        trusted: true,
+        older: true,
+        half_done: true,
+        rolling_back: false,
+        plan_unknown: true,
+        problems: Vec::new(),
+        unreadable: Vec::new(),
+        folders: 0,
+        folder_answers: 0,
+        folders_kept: 0,
+        single_programs: 0,
+        programs: 0,
+        old_rules: 0,
+        rules_kept: 0,
     };
 }
 

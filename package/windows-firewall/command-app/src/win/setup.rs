@@ -93,16 +93,6 @@ use wfwc_windows_access::refused_connections_recorded;
 /// const MARKER_FILE = 'wfwc.layout';
 /// ```
 pub(super) const MARKER_FILE: &str = wfwc_rule_core::INSTALL_LAYOUT_MARKER_FILE;
-/// What:
-///     `MARKER_TEXT` identifies this build's install in the marker file.
-/// Why:
-///     A second setup reads it back to know the folder belongs to this build.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const MARKER_TEXT = 'design-g';
-/// ```
-pub(super) const MARKER_TEXT: &str = wfwc_rule_core::INSTALL_LAYOUT_MARKER_TEXT;
 
 /// What:
 ///     `install_folder` returns the fixed folder under Program Files.
@@ -255,22 +245,46 @@ fn service_recording_flag() -> Option<bool> {
 }
 
 /// What:
-///     `takeover_is_unfinished` reads the service plan to see an interrupted take-over.
+///     `read_marker_state` reads the install marker text into its plain state.
 /// Why:
-///     A marker written before an interruption must not hide that the offer has to go on.
+///     Inspection and the marker write both need the same reading of the marker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function takeoverIsUnfinished(): boolean {
-///   const plan = readTakeoverPlan();
-///   return plan.kind === 'ok' && takeoverPlanNeedsOffer(plan.value);
-/// }
+/// function readMarkerState(): InstallMarker
 /// ```
-fn takeover_is_unfinished() -> bool {
-    return match crate::win::takeover_plan_command::read_takeover_plan() {
-        Ok(plan) => crate::takeover_plan::takeover_plan_needs_offer(&plan),
-        Err(_) => false,
+pub(super) fn read_marker_state(folder: &Path) -> wfwc_rule_core::InstallMarker {
+    let marker: PathBuf = folder.join(MARKER_FILE);
+    // `match` reads the marker text, treating only a missing file as missing.
+    return match std::fs::read_to_string(marker.as_path()) {
+        Ok(text) => wfwc_rule_core::classify_install_marker(Some(text.as_str())),
+        Err(error) => {
+            if error.kind() == std::io::ErrorKind::NotFound {
+                wfwc_rule_core::InstallMarker::Missing
+            } else {
+                wfwc_rule_core::InstallMarker::Other
+            }
+        }
     };
+}
+
+/// What:
+///     `write_setup_marker` writes the final marker unless a take-over marker is in place.
+/// Why:
+///     Ordinary setup must never overwrite the take-over marker while the record is unfinished.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeSetupMarker(folder: string): void
+/// ```
+pub(super) fn write_setup_marker(folder: &Path) -> Result<(), String> {
+    let existing: wfwc_rule_core::InstallMarker = read_marker_state(folder);
+    // `setup_marker_text` returns no text when the take-over marker must stay.
+    let Some(text) = crate::setup_plan::setup_marker_text(existing) else {
+        return Ok(());
+    };
+    return std::fs::write(folder.join(MARKER_FILE), text)
+        .map_err(|error| return format!("cannot write the setup marker: {error}"));
 }
 
 /// What:
@@ -284,31 +298,17 @@ fn takeover_is_unfinished() -> bool {
 /// ```
 pub fn inspect_setup() -> Result<SetupState, String> {
     let folder: PathBuf = folder_path();
-    let marker: PathBuf = folder.join(MARKER_FILE);
-    // `marker_state` reads the marker text so only the take-over text looks at the plan.
-    let marker_state: wfwc_rule_core::InstallMarker =
-        match std::fs::read_to_string(marker.as_path()) {
-            Ok(text) => wfwc_rule_core::classify_install_marker(Some(text.as_str())),
-            Err(error) => {
-                if error.kind() == std::io::ErrorKind::NotFound {
-                    wfwc_rule_core::InstallMarker::Missing
-                } else {
-                    wfwc_rule_core::InstallMarker::Other
-                }
-            }
-        };
+    // `marker_state` reads the marker text: the take-over text alone names an unfinished take-over.
+    let marker_state: wfwc_rule_core::InstallMarker = read_marker_state(folder.as_path());
     let marker_ok: bool = marker_state == wfwc_rule_core::InstallMarker::Final;
+    let marker_taking_over: bool = marker_state == wfwc_rule_core::InstallMarker::TakingOver;
     let probe = setup_system::service_probe();
     let any_file: bool = folder.join("wfwc.exe").exists()
         || folder.join("wfwc-svc.exe").exists()
         || folder.join("wfwc-popup.exe").exists();
-    // `older_version_from_marker` calls `takeover_is_unfinished` only for the take-over marker.
-    let older: bool = crate::setup_plan::older_version_from_marker(
-        marker_state,
-        any_file,
-        probe.installed,
-        takeover_is_unfinished,
-    );
+    // `older_version_from_marker` treats the take-over marker as unfinished without a plan read.
+    let older: bool =
+        crate::setup_plan::older_version_from_marker(marker_state, any_file, probe.installed);
     let on_path_older: bool = setup_registry::read_machine_path()
         .map(|(value, _)| return path_has_folder(value.as_str()))
         .unwrap_or(false);
@@ -328,6 +328,7 @@ pub fn inspect_setup() -> Result<SetupState, String> {
             firewall_off: older_firewall_off,
             firewall_kept_off_by_policy: older_firewall.local_rules_overruled,
             install_entry_present: crate::win::installed_apps::install_entry_is_current(),
+            marker_taking_over,
         });
     }
     let programs_ok: bool = marker_ok && programs_present();
@@ -374,6 +375,7 @@ pub fn inspect_setup() -> Result<SetupState, String> {
         firewall_off,
         firewall_kept_off_by_policy: firewall.local_rules_overruled,
         install_entry_present,
+        marker_taking_over,
     });
 }
 

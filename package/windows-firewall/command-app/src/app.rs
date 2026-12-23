@@ -430,7 +430,7 @@ pub fn run_command_line(
                     // if (offer.kind === 'exit') return offer.code;
                     // ```
                     match offer_setup(env, &current, reason, cli.yes) {
-                        SetupOffer::Continue => {}
+                        SetupOffer::Continue | SetupOffer::ContinueAfterPutBack => {}
                         SetupOffer::Exit {
                             code,
                         } => return code,
@@ -460,7 +460,7 @@ pub fn run_command_line(
                         // return offer.kind === 'exit' ? offer.code : 0;
                         // ```
                         return match offer_setup(env, &current, reason, cli.yes) {
-                            SetupOffer::Continue => 0,
+                            SetupOffer::Continue | SetupOffer::ContinueAfterPutBack => 0,
                             SetupOffer::Exit {
                                 code,
                             } => code,

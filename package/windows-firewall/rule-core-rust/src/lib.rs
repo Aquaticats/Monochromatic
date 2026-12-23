@@ -530,6 +530,7 @@ pub use takeover_ending::{
     TakeoverEndingDetails,
     format_takeover_ending_line,
     format_takeover_ending_line_with_details,
+    format_takeover_ending_line_with_reasons,
     format_takeover_ending_line_with_state,
     parse_takeover_ending_details,
     parse_takeover_ending_line,

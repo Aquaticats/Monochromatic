@@ -253,7 +253,7 @@ fn takeover_progress_text(
         "rules_applied" => step_line(line.count, line.of, "Putting your rules in place"),
         "binaries_swapped" => step_line(line.count, line.of, "Putting the new programs in place"),
         "service_configured" => step_line(line.count, line.of, "Setting up the new service"),
-        "files_kept" => step_line(line.count, line.of, "Keeping the older files"),
+        "files_kept" => step_line(line.count, line.of, "Setting the older wfwc's files aside"),
         "done" => step_line(line.count, line.of, "Finishing the take-over"),
         "adding" | "added" => {
             if rolling_back {

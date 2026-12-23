@@ -600,14 +600,24 @@
 
   Type y to go on now, or press Enter for no: 
 
+=== An older wfwc is half done and its plan could not be read
+  An older version of wfwc is on this PC. Taking its place was begun and is half done.
+
+  Going on finishes what was started.
+
+  wfwc will also:
+    1  remember what Windows stops, so wfwc can list it and ask about it
+
+  Type y to go on now, or press Enter for no: 
+
 === A take-over was cut off, asking to finish putting the older version back
-  A take-over was cut off and the older version is still being put back.
+  Putting the older version back did not finish.
   Finishing puts it back as it was.
 
   Type y to finish putting the older version back, or press Enter for no: 
 
 === A take-over was cut off, asking an ordinary person to finish putting the older version back
-  A take-over was cut off and the older version is still being put back.
+  Putting the older version back did not finish.
   Finishing puts it back as it was.
 
   An administrator is needed to put it back. Windows asks for permission next.
@@ -782,7 +792,7 @@
   Step 6 of 8: Setting up the new service
 
 === Taking the older version's place, files kept
-  Step 7 of 8: Keeping the older files
+  Step 7 of 8: Setting the older wfwc's files aside
 
 === Taking the older version's place, done phase
   Step 8 of 8: Finishing the take-over
@@ -880,7 +890,7 @@
 
 === Taking the older version's place, failed and older not running
   Taking over the older wfwc failed.
-  What failed: starting the new background service
+  What failed: setting the older wfwc's files aside
   The older version is not running again.
   Type C:\wfwc-new\wfwc.exe again to finish putting it back.
 
@@ -888,6 +898,17 @@
   Taking over the older wfwc failed.
   What failed: moving your rules
   Putting the older version back failed too.
+  The older version is not running again.
+  Type C:\wfwc-new\wfwc.exe again to finish putting it back.
+
+=== Taking the older version's place, failed and going back failed with its own reason
+  Taking over the older wfwc failed.
+  What failed: setting the older wfwc's files aside
+  Why: both C:\ProgramData\wfwc\watches.json and kept
+  C:\ProgramData\wfwc\watches.json.older-wfwc exist; refusing to guess which to keep
+  Putting the older version back failed too.
+  Why putting it back failed: both C:\ProgramData\wfwc\watches.json and kept
+  C:\ProgramData\wfwc\watches.json.older-wfwc exist; refusing to overwrite
   The older version is not running again.
   Type C:\wfwc-new\wfwc.exe again to finish putting it back.
 

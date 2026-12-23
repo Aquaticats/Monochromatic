@@ -84,6 +84,10 @@ pub struct TakeoverFailureReport {
     pub reason: Option<TakeoverFailureReason>,
     /// Whether putting the older version back failed too.
     pub going_back_failed: bool,
+    /// Why putting the older version back failed,
+    /// when the service sent a structured reason for that failure too.
+    #[serde(default)]
+    pub going_back_reason: Option<Box<TakeoverFailureReason>>,
     /// What looking up the older version found.
     pub older: OlderVersionState,
 }

@@ -268,6 +268,20 @@ fn remove_data_leftovers(data_folder: &Path) {
 }
 
 /// What:
+///     `remove_finished_journal` deletes the takeover journal once rollback finished.
+/// Why:
+///     After the older version is back nothing needs the record,
+///     and the folder holds what it held before the take-over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeFinishedJournal(journalPath: string): void
+/// ```
+pub fn remove_finished_journal(journal_path: &Path) {
+    remove_leftover(journal_path);
+}
+
+/// What:
 ///     `restore_old_data_files` puts older data files back and deletes new data leftovers.
 /// Why:
 ///     Rollback returns the old version to its watch list and policy backup without new state files.

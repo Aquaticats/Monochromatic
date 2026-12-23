@@ -59,6 +59,8 @@ fn plan_before() -> OlderTakeover {
         programs: 1856,
         old_rules: 2009,
         rules_kept: 153,
+
+        plan_unknown: false,
     };
 }
 
@@ -291,6 +293,8 @@ fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
         reason: None,
         going_back_failed: false,
         older: OlderVersionState::RunningAgain,
+
+        going_back_reason: None,
     };
     assert_screen_matches_section(
         &takeover_run_failed_screen(&running, PROGRAM),
@@ -301,6 +305,8 @@ fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
         reason: None,
         going_back_failed: false,
         older: OlderVersionState::NotRunning,
+
+        going_back_reason: None,
     };
     assert_screen_matches_section(
         &takeover_run_failed_screen(&stopped, PROGRAM),
@@ -311,6 +317,8 @@ fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
         reason: None,
         going_back_failed: true,
         older: OlderVersionState::NotRunning,
+
+        going_back_reason: None,
     };
     assert_screen_matches_section(
         &takeover_run_failed_screen(&failed_back, PROGRAM),
@@ -321,6 +329,8 @@ fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
         reason: None,
         going_back_failed: false,
         older: OlderVersionState::AnotherProgram,
+
+        going_back_reason: None,
     };
     assert_screen_matches_section(
         &takeover_run_failed_screen(&other_program, PROGRAM),
@@ -331,6 +341,8 @@ fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
         reason: None,
         going_back_failed: false,
         older: OlderVersionState::CouldNotCheck,
+
+        going_back_reason: None,
     };
     assert_screen_matches_section(
         &takeover_run_failed_screen(&unchecked, PROGRAM),
@@ -341,6 +353,8 @@ fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
         reason: None,
         going_back_failed: false,
         older: OlderVersionState::RunningAgain,
+
+        going_back_reason: None,
     };
     assert_screen_matches_section(
         &takeover_run_failed_screen(&unsafe_child, PROGRAM),
@@ -356,6 +370,8 @@ fn failure_and_doctor_lines_quote_a_program_path_with_spaces() {
         reason: None,
         going_back_failed: false,
         older: OlderVersionState::RunningAgain,
+
+        going_back_reason: None,
     };
     let spaced: &str = r"C:\wfwc new\wfwc.exe";
     let failed: String = rendered(&takeover_run_failed_screen(&report, spaced));
@@ -380,6 +396,8 @@ fn a_failure_screen_prints_the_structured_reason_below_what_failed() {
         ),
         going_back_failed: false,
         older: OlderVersionState::RunningAgain,
+
+        going_back_reason: None,
     };
     assert_screen_matches_section(
         &takeover_run_failed_screen(&report, PROGRAM),
@@ -426,7 +444,23 @@ fn failure_phrase_names_the_last_progress_word() {
     );
     assert_eq!(
         takeover_failure_phrase(Some(&line("files_kept", 7, 8))),
+        "setting the older wfwc's files aside"
+    );
+    assert_eq!(
+        takeover_failure_phrase(Some(&line("done", 8, 8))),
+        "finishing the take-over"
+    );
+    assert_eq!(
+        takeover_failure_phrase(Some(&line("service_start_pending", 1, 120))),
         "starting the new background service"
+    );
+    assert_eq!(
+        takeover_failure_phrase_with_direction(Some(&line("added", 1, 2)), true),
+        "putting your old rules back"
+    );
+    assert_eq!(
+        takeover_failure_phrase_with_direction(Some(&line("service_start_pending", 1, 120)), true),
+        "starting the older background service"
     );
     assert_eq!(
         takeover_failure_phrase(Some(&line("later", 1, 1))),
@@ -465,4 +499,31 @@ fn progress_state_tracks_rollback_and_keeps_the_last_line() {
             true
         ))
     );
+}
+
+/// A put-back failure shows its own reason below the first one when they differ.
+#[test]
+fn failed_screen_shows_a_differing_put_back_reason() {
+    let report: TakeoverFailureReport = TakeoverFailureReport {
+        detail: takeover_failure_phrase(Some(&line("files_kept", 7, 8))),
+        reason: Some(crate::TakeoverFailureReason::Other {
+            message: r"both C:\ProgramData\wfwc\watches.json and kept C:\ProgramData\wfwc\watches.json.older-wfwc exist; refusing to guess which to keep".to_string(),
+        }),
+        going_back_failed: true,
+        going_back_reason: Some(Box::new(crate::TakeoverFailureReason::Other {
+            message: r"both C:\ProgramData\wfwc\watches.json and kept C:\ProgramData\wfwc\watches.json.older-wfwc exist; refusing to overwrite".to_string(),
+        })),
+        older: OlderVersionState::NotRunning,
+    };
+    assert_screen_matches_section(
+        &takeover_run_failed_screen(&report, PROGRAM),
+        "Taking the older version's place, failed and going back failed with its own reason",
+    );
+    let same: TakeoverFailureReport = TakeoverFailureReport {
+        going_back_reason: report.reason.clone().map(Box::new),
+        ..report
+    };
+    let screen = takeover_run_failed_screen(&same, PROGRAM);
+    let text: String = rendered(&screen);
+    assert!(!text.contains("Why putting it back failed"), "{text}");
 }

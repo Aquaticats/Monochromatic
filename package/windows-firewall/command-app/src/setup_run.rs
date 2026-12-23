@@ -23,8 +23,8 @@
 /// ```
 use crate::environment::SetupOutcome;
 /// What:
-///     `wfwc_rule_core::screen::{ OlderVersionState, SetupStep, TakeoverFailureReport, TakeoverResult,
-///     takeover_failure_phrase, takeover_rolled_back_detail }` are the older install's state,
+///     `wfwc_rule_core::screen::{ OlderTakeover, OlderVersionState, SetupStep, TakeoverFailureReport, TakeoverResult,
+///     takeover_failure_phrase, takeover_failure_phrase_with_direction, takeover_rolled_back_detail }` are the older install's state,
 ///     one setup step,
 ///     a failure report,
 ///     its mapped result and the failure sentence helpers.
@@ -36,12 +36,13 @@ use crate::environment::SetupOutcome;
 /// import { OlderVersionState, SetupStep, TakeoverFailureReport, TakeoverResult, takeoverFailurePhrase, takeoverRolledBackDetail } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
+    OlderTakeover,
     OlderVersionState,
     SetupHolds,
     SetupStep,
     TakeoverFailureReport,
     TakeoverResult,
-    takeover_failure_phrase,
+    takeover_failure_phrase_with_direction,
     takeover_rolled_back_detail,
 };
 /// What:
@@ -77,10 +78,35 @@ use wfwc_rule_core::{
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum SetupRunResult {
     /// Setup ran and reported what holds.
-    Holds(
+    Holds {
         /// What is true after setup ran.
-        SetupHolds,
-    ),
+        holds: SetupHolds,
+        /// The real plan read by the raised part when the offer knew no numbers.
+        done_plan: Option<OlderTakeover>,
+    },
+    /// Putting the older version back finished with the looked-up state.
+    PutBack {
+        /// What looking up the older version found.
+        older: OlderVersionState,
+    },
+}
+
+/// What:
+///     `TakeoverStepOutcome` is how one take-over setup step ended.
+/// Why:
+///     The runner reports a finished put-back or continued setup with the plan it read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TakeoverStepOutcome = { kind: 'continued'; plan?: OlderTakeover } | { kind: 'put_back'; older: OlderVersionState };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum TakeoverStepOutcome {
+    /// Setup continues with the other confirmed steps.
+    Continued {
+        /// The real plan when the console offered without one.
+        plan: Option<OlderTakeover>,
+    },
     /// Putting the older version back finished with the looked-up state.
     PutBack {
         /// What looking up the older version found.
@@ -198,6 +224,7 @@ pub fn takeover_step_result(
     ending: Option<TakeoverEnding>,
     last: Option<&TakeoverProgressLine>,
     reason: Option<TakeoverFailureReason>,
+    going_back_reason: Option<TakeoverFailureReason>,
     older: OlderVersionState,
     putting_back: bool,
     old_service_was_running: Option<bool>,
@@ -209,10 +236,11 @@ pub fn takeover_step_result(
                 // `Done` during put-back means the service did not put the older version back.
                 return Err(TakeoverStepFailure::Failed {
                     report: TakeoverFailureReport {
-                        detail: takeover_failure_phrase(last),
+                        detail: takeover_failure_phrase_with_direction(last, putting_back),
                         reason,
                         going_back_failed: false,
                         older,
+                        going_back_reason: None,
                     },
                 });
             }
@@ -244,24 +272,27 @@ pub fn takeover_step_result(
                     reason,
                     going_back_failed: false,
                     older,
+                    going_back_reason: None,
                 },
             })
         }
         Some(TakeoverEnding::PlanChanged) => Err(TakeoverStepFailure::PlanChanged),
         Some(TakeoverEnding::Failed) => Err(TakeoverStepFailure::Failed {
             report: TakeoverFailureReport {
-                detail: takeover_failure_phrase(last),
+                detail: takeover_failure_phrase_with_direction(last, putting_back),
                 reason,
                 going_back_failed: false,
                 older,
+                going_back_reason: None,
             },
         }),
         Some(TakeoverEnding::RollbackFailed) => Err(TakeoverStepFailure::Failed {
             report: TakeoverFailureReport {
-                detail: takeover_failure_phrase(last),
+                detail: takeover_failure_phrase_with_direction(last, putting_back),
                 reason,
                 going_back_failed: true,
                 older,
+                going_back_reason: going_back_reason.map(Box::new),
             },
         }),
         None => Err(TakeoverStepFailure::UnknownEnding {

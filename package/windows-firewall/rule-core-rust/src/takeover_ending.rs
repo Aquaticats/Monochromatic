@@ -98,6 +98,9 @@ pub struct TakeoverEndingDetails {
     /// The structured why of a failed take-over step,
     /// when the service sent one.
     pub reason: Option<TakeoverFailureReason>,
+    /// The structured why putting the older version back failed,
+    /// when the service sent one.
+    pub going_back_reason: Option<TakeoverFailureReason>,
 }
 
 /// What:
@@ -135,6 +138,10 @@ struct TakeoverEndingLine {
     /// sent only with a failed ending.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     reason: Option<TakeoverFailureReason>,
+    /// The structured why putting the older version back failed,
+    /// sent only with a failed ending that also failed to put back.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    going_back_reason: Option<TakeoverFailureReason>,
 }
 
 /// What:
@@ -189,6 +196,24 @@ pub fn format_takeover_ending_line_with_details(
     old_service_was_running: Option<bool>,
     reason: Option<TakeoverFailureReason>,
 ) -> String {
+    return format_takeover_ending_line_with_reasons(ending, old_service_was_running, reason, None);
+}
+
+/// What:
+///     `format_takeover_ending_line_with_reasons` writes one ending line with both failure reasons.
+/// Why:
+///     A failure screen tells the forward reason and a differing put-back reason apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function formatTakeoverEndingLineWithReasons(ending: TakeoverEnding, oldServiceWasRunning: boolean | undefined, reason: TakeoverFailureReason | undefined, goingBackReason: TakeoverFailureReason | undefined): string
+/// ```
+pub fn format_takeover_ending_line_with_reasons(
+    ending: TakeoverEnding,
+    old_service_was_running: Option<bool>,
+    reason: Option<TakeoverFailureReason>,
+    going_back_reason: Option<TakeoverFailureReason>,
+) -> String {
     // `count` is one for endings that completed work and zero for endings that changed nothing.
     let count: usize = match ending {
         TakeoverEnding::Done | TakeoverEnding::RolledBack => 1,
@@ -205,6 +230,7 @@ pub fn format_takeover_ending_line_with_details(
         of: 1,
         old_service_was_running,
         reason,
+        going_back_reason,
     };
     // Serializing plain fields and an enum cannot fail; an empty fallback would read as an unknown ending.
     return serde_json::to_string(&line).unwrap_or_default();
@@ -265,6 +291,7 @@ pub fn parse_takeover_ending_details(text: &str) -> Option<TakeoverEndingDetails
         ending: line.ending,
         old_service_was_running: line.old_service_was_running,
         reason: line.reason,
+        going_back_reason: line.going_back_reason,
     });
 }
 
