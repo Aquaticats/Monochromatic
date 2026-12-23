@@ -38,6 +38,9 @@ mod error;
 /// Attenuate-only normalization gain and the dB helpers around it.
 mod gain;
 
+/// Moves a playing track's gain to a gain that arrives late at no more than one decibel per second.
+mod late_gain_change;
+
 /// Even window placement across a long track,
 ///  in interleaved frames.
 mod window;
@@ -144,6 +147,12 @@ pub use crate::gain::{
     normalization_gain,
     peak_dbtp,
     probe_estimated_peak,
+};
+
+/// Re-exports the caller-owned late gain state and its one-decibel-per-second limit.
+pub use crate::late_gain_change::{
+    LateGainChange,
+    MAX_LEVEL_CHANGE_DB_PER_SECOND,
 };
 
 /// Re-exports the window-placement helpers.

@@ -87,6 +87,22 @@ so playback cannot overflow the converter.
    `probe_estimated_peak`,
    `CEILING`:
    the gain and dB helpers.
+- `LateGainChange`,
+   `MAX_LEVEL_CHANGE_DB_PER_SECOND`:
+   the caller-owned state that moves a playing track's gain to a late measured gain by at most one decibel per second of played sound,
+   sample frame by sample frame,
+   with every channel of a frame sharing the gain,
+   a new track starting at once instead of moving,
+   and a separate user volume applied without the rate limit.
+   It advances only by the frames it is given,
+   uses one precomputed factor per target and sample rate with no allocation,
+   lock or logging in the audio callback,
+   and costs one multiplication per sample once settled.
+   A zero, negative or non-finite starting gain falls back to `1.0` and such a late target is ignored;
+   a gain above one clamps to `1.0`;
+   a zero sample rate applies the target at once;
+   a zero channel count leaves the samples and level untouched;
+   trailing samples shorter than one frame stay untouched.
 - `window_frame_starts`,
    `WindowPlacement`:
    even window placement across a long track,
