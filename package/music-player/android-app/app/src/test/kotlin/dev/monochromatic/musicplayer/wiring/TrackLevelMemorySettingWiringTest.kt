@@ -465,7 +465,9 @@ class TrackLevelMemorySettingWiringTest {
         assertTrue("value stays inside the cell: $value vs $cell", value.left >= cell.left - 0.5.dp)
         assertTrue("unit stays inside the cell: $unit vs $cell", unit.right <= cell.right + 0.5.dp)
         assertTrue("value ends before the unit: $value vs $unit", value.right <= unit.left + 0.5.dp)
-        assertDpClose("ordinary word space between value and unit", wordSpaceDp, unit.left - value.right)
+        /** Measured gap in dp between the value's right edge and the unit's left edge. */
+        val gap: Dp = unit.left - value.right
+        assertDpClose("ordinary word space between value and unit", wordSpaceDp, gap, tolerance = 0.2.dp)
         /** Horizontal centre of the pair, in dp. */
         val pairCentre: Float = (value.left.value + unit.right.value) / 2f
         /** Horizontal centre of the number cell, in dp. */
@@ -473,6 +475,14 @@ class TrackLevelMemorySettingWiringTest {
         assertTrue(
             "number and unit are centred together in the cell: pair centre $pairCentre vs cell centre $cellCentre",
             abs(pairCentre - cellCentre) <= 1f,
+        )
+        /** Space between the value's left edge and the cell's left inner edge, in dp. */
+        val leftInset: Float = value.left.value - cell.left.value
+        /** Space between the unit's right edge and the cell's right inner edge, in dp. */
+        val rightInset: Float = cell.right.value - unit.right.value
+        assertTrue(
+            "number and unit have even space on both sides: left $leftInset vs right $rightInset",
+            abs(leftInset - rightInset) <= 1f,
         )
     }
 
