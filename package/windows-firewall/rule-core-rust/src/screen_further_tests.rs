@@ -674,3 +674,61 @@ fn deletion_consequence_covers_other_rules_and_windows_defaults() {
         );
     }
 }
+
+/// The stopped list shows System with the note that it is Windows itself.
+#[test]
+fn further_stopped_list_with_system_matches_the_file() {
+    let entries: Vec<StoppedEntry> = vec![stopped_entry(
+        program_match("System", None, None, 17, false),
+        None,
+    )];
+    let list: StoppedList = StoppedList {
+        entries,
+        notices: StatusNotices::all_good(),
+        left_out_count: 0,
+        outbound_allows_by_default: false,
+    };
+    assert_screen_matches_section(
+        &stopped_list_screen(&list, NOW),
+        "The stopped list with System, the core of Windows",
+    );
+}
+
+/// Allowing or blocking System asks with its own words and the anyway question.
+#[test]
+fn further_system_confirmations_match_the_file() {
+    let allow_change: ProgramChange = ProgramChange {
+        action: Action::Allow,
+        program: program_match("System", None, None, 17, false),
+        blocked_folder: None,
+    };
+    assert_screen_matches_section(
+        &program_change_confirmation_screen(&allow_change),
+        "System (wfwc allow 1)",
+    );
+    let block_change: ProgramChange = ProgramChange {
+        action: Action::Block,
+        program: program_match("System", None, None, 17, false),
+        blocked_folder: None,
+    };
+    assert_screen_matches_section(
+        &program_change_confirmation_screen(&block_change),
+        "Block System",
+    );
+}
+
+/// A System answer in wfwc rules shows the note that it is Windows itself.
+#[test]
+fn further_system_rule_row_matches_the_file() {
+    let entries: Vec<RuleEntry> = vec![rule_entry(
+        program_rule("System", Action::Allow, None, None, Expiry::Forever),
+        None,
+        None,
+        None,
+        None,
+        false,
+    )];
+    let rows: Vec<Line> = super::rule_rows::rule_rows(&entries, NOW, false);
+    let screen: Screen = Screen::new(rows, None);
+    assert_screen_matches_section(&screen, "A System rule in wfwc rules");
+}

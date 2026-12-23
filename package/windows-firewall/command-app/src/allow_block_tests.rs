@@ -124,6 +124,104 @@ fn allow_program_shows_full_path_and_asks_before_changing() {
     assert_eq!(env.change_calls, 1);
 }
 
+/// Allowing System asks with its own words and stores the rule with System as its program.
+#[test]
+fn allow_system_asks_with_its_own_words_and_stores_system_as_program() {
+    let mut env = FakeEnvironment::new()
+        .with_input("y")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        });
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program("System", None, None, 17),
+    });
+    let (code, output) = run_words(&mut env, &["allow", "System"]);
+    assert_eq!(code, 0);
+    assert!(
+        output.contains("System is the core of Windows."),
+        "{output}"
+    );
+    assert!(
+        output.contains("Allowing it lets Windows do that on the internet."),
+        "{output}"
+    );
+    assert!(output.contains("Type y to do it anyway"), "{output}");
+    assert_eq!(env.change_calls, 1);
+    let recorded = &env.change_requests[0];
+    match recorded {
+        crate::environment::ConfirmedChange::PutAnswer {
+            seen,
+            answer,
+        } => match (&answer.target, seen) {
+            (
+                wfwc_rule_core::Target::Program {
+                    path,
+                    signer,
+                    ..
+                },
+                wfwc_service_messages::SeenTarget::Program {
+                    path: seen_path,
+                    signer: seen_signer,
+                },
+            ) => {
+                assert_eq!(path.as_str(), "System");
+                assert_eq!(seen_path.as_str(), "System");
+                assert!(signer.is_none());
+                assert!(seen_signer.is_none());
+            }
+            other => panic!("expected a program target, got {other:?}"),
+        },
+        other => panic!("expected a put answer, got {other:?}"),
+    }
+}
+
+/// Blocking System says what blocking means and asks `y anyway`.
+#[test]
+fn block_system_asks_with_its_own_words_and_anyway_question() {
+    let mut env = FakeEnvironment::new()
+        .with_input("y")
+        .with_change(ChangeAnswer::Changed {
+            undo_remaining_seconds: 60,
+            conflicts: Vec::new(),
+        });
+    env.service_resolve_answer = ReadAnswer::Value(ResolvedWord::Program {
+        program: FakeEnvironment::program("System", None, None, 17),
+    });
+    let (code, output) = run_words(&mut env, &["block", "System"]);
+    assert_eq!(code, 0);
+    assert!(
+        output.contains("System is the core of Windows."),
+        "{output}"
+    );
+    assert!(
+        output.contains("Blocking it stops Windows doing that on the internet."),
+        "{output}"
+    );
+    assert!(output.contains("Type y to do it anyway"), "{output}");
+    assert_eq!(env.change_calls, 1);
+}
+
+/// The rules list shows a System answer with the note that it is Windows itself.
+#[test]
+fn rules_list_shows_system_note() {
+    let mut env = FakeEnvironment::new();
+    env.service_answers_answer = ReadAnswer::Value(answers_view(vec![AnswerView {
+        rule: program_rule("System", Action::Allow),
+        remaining: Remaining::Forever,
+        folder_program_count: None,
+        folder_new_today: 0,
+        decided_by: wfwc_service_messages::DecidedBy::Person,
+    }]));
+    let (code, output) = run_words(&mut env, &["rules"]);
+    assert_eq!(code, 0);
+    assert!(output.contains("System"), "{output}");
+    assert!(
+        output.contains("Windows itself, which shares files and looks for other PCs"),
+        "{output}"
+    );
+}
+
 #[test]
 fn enter_alone_never_changes_anything() {
     let path = r"C:\Program Files\ShareX\ShareX.exe";

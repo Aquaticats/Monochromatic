@@ -997,3 +997,19 @@ fn followed_update_keeps_the_answer_id_and_name() {
     assert_eq!(desired.rules[0].name, windows_rule_name(&program));
     assert_eq!(program.id, "T1");
 }
+
+/// A rule for System names System as the program Windows stores in its rule.
+#[test]
+fn system_rule_names_system_as_its_program() {
+    let allow: Rule = program_rule("System", Action::Allow, None, None);
+    let files: Vec<PresentFile> = vec![present("System", None)];
+    let desired: DesiredRules = compute_windows_rules(std::slice::from_ref(&allow), &files, 0, 50);
+    assert!(desired.conflicts.is_empty());
+    assert_eq!(desired.rules, vec![exact_program_for(&allow, "System")]);
+    assert_eq!(desired.rules[0].program, Some(WindowsPath::new("System")));
+    let block: Rule = program_rule("System", Action::Block, None, None);
+    let blocked: DesiredRules = compute_windows_rules(std::slice::from_ref(&block), &files, 0, 50);
+    assert_eq!(blocked.rules.len(), 2);
+    assert_eq!(blocked.rules[0].program, Some(WindowsPath::new("System")));
+    assert_eq!(blocked.rules[1].program, Some(WindowsPath::new("System")));
+}

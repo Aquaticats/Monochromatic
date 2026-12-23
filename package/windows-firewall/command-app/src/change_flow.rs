@@ -163,7 +163,7 @@ fn allowed_program_still_blocked(
             signer: signer.clone(),
             source: wfwc_rule_core::ProgramSource::GivenPath,
             refused_count: 0,
-            runs_many_services: false,
+            runs_many_services: wfwc_rule_core::is_shared_service_host(path),
         },
         _ => return None,
     };
@@ -223,7 +223,7 @@ pub fn show_change_answer(
                         signer: signer.clone(),
                         source: wfwc_rule_core::ProgramSource::GivenPath,
                         refused_count: 0,
-                        runs_many_services: false,
+                        runs_many_services: wfwc_rule_core::is_shared_service_host(path),
                     },
                     _ => return 0,
                 };

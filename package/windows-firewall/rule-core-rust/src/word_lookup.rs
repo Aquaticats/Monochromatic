@@ -41,6 +41,17 @@ use crate::update_following::{
 /// ```
 use crate::windows_path::WindowsPath;
 /// What:
+///     `crate::windows_programs::is_shared_service_host` is the one test for `svchost.exe`,
+///     which runs many Windows services.
+/// Why:
+///     The lookup flags a shared host through that one test instead of spelling the file name here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isSharedServiceHost } from './windows_programs.ts';
+/// ```
+use crate::windows_programs::is_shared_service_host;
+/// What:
 ///     `crate::word_lookup_text` recognizes paths and numbers and compares names.
 /// Why:
 ///     This file calls those spelling checks before and during matching a word.
@@ -88,13 +99,6 @@ pub use crate::word_lookup_types::{
     RefusedProgram,
     ResolvedWord,
 };
-
-/// What:
-///     `SHARED_HOST_FILE_NAME` is the one program file that runs many Windows services.
-/// Why:
-///     Finding `svchost.exe` must say so,
-///     because allowing it allows every service it hosts.
-const SHARED_HOST_FILE_NAME: &str = "svchost.exe";
 
 /// What:
 ///     `resolve_word` turns one typed word into the file or folder it means,
@@ -508,7 +512,8 @@ fn into_program_match(candidate: Candidate) -> ProgramMatch {
 }
 
 /// What:
-///     `runs_many_services` says whether a path is `svchost.exe`.
+///     `runs_many_services` says whether a path is `svchost.exe`,
+///     asking the one classifier in `crate::windows_programs`.
 /// Why:
 ///     Allowing that one file allows every Windows service it hosts.
 ///
@@ -517,11 +522,8 @@ fn into_program_match(candidate: Candidate) -> ProgramMatch {
 /// function runsManyServices(path: WindowsPath): boolean
 /// ```
 fn runs_many_services(path: &WindowsPath) -> bool {
-    let file_name: &str = match path.file_name() {
-        Some(name) => name,
-        None => return false,
-    };
-    return file_name.to_lowercase() == SHARED_HOST_FILE_NAME;
+    // The shared-host decision lives only in `crate::windows_programs`.
+    return is_shared_service_host(path);
 }
 
 /// What:

@@ -357,3 +357,38 @@ fn stopped_list_names_the_rule_that_blocked_it_when_windows_allows_by_default() 
         "output: {output}"
     );
 }
+
+/// System is listed with the note that it is Windows itself,
+/// and an ordinary file named System is not.
+#[test]
+fn stopped_list_shows_system_note_only_for_windows_itself() {
+    let time: &str = "2026-12-22T18:15:00Z";
+    let mut env = FakeEnvironment::new();
+    env.service_stopped_answer = ReadAnswer::Value(StoppedView {
+        recording: true,
+        today: "2026-12-22".to_string(),
+        left_out_count: 0,
+        entries: vec![FakeEnvironment::stopped_row("System", 17, time)],
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0);
+    assert!(
+        output.contains("Windows itself, which shares files and looks for other PCs"),
+        "{output}"
+    );
+    assert_eq!(env.last_shown.len(), 1);
+    assert_eq!(env.last_shown[0].path.as_str(), "System");
+
+    let mut ordinary = FakeEnvironment::new();
+    ordinary.service_stopped_answer = ReadAnswer::Value(StoppedView {
+        recording: true,
+        today: "2026-12-22".to_string(),
+        left_out_count: 0,
+        entries: vec![FakeEnvironment::stopped_row(r"C:\Tools\System", 3, time)],
+    });
+    let (_code2, output2) = run_words(&mut ordinary, &[]);
+    assert!(
+        !output2.contains("Windows itself"),
+        "a real file called System must stay ordinary: {output2}"
+    );
+}
