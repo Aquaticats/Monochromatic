@@ -95,6 +95,7 @@ use crate::command::Update;
 /// import { PendingVisibleLookup, VisibleTrackLookupRequest } from "./controllerMeasures";
 /// ```
 use crate::controller_measures::{
+    PendingStartDecision,
     PendingVisibleLookup,
     VisibleTrackLookupRequest,
 };
@@ -420,6 +421,13 @@ pub(crate) struct Controller {
     ///  and keeps at most one request in flight so scrolling cannot pile requests up.
     pub(crate) pending_visible_lookup: Option<PendingVisibleLookup>,
     /// What:
+    ///      `pending_start_decision: Option<PendingStartDecision>`.
+    ///  The cached decision request sent by a table-hit start,
+    ///      if any.
+    /// Why:
+    ///       The deck line needs the cached peak by message without delaying the start.
+    pub(crate) pending_start_decision: Option<PendingStartDecision>,
+    /// What:
     ///      `queued_visible_lookup: Option<VisibleTrackLookupRequest>`.
     ///  The newest visible-row lookup held until the in-flight one answers.
     /// Why:
@@ -603,6 +611,7 @@ impl Controller {
             peak_generation: 0,
             pending_peak: None,
             previous_peaks: Vec::new(),
+            pending_start_decision: None,
             pending_visible_lookup: None,
             queued_visible_lookup: None,
             visible_lookup_generation: 0,
@@ -681,6 +690,7 @@ impl Controller {
         self.peak_generation = self.peak_generation.wrapping_add(1);
         let generation = self.peak_generation;
         self.retire_pending_peak();
+        self.pending_start_decision = None;
         // What:     Read the saved gain from the lock-free table on the controller's own thread.
         // Why:      A start reads memory instead of sending a cache request that could wait behind a busy actor.
         //
@@ -700,6 +710,14 @@ impl Controller {
                 // ```
                 self.gain_change.start_track(spec.rate, spec.channels, gain);
                 self.pending_peak = None;
+                // What:     Ask the actor for the cached decision by message without waiting.
+                // Why:      The table holds only the gain, so the deck line still needs the cached peak.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.requestStartDecision(path, generation);
+                // ```
+                self.request_start_decision(path, generation);
             }
             None => {
                 // What:     Start at the ceiling gain and spawn the measuring worker for the miss.
@@ -849,6 +867,7 @@ impl Controller {
     /// ```
     pub(crate) fn poll_pending_peak(&mut self) -> bool {
         self.collect_previous_peaks();
+        let published_start_decision = self.poll_start_decision();
         // What:     `let status = match self.pending_peak.as_ref() { ... }`. Borrow the
         //           optional pending handle and poll it, or return if none exists.
         // Why:      Avoid moving the receiver unless a ready or closed status tells us to
@@ -874,7 +893,7 @@ impl Controller {
             // ```ts
             // return false;
             // ```
-            None => return false,
+            None => return published_start_decision,
         };
         // What:     `self.handle_peak_status(status)`. Apply common status handling.
         //           Tail expression returns whether a current gain was applied.
@@ -884,7 +903,7 @@ impl Controller {
         // ```ts
         // return this.handlePeakStatus(status);
         // ```
-        return self.handle_peak_status(status);
+        return self.handle_peak_status(status) || published_start_decision;
     }
 
     /// What:

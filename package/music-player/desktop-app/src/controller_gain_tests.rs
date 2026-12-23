@@ -524,3 +524,81 @@ fn a_seek_during_hand_over_keeps_the_audible_tracks_level_moving() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A table-hit start asks the cache actor for the cached decision by message and publishes its peak later.
+/// What:
+///     `a_table_hit_publishes_the_cached_peak_by_message_without_waiting` starts a track whose page was never opened.
+/// Why:
+///     The gain table holds only the gain; dropping the decision measure would leave the deck peak blank before the sweep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Seed a cached decision and table gain, hold the actor, start the track, release, poll the emitted measure.
+/// ```
+#[test]
+fn a_table_hit_publishes_the_cached_peak_by_message_without_waiting() {
+    let dir = temp_cache("start-decision");
+    let path = dir.join("never-opened.flac");
+    std::fs::write(&path, b"payload").expect("the fixture track should be written");
+    let cache = CacheHandle::open_at(dir.join("peak-cache"));
+    let decision = Decision {
+        gain: 0.37,
+        kind: DecisionKind::FullScanExact,
+        measured_peak: 0.83,
+        duration_secs: 5.0,
+    };
+    cache.upsert_path(&path, decision);
+    cache.flush();
+    cache.seed_gain_for_test(&path, decision.gain);
+    let recorded: std::sync::Arc<std::sync::Mutex<Vec<(PathBuf, crate::track_measure::TrackMeasure)>>> =
+        std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let sink = std::sync::Arc::clone(&recorded);
+    let mut controller = Controller::new(
+        Box::new(move |update| {
+            if let Update::Measures(measures) = update {
+                sink.lock()
+                    .expect("the recorded measures lock")
+                    .extend(measures);
+            }
+        }),
+        None,
+        cache.clone(),
+    );
+    let hold = cache.hold_actor_for_test();
+    let started = Instant::now();
+    controller.prepare_peak_for_path(&path, spec(RATE, 1));
+    let elapsed = started.elapsed();
+    assert!(approx_eq(controller.gain_change.current_gain(), decision.gain));
+    assert!(controller.pending_peak.is_none());
+    assert!(controller.pending_start_decision.is_some());
+    assert!(
+        elapsed < Duration::from_millis(500),
+        "a table-hit start waited {elapsed:?} for the held cache actor"
+    );
+    assert!(
+        recorded.lock().expect("the recorded measures lock").is_empty(),
+        "no measure arrived before the held actor answered"
+    );
+    let _ = hold.send(());
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        controller.poll_pending_peak();
+        if !recorded.lock().expect("the recorded measures lock").is_empty() {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "the start decision measure did not arrive in time"
+        );
+        thread::sleep(Duration::from_millis(10));
+    }
+    let shown = recorded.lock().expect("the recorded measures lock").clone();
+    assert_eq!(shown.len(), 1);
+    assert_eq!(shown[0].0, path);
+    assert_eq!(
+        shown[0].1,
+        crate::track_measure::measure_from_decision(&decision),
+        "the deck line received the cached decision's peak and duration"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

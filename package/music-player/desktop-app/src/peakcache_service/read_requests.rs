@@ -35,6 +35,9 @@ pub(crate) enum Read {
         path: PathBuf,
         /// One-shot channel carrying the answer.
         reply: SyncSender<Option<Decision>>,
+        /// Controller thread to wake after the answer is sent,
+        /// or `None` when the caller waits on the reply channel itself.
+        wake: Option<Thread>,
     },
     /// Check which of `paths` already carry an exact cached decision.
     KnownPaths {

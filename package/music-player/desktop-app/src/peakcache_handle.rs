@@ -162,10 +162,51 @@ impl CacheHandle {
         if !self.read_tx.send(Read::GetPath {
             path: path.to_path_buf(),
             reply: reply_tx,
+            wake: None,
         }) {
             return None;
         }
         return reply_rx.recv().ok().flatten();
+    }
+
+    /// What:
+    ///     `pub(crate) fn request_decision_with_wake(&self, path, wake)` queues one track's cached decision lookup
+    ///     and returns the receiver its answer will arrive on without waiting for the actor.
+    /// Why:
+    ///     A start that read its gain from memory still needs the cached peak for the deck line without blocking
+    ///     the controller thread; the actor unparks `wake` after sending the answer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// requestDecisionWithWake(path: string, wake: WorkerRef): Receiver<Decision | null> | null {
+    ///   const [replyTx, replyRx] = oneShot();
+    ///   if (!this.readTx.send({ kind: "getPath", path, reply: replyTx, wake })) return null;
+    ///   return replyRx;
+    /// }
+    /// ```
+    pub(crate) fn request_decision_with_wake(
+        &self,
+        path: &Path,
+        wake: std::thread::Thread,
+    ) -> Option<mpsc::Receiver<Option<Decision>>> {
+        // What:     Create the one-shot reply channel and queue the lookup with the thread to wake.
+        // Why:      The answer arrives on the controller loop after the actor handles the request.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [replyTx, replyRx] = oneShot();
+        // if (!this.readTx.send({ kind: "getPath", path, reply: replyTx, wake })) return null;
+        // return replyRx;
+        // ```
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if !self.read_tx.send(Read::GetPath {
+            path: path.to_path_buf(),
+            reply: reply_tx,
+            wake: Some(wake),
+        }) {
+            return None;
+        }
+        return Some(reply_rx);
     }
 
     /// What:

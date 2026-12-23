@@ -110,8 +110,12 @@ pub(super) fn run(
                 Read::GetPath {
                     path,
                     reply,
+                    wake,
                 } => {
                     let _ = reply.send(actor.get_path(&path));
+                    if let Some(thread) = wake {
+                        thread.unpark();
+                    }
                 }
                 Read::KnownPaths {
                     paths,

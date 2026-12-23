@@ -57,6 +57,7 @@ fn actor_stores_and_reads_decisions_by_path_without_decisions_db() {
     assert!(read_tx.send(Read::GetPath {
         path: tracks[0].clone(),
         reply: get_tx,
+        wake: None,
     }));
     let found = get_rx.recv().expect("get answered");
     assert_eq!(found, Some(sample_decision(0.5)));

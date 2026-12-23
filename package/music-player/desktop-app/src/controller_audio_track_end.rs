@@ -351,6 +351,7 @@ impl Controller {
         self.peak_generation = self.peak_generation.wrapping_add(1);
         self.retire_pending_peak();
         self.pending_peak = None;
+        self.pending_start_decision = None;
         // What:     Restore the audible track's gain movement state that was saved when staging started.
         // Why:      The level continues from where it was toward its late target instead of jumping to the table gain.
         //
