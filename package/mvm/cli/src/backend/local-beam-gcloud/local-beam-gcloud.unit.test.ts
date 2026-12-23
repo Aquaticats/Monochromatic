@@ -1446,6 +1446,19 @@ await describe({
       },
     },),
     it({
+      name: 'removes a stale record on the next create',
+      fn: async () => {
+        await using world = await buildWorld({},);
+        await plantStaleCreating(world, 'gone-01', 'beam',);
+        /**
+         What the create made.
+         */
+        const made = await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
+        expect(made.provider,).toBe('libvirt',);
+        expect(await world.records.read('gone-01',),).toBe(NO_PROVIDER_RECORD,);
+      },
+    },),
+    it({
       name: 'keeps the record of a machine made while the providers were being listed',
       fn: async () => {
         await using world = await buildWorld({},);

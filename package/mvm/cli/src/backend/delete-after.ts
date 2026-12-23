@@ -43,7 +43,7 @@ export function refuseDeleteAfterOnBackend({
     return;
   }
   throw new Error(
-    `--delete-after asks the provider to delete the machine after ${deleteAfter} whatever happens here, and the ${kind} backend's provider has no such setting, so nothing was created: drop --delete-after, or use --backend gcloud, whose Compute Engine machines carry --max-run-duration with --instance-termination-action=DELETE`,
+    `--delete-after asks the provider to delete the machine after ${deleteAfter} whatever happens here, and the ${kind} backend's provider has no such setting, so nothing was created: drop --delete-after, or use --backend gcloud, whose Google Cloud Compute Engine machines carry --max-run-duration with --instance-termination-action=DELETE`,
   );
 }
 
