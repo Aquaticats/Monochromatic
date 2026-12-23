@@ -110,7 +110,8 @@ fn valid_gain(gain: f32) -> Option<f64> {
 ///       The realtime callback multiplies the running gain by this one factor per
 ///  frame instead of calling `powf` on every sample.
 /// Gotcha:
-///    The caller must reject a zero `sample_rate` first: dividing by zero would make
+///    The caller must reject a zero `sample_rate` first:
+///      dividing by zero would make
 ///  an infinite step.
 ///
 /// In TS you'd write (pseudocode):
@@ -167,7 +168,9 @@ fn step_factor_for(
 ///  and the per-frame multiplier that moves the current gain to the target.
 ///  The caller owns it by value,
 ///  so no lock or allocation stands between the audio callback and this state.
-///  Siblings a reader might expect (`Arc<Mutex<...>>`, a trait object, a boxed type)
+///  Siblings a reader might expect (`Arc<Mutex<...>>`,
+///      a trait object,
+///      a boxed type)
 ///  would add shared ownership or indirection the realtime path must not carry.
 /// Why:
 ///       The audio callback asks one value to apply a late gain without jumps and
@@ -187,7 +190,9 @@ pub struct LateGainChange {
     /// What:
     ///     `sample_rate: u32`.
     ///  Frames per second per channel of the track being played.
-    ///  `u32` (siblings `u16` too narrow at 192000, `u64` overkill, `i32` never negative)
+    ///  `u32` (siblings `u16` too narrow at 192000,
+    ///     `u64` overkill,
+    ///     `i32` never negative)
     ///  matches `AudioSpec::rate`.
     /// Why:
     ///      The per-frame decibel step is the one-decibel limit spread over this many frames.
@@ -200,10 +205,12 @@ pub struct LateGainChange {
     /// What:
     ///     `channels: u16`.
     ///  Samples per frame in the interleaved buffer.
-    ///  `u16` (sibling `usize` would invite width confusion; `u8` caps too low)
+    ///  `u16` (sibling `usize` would invite width confusion;
+    ///     `u8` caps too low)
     ///  matches `AudioSpec::channels`.
     /// Why:
-    ///      Every channel of one frame gets the same gain, so one advance belongs to one
+    ///      Every channel of one frame gets the same gain,
+    ///     so one advance belongs to one
     ///  run of this many samples.
     ///
     /// In TS you'd write (pseudocode):
@@ -213,7 +220,8 @@ pub struct LateGainChange {
     channels: u16,
     /// What:
     ///     `current_gain: f64`.
-    ///  The linear gain applied right now, between zero and one.
+    ///  The linear gain applied right now,
+    ///     between zero and one.
     ///  `f64` (sibling `f32`) because repeated per-frame multiplications over minutes must
     ///  not drift the level past its target or its rate limit.
     /// Why:
@@ -226,7 +234,8 @@ pub struct LateGainChange {
     current_gain: f64,
     /// What:
     ///     `target_gain: f64`.
-    ///  The linear gain the level moves toward, or the starting gain when no change is due.
+    ///  The linear gain the level moves toward,
+    ///     or the starting gain when no change is due.
     ///  `f64` (sibling `f32`) so a comparison against `current_gain` sees the exact same
     ///  value the movement clamps to.
     /// Why:
@@ -266,7 +275,8 @@ impl LateGainChange {
     ///       A new track must begin at its own level immediately,
     ///  even while the track before it was in the middle of a slow level change.
     /// Gotcha:
-    ///    A starting gain that is zero, negative or not finite falls back to `1.0`;
+    ///    A starting gain that is zero,
+    ///      negative or not finite falls back to `1.0`;
     ///  a gain above one is clamped to `1.0`.
     ///
     /// In TS you'd write (pseudocode):
@@ -371,11 +381,15 @@ impl LateGainChange {
     ///  `target_gain: f32` (sibling `f64`) matches `normalization_gain`'s return type.
     /// Why:
     ///       A gain that arrives after a track started changes the target without jumping
-    ///  the level, and a second answer during a movement redirects from where the level is now.
+    ///  the level,
+    ///      and a second answer during a movement redirects from where the level is now.
     /// Gotcha:
-    ///    A target that is zero, negative or not finite is ignored and the previous target
-    ///  stays; a target above one is clamped to `1.0`.
-    ///    A zero sample rate has no time base, so the target applies at once.
+    ///    A target that is zero,
+    ///      negative or not finite is ignored and the previous target
+    ///  stays;
+    ///      a target above one is clamped to `1.0`.
+    ///    A zero sample rate has no time base,
+    ///      so the target applies at once.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -481,8 +495,10 @@ impl LateGainChange {
     ///       The Android realtime audio callback owns this state and calls this for each block,
     ///  so the late gain changes smoothly and a paused output passes no frames and stays still.
     /// Gotcha:
-    ///    Complete frames only: trailing samples shorter than one frame stay untouched and
-    ///  do not advance the gain. A zero channel count leaves the buffer and level unchanged.
+    ///    Complete frames only:
+    ///      trailing samples shorter than one frame stay untouched and
+    ///  do not advance the gain.
+    ///      A zero channel count leaves the buffer and level unchanged.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -622,11 +638,12 @@ impl LateGainChange {
     /// What:
     ///      `pub fn current_gain(&self) -> f32`.
     ///  Report the linear gain the next frame will use.
-    ///  `&self` borrows read-only; `f32` (sibling `f64`) matches the sample width so tests
+    ///  `&self` borrows read-only;
+    ///      `f32` (sibling `f64`) matches the sample width so tests
     ///  and callers see the level actually applied.
     /// Why:
-    ///       Tests and callers can observe the level without decoding a sample, and the
-    ///  callback can show the saved level if it needs to.
+    ///       Tests and callers can observe the level without decoding a sample,
+    ///      and the callback can show the saved level if it needs to.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -647,9 +664,11 @@ impl LateGainChange {
     /// What:
     ///      `pub fn target_gain(&self) -> f32`.
     ///  Report the linear gain the level is moving toward or resting at.
-    ///  `&self` borrows read-only; `f32` (sibling `f64`) matches the gain callers passed in.
+    ///  `&self` borrows read-only;
+    ///      `f32` (sibling `f64`) matches the gain callers passed in.
     /// Why:
-    ///       Tests and callers can confirm which target is active, including an ignored
+    ///       Tests and callers can confirm which target is active,
+    ///      including an ignored
     ///  invalid target that left the old one in place.
     ///
     /// In TS you'd write (pseudocode):

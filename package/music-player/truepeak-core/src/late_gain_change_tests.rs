@@ -75,10 +75,15 @@ fn per_frame_ratio(rate: u32) -> f64 {
     );
 }
 
-/// No window of one second moves by more than the named limit, up or down, at every listed rate.
+/// No window of one second moves by more than the named limit,
+/// up or down,
+/// at every listed rate.
 /// What:
 ///     `no_one_second_window_exceeds_the_limit` runs a ramp through one-second sliding windows
-///     at 8000, 44100, 48000, 96000 and 192000 frames per second in both directions.
+///     at 8000,
+/// 44100,
+/// 48000,
+/// 96000 and 192000 frames per second in both directions.
 /// Why:
 ///     The owner's limit is the core safety requirement for a late gain arriving mid-song.
 ///
@@ -163,7 +168,8 @@ fn no_one_second_window_exceeds_the_limit() {
     }
 }
 
-/// The level reaches the target exactly and stays there, up and down.
+/// The level reaches the target exactly and stays there,
+/// up and down.
 /// What:
 ///     `arrival_at_target_is_exact_and_stays` runs a full ramp in both directions at 48000
 ///     frames per second and inspects the arrival frame and a later settled block.
@@ -309,7 +315,8 @@ fn target_changed_midway_starts_from_the_current_level() {
     );
 }
 
-/// A new track applies its starting gain at once, whatever the old track was doing.
+/// A new track applies its starting gain at once,
+/// whatever the old track was doing.
 /// What:
 ///     `new_track_starts_at_its_gain_without_movement` interrupts a downward movement,
 ///     starts a mono 44100 Hz track at another gain,
@@ -447,7 +454,8 @@ fn user_volume_is_not_rate_limited() {
     );
 }
 
-/// Gain 1.0 with volume 1.0 leaves samples bit-identical, settled from the start and after arrival.
+/// Gain 1.0 with volume 1.0 leaves samples bit-identical,
+/// settled from the start and after arrival.
 /// What:
 ///     `unity_gain_and_volume_leave_samples_bit_identical` scales a set of finite samples with
 ///     gain 1.0 and volume 1.0 in both settled situations.
@@ -491,10 +499,15 @@ fn unity_gain_and_volume_leave_samples_bit_identical() {
     }
 }
 
-/// Degenerate gains, sample rates, channels and partial frames neither panic nor poison the state.
+/// Degenerate gains,
+/// sample rates,
+/// channels and partial frames neither panic nor poison the state.
 /// What:
-///     `degenerate_inputs_do_not_panic` checks zero, negative, `NaN` and infinite gains,
-///     a zero sample rate, zero channels and a trailing partial frame.
+///     `degenerate_inputs_do_not_panic` checks zero,
+/// negative,
+/// `NaN` and infinite gains,
+///     a zero sample rate,
+/// zero channels and a trailing partial frame.
 /// Why:
 ///     The realtime callback must never panic,
 ///     and callers need to know exactly what these boundary values do.

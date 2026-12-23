@@ -98,7 +98,8 @@ so playback cannot overflow the converter.
    uses one precomputed factor per target and sample rate with no allocation,
    lock or logging in the audio callback,
    and costs one multiplication per sample once settled.
-   A zero, negative or non-finite starting gain falls back to `1.0` and such a late target is ignored;
+   A zero,
+   negative or non-finite starting gain falls back to `1.0` and such a late target is ignored;
    a gain above one clamps to `1.0`;
    a zero sample rate applies the target at once;
    a zero channel count leaves the samples and level untouched;
