@@ -221,28 +221,35 @@ class ReadOnlyFolderWriteFailureTest {
         )
     }
 
-    /** Only an unambiguous fact selects the card or shared-folder texts; unknown stays the last text. */
+    /** An unambiguous card write-protection fact selects the card text, and unknown stays the last text. */
     @Test
-    fun unproducedSituationsNeedAnUnambiguousFact() {
+    fun cardWriteProtectionNeedsAnUnambiguousFact() {
         assertEquals(
             ReadOnlyFolderWriteFailure.Situation(ReadOnlyFolderSituation.CARD_WRITE_PROTECTED),
             decideReadOnlyFolderWriteFailure(facts().copy(cardWriteProtected = true)),
         )
         assertEquals(
+            ReadOnlyFolderWriteFailure.Situation(
+                situation = ReadOnlyFolderSituation.ANYTHING_ELSE,
+                systemReason = SAMPLE_SYSTEM_REASON,
+            ),
+            decideReadOnlyFolderWriteFailure(facts().copy(cardWriteProtected = null)),
+        )
+    }
+
+    /** An unambiguous network-file-system fact selects the shared folder text, and unknown stays the last text. */
+    @Test
+    fun sharedFolderNeedsAnUnambiguousFact() {
+        assertEquals(
             ReadOnlyFolderWriteFailure.Situation(ReadOnlyFolderSituation.SHARED_FOLDER),
             decideReadOnlyFolderWriteFailure(facts().copy(networkFileSystem = true)),
         )
-        for (unknownFacts in listOf(
-            facts().copy(cardWriteProtected = null, networkFileSystem = null),
-            facts().copy(cardWriteProtected = false, networkFileSystem = false),
-        )) {
-            assertEquals(
-                ReadOnlyFolderWriteFailure.Situation(
-                    situation = ReadOnlyFolderSituation.ANYTHING_ELSE,
-                    systemReason = SAMPLE_SYSTEM_REASON,
-                ),
-                decideReadOnlyFolderWriteFailure(unknownFacts),
-            )
-        }
+        assertEquals(
+            ReadOnlyFolderWriteFailure.Situation(
+                situation = ReadOnlyFolderSituation.ANYTHING_ELSE,
+                systemReason = SAMPLE_SYSTEM_REASON,
+            ),
+            decideReadOnlyFolderWriteFailure(facts().copy(networkFileSystem = false)),
+        )
     }
 }
