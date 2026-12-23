@@ -1,10 +1,10 @@
 //! What:
 //! `cargo-shadow lean run`:
 //! the one pass of the lean-folder tools over this machine,
-//! cheapest mechanism first and the units pass last
-//! (run records,
+//! the short mechanisms first and the two long passes last
+//! (Podman,
+//! run records,
 //! toolchains,
-//! Podman,
 //! idle trees,
 //! older-compiler sweep and size caps).
 //! Why:
@@ -22,6 +22,9 @@
 //! the idle-trees pass 29 minutes,
 //! and the units pass was stopped 40 minutes in after about 700 of several thousand profile directories.
 //! In the plan's order that pass came second and starved the Podman pass.
+//! Podman runs before the other short mechanisms because it frees the drive space they need (issue 7254),
+//! and the pin read both the toolchain and tree passes consult happens only when the first of them is reached,
+//! so no long preparation keeps Podman from running.
 //! The run never starts `cargo`,
 //! never starts itself,
 //! and obeys one deadline;
@@ -270,61 +273,157 @@ pub fn run_lean(options: &RunOptions) -> i32 {
     // ```
     say(&mut summary, crate::lean_clock::lines());
     // What: `order` is the selected mechanisms in the order this run takes them.
-    // Why: only the trees and toolchains passes consult pins, so the order decides whether the pin files are read at all.
+    // Why: only the short mechanisms come before the long passes, so the order decides what a deadline cuts.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const order = runOrder(options.only)
     // ```
     let order: Vec<Mechanism> = run_order(&options.only);
-    // What: `pinned` and `blocked` are the pin set and the folders that blocked pin checks, read before any mechanism runs.
-    // Why: the trees pass and the toolchains pass ask the same set, and reading it before either runs keeps one answer for both.
+    // What: `fallback_settings` is the rustup settings file the pin read falls back to.
+    // Why: the pin read is lazy, so its settings path is kept here until the first pin-consulting mechanism is reached.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [pinned, blocked] = pinsForRun(order, checkouts, join(rustupHome, 'settings.toml'), base, fallbackSettingsPath(), deadline)
+    // const fallbackSettings = fallbackSettingsPath()
     // ```
-    let (pinned, blocked): (Pins, Vec<String>) = pins_for_run(
+    let fallback_settings: PathBuf = crate::lean_rustup_toolchains::fallback_settings_path();
+    // What: `run_mechanisms` walks `order` and calls the two closures for the pin read and one mechanism.
+    // Why: both closures are seams a control can replace with stand-ins, and the pin read happens only when the first pin-consulting mechanism is reached.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // runMechanisms(order, options, deadline, state, progress, summary, readPins, runStep)
+    // ```
+    run_mechanisms(
         &order,
-        &checkouts,
-        &rustup_home.join("settings.toml"),
-        base.as_deref(),
-        &crate::lean_rustup_toolchains::fallback_settings_path(),
+        options,
         &deadline,
+        state.as_deref(),
+        &mut progress,
+        &mut summary,
+        |read_deadline: &Deadline| -> (Pins, Vec<String>) {
+            return pins_for_run(
+                &order,
+                &checkouts,
+                &rustup_home.join("settings.toml"),
+                base.as_deref(),
+                &fallback_settings,
+                read_deadline,
+            );
+        },
+        |mechanism: Mechanism,
+         step_deadline: &Deadline,
+         step_progress: &Progress,
+         pinned: &Pins|
+         -> MechanismReport {
+            let context: RunContext = RunContext {
+                options,
+                deadline: *step_deadline,
+                environment: &environment,
+                checkouts: &checkouts,
+                pinned,
+                base: base.as_deref(),
+                cargo_home: &cargo_home,
+                rustup_home: &rustup_home,
+                progress: step_progress,
+            };
+            return run_mechanism(mechanism, &context);
+        },
     );
-    // What: report the shared mount observations once for the mechanisms that consult pins.
-    // Why: selecting both trees and toolchains must not repeat a potentially long list.
+    say(&mut summary, space_lines(&measured));
+    if deadline.passed() {
+        say(&mut summary, vec![deadline_note(options, state.as_deref())]);
+    }
+    return 0;
+}
+
+/// What:
+/// `fn run_mechanisms(...)` walks the selected mechanisms in order,
+/// reads pins lazily,
+/// and records where a long pass stopped.
+/// Why:
+/// The walk is the one place the run's order is applied,
+/// and taking the pin read and the step as closures lets a control run stand-ins through the same order and progress record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runMechanisms(order: Mechanism[], options: RunOptions, deadline: Deadline, state: string | undefined, progress: Progress, summary: string[], readPins: (deadline: Deadline) => [Pins, string[]], runStep: (mechanism: Mechanism, deadline: Deadline, progress: Progress, pinned: Pins) => MechanismReport): void
+/// ```
+fn run_mechanisms<P, R>(
+    order: &[Mechanism],
+    options: &RunOptions,
+    deadline: &Deadline,
+    state: Option<&Path>,
+    progress: &mut Progress,
+    summary: &mut Vec<String>,
+    mut read_pins: P,
+    mut run_step: R,
+) where
+    P: FnMut(&Deadline) -> (Pins, Vec<String>),
+    R: FnMut(Mechanism, &Deadline, &Progress, &Pins) -> MechanismReport,
+{
+    // What: `pinned` is the pin set every pin-consulting mechanism receives, empty until the first pin read.
+    // Why: records and Podman consult no pins, so no pin file is read before them.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (orderUsesPins(order)) say(summary, blocked)
+    // let pinned: Pins = new Pins(new Set())
     // ```
-    if order_uses_pins(&order) {
-        say(&mut summary, blocked);
-    }
+    let mut pinned: Pins = Pins::from_names(&std::collections::HashSet::new());
+    // What: `pins_read` says whether `read_pins` has run for this pass.
+    // Why: the toolchain and tree passes ask the same set, and reading it once keeps one answer for both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let pinsRead: boolean = false
+    // ```
+    let mut pins_read: bool = false;
     for mechanism in order {
-        let context: RunContext = RunContext {
-            options,
-            deadline,
-            environment: &environment,
-            checkouts: &checkouts,
-            pinned: &pinned,
-            base: base.as_deref(),
-            cargo_home: &cargo_home,
-            rustup_home: &rustup_home,
-            progress: &progress,
-        };
-        let report: MechanismReport = run_mechanism(mechanism, &context);
-        say(&mut summary, report.lines);
-        // A dry run removes nothing and reaches nothing new, so it never moves the recorded position.
+        // What: `mechanism_uses_pins(*mechanism)` asks whether this mechanism consults the pin set.
+        // Why: the pin read happens just before the first mechanism that needs it, never before the short mechanisms that do not.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (mechanismUsesPins(mechanism) && !pinsRead) { ... }
+        // ```
+        if mechanism_uses_pins(*mechanism) && !pins_read {
+            // What: `(found, lines)` is the pin set and the blocked-folder report from one pin read.
+            // Why: the read is at this point of the walk, after every short mechanism that came before it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const [found, lines] = readPins(deadline)
+            // ```
+            let (found, lines): (Pins, Vec<String>) = read_pins(deadline);
+            pinned = found;
+            pins_read = true;
+            say(summary, lines);
+        }
+        // What: `report` is what this mechanism did given the deadline, current progress and pin set.
+        // Why: the next mechanism and the progress record read its answer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const report = runStep(mechanism, deadline, progress, pinned)
+        // ```
+        let report: MechanismReport = run_step(*mechanism, deadline, &*progress, &pinned);
+        say(summary, report.lines);
+        // What: a non-dry run records the position of a long pass after its step returns.
+        // Why: a pass the deadline cut continues where it stopped, and a dry run records no position at all.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (state && longPass(mechanism) && !options.dryRun) { progress.set(pass, report.resumeAfter); progress.save(state) }
+        // ```
         if let (Some(directory), Some(pass), false) =
-            (state.as_deref(), long_pass(mechanism), options.dry_run)
+            (state, long_pass(*mechanism), options.dry_run)
         {
             progress.set(pass, report.resume_after);
             match progress.save(directory) {
                 Ok(()) => {}
                 Err(reason) => say(
-                    &mut summary,
+                    summary,
                     vec![format!(
                         "lean progress: could not record where this run stopped: {reason}"
                     )],
@@ -332,11 +431,20 @@ pub fn run_lean(options: &RunOptions) -> i32 {
             }
         }
     }
-    say(&mut summary, space_lines(&measured));
-    if deadline.passed() {
-        say(&mut summary, vec![deadline_note(options, state.as_deref())]);
-    }
-    return 0;
+}
+
+/// What:
+/// `fn mechanism_uses_pins(mechanism: Mechanism) -> bool` says whether a mechanism consults the pin set.
+/// Why:
+/// The pin read is delayed until the first mechanism that needs it,
+/// so records and Podman never wait for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mechanismUsesPins = (mechanism: Mechanism): boolean => mechanism === 'toolchains' || mechanism === 'trees';
+/// ```
+fn mechanism_uses_pins(mechanism: Mechanism) -> bool {
+    return matches!(mechanism, Mechanism::Toolchains | Mechanism::Trees);
 }
 
 /// What:
@@ -352,7 +460,7 @@ pub fn run_lean(options: &RunOptions) -> i32 {
 /// ```
 fn order_uses_pins(order: &[Mechanism]) -> bool {
     for mechanism in order {
-        if matches!(mechanism, Mechanism::Toolchains | Mechanism::Trees) {
+        if mechanism_uses_pins(*mechanism) {
             return true;
         }
     }

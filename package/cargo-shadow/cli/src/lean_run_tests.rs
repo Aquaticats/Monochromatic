@@ -1,5 +1,7 @@
 //! The order a lean run takes its mechanisms in:
-//! the cheap ones first and the units pass last,
+//! the short ones first,
+//! Podman first of them,
+//! and the units pass last,
 //! so a run that reaches its deadline cuts the pass that can afford to wait instead of the passes behind it.
 //! Why:
 //! Measured in the first run (2026-11-07T23:52:28-05:00 to 2026-11-08T01:24:39-05:00,
@@ -287,16 +289,347 @@ fn a_dry_run_counts_the_kept_trees_by_reason_and_answers_for_a_named_one() {
 }
 
 #[test]
-fn a_run_starts_with_the_cheap_mechanisms_and_ends_with_the_units_pass() {
+fn a_run_starts_with_the_short_mechanisms_and_ends_with_the_units_pass() {
     assert_eq!(
         run_order(&[]),
         vec![
+            Mechanism::Podman,
             Mechanism::Records,
             Mechanism::Toolchains,
-            Mechanism::Podman,
             Mechanism::Trees,
             Mechanism::Units
         ]
+    );
+}
+
+/// What:
+/// `fn stand_in_pins() -> (Pins, Vec<String>)` is the empty pin set a control's stand-in walk hands its steps.
+/// Why:
+/// A control of the order and progress record judges its own stand-ins and reads no pin file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const standInPins = (): [Pins, string[]] => [new Pins(new Set()), []]
+/// ```
+fn stand_in_pins() -> (Pins, Vec<String>) {
+    // What: the empty pin set and no blocked folder report.
+    // Why: a control whose stand-ins are its subject has no checkout to read pins from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [new Pins(new Set()), []]
+    // ```
+    return (Pins::from_names(&HashSet::new()), Vec::new());
+}
+
+/// A `units` step that outlasts the run's deadline does not keep `podman` from having run.
+/// The stand-ins walk the production order and record every step the loop reaches.
+#[test]
+fn a_units_step_that_outlasts_the_deadline_does_not_keep_podman_from_having_run() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    // What: `options` is a whole run whose deadline is short enough for the stand-in units step to outlast it.
+    // Why: the control needs the deadline to pass inside `units`, the state the issue's pass was in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const options = { dryRun: true, only: [], deadline: 200, start: '/', whyTrees: [] }
+    // ```
+    let options: RunOptions = RunOptions {
+        dry_run: true,
+        only: Vec::new(),
+        deadline: Duration::from_millis(200),
+        start: PathBuf::from("/"),
+        why_trees: Vec::new(),
+    };
+    // What: `deadline` is the one deadline the walk and its stand-ins share.
+    // Why: the stand-in units step waits past it, and the control reads whether Podman ran before it passed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const deadline = Deadline.after(options.deadline)
+    // ```
+    let deadline: Deadline = Deadline::after(options.deadline);
+    // What: `progress` and `summary` are what the walk writes its position and lines into.
+    // Why: the walk takes both as its own state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const progress = new Progress(); const summary: string[] = []
+    // ```
+    let mut progress: Progress = Progress::default();
+    let mut summary: Vec<String> = Vec::new();
+    // What: `started` is the order the stand-ins were reached in.
+    // Why: the control compares Podman's and Units's places in it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const started = []
+    // ```
+    let started: std::cell::RefCell<Vec<Mechanism>> = std::cell::RefCell::new(Vec::new());
+    // What: `podman_before_deadline` records whether Podman was reached while the deadline had not passed.
+    // Why: reaching Podman after the deadline is not the cleanup the issue asks for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let podmanBeforeDeadline = false
+    // ```
+    let podman_before_deadline: std::cell::RefCell<bool> = std::cell::RefCell::new(false);
+    super::run_mechanisms(
+        &run_order(&options.only),
+        &options,
+        &deadline,
+        None,
+        &mut progress,
+        &mut summary,
+        |_deadline: &Deadline| -> (Pins, Vec<String>) {
+            return stand_in_pins();
+        },
+        |mechanism: Mechanism,
+         at: &Deadline,
+         _step_progress: &Progress,
+         _pinned: &Pins|
+         -> MechanismReport {
+            started.borrow_mut().push(mechanism);
+            if mechanism == Mechanism::Podman {
+                *podman_before_deadline.borrow_mut() = !at.passed();
+            }
+            if mechanism == Mechanism::Units {
+                // What: the stand-in units step holds past the run's deadline.
+                // Why: it stands for a long step that does not end before the deadline.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // await sleep(250)
+                // ```
+                std::thread::sleep(Duration::from_millis(250));
+            }
+            // What: and answers one report line of its own.
+            // Why: the walk prints what every step reports.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return { lines: [`${mechanism}: stand-in`], resumeAfter: undefined }
+            // ```
+            return MechanismReport {
+                lines: vec![format!("{mechanism:?}: stand-in")],
+                resume_after: None,
+            };
+        },
+    );
+    let reached: Vec<Mechanism> = started.into_inner();
+    assert!(
+        reached.contains(&Mechanism::Podman),
+        "Podman must have been reached: {reached:?}"
+    );
+    let podman_at: usize = reached
+        .iter()
+        .position(|mechanism| {
+            return *mechanism == Mechanism::Podman;
+        })
+        .expect("Podman is in the reached list");
+    let units_at: usize = reached
+        .iter()
+        .position(|mechanism| {
+            return *mechanism == Mechanism::Units;
+        })
+        .expect("Units is in the reached list");
+    assert!(
+        podman_at < units_at,
+        "Podman runs before the long units step: {reached:?}"
+    );
+    assert!(
+        podman_before_deadline.into_inner(),
+        "Podman is reached before the deadline passes: {reached:?}"
+    );
+    assert!(
+        deadline.passed(),
+        "the stand-in units step must outlast the deadline so this control reached the state it tests"
+    );
+}
+
+/// A pin read that outlasts the deadline runs only where the first pin-consulting step is reached,
+/// after Podman and the run records have already run.
+#[test]
+fn a_pin_read_that_outlasts_the_deadline_does_not_keep_podman_from_having_run() {
+    let _own_state = crate::test_scratch::stated_state_directory::own();
+    let options: RunOptions = RunOptions {
+        dry_run: true,
+        only: Vec::new(),
+        deadline: Duration::from_millis(100),
+        start: PathBuf::from("/"),
+        why_trees: Vec::new(),
+    };
+    let deadline: Deadline = Deadline::after(options.deadline);
+    let mut progress: Progress = Progress::default();
+    let mut summary: Vec<String> = Vec::new();
+    let events: std::cell::RefCell<Vec<String>> = std::cell::RefCell::new(Vec::new());
+    super::run_mechanisms(
+        &run_order(&options.only),
+        &options,
+        &deadline,
+        None,
+        &mut progress,
+        &mut summary,
+        |_read_deadline: &Deadline| -> (Pins, Vec<String>) {
+            events.borrow_mut().push(String::from("pins"));
+            // What: the pin read holds past the deadline.
+            // Why: it stands for the long pin preparation a full pass does on every checkout.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // await sleep(150)
+            // ```
+            std::thread::sleep(Duration::from_millis(150));
+            return stand_in_pins();
+        },
+        |mechanism: Mechanism,
+         _step_deadline: &Deadline,
+         _step_progress: &Progress,
+         _pinned: &Pins|
+         -> MechanismReport {
+            events.borrow_mut().push(format!("{mechanism:?}"));
+            return MechanismReport {
+                lines: vec![format!("{mechanism:?}: stand-in")],
+                resume_after: None,
+            };
+        },
+    );
+    let reached: Vec<String> = events.into_inner();
+    let at = |name: &str| -> usize {
+        return reached
+            .iter()
+            .position(|event| {
+                return event == name;
+            })
+            .unwrap_or_else(|| panic!("no event `{name}`: {reached:?}"));
+    };
+    assert!(
+        at("Podman") < at("pins"),
+        "the pin read waits until after Podman: {reached:?}"
+    );
+    assert!(
+        at("Records") < at("pins"),
+        "the pin read waits until after the run records: {reached:?}"
+    );
+    assert!(
+        at("pins") < at("Toolchains"),
+        "the pin read happens just before the first step that asks for it: {reached:?}"
+    );
+}
+
+/// A run resumed after its deadline continues the long units step at the position the first run recorded.
+#[test]
+fn a_run_resumed_after_a_deadline_continues_where_the_units_step_stopped() {
+    let own = crate::test_scratch::stated_state_directory::own();
+    let state: PathBuf = own.directory().to_path_buf();
+    // What: `stopped_at` is the profile directory the first run's stand-in units step stopped at.
+    // Why: the second run's stand-in must be handed this same position from the record the first run wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stoppedAt = '/base/00/aaaa/debug'
+    // ```
+    let stopped_at: PathBuf = PathBuf::from("/base/00/aaaa/debug");
+    let options: RunOptions = RunOptions {
+        dry_run: false,
+        only: vec![Mechanism::Units],
+        deadline: Duration::from_secs(10),
+        start: PathBuf::from("/"),
+        why_trees: Vec::new(),
+    };
+    let mut progress: Progress = Progress::default();
+    let mut summary: Vec<String> = Vec::new();
+    super::run_mechanisms(
+        &run_order(&options.only),
+        &options,
+        &Deadline::after(Duration::from_millis(20)),
+        Some(&state),
+        &mut progress,
+        &mut summary,
+        |_read_deadline: &Deadline| -> (Pins, Vec<String>) {
+            return stand_in_pins();
+        },
+        |_mechanism: Mechanism,
+         at: &Deadline,
+         step_progress: &Progress,
+         _pinned: &Pins|
+         -> MechanismReport {
+            assert_eq!(
+                step_progress.after(LongPass::Units),
+                None,
+                "the first run starts at the front"
+            );
+            // What: the stand-in units step holds past the deadline and answers where it stopped.
+            // Why: it stands for the long step a deadline cuts and the position it records.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // await sleep(40); return { lines: ['units: stopped'], resumeAfter: stoppedAt }
+            // ```
+            std::thread::sleep(Duration::from_millis(40));
+            assert!(at.passed());
+            return MechanismReport {
+                lines: vec![String::from("units: stand-in stopped")],
+                resume_after: Some(stopped_at.clone()),
+            };
+        },
+    );
+    let (recorded, notes) = crate::lean_progress::read(&state);
+    assert!(notes.is_empty(), "{notes:?}");
+    assert_eq!(
+        recorded.after(LongPass::Units),
+        Some(stopped_at.as_path()),
+        "the first run recorded where the units step stopped"
+    );
+    // What: `resumed_progress` is the position record the next run loads.
+    // Why: the resumed run must continue where the first run stopped, not at the front.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const resumedProgress = recorded
+    // ```
+    let mut resumed_progress: Progress = recorded;
+    let mut resumed_summary: Vec<String> = Vec::new();
+    let seen_start: std::cell::RefCell<Option<PathBuf>> = std::cell::RefCell::new(None);
+    super::run_mechanisms(
+        &run_order(&options.only),
+        &options,
+        &Deadline::after(options.deadline),
+        Some(&state),
+        &mut resumed_progress,
+        &mut resumed_summary,
+        |_read_deadline: &Deadline| -> (Pins, Vec<String>) {
+            return stand_in_pins();
+        },
+        |_mechanism: Mechanism,
+         _at: &Deadline,
+         step_progress: &Progress,
+         _pinned: &Pins|
+         -> MechanismReport {
+            *seen_start.borrow_mut() = step_progress.after(LongPass::Units).map(Path::to_path_buf);
+            // What: the resumed stand-in finishes the remaining list and leaves no position.
+            // Why: a finished pass starts at the front next time.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return { lines: ['units: finished'], resumeAfter: undefined }
+            // ```
+            return MechanismReport {
+                lines: vec![String::from("units: stand-in finished")],
+                resume_after: None,
+            };
+        },
+    );
+    assert_eq!(
+        seen_start.into_inner(),
+        Some(stopped_at),
+        "the resumed run continued after the position the first run recorded"
+    );
+    let (cleared, _) = crate::lean_progress::read(&state);
+    assert_eq!(
+        cleared.after(LongPass::Units),
+        None,
+        "a pass that finished the list leaves no position"
     );
 }
 

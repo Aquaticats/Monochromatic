@@ -317,17 +317,18 @@ fn a_full_run_prints_the_cheap_mechanisms_before_the_units_pass() {
             })
             .unwrap_or_else(|| panic!("no line starts with `{prefix}`: {stdout}"));
     };
-    // The units pass is the one a three-hour deadline cuts off, so it must be last;
-    // the passes behind it in the plan's order are the ones that starved (measured 2026-11-08).
-    let cheapest_first: [&str; 5] = [
+    // The units pass is the one the run's deadline cuts off, so it must be last;
+    // the passes behind it in the plan's order are the ones that starved (measured 2026-11-08),
+    // and Podman comes first of the short steps because it frees the drive space they need (issue 7254).
+    let short_first: [&str; 5] = [
+        "podman:",
         "run records:",
         "toolchains:",
-        "podman:",
         "idle trees:",
         "older-compiler sweep:",
     ];
     let mut previous: usize = 0;
-    for prefix in cheapest_first {
+    for prefix in short_first {
         let here: usize = at(prefix);
         assert!(
             here >= previous,

@@ -3730,7 +3730,8 @@ what that keeps is every dated nightly and every tree the retired-toolchain arm 
 for as long as the record cannot be read,
 and a folder the pass may not search is the same freeze through the pin files inside it
 (Medium 4 of the same read).
-The pin reading runs only when a run selects the trees or toolchains pass.
+The pin reading runs only when a run reaches the first of the trees and toolchains passes it selects,
+after Podman and the run records when those are selected.
 Its walk stops at the run's deadline and reads no pin file after it,
 and the incomplete pins keep every dated nightly and remove no tree for a retired toolchain,
 with the line naming the deadline.
@@ -4195,12 +4196,15 @@ and a copied profile directory that is over its cap loses nothing until that gra
 ### The order a run takes its mechanisms in
 
 One deadline covers the whole run,
-so the run takes the cheapest mechanism first and the units pass last:
+so the run takes the short mechanisms first and the two long passes last:
+Podman,
 run records,
 toolchains,
-Podman,
 idle trees,
 then the older-compiler sweep and the size caps.
+Podman comes first of the short mechanisms because it frees the drive space the other steps need (issue 7254),
+and the pin read the toolchain and tree passes share happens only when the first of them is reached,
+so no long pass or pin preparation keeps Podman from running.
 Measured in the first run (2026-11-07T23:52:28-05:00 to 2026-11-08T01:24:39-05:00):
 2.5 minutes for records and toolchains together,
 20.5 minutes for Podman,
