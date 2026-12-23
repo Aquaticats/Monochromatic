@@ -42,7 +42,6 @@ use truepeak_core::music_folder_library::CacheFileEntry;
 use crate::music_folder_cache_folders::error_from_code;
 
 /// A record file over a real file that maps a failed sync to the full-card error kind.
-#[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task wraps descriptors in this file"))]
 pub(crate) struct SyncMappedFile {
     /// The open operating-system file whose descriptor closes when this value drops.
     pub(crate) file: File,
@@ -158,9 +157,8 @@ impl Drop for ProviderExecutor {
         let (sender, _) = mpsc::channel::<Box<dyn FnOnce() + Send + 'static>>();
         let old: mpsc::Sender<Box<dyn FnOnce() + Send + 'static>> = std::mem::replace(&mut self.sender, sender);
         drop(old);
-        if let Some(join) = self.join.take() {
-            let _ = join.join();
-        }
+        // Detach rather than join: a provider call that hangs must not make closing the app wait.
+        self.join.take();
     }
 }
 
@@ -199,7 +197,6 @@ impl JniKotlinStore {
     }
 
     /// Call the Kotlin list method and convert its result fields.
-    #[cfg_attr(not(test), expect(dead_code, reason = "the library-service integration in the next task lists cache files"))]
     pub(crate) fn list(&self) -> io::Result<Vec<CacheFileEntry>> {
         let outcome = self.with_env("list", |env| -> jni::errors::Result<Result<Vec<CacheFileEntry>, i32>> {
             let result_value: JValueOwned = env.call_method(
@@ -240,7 +237,6 @@ impl JniKotlinStore {
 }
 
 /// Read one Java string array into owned Rust strings.
-#[cfg_attr(not(test), expect(dead_code, reason = "the list call in the next task reads this string array"))]
 fn read_string_array(
     env: &mut Env<'_>,
     boxed: JObject<'_>,
@@ -256,7 +252,6 @@ fn read_string_array(
 }
 
 /// Read one Java long array into owned Rust numbers.
-#[cfg_attr(not(test), expect(dead_code, reason = "the list call in the next task reads this number array"))]
 fn read_long_array(
     env: &mut Env<'_>,
     boxed: JObject<'_>,

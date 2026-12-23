@@ -70,6 +70,7 @@ impl ActorState {
         unit: &str,
         listed: &PrivacyCacheListed,
         gain: f32,
+        kind: truepeak_core::DecisionKind,
     ) {
         // What:     Resolve the track's address from the registered view, returning when no view names it.
         // Why:      The table key is made from the track's whole address.
@@ -81,14 +82,14 @@ impl ActorState {
         let Some(uri) = self.address_of(unit, listed) else {
             return;
         };
-        // What:     Record the new gain under the key derived from the whole address.
+        // What:     Record the new gain through the shared ranking under the key derived from the whole address.
         // Why:      A start reads this entry without waiting for the actor's next fill step.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.gainTable.record(trackGainKey(uri), gain);
+        // this.gainRanking.record(this.gainTable, trackGainKey(uri), gain, kind, false);
         // ```
-        self.gain_table.record(track_gain_key(&uri), gain);
+        self.gain_ranking.record(&mut self.gain_table, track_gain_key(&uri), gain, kind, false);
     }
 
     /// Remove one track's table entry after its measurement was forgotten.
@@ -107,14 +108,14 @@ impl ActorState {
         let Some(uri) = self.address_of(unit, listed) else {
             return;
         };
-        // What:     Remove the address's key from the table.
+        // What:     Remove the address's key from the table and the shared ranking.
         // Why:      Its old gain must answer not known from now on.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.gainTable.remove(trackGainKey(uri));
+        // this.gainRanking.forget(this.gainTable, trackGainKey(uri));
         // ```
-        self.gain_table.remove(track_gain_key(&uri));
+        self.gain_ranking.forget(&mut self.gain_table, track_gain_key(&uri));
     }
 
     /// Drop stale entries and restart the fill when a view's listing changed.

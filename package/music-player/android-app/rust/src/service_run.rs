@@ -47,8 +47,8 @@ mod next_work_choice;
 /// Import the next-work event type selected for the actor loop.
 use next_work_choice::NextWork;
 
-/// A stable text description of the Android decode stack that produces the PCM the meter reads.
-const DECODER_STACK_DESCRIPTION: &str = "android:symphonia-0.6+opus-rev-5598766+f32le";
+/// Re-export the stable decode-stack description for the service's host tests.
+pub(crate) use crate::decoder_stack_description::DECODER_STACK_DESCRIPTION;
 
 /// Hash the decoder-stack description with the shared crate's `stack_id`.
 fn decoder_stack_id() -> u64 {
@@ -214,6 +214,12 @@ pub(crate) fn run(
                     secret,
                     sealed,
                 } => actor.receive_keystore_seal_finished(attempt, secret, sealed),
+                Read::MusicFolderLevels {
+                    levels,
+                } => actor.record_music_folder_levels(&levels),
+                Read::MusicFolderForgotten {
+                    uris,
+                } => actor.forget_music_folder_levels(&uris),
                 Read::SetStartableTracks {
                     request: startable,
                 } => actor.set_startable_request(startable),
