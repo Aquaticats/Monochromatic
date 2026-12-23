@@ -552,7 +552,8 @@ enum WorkerEvent {
     SegmentFinished {
         /// The configured segment name whose result this is.
         segment_name: String,
-        /// The rewritten, visible text to show, or `None` when the segment has no result.
+        /// The rewritten, visible text to show (empty when the check found nothing),
+        /// or `None` when the segment failed to run and its old value stays.
         text: Option<String>,
     },
     /// The shell finished drawing one result it was notified of.
@@ -1294,7 +1295,19 @@ pub fn run_the_worker(
             // `read_google_cloud_account_and_region()` reads this process's environment and files.
             let values = read_google_cloud_account_and_region();
             // `gcloud_text(&gcloud_configuration, &values)` borrows both and gives the masked rewritten text or `None`.
-            let text: Option<String> = gcloud_text(&gcloud_configuration, &values);
+            let masked_text: Option<String> = gcloud_text(&gcloud_configuration, &values);
+            // What:
+            // `.unwrap_or_default()` turns `None`, meaning neither account nor region was found, into an empty owned `String`.
+            // Why:
+            // Reading the Google Cloud files is a completed check: no known value replaces the folder's old value and clears its mark.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const found = gcloudText(configuration, values) ?? '';
+            // ```
+            let found_text: String = masked_text.unwrap_or_default();
+            // `Some(found_text)` wraps the completed check's text, possibly empty, as a fresh result.
+            let text: Option<String> = Some(found_text);
             // `WorkerEvent::SegmentFinished { ... }` carries the result to the main loop.
             let _send_result = segment_sender.send(WorkerEvent::SegmentFinished {
                 segment_name,
@@ -1377,12 +1390,25 @@ pub fn run_the_worker(
             // ```
             thread::spawn(move || {
                 // `read_a_code_backed_tool_version_result` reads the value through its reader, applies the rewrite and makes it visible.
-                let text: Option<String> = read_a_code_backed_tool_version_result(
+                let found_value: Option<String> = read_a_code_backed_tool_version_result(
                     &segment_name_owned,
                     &code_backed_folder,
                     &code_backed_machine,
                     rewrite.as_ref(),
                 );
+                // What:
+                // `.unwrap_or_default()` turns a reader's `None` into an empty owned `String`.
+                // Why:
+                // The reader checked the folder and environment and found no value,
+                // so the empty fresh result replaces the kept old value instead of leaving its mark.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const value = readACodeBackedToolVersionResult(...) ?? '';
+                // ```
+                let value_text: String = found_value.unwrap_or_default();
+                // `Some(value_text)` wraps the completed reader's text, possibly empty, as a fresh result.
+                let text: Option<String> = Some(value_text);
                 // `WorkerEvent::SegmentFinished { ... }` carries the result to the main loop.
                 let _send_result = segment_sender.send(WorkerEvent::SegmentFinished {
                     segment_name: segment_name_owned,
@@ -1485,16 +1511,17 @@ pub fn run_the_worker(
         // ```
         thread::spawn(move || {
             // What:
-            // `started_command.result()` consumes the handle, waits for the child and reads its text,
-            // giving `Option<String>` with `None` for a failed or ended child.
+            // `started_command.completed_result()` consumes the handle, waits for the child and reads its text,
+            // giving `Option<String>` with an empty text for a successful run with nothing to show
+            // and `None` for a failed or ended child.
             // Why:
-            // Only a successful command with usable output gives a result.
+            // A completed empty check replaces the kept value, while a failed child keeps it.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const version = started.result();
+            // const version = started.completedResult();
             // ```
-            let version: Option<String> = started_command.result();
+            let version: Option<String> = started_command.completed_result();
             // `match version` turns the optional version into the optional rewritten visible result text.
             let text: Option<String> = match version {
                 Some(version_text) => {
@@ -1508,10 +1535,10 @@ pub fn run_the_worker(
                     // const rewritten = textAfterRewrite(rewrite, versionText);
                     // ```
                     let rewritten: String = text_after_rewrite(rewrite.as_ref(), version_text);
-                    // `Some(visible(&rewritten))` wraps the visible rewritten text as present.
+                    // `Some(visible(&rewritten))` wraps the visible rewritten text (possibly empty) as present.
                     Some(visible(&rewritten))
                 }
-                // `None` means the command gave no result.
+                // `None` means the command failed or was ended, so its old value stays.
                 None => None,
             };
             // `WorkerEvent::SegmentFinished { ... }` carries the result to the main loop.
@@ -1660,165 +1687,156 @@ pub fn run_the_worker(
                 text,
             } => {
                 // What:
-                // `if let Some(result_text) = text` runs only when the segment produced a result.
+                // `if let Some(result_text) = text` runs when the segment reached a fresh result,
+                // including an empty text that says the check found nothing to show.
                 // Why:
-                // A failed Git status or an absent version gives no result file.
+                // A failed segment sends `None` and keeps its old value; a completed empty result replaces it and clears its mark.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (text !== undefined && text !== '') { writeAResult(...); }
+                // if (text !== undefined) { writeAResult(...); }
                 // ```
                 if let Some(result_text) = text {
                     // What:
-                    // `if !result_text.is_empty()` checks that there is text to store.
+                    // `write_a_result` writes the result (even empty) and records it as the folder's last value
+                    // or removes that value when the text is empty;
+                    // `results_folder.path()` borrows the folder path, `state_folder.as_deref()` lends the optional state folder as `Option<&Path>`.
                     // Why:
-                    // A segment with no visible value takes no result file.
+                    // The shell reads the result now and the next prompt can show it until a fresh one arrives.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // if (result_text.length > 0) { ... }
+                    // writeAResult(resultsFolder.path(), workingFolder, stateFolder, segmentName, resultText);
                     // ```
-                    if !result_text.is_empty() {
+                    write_a_result(
+                        results_folder.path(),
+                        &working_folder,
+                        state_folder.as_deref(),
+                        &segment_name,
+                        &result_text,
+                    );
+                    // What:
+                    // `if let Some(result_pipe) = result_pipe_file.as_mut()` writes one notification line
+                    // when the shell watches a result pipe.
+                    // Why:
+                    // zsh's `zle -F` handler wakes on this line and redraws the prompt without a key press.
+                    // A closed pipe is ignored so the worker still finishes its other segments.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // try { resultPipeFile?.write(RESULT_NOTIFICATION_LINE); } catch {}
+                    // ```
+                    if let Some(result_pipe) = result_pipe_file.as_mut() {
                         // What:
-                        // `write_a_result` writes the result and records it as the folder's last value;
-                        // `results_folder.path()` borrows the folder path, `state_folder.as_deref()` lends the optional state folder as `Option<&Path>`.
+                        // `write_all` writes the whole notification line and `flush` pushes it into the pipe now;
+                        // `.and_then(...)` runs the flush only after the write succeeds and `.is_ok()` asks whether both did.
                         // Why:
-                        // The shell reads the result now and the next prompt can show it until a fresh one arrives.
+                        // Only a notification the shell can receive gets a pending acknowledgement to wait for.
                         //
                         // In TS you'd write (pseudocode):
                         // ```ts
-                        // writeAResult(resultsFolder.path(), workingFolder, stateFolder, segmentName, resultText);
+                        // const notified = (() => { try { resultPipe.write(line); resultPipe.flush(); return true; } catch { return false; } })();
                         // ```
-                        write_a_result(
-                            results_folder.path(),
+                        let notified: std::io::Result<()> = result_pipe
+                            .write_all(RESULT_NOTIFICATION_LINE)
+                            .and_then(|_written| return result_pipe.flush());
+                        if notified.is_ok() {
+                            pending_result_acknowledgements += 1;
+                        }
+                    }
+                    // What:
+                    // On Windows `std::io::stdout()` borrows this worker's standard output,
+                    // `write_all` writes the fixed result line, and `flush` pushes it out now.
+                    // Why:
+                    // The PowerShell hook reads each line as a fresh result and repaints;
+                    // a failed write cannot stop the worker from finishing its other segments.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (process.platform === 'win32') {
+                    //   try { process.stdout.write(WINDOWS_RESULT_NOTIFICATION_LINE); } catch {}
+                    // }
+                    // ```
+                    #[cfg(windows)]
+                    {
+                        // `result_stdout` borrows standard output for this one notification.
+                        let mut result_stdout = std::io::stdout();
+                        // `_notified` keeps the write result to ignore a closed pipe.
+                        let _notified: std::io::Result<()> =
+                            result_stdout.write_all(WINDOWS_RESULT_NOTIFICATION_LINE);
+                        // `_flushed` keeps the flush result so the line leaves the buffer immediately.
+                        let _flushed: std::io::Result<()> = result_stdout.flush();
+                    }
+                    // What:
+                    // `if let Some(pid) = shell_process` sends fish `SIGUSR1` while its liveness pipe has no stop pending.
+                    // Why:
+                    // Fish's `--on-signal SIGUSR1` handler asks for a repaint so a late result shows without a key press.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (shellProcess !== undefined && livenessPipeHasNoPendingEnd(livenessProbeFile)) {
+                    //   kill(shellProcess, 'SIGUSR1');
+                    // }
+                    // ```
+                    #[cfg(unix)]
+                    if let Some(pid) = shell_process {
+                        // What:
+                        // `pipe_has_pending_end` says whether the liveness pipe already holds a stop byte or closed.
+                        // Why:
+                        // The design sends the shell a signal only while its pipe is open and this prompt still runs.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // let pipeHasPendingEnd = false;
+                        // if (livenessProbeFile !== undefined) {
+                        //   const watched = [{ fd: livenessProbeFile, events: POLLIN }];
+                        //   pipeHasPendingEnd = poll(watched, 0) > 0;
+                        // }
+                        // ```
+                        let mut pipe_has_pending_end: bool = false;
+                        if let Some(probe_file) = liveness_probe_file.as_ref() {
+                            // `watched` asks for readable bytes on the liveness pipe with no wait.
+                            let mut watched: [PollFd<'_>; 1] =
+                                [PollFd::new(probe_file, PollFlags::IN)];
+                            // `no_wait` is a zero timeout so the check returns at once.
+                            let no_wait: Timespec = Timespec {
+                                tv_sec: 0,
+                                tv_nsec: 0,
+                            };
+                            // `poll(&mut watched, Some(&no_wait))` answers how many watched descriptors are ready.
+                            match poll(&mut watched, Some(&no_wait)) {
+                                // `Ok(ready_count)` treats any ready descriptor as a pending end or closure.
+                                Ok(ready_count) => pipe_has_pending_end = ready_count > 0,
+                                // `Err(_)` treats an unreadable pipe as closed so no stale signal is sent.
+                                Err(_) => pipe_has_pending_end = true,
+                            }
+                        }
+                        // `if !pipe_has_pending_end` signals fish only when the pipe is still quiet and open.
+                        if !pipe_has_pending_end {
+                            // `kill_process(pid, Signal::USR1)` delivers fish's repaint signal;
+                            // `let _ = ...` ignores a shell that ended just before the signal.
+                            let _signal_result: Result<(), rustix::io::Errno> =
+                                kill_process(pid, Signal::USR1);
+                        }
+                    }
+                    // What:
+                    // `if let Some(painter) = reserved_rows_painter.as_mut()` paints when this prompt belongs to bash or PowerShell on Linux.
+                    // Why:
+                    // Each result that arrives repaints the reserved rows with the rows `render` would draw at that moment.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // painter?.paint(configuration, workingFolder, machine, resultsFolder.path(), stateFolder);
+                    // ```
+                    if let Some(painter) = reserved_rows_painter.as_mut() {
+                        // `painter.paint(...)` draws through the shared render and writes to the shell's terminal.
+                        painter.paint(
+                            &configuration,
                             &working_folder,
+                            &machine,
+                            results_folder.path(),
                             state_folder.as_deref(),
-                            &segment_name,
-                            &result_text,
                         );
-                        // What:
-                        // `if let Some(result_pipe) = result_pipe_file.as_mut()` writes one notification line
-                        // when the shell watches a result pipe.
-                        // Why:
-                        // zsh's `zle -F` handler wakes on this line and redraws the prompt without a key press.
-                        // A closed pipe is ignored so the worker still finishes its other segments.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // try { resultPipeFile?.write(RESULT_NOTIFICATION_LINE); } catch {}
-                        // ```
-                        if let Some(result_pipe) = result_pipe_file.as_mut() {
-                            // What:
-                            // `write_all` writes the whole notification line and `flush` pushes it into the pipe now;
-                            // `.and_then(...)` runs the flush only after the write succeeds and `.is_ok()` asks whether both did.
-                            // Why:
-                            // Only a notification the shell can receive gets a pending acknowledgement to wait for.
-                            //
-                            // In TS you'd write (pseudocode):
-                            // ```ts
-                            // const notified = (() => { try { resultPipe.write(line); resultPipe.flush(); return true; } catch { return false; } })();
-                            // ```
-                            let notified: std::io::Result<()> = result_pipe
-                                .write_all(RESULT_NOTIFICATION_LINE)
-                                .and_then(|_written| return result_pipe.flush());
-                            if notified.is_ok() {
-                                pending_result_acknowledgements += 1;
-                            }
-                        }
-                        // What:
-                        // On Windows `std::io::stdout()` borrows this worker's standard output,
-                        // `write_all` writes the fixed result line, and `flush` pushes it out now.
-                        // Why:
-                        // The PowerShell hook reads each line as a fresh result and repaints;
-                        // a failed write cannot stop the worker from finishing its other segments.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // if (process.platform === 'win32') {
-                        //   try { process.stdout.write(WINDOWS_RESULT_NOTIFICATION_LINE); } catch {}
-                        // }
-                        // ```
-                        #[cfg(windows)]
-                        {
-                            // `result_stdout` borrows standard output for this one notification.
-                            let mut result_stdout = std::io::stdout();
-                            // `_notified` keeps the write result to ignore a closed pipe.
-                            let _notified: std::io::Result<()> =
-                                result_stdout.write_all(WINDOWS_RESULT_NOTIFICATION_LINE);
-                            // `_flushed` keeps the flush result so the line leaves the buffer immediately.
-                            let _flushed: std::io::Result<()> = result_stdout.flush();
-                        }
-                        // What:
-                        // `if let Some(pid) = shell_process` sends fish `SIGUSR1` while its liveness pipe has no stop pending.
-                        // Why:
-                        // Fish's `--on-signal SIGUSR1` handler asks for a repaint so a late result shows without a key press.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // if (shellProcess !== undefined && livenessPipeHasNoPendingEnd(livenessProbeFile)) {
-                        //   kill(shellProcess, 'SIGUSR1');
-                        // }
-                        // ```
-                        #[cfg(unix)]
-                        if let Some(pid) = shell_process {
-                            // What:
-                            // `pipe_has_pending_end` says whether the liveness pipe already holds a stop byte or closed.
-                            // Why:
-                            // The design sends the shell a signal only while its pipe is open and this prompt still runs.
-                            //
-                            // In TS you'd write (pseudocode):
-                            // ```ts
-                            // let pipeHasPendingEnd = false;
-                            // if (livenessProbeFile !== undefined) {
-                            //   const watched = [{ fd: livenessProbeFile, events: POLLIN }];
-                            //   pipeHasPendingEnd = poll(watched, 0) > 0;
-                            // }
-                            // ```
-                            let mut pipe_has_pending_end: bool = false;
-                            if let Some(probe_file) = liveness_probe_file.as_ref() {
-                                // `watched` asks for readable bytes on the liveness pipe with no wait.
-                                let mut watched: [PollFd<'_>; 1] =
-                                    [PollFd::new(probe_file, PollFlags::IN)];
-                                // `no_wait` is a zero timeout so the check returns at once.
-                                let no_wait: Timespec = Timespec {
-                                    tv_sec: 0,
-                                    tv_nsec: 0,
-                                };
-                                // `poll(&mut watched, Some(&no_wait))` answers how many watched descriptors are ready.
-                                match poll(&mut watched, Some(&no_wait)) {
-                                    // `Ok(ready_count)` treats any ready descriptor as a pending end or closure.
-                                    Ok(ready_count) => pipe_has_pending_end = ready_count > 0,
-                                    // `Err(_)` treats an unreadable pipe as closed so no stale signal is sent.
-                                    Err(_) => pipe_has_pending_end = true,
-                                }
-                            }
-                            // `if !pipe_has_pending_end` signals fish only when the pipe is still quiet and open.
-                            if !pipe_has_pending_end {
-                                // `kill_process(pid, Signal::USR1)` delivers fish's repaint signal;
-                                // `let _ = ...` ignores a shell that ended just before the signal.
-                                let _signal_result: Result<(), rustix::io::Errno> =
-                                    kill_process(pid, Signal::USR1);
-                            }
-                        }
-                        // What:
-                        // `if let Some(painter) = reserved_rows_painter.as_mut()` paints when this prompt belongs to bash or PowerShell on Linux.
-                        // Why:
-                        // Each result that arrives repaints the reserved rows with the rows `render` would draw at that moment.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // painter?.paint(configuration, workingFolder, machine, resultsFolder.path(), stateFolder);
-                        // ```
-                        if let Some(painter) = reserved_rows_painter.as_mut() {
-                            // `painter.paint(...)` draws through the shared render and writes to the shell's terminal.
-                            painter.paint(
-                                &configuration,
-                                &working_folder,
-                                &machine,
-                                results_folder.path(),
-                                state_folder.as_deref(),
-                            );
-                        }
                     }
                 }
                 // What:

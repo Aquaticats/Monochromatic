@@ -553,30 +553,31 @@ impl StartedCommand {
     }
 
     /// What:
-    /// Waits for the child and gives the version text the entry's pattern keeps.
-    /// `Option<String>` is the text or `None` when the child failed,
+    /// Waits for a child that ran to completion and gives its version text,
+    /// with empty text for a successful run that had nothing to show.
+    /// `Option<String>` is the version text (possibly empty) or `None` when the child failed,
     /// was ended,
-    /// printed nothing,
-    /// or did not match.
+    /// or could not be waited for;
+    /// its sibling `String` could not tell a failed run from one that had nothing to show.
     /// Why:
-    /// A prompt shows a tool's version only when its command finished successfully,
-    /// and a killed child gives no result.
+    /// A finished check with nothing to show must replace the folder's kept value,
+    /// while a child that failed or was ended before finishing keeps it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// result(): string | undefined {
+    /// completedResult(): string | undefined {
     ///   const output = this.child.waitForOutput();
-    ///   if (!output.status.success) return undefined;
-    ///   return versionTextFromOutput(output.stdout, output.stderr, this.outputPattern);
+    ///   if (output === undefined || !output.status.success) return undefined;
+    ///   return versionTextFromOutput(output.stdout, output.stderr, this.outputPattern) ?? '';
     /// }
     /// ```
-    pub fn result(self) -> Option<String> {
+    pub fn completed_result(self) -> Option<String> {
         // What:
         // `wait_with_output()` waits for the child and reads both output streams,
         // returning the finished output or an I/O failure.
         // `.ok()` drops the failure and the `?` returns `None` when waiting failed.
         // Why:
-        // A child that could not be waited for has no result,
+        // A child that could not be waited for gives no fresh result,
         // and a killed child comes back with a non-success status.
         //
         // In TS you'd write (pseudocode):
@@ -588,7 +589,7 @@ impl StartedCommand {
         // What:
         // `output.status.success()` checks that the child exited with status 0 and no signal.
         // Why:
-        // A child ended early or ending with a failing status gives no result.
+        // A child ended early or ending with a failing status gives no fresh result and keeps the old value.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -605,9 +606,65 @@ impl StartedCommand {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return versionTextFromOutput(output.stdout, output.stderr, this.outputPattern);
+        // const text = versionTextFromOutput(output.stdout, output.stderr, this.outputPattern);
         // ```
         let pattern: Option<&OutputPattern> = self.output_pattern.as_ref();
-        return version_text_from_output(&output.stdout, &output.stderr, pattern);
+        // What:
+        // `version_text_from_output(...)` reads the version text and returns `None` when the successful run had nothing to show;
+        // `.unwrap_or_default()` replaces `None` with an empty owned `String`.
+        // Why:
+        // The worker must distinguish a completed check with nothing to show from a failed child.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return text ?? '';
+        // ```
+        let text: String =
+            version_text_from_output(&output.stdout, &output.stderr, pattern).unwrap_or_default();
+        // `Some(text)` wraps the completed check's text (possibly empty) as a fresh result.
+        return Some(text);
+    }
+
+    /// What:
+    /// Waits for the child and gives the version text the entry's pattern keeps,
+    /// or `None` when there is no text to show.
+    /// Why:
+    /// Its callers only ask for a non-empty version text,
+    /// while the worker asks `completed_result` to tell a completed empty check apart from a failure.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// result(): string | undefined {
+    ///   const text = this.completedResult();
+    ///   return text === undefined || text.length === 0 ? undefined : text;
+    /// }
+    /// ```
+    pub fn result(self) -> Option<String> {
+        // What:
+        // `completed_result()` consumes the handle and gives the finished text or `None` for a failure.
+        // Why:
+        // This method keeps the earlier answer that a silent or unmatched run has no version text.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const completed = this.completedResult();
+        // ```
+        let completed: Option<String> = self.completed_result();
+        // What:
+        // `match completed` turns an empty text into `None` and keeps any non-empty text.
+        // Why:
+        // Callers of `result` treat an empty version as no version.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (completed === undefined || completed.length === 0) return undefined;
+        // return completed;
+        // ```
+        return match completed {
+            // `Some(text) if !text.is_empty()` keeps a non-empty version text.
+            Some(text) if !text.is_empty() => Some(text),
+            // `_other` covers `None` from a failed child and `Some("")` from a run with nothing to show.
+            _other => None,
+        };
     }
 }

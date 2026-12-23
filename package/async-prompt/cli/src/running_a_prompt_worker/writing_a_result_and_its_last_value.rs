@@ -1,10 +1,13 @@
 //! What:
 //! Writes one segment result into the prompt's results folder
-//! and keeps the same text as the folder's last value in its state file.
+//! and keeps the same text as the folder's last value in its state file,
+//! removing the kept value when the fresh result is empty.
 //! Why:
 //! The shell reads results from the results folder as they arrive,
 //! and the next prompt in the same folder shows the last shown value of a slow segment
 //! until its fresh result arrives.
+//! An empty fresh result means the check ran and had nothing to show,
+//! so it replaces the kept value instead of leaving an old mark behind.
 //!
 
 /// Import the borrowed path type.
@@ -62,12 +65,14 @@ use crate::keeping_what_a_folder_needed::reading_and_writing_a_folders_state::{
 use crate::keeping_results_for_a_prompt::reading_writing_and_removing_results::write_result;
 
 /// What:
-/// Writes one segment's result text and records it as the folder's last value.
+/// Writes one segment's result text and records it as the folder's last value,
+/// or removes that kept value when the text is empty.
 /// `Option<&Path>` is the borrowed state folder or nothing when no state folder can be named;
 /// its sibling `Option<PathBuf>` would own the path and `Path` alone could not say the state is unavailable.
 /// Why:
 /// A result must reach the results folder even when the state file cannot be written,
-/// and the next prompt needs the text shown in the state file.
+/// and the next prompt needs the text shown in the state file,
+/// with nothing kept for a segment whose fresh result had nothing to show.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,17 +119,43 @@ pub fn write_a_result(
         // ```
         let mut kept: KeptForFolder = read_kept_state(working_folder, state_folder_path);
         // What:
-        // `.insert(segment_name.to_string(), text.to_string())` stores owned copies under the segment name.
-        // `.to_string()` copies borrowed text into an owned `String`.
+        // `if text.is_empty()` checks whether the segment's fresh result shows nothing.
         // Why:
-        // The map outlives both borrowed arguments while the state file is written.
+        // A completed check with nothing to show must clear the folder's kept value,
+        // so the mark does not stay on later prompts.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // kept.lastValues.set(segmentName, text);
+        // if (text.length === 0) kept.lastValues.delete(segmentName);
+        // else kept.lastValues.set(segmentName, text);
         // ```
-        kept.last_values
-            .insert(segment_name.to_string(), text.to_string());
+        if text.is_empty() {
+            // What:
+            // `kept.last_values.remove(segment_name)` removes the segment's entry and gives back any old text.
+            // `Option<String>` is that removed owned text or `None` when the map had no entry;
+            // its sibling `String` could not say the entry was absent.
+            // Why:
+            // The old value must not survive into the next prompt after the fresh result replaced it with nothing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // kept.lastValues.delete(segmentName);
+            // ```
+            let _removed_value: Option<String> = kept.last_values.remove(segment_name);
+        } else {
+            // What:
+            // `.insert(segment_name.to_string(), text.to_string())` stores owned copies under the segment name.
+            // `.to_string()` copies borrowed text into an owned `String`.
+            // Why:
+            // The map outlives both borrowed arguments while the state file is written.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // kept.lastValues.set(segmentName, text);
+            // ```
+            kept.last_values
+                .insert(segment_name.to_string(), text.to_string());
+        }
         // What:
         // `write_kept_state` replaces the state file whole; `&kept` lends the state to it.
         // `if let Err(_error)` discards a failure so the worker still ends normally.

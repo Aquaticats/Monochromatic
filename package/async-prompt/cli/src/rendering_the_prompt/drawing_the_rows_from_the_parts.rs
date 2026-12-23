@@ -112,7 +112,8 @@ use crate::rendering_the_prompt::what_render_is_given_and_gives::{
 /// `name` is the borrowed configured name; `input` is the borrowed request.
 /// `Option<String>` is the styled text or nothing when the segment is absent.
 /// Why:
-/// Known values come first; a slow segment shows a fresh result if present and otherwise its kept last value dimmed.
+/// Known values come first; a slow segment shows a fresh result when the results folder holds one, even empty,
+/// and otherwise its kept last value dimmed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,10 +122,7 @@ use crate::rendering_the_prompt::what_render_is_given_and_gives::{
 ///   if (known.kind === 'text') return known.text;
 ///   if (known.kind === 'absent') return undefined;
 ///   const fresh = input.results.get(name);
-///   if (fresh !== undefined) {
-///     const text = textFromStoredValue(name, fresh, false);
-///     if (text !== undefined) return text;
-///   }
+///   if (fresh !== undefined) return textFromStoredValue(name, fresh, false);
 ///   const last = input.lastValues.get(name);
 ///   return last === undefined ? undefined : textFromStoredValue(name, last, true);
 /// }
@@ -177,27 +175,27 @@ fn segment_text_for(
             // What:
             // `input.results.get(name)` borrows the fresh result text when the folder has one.
             // Why:
-            // A fresh result replaces any kept last value.
+            // A fresh result replaces any kept last value, and an empty fresh result shows nothing
+            // instead of falling back to the dimmed old value.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // const fresh = input.results.get(name);
+            // if (fresh !== undefined) return textFromStoredValue(name, fresh, false);
             // ```
             if let Some(result_text) = input.results.get(name) {
                 // What:
-                // `text_from_stored_value(name, result_text, false)` styles the fresh result without dimming.
+                // `text_from_stored_value(name, result_text, false)` styles the fresh result without dimming,
+                // giving `None` when the text is empty.
                 // Why:
-                // A fresh value shows in the segment's own Starship style.
+                // A fresh value shows in the segment's own Starship style,
+                // and an empty one ends the search without looking at a kept value.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const freshText = textFromStoredValue(name, fresh, false);
-                // if (freshText !== undefined) return freshText;
+                // return textFromStoredValue(name, fresh, false);
                 // ```
-                if let Some(styled) = text_from_stored_value(name, result_text, false) {
-                    // `Some(styled)` returns the fresh result's styled text.
-                    return Some(styled);
-                }
+                return text_from_stored_value(name, result_text, false);
             }
             // What:
             // `input.last_values.get(name)` borrows the kept last value when no fresh result rendered.

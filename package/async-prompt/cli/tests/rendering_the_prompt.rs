@@ -353,6 +353,100 @@ fn a_fresh_result_replaces_the_dimmed_last_value() {
     );
 }
 
+/// A fresh empty result replaces the dimmed kept last value and clears its mark in every shell.
+#[test]
+fn an_empty_fresh_result_replaces_the_dimmed_last_value_in_every_shell() {
+    // `scratch` owns this test's disposable folder.
+    let scratch: RenderScratch = RenderScratch::new("render-empty-fresh-result");
+    // `folder` is the stand-in working folder.
+    let folder: PathBuf = scratch.dir("work");
+    // `config` draws only the bun slow segment.
+    let config = configuration_from(&scratch, r#"{"lines": [{"start": ["bun"]}]}"#);
+    // What:
+    // `ALL_SHELLS` covers every shell the prompt draws for.
+    // Why:
+    // A fresh empty result must clear the mark in bash, zsh, fish and PowerShell alike.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const shell of ALL_SHELLS) { /* ... */ }
+    // ```
+    for shell in ALL_SHELLS {
+        // What:
+        // `baseline_input` has neither a fresh result nor a kept last value for bun.
+        // Why:
+        // Its rows are what a prompt with no bun value must show after the old mark clears.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const baselineInput = promptInput(config, folder, shell, 80);
+        // ```
+        let baseline_input: PromptRenderInput =
+            prompt_input(config.clone(), folder.clone(), shell, 80);
+        // `baseline_answer` is the render with no bun value at all.
+        let baseline_answer = render_the_prompt(&baseline_input);
+        // What:
+        // `input` starts with only a kept last value for bun, as a previous prompt left it.
+        // Why:
+        // The next render with a fresh empty result must replace that kept value.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const input = promptInput(config, folder, shell, 80);
+        // input.lastValues.set('bun', '1.0.0');
+        // ```
+        let mut input: PromptRenderInput = prompt_input(config.clone(), folder.clone(), shell, 80);
+        input
+            .last_values
+            .insert(String::from("bun"), String::from("1.0.0"));
+        // `old_answer` renders the dimmed kept last value.
+        let old_answer = render_the_prompt(&input);
+        assert_ne!(
+            old_answer.rows, baseline_answer.rows,
+            "a kept last value must draw its dimmed segment for {shell:?}"
+        );
+        // What:
+        // `old_visible` collects every old row's visible text.
+        // `String` is owned growable text; its sibling `&str` would borrow one row only.
+        // Why:
+        // The test checks the old value is on the screen before the empty fresh result clears it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let oldVisible = '';
+        // for (const row of oldAnswer.rows) oldVisible += visibleTextOfRow(shell, row);
+        // ```
+        let mut old_visible: String = String::new();
+        for row in &old_answer.rows {
+            // `.push_str(&...)` appends the borrowed visible row text to the owned buffer.
+            old_visible.push_str(&visible_text_of_row(shell, row));
+        }
+        assert!(
+            old_visible.contains("v1.0.0"),
+            "the kept old value must be visible before the fresh result for {shell:?}: {old_visible:?}"
+        );
+        // What:
+        // `.insert(String::from("bun"), String::new())` stores an empty fresh result for bun.
+        // `String::new()` is an empty owned text; siblings are `&str` (borrowed) and `Vec<u8>` (bytes).
+        // Why:
+        // An empty fresh result means the check ran and had nothing to show.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // input.results.set('bun', '');
+        // ```
+        input
+            .results
+            .insert(String::from("bun"), String::new());
+        // `cleared_answer` renders the prompt with the fresh empty result present.
+        let cleared_answer = render_the_prompt(&input);
+        assert_eq!(
+            cleared_answer.rows, baseline_answer.rows,
+            "an empty fresh result must clear the kept value and its mark for {shell:?}"
+        );
+    }
+}
+
 /// Hostile text stays inert in all four shell encodings and a declared custom segment is dimmed when old.
 #[test]
 fn hostile_text_stays_inert_in_every_shell_encoding() {
