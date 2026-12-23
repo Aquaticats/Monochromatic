@@ -93,8 +93,12 @@ This page says in what order, and how each piece is shown to work.
   The permission window of Windows was looked at on the image `windows-desktop` of `mvm` (on `main` since `e0d9a09cd12`):
   one window for the first run together with the first change, and one for each later change.
   Saying no or closing it changes nothing and says so. It calls `wfwc.exe` an app from an unknown publisher, because it is not signed.
-  Being mended after reading the code: how the console and its raised part talk to each other,
-  because the last change to that breaks the first run, and another program of the same person could step in between.
+  The console and its raised part talk through one private pipe now:
+  the hand-over by files before it broke the first run, and another program of the same person could step in between.
+  Shown again on a machine that never had `wfwc`, and by an ordinary person with an administrator's password.
+  The commands are finished at `d932f3e715c` until the parts are joined.
+- The commands and the window are being joined on branch `feat/windows-firewall-joined-wfwc` since 2026-12-23;
+  taking over is merged into it afterwards.
   `wfwc doctor` is added: it checks everything `wfwc` depends on, changes nothing, and names the command that mends a trouble.
   It shares its checks with setting up.
 - The window of piece 6 is written on branch `feat/windows-firewall-pop-up`: it opens in under 0.1 s, uses 19 MB,
