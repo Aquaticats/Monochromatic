@@ -43,15 +43,18 @@ use crate::screen::command_values::{
     SetupStep,
 };
 /// What:
-///     `crate::screen::layout::Line` builds one logical screen line.
+///     `crate::screen::layout::{ Line, Span }` builds one logical screen line from text runs.
 /// Why:
 ///     Setup lines are plain sentences laid out and wrapped like every other screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Line } from './layout.ts';
+/// import { Line, Span } from './layout.ts';
 /// ```
-use crate::screen::layout::Line;
+use crate::screen::layout::{
+    Line,
+    Span,
+};
 /// What:
 ///     `crate::screen::question::confirmation_question` builds the `y` or Enter question.
 /// Why:
@@ -75,6 +78,16 @@ use crate::screen::rows::{
     max_index_digits,
     numbered_prefix,
 };
+/// What:
+///     `crate::screen::text::display_width` measures the numbered prefix's columns.
+/// Why:
+///     A wrapped step continues under its own text after the number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { displayWidth } from './text.ts';
+/// ```
+use crate::screen::text::display_width;
 
 /// What:
 ///     `setup_older_version_screen` says an older wfwc is installed and nothing changed.
@@ -161,12 +174,15 @@ pub fn setup_plan_screen(plan: &SetupPlan) -> Screen {
     for (zero_based, step) in plan.steps.iter().enumerate() {
         let prefix: String = numbered_prefix(zero_based + 1, max_digits);
         let label: String = setup_step_label(step);
-        let text: String = format!("{prefix}{label}");
-        lines.push(Line::plain(&text));
+        let prefix_width: usize = display_width(prefix.as_str());
+        let spans: Vec<Span> = Vec::from([Span::plain(&prefix), Span::plain(&label)]);
+        lines.push(Line::new(spans).with_continuation(prefix_width));
         if matches!(step, SetupStep::SwitchOnFirewall) {
-            lines.push(Line::plain(
-                "     It may change what reaches this PC: programs Windows blocks by default, mostly ones waiting for visitors, stop getting through. wfwc will list them.",
-            ));
+            let indent: String = " ".repeat(prefix_width);
+            let note: String = format!(
+                "{indent}It may change what reaches this PC: programs Windows blocks by default, mostly ones waiting for visitors, stop getting through. wfwc will list them."
+            );
+            lines.push(Line::plain(&note).with_continuation(prefix_width));
         }
     }
     lines.push(Line::empty());

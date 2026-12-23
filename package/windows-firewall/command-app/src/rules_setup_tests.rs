@@ -995,6 +995,10 @@ fn newer_wfwc_plan_replaces_programs_and_keeps_answers() {
     );
     assert!(text.contains("replace the programs in C:\\Program Files\\wfwc"));
     assert!(text.contains("Everything you decided"));
+    assert!(
+        text.contains("\n       stays."),
+        "the wrapped step continues under its text: {text}"
+    );
 }
 
 #[test]
