@@ -52,55 +52,34 @@ Use a fresh run for verification because a running guard retains the source it c
 
 The [current Rust port](../planning/git-wrapper-rust-port-current-work.md) covers all of issue 6360.
 The [original answer](../decision/git-wrapper-typescript-port-and-current-scope.md) includes the recommended choices.
-The release list guard is on Rust.
-The fuzz commands,
-installation,
-gate verdicts,
-container tests,
-test images,
-the download control and the TypeScript checks run through Rust on main as of `3b83afcb318`.
-Ten of the fifteen guest checks passed in Rust on real guests,
-and the repairs the others need are on `test/git-policy-cli-repair-the-zfs-doctor-guest-tests`
-([results](../planning/git-wrapper-rust-port-current-work.md)).
-Switch a check's `e2e.*` task when its Rust run has passed.
-The rented check and Clippy,
-the gate launch,
-the main tip gate and the release host controls run through Rust on main as of `f9eb30e8786`.
-One whole gate has to pass through the Rust launch before its TypeScript goes:
-the first one ran to its end with five failing tests,
-which are repaired.
-The rented test,
-gate,
-branch and destroy commands start Rust on `refactor/git-policy-cli-run-the-rented-gate-in-rust`,
-which merges after a run on a real machine.
-Still started as TypeScript:
-the guest checks and the mutation commands.
-Issues 7217 and 7218 close when a release carries their fixes and the installed root handler is updated.
-`test-native-container.ts` stays until the rented gate moves,
-because a test compares their steps.
-Before deleting a script,
-search the whole repository for its path,
-and run `//package/git-policy/cli:test.unit` and `//package/monorepo-task/core-exec:test.unit` before a merge.
-All required TypeScript seeds have passing reference reports.
-The retained commit checks now cover branch reachability and its value at recovery.
-The self-contained Rust image passed all three seeds with 37 passing and two skipped in each.
-Check the remaining imports and map each test to its Rust counterpart before retiring the reference.
-Check every other caller against the current graph and both sets of fixtures before its old source goes.
+No TypeScript is left in `package/git-policy` on `refactor/git-policy-cli-remove-the-typescript-that-rust-replaced`,
+which has not reached `main`.
+[What went and what its runs found](../planning/git-wrapper-rust-port-current-work.md) stands in the plan.
+Still to do,
+in this order:
+
+1.  Merge `test/git-policy-cli-recordings-without-the-typescript-lint` and
+    `docs/git-policy-cli-readmes-name-the-rust-programs` into it.
+2.  Run the suites on a fresh machine as an ordinary user with the workspace packages installed,
+    then every check once,
+    and merge to `main`.
+    The main checkout then needs `pnpm install --offline --frozen-lockfile`.
+3.  Pass one whole gate from `main`.
+    It also has to show that the gate destroys its rented machine.
+4.  Release,
+    and update the installed root handler.
+    Issues 7217,
+    7218,
+    7227 and 7242 close after that,
+    7227 once a removal has cleared the old empty staging folders.
+
+The next guest run of the checkout boot check should be one whole run,
+which also shows the repaired shutdown scene.
 Keep the separate mutation campaign hold and native platform holds.
-The Rust trace,
-placement,
-cycle,
-performance and concurrent commands reached main in `0b697af5a5f`.
-Finish checking the remaining command bindings against the programs their callers run.
-The integrated workload families in `d2cc40ed300` use a shared client and process tracker.
-The rebuilt Git image passed all three seeds in both languages.
-Each checker reproduced the findings in all 111 observations from the other consumer.
+The four mutation tasks start Rust and have not started a container from there yet.
 Keep the unexplained service timeout separate from the retained scratch files.
 Keep the reference cases byte-exact,
 including the line endings in the recorded manifests.
-`package/linter/monochromatic-lint` imports TypeScript from the wrapper's `bin` folder.
-When those imports go,
-keep `asset/readme/*.ts` in the `include` list of its `tsconfig.json`.
 When issue 6360 is done,
 tell the session that [records the README terminals](readme-terminal-recordings.md),
 which records `package/git-policy/cli` only after that.

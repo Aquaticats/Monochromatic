@@ -878,17 +878,47 @@ because the owner's hold in
 [issue 6359](https://github.com/Aquaticats/Monochromatic/issues/6359) stands.
 So these programs have not yet started a mutation container from their tasks.
 
-The checkout boot check still starts TypeScript.
-Its files go when its Rust program has passed on a real guest.
+The checkout boot check was the last command that started TypeScript.
+Its Rust program passed on a real guest,
+so the last 50 files went too,
+with `package.json`,
+`tsconfig.json` and the four `oxlint` tasks of `package/git-policy/cli`.
+`lint.types` runs `cargo check` there now.
+The gate starts two checks beside itself instead of three.
+Seventeen of the 3,202 tests of `cli.container-tests` still compare with recordings of the third check,
+the removed lint;
+`test/git-policy-cli-recordings-without-the-typescript-lint` brings them in line.
 
 ### Guest checks
 
-Seventeen of the eighteen have passed in Rust on real guests.
-The checkout boot got through its reboots and the whole migration,
-and stopped at the doctor's report,
-which has a check more than the test knew.
-`4b90811f9ff` repairs the test;
-the run after it is under way.
+All eighteen have passed in Rust on real guests.
+The checkout boot passed step by step on one guest,
+which ended on 2026-12-22 at 21:41 local time.
+It has not been run as one whole run.
+
+What its runs found was in the tests:
+
+- The doctor's report has a check more than the test knew (`4b90811f9ff`).
+- The single step `migration` refused the boot plan an earlier step had written;
+  it replaces that plan now (`36dd44b19e8`).
+- The shutdown scene left a record of the worktrees folder without the checkout's dataset ID.
+  A later boot gave the checkout another device number,
+  38 before and 39 after,
+  and the mount service refused that record.
+  With only the dataset ID added,
+  the same build started and attached all four clones.
+  Production code always writes the ID,
+  and a workstation whose number had gone from 150 to 67 had its service running.
+  The scene writes the record as the release does since `39d3d8553f2`,
+  which has been compiled and not yet run on a guest.
+  The message of `36dd44b19e8` blames the release instead;
+  a comment on that commit corrects it.
+- The `changeover` arm rehearsed a finished change from 0.6.1-alpha.106 to 0.6.1-alpha.110 and is gone.
+  It had switched on the ZFS event service,
+  whose own pass then met the one the `refused-removal` step starts by hand.
+  With that service off,
+  as a run without the arm leaves it,
+  the step passed.
 
 ### Rented machines
 
@@ -914,7 +944,23 @@ On a fresh machine,
 as an ordinary user,
 ten of 3,917 tests failed,
 eight of them over the words Git uses when a home folder is a mount of its own.
-A branch of its own repairs them.
+`aab9b9eecad` and `17d9bd24f62` repair them.
+A second run passed all but two tests,
+which start Node programs of this repository and need its installed packages.
+`mvm run-commit` installs those only when the command names a Node tool or a package with a `package.json`.
+The push checks install them.
+
+### The first real run of the rented branch check
+
+It checked a branch on a rented machine,
+with 432 passing tests,
+destroyed the machine,
+and then failed to land the branch:
+it named the settings file as a word,
+and the landing command reads settings from its standard input.
+The TypeScript had the same defect.
+The check hands the file over correctly now,
+and a test starts the real landing command.
 
 ### A mount request that nobody served
 
@@ -923,6 +969,8 @@ A branch of its own repairs them.
 A trigger that stepped aside for a running sweep left no word that a request was waiting,
 and the sweep budget held the pass that should have served it.
 `6a3076c9e83` repairs that.
-The lost-event guest check passes with it.
+The lost-event guest check passes with it,
+and it is on `main` as of `47301beed55`.
+The issue closes when a release carries it and the installed root handler is updated.
 
 This record cites no owner acceptance of these changes.
