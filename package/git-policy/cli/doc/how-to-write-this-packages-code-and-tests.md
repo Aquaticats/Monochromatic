@@ -1364,8 +1364,7 @@ The round for issue 6540 moved `output_of_within_bound` out of `src/reading_what
 into `src/reading_what_git_saved_on_disk/asking_the_real_git_which_settings_files_it_reads/git_system_config_asking.rs` (`e58254244d`).
 A control that still named the file it left failed the whole gate on `main` (issue 6573).
 `src/checking_the_source_tree_against_the_rules/the_one_shot_git_questions_are_asked_through_the_captured_run_tests.rs` finds the call across the module now:
-`release_sources_holding` and `modules_the_scope_no_longer_reads`
-read the files the build itself reaches.
+`release_sources_holding` and `modules_the_scope_no_longer_reads` read the files the build itself reaches.
 The control requires the call in one of the module's release files
 and refuses `Command::output` in any of them.
 That fails when the call leaves the folder or a caller goes back to `Command::output`
@@ -2920,8 +2919,7 @@ A destroy that cannot be proved gone leaves the gate's verdict as printed,
 says the machine may still be billed with the command that destroys it,
 and ends the call nonzero;
 a machine already gone counts as destroyed
-(`finish_the_machine` in
-`package/git-policy/cli.container-tests/src/remote_verdict_gate_report.rs`).
+(`finish_the_machine` in `package/git-policy/cli.container-tests/src/remote_verdict_gate_report.rs`).
 
 A whole gate's call ends with the status of three parts,
 and zero means all three answered zero.

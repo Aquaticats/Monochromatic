@@ -34,8 +34,7 @@ and the three drivers as `main` held them.
   So a listing whose command failed and one that printed nothing both answer empty text.
   Its own doc says so:
   "empty when it could not run".
-- `holds_guest_name` in `package/git-policy/cli.container-tests/src/guest_options_listing.rs`
-  walks the text's lines.
+- `holds_guest_name` in `package/git-policy/cli.container-tests/src/guest_options_listing.rs` walks the text's lines.
   It answers whether one of them,
   after leading whitespace,
   begins with the name.
@@ -151,8 +150,7 @@ the three drivers as this branch holds them,
 and `keep/the-three-errors-as-printed.txt`.
 That file is a run of each driver against the same stand-in.
 
-All three drivers now call `machine_listing` in
-`package/git-policy/cli.container-tests/src/remote_machine_listing.rs`.
+All three drivers now call `machine_listing` in `package/git-policy/cli.container-tests/src/remote_machine_listing.rs`.
 They read its three answers,
 which is the one question `bin/` asks:
 
@@ -170,13 +168,11 @@ which is the one question `bin/` asks:
 The refusal is one sentence for all four callers.
 It is `refusal_of_a_listing_that_could_not_be_read` in
 `package/git-policy/cli.container-tests/src/remote_machine_listing.rs`.
-`make_the_machine_when_none_is_listed` in
-`package/git-policy/cli.container-tests/src/remote_machine_create.rs`
+`make_the_machine_when_none_is_listed` in `package/git-policy/cli.container-tests/src/remote_machine_create.rs`
 builds its own refusal with the same function.
 So the words `bin/` prints did not change,
 and `replays_every_committed_machine_controls_case` in
-`package/git-policy/cli.container-tests/tests/remote_machine_reference_corpus.rs`
-passes with that sentence still held.
+`package/git-policy/cli.container-tests/tests/remote_machine_reference_corpus.rs` passes with that sentence still held.
 
 Here is each error as printed,
 with a guest named `zh-r1`,
@@ -238,8 +234,7 @@ rg -n "holds_guest_name" package/git-policy --glob '*.rs'
 ```
 
 It finds one production call,
-inside `machine_listing` in
-`package/git-policy/cli.container-tests/src/remote_machine_listing.rs`,
+inside `machine_listing` in `package/git-policy/cli.container-tests/src/remote_machine_listing.rs`,
 whose definition is in `package/git-policy/cli.container-tests/src/guest_options_listing.rs`.
 It finds no other caller:
 no driver and no other module asks the name check any more.
@@ -274,8 +269,7 @@ It finds the three drivers that create a guest:
 `create` in `package/git-policy/cli.e2e/src/check_guest_shutdown_unmount_driver.rs`,
 and `run_check_guest_snapshot_schedule_create_step` in
 `package/git-policy/cli.e2e/src/check_guest_snapshot_schedule_create_step.rs`.
-`make_the_machine_when_none_is_listed` in
-`package/git-policy/cli.container-tests/src/remote_machine_create.rs`
+`make_the_machine_when_none_is_listed` in `package/git-policy/cli.container-tests/src/remote_machine_create.rs`
 asks the prefix listing through `machines_of_the_prefix_listed` instead,
 and refuses with the same sentence when that listing could not be read.
 

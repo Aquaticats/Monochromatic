@@ -14725,8 +14725,7 @@ which the owner chose to wait for and the wait's one line names.
 ##### What a stop reads about a step, and what it sends
 
 A look at a process's record (`/proc/<pid>/stat`,
-`process_tree.rs`)
-answers one of three things,
+`process_tree.rs`) answers one of three things,
 never two:
 the process is there and is the one that was found,
 it is gone,

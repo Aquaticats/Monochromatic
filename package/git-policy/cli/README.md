@@ -10670,8 +10670,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   It exits nonzero when any locked check failed.
 - `native.ts-checks` runs this package's checks:
   `test.unit` (the Rust tests of `cli.container-tests`,
-  `cli.e2e` and `cli.mutation`)
-  and its type check `lint.types`,
+  `cli.e2e` and `cli.mutation`) and its type check `lint.types`,
   or any tasks the command line names,
   each in its own capped systemd scope and all at once,
   and prints one line per check.
@@ -11368,8 +11367,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   a CPU quota its tasks waited more than twice as long for as they ran.
   Each line names the option that raises that bound and that the bound and not a test is what failed.
   The counters are read every 50 ms while the check runs
-  (`package/git-policy/cli.container-tests/src/scope_accounting_watch.rs`
-  over `scope_accounting_cgroup_reader.rs`),
+  (`package/git-policy/cli.container-tests/src/scope_accounting_watch.rs` over `scope_accounting_cgroup_reader.rs`),
   because a scope takes its control group with it,
   and a reading that answers less than the whole one before it is not kept
   (`package/git-policy/cli.container-tests/src/scope_accounting_whole_readings.rs`,
@@ -12207,8 +12205,7 @@ Each file unit of `native.mutation.parallel` runs the image `localhost/git-polic
 one tag per file).
 Those tags do not exist after a gate,
 so before it starts any unit the launcher makes them
-(`package/git-policy/cli.mutation/src/bin/launch_git_workers.rs`
-over `run_parallel_git_commands_shared_launcher.rs`,
+(`package/git-policy/cli.mutation/src/bin/launch_git_workers.rs` over `run_parallel_git_commands_shared_launcher.rs`,
 whose `ensure_unit_images` is the shared launcher's;
 its README,
 "Image tags",
@@ -12339,8 +12336,7 @@ leaves no record.
 `--cpus` is recorded but not compared,
 because fewer CPUs only slow the suite.
 The record also holds `harnessId`,
-the value `running_planted_harness_id` in `package/git-policy/cli.mutation/src/planted_proof_identity.rs`
-computes:
+the value `running_planted_harness_id` in `package/git-policy/cli.mutation/src/planted_proof_identity.rs` computes:
 the digest of the sources that run and judge the controls,
 embedded at compile time by `RUNNING_SOURCES` in that file
 (`planted_guards_run_controls.rs`,

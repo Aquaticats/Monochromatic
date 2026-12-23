@@ -94,8 +94,7 @@ it checks out,
 adds the Rust target and builds the crate.
 The checks are the `release_smoke` binary of `package/git-policy/cli.container-tests`,
 which the job runs with `cargo run --locked --quiet --manifest-path package/git-policy/cli.container-tests/Cargo.toml --bin release_smoke`,
-and its one shared runner is
-`package/git-policy/cli.container-tests/src/release_smoke_running_a_command.rs`.
+and its one shared runner is `package/git-policy/cli.container-tests/src/release_smoke_running_a_command.rs`.
 Its one command runner starts no shell,
 and every route is read from standard output and standard error as text.
 

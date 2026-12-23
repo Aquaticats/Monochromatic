@@ -84,8 +84,7 @@ the wrapper's own `/opt/native/monochromatic-git-policy-cli`
 started with the words `monochromatic-git-policy-cli service run` (`SERVICE_MODE_WORDS` in
 `package/git-policy/cli.e2e/src/concurrent_service_model.rs`).
 Each scenario starts its own service (`start_scenario_service` in `package/git-policy/cli.e2e/src/concurrent_service.rs`)
-with its own runtime directory (`XDG_RUNTIME_DIR`)
-and a journal under `<scenario root>/service/journal`,
+with its own runtime directory (`XDG_RUNTIME_DIR`) and a journal under `<scenario root>/service/journal`,
 and stops it when the scenario ends,
 so a scenario can freeze,
 kill and restart its service without touching another scenario.
@@ -152,8 +151,7 @@ The instruments that replace them add nothing to the release executables:
   The shared-file scenarios hold both agents there,
   release the first and await its landing,
   then release the second to replay onto the branch.
-- The branch moving (`kill_when_landed` in
-  `package/git-policy/cli.e2e/src/scenario_arrival_barrier_landing_kill.rs`).
+- The branch moving (`kill_when_landed` in `package/git-policy/cli.e2e/src/scenario_arrival_barrier_landing_kill.rs`).
   The harness reads the loose reference file of the branch and freezes the service the moment it changes,
   so the agent is still alive in its exchange with the service when it is killed.
 - The work records (`package/git-policy/cli.e2e/src/concurrent_report_work_record.rs` and
@@ -877,8 +875,7 @@ so they detect the regression.
 
 The `all` steps of `package/git-policy/cli.e2e/src/bin/check_guest_forced_act.rs`,
 `package/git-policy/cli.e2e/src/bin/check_guest_deferred_origin.rs` and
-`package/git-policy/cli.e2e/src/bin/check_guest_doctor.rs`
-release the guest they created even if a later step fails.
+`package/git-policy/cli.e2e/src/bin/check_guest_doctor.rs` release the guest they created even if a later step fails.
 If deletion also fails,
 look for the guest name alongside the original failure.
 `--keep-guest` retains a created guest after either success or failure.
@@ -931,8 +928,7 @@ A driver started by hand names it the same way,
 and the secret launcher in front of the program is what hands the command the provider names
 (`OVH_APPLICATION_KEY` and the rest):
 those reach a program of this repository through `env-local-json exec --keys` and not through a shell's,
-so a Cargo command run without the launcher refuses at once with
-`OVH_APPLICATION_KEY is required for the ovh backend`.
+so a Cargo command run without the launcher refuses at once with `OVH_APPLICATION_KEY is required for the ovh backend`.
 
 ```sh
 # package/git-policy/cli: a rented machine, named in the environment
@@ -1136,19 +1132,16 @@ This section is unapproved and non-final.
 
 ### The home a run starts every check with
 
-The Rust controls that hold the child-home rule are in
-`package/git-policy/cli.e2e/tests/guest_check_home.rs` and
+The Rust controls that hold the child-home rule are in `package/git-policy/cli.e2e/tests/guest_check_home.rs` and
 `package/git-policy/cli.e2e/src/guest_check_home.rs`.
 `guest_check_home.rs` starts every Rust guest driver binary through `check_each_driver`
 with an inert stand-in linked under `mvm`,
-`node` and `tar`
-from `package/git-policy/cli.e2e/src/bin/guest_check_home_stand_in.rs`.
+`node` and `tar` from `package/git-policy/cli.e2e/src/bin/guest_check_home_stand_in.rs`.
 For each driver it reads what its children are given:
 a named `CHECK_HOME` gives them the seven folders and removes the session places,
 and no named `CHECK_HOME` leaves the inherited environment standing.
 It also refuses an unmakeable `CHECK_HOME` before any child starts.
-Its store controls make the two folders a local `mvm create` makes
-under the check home when one is named,
+Its store controls make the two folders a local `mvm create` makes under the check home when one is named,
 and under the started home when none is named,
 and read the machine store under the home the control was started with for any path.
 That store is `~/.local/share/mvm/vms` under the home
@@ -1771,8 +1764,7 @@ and that refusal is this host's at once:
 the launcher's own status is read,
 and a status other than zero is reported with the launcher's command,
 its status and the guest's name
-(`start_detached_guest_script` in
-`package/git-policy/cli.container-tests/src/guest_script_detached_start.rs`).
+(`start_detached_guest_script` in `package/git-policy/cli.container-tests/src/guest_script_detached_start.rs`).
 A check inside the step file refuses itself too,
 and writes the status line the host waits for before it exits,
 so a wrong guest is reported at the host's next look instead of at the end of the script's bound;
@@ -2352,8 +2344,7 @@ The step still ended 1 then,
 because one line its driver expected was no longer printed:
 the driver looked for `REMOVAL wrapper class=known-unmounted-clone status=removed clone=gone records=gone`,
 and the arm printed the same line with `force=one` before `status=removed`.
-The Rust marker list `EXPECTED_MARKERS` in
-`package/git-policy/cli.e2e/src/check_guest_slot_move_markers.rs`
+The Rust marker list `EXPECTED_MARKERS` in `package/git-policy/cli.e2e/src/check_guest_slot_move_markers.rs`
 holds the line with `force=one`,
 as set on 2026-11-29T06:11:35-05:00.
 
@@ -3152,9 +3143,7 @@ forced-act and step-22 drivers
 (`package/git-policy/cli.e2e/src/check_guest_removal_lineage_run.rs`,
 `check_guest_settling_run.rs`,
 `check_guest_cancel_and_settle_run.rs`,
-`check_guest_forced_act_driver.rs` and
-`measure_guest_zfs_step_22_arms.rs`)
-hold no plain guest command at all,
+`check_guest_forced_act_driver.rs` and `measure_guest_zfs_step_22_arms.rs`) hold no plain guest command at all,
 and the three plain commands the adoption driver still holds
 are `store_dataset` in `package/git-policy/cli.e2e/src/check_guest_adoption_store_dataset.rs`,
 `delegation` in `package/git-policy/cli.e2e/src/check_guest_adoption_delegation_arm.rs` and
@@ -3247,18 +3236,15 @@ where a step's duration is its whole step:
 - `run_check_guest_snapshot_schedule_arm_step` in the same module is the Sanoid arm,
   with a bound of 1,200 s (`ARM_TIMEOUT_MS`).
   It is part of the same 575 s.
-- `store_dataset` in `package/git-policy/cli.e2e/src/check_guest_adoption_store_dataset.rs`
-  is the store's dataset,
+- `store_dataset` in `package/git-policy/cli.e2e/src/check_guest_adoption_store_dataset.rs` is the store's dataset,
   with a bound of 900 s.
   Its publication-fsync probe runs detached through `publication_fsync` in the same module.
   It is not timed on its own,
   and the driver's whole `run` took 1,758 s with its detached arms.
-- `delegation` in `package/git-policy/cli.e2e/src/check_guest_adoption_delegation_arm.rs`
-  is the delegation arm,
+- `delegation` in `package/git-policy/cli.e2e/src/check_guest_adoption_delegation_arm.rs` is the delegation arm,
   with a bound of 900 s.
   It is not timed on its own.
-- `snapdir_matrix` in `package/git-policy/cli.e2e/src/check_guest_adoption_snapdir_arm.rs`
-  is the `snapdir` matrix,
+- `snapdir_matrix` in `package/git-policy/cli.e2e/src/check_guest_adoption_snapdir_arm.rs` is the `snapdir` matrix,
   with a bound of 900 s.
   It is not timed on its own.
 - `red` in `package/git-policy/cli.e2e/src/check_guest_start_probe_arms.rs` runs `red_script`
@@ -3282,8 +3268,7 @@ where a step's duration is its whole step:
   with a bound of 900 s.
   It is not timed on its own.
 - `no_configuration` in `package/git-policy/cli.e2e/src/check_guest_start_probe_arms.rs` runs
-  `no_configuration_script` in
-  `package/git-policy/cli.e2e/src/check_guest_start_probe_scripts_no_configuration.rs`,
+  `no_configuration_script` in `package/git-policy/cli.e2e/src/check_guest_start_probe_scripts_no_configuration.rs`,
   with a bound of 900 s.
   It is not timed on its own.
 - `m2_controls` in `package/git-policy/cli.e2e/src/check_guest_start_probe_arms.rs` runs `m2_controls_script`
@@ -3369,8 +3354,7 @@ A run passes only when the pulled `grammar-commands-arm.log` carries every `GRAM
 Each arm compares `/etc/hostname` to `CLI_GIT_ZFS_GRAMMAR_GUEST` itself,
 before it builds anything,
 so the driver exports the hostname form the backend answers on
-(`hostname_of` in
-`package/git-policy/cli.container-tests/src/guest_options_backend.rs`),
+(`hostname_of` in `package/git-policy/cli.container-tests/src/guest_options_backend.rs`),
 which is the run's name on a libvirt guest and `mvm-<name>` on an OVHcloud instance.
 
 ```sh
@@ -3408,10 +3392,8 @@ step 22).
 Its build,
 its two pools,
 its measurement arm
-and the holder scan beside it are in
-`package/git-policy/cli.e2e/src/measure_guest_zfs_step_22_arms.rs`,
-with the detached-step reader selection in
-`package/git-policy/cli.e2e/src/measure_guest_zfs_step_22_detached_step.rs`,
+and the holder scan beside it are in `package/git-policy/cli.e2e/src/measure_guest_zfs_step_22_arms.rs`,
+with the detached-step reader selection in `package/git-policy/cli.e2e/src/measure_guest_zfs_step_22_detached_step.rs`,
 and two more arms live beside the measurement arm as files of the `native_binary` test target,
 which the same test calls in the order the record reads:
 `src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_step_22_large_parent_guest_tests.rs`

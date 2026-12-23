@@ -104,8 +104,7 @@ and two calls of one machine share no name at all (issue 6863).
   Since this round the question is `machine_listing` in
   `package/git-policy/cli.container-tests/src/remote_machine_listing.rs` (section 4).
 - the doctor,
-  shutdown-unmount and sanoid guest drivers' `create` steps asked the same question
-  their own way until issue 6848,
+  shutdown-unmount and sanoid guest drivers' `create` steps asked the same question their own way until issue 6848,
   through `runGateCommand`'s `stdout` for the sanoid driver:
   each read the listing's standard output alone,
   each treated empty text as "not listed",
@@ -125,8 +124,7 @@ and two calls of one machine share no name at all (issue 6863).
   hold the three answers of each driver,
   against the native stand-ins under `package/git-policy/cli.e2e/src/bin/`.
 - `package/git-policy/cli.container-tests/src/remote_machine_log_follow.rs`
-  (`log_page_of` and `follow_guest_log`) and
-  `package/git-policy/cli.container-tests/src/remote_machine_peak_memory.rs`
+  (`log_page_of` and `follow_guest_log`) and `package/git-policy/cli.container-tests/src/remote_machine_peak_memory.rs`
   (`peak_memory_of_the_machine`) also read a host command's text,
   but ask what a command printed rather than which machines are listed.
 
@@ -270,8 +268,7 @@ asks the listing through the program runner and answers one of:
   `it was stopped at its 120000 ms bound and wrote nothing`,
   `it never ran: …`).
 
-`make_the_machine_when_none_is_listed` in
-`package/git-policy/cli.container-tests/src/remote_machine_create.rs`
+`make_the_machine_when_none_is_listed` in `package/git-policy/cli.container-tests/src/remote_machine_create.rs`
 asks the machines of the round's prefix through `machines_of_the_prefix_listed`:
 
 - when the listing could not be read it refuses with a `RentedMachineError` built by

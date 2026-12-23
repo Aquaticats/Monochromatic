@@ -184,8 +184,7 @@ each replaying a committed fixture in a disposable folder under the crate's `tar
   the several-target folder with its `super::` rewrite and its one added allow-list line,
   and the refusals a move makes.
 
-The fixture is the committed case under
-`package/git-policy/cli.container-tests/fixtures/source-placement` or
+The fixture is the committed case under `package/git-policy/cli.container-tests/fixtures/source-placement` or
 `source-move-composition`,
 staged into a disposable folder under the crate's `target` directory:
 the placement fixture has its own `src/native/`,

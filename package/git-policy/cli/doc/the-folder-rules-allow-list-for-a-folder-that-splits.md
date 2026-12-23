@@ -290,5 +290,4 @@ It is the rules' attribution of a use to a folder that this round did not reconc
   counting 633 errors and 1207 warnings before this round touched anything,
   and one file this round did not edit (the placement module,
   now `package/git-policy/cli.container-tests/src/source_placement.rs`,
-  moved 2026-12-22 in `7c83fe020df`)
-  carried 96 errors and 194 warnings by itself.
+  moved 2026-12-22 in `7c83fe020df`) carried 96 errors and 194 warnings by itself.

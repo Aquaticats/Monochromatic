@@ -270,8 +270,7 @@ when a row holds no sentence of what its folder holds,
 and when that sentence is more than one sentence of one line,
 begins `To be named`,
 or only repeats the folder's name in other words.
-The check is `findings_of_the_group` in
-`package/git-policy/cli.container-tests/src/source_groups_group_check.rs`,
+The check is `findings_of_the_group` in `package/git-policy/cli.container-tests/src/source_groups_group_check.rs`,
 and its cases are in
 `package/git-policy/cli.container-tests/tests/source_groups_corpus_support/source_groups_typescript_group_cases.rs`,
 whose eleven planted faults show each refusal by name.

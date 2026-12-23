@@ -75,13 +75,11 @@ so those two files alone spent a minute of the suite's time waiting for nothing.
 
 ## What change removes it
 
-The Rust port holds that behaviour in
-`package/git-policy/cli.container-tests/src/guest_script_detached_start.rs`,
+The Rust port holds that behaviour in `package/git-policy/cli.container-tests/src/guest_script_detached_start.rs`,
 which refuses a launcher status at once,
 and in `package/git-policy/cli.container-tests/src/guest_execution_live_steps.rs`,
 which names the signal when a signal ended the driver program.
-Its controls replay the cases in
-`package/git-policy/cli.container-tests/tests/guest_script_cases/detached_start.rs`,
+Its controls replay the cases in `package/git-policy/cli.container-tests/tests/guest_script_cases/detached_start.rs`,
 `await_script.rs`,
 `log_files.rs` and `step_command.rs`,
 and `package/git-policy/cli.container-tests/tests/guest_execution_cases/live_steps.rs`
