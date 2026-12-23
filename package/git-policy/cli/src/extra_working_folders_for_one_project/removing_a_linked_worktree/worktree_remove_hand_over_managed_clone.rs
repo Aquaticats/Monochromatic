@@ -95,13 +95,7 @@ fn check_the_managed_clone_before_removal(state: &ManagedCloneCheck) -> Result<(
     // let complete: string | undefined;
     // ```
     let mut complete: Option<String> = None;
-    if let Some(why) = why_the_worktree_stays(
-        &look,
-        target,
-        admin,
-        creation,
-        &mut complete,
-    ) {
+    if let Some(why) = why_the_worktree_stays(&look, target, admin, creation, &mut complete) {
         // What: the complete list written once to the service's log.
         // Why:  a person reading the journal still finds every process the message counted but did not name.
         //

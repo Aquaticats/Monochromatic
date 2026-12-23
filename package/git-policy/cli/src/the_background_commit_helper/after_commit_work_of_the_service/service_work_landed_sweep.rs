@@ -226,6 +226,13 @@ fn record_kept_for_a_failed_sweep(
 ///  and the service journal tells the person why no worktree was examined.
 const ANOTHER_USER_NAMESPACE_REASON: &str = "this commit service stands in another user namespace than the machine's first one, so it does not judge whether a landed worktree is in use and leaves that to a service that can see";
 
+/// The one line the service gives when it cannot read which user namespace it stands in.
+/// Why:
+///  A hidden process keeps nothing on its own,
+///  so judging with a process table whose own namespace cannot be read could remove a worktree somebody works in;
+///  the worktree stays queued for a service that can read its namespace.
+const UNREADABLE_USER_NAMESPACE_REASON: &str = "this commit service could not read which user namespace it stands in, so it does not judge whether a landed worktree is in use and leaves that to a service that can see";
+
 /// What:
 ///  Run one merge's landed sweep:
 ///  read the record the merge wrote,
@@ -256,7 +263,7 @@ pub(crate) fn handle_landed_sweep(
     let standing: UserNamespaceStanding = user_namespace_standing(proc_root);
     // What: the sweep decision with that answer handed in,
     //       so a control can inject the answer without a real user namespace.
-    // Why:  the first namespace and an unreadable answer judge as before, and another one leaves the worktree alone.
+    // Why:  the first namespace judges, and another or unreadable answer leaves the worktree alone.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -271,7 +278,7 @@ pub(crate) fn handle_landed_sweep(
 /// Why:
 ///  A control injects each answer here to show what another namespace,
 ///  the first one and an unreadable answer do;
-///  a service in another namespace answers a retry before reading the record,
+///  a service in another namespace or with an unreadable answer returns a retry before reading the record,
 ///  so it never looks for holders and leaves the worktree in place.
 ///
 /// In TS you'd write (pseudocode):
@@ -287,16 +294,22 @@ pub(crate) fn handle_landed_sweep_in_user_namespace(
     proc_root: &Path,
     standing: UserNamespaceStanding,
 ) -> Verdict {
-    // What: the one state that leaves the sweep to a service in the first user namespace.
+    // What: the states that leave the sweep to a service that can read the process table's own namespace.
     // Why:  the sweep record stays queued for a service that can see the worktree's processes,
     //       and no process table is read for this one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (standing === 'another') return { kind: 'retry', text: ANOTHER_USER_NAMESPACE_REASON };
+    // if (standing !== 'first') return { kind: 'retry', text: standing === 'another' ? ANOTHER_USER_NAMESPACE_REASON : UNREADABLE_USER_NAMESPACE_REASON };
     // ```
-    if standing == UserNamespaceStanding::Another {
-        return Verdict::Retry(String::from(ANOTHER_USER_NAMESPACE_REASON));
+    match standing {
+        UserNamespaceStanding::First => {}
+        UserNamespaceStanding::Another => {
+            return Verdict::Retry(String::from(ANOTHER_USER_NAMESPACE_REASON));
+        }
+        UserNamespaceStanding::Unreadable => {
+            return Verdict::Retry(String::from(UNREADABLE_USER_NAMESPACE_REASON));
+        }
     }
     let common_dir: &Path = item.git_dir.as_path();
     let record: crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord =

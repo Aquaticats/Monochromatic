@@ -421,9 +421,8 @@ fn a_kept_line_names_every_process_that_keeps_the_worktree() {
     // ```ts
     // const five = theReasonForProcessesThatHideTheirFolders([...five...]);
     // ```
-    let five: String = the_reason_for_processes_that_keep_the_worktree(&[
-        304653, 304700, 304949, 304981, 305002,
-    ]);
+    let five: String =
+        the_reason_for_processes_that_keep_the_worktree(&[304653, 304700, 304949, 304981, 305002]);
     // What: the one line the sweep prints for a worktree kept for those five processes.
     // Why:  every number of the five stands on it, and the sentence they share is said once.
     //

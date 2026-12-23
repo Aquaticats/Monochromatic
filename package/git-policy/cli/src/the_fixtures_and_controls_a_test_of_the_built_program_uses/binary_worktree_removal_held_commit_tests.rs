@@ -348,10 +348,8 @@ fn the_process_numbers_named_in(text: &str) -> Vec<u32> {
 ///  The table of processes a whole run shares holds every other control's children,
 ///  so this control accepts exactly that decision and no other reason to keep a worktree.
 const KEPT_FOR_A_PROCESS_IT_COULD_NOT_SEE: &[&str] = &[
-    "belongs to this account, and hides its working folder",
-    "belong to this account, and hide their working folders",
-    "belongs to this account and its working folder is elsewhere, but the kernel refuses this account the files it holds open",
-    "belong to this account and their working folders are elsewhere, but the kernel refuses this account the files they hold open",
+    "names a path in it on its command line",
+    "name a path in it on their command lines",
 ];
 
 /// What:
@@ -497,7 +495,7 @@ const THE_LINE_A_MERGE_HANDS_A_REMOVAL_OVER_WITH: &str = "monochromatic-git-poli
 /// Why:
 ///  This is the one reason this control accepts a kept worktree for,
 ///  and a record holding it proves the product decided the state nothing of the repository decided.
-const THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_THE_KERNEL_HIDES: &str = "process 4242 (which the kernel no longer shows, having ended) belongs to this account, and hides its working folder, so the kernel refuses this account every answer that would say where it stands: its working folder, its root, the program it runs, the files it holds open and its mount namespace. Nothing the kernel still answers about it shows it outside this worktree, and nothing shows it started before this worktree was made, so it may be working in it. What the kernel does answer is what it runs and when it started, and `ps --pid 4242 --format lstart=,args=` shows both to a person. End that program and run the command again; unlocking the screen ends the screen locker";
+const THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_THE_KERNEL_HIDES: &str = "process 4242 names a path in it on its command line; `ps --pid 4242 --format lstart=,args=` shows its program and when it started to a person";
 
 /// The words a repository's record holds when a service kept the worktree for a process that really works in it,
 /// which `worktree_process_inside_answers.rs` writes for its `Inside` arm,
@@ -2366,12 +2364,21 @@ fn a_child_that_hides_its_working_folder_stays_alive() {
 /// Why:
 ///  The child answers nothing this control reads but itself:
 /// it records that it is alive in its ready file.
-fn start_a_child_that_hides_itself(ready: &Path) -> Child {
+fn start_a_child_that_hides_itself(
+    ready: &Path,
+    named_in_worktree: Option<&Path>,
+) -> Child {
     let environment: [(&str, &std::ffi::OsStr); 1] =
         [(A_CHILD_THAT_HIDES_ITSELF, ready.as_os_str())];
+    let arguments: Vec<String> = named_in_worktree
+        .map(|path| return path.to_string_lossy().into_owned())
+        .into_iter()
+        .collect();
+    let argument_refs: Vec<&str> = arguments.iter().map(String::as_str).collect();
     return started(ChildTest {
         exact_test: "worktree_removal_held_commit::a_child_that_hides_its_working_folder_stays_alive",
         environment: environment.as_slice(),
+        arguments_before_the_test_name: argument_refs.as_slice(),
         standard_output: Stdio::null(),
         standard_error: Stdio::null(),
         ..ChildTest::default()
@@ -2626,7 +2633,8 @@ fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
         .fixture
         .root
         .join("a-child-that-hides-itself-earlier.ready");
-    let earlier_child: Child = start_a_child_that_hides_itself(earlier_ready.as_path());
+    let earlier_child: Child =
+        start_a_child_that_hides_itself(earlier_ready.as_path(), Some(scene.linked.as_path()));
     // What: that child is alive and its working folder is refused to this account.
     // Why:  a child whose folder this account can read proves nothing about the state a whole run met.
     //
@@ -2647,7 +2655,8 @@ fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
     // const child = startAChildThatHidesItself(ready);
     // ```
     let ready: PathBuf = scene.fixture.root.join("a-child-that-hides-itself.ready");
-    let child: Child = start_a_child_that_hides_itself(ready.as_path());
+    let child: Child =
+        start_a_child_that_hides_itself(ready.as_path(), Some(scene.linked.as_path()));
     // What: the second child is alive and its folder is refused too.
     // Why:  both children are the state, and a child that failed to hide itself would pass this control on nothing.
     //
@@ -2724,7 +2733,8 @@ fn a_merge_that_kept_the_worktree_names_a_hidden_process_that_started_before_its
         .fixture
         .root
         .join("a-child-that-hides-itself-before-the-children.ready");
-    let before: Child = start_a_child_that_hides_itself(before_ready.as_path());
+    let before: Child =
+        start_a_child_that_hides_itself(before_ready.as_path(), Some(scene.linked.as_path()));
     assert!(
         the_child_hides_itself(i64::from(before.id()), before_ready.as_path()),
         "the process started before the children must be alive, and the kernel must hide its working folder from this account"
@@ -2741,7 +2751,8 @@ fn a_merge_that_kept_the_worktree_names_a_hidden_process_that_started_before_its
         .fixture
         .root
         .join("a-child-that-hides-itself-earlier.ready");
-    let earlier_child: Child = start_a_child_that_hides_itself(earlier_ready.as_path());
+    let earlier_child: Child =
+        start_a_child_that_hides_itself(earlier_ready.as_path(), Some(scene.linked.as_path()));
     assert!(
         the_child_hides_itself(i64::from(earlier_child.id()), earlier_ready.as_path()),
         "the child started first must be alive, and the kernel must hide its working folder from this account"
@@ -2755,7 +2766,8 @@ fn a_merge_that_kept_the_worktree_names_a_hidden_process_that_started_before_its
     // const child = startAChildThatHidesItself(ready);
     // ```
     let ready: PathBuf = scene.fixture.root.join("a-child-that-hides-itself.ready");
-    let child: Child = start_a_child_that_hides_itself(ready.as_path());
+    let child: Child =
+        start_a_child_that_hides_itself(ready.as_path(), Some(scene.linked.as_path()));
     assert!(
         the_child_hides_itself(i64::from(child.id()), ready.as_path()),
         "the child must be alive, and the kernel must hide its working folder from this account"

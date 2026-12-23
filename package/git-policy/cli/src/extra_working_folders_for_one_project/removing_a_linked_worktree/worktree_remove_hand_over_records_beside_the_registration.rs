@@ -308,7 +308,7 @@ pub(crate) fn record_what_the_service_compares(
 ///  Nothing is lost by keeping the first:
 ///  the command that wrote it proved every ignored file of the worktree against that checkout
 ///  (`worktree_removal_second_look.rs`,
-///  `why_the_worktree_stays_and_the_programs_it_went_past`),
+///  `why_the_worktree_stays`),
 ///  and a comparison whose checkout has gone since refuses the removal rather than guessing.
 ///
 /// In TS you'd write (pseudocode):

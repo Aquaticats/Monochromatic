@@ -294,7 +294,7 @@ fn command_line_names_path_in(
     let Ok(bytes) = read_plain_file(entry.join("cmdline").as_path(), COMMAND_LINE_BYTES) else {
         return false;
     };
-    for word in bytes.split(|byte| *byte == 0) {
+    for word in bytes.split(|byte| return *byte == 0) {
         if word.is_empty() {
             continue;
         }
@@ -325,7 +325,7 @@ fn a_command_line_word_names_path_in(
     if path_from_word_starts_with(word, root) {
         return true;
     }
-    let Some(equals) = word.iter().position(|byte| *byte == b'=') else {
+    let Some(equals) = word.iter().position(|byte| return *byte == b'=') else {
         return false;
     };
     let value: &[u8] = &word[equals + 1..];

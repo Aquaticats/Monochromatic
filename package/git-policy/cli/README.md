@@ -2020,27 +2020,16 @@ provided all of these hold:
    never its own working folder,
    so a program that spawns a wrapped merge with a linked worktree as that folder
    leaves the worktree kept by this rule;
-   a process that belongs to this account and hides its working folder is judged by when the worktree was made,
-   which is the birth time of the registration Git wrote as it added it,
-   never the birth time of the worktree's own folder,
-   which a snapshot keeps from the subvolume it was taken from:
-   a worktree made as a snapshot therefore does not read as old as the checkout it came from;
-   a process this account cannot see into whose kernel-shown program name is on the wrapper's short list is gone past
-   instead of keeping the worktree,
-   and the notice names the program and says the removal went on past a listed program rather than that the program is
-   outside the worktree:
-   the list holds `kscreenlocker_g`,
-   the KDE screen locker,
-   and `kscreenlocker_w`,
-   its worker process (issue 7183),
-   which start when the screen locks and are therefore younger than every worktree made before the lock (issue 6321),
-   and `sshd`,
-   the daemon that serves this account's own ssh connections,
-   which starts when a connection arrives and is therefore younger than every worktree made before that connection,
-   adding a program is a change to the wrapper and never a setting,
-   and the list gives up that a listed program which really works in the worktree loses that folder,
-   that nothing measures that either listed program never does,
-   and that an entry fifteen characters long also matches every program whose name begins with those characters;
+   a process that hides its working folder keeps nothing by itself,
+   whoever it is:
+   the rule reads the evidence the kernel still answers,
+   which is its command line,
+   and only a readable path in the worktree on that command line keeps it;
+   a process whose working folder,
+   root,
+   program,
+   open file or command line names a path in the worktree is the evidence that keeps it,
+   and no program's name or kind decides this rule or appears in its reason;
 - no subvolume and no mount point stands below its Git directory that this wrapper did not make,
    because a registration holding one can never be emptied;
    the wrapper's own folder there is taken first,
@@ -2108,8 +2097,8 @@ the link spells the namespace inode,
 and the kernel's `include/uapi/linux/nsfs.h` gives the first namespace's inode as `USER_NS_INIT_INO` (`user:[4026531837]`),
 while `namespaces(7)` says the link's text names a namespace's inode
 and `user_namespaces(7)` gives `/proc/self/uid_map`'s initial-only mapping `0 0 4294967295`.
-An answer that cannot be read counts as the first namespace,
-so the service judges as before.
+An answer that cannot be read leaves the worktree and its sweep queued for a service that can read its namespace,
+because a hidden process keeps nothing by itself and judging with an unreadable table could remove a worktree someone works in.
 A container with a user namespace of its own is another such place:
 a service inside it leaves landed worktrees to a service in the machine's first user namespace,
 even though its own PID namespace shows it every process of the container.
@@ -6520,7 +6509,7 @@ The check reads `/proc/self/ns/user`,
 whose link spells the namespace inode,
 and the kernel's `include/uapi/linux/nsfs.h` gives the first namespace's inode as `USER_NS_INIT_INO` (`user:[4026531837]`),
 while `user_namespaces(7)` gives `/proc/self/uid_map`'s initial-only mapping `0 0 4294967295`.
-An answer that cannot be read counts as the first namespace,
+An answer that cannot be read leaves the worktree and its sweep queued for a service that can read its namespace,
 and a container with a user namespace of its own is another such place:
 a service inside it leaves landed worktrees to a service in the machine's first user namespace,
 even though its own PID namespace shows it every process of the container.

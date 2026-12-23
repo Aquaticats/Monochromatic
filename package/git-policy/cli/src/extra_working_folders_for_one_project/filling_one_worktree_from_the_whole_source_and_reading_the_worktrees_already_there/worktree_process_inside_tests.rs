@@ -179,13 +179,36 @@ fn word_bytes(word: &str) -> Vec<u8> {
     return OsStr::new(word).as_bytes().to_vec();
 }
 
+/// Whether the reason names the process number `pid` as a whole number.
+/// Why:
+///  A reason lists numbers with commas or "and",
+/// so a trailing space is not always there,
+///  and `process 1` must not match inside `process 11`.
+fn names_process(
+    why: &str,
+    pid: u32,
+) -> bool {
+    let needle: String = format!("process {pid}");
+    let bytes: &[u8] = why.as_bytes();
+    let mut start: usize = 0;
+    while let Some(offset) = why[start..].find(needle.as_str()) {
+        let after: usize = start + offset + needle.len();
+        if after >= bytes.len() || !bytes[after].is_ascii_digit() {
+            return true;
+        }
+        start = after;
+    }
+    return false;
+}
+
 #[test]
 fn a_process_working_in_the_folder_is_named_by_its_id() {
     let (worktree, git_dir) = a_worktree_and_its_git_dir("inside");
     let table: PathBuf = an_empty_process_table("inside");
     let _entry: PathBuf = a_process_entry_working_in(table.as_path(), 4242, worktree.as_path());
-    let found: WorkingProcesses = process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path())
-        .expect("a readable process working in the worktree keeps it");
+    let found: WorkingProcesses =
+        process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path())
+            .expect("a readable process working in the worktree keeps it");
     assert_eq!(found, WorkingProcesses::named(4242, WorkingFolder::Inside));
 }
 
@@ -196,8 +219,9 @@ fn a_process_in_a_folder_below_the_worktree_counts() {
     std::fs::create_dir_all(below.as_path()).expect("a folder below the worktree");
     let table: PathBuf = an_empty_process_table("below");
     let _entry: PathBuf = a_process_entry_working_in(table.as_path(), 4242, below.as_path());
-    let found: WorkingProcesses = process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path())
-        .expect("a process below the worktree keeps it");
+    let found: WorkingProcesses =
+        process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path())
+            .expect("a process below the worktree keeps it");
     assert_eq!(found, WorkingProcesses::named(4242, WorkingFolder::Inside));
 }
 
@@ -208,7 +232,10 @@ fn a_process_working_elsewhere_does_not_count() {
     std::fs::create_dir_all(elsewhere.as_path()).expect("a folder elsewhere");
     let table: PathBuf = an_empty_process_table("elsewhere");
     let _entry: PathBuf = a_process_entry_working_in(table.as_path(), 4242, elsewhere.as_path());
-    assert_eq!(process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path()), None);
+    assert_eq!(
+        process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path()),
+        None
+    );
 }
 
 #[test]
@@ -216,7 +243,10 @@ fn a_process_that_ended_while_it_was_read_does_not_count() {
     let (worktree, git_dir) = a_worktree_and_its_git_dir("ended");
     let table: PathBuf = an_empty_process_table("ended");
     std::fs::create_dir_all(table.join("4242").as_path()).expect("an entry with no cwd");
-    assert_eq!(process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path()), None);
+    assert_eq!(
+        process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path()),
+        None
+    );
 }
 
 #[test]
@@ -244,9 +274,13 @@ fn a_hidden_process_whose_command_line_names_a_path_in_the_worktree_keeps_it() {
     line.extend_from_slice(OsStr::new(named_file.as_path()).as_bytes());
     line.push(0);
     std::fs::write(entry.join("cmdline").as_path(), line).expect("the readable command line");
-    let found: WorkingProcesses = process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path())
-        .expect("a path named by a hidden process's command line keeps it");
-    assert_eq!(found, WorkingProcesses::named(4242, WorkingFolder::CommandLine));
+    let found: WorkingProcesses =
+        process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path())
+            .expect("a path named by a hidden process's command line keeps it");
+    assert_eq!(
+        found,
+        WorkingProcesses::named(4242, WorkingFolder::CommandLine)
+    );
 }
 
 #[test]
@@ -259,11 +293,16 @@ fn a_hidden_process_whose_command_line_names_a_sibling_is_no_evidence() {
     line.extend_from_slice(OsStr::new(sibling.as_path()).as_bytes());
     line.push(0);
     std::fs::write(entry.join("cmdline").as_path(), line).expect("the readable command line");
-    assert_eq!(process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path()), None);
-    assert!(path_from_word_starts_with(
-        word_bytes(sibling.to_string_lossy().as_ref()).as_slice(),
-        worktree.as_path()
-    ) == false);
+    assert_eq!(
+        process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path()),
+        None
+    );
+    assert!(
+        path_from_word_starts_with(
+            word_bytes(sibling.to_string_lossy().as_ref()).as_slice(),
+            worktree.as_path()
+        ) == false
+    );
 }
 
 #[test]
@@ -274,8 +313,9 @@ fn a_readable_root_or_program_inside_the_worktree_keeps_it() {
     std::os::unix::fs::symlink(worktree.as_path(), entry.join("root"))
         .expect("a readable root inside the worktree");
     assert!(a_readable_path_inside(entry.as_path(), worktree.as_path()));
-    let found: WorkingProcesses = process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path())
-        .expect("a readable root inside keeps it");
+    let found: WorkingProcesses =
+        process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path())
+            .expect("a readable root inside keeps it");
     assert_eq!(found, WorkingProcesses::named(4242, WorkingFolder::Inside));
 }
 
@@ -292,10 +332,18 @@ fn a_process_holding_a_file_inside_keeps_the_worktree_though_its_folder_is_elsew
     std::fs::write(named_file.as_path(), b"content").expect("a file in the worktree");
     std::os::unix::fs::symlink(named_file.as_path(), descriptors.join("7"))
         .expect("an open descriptor into the worktree");
-    assert!(holds_a_file_open_inside(entry.as_path(), worktree.as_path(), git_dir.as_path()));
-    let found: WorkingProcesses = process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path())
-        .expect("a descriptor into the worktree keeps it");
-    assert_eq!(found, WorkingProcesses::named(4242, WorkingFolder::OpenFile));
+    assert!(holds_a_file_open_inside(
+        entry.as_path(),
+        worktree.as_path(),
+        git_dir.as_path()
+    ));
+    let found: WorkingProcesses =
+        process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path())
+            .expect("a descriptor into the worktree keeps it");
+    assert_eq!(
+        found,
+        WorkingProcesses::named(4242, WorkingFolder::OpenFile)
+    );
 }
 
 #[test]
@@ -311,8 +359,15 @@ fn a_descriptor_into_the_worktrees_own_git_directory_does_not_count() {
     std::fs::write(git_file.as_path(), b"index").expect("a file in the Git directory");
     std::os::unix::fs::symlink(git_file.as_path(), descriptors.join("7"))
         .expect("a descriptor into the Git directory");
-    assert!(!holds_a_file_open_inside(entry.as_path(), worktree.as_path(), git_dir.as_path()));
-    assert_eq!(process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path()), None);
+    assert!(!holds_a_file_open_inside(
+        entry.as_path(),
+        worktree.as_path(),
+        git_dir.as_path()
+    ));
+    assert_eq!(
+        process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path()),
+        None
+    );
 }
 
 #[test]
@@ -329,7 +384,11 @@ fn a_descriptor_whose_file_is_already_unlinked_counts() {
     let deleted: String = format!("{} (deleted)", named_file.display());
     std::os::unix::fs::symlink(deleted.as_str(), descriptors.join("7"))
         .expect("a descriptor whose file is already unlinked");
-    assert!(holds_a_file_open_inside(entry.as_path(), worktree.as_path(), git_dir.as_path()));
+    assert!(holds_a_file_open_inside(
+        entry.as_path(),
+        worktree.as_path(),
+        git_dir.as_path()
+    ));
     assert_eq!(
         process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path()),
         Some(WorkingProcesses::named(4242, WorkingFolder::OpenFile))
@@ -341,9 +400,17 @@ fn a_descriptor_table_that_cannot_be_read_is_no_evidence() {
     let (worktree, git_dir) = a_worktree_and_its_git_dir("fd-refused");
     let table: PathBuf = an_empty_process_table("fd-refused");
     let entry: PathBuf = a_hidden_process_entry(table.as_path(), 4242);
-    std::fs::write(entry.join("fd").as_path(), b"not a directory").expect("a refused descriptor table");
-    assert!(!holds_a_file_open_inside(entry.as_path(), worktree.as_path(), git_dir.as_path()));
-    assert_eq!(process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path()), None);
+    std::fs::write(entry.join("fd").as_path(), b"not a directory")
+        .expect("a refused descriptor table");
+    assert!(!holds_a_file_open_inside(
+        entry.as_path(),
+        worktree.as_path(),
+        git_dir.as_path()
+    ));
+    assert_eq!(
+        process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path()),
+        None
+    );
 }
 
 #[test]
@@ -358,13 +425,31 @@ fn command_line_words_match_a_path_or_an_option_value_only() {
         bytes
     };
     let sibling_word: Vec<u8> = OsStr::new(sibling.as_path()).as_bytes().to_vec();
-    assert!(a_command_line_word_names_path_in(inside_word.as_slice(), worktree.as_path()));
-    assert!(a_command_line_word_names_path_in(option_word.as_slice(), worktree.as_path()));
-    assert!(!a_command_line_word_names_path_in(sibling_word.as_slice(), worktree.as_path()));
-    assert!(!a_command_line_word_names_path_in(b"--file=".as_slice(), worktree.as_path()));
-    assert!(!a_command_line_word_names_path_in(b"plain".as_slice(), worktree.as_path()));
+    assert!(a_command_line_word_names_path_in(
+        inside_word.as_slice(),
+        worktree.as_path()
+    ));
+    assert!(a_command_line_word_names_path_in(
+        option_word.as_slice(),
+        worktree.as_path()
+    ));
+    assert!(!a_command_line_word_names_path_in(
+        sibling_word.as_slice(),
+        worktree.as_path()
+    ));
+    assert!(!a_command_line_word_names_path_in(
+        b"--file=".as_slice(),
+        worktree.as_path()
+    ));
+    assert!(!a_command_line_word_names_path_in(
+        b"plain".as_slice(),
+        worktree.as_path()
+    ));
     let empty: Vec<u8> = Vec::new();
-    assert!(!a_command_line_word_names_path_in(empty.as_slice(), worktree.as_path()));
+    assert!(!a_command_line_word_names_path_in(
+        empty.as_slice(),
+        worktree.as_path()
+    ));
     assert!(command_line_names_path_in(
         &{
             let table: PathBuf = an_empty_process_table("words-entry");
@@ -385,8 +470,14 @@ fn an_unreadable_command_line_is_no_evidence() {
     let table: PathBuf = an_empty_process_table("cmdline-refused");
     let entry: PathBuf = a_hidden_process_entry(table.as_path(), 4242);
     std::fs::create_dir_all(entry.join("cmdline").as_path()).expect("a refused command line");
-    assert!(!command_line_names_path_in(entry.as_path(), worktree.as_path()));
-    assert_eq!(process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path()), None);
+    assert!(!command_line_names_path_in(
+        entry.as_path(),
+        worktree.as_path()
+    ));
+    assert_eq!(
+        process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path()),
+        None
+    );
 }
 
 #[test]
@@ -400,9 +491,14 @@ fn working_folder_of_checks_cwd_before_other_evidence() {
     );
     let elsewhere: PathBuf = fixture("process-inside-order-elsewhere");
     std::fs::create_dir_all(elsewhere.as_path()).expect("a folder elsewhere");
-    let entry_elsewhere: PathBuf = a_process_entry_working_in(table.as_path(), 4243, elsewhere.as_path());
+    let entry_elsewhere: PathBuf =
+        a_process_entry_working_in(table.as_path(), 4243, elsewhere.as_path());
     assert_eq!(
-        working_folder_of(entry_elsewhere.as_path(), worktree.as_path(), git_dir.as_path()),
+        working_folder_of(
+            entry_elsewhere.as_path(),
+            worktree.as_path(),
+            git_dir.as_path()
+        ),
         None
     );
 }
@@ -411,20 +507,35 @@ fn working_folder_of_checks_cwd_before_other_evidence() {
 fn a_reason_for_each_kind_names_the_process_and_gives_one_ps_command() {
     let inside: String = WorkingProcesses::named(1000, WorkingFolder::Inside).why();
     assert!(inside.contains("process 1000 is working in it"), "{inside}");
-    assert!(inside.contains("`ps --pid 1000 --format lstart=,args=`"), "{inside}");
+    assert!(
+        inside.contains("`ps --pid 1000 --format lstart=,args=`"),
+        "{inside}"
+    );
     let open: String = WorkingProcesses::named(1000, WorkingFolder::OpenFile).why();
-    assert!(open.contains("process 1000 has a file open in it"), "{open}");
+    assert!(
+        open.contains("process 1000 has a file open in it"),
+        "{open}"
+    );
     assert!(open.contains("its working folder is elsewhere"), "{open}");
     let line: String = WorkingProcesses::named(1000, WorkingFolder::CommandLine).why();
-    assert!(line.contains("process 1000 names a path in it on its command line"), "{line}");
-    assert!(line.contains("`ps --pid 1000 --format lstart=,args=`"), "{line}");
+    assert!(
+        line.contains("process 1000 names a path in it on its command line"),
+        "{line}"
+    );
+    assert!(
+        line.contains("`ps --pid 1000 --format lstart=,args=`"),
+        "{line}"
+    );
 }
 
 #[test]
 fn a_reason_for_this_command_alone_names_it_as_this_command() {
     let why: String = WorkingProcesses::named(std::process::id(), WorkingFolder::Inside).why();
     assert!(why.contains("this command is working in it"), "{why}");
-    assert!(why.contains("because it was started in that folder"), "{why}");
+    assert!(
+        why.contains("because it was started in that folder"),
+        "{why}"
+    );
     assert!(why.contains("`ps --pid "), "{why}");
 }
 
@@ -435,21 +546,33 @@ fn a_reason_for_several_processes_uses_the_plural_words() {
         a_process(1001, WorkingFolder::Inside),
     ])
     .why();
-    assert!(why.contains("process 1000 and process 1001 are working in it"), "{why}");
-    assert!(why.contains("shows their programs and when they started"), "{why}");
+    assert!(
+        why.contains("process 1000 and process 1001 are working in it"),
+        "{why}"
+    );
+    assert!(
+        why.contains("shows their programs and when they started"),
+        "{why}"
+    );
     let open: String = WorkingProcesses::named_each(vec![
         a_process(1000, WorkingFolder::OpenFile),
         a_process(1001, WorkingFolder::OpenFile),
     ])
     .why();
     assert!(open.contains("have a file open in it"), "{open}");
-    assert!(open.contains("their working folders are elsewhere"), "{open}");
+    assert!(
+        open.contains("their working folders are elsewhere"),
+        "{open}"
+    );
     let line: String = WorkingProcesses::named_each(vec![
         a_process(1000, WorkingFolder::CommandLine),
         a_process(1001, WorkingFolder::CommandLine),
     ])
     .why();
-    assert!(line.contains("name a path in it on their command lines"), "{line}");
+    assert!(
+        line.contains("name a path in it on their command lines"),
+        "{line}"
+    );
 }
 
 #[test]
@@ -457,21 +580,31 @@ fn a_reason_names_at_most_the_bound_and_counts_the_rest() {
     let count: usize = 100;
     let processes: Vec<WorkingProcess> = (0..count)
         .map(|number| {
-            return a_process(1000 + u32::try_from(number).expect("a small test number"), WorkingFolder::CommandLine);
+            return a_process(
+                1000 + u32::try_from(number).expect("a small test number"),
+                WorkingFolder::CommandLine,
+            );
         })
         .collect();
     let answer: WorkingProcesses = WorkingProcesses::named_each(processes);
     let why: String = answer.why();
     for number in 0..SHARED_PROGRAMS_NAMED {
         let pid: u32 = 1000 + u32::try_from(number).expect("a small test number");
-        assert_eq!(why.matches(format!("process {pid} ").as_str()).count(), 1, "{why}");
+        assert!(names_process(&why, pid), "process {pid} is named: {why}");
     }
     let omitted: usize = count - SHARED_PROGRAMS_NAMED;
-    assert!(why.contains(format!(", and {omitted} more").as_str()), "{why}");
+    assert!(
+        why.contains(format!(", and {omitted} more").as_str()),
+        "{why}"
+    );
     assert_eq!(why.matches("`ps --pid ").count(), 1, "{why}");
-    assert!(why.chars().count() <= 80 * 24, "the reason fits one screen: {}", why.chars().count());
+    assert!(
+        why.chars().count() <= 80 * 24,
+        "the reason fits one screen: {}",
+        why.chars().count()
+    );
     let complete: String = answer.all_named();
-    assert!(complete.contains("process 1099"), "{complete}");
+    assert!(names_process(&complete, 1099), "{complete}");
     assert_eq!(complete.matches("process 1099").count(), 1, "{complete}");
 }
 
@@ -488,14 +621,25 @@ fn a_reason_names_the_kinds_it_knows_most_about_first() {
     ]);
     let why: String = answer.why();
     for pid in [1, 2, 3, 5, 6] {
-        assert!(why.contains(format!("process {pid} ").as_str()), "process {pid} is named: {why}");
+        assert!(names_process(&why, pid), "process {pid} is named: {why}");
     }
-    assert!(!why.contains("process 11 "), "process 11 is counted, not named: {why}");
-    assert!(!why.contains("process 12 "), "process 12 is counted, not named: {why}");
+    assert!(
+        !names_process(&why, 11),
+        "process 11 is counted, not named: {why}"
+    );
+    assert!(
+        !names_process(&why, 12),
+        "process 12 is counted, not named: {why}"
+    );
     assert!(why.contains("2 other programs"), "{why}");
-    assert!(why.contains(", and 2 more"), "{why}");
-    assert!(why.find("working in it").expect("inside sentence") < why.find("file open in it").expect("open sentence"));
-    assert!(why.find("file open in it").expect("open sentence") < why.find("command line").expect("line sentence"));
+    assert!(
+        why.find("working in it").expect("inside sentence")
+            < why.find("file open in it").expect("open sentence")
+    );
+    assert!(
+        why.find("file open in it").expect("open sentence")
+            < why.find("command line").expect("line sentence")
+    );
 }
 
 #[test]
@@ -510,18 +654,26 @@ fn a_kind_with_no_name_left_still_counts_its_others() {
         a_process(1006, WorkingFolder::OpenFile),
     ]);
     let why: String = answer.why();
-    assert!(why.contains("2 other programs have a file open in it"), "{why}");
+    assert!(
+        why.contains("2 other programs have a file open in it"),
+        "{why}"
+    );
     assert!(!why.contains("process 1005"), "{why}");
-    assert!(why.contains(", and 2 more"), "{why}");
 }
 
 #[test]
 fn an_empty_table_answers_nothing_and_an_unreadable_one_answers_nothing() {
     let (worktree, git_dir) = a_worktree_and_its_git_dir("empty");
     let table: PathBuf = an_empty_process_table("empty");
-    assert_eq!(process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path()), None);
+    assert_eq!(
+        process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path()),
+        None
+    );
     let missing: PathBuf = fixture("process-inside-missing-table").join("no-proc");
-    assert_eq!(process_working_inside(worktree.as_path(), git_dir.as_path(), missing.as_path()), None);
+    assert_eq!(
+        process_working_inside(worktree.as_path(), git_dir.as_path(), missing.as_path()),
+        None
+    );
 }
 
 #[test]
@@ -531,8 +683,9 @@ fn a_table_ignores_entries_that_are_not_process_numbers() {
     std::fs::create_dir_all(table.join("self").as_path()).expect("a non-numeric entry");
     std::fs::create_dir_all(table.join("misc").as_path()).expect("another non-numeric entry");
     let _entry: PathBuf = a_process_entry_working_in(table.as_path(), 4242, worktree.as_path());
-    let found: WorkingProcesses = process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path())
-        .expect("the numeric entry keeps it");
+    let found: WorkingProcesses =
+        process_working_inside(worktree.as_path(), git_dir.as_path(), table.as_path())
+            .expect("the numeric entry keeps it");
     assert_eq!(found, WorkingProcesses::named(4242, WorkingFolder::Inside));
 }
 

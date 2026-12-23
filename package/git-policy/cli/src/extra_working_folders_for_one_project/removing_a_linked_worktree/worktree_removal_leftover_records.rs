@@ -55,8 +55,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import the second-based clock for an age.
-
 /// What:
 ///  The work item that carries provenance of one leftover folder and asks the service to look at it.
 ///  `Option<WorkItem>` is the item or nothing when the path is not an absolute folder this program can name.

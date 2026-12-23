@@ -222,8 +222,7 @@ fn a_hidden_process_with_no_evidence_does_not_stop_the_second_look() {
         let fixture: Fixture = a_repository_with_a_worktree(name, ".claude/\n");
         let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
             git_context();
-        let table: PathBuf =
-            a_table_with_a_hidden_process(fixture.root.as_path(), 4242, None);
+        let table: PathBuf = a_table_with_a_hidden_process(fixture.root.as_path(), 4242, None);
         let look: SecondLook<'_> = SecondLook {
             context: &context,
             common_dir: fixture.common.as_path(),
@@ -244,7 +243,8 @@ fn a_hidden_process_with_no_evidence_does_not_stop_the_second_look() {
 ///  A path its command line names there is readable evidence that it works in the worktree.
 #[test]
 fn a_hidden_process_naming_the_worktree_on_its_command_line_stops_the_second_look() {
-    let fixture: Fixture = a_repository_with_a_worktree("second-look-hidden-command-line", ".claude/\n");
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-hidden-command-line", ".claude/\n");
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let named_file: PathBuf = fixture.worktree.join("README.md");

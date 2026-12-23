@@ -16,8 +16,10 @@
 //!  A container whose user namespace is not the first one is such a place too:
 //!  a service inside it now leaves landed worktrees to a service in the first namespace,
 //!  although its own PID namespace shows it every process of the container.
-//!  A link that cannot be read is no evidence of another namespace,
-//!  so the caller judges as it did before the check existed.
+//!  A link that cannot be read proves no namespace either way,
+//!  and a hidden process now keeps nothing on its own,
+//!  so the caller leaves the worktree to a service that can read the link
+//!  rather than risk removing a folder somebody works in.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -51,8 +53,9 @@ pub(crate) const THE_FIRST_USER_NAMESPACE: &str = "user:[4026531837]";
 /// Why:
 ///  Only `First` may judge whether a landed worktree is in use;
 ///  `Another` leaves that judgment to a service in the first namespace,
-///  and `Unreadable` keeps the behavior the service had before this check,
-///  so a host whose process table hides the link does not stop sweeping.
+///  and `Unreadable` leaves it too,
+///  because a process table whose namespace link
+///  cannot be read gives no evidence that this service sees every process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,7 +67,8 @@ pub(crate) enum UserNamespaceStanding {
     First,
     /// The service stands in a child user namespace of the machine's first one.
     Another,
-    /// The process table gave no user namespace answer this process could read.
+    /// The process table gave no user namespace answer this process could read,
+    /// so the worktree is left for a service that can read its own namespace.
     Unreadable,
 }
 
@@ -75,7 +79,8 @@ pub(crate) enum UserNamespaceStanding {
 ///  The production service passes `/proc`,
 ///  so the read is the kernel's own answer for this process;
 ///  a control passes the fixture process table or writes the namespace link it tests,
-///  and a missing or unreadable link answers `Unreadable` so the caller judges as before.
+///  and a missing or unreadable link answers `Unreadable`,
+///  which leaves the worktree in place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
