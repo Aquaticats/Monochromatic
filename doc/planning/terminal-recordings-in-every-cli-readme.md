@@ -390,6 +390,46 @@ its readme can embed true video."
   whose screens stand in its source as exact text.
   A changed layout,
   an added line or another look of a window is not noticed.
+- **What the video of `wfwc` needs**:
+  - The three programs `wfwc.exe`,
+    `wfwc-svc.exe` and `wfwc-popup.exe` in one folder of the guest,
+    built as [its README](../../package/windows-firewall/command-app/README.md) says.
+  - The firewall on and set to stop what goes out,
+    and a pretend network card,
+    because Windows refuses nothing in a guest without any.
+    Both stand under
+    ["A machine to try it on"](../../package/windows-firewall/service-app/doc/what-was-measured-on-windows.md#a-machine-to-try-it-on).
+  - A program that wants to go out.
+    A copy of `C:\Windows\System32\curl.exe` under an invented name,
+    such as `photo-backup.exe`,
+    does.
+- **What the videos of `wfwc` show**.
+  One long video had half a minute in which only a countdown moved,
+  so there are three short ones,
+  each beside the text it shows:
+  1.  `first-start`:
+      `.\wfwc` typed for the first time,
+      its question and the permission window of Windows.
+  2.  `answer-the-window`:
+      a program is stopped,
+      and the window in the corner asks about it.
+      The pointer picks one hour and clicks Allow,
+      and `wfwc rules` shows the decision.
+  3.  `allow-from-the-list`:
+      nobody answered the window,
+      which happens before the video starts.
+      `wfwc` lists what was stopped.
+      `wfwc allow 1`,
+      `y`,
+      the permission window and "Done."
+      Then `wfwc rules` shows the decision,
+      and `wfwc undo` takes it back.
+- **Clicks** go through the mouse of the virtual machine.
+  The window of `wfwc` refuses clicks made by a program and accepts these.
+- **The first picture**:
+  a player shows it until someone presses play,
+  so each scenario names a picture that tells something,
+  and the video opens with it for one frame.
 
 ## Limits
 

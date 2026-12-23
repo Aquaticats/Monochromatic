@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/terminal-recording-windows-desktop-video",
-  "description": "Records committed TypeScript scenarios of Windows tools in a throwaway mvm guest through QEMU keys and screenshots into an H.264 video and optional PNG still; terminal-recorder replay checks each scenario sentence against tool source.",
+  "description": "Records committed TypeScript scenarios of Windows tools in a throwaway mvm guest through QEMU keys and screenshots into an H.264 video; terminal-recorder replay checks each scenario sentence against tool source.",
   "type": "module",
   "private": true,
   "version": "0.0.1",

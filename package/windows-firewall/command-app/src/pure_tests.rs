@@ -109,19 +109,19 @@ use crate::environment::{
 /// ```
 use crate::iso_time::parse_iso8601_to_unix_seconds;
 /// What:
-///     `crate::other_rules::{ blocking_incoming_rule_on_port, blocking_rule_for, matching_other_rules }`
+///     `crate::other_rules::{ blocking_incoming_rule_on_port, whole_program_blocking_rules, matching_other_rules }`
 ///     find blocking rules and matching rules by words.
 /// Why:
 ///     The pure controls check search order and blocking rule detection.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { blockingIncomingRuleOnPort, blockingRuleFor, matchingOtherRules } from './other_rules.ts';
+/// import { blockingIncomingRuleOnPort, wholeProgramBlockingRules, matchingOtherRules } from './other_rules.ts';
 /// ```
 use crate::other_rules::{
     blocking_incoming_rule_on_port,
-    blocking_rule_for,
     matching_other_rules,
+    whole_program_blocking_rules,
 };
 /// What:
 ///     `crate::rule_shapes::{ action_flipped, audience_networks, is_windows_builtin_other, protocol_for_rule }`
@@ -272,6 +272,30 @@ fn elevated_change_is_checked_again_before_sending() {
             false,
         ),
         (
+            ConfirmedChange::PutAnswerOverRules {
+                seen: seen.clone(),
+                answer: good_rule.clone(),
+                blocking_rules: vec![simple_other("Blocking")],
+            },
+            true,
+        ),
+        (
+            ConfirmedChange::PutAnswerOverRules {
+                seen: seen.clone(),
+                answer: good_rule.clone(),
+                blocking_rules: vec![simple_other("")],
+            },
+            false,
+        ),
+        (
+            ConfirmedChange::PutAnswerOverRules {
+                seen: seen.clone(),
+                answer: Rule::new("", Action::Allow, good_rule.target.clone(), Expiry::Forever),
+                blocking_rules: vec![simple_other("Blocking")],
+            },
+            false,
+        ),
+        (
             ConfirmedChange::DeleteAnswer {
                 seen: good_rule.clone(),
             },
@@ -355,6 +379,7 @@ fn simple_other(name: &str) -> OtherRule {
         name: name.to_string(),
         description: String::new(),
         grouping: String::new(),
+        managed: false,
         application_name: String::new(),
         service_name: String::new(),
         protocol: 6,
@@ -483,6 +508,8 @@ fn elevated_takeover_needs_its_plan_and_checked_service_resources() {
         programs: 1856,
         old_rules: 2009,
         rules_kept: 153,
+
+        plan_unknown: false,
     };
     let fingerprint = FileFingerprint {
         length: 10,
@@ -565,12 +592,15 @@ fn elevated_takeover_needs_its_plan_and_checked_service_resources() {
     let failed = ElevatedResult::Setup {
         holds: None,
         error: None,
+        done_plan: None,
         takeover: Some(TakeoverResult::Failed {
             report: TakeoverFailureReport {
                 detail: "moving your rules".to_string(),
                 reason: None,
                 going_back_failed: false,
                 older: wfwc_rule_core::screen::OlderVersionState::RunningAgain,
+
+                going_back_reason: None,
             },
         }),
     };
@@ -623,6 +653,8 @@ fn offer_for_mismatch() -> OlderTakeover {
         programs: 1856,
         old_rules: 2009,
         rules_kept: 153,
+
+        plan_unknown: false,
     };
 }
 
@@ -647,14 +679,15 @@ fn other_rule_search_matches_words_in_any_order_and_sorts_other_programs_first()
     let mut windows_rule = simple_other("Rule");
     windows_rule.grouping = "@FirewallAPI.dll,-1".to_string();
     assert!(is_windows_builtin_other(&windows_rule));
-    let program =
-        crate::fake_environment_tests::FakeEnvironment::program(r"C:\Games\a.exe", None, None, 0);
+    let program: WindowsPath = WindowsPath::new(r"C:\Games\a.exe");
     let mut block = simple_other("Block A");
     block.direction = wfwc_rule_core::Direction::Outgoing;
     block.application_name = r"C:\Games\A.exe".to_string();
-    assert!(blocking_rule_for(std::slice::from_ref(&block), &program).is_some());
+    let while_on = whole_program_blocking_rules(std::slice::from_ref(&block), &program, &program);
+    assert_eq!(while_on.len(), 1);
     block.enabled = false;
-    assert!(blocking_rule_for(std::slice::from_ref(&block), &program).is_none());
+    let while_off = whole_program_blocking_rules(std::slice::from_ref(&block), &program, &program);
+    assert_eq!(while_off.len(), 0);
     let mut port_block = simple_other("Block port");
     port_block.local_ports = "25565".to_string();
     assert!(blocking_incoming_rule_on_port(std::slice::from_ref(&port_block), 25565).is_some());
@@ -718,6 +751,8 @@ fn elevated_put_back_step_matches_its_plan_field() {
         programs: 1856,
         old_rules: 2009,
         rules_kept: 153,
+
+        plan_unknown: false,
     };
     let fingerprint = FileFingerprint {
         length: 10,

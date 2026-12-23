@@ -59,6 +59,7 @@ use serde::{
 /// import { SetupHolds, SetupStep, TakeoverResult, UninstallSummary } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::screen::{
+    OlderTakeover,
     SetupHolds,
     SetupStep,
     TakeoverResult,
@@ -186,6 +187,9 @@ pub enum ElevatedResult {
         /// when the steps included taking over an older wfwc.
         #[serde(default)]
         takeover: Option<TakeoverResult>,
+        /// The real plan read after a take-over that the offer knew no numbers for.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        done_plan: Option<OlderTakeover>,
     },
     /// What removal reported:
     /// what stayed and what went,
@@ -278,6 +282,26 @@ pub fn validate_elevated_action(
                         return Some(
                             "the answer names a different thing than the person saw".to_string(),
                         );
+                    }
+                    return None;
+                }
+                ConfirmedChange::PutAnswerOverRules {
+                    seen,
+                    answer,
+                    blocking_rules,
+                } => {
+                    if answer.id.trim().is_empty() {
+                        return Some("the answer has no id".to_string());
+                    }
+                    if !target_matches_seen(&answer.target, seen) {
+                        return Some(
+                            "the answer names a different thing than the person saw".to_string(),
+                        );
+                    }
+                    for rule in blocking_rules {
+                        if rule.name.trim().is_empty() {
+                            return Some("a blocking rule has no name".to_string());
+                        }
                     }
                     return None;
                 }

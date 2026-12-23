@@ -318,6 +318,18 @@ pub mod path_case;
 /// ```
 pub mod path_text;
 /// What:
+///     `mod real_path` declares the file `src/real_path.rs`,
+///     which finds the place a path leads to when links are followed.
+/// Why:
+///     The rules of Windows need the real path,
+///     and a person wants to know where a linked folder leads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./real_path`
+/// ```
+mod real_path;
+/// What:
 ///     `mod refused_connection` declares the file `src/refused_connection.rs`,
 ///     which turns Security event 5157 into a refused connection.
 /// Why:
@@ -518,6 +530,17 @@ pub use folder_walk::{
     walk_files_with_extension,
 };
 /// What:
+///     `pub use links_a_folder_search_follows::windows_folder` passes on where Windows itself is.
+/// Why:
+///     Before a folder with Windows in it is blocked,
+///     the person reads that it is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { windowsFolder } from './links_a_folder_search_follows.ts';
+/// ```
+pub use links_a_folder_search_follows::windows_folder;
+/// What:
 ///     `pub use listening_table::{ ... }` passes the listener row parser and its types.
 /// Why:
 ///     Callers parse port tables through these names.
@@ -544,6 +567,16 @@ pub use listening_table::{
 /// export { diskCasePath } from './path_case.ts';
 /// ```
 pub use path_case::disk_case_path;
+/// What:
+///     `pub use real_path::real_path_text` passes on the function that follows links.
+/// Why:
+///     The service and the commands ask the same question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { realPathText } from './real_path.ts';
+/// ```
+pub use real_path::real_path_text;
 /// What:
 ///     `pub use refused_connection::{ ... }` passes the refused connection type and parser.
 /// Why:
@@ -1009,18 +1042,21 @@ pub use firewall_policy_windows::{
     switch_firewall_on,
 };
 /// What:
-///     `pub use firewall_registry_windows::{ FirewallRegistry, read_firewall_registry }`
-///     passes the registry rule reader and its result type on Windows.
+///     `pub use firewall_registry_windows::{ FirewallRegistry, firewall_rules_with_policy, read_firewall_registry }`
+///     passes the registry rule reader,
+///     the combined local-and-policy reader and its result type on Windows.
 /// Why:
-///     The service refreshes its rule cache through this one call.
+///     The service refreshes its rule cache through the registry reader,
+///     and commands read policy rules beside local rules for allow and rule changes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { FirewallRegistry, readFirewallRegistry } from './firewall_registry_windows.ts';
+/// export { FirewallRegistry, firewallRulesWithPolicy, readFirewallRegistry } from './firewall_registry_windows.ts';
 /// ```
 #[cfg(windows)]
 pub use firewall_registry_windows::{
     FirewallRegistry,
+    firewall_rules_with_policy,
     read_firewall_registry,
 };
 /// What:

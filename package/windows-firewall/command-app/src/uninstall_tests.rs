@@ -406,6 +406,8 @@ fn pending_removal_blocks_commands_and_doctor_reports_it() {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
         install_entry_present: true,
+
+        marker_taking_over: false,
     });
     let (doctor_code, doctor_output) = run_words(&mut doctor, &["doctor"]);
     assert_eq!(doctor_code, 1);
@@ -449,6 +451,8 @@ fn doctor_notices_missing_entry_and_setup_repairs_it() {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
         install_entry_present: false,
+
+        marker_taking_over: false,
     });
     let (setup_code, setup_output) = run_words(&mut setup, &[]);
     assert_eq!(setup_code, 0, "setup offer: {setup_output}");
@@ -472,6 +476,8 @@ fn doctor_notices_missing_entry_and_setup_repairs_it() {
         firewall_off: false,
         firewall_kept_off_by_policy: false,
         install_entry_present: false,
+
+        marker_taking_over: false,
     };
     let plan = crate::setup_plan::plan_setup(
         &state,

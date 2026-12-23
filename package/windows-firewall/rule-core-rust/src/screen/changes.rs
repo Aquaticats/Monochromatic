@@ -36,6 +36,20 @@ use crate::rule::Action;
 /// ```
 use crate::screen::Screen;
 /// What:
+///     `crate::screen::allow_over_rules_lines` writes the lines naming blocking rules an allow deletes
+///     and rules keeping a folder's programs blocked.
+/// Why:
+///     The confirmation screens include those notes while this file stays under the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { blockingRulesLines, folderBlockedByOtherRulesLines } from './allow_over_rules_lines.ts';
+/// ```
+use crate::screen::allow_over_rules_lines::{
+    blocking_rules_lines,
+    folder_blocked_by_other_rules_lines,
+};
+/// What:
 ///     `crate::screen::layout::{ Emphasis, Line, Span }`:
 ///     `Line` is one logical screen line,
 ///     `Span` one text run inside it and `Emphasis` the style such as command or warning.
@@ -76,11 +90,12 @@ use crate::screen::question::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { programDisplayName, programFileName, sanitizedPath } from './rows.ts';
+/// import { programDisplayName, programFileName, programPlaceLine, sanitizedPath } from './rows.ts';
 /// ```
 use crate::screen::rows::{
     program_display_name,
     program_file_name,
+    program_place_line,
     sanitized_path,
 };
 /// What:
@@ -108,10 +123,9 @@ use crate::screen::rule_rows::{
 /// ```
 use crate::screen::stopped::command_line;
 /// What:
-///     `crate::screen::text::sanitize_external` escapes control characters in text
-///     that came from outside this program.
+///     `crate::screen::text::sanitize_external` escapes control characters in text from outside this program.
 /// Why:
-///     Rule names and paths come from Windows,
+///     Rule names come from Windows,
 ///     and a hostile name must not fake a line or change the screen's colour.
 ///
 /// In TS you'd write (pseudocode):
@@ -136,22 +150,17 @@ use crate::screen::values::{
     FolderBlockRequest,
     ProgramChange,
 };
-
 /// What:
-///     `change_confirmation_line` builds a plain confirmation sentence line with a two-space lead.
+///     `crate::windows_programs::is_windows_itself` recognizes `System`,
+///     the core of Windows reported without a path.
 /// Why:
-///     Every confirmation line starts indented by two spaces.
+///     Allowing or blocking it needs its own words that say what it is and what the change means.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function indentedLine(text: string): Line { return Line.plain(`  ${text}`); }
+/// import { isWindowsItself } from '../windows_programs.ts';
 /// ```
-fn indented_line(text: &str) -> Line {
-    // What: `format!` builds an owned `String`; `&full` borrows it for `Line::plain`.
-    // Why: Every confirmation sentence starts with the same two-space margin.
-    let full: String = format!("  {text}");
-    return Line::plain(&full);
-}
+use crate::windows_programs::is_windows_itself;
 
 /// What:
 ///     `program_change_confirmation_screen` shows the program file and full path before allowing or blocking it,
@@ -172,7 +181,35 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
     // `.as_str()` lends the path text and `.to_string()` copies it into owned text;
     // `&str` would only borrow the path from the change record.
     let path_text: String = change.program.path.as_str().to_string();
+    let file_name: String = program_file_name(&change.program.path);
     let is_allow: bool = change.action == Action::Allow;
+    // What: `is_windows_itself(...)` checks the one classifier for `System`.
+    // Why: System has no file path to show, so its question says what it is and what allowing or blocking does.
+    if is_windows_itself(&change.program.path) {
+        // The first line names System and says it is the core of Windows.
+        let name_spans: Vec<Span> = Vec::from([
+            Span::plain("  "),
+            Span::styled("System", Emphasis::Name),
+            Span::plain(" is the core of Windows."),
+        ]);
+        lines.push(Line::new(name_spans));
+        // The second line says what Windows itself does on the network.
+        lines.push(Line::indented(
+            "It opens shared folders and looks for other PCs on the network.",
+        ));
+        // The third line says what this answer lets Windows do or stops it doing.
+        if is_allow {
+            lines.push(Line::indented("Allowing it lets Windows reach them."));
+        } else {
+            lines.push(Line::indented(
+                "Blocking it keeps Windows from reaching them, so shared folders may stop opening.",
+            ));
+        }
+        lines.push(Line::empty());
+        // What: `Some(confirmation_anyway_question())` wraps the `y anyway` question as the screen's question.
+        // Why: A change of Windows itself asks `y anyway` before anything changes.
+        return Screen::new(lines, Some(confirmation_anyway_question()));
+    }
     // `&&` joins two conditions: this allows and the program runs many services.
     if is_allow && change.program.runs_many_services {
         // `Vec::from([...])` builds an owned list of spans from a fixed array.
@@ -182,16 +219,18 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
             Span::plain(" runs many parts of Windows at once."),
         ]);
         lines.push(Line::new(first_spans));
-        lines.push(indented_line(
+        lines.push(Line::indented(
             "Allowing it would let all of them use the internet, not just the one that was stopped.",
         ));
+        for rule_line in blocking_rules_lines(change) {
+            lines.push(rule_line);
+        }
         lines.push(Line::empty());
         // What: `Some(confirmation_anyway_question())` wraps the present variant of `Option`
         //       as the screen's question; `None` would mean no question.
         // Why: Risky shared-host changes ask `y anyway` before changing anything.
         return Screen::new(lines, Some(confirmation_anyway_question()));
     }
-    let file_name: String = program_file_name(&change.program.path);
     let mut first_spans: Vec<Span> = Vec::new();
     first_spans.push(Span::plain("  "));
     first_spans.push(Span::styled(&file_name, Emphasis::Name));
@@ -201,11 +240,7 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
         first_spans.push(Span::plain(" will not be able to use the internet."));
     }
     lines.push(Line::new(first_spans));
-    let path_spans: Vec<Span> = Vec::from([
-        Span::plain("  "),
-        Span::unbreakable(change.program.path.as_str()),
-    ]);
-    lines.push(Line::new(path_spans));
+    lines.push(program_place_line("  ", &change.program.path));
     // `Option<&BlockedFolder>` borrows the folder note when this program sits in a blocked folder.
     // `.as_ref()` lends the optional blocked folder as `Option<&BlockedFolder>` without moving it.
     let folder_note: Option<&crate::screen::values::BlockedFolder> = change.blocked_folder.as_ref();
@@ -214,15 +249,15 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
         let folder_text: String = sanitized_path(&folder.path);
         let other: usize = folder.other_programs_blocked;
         if other == 0 {
-            lines.push(indented_line(&format!(
+            lines.push(Line::indented(&format!(
                 "You blocked its folder, {folder_text}."
             )));
         } else if other == 1 {
-            lines.push(indented_line(&format!(
+            lines.push(Line::indented(&format!(
                 "You blocked its folder, {folder_text}. The other program stays blocked."
             )));
         } else {
-            lines.push(indented_line(&format!(
+            lines.push(Line::indented(&format!(
                 "You blocked its folder, {folder_text}. The other {other} stay blocked."
             )));
         }
@@ -233,9 +268,12 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
         && !company.trim().is_empty()
     {
         let company_text: String = sanitize_external(company);
-        lines.push(indented_line(&format!(
+        lines.push(Line::indented(&format!(
             "Signed by {company_text}, so this also covers its updates."
         )));
+    }
+    for rule_line in blocking_rules_lines(change) {
+        lines.push(rule_line);
     }
     lines.push(Line::empty());
     return Screen::new(lines, Some(confirmation_question()));
@@ -285,7 +323,7 @@ pub fn folder_block_confirmation_screen(request: &FolderBlockRequest) -> Screen 
     lines.push(folder_looking_line(&request.path, request.program_count));
     lines.push(Line::empty());
     if request.program_count == 0 {
-        lines.push(indented_line(
+        lines.push(Line::indented(
             "Programs that appear in this folder later will be blocked, by themselves.",
         ));
     } else {
@@ -294,7 +332,7 @@ pub fn folder_block_confirmation_screen(request: &FolderBlockRequest) -> Screen 
             .programs_with_own_decision
             .min(request.program_count);
         if own == 0 {
-            lines.push(indented_line(
+            lines.push(Line::indented(
                 "None of them will be able to use the internet.",
             ));
         } else {
@@ -307,16 +345,16 @@ pub fn folder_block_confirmation_screen(request: &FolderBlockRequest) -> Screen 
             // `.saturating_sub` subtracts without going below zero when all keep their own answer.
             let rest: usize = request.program_count.saturating_sub(own);
             if rest == 0 {
-                lines.push(indented_line(&format!(
+                lines.push(Line::indented(&format!(
                     "{keep} None of them follows this folder decision."
                 )));
             } else {
-                lines.push(indented_line(&format!(
+                lines.push(Line::indented(&format!(
                     "{keep} The rest will be stopped from using the internet."
                 )));
             }
         }
-        lines.push(indented_line(
+        lines.push(Line::indented(
             "Programs that appear in this folder later are blocked too, by themselves.",
         ));
     }
@@ -338,17 +376,20 @@ pub fn folder_allow_confirmation_screen(request: &FolderAllowRequest) -> Screen 
     lines.push(folder_looking_line(&request.path, request.program_count));
     lines.push(Line::empty());
     if request.program_count == 0 {
-        lines.push(indented_line(
+        lines.push(Line::indented(
             "Programs that appear in this folder later will be allowed, by themselves.",
         ));
     } else {
         let own: usize = request
             .programs_with_own_decision
             .min(request.program_count);
+        let blocked: usize = request.programs_blocked_by_other_rules;
         if own == 0 {
-            lines.push(indented_line(
-                "All of them will be able to use the internet.",
-            ));
+            if blocked == 0 {
+                lines.push(Line::indented(
+                    "All of them will be able to use the internet.",
+                ));
+            }
         } else {
             let keep: String = if own == 1 {
                 "1 of them keeps what you decided about it.".to_string()
@@ -357,16 +398,23 @@ pub fn folder_allow_confirmation_screen(request: &FolderAllowRequest) -> Screen 
             };
             let rest: usize = request.program_count.saturating_sub(own);
             if rest == 0 {
-                lines.push(indented_line(&format!(
+                lines.push(Line::indented(&format!(
                     "{keep} None of them follows this folder decision."
                 )));
-            } else {
-                lines.push(indented_line(&format!(
+            } else if blocked == 0 {
+                lines.push(Line::indented(&format!(
                     "{keep} The rest can use the internet."
                 )));
+            } else {
+                lines.push(Line::indented(&keep));
             }
         }
-        lines.push(indented_line(
+        // "Of them" means the programs that were found,
+        // so this stands before the sentence about later ones.
+        for blocked_line in folder_blocked_by_other_rules_lines(request) {
+            lines.push(blocked_line);
+        }
+        lines.push(Line::indented(
             "Programs that appear in this folder later are allowed too, by themselves.",
         ));
     }

@@ -8,7 +8,7 @@ license = "LGPL-3.0-or-later"
 publish = false
 readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
-description = "The wfwc commands a person types: what was stopped, allow, block, open, rules, undo and setup, with their decisions kept separate from Windows."
+description = "The wfwc commands a person types: what was stopped, allow, block, open, rules, undo, doctor and uninstall, with their decisions kept separate from Windows."
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }

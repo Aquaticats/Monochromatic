@@ -154,15 +154,42 @@ impl WindowsPath {
         &self,
         folder: &WindowsPath,
     ) -> bool {
-        // Both sides become lowercase path parts, symbols spread over four lines.
-        let file_parts: Vec<String> = self.compared_segments();
-        // The second line lowers the folder side with the same rule.
-        let folder_parts: Vec<String> = folder.compared_segments();
-        if folder_parts.is_empty() || file_parts.len() <= folder_parts.len() {
-            return false;
+        // `mut` because `next()` moves this reading position forward.
+        let mut own_parts = self.parts();
+        let mut folder_has_a_part: bool = false;
+        for folder_part in folder.parts() {
+            folder_has_a_part = true;
+            // `let ... else` leaves when this path has fewer parts than the folder.
+            let Some(own_part) = own_parts.next() else {
+                return false;
+            };
+            if !same_part(own_part, folder_part) {
+                return false;
+            }
         }
-        // `starts_with` compares the whole front of the list, one part at a time.
-        return file_parts.starts_with(&folder_parts);
+        // What is in the folder has at least one more part than the folder.
+        return folder_has_a_part && own_parts.next().is_some();
+    }
+
+    /// What:
+    ///     `parts` walks over the names between the separators,
+    ///     from either end,
+    ///     without copying them.
+    ///     `impl DoubleEndedIterator` is some type that gives one name after another
+    ///     and can start at the end too.
+    /// Why:
+    ///     The service compares paths thousands of times for one stopped connection,
+    ///     and a new text for every name made that take seconds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// *parts(): Generator<string>
+    /// ```
+    fn parts(&self) -> impl DoubleEndedIterator<Item = &str> {
+        return self
+            .0
+            .split(['\\', '/'])
+            .filter(|part| return !part.is_empty());
     }
 
     /// What:
@@ -180,13 +207,9 @@ impl WindowsPath {
     pub(crate) fn compared_segments(&self) -> Vec<String> {
         // An owned list starts empty; `Vec::new()` is its constructor.
         let mut segments: Vec<String> = Vec::new();
-        // `for` walks each separator-delimited piece once.
-        for piece in self.0.split(['\\', '/']) {
-            if piece.is_empty() {
-                continue;
-            }
-            // `.to_lowercase()` allocates a new lowercase String, which handles non-ASCII letters too.
-            segments.push(piece.to_lowercase());
+        for part in self.parts() {
+            // `.collect()` puts the single letters together into one new String.
+            segments.push(compared_letters(part).collect());
         }
         return segments;
     }
@@ -210,21 +233,78 @@ impl WindowsPath {
 
     /// The part count used to choose the deepest folder rule.
     pub(crate) fn part_count(&self) -> usize {
-        // `len()` asks the temporary list for its length; `usize` is the size type that `len()` returns,
+        // `count()` walks to the end and gives a `usize`,
+        // the type of every length,
         // not `u32` or `i64`.
-        return self.compared_segments().len();
+        return self.parts().count();
     }
+}
+
+/// What:
+///     `compared_letters` gives the letters of one name in the form in which names are compared:
+///     small,
+///     and the Greek `ς` at the end of a word as the `σ` it is.
+///     `impl Iterator<Item = char>` is some type that gives one letter after another.
+/// Why:
+///     Windows takes `Σ`,
+///     `σ` and `ς` for the same letter in a file name.
+///     Equality,
+///     order and hashing all use this,
+///     so they never disagree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function* comparedLetters(part: string): Generator<string>
+/// ```
+fn compared_letters(part: &str) -> impl Iterator<Item = char> {
+    // `flat_map` because a few letters become two when they are made small.
+    return part.chars().flat_map(char::to_lowercase).map(|letter| {
+        return if letter == 'ς' { 'σ' } else { letter };
+    });
+}
+
+/// What:
+///     `same_part` says whether two names are the same for Windows.
+/// Why:
+///     Names of plain English letters,
+///     nearly all there are,
+///     are compared byte by byte,
+///     which is much faster than letter by letter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function samePart(first: string, second: string): boolean
+/// ```
+fn same_part(
+    first: &str,
+    second: &str,
+) -> bool {
+    if first.is_ascii() && second.is_ascii() {
+        return first.eq_ignore_ascii_case(second);
+    }
+    return compared_letters(first).eq(compared_letters(second));
 }
 
 /// Two paths are equal when every part matches without regard to letter case,
 /// and either separator spelling is accepted.
 impl PartialEq for WindowsPath {
-    /// Compares the canonical lowercase keys.
+    /// Compares name by name from the end,
+    /// where two different programs mostly differ at once.
     fn eq(
         &self,
         other: &WindowsPath,
     ) -> bool {
-        return self.comparison_key() == other.comparison_key();
+        // `.rev()` walks from the last part to the first.
+        let mut own_parts = self.parts().rev();
+        let mut other_parts = other.parts().rev();
+        loop {
+            // `match` on a pair looks at both sides at the same time.
+            match (own_parts.next(), other_parts.next()) {
+                (None, None) => return true,
+                (Some(own), Some(theirs)) if same_part(own, theirs) => {}
+                _ => return false,
+            }
+        }
     }
 }
 

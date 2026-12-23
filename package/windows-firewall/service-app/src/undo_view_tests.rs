@@ -120,6 +120,7 @@ fn other_rule(
         name: name.to_string(),
         description: String::new(),
         grouping: "Windows".to_string(),
+        managed: false,
         application_name: r"C:\Apps\other.exe".to_string(),
         service_name: String::new(),
         protocol: 6,
@@ -162,6 +163,7 @@ fn answer_undo_describes_every_kind_of_change() {
         view.change,
         UndoneChange::ProgramAllowed {
             path: WindowsPath::new(r"C:\Apps\ace.exe"),
+            restored_rule_names: Vec::new(),
         }
     );
     let blocked: Rule = program_rule("a2", Action::Block);

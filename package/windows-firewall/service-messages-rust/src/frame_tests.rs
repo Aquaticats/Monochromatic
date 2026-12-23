@@ -837,6 +837,8 @@ fn other_rule_round_trips() {
         description: String::new(),
         // The rule group name.
         grouping: "Windows".to_string(),
+        // This rule is local, not set by whoever manages this PC.
+        managed: false,
         // The program path in a Windows raw string, so backslashes are literal.
         application_name: r"C:\Java\bin\java.exe".to_string(),
         // No service restriction.

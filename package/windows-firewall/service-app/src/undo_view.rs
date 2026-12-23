@@ -218,9 +218,10 @@ fn answer_change_description(
                 ..
             } => {
                 if disk_added.action == Action::Allow {
-                    // `Some(...)` wraps the allowed-program description.
+                    // `Some(...)` wraps the allowed-program description with no restored rule names.
                     return Some(UndoneChange::ProgramAllowed {
                         path: path.clone(),
+                        restored_rule_names: Vec::new(),
                     });
                 }
                 // `Some(...)` wraps the blocked-program description.
@@ -321,6 +322,40 @@ fn change_description(
                     restored_rule_name,
                 },
                 UndoAfter::NotRecorded,
+            ));
+        }
+        UndoAction::AnswerWithRestoredOtherRules {
+            added,
+            after,
+            restored_other_rules,
+            ..
+        } => {
+            let disk_added: wfwc_rule_core::Rule = rule_with_disk_case(added);
+            let Target::Program {
+                path,
+                ..
+            } = &disk_added.target
+            else {
+                return None;
+            };
+            let outcome: UndoAfter = screen_after(
+                after,
+                now_unix_seconds,
+                current_boot_id,
+                windows_lets_programs_out,
+            );
+            // What: `Vec::new()` starts the empty owned list of restored rule names.
+            // Why: The undo screen names each rule that comes back with its properties.
+            let mut restored_rule_names: Vec<String> = Vec::new();
+            for other in restored_other_rules {
+                restored_rule_names.push(other.name.clone());
+            }
+            return Some((
+                UndoneChange::ProgramAllowed {
+                    path: path.clone(),
+                    restored_rule_names,
+                },
+                outcome,
             ));
         }
         UndoAction::RestoreOtherRule {

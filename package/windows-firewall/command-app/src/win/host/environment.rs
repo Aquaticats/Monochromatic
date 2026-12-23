@@ -55,16 +55,16 @@ use crate::uninstall_types::{
     UninstallOutcome,
 };
 /// What:
-///     `crate::win::host_state::{ other_rule_from_firewall, save_person_state }` copy rules and save state.
+///     `crate::win::host_state::{ all_other_rules, save_person_state }` read rules and save state.
 /// Why:
-///     The host stores this person's state and copies rules into the message shape.
+///     The host stores this person's state and reads every rule with its policy flag.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { otherRuleFromFirewall, savePersonState } from './host_state.ts';
+/// import { allOtherRules, savePersonState } from './host_state.ts';
 /// ```
 use crate::win::host_state::{
-    other_rule_from_firewall,
+    all_other_rules,
     save_person_state,
 };
 /// What:
@@ -136,19 +136,16 @@ use wfwc_service_messages::{
     TakeoverKeptView,
 };
 /// What:
-///     `wfwc_windows_access::{ FirewallRule, boot_id, firewall_rules, now_unix_seconds }`
-///     read Windows firewall rules and the clock.
+///     `wfwc_windows_access::{ boot_id, now_unix_seconds }` read the Windows boot id and the clock.
 /// Why:
 ///     Windows access lives in its own crate with its own Linux and Windows tests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FirewallRule, bootId, firewallRules, nowUnixSeconds } from 'wfwc_windows_access';
+/// import { bootId, nowUnixSeconds } from 'wfwc_windows_access';
 /// ```
 use wfwc_windows_access::{
-    FirewallRule,
     boot_id,
-    firewall_rules,
     now_unix_seconds,
 };
 
@@ -220,12 +217,27 @@ impl Environment for WindowsHost {
     ) -> ProgramDescription {
         return crate::win::host_programs::describe_program(path);
     }
-    /// Counts the `.exe` programs under one folder and shows still searching if the walk is slow.
-    fn folder_program_count(
+    /// Resolves links in one program path to the real path Windows rules name.
+    fn program_real_path(
         &mut self,
         path: &WindowsPath,
-    ) -> Result<usize, String> {
-        return crate::win::host_programs::folder_program_count(self, path);
+    ) -> WindowsPath {
+        return crate::win::host_programs::program_real_path(path);
+    }
+    /// Lists the `.exe` programs under one folder with their real paths
+    /// and shows still searching if the walk is slow.
+    fn folder_programs(
+        &mut self,
+        path: &WindowsPath,
+    ) -> Result<Vec<crate::environment::FolderProgram>, String> {
+        return crate::win::host_programs::folder_programs(self, path);
+    }
+    /// Finds out whether a folder is a link and whether Windows itself is in it.
+    fn what_a_folder_is(
+        &mut self,
+        path: &WindowsPath,
+    ) -> wfwc_rule_core::screen::WhatAFolderIs {
+        return crate::win::host_programs::what_a_folder_is(path);
     }
     /// Reads what waits for visitors on one local port and protocol.
     fn waiting_program(
@@ -235,15 +247,10 @@ impl Environment for WindowsHost {
     ) -> ReadAnswer<wfwc_rule_core::screen::WaitingProgram> {
         return crate::win::host_programs::waiting_program(port, protocol);
     }
-    /// Reads every rule of Windows and other programs.
+    /// Reads every rule of Windows and other programs,
+    /// including policy rules with their flag.
     fn all_other_rules(&mut self) -> Result<Vec<OtherRule>, String> {
-        let rules: Vec<FirewallRule> =
-            firewall_rules().map_err(|error| return error.to_string())?;
-        let mut converted: Vec<OtherRule> = Vec::new();
-        for rule in &rules {
-            converted.push(other_rule_from_firewall(rule));
-        }
-        return Ok(converted);
+        return all_other_rules();
     }
     /// Makes a fresh answer id for one new stored answer.
     fn new_rule_id(&mut self) -> String {
@@ -350,63 +357,47 @@ impl Environment for WindowsHost {
     }
     /// Reads the service and recording state.
     fn service_state(&mut self) -> ReadAnswer<ServiceStateView> {
-        let answer = pipe_client::send_read(&Request::ReadState);
-        // `match` maps the service reply to the state view or its failure.
-        return match answer {
-            ReadAnswer::Value(Reply::ServiceState {
-                state,
-            }) => ReadAnswer::Value(state),
-            ReadAnswer::Value(Reply::Refused {
-                reason,
-            }) => ReadAnswer::Refused(reason),
-            ReadAnswer::Refused(reason) => ReadAnswer::Refused(reason),
-            _ => ReadAnswer::NoAnswer,
-        };
+        return pipe_client::read_from_service(&Request::ReadState, |reply| {
+            return match reply {
+                Reply::ServiceState {
+                    state,
+                } => Some(state),
+                _ => None,
+            };
+        });
     }
     /// Reads today's stopped list.
     fn service_stopped(&mut self) -> ReadAnswer<StoppedView> {
-        let answer = pipe_client::send_read(&Request::ReadStopped);
-        // `match` maps the service reply to the stopped list or its failure.
-        return match answer {
-            ReadAnswer::Value(Reply::Stopped {
-                list,
-            }) => ReadAnswer::Value(list),
-            ReadAnswer::Value(Reply::Refused {
-                reason,
-            }) => ReadAnswer::Refused(reason),
-            ReadAnswer::Refused(reason) => ReadAnswer::Refused(reason),
-            _ => ReadAnswer::NoAnswer,
-        };
+        return pipe_client::read_from_service(&Request::ReadStopped, |reply| {
+            return match reply {
+                Reply::Stopped {
+                    list,
+                } => Some(list),
+                _ => None,
+            };
+        });
     }
     /// Reads the stored answers.
     fn service_answers(&mut self) -> ReadAnswer<AnswersView> {
-        let answer = pipe_client::send_read(&Request::ReadAnswers);
-        // `match` maps the service reply to the answers view or its failure.
-        return match answer {
-            ReadAnswer::Value(Reply::Answers {
-                list,
-            }) => ReadAnswer::Value(list),
-            ReadAnswer::Value(Reply::Refused {
-                reason,
-            }) => ReadAnswer::Refused(reason),
-            ReadAnswer::Refused(reason) => ReadAnswer::Refused(reason),
-            _ => ReadAnswer::NoAnswer,
-        };
+        return pipe_client::read_from_service(&Request::ReadAnswers, |reply| {
+            return match reply {
+                Reply::Answers {
+                    list,
+                } => Some(list),
+                _ => None,
+            };
+        });
     }
     /// Reads the older rules and folders the take-over left alone from the service.
     fn service_takeover_kept(&mut self) -> ReadAnswer<TakeoverKeptView> {
-        let answer = pipe_client::send_read(&Request::ReadTakeoverKept);
-        // `match` maps the service reply to the kept view or its failure.
-        return match answer {
-            ReadAnswer::Value(Reply::TakeoverKept {
-                list,
-            }) => ReadAnswer::Value(list),
-            ReadAnswer::Value(Reply::Refused {
-                reason,
-            }) => ReadAnswer::Refused(reason),
-            ReadAnswer::Refused(reason) => ReadAnswer::Refused(reason),
-            _ => ReadAnswer::NoAnswer,
-        };
+        return pipe_client::read_from_service(&Request::ReadTakeoverKept, |reply| {
+            return match reply {
+                Reply::TakeoverKept {
+                    list,
+                } => Some(list),
+                _ => None,
+            };
+        });
     }
     /// Resolves one typed word through the service.
     fn service_resolve(
@@ -418,18 +409,14 @@ impl Environment for WindowsHost {
             word: word.to_string(),
             last_shown,
         };
-        let answer = pipe_client::send_read(&request);
-        // `match` maps the service reply to the resolved word or its failure.
-        return match answer {
-            ReadAnswer::Value(Reply::Resolved {
-                resolved,
-            }) => ReadAnswer::Value(resolved),
-            ReadAnswer::Value(Reply::Refused {
-                reason,
-            }) => ReadAnswer::Refused(reason),
-            ReadAnswer::Refused(reason) => ReadAnswer::Refused(reason),
-            _ => ReadAnswer::NoAnswer,
-        };
+        return pipe_client::read_from_service(&request, |reply| {
+            return match reply {
+                Reply::Resolved {
+                    resolved,
+                } => Some(resolved),
+                _ => None,
+            };
+        });
     }
     /// Counts stored decisions and sees whether anything of wfwc is on this PC.
     fn uninstall_inventory(&mut self) -> Result<UninstallInventory, String> {

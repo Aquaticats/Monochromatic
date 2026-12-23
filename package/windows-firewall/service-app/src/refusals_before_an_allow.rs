@@ -102,44 +102,47 @@ use wfwc_service_messages::StoppedEntry;
 pub(crate) const LATE_REFUSAL_SECONDS: i64 = 5;
 
 /// What:
-///     `allow_covers` says whether one decision allows what this line of the list was refused.
+///     `allow_covers` says whether `decisions` allow what this line of the list was refused.
 /// Why:
-///     Only then does the line stop being true once the decision is made.
+///     Only then does the line stop being true once a decision is made.
+///     All decisions are asked at once,
+///     because finding the places of a program goes through every program that is known.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function allowCovers(core: ServiceCore, rule: Rule, entry: StoppedEntry, now: number, boot: number): boolean
+/// function allowCovers(core: ServiceCore, decisions: Rule[], entry: StoppedEntry, now: number, boot: number): boolean
 /// ```
 fn allow_covers(
     core: &ServiceCore,
-    rule: &Rule,
+    decisions: &[Rule],
     entry: &StoppedEntry,
     now_unix_seconds: i64,
     current_boot_id: u32,
 ) -> bool {
-    if rule.action != Action::Allow || !rule.is_active(now_unix_seconds, current_boot_id) {
-        return false;
-    }
     if entry.direction == Direction::Incoming {
         // Allowing a program lets it out; only an opened port lets visitors in.
-        return match &rule.target {
-            Target::Port {
-                port,
-                protocol,
-            } => *port == entry.port && port_protocol_matches(*protocol, entry.protocol),
-            _ => false,
-        };
+        return decisions.iter().any(|rule| {
+            let opened: bool = match &rule.target {
+                Target::Port {
+                    port,
+                    protocol,
+                } => *port == entry.port && port_protocol_matches(*protocol, entry.protocol),
+                _ => false,
+            };
+            return opened
+                && rule.action == Action::Allow
+                && rule.is_active(now_unix_seconds, current_boot_id);
+        });
     }
-    // `std::slice::from_ref` lends the one decision as a list of one, without copying it.
     let fitting: Vec<&Rule> = decisions_about_running_program(
         core,
-        std::slice::from_ref(rule),
+        decisions,
         &entry.program,
         now_unix_seconds,
         current_boot_id,
     );
     for found in fitting {
-        if outgoing_limit_covers(found, entry) {
+        if found.action == Action::Allow && outgoing_limit_covers(found, entry) {
             return true;
         }
     }
@@ -208,7 +211,9 @@ impl ServiceCore {
                 }
                 continue;
             }
-            if !allow_covers(self, allowed, entry, now_unix_seconds, current_boot_id) {
+            // The one new decision is lent as a list of one.
+            let made: &[Rule] = std::slice::from_ref(allowed);
+            if !allow_covers(self, made, entry, now_unix_seconds, current_boot_id) {
                 kept.push(entry.clone());
             }
         }
@@ -237,12 +242,13 @@ impl ServiceCore {
         from_log: bool,
     ) -> bool {
         if from_log {
-            for rule in &self.data.rules {
-                if allow_covers(self, rule, entry, now_unix_seconds, current_boot_id) {
-                    return true;
-                }
-            }
-            return false;
+            return allow_covers(
+                self,
+                self.data.rules.as_slice(),
+                entry,
+                now_unix_seconds,
+                current_boot_id,
+            );
         }
         let Some(last_change) = &self.data.undo else {
             return false;
@@ -260,10 +266,21 @@ impl ServiceCore {
             UndoAction::OpenPort {
                 added: rule,
                 ..
+            }
+            | UndoAction::AnswerWithRestoredOtherRules {
+                added: rule,
+                ..
             } => rule,
             _ => return false,
         };
-        return allow_covers(self, added, entry, now_unix_seconds, current_boot_id);
+        // `std::slice::from_ref` lends the one decision as a list of one, without copying it.
+        return allow_covers(
+            self,
+            std::slice::from_ref(added),
+            entry,
+            now_unix_seconds,
+            current_boot_id,
+        );
     }
 }
 

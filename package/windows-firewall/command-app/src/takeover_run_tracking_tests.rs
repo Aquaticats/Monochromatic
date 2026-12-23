@@ -65,8 +65,8 @@ fn later_steps_have_their_own_named_phrases() {
             "service_configured",
             "setting up the new background service",
         ),
-        ("files_kept", "starting the new background service"),
-        ("done", "starting the new background service"),
+        ("files_kept", "setting the older wfwc's files aside"),
+        ("done", "finishing the take-over"),
         (
             "service_start_pending",
             "starting the new background service",

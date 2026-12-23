@@ -322,3 +322,21 @@ fn ending_folder_answer_hides_lasting_answer_until_restart() {
         assert_eq!(after[0].action, lasting_action);
     }
 }
+
+/// A folder answer never covers System,
+/// which has no folder path.
+#[test]
+fn folder_answer_never_covers_windows_itself() {
+    let folder: Rule = folder_rule(r"C:\Windows", Action::Allow);
+    let root: Rule = folder_rule(r"C:\", Action::Block);
+    let same_word: Rule = folder_rule("System", Action::Block);
+    let rules: Vec<Rule> = vec![folder, root, same_word];
+    let system: WindowsPath = WindowsPath::new("System");
+    let answers: Vec<&Rule> = answers_for_file(&rules, &system, None, 0, 50);
+    assert!(answers.is_empty(), "no folder answer covers System");
+    let own: Rule = program_rule("System", Action::Allow, None, None);
+    let with_own: Vec<Rule> = vec![rules[0].clone(), own];
+    let answers2: Vec<&Rule> = answers_for_file(&with_own, &system, None, 0, 50);
+    assert_eq!(answers2.len(), 1);
+    assert_eq!(answers2[0].action, Action::Allow);
+}

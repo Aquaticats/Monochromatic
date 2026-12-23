@@ -12,6 +12,17 @@
 //! ```
 
 /// What:
+///     `wfwc_rule_core::is_windows_itself` recognizes `System`,
+///     which has no file path on disk.
+/// Why:
+///     The letter case of Windows itself must not be looked up on disk as if it were a file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isWindowsItself } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::is_windows_itself;
+/// What:
 ///     `wfwc_rule_core::{ Target, WindowsPath }` are what a decision is about and the path type inside it.
 /// Why:
 ///     The path of a target is replaced by one with the letters as on disk.
@@ -44,8 +55,17 @@ pub(crate) fn write_target_as_on_disk(target: &mut Target) {
         Target::Program {
             path,
             ..
+        } => {
+            // What: `is_windows_itself(path)` checks the one classifier for `System`.
+            // Why: Windows itself has no file on disk whose letter case could be read.
+            if is_windows_itself(path) {
+                return;
+            }
+            let on_disk: String = wfwc_windows_access::disk_case_path(path.as_str());
+            // `*path` is the path inside the target, not only the name for it here.
+            *path = WindowsPath::new(on_disk.as_str());
         }
-        | Target::Folder {
+        Target::Folder {
             path,
         } => {
             let on_disk: String = wfwc_windows_access::disk_case_path(path.as_str());

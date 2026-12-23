@@ -157,6 +157,8 @@ use wfwc_rule_core::screen::{
 pub enum SetupOffer {
     /// Setup finished and the command goes on.
     Continue,
+    /// Putting the older version back finished and the take-over offer comes next.
+    ContinueAfterPutBack,
     /// The command ends with this exit code.
     Exit {
         /// The exit code the command ends with.
@@ -392,9 +394,21 @@ pub(crate) fn perform_and_report(
     // `program` is the full path the person started, named after an older version may be back.
     let program: String = env.program_path();
     let performed: SetupOutcome = env.perform_setup(steps);
+    // `put_back` says whether a put-back finished, so the ordinary offer comes next.
+    let put_back: bool = matches!(&performed, SetupOutcome::TakeoverPutBack { .. });
+    // `done_plan` is the plan the done screen shows, from the offer or from the raised part.
+    let mut done_plan: Option<OlderTakeover> = takeover_plan.clone();
     // `match` turns each raised outcome into the screen the person reads next.
     let holds: SetupHolds = match performed {
         SetupOutcome::Done(value) => value,
+        SetupOutcome::TakeoverDone {
+            holds,
+            plan,
+        } => {
+            // `Some(plan)` gives the done screen the real numbers read after a plan-less offer.
+            done_plan = Some(plan);
+            holds
+        }
         SetupOutcome::PermissionDenied => {
             let screen: Screen = wfwc_rule_core::screen::permission_denied_screen();
             show_screen(env, &screen);
@@ -458,7 +472,7 @@ pub(crate) fn perform_and_report(
         } => {
             let screen: Screen = takeover_put_back_done_screen(older);
             show_screen(env, &screen);
-            return SetupOffer::Continue;
+            return SetupOffer::ContinueAfterPutBack;
         }
         SetupOutcome::TakeoverPutBackFailed {
             older,
@@ -489,13 +503,16 @@ pub(crate) fn perform_and_report(
     show_screen(env, &holds_screen);
     // `&& let Some(plan) = ...` asks for the optional plan only when a take-over ran;
     // `.as_ref()` borrows the plan without taking it out of the option.
-    if has_takeover && let Some(plan) = takeover_plan.as_ref() {
+    if has_takeover && let Some(plan) = done_plan.as_ref() {
         let done_screen: Screen = takeover_done_screen(plan);
         show_screen(env, &done_screen);
     }
     if all_hold(&holds) {
         let blank: Screen = wfwc_rule_core::screen::blank_line_screen();
         show_screen(env, &blank);
+        if put_back {
+            return SetupOffer::ContinueAfterPutBack;
+        }
         return SetupOffer::Continue;
     }
     env.finish_setup();

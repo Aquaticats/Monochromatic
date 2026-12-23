@@ -6774,3 +6774,39 @@ owner /checkout{,/**} rwlk -> /checkout{,/**},
 The refusal,
 controls and tradeoff are in
 [the container checkout record](apparmor-git-profile-denies-a-container-checkout-in-slash-checkout.md).
+
+## FFmpeg's programs in the repository, loaded 2026-12-23T15:12:01-05:00
+
+The owner requested
+"Widen apparmor:
+Allow ffmpeg and ffprobe and so on on the repo.
+"
+Claude Code added one rule for each of `ffmpeg`,
+`ffprobe` and `ffplay` and reloaded the three profiles:
+
+```text
+# /etc/apparmor.d/local/ffmpeg, /etc/apparmor.d/local/ffprobe and /etc/apparmor.d/local/ffplay
+owner @{HOME}/Monochromatic/{,**} rw,
+```
+
+It replaces the read rule for `tone.he-aac.m4a` in `local/ffmpeg`.
+`ffmpegthumbnailer` needed nothing.
+The refusal,
+controls and tradeoff are in
+[the FFmpeg record](apparmor-ffmpeg-profiles-cannot-use-files-of-the-repository.md).
+
+## Git in a container test user's home and in OdyTTY's temporary folders, loaded 2026-12-23T15:15:39-05:00
+
+The owner requested "Widen apparmor.".
+Claude Code added these rules to `/etc/apparmor.d/local/git` and reloaded the profile:
+
+```text
+# /etc/apparmor.d/local/git
+owner /home/tester{,/**} rwlk -> /home/tester{,/**},
+owner @{tmp}/otl-*{,/**} rwlk -> @{tmp}/otl-*{,/**},
+owner @{tmp}/odytty-*{,/**} rwlk -> @{tmp}/odytty-*{,/**},
+```
+
+The refusal,
+controls and tradeoff are in
+[the container test home record](apparmor-git-profile-denies-a-container-test-users-home-and-tmp-fixtures.md).
