@@ -362,3 +362,25 @@ fn a_file_replaced_while_it_was_measured_carries_no_version() {
         }
     }
 }
+
+/// A restore asks no question of its own,
+/// so only the closing of the old folder keeps the late answer out.
+#[test]
+fn a_restored_folder_drops_the_question_about_the_one_before() {
+    let mut rig = Rig::new("hung-restore-switch");
+    let other = TempTree::new("hung-restore-switch-other");
+    put(&other.path("z.flac"));
+    let drive = HungDrive::hang(&rig.tree.root);
+    rig.send(Command::Rescan);
+    rig.wait_for_arrivals(&drive, 1);
+    rig.send(Command::Restore {
+        root: other.root.clone(),
+        selected: None,
+        position: 0.0,
+        volume: 1.0,
+        playback_mode: crate::command::PlaybackMode::InOrder,
+    });
+    drive.release();
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(!rig.controller.poll_folder_answers(), "no answer of the closed folder arrives");
+}
