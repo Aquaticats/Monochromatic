@@ -21,7 +21,7 @@ const PROMPT = 'recorder@recording:~/Projects/ring-size$ ';
  boundary swap.
  */
 const CLASSIFY_SOURCE = [
-  'export function classify(value: number,): string {',
+  'export function classify(value: number,) {',
   '  // mutation-test-disable-next-line equality:>= -- positive inputs never reach the boundary',
   '  if (value > 0)',
   "    return 'positive';",

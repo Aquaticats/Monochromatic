@@ -19,7 +19,7 @@ const PROMPT = 'recorder@recording:~/Projects/ring-size$ ';
  Source of the invented package under mutation.
  */
 const CLASSIFY_SOURCE = [
-  'export function classify(value: number,): string {',
+  'export function classify(value: number,) {',
   '  if (value > 0)',
   "    return 'positive';",
   '',
