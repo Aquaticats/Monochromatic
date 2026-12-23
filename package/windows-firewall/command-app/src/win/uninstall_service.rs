@@ -105,7 +105,8 @@ const EVENT_SOURCE_KEY: &str = r"SYSTEM\CurrentControlSet\Services\EventLog\Appl
 /// What:
 ///     `SERVICE_REGISTRY_KEY` is the service's own key under Services.
 /// Why:
-///     After DeleteService the key can linger until handles close; removal deletes it too.
+///     After DeleteService the key can linger until handles close;
+///     removal deletes it too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

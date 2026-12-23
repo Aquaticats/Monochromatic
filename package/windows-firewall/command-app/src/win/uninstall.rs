@@ -309,7 +309,8 @@ pub fn inventory() -> UninstallInventory {
 /// What:
 ///     `leftover_sentence_for_count` names older wfwc rules in one plain sentence.
 /// Why:
-///     These rules go on working after the removal, and nobody else would tell the person about them.
+///     These rules go on working after the removal,
+///     and nobody else would tell the person about them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -346,7 +347,8 @@ fn remove_rules(removals: &[FirewallRule]) -> Result<(), String> {
 /// What:
 ///     `perform_removal` runs every removal step in crash-safe order and reports what stayed.
 /// Why:
-///     Each step tolerates what is already gone, so running `wfwc uninstall` again finishes.
+///     Each step tolerates what is already gone,
+///     so running `wfwc uninstall` again finishes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

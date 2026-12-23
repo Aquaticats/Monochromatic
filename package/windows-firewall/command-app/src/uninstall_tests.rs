@@ -196,7 +196,8 @@ fn nothing_to_remove_says_so_in_terminal_and_script() {
 /// What:
 ///     Without a terminal removal is refused unless both flags are given.
 /// Why:
-///     A script has nobody to ask, and whether decisions stay is too much to guess.
+///     A script has nobody to ask,
+///     and whether decisions stay is too much to guess.
 #[test]
 fn script_refuses_missing_flags_and_runs_with_both() {
     for words in [
@@ -239,7 +240,7 @@ fn script_refuses_missing_flags_and_runs_with_both() {
         &["uninstall", "--yes", "--decisions", "delete"],
     );
     assert_eq!(code2, 0, "output {output2}");
-    assert!(flat(output2.as_str()).contains("cuts those programs off"));
+    assert!(flat(output2.as_str()).contains("cuts off the programs you allowed"));
     assert_eq!(delete.uninstall_calls, vec![false]);
 }
 
@@ -255,10 +256,30 @@ fn enter_at_question_removes_nothing() {
     assert_eq!(code, 1);
     assert!(flat(output.as_str()).contains("You have 3 decisions in Windows Firewall."));
     assert!(flat(output.as_str()).contains("1 of them ends by itself."));
-    assert!(flat(output.as_str()).contains("cuts those programs off"));
+    assert!(flat(output.as_str()).contains("cuts off the programs you allowed"));
     assert!(output.contains("Nothing was changed."));
     assert!(env.uninstall_calls.is_empty());
     assert_eq!(env.permission_windows, 0);
+}
+
+/// What:
+///     With only decisions that end by themselves the command asks yes or no and never offers to keep.
+/// Why:
+///     Offering to keep what goes in any case would promise something the removal does not do.
+#[test]
+fn only_ending_decisions_are_asked_about_with_yes_or_no() {
+    let mut env = FakeEnvironment::new().with_input("y");
+    env.uninstall_inventory_answer = Ok(inventory(2, 2, true));
+    env.uninstall_outcome = UninstallOutcome::Done(UninstallSummary {
+        ending_removed: 2,
+        had_decisions: true,
+        ..UninstallSummary::default()
+    });
+    let (code, output) = run_words(&mut env, &["uninstall"]);
+    assert_eq!(code, 0, "output {output}");
+    assert!(!flat(output.as_str()).contains("Type k to keep"));
+    assert!(flat(output.as_str()).contains("end by themselves and go together with wfwc"));
+    assert_eq!(env.uninstall_calls, vec![true]);
 }
 
 /// What:
@@ -328,7 +349,8 @@ fn permission_denied_and_failure_keep_person_state() {
 /// What:
 ///     A removal that stopped before finishing blocks other commands and doctor reports it.
 /// Why:
-///     Half of wfwc cannot do its work, so every command points to the one that finishes the removal.
+///     Half of wfwc cannot do its work,
+///     so every command points to the one that finishes the removal.
 #[test]
 fn pending_removal_blocks_commands_and_doctor_reports_it() {
     let mut env = FakeEnvironment::new();
@@ -431,7 +453,8 @@ fn doctor_notices_missing_entry_and_setup_repairs_it() {
 }
 
 /// What:
-///     Lasting and ending answers split, and only wfwc rules for the right answer are selected.
+///     Lasting and ending answers split,
+///     and only wfwc rules for the right answer are selected.
 /// Why:
 ///     Removing wfwc must never delete a rule that somebody else made.
 #[test]

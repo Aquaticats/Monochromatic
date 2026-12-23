@@ -73,7 +73,8 @@ pub mod host_state;
 /// What:
 ///     `pub mod installed_apps` declares the Installed apps entry in Windows settings.
 /// Why:
-///     Setup writes it, doctor checks it and removal deletes it.
+///     Setup writes it,
+///     doctor checks it and removal deletes it.
 pub mod installed_apps;
 /// What:
 ///     `pub mod kept_answers` declares the small file that remembers kept decisions.
@@ -116,7 +117,8 @@ pub mod uninstall;
 /// What:
 ///     `pub mod uninstall_files` declares folder removal and next-start deletion.
 /// Why:
-///     Windows cannot delete the running wfwc program, so it is moved out and scheduled.
+///     Windows cannot delete the running wfwc program,
+///     so it is moved out and scheduled.
 pub mod uninstall_files;
 /// What:
 ///     `pub mod uninstall_marker` declares the unfinished-removal marker.

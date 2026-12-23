@@ -122,7 +122,8 @@ const DISPLAY_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// What:
 ///     `ICON_FILE_NAME` is the icon file copied beside the installed programs.
 /// Why:
-///     A cross-built exe carries no icon resource, so Installed apps reads this file.
+///     A cross-built exe carries no icon resource,
+///     so Installed apps reads this file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

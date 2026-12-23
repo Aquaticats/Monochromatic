@@ -118,7 +118,8 @@ pub fn kept_answers_path() -> PathBuf {
 /// What:
 ///     `write_kept_answers` writes the lasting answers for a later setup or removes the file when none.
 /// Why:
-///     Setting up again reads the exact same answers back, including folder rules and limits.
+///     Setting up again reads the exact same answers back,
+///     including folder rules and limits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -204,9 +204,11 @@ pub mod stopped_build;
 ///     Which answers last and which Windows rules go are tested on Linux.
 pub mod uninstall_plan;
 /// What:
-///     `mod uninstall_types` declares the removal inventory, choice and outcome.
+///     `mod uninstall_types` declares the removal inventory,
+///     choice and outcome.
 /// Why:
-///     The command, the raised copy and the fake share these plain values.
+///     The command,
+///     the raised copy and the fake share these plain values.
 pub mod uninstall_types;
 
 /// What:

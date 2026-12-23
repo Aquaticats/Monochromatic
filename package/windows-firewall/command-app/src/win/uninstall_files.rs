@@ -234,7 +234,8 @@ fn schedule_tree_at_next_start(path: &Path) {
 ///     deletes the whole install folder and schedules the moved program for the next start.
 /// Why:
 ///     The service programs,
-///     pop-up and icon leave at once, and only the running exe waits in one file until boot.
+///     pop-up and icon leave at once,
+///     and only the running exe waits in one file until boot.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

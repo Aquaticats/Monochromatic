@@ -201,7 +201,8 @@ pub enum CommandArgs {
         help_template = "{about}\n\nUsage: wfwc doctor\n\nDoctor looks and changes nothing, needs no raised rights, and opens no permission window.\nIt prints every check, what trouble means, and the exact command that mends it."
     )]
     Doctor,
-    /// Remove wfwc, its service and its programs.
+    /// Remove wfwc,
+    /// its service and its programs.
     #[command(
         long_about = None,
     about = "Remove wfwc, its service, its programs and its settings.",

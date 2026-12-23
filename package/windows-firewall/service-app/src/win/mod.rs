@@ -425,7 +425,8 @@ mod takeover_check;
 ///     confirms with y and can roll back.
 mod takeover_command;
 /// What:
-///     `mod takeover_entry` declares planning, confirming and rolling back takeover.
+///     `mod takeover_entry` declares planning,
+///     confirming and rolling back takeover.
 /// Why:
 ///     The entry points live in a sibling file under the repository line limit.
 mod takeover_entry;

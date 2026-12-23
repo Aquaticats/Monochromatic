@@ -21,7 +21,9 @@ use std::path::PathBuf;
 /// What:
 ///     `MARKER_FILE_NAME` is the file under ProgramData that marks an unfinished removal.
 /// Why:
-///     It lives beside the wfwc data folder, not inside it, so every user can read it.
+///     It lives beside the wfwc data folder,
+///     not inside it,
+///     so every user can read it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -31,7 +33,8 @@ const MARKER_FILE_NAME: &str = "wfwc-uninstall-in-progress";
 /// What:
 ///     `MARKER_TEXT` is the content written to the marker.
 /// Why:
-///     A non-empty file is the sign; the text keeps the file human readable.
+///     A non-empty file is the sign;
+///     the text keeps the file human readable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

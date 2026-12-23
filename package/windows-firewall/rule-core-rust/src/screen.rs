@@ -426,6 +426,7 @@ pub use uninstall_screens::{
     UninstallSummary,
     uninstall_choice_confirmation_screen,
     uninstall_done_screen,
+    uninstall_ending_only_question_screen,
     uninstall_failed_screen,
     uninstall_lines_only,
     uninstall_nonterminal_screen,

@@ -90,10 +90,14 @@ fn entry_present_by_default() -> bool {
 }
 
 /// What:
-///     `Default` builds a state with every problem absent and the Installed apps entry present.
+///     `Default` builds the state of a PC without wfwc.
 /// Why:
-///     Tests start from a healthy PC and override only the trouble under control.
+///     A test names only the parts its case is about,
+///     and nothing else counts as set up by accident.
 impl Default for SetupState {
+    /// Nothing is there yet.
+    /// Only the Installed apps entry counts as present,
+    /// so that a test about another part is not answered with an offer to add it.
     fn default() -> Self {
         return Self {
             older_version: false,

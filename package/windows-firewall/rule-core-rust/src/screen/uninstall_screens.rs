@@ -142,9 +142,11 @@ pub struct UninstallSummary {
 }
 
 /// What:
-///     `ending_sentence` states that answers which end by themselves always go, in the right number.
+///     `ending_sentence` states that answers which end by themselves always go,
+///     in the right number.
 /// Why:
-///     The sentence appears in the question and in the confirmation with correct grammar for one or many.
+///     The question has just said how many decisions there are,
+///     and a person must not think that all of them can be kept.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -161,9 +163,50 @@ fn ending_sentence(count: usize) -> String {
 }
 
 /// What:
+///     `more_ending_sentence` names the decisions that go although the person keeps the others.
+/// Why:
+///     The confirmation has just said how many stay,
+///     so these are counted apart from them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function moreEndingSentence(count: number): string
+/// ```
+fn more_ending_sentence(count: usize) -> String {
+    if count == 1 {
+        return "  1 more ends by itself and goes in any case, because without wfwc nothing ends it."
+            .to_string();
+    }
+    return format!(
+        "  {count} more end by themselves and go in any case, because without wfwc nothing ends them."
+    );
+}
+
+/// What:
+///     `only_ending_sentence` says that every decision goes together with wfwc,
+///     in the right number.
+/// Why:
+///     The question and the confirmation both say it when no decision can be kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function onlyEndingSentence(count: number): string
+/// ```
+fn only_ending_sentence(count: usize) -> String {
+    if count == 1 {
+        return "  Your 1 decision in Windows Firewall ends by itself and goes together with wfwc, because without wfwc nothing ends it."
+            .to_string();
+    }
+    return format!(
+        "  Your {count} decisions in Windows Firewall end by themselves and go together with wfwc, because without wfwc nothing ends them."
+    );
+}
+
+/// What:
 ///     `ending_removed_sentence` states how many ending answers removal deleted in the right number.
 /// Why:
-///     The done screen names them as removed before they ended, singular or plural.
+///     The done screen names them as removed before they ended,
+///     singular or plural.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -214,25 +257,53 @@ pub fn uninstall_question_screen(counts: &UninstallDecisions) -> Screen {
     }
     if counts.outbound_blocked {
         lines.push(Line::plain(
-            "  Windows Firewall blocks programs from going out by default here, so deleting your decisions cuts those programs off.",
+            "  Windows Firewall blocks programs from going out by default here, so deleting cuts off the programs you allowed.",
         ));
     }
     lines.push(Line::empty());
     // `Some(...)` wraps the question that takes k, d or Enter alone.
-    let question: Option<Question> = Some(uninstall_decisions_question());
+    let question: Option<Question> = Some(uninstall_decisions_question(counts.total));
     return Screen::new(lines, question);
 }
 
 /// What:
-///     `uninstall_decisions_question` builds the one question with `k`, `d` and Enter.
+///     `uninstall_ending_only_question_screen` asks whether to remove wfwc when every decision ends by itself.
+/// Why:
+///     None of them can be kept,
+///     so offering to keep them would be a choice without an effect.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function uninstallEndingOnlyQuestionScreen(counts: UninstallDecisions): Screen
+/// ```
+pub fn uninstall_ending_only_question_screen(counts: &UninstallDecisions) -> Screen {
+    let mut lines: Vec<Line> = Vec::from([
+        Line::plain("  wfwc and everything it set up will be removed from this PC."),
+        Line::plain(&only_ending_sentence(counts.total)),
+    ]);
+    if counts.outbound_blocked {
+        lines.push(Line::plain(
+            "  Windows Firewall blocks programs from going out by default here, so this cuts off the programs you allowed.",
+        ));
+    }
+    lines.push(Line::empty());
+    // `Some(...)` wraps the shared yes-or-Enter confirmation.
+    let question: Option<Question> = Some(confirmation_question());
+    return Screen::new(lines, question);
+}
+
+/// What:
+///     `uninstall_decisions_question` builds the one question with `k`,
+///     `d` and Enter.
 /// Why:
 ///     Keeping and deleting each need their own word so Enter can leave without a change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function uninstallDecisionsQuestion(): Question
+/// function uninstallDecisionsQuestion(total: number): Question
 /// ```
-pub(crate) fn uninstall_decisions_question() -> Question {
+pub(crate) fn uninstall_decisions_question(total: usize) -> Question {
+    let pronoun: &str = if total == 1 { "it" } else { "them" };
     // `to_string()` copies each typed answer spelling into an owned field.
     let keep: AnswerOption = AnswerOption {
         input: "k".to_string(),
@@ -248,7 +319,9 @@ pub(crate) fn uninstall_decisions_question() -> Question {
     };
     let answers: Vec<AnswerOption> = Vec::from([keep, delete, leave]);
     let prompt: Line = Line::new(Vec::from([Span::styled(
-        "  Type k to keep them, d to delete them too, or press Enter to leave wfwc installed: ",
+        &format!(
+            "  Type k to keep {pronoun}, d to delete {pronoun} too, or press Enter to leave wfwc installed: "
+        ),
         Emphasis::Heading,
     )]));
     return Question::new(prompt, answers);
@@ -293,25 +366,30 @@ pub fn uninstall_choice_confirmation_screen(
     lines.push(Line::plain(
         "  wfwc and everything it set up will be removed from this PC.",
     ));
+    let only_ending: bool = counts.total > 0 && counts.ending == counts.total;
     if counts.total == 0 {
         lines.push(Line::plain("  You have no decisions in Windows Firewall."));
+    } else if only_ending {
+        lines.push(Line::plain(&only_ending_sentence(counts.total)));
     } else if keep {
-        let total_word: String = format_plural(counts.total, "decision", "decisions");
+        // What is left without the ones that end is what stays; `saturating_sub` never goes below zero.
+        let staying: usize = counts.total.saturating_sub(counts.ending);
+        let stay_word: String = format_plural(staying, "decision stays", "decisions stay");
         lines.push(Line::plain(&format!(
-            "  Your {total_word} stay in Windows Firewall."
+            "  Your {stay_word} in Windows Firewall."
         )));
+        if counts.ending > 0 {
+            lines.push(Line::plain(&more_ending_sentence(counts.ending)));
+        }
     } else {
         let total_word: String = format_plural(counts.total, "decision", "decisions");
         lines.push(Line::plain(&format!(
             "  Your {total_word} will be deleted from Windows Firewall too."
         )));
     }
-    if counts.ending > 0 {
-        lines.push(Line::plain(&ending_sentence(counts.ending)));
-    }
-    if counts.outbound_blocked && !keep && counts.total > 0 {
+    if counts.outbound_blocked && counts.total > 0 && (!keep || only_ending) {
         lines.push(Line::plain(
-            "  Windows Firewall blocks programs from going out by default here, so deleting your decisions cuts those programs off.",
+            "  Windows Firewall blocks programs from going out by default here, so deleting cuts off the programs you allowed.",
         ));
     }
     lines.push(Line::empty());

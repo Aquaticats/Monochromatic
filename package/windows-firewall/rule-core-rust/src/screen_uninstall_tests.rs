@@ -22,11 +22,14 @@ use super::uninstall_screens::{
     UninstallSummary,
     uninstall_choice_confirmation_screen,
     uninstall_done_screen,
+    uninstall_ending_only_question_screen,
     uninstall_question_screen,
 };
 
 /// What:
-///     The question names the count, the ending answers, the blocked-outbound warning and all three answers.
+///     The question names the count,
+///     the ending answers,
+///     the blocked-outbound warning and all three answers.
 /// Why:
 ///     A person must see what deleting their decisions does before typing an answer.
 #[test]
@@ -77,7 +80,7 @@ fn uninstall_question_is_short_when_outbound_is_allowed() {
     };
     let text: String = rendered_block(&uninstall_question_screen(&counts));
     assert!(text.contains("You have 1 decision in Windows Firewall."));
-    assert!(!text.contains("cuts those programs off"));
+    assert!(!text.contains("cuts off the programs you allowed"));
     assert!(!text.contains("end by themselves"));
 }
 
@@ -134,7 +137,8 @@ fn uninstall_done_with_deleted_decisions_words_it_as_deleted() {
 /// What:
 ///     The done line keeps one space between `Done.` and the sentence after it.
 /// Why:
-///     Every other screen leaves one space between words, and the removal screen must match them.
+///     Every other screen leaves one space between words,
+///     and the removal screen must match them.
 #[test]
 fn uninstall_done_line_has_one_space_after_done() {
     let summary: UninstallSummary = UninstallSummary {
@@ -149,7 +153,8 @@ fn uninstall_done_line_has_one_space_after_done() {
 /// What:
 ///     The done screen words plural ending decisions as decisions and says without wfwc nothing ends them.
 /// Why:
-///     One and them do not fit, and an ending answer is removed before it ends.
+///     One and them do not fit,
+///     and an ending answer is removed before it ends.
 #[test]
 fn uninstall_done_with_many_ending_decisions_words_it_as_decisions() {
     let summary: UninstallSummary = UninstallSummary {
@@ -205,9 +210,99 @@ fn uninstall_choice_confirmation_warns_before_deleting() {
         outbound_blocked: true,
     };
     let text: String = rendered_block(&uninstall_choice_confirmation_screen(&counts, false));
+    let words: String = text.split_whitespace().collect::<Vec<&str>>().join(" ");
     assert!(text.contains("Your 2 decisions will be deleted from Windows Firewall too."));
-    assert!(text.contains("cuts those programs off"));
+    assert!(
+        words.contains("cuts off the programs you allowed"),
+        "text: {text}"
+    );
     let kept: String = rendered_block(&uninstall_choice_confirmation_screen(&counts, true));
     assert!(kept.contains("Your 2 decisions stay in Windows Firewall."));
-    assert!(!kept.contains("cuts those programs off"));
+    assert!(!kept.contains("cuts off the programs you allowed"));
+}
+
+/// What:
+///     One decision is spoken of as one in the question and in the confirmation.
+/// Why:
+///     A person with a single decision reads "it",
+///     not "them".
+#[test]
+fn uninstall_with_one_decision_words_it_as_one() {
+    let counts: UninstallDecisions = UninstallDecisions {
+        total: 1,
+        ending: 0,
+        outbound_blocked: false,
+    };
+    let question: String = rendered_block(&uninstall_question_screen(&counts));
+    let question_words: String = question.split_whitespace().collect::<Vec<&str>>().join(" ");
+    assert!(
+        question_words.contains(
+            "Type k to keep it, d to delete it too, or press Enter to leave wfwc installed:"
+        ),
+        "text: {question}"
+    );
+    let kept: String = rendered_block(&uninstall_choice_confirmation_screen(&counts, true));
+    assert!(
+        kept.contains("Your 1 decision stays in Windows Firewall."),
+        "text: {kept}"
+    );
+}
+
+/// What:
+///     When every decision ends by itself,
+///     nothing offers to keep one.
+/// Why:
+///     Keeping would have no effect,
+///     and the person still reads that allowed programs are cut off.
+#[test]
+fn uninstall_with_only_ending_decisions_offers_no_keeping() {
+    let counts: UninstallDecisions = UninstallDecisions {
+        total: 2,
+        ending: 2,
+        outbound_blocked: true,
+    };
+    let sentence: &str = "Your 2 decisions in Windows Firewall end by themselves and go together with wfwc, because without wfwc nothing ends them.";
+    let question: String = rendered_block(&uninstall_ending_only_question_screen(&counts));
+    let question_words: String = question.split_whitespace().collect::<Vec<&str>>().join(" ");
+    assert!(question_words.contains(sentence), "text: {question}");
+    assert!(
+        question_words.contains("cuts off the programs you allowed"),
+        "text: {question}"
+    );
+    assert!(!question_words.contains("to keep"), "text: {question}");
+    let kept: String = rendered_block(&uninstall_choice_confirmation_screen(&counts, true));
+    let kept_words: String = kept.split_whitespace().collect::<Vec<&str>>().join(" ");
+    assert!(kept_words.contains(sentence), "text: {kept}");
+    assert!(
+        !kept_words.contains("stay in Windows Firewall"),
+        "text: {kept}"
+    );
+}
+
+/// What:
+///     The confirmation counts the decisions that stay apart from the ones that end by themselves.
+/// Why:
+///     "3 stay" followed by "1 of them goes" would contradict itself,
+///     and with everything deleted the ones that end are nothing special.
+#[test]
+fn uninstall_choice_confirmation_counts_staying_decisions_apart() {
+    let counts: UninstallDecisions = UninstallDecisions {
+        total: 3,
+        ending: 1,
+        outbound_blocked: false,
+    };
+    let kept: String = rendered_block(&uninstall_choice_confirmation_screen(&counts, true));
+    let kept_words: String = kept.split_whitespace().collect::<Vec<&str>>().join(" ");
+    assert!(
+        kept_words.contains(
+            "Your 2 decisions stay in Windows Firewall. 1 more ends by itself and goes in any case"
+        ),
+        "text: {kept}"
+    );
+    let deleted: String = rendered_block(&uninstall_choice_confirmation_screen(&counts, false));
+    assert!(
+        deleted.contains("Your 3 decisions will be deleted from Windows Firewall too."),
+        "text: {deleted}"
+    );
+    assert!(!deleted.contains("by itself"), "text: {deleted}");
 }

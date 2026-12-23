@@ -49,6 +49,7 @@ use wfwc_rule_core::screen::{
     permission_denied_screen,
     uninstall_choice_confirmation_screen,
     uninstall_done_screen,
+    uninstall_ending_only_question_screen,
     uninstall_lines_only,
     uninstall_nonterminal_screen,
     uninstall_nothing_screen,
@@ -59,7 +60,8 @@ use wfwc_rule_core::screen::{
 /// What:
 ///     `ask_decisions` turns the inventory into the person's choice of where decisions go.
 /// Why:
-///     One short question asks once, and Enter leaves wfwc installed.
+///     One short question asks once,
+///     and Enter leaves wfwc installed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,15 +76,20 @@ fn ask_decisions(
         ending: inventory.ending,
         outbound_blocked: inventory.outbound_blocked,
     };
-    if inventory.decisions == 0 {
-        let screen: Screen = uninstall_zero_question_screen();
+    if inventory.ending == inventory.decisions {
+        // Nothing decided and nothing that can be kept both leave one question: remove wfwc or not.
+        let screen: Screen = if inventory.decisions == 0 {
+            uninstall_zero_question_screen()
+        } else {
+            uninstall_ending_only_question_screen(&counts)
+        };
         let meaning: AnswerMeaning = ask_question(env, &screen);
         if meaning != AnswerMeaning::Confirm {
             let left: Screen = nothing_changed_screen();
             show_screen(env, &left);
             return None;
         }
-        // `Some(...)` wraps the keep choice, which does nothing when no decision exists.
+        // `Some(...)` wraps the keep choice, which keeps nothing when every decision ends by itself.
         return Some(DecisionsChoice::Keep);
     }
     let screen: Screen = uninstall_question_screen(&counts);
@@ -102,7 +109,8 @@ fn ask_decisions(
 /// What:
 ///     `confirm_chosen_decisions` confirms removal when a terminal option already chose.
 /// Why:
-///     Enter never changes anything in a terminal, even when an option names the choices.
+///     Enter never changes anything in a terminal,
+///     even when an option names the choices.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
