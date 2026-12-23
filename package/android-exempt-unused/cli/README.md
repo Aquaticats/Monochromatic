@@ -6,6 +6,59 @@ over adb.
 Android revokes permissions from apps you have not used for a while.
 This tool sets each app's `AUTO_REVOKE_PERMISSIONS_IF_UNUSED` appops mode so chosen apps keep their permissions.
 
+## What it does
+
+The recordings type `android-exempt-unused`,
+the command the package's `bin` entry provides once the package is built and linked.
+From this repository the same program runs with `pants --no-pantsd export-codegen //package/android-exempt-unused/cli:run`.
+
+The recordings use a labelled stand-in `adb`,
+which the scenario's `.bashrc` puts first on `PATH` before the first prompt,
+and it returns invented devices and apps;
+its answers are sample data.
+They set `ACCESSIBLE=1` so progress lines print as static text instead of animating.
+
+Exempt and revert apps in one selection:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/android-exempt-unused/cli/asset/readme/exempt-and-revert.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/exempt-and-revert-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/exempt-and-revert-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/exempt-and-revert-still-light.svg">
+<img src="asset/readme/exempt-and-revert-animated-light.svg" width="1024" height="684" alt="Terminal recording: android-exempt-unused lists four invented apps on one device, checks com.invented.maps, unchecks the pre-checked com.invented.notes, shows pending changes that exempt maps and revert notes, applies them, and adb shows maps exempted afterwards.">
+</picture>
+</a>
+
+When more than one device is connected,
+pick the device:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/android-exempt-unused/cli/asset/readme/choose-device.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/choose-device-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/choose-device-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/choose-device-still-light.svg">
+<img src="asset/readme/choose-device-animated-light.svg" width="1024" height="530" alt="Terminal recording: android-exempt-unused shows two invented devices, asks which device to use, highlights and confirms emulator-5556, loads its two apps with one pre-checked as currently exempted, and reports no changes when the selection stays the same.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+**Known issue**:
+tagged `[info]` log lines go to standard output,
+and in an interactive run they print after the prompt frame;
+in the device picker recording the line and the logger file sink notice of issue 7174 both land after the picker frame,
+and the next redraw leaves a second copy of the picker options and footer
+([issue 7234](https://github.com/Aquaticats/Monochromatic/issues/7234)).
+
+**Known issue**:
+a run in a folder with no `node_modules` in it or above it prints a `logger file sink:` notice,
+the same internal notice other commands built on the shared logger show,
+and nothing is wrong when you see it;
+in an interactive run it can land inside a prompt while that prompt redraws,
+and the recordings run in the invented home folder and show the notice
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
 ## What it replaces
 
 The one-shot bash original exempts every third-party app at once:
