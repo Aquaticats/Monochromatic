@@ -190,7 +190,7 @@ fun gatherReadOnlyFolderWriteFailureFacts(
     val appName: String? = if (grantHeld) readOnlyFolderProviderAppNameOf(context, authority) else null
     /** Bytes left on the folder's volume, or null when it could not be measured. */
     val bytesAvailable: Long? = if (grantHeld && systemStorage) {
-        readOnlyFolderBytesAvailableOf(context, remembered)
+        readOnlyFolderBytesAvailableOf(remembered)
     } else {
         null
     }
@@ -428,15 +428,15 @@ private fun readOnlyFolderProviderAppNameOf(context: Context, authority: String)
     }
 }
 
-// What:     `private fun readOnlyFolderBytesAvailableOf(context, treeUri)` measures free bytes on the volume.
+// What:     `private fun readOnlyFolderBytesAvailableOf(treeUri)` measures free bytes on the volume.
 // Why:      The full-drive text is selected only when the volume has less room left than the failed file needs.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function readOnlyFolderBytesAvailableOf(context, treeUri): number | null { ... }
+// function readOnlyFolderBytesAvailableOf(treeUri: Uri): number | null { ... }
 // ```
 /** Returns the available bytes of the chosen folder's volume, or null when it could not be measured. */
-private fun readOnlyFolderBytesAvailableOf(context: Context, treeUri: Uri): Long? {
+private fun readOnlyFolderBytesAvailableOf(treeUri: Uri): Long? {
     return try {
         /** Document id of the chosen tree root. */
         val documentId: String = DocumentsContract.getTreeDocumentId(treeUri)
