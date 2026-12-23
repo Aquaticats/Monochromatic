@@ -230,6 +230,30 @@ fn any_wfwc_rules_exist() -> bool {
 }
 
 /// What:
+///     `count_answer_ids_from_rules` counts distinct wfwc answer ids still in Windows Firewall.
+/// Why:
+///     After a kill the service is stopped and an ordinary user cannot read the protected state,
+///     so the rules still count the decisions the person had.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function countAnswerIdsFromRules(rules: FirewallRule[]): number
+/// ```
+fn count_answer_ids_from_rules(rules: &[FirewallRule]) -> usize {
+    // `BTreeSet::new()` starts the unique answer id set empty.
+    let mut ids: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    for rule in rules {
+        if !wfwc_windows_access::is_wfwc_rule(rule) {
+            continue;
+        }
+        if let Some(id) = crate::uninstall_plan::answer_id_from_rule_name(rule.name.as_str()) {
+            ids.insert(id);
+        }
+    }
+    return ids.len();
+}
+
+/// What:
 ///     `inventory` observes what wfwc left on this PC before removal asks anything.
 /// Why:
 ///     The command shows the count,
@@ -241,10 +265,27 @@ fn any_wfwc_rules_exist() -> bool {
 /// ```
 pub fn inventory() -> UninstallInventory {
     let answers: Vec<Rule> = answers_for_inventory();
+    let mut decisions_from_rules: usize = 0;
+    if answers.is_empty() {
+        if let Ok(rules) = firewall_rules() {
+            decisions_from_rules = count_answer_ids_from_rules(rules.as_slice());
+        }
+    }
     let split = split_answers(answers.as_slice());
     let outbound_blocked: bool = wfwc_windows_access::firewall_policy_state()
         .map(|state| return !state.outbound_allows_without_rule)
         .unwrap_or(false);
+    if answers.is_empty() {
+        if let Some(snapshot) = crate::win::uninstall_marker::read_removal_snapshot() {
+            let decisions: usize = snapshot.decisions.max(decisions_from_rules);
+            return UninstallInventory {
+                decisions,
+                ending: snapshot.ending,
+                outbound_blocked: snapshot.outbound_blocked,
+                has_anything: true,
+            };
+        }
+    }
     let has_anything: bool = install_folder_exists()
         || crate::win::uninstall_service::has_service()
         || crate::win::installed_apps::install_entry_exists()
@@ -254,8 +295,13 @@ pub fn inventory() -> UninstallInventory {
         || crate::win::uninstall_marker::is_removal_pending()
         || crate::win::kept_answers::kept_answers_path().exists()
         || any_wfwc_rules_exist();
+    let decisions: usize = if answers.is_empty() {
+        decisions_from_rules
+    } else {
+        answers.len()
+    };
     return UninstallInventory {
-        decisions: answers.len(),
+        decisions,
         ending: split.ending.len(),
         outbound_blocked,
         has_anything,
@@ -310,8 +356,7 @@ fn remove_rules(removals: &[FirewallRule]) -> Result<(), String> {
 /// ```
 fn perform_removal(keep_decisions: bool) -> Result<wfwc_rule_core::screen::UninstallSummary, String> {
     crate::win::uninstall_marker::mark_removal_started()?;
-    crate::win::uninstall_service::stop_and_delete_service()?;
-    let answers: Vec<Rule> = {
+    let answers_before: Vec<Rule> = {
         let from_state: Vec<Rule> = rules_from_state_file();
         if !from_state.is_empty() || state_file_path().exists() {
             from_state
@@ -319,6 +364,19 @@ fn perform_removal(keep_decisions: bool) -> Result<wfwc_rule_core::screen::Unins
             crate::win::kept_answers::read_kept_answers()
         }
     };
+    let split_before = split_answers(answers_before.as_slice());
+    let outbound_blocked: bool = wfwc_windows_access::firewall_policy_state()
+        .map(|state| return !state.outbound_allows_without_rule)
+        .unwrap_or(false);
+    crate::win::uninstall_marker::write_removal_snapshot(
+        crate::win::uninstall_marker::RemovalSnapshot {
+            decisions: answers_before.len(),
+            ending: split_before.ending.len(),
+            outbound_blocked,
+        },
+    );
+    crate::win::uninstall_service::stop_and_delete_service()?;
+    let answers: Vec<Rule> = answers_before;
     let existing: Vec<FirewallRule> = firewall_rules()
         .map_err(|error| return format!("cannot read Windows Firewall rules: {error}"))?;
     let split = split_answers(answers.as_slice());

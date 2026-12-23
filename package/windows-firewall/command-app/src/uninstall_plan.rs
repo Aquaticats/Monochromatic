@@ -41,6 +41,38 @@ pub struct AnswersToKeep {
 }
 
 /// What:
+///     `is_old_running_copy_name` recognizes `wfwc-uninstall-<pid>-<ms>.exe` copies left until a restart.
+/// Why:
+///     Repeated uninstalls on one start must not pile up copies of the running program in ProgramData.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isOldRunningCopyName(name: string): boolean
+/// ```
+pub fn is_old_running_copy_name(name: &str) -> bool {
+    let Some(rest) = name.strip_prefix("wfwc-uninstall-") else {
+        return false;
+    };
+    let Some(stem) = rest.strip_suffix(".exe") else {
+        return false;
+    };
+    let mut parts = stem.split('-');
+    let Some(pid) = parts.next() else {
+        return false;
+    };
+    let Some(millis) = parts.next() else {
+        return false;
+    };
+    if parts.next().is_some() {
+        return false;
+    }
+    return !pid.is_empty()
+        && !millis.is_empty()
+        && pid.chars().all(|character| return character.is_ascii_digit())
+        && millis.chars().all(|character| return character.is_ascii_digit());
+}
+
+/// What:
 ///     `split_answers` divides stored answers into lasting and ending ones.
 /// Why:
 ///     Removal always removes ending answers because nothing would end them later.
@@ -79,14 +111,27 @@ pub fn rule_name_belongs_to_id(
     name: &str,
     id: &str,
 ) -> bool {
+    return answer_id_from_rule_name(name).as_deref() == Some(id);
+}
+
+/// What:
+///     `answer_id_from_rule_name` returns the answer id after the `wfwc` prefix of a rule name.
+/// Why:
+///     Counting wfwc rules without readable state gives the decision count after a killed removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function answerIdFromRuleName(name: string): string | undefined
+/// ```
+pub fn answer_id_from_rule_name(name: &str) -> Option<String> {
     // `split_whitespace` walks the safe name tokens wfwc, id and readable words.
     let mut words = name.split_whitespace();
     let prefix: Option<&str> = words.next();
     let second: Option<&str> = words.next();
     if prefix != Some("wfwc") {
-        return false;
+        return None;
     }
-    return second == Some(id);
+    return second.map(|id| return id.to_string());
 }
 
 /// What:

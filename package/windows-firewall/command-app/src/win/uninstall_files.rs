@@ -291,7 +291,35 @@ pub fn remove_data_folder() -> Result<(), String> {
         }
     }
     remove_untrusted_siblings(base.as_path())?;
+    remove_old_running_copies(base.as_path());
     return Ok(());
+}
+
+/// What:
+///     `remove_old_running_copies` deletes running-program copies left in ProgramData by earlier uninstalls.
+/// Why:
+///     Each uninstall moves its running exe there until a restart,
+///     so a later uninstall on the same start must not leave the older copies behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeOldRunningCopies(base: string): void
+/// ```
+fn remove_old_running_copies(base: &Path) {
+    let Ok(entries) = std::fs::read_dir(base) else {
+        return;
+    };
+    for entry in entries {
+        let Ok(item) = entry else {
+            continue;
+        };
+        let name: String = item.file_name().to_string_lossy().into_owned();
+        if !crate::uninstall_plan::is_old_running_copy_name(name.as_str()) {
+            continue;
+        }
+        // The current running copy stays locked, so a failed delete is expected for it.
+        let _ = std::fs::remove_file(item.path());
+    }
 }
 
 /// What:
@@ -386,7 +414,21 @@ pub fn remove_person_folder() {
         return;
     };
     let folder: PathBuf = PathBuf::from(base).join("wfwc");
-    if folder.exists() {
-        let _ = std::fs::remove_dir_all(folder.as_path());
+    remove_person_folder_at(folder.to_string_lossy().as_ref());
+}
+
+/// What:
+///     `remove_person_folder_at` deletes the saved state folder at one exact path.
+/// Why:
+///     The raised copy deletes the invoking person's folder from the path the console sent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removePersonFolderAt(folder: string): void
+/// ```
+pub fn remove_person_folder_at(folder: &str) {
+    let path: PathBuf = PathBuf::from(folder);
+    if path.exists() {
+        let _ = std::fs::remove_dir_all(path.as_path());
     }
 }

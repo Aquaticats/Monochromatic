@@ -441,4 +441,13 @@ fn pure_plan_splits_answers_and_selects_only_wfwc_rules() {
         "wfwc 920d63f5c118 notepad OUT-BLOCK",
         split.lasting.as_slice()
     ));
+    assert!(crate::uninstall_plan::is_old_running_copy_name(
+        "wfwc-uninstall-4256-1798009236400.exe"
+    ));
+    assert!(!crate::uninstall_plan::is_old_running_copy_name(
+        "wfwc-uninstall-state.json"
+    ));
+    assert!(!crate::uninstall_plan::is_old_running_copy_name(
+        "wfwc.exe"
+    ));
 }
