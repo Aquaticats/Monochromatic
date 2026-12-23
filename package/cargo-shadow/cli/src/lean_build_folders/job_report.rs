@@ -6,6 +6,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
+//! export function deleteAndRecord(state: JobState, claims: PendingClaim[]): void
 //! export function recordClaim(state: JobState, pending: PendingClaim, result: DeletionResult): void
 //! export function finalizeJob(state: JobState): FolderJobResult
 //! ```
@@ -15,8 +16,12 @@ use super::removal_job::{
     JobState,
     PendingClaim,
 };
-/// The deletion results.
-use super::deletion_workers::DeletionResult;
+/// The deletion workers and their results.
+use super::deletion_workers::{
+    DeletionResult,
+    OrderedItem,
+    delete_ordered,
+};
 /// The verdict types.
 use super::verdicts::{
     FolderCollection,
@@ -30,6 +35,37 @@ use crate::lean_removal::modes_named;
 use crate::lean_run_report::emit;
 /// The file system remove call.
 use std::fs;
+
+/// What:
+/// `pub(super) fn delete_and_record(state, claims)` deletes claimed folders with several workers,
+/// in the order they were set aside,
+/// and records every outcome.
+/// `&[PendingClaim]` is a borrowed view of a list of claims.
+/// Why:
+/// The old folders and every batch of the free-room rule are deleted the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function deleteAndRecord(state: JobState, claims: PendingClaim[]): void { const results = deleteOrdered(claims.map((p) => ({ path: p.claim.claimed, identity: p.claim.identity })), state.deleter, state.deadline); claims.forEach((p, i) => recordClaim(state, p, results[i])) }
+/// ```
+pub(super) fn delete_and_record(
+    state: &mut JobState,
+    claims: &[PendingClaim],
+) {
+    let items: Vec<OrderedItem> = claims
+        .iter()
+        .map(|pending| {
+            return OrderedItem {
+                path: pending.claim.claimed.clone(),
+                identity: pending.claim.identity,
+            };
+        })
+        .collect();
+    let results: Vec<DeletionResult> = delete_ordered(&items, &state.deleter, &state.deadline);
+    for (pending, result) in claims.iter().zip(results) {
+        record_claim(state, pending, result);
+    }
+}
 
 /// What:
 /// `pub(super) fn record_claim(state, pending, result)` records one claim's outcome and log line.

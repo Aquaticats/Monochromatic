@@ -30,8 +30,8 @@ use super::verdicts::{
 };
 /// The outcome and final report writers.
 use super::job_report::{
+    delete_and_record,
     finalize_job,
-    record_claim,
 };
 /// The claim record of a folder set aside by this pass.
 use super::removal_guard::ClaimedFolder;
@@ -364,22 +364,9 @@ fn delete_earlier_trash(state: &mut JobState) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function deleteOldClaims(state: JobState): void { const items = state.oldClaims.map((pending) => ({ path: pending.claim.claimed, identity: pending.claim.identity })); const results = deleteOrdered(items, state.deleter, state.deadline); ... }
+/// function deleteOldClaims(state: JobState): void { deleteAndRecord(state, state.oldClaims.splice(0)) }
 /// ```
 fn delete_old_claims(state: &mut JobState) {
-    let items: Vec<OrderedItem> = state
-        .old_claims
-        .iter()
-        .map(|pending| {
-            return OrderedItem {
-                path: pending.claim.claimed.clone(),
-                identity: pending.claim.identity,
-            };
-        })
-        .collect();
-    let results: Vec<DeletionResult> = delete_ordered(&items, &state.deleter, &state.deadline);
     let old_claims: Vec<PendingClaim> = std::mem::take(&mut state.old_claims);
-    for (pending, result) in old_claims.iter().zip(results) {
-        record_claim(state, pending, result);
-    }
+    delete_and_record(state, &old_claims);
 }
