@@ -42,7 +42,11 @@ const THE_BOOT_SETUP_PASS_WORDS: [&str; 5] = [
     "stand unchanged",
     "dataset(s) under the checkout",
 ];
-const THE_CHECKS: [&str; 32] = [
+/// The checks that print one line each,
+/// in the order the doctor prints them.
+/// `slot-identity` is not among them:
+/// it prints a line for each worktree the store has a record of.
+const THE_CHECKS: [&str; 33] = [
     "device",
     "abi",
     "pool",
@@ -69,6 +73,7 @@ const THE_CHECKS: [&str; 32] = [
     "unresolved-requests",
     "staging-folder",
     "staging-bind-propagation",
+    "staging-claims",
     "cancel-command",
     "boot-protection",
     "service-unit",
@@ -93,8 +98,8 @@ fn check_line_claims() -> Vec<String> {
     let count: String = THE_CHECKS.len().to_string();
     let names_in_order: String = THE_CHECKS.join(" ");
     return vec![
-        String::from("check_lines=$(grep --count '^zfs: ' \"$report\" || true)"),
-        String::from("names=$(sed --quiet --regexp-extended 's/^zfs: ([a-z0-9-]+): (pass|finding|unknown): .*$/\\1/p' \"$report\")"),
+        String::from("check_lines=$(grep '^zfs: ' \"$report\" | grep --count --invert-match '^zfs: slot-identity: ' || true)"),
+        String::from("names=$(sed --quiet --regexp-extended 's/^zfs: ([a-z0-9-]+): (pass|finding|unknown): .*$/\\1/p' \"$report\" | grep --invert-match --line-regexp slot-identity || true)"),
         String::from("shaped=$(printf '%s' \"$names\" | grep --count '' || true)"),
         String::from("printed=$(printf '%s\\n' \"$names\" | paste --serial --delimiters=' ')"),
         format!("if test \"$check_lines\" != \"{count}\"; then"),

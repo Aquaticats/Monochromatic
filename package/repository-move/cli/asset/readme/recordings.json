@@ -1,0 +1,15 @@
+{
+  "command": "node",
+  "entry": "dist/final/node/list-uncommitted-work.mjs",
+  "installInHome": true,
+  "build": [
+    {
+      "program": "pants",
+      "arguments": [
+        "--no-pantsd",
+        "export-codegen",
+        "//package/repository-move/cli:build"
+      ]
+    }
+  ]
+}

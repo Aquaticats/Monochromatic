@@ -1,0 +1,14 @@
+{
+  "command": "ivpn-ipv6-rule-repair",
+  "entry": "dist/final/node/repair.mjs",
+  "build": [
+    {
+      "program": "pants",
+      "arguments": [
+        "--no-pantsd",
+        "export-codegen",
+        "//package/firewall/ivpn-ipv6-rule-repair:build"
+      ]
+    }
+  ]
+}

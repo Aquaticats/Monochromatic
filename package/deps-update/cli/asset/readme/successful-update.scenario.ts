@@ -43,13 +43,6 @@ const scenario: Scenario = {
   title: 'deps-update updates the workspace through pnpm',
   columns: 100,
   rows: 24,
-  knownDefectLines: [
-    {
-      issue: 7_174,
-      text: 'logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"',
-      maxOccurrences: 1,
-    },
-  ],
   sampleFiles: [
     {
       path: '.bashrc',

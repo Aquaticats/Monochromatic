@@ -40,13 +40,13 @@ which makes it and prepares it and builds it and destroys it
 
 ```sh
 # package/git-policy/cli, on the round's own rented machine
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.removal-force -- create --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.removal-force -- prepare --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.removal-force -- build --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.removal-force -- arm --arms 7a,7b,7c --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.removal-force -- build --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.removal-force -- arm --arms 7d,7e,7f --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd export-codegen //package/git-policy/cli:e2e.removal-force -- destroy --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.removal-force -- create --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.removal-force -- prepare --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.removal-force -- build --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.removal-force -- arm --arms 7a,7b,7c --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.removal-force -- build --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.removal-force -- arm --arms 7d,7e,7f --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.removal-force -- destroy --name <guest> --log-dir <dir>
 ```
 
 The build the first `arm` ran on is this branch's tree at its parent `bd5d66b97c`,

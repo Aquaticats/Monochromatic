@@ -17,6 +17,9 @@ import {
   containerRequirementArguments,
   type ContainerRequirements,
 } from './container-requirements.ts';
+import {
+  recordingContainerName,
+} from './recording-container-name.ts';
 import type { Scenario, } from './scenario.ts';
 import type { ScenarioSystemPath, } from './scenario-system-paths.ts';
 import {
@@ -111,6 +114,7 @@ export type EnvironmentRecordingRequest = {
   readonly image?: string;
   readonly limits?: ContainerLimits;
   readonly installInHome?: boolean;
+  readonly signal?: AbortSignal;
 };
 
 /**
@@ -249,6 +253,8 @@ export function buildPodmanRunArguments({
   return [
     'run',
     '--rm',
+    '--name',
+    recordingContainerName(stagingDirectory,),
     '--network=none',
     '--read-only',
     ...containerRequirementArguments(container,),
