@@ -92,7 +92,8 @@ use std::time::Duration;
 /// `slow_segment_run_json` builds a slow segment's command array;
 /// the rest name the fixture's prompts and folders.
 /// Why:
-/// Every test uses disposable homes, folders and a real terminal screen.
+/// Every test uses disposable homes,
+/// folders and a real terminal screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -137,7 +138,9 @@ const WAIT_LIMIT: Duration = Duration::from_secs(5);
 /// What:
 /// Starts real interactive bash in the fixture's working folder,
 /// waits for its plain prompt and sources the generated async-prompt hook.
-/// `scratch` is borrowed; `columns` is the pty width; the returned `ScreenSession` owns the shell.
+/// `scratch` is borrowed;
+/// `columns` is the pty width;
+/// the returned `ScreenSession` owns the shell.
 /// Why:
 /// Every screen test begins with the same hook load and first hooked prompt.
 ///
@@ -175,7 +178,8 @@ fn start_bash_with_hook(
 
 /// What:
 /// Switches slow segments on and asks bash for the next prompt below the current one.
-/// `session` is borrowed mutably; `scratch` is borrowed.
+/// `session` is borrowed mutably;
+/// `scratch` is borrowed.
 /// Why:
 /// The first prompt already shows both configured rows;
 /// an empty Enter starts a fresh worker with the slow segments switched on,
@@ -236,10 +240,13 @@ fn get_two_row_prompt(
 }
 
 /// What:
-/// Finds the lowest row holding bash's prompt marker and prompt character, the current prompt.
-/// `snapshot` is borrowed; `usize` is its zero-based row index.
+/// Finds the lowest row holding bash's prompt marker and prompt character,
+/// the current prompt.
+/// `snapshot` is borrowed;
+/// `usize` is its zero-based row index.
 /// Why:
-/// Older prompt rows stay on the screen, and painting a result must keep the current row and typed text unchanged.
+/// Older prompt rows stay on the screen,
+/// and painting a result must keep the current row and typed text unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -262,7 +269,8 @@ fn bash_prompt_row(snapshot: &ScreenSnapshot) -> usize {
     }
 }
 
-/// A slow result appears in its segment's place as each result arrives, while the prompt row stays intact.
+/// A slow result appears in its segment's place as each result arrives,
+/// while the prompt row stays intact.
 #[test]
 fn segments_land_in_their_places_as_their_results_arrive() {
     // `scratch` owns this test's disposable home, folders and repository.
@@ -536,7 +544,8 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
     let _output: Vec<u8> = session.finish();
 }
 
-/// After a command starts, a late slow result paints no row and leaves the screen unchanged.
+/// After a command starts,
+/// a late slow result paints no row and leaves the screen unchanged.
 #[test]
 fn no_row_changes_after_a_command_starts() {
     // `scratch` owns this test's disposable home, folders and environment.
@@ -770,7 +779,8 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
     let _output: Vec<u8> = session.finish();
 }
 
-/// A failed Google Cloud account rewrite shows stars of the account's length, never the address.
+/// A failed Google Cloud account rewrite shows stars of the account's length,
+/// never the address.
 #[test]
 fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
     // `scratch` owns this test's disposable home, folders and environment.

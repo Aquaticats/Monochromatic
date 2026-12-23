@@ -82,7 +82,8 @@ use std::time::{
 /// `slow_segment_run_json` builds a slow segment's command array;
 /// the rest name the fixture's prompts and folders.
 /// Why:
-/// Every test uses disposable homes, folders and a real terminal screen.
+/// Every test uses disposable homes,
+/// folders and a real terminal screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,7 +117,9 @@ const WAIT_LIMIT: Duration = Duration::from_secs(5);
 /// What:
 /// Starts real interactive zsh in the fixture's working folder,
 /// waits for its plain prompt and sources the generated async-prompt hook.
-/// `scratch` is borrowed; `columns` is the pty width; the returned `ScreenSession` owns the shell.
+/// `scratch` is borrowed;
+/// `columns` is the pty width;
+/// the returned `ScreenSession` owns the shell.
 /// Why:
 /// Every screen test begins with the same hook load and first hooked prompt.
 ///
@@ -164,7 +167,8 @@ fn start_zsh_with_hook(
 /// What:
 /// Switches slow segments on and asks zsh for the next prompt,
 /// whose worker starts the slow segments and whose rows hold zsh's markers.
-/// `session` is borrowed mutably; `scratch` is borrowed.
+/// `session` is borrowed mutably;
+/// `scratch` is borrowed.
 /// Why:
 /// The slow segments run only when the marker file exists,
 /// and an empty Enter asks again so the next prompt's worker starts them.
@@ -205,8 +209,10 @@ fn get_prompt_with_slow_segments(
 }
 
 /// What:
-/// Finds the lowest row holding zsh's prompt marker and prompt character, if one is on the screen.
-/// `snapshot` is borrowed; `Option<usize>` is the zero-based row index or `None`.
+/// Finds the lowest row holding zsh's prompt marker and prompt character,
+/// if one is on the screen.
+/// `snapshot` is borrowed;
+/// `Option<usize>` is the zero-based row index or `None`.
 /// Why:
 /// Screen predicates check the current prompt row without panicking while zle redraws it.
 ///
@@ -225,9 +231,11 @@ fn lowest_zsh_prompt_row(snapshot: &ScreenSnapshot) -> Option<usize> {
 
 /// What:
 /// Finds the lowest row holding zsh's prompt marker and prompt character.
-/// `snapshot` is borrowed; `usize` is its zero-based row index.
+/// `snapshot` is borrowed;
+/// `usize` is its zero-based row index.
 /// Why:
-/// Earlier prompts stay in the screen's rows, so the current prompt is the lowest one,
+/// Earlier prompts stay in the screen's rows,
+/// so the current prompt is the lowest one,
 /// and several tests check that redrawing a result leaves that row and its typed text intact.
 ///
 /// In TS you'd write (pseudocode):
@@ -249,7 +257,8 @@ fn zsh_prompt_row(snapshot: &ScreenSnapshot) -> usize {
     }
 }
 
-/// A slow result appears in its segment's place as each result arrives, while the prompt row stays intact.
+/// A slow result appears in its segment's place as each result arrives,
+/// while the prompt row stays intact.
 #[test]
 fn segments_land_in_their_places_as_their_results_arrive() {
     // `scratch` owns this test's disposable home, folders and repository.
@@ -650,7 +659,8 @@ fn late_result_redraws_the_whole_prompt_and_moves_the_input_line() {
     let _output: Vec<u8> = session.finish();
 }
 
-/// After a command starts, a late slow result paints no row and leaves the screen unchanged.
+/// After a command starts,
+/// a late slow result paints no row and leaves the screen unchanged.
 #[test]
 fn no_row_changes_after_a_command_starts() {
     // `scratch` owns this test's disposable home, folders and environment.
@@ -1046,7 +1056,8 @@ fn a_result_arriving_during_a_question_waits_and_shows_after_a_drop() {
     let _output: Vec<u8> = session.finish();
 }
 
-/// A failed Google Cloud account rewrite shows stars of the account's length, never the address.
+/// A failed Google Cloud account rewrite shows stars of the account's length,
+/// never the address.
 #[test]
 fn a_failed_account_rewrite_shows_stars_of_the_same_length() {
     // `scratch` owns this test's disposable home, folders and environment.

@@ -93,7 +93,8 @@ use std::time::Duration;
 /// `slow_segment_run_json` builds a slow segment's command array;
 /// the rest name the fixture's prompts and folders.
 /// Why:
-/// Every test uses disposable homes, folders and a real terminal screen.
+/// Every test uses disposable homes,
+/// folders and a real terminal screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -126,7 +127,8 @@ use crate::first_prompt_keeps_known_rows_fixtures::wait_for_first_prompt_with_ty
 /// The limit on every screen and shell wait in these tests.
 /// `Duration` is a time span.
 /// Why:
-/// PowerShell startup and rendering take longer than bash's, and a stuck shell or missing result
+/// PowerShell startup and rendering take longer than bash's,
+/// and a stuck shell or missing result
 /// must still fail with its screen instead of waiting forever.
 ///
 /// In TS you'd write (pseudocode):
@@ -137,8 +139,11 @@ const WAIT_LIMIT: Duration = Duration::from_secs(10);
 
 /// What:
 /// Starts real interactive PowerShell in the fixture's working folder through its profile,
-/// which sources the generated async-prompt hook, and waits for the first hooked prompt.
-/// `scratch` is borrowed; `columns` is the pty width; the returned `ScreenSession` owns the shell.
+/// which sources the generated async-prompt hook,
+/// and waits for the first hooked prompt.
+/// `scratch` is borrowed;
+/// `columns` is the pty width;
+/// the returned `ScreenSession` owns the shell.
 /// Why:
 /// Every screen test begins with the same hook load and first hooked prompt.
 ///
@@ -166,7 +171,8 @@ fn start_pwsh_with_hook(
 
 /// What:
 /// Switches slow segments on and asks PowerShell for the next prompt below the current one.
-/// `session` is borrowed mutably; `scratch` is borrowed.
+/// `session` is borrowed mutably;
+/// `scratch` is borrowed.
 /// Why:
 /// The first prompt already shows both configured rows;
 /// an empty Enter starts a fresh worker with the slow segments switched on,
@@ -227,10 +233,13 @@ fn get_two_row_prompt(
 }
 
 /// What:
-/// Finds the lowest row holding PowerShell's prompt marker and prompt character, the current prompt.
-/// `snapshot` is borrowed; `usize` is its zero-based row index.
+/// Finds the lowest row holding PowerShell's prompt marker and prompt character,
+/// the current prompt.
+/// `snapshot` is borrowed;
+/// `usize` is its zero-based row index.
 /// Why:
-/// Older prompt rows stay on the screen, and painting a result must keep the current row and typed text unchanged.
+/// Older prompt rows stay on the screen,
+/// and painting a result must keep the current row and typed text unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -253,7 +262,8 @@ fn pwsh_prompt_row(snapshot: &ScreenSnapshot) -> usize {
     }
 }
 
-/// A slow result appears in its segment's place as each result arrives, while the prompt row stays intact.
+/// A slow result appears in its segment's place as each result arrives,
+/// while the prompt row stays intact.
 #[test]
 fn segments_land_in_their_places_as_their_results_arrive() {
     // `scratch` owns this test's disposable home, folders and repository.
@@ -527,7 +537,8 @@ fn prompt_row_and_typed_text_stay_intact_while_results_arrive() {
     let _output: Vec<u8> = session.finish();
 }
 
-/// After a command starts, a late slow result paints no row and leaves the screen unchanged.
+/// After a command starts,
+/// a late slow result paints no row and leaves the screen unchanged.
 #[test]
 fn no_row_changes_after_a_command_starts() {
     // `scratch` owns this test's disposable home, folders and environment.

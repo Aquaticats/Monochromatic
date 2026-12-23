@@ -1,7 +1,8 @@
 #![allow(dead_code)]
 //! What:
 //! Shared fixtures for the screen-reading tests:
-//! a disposable home, folders and stand-in command,
+//! a disposable home,
+//! folders and stand-in command,
 //! throwaway Git repositories,
 //! and a real shell in a pseudo-terminal whose bytes feed an `alacritty_terminal` terminal.
 //! Why:
@@ -52,9 +53,12 @@ use std::ffi::OsString;
 
 /// Import the file functions.
 /// What:
-/// `fs` reads and writes fixture files, sets modes and removes disposable folders.
+/// `fs` reads and writes fixture files,
+/// sets modes and removes disposable folders.
 /// Why:
-/// Every fixture creates real configuration, hook, stand-in and marker files for the shell.
+/// Every fixture creates real configuration,
+/// hook,
+/// stand-in and marker files for the shell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,14 +98,18 @@ use std::os::fd::{
     OwnedFd,
 };
 
-/// Import the Unix file permission, link and command extension traits.
+/// Import the Unix file permission,
+/// link and command extension traits.
 /// What:
 /// `PermissionsExt` adds numeric modes;
 /// `symlink` links the built program into the fixture `PATH`;
-/// `CommandExt` adds `pre_exec`, code that runs in the child between fork and exec.
+/// `CommandExt` adds `pre_exec`,
+/// code that runs in the child between fork and exec.
 /// Why:
-/// The runtime folder is owner-only, the shell finds the built program in its own `bin`
-/// folder, and the shell needs its own session and controlling terminal.
+/// The runtime folder is owner-only,
+/// the shell finds the built program in its own `bin`
+/// folder,
+/// and the shell needs its own session and controlling terminal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -136,7 +144,9 @@ use std::path::{
 /// `Command` describes a program,
 /// `Output` holds a finished command's streams and `Stdio` picks the child's streams.
 /// Why:
-/// Tests run plain `git`, start the built program to write a hook, and start the shell on a pseudo-terminal.
+/// Tests run plain `git`,
+/// start the built program to write a hook,
+/// and start the shell on a pseudo-terminal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -200,7 +210,8 @@ use std::sync::{
 /// What:
 /// `std::thread::spawn` starts a function beside the caller in the same process.
 /// Why:
-/// Reading the pseudo-terminal blocks, so one thread reads while the test waits with a timeout.
+/// Reading the pseudo-terminal blocks,
+/// so one thread reads while the test waits with a timeout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -227,9 +238,12 @@ use std::time::{
 
 /// Import the pseudo-terminal calls.
 /// What:
-/// `openpt`, `grantpt`, `unlockpt` and `ioctl_tiocgptpeer` open the master and slave sides of a terminal.
+/// `openpt`,
+/// `grantpt`,
+/// `unlockpt` and `ioctl_tiocgptpeer` open the master and slave sides of a terminal.
 /// Why:
-/// An interactive shell needs a real controlling terminal, and its bytes must reach the terminal emulator.
+/// An interactive shell needs a real controlling terminal,
+/// and its bytes must reach the terminal emulator.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -245,7 +259,8 @@ use rustix::pty::{
 
 /// Import the terminal window-size call and its structure.
 /// What:
-/// `tcsetwinsize` sets a terminal's row and column counts, and `Winsize` carries them.
+/// `tcsetwinsize` sets a terminal's row and column counts,
+/// and `Winsize` carries them.
 /// Why:
 /// The shell reads the width for its prompt layout and the emulated terminal must have the same size.
 ///
@@ -277,7 +292,8 @@ use alacritty_terminal::event::{
 
 /// Import the terminal grid index types.
 /// What:
-/// `Line` is a row index, `Column` a column index and `Point` pairs them.
+/// `Line` is a row index,
+/// `Column` a column index and `Point` pairs them.
 /// Why:
 /// Reading a row's text and the cursor's position uses those typed grid coordinates.
 ///
@@ -309,7 +325,8 @@ use alacritty_terminal::term::{
 
 /// Import the cell flag set.
 /// What:
-/// `Flags` is the bit set on each terminal cell for attributes such as bold, dim and underline.
+/// `Flags` is the bit set on each terminal cell for attributes such as bold,
+/// dim and underline.
 /// Why:
 /// A test can tell a fresh result from a dimmed old value by reading the `DIM` flag on a row's cells.
 ///
@@ -323,7 +340,8 @@ use alacritty_terminal::term::cell::Flags;
 /// What:
 /// `TermSize` is a small dimensions record living in the crate's public test module.
 /// Why:
-/// `Term::new` takes any `Dimensions`, and this one carries the exact columns and screen rows.
+/// `Term::new` takes any `Dimensions`,
+/// and this one carries the exact columns and screen rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -345,9 +363,12 @@ use alacritty_terminal::vte::ansi::Processor;
 
 /// What:
 /// The mode that keeps the fixture runtime folder owner-only.
-/// `u32` is the whole number type `Permissions::from_mode` takes (siblings: `u64`, `i32`).
+/// `u32` is the whole number type `Permissions::from_mode` takes (siblings:
+/// `u64`,
+/// `i32`).
 /// Why:
-/// The runtime folder stands in for `$XDG_RUNTIME_DIR`, which only its owner may enter.
+/// The runtime folder stands in for `$XDG_RUNTIME_DIR`,
+/// which only its owner may enter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -369,7 +390,9 @@ const EXECUTABLE_MODE: u32 = 0o755;
 
 /// What:
 /// The sleep between two looks in a bounded wait.
-/// `Duration` is a time span (siblings: `u64` milliseconds, `u128` nanoseconds).
+/// `Duration` is a time span (siblings:
+/// `u64` milliseconds,
+/// `u128` nanoseconds).
 /// Why:
 /// The pause avoids spinning while still noticing terminal output quickly.
 ///
@@ -381,7 +404,9 @@ const POLL_INTERVAL: Duration = Duration::from_millis(20);
 
 /// What:
 /// The number of screen rows every test terminal has.
-/// `usize` is the row-count type the terminal constructor takes (siblings: `u16`, `u32`).
+/// `usize` is the row-count type the terminal constructor takes (siblings:
+/// `u16`,
+/// `u32`).
 /// Why:
 /// A tall screen keeps several prompts and command outputs visible at once.
 ///
@@ -393,7 +418,9 @@ const SCREEN_ROWS: usize = 24;
 
 /// What:
 /// The folder under the package's build folder that holds disposable test folders.
-/// `&str` is borrowed fixed text (sibling: `String`, owned).
+/// `&str` is borrowed fixed text (sibling:
+/// `String`,
+/// owned).
 /// Why:
 /// Scratch lives under the build folder,
 /// never under `/tmp`.
@@ -408,7 +435,8 @@ const TEST_SCRATCH_FOLDER: &str = "screen-reading-test-scratch";
 /// The name of the working folder the fixture shell starts in.
 /// `&str` is borrowed fixed text.
 /// Why:
-/// The prompt's folder segment shows this name, so tests wait for it as the first hook prompt.
+/// The prompt's folder segment shows this name,
+/// so tests wait for it as the first hook prompt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -432,7 +460,8 @@ pub const INITIAL_PROMPT: &str = "BASE> ";
 /// The visible text of the plain prompt with the trailing space trimmed.
 /// `&str` is borrowed fixed text.
 /// Why:
-/// The terminal's row text drops trailing blank cells, so tests wait for this part of the prompt.
+/// The terminal's row text drops trailing blank cells,
+/// so tests wait for this part of the prompt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -493,7 +522,8 @@ pub const WAITING_COMMAND_PROGRAM: &str = "command-that-waits";
 /// The stand-in command script that writes a started marker and waits for release.
 /// `include_str!` copies the file into the test binary while it is built.
 /// Why:
-/// The test needs a running command with no output, kept in a `.sh` file an editor can check.
+/// The test needs a running command with no output,
+/// kept in a `.sh` file an editor can check.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -513,9 +543,15 @@ const WAITING_COMMAND: &str = include_str!("command_that_waits_for_release.sh");
 static NEXT_FOLDER_NUMBER: AtomicU64 = AtomicU64::new(0);
 
 /// What:
-/// `ShellOnScreen` names the shell the screen tests run: bash, zsh, fish or PowerShell.
-/// `enum` is a closed set of values (siblings: a string name, which accepts any word,
-/// or a trait object, which accepts any shell implementation).
+/// `ShellOnScreen` names the shell the screen tests run:
+/// bash,
+/// zsh,
+/// fish or PowerShell.
+/// `enum` is a closed set of values (siblings:
+/// a string name,
+/// which accepts any word,
+/// or a trait object,
+/// which accepts any shell implementation).
 /// Why:
 /// The harness takes the shell as one input so later runs add shells without a second harness.
 ///
@@ -538,7 +574,9 @@ pub enum ShellOnScreen {
 impl ShellOnScreen {
     /// What:
     /// Gives the shell's name as `async-prompt init` spells it.
-    /// `&'static str` is borrowed text in the program's data (sibling: `String`, owned).
+    /// `&'static str` is borrowed text in the program's data (sibling:
+    /// `String`,
+    /// owned).
     /// Why:
     /// The fixture asks the built program for this shell's hook under the same name.
     ///
@@ -558,9 +596,12 @@ impl ShellOnScreen {
 
     /// What:
     /// Gives the file extension for the generated hook file.
-    /// `&'static str` is borrowed fixed text (sibling: `String`, owned).
+    /// `&'static str` is borrowed fixed text (sibling:
+    /// `String`,
+    /// owned).
     /// Why:
-    /// PowerShell dot-sources only a `.ps1` file, while a `.pwsh` file is handed to the OS file association instead.
+    /// PowerShell dot-sources only a `.ps1` file,
+    /// while a `.pwsh` file is handed to the OS file association instead.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -578,10 +619,13 @@ impl ShellOnScreen {
 
     /// What:
     /// Gives the program to start for this shell.
-    /// `PathBuf` owns the program path (sibling: `&Path`, borrowed) because PowerShell's
+    /// `PathBuf` owns the program path (sibling:
+    /// `&Path`,
+    /// borrowed) because PowerShell's
     /// path may come from the checkout's toolchain folder instead of `PATH`.
     /// Why:
-    /// Each shell has a different executable, and the fixture must find `pwsh` where the
+    /// Each shell has a different executable,
+    /// and the fixture must find `pwsh` where the
     /// repository's toolchain installs it.
     ///
     /// In TS you'd write (pseudocode):
@@ -601,7 +645,11 @@ impl ShellOnScreen {
     /// What:
     /// Gives the arguments that start the shell interactive.
     /// `&'static [&'static str]` is a borrowed fixed list of borrowed fixed text
-    /// (siblings: `Vec<&str>`, owned and growable; `[&str; N]`, fixed length).
+    /// (siblings:
+    /// `Vec<&str>`,
+    /// owned and growable;
+    /// `[&str; N]`,
+    /// fixed length).
     /// Why:
     /// Bash must skip user startup files while PowerShell loads the fixture profile that
     /// sources the generated hook.
@@ -623,7 +671,8 @@ impl ShellOnScreen {
 
     /// What:
     /// Builds the command line that loads the generated hook file into this shell.
-    /// `hook_file` is borrowed; `String` is the owned command line the test types.
+    /// `hook_file` is borrowed;
+    /// `String` is the owned command line the test types.
     /// Why:
     /// A shell started without the hook's profile still needs its own source syntax.
     ///
@@ -651,7 +700,10 @@ impl ShellOnScreen {
 
 /// What:
 /// Wraps one path in single quotes for a shell command line.
-/// `Path` is borrowed; `String` is the owned quoted text (sibling: `&str`, borrowed).
+/// `Path` is borrowed;
+/// `String` is the owned quoted text (sibling:
+/// `&str`,
+/// borrowed).
 /// Why:
 /// The hook path must reach bash as one argument.
 ///
@@ -712,7 +764,8 @@ pub fn before_enter_binary() -> Option<PathBuf> {
 
 /// What:
 /// Wraps one path in single quotes for a PowerShell command line.
-/// `Path` is borrowed; `String` is the owned quoted text.
+/// `Path` is borrowed;
+/// `String` is the owned quoted text.
 /// Why:
 /// PowerShell single-quoted strings escape an embedded single quote by doubling it.
 ///
@@ -726,10 +779,13 @@ pub fn quote_pwsh_path(path: &Path) -> String {
 }
 
 /// What:
-/// Finds an installed `pwsh` program: on `PATH` first,
+/// Finds an installed `pwsh` program:
+/// on `PATH` first,
 /// then in this checkout's `.cache/chromapm-bin` folder,
 /// or fails with the install step.
-/// `PathBuf` owns the program path (sibling: `&Path`, borrowed).
+/// `PathBuf` owns the program path (sibling:
+/// `&Path`,
+/// borrowed).
 /// Why:
 /// PowerShell screen tests run a real PowerShell and must fail rather than pass when none is installed.
 ///
@@ -769,9 +825,11 @@ fn find_pwsh() -> PathBuf {
 
 /// What:
 /// Turns one text into a JSON string literal for a test configuration.
-/// `&str` is borrowed text; `String` is the owned quoted JSON text.
+/// `&str` is borrowed text;
+/// `String` is the owned quoted JSON text.
 /// Why:
-/// A slow segment's value can hold quotes, newlines or escapes that raw JSON text would break.
+/// A slow segment's value can hold quotes,
+/// newlines or escapes that raw JSON text would break.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -784,10 +842,12 @@ pub fn json_string(text: &str) -> String {
 
 /// What:
 /// Builds the JSON `run` array for one slow segment command call.
-/// `started` and `trigger` are borrowed marker paths; `value` is borrowed result text;
+/// `started` and `trigger` are borrowed marker paths;
+/// `value` is borrowed result text;
 /// `String` is the owned JSON array text.
 /// Why:
-/// Tests build a configuration line by inserting this array, so paths and hostile values stay valid JSON.
+/// Tests build a configuration line by inserting this array,
+/// so paths and hostile values stay valid JSON.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -861,7 +921,8 @@ pub struct ScreenReadingScratch {
 impl ScreenReadingScratch {
     /// What:
     /// Makes a fresh disposable fixture folder for one named test.
-    /// `name` is borrowed; the returned value owns every folder it made.
+    /// `name` is borrowed;
+    /// the returned value owns every folder it made.
     /// Why:
     /// Every test gets its own folders and removes them when dropped.
     ///
@@ -1032,7 +1093,8 @@ impl ScreenReadingScratch {
 
     /// What:
     /// Sets extra PowerShell profile text that runs after the generated hook is sourced.
-    /// `suffix` is borrowed; the field owns a copy.
+    /// `suffix` is borrowed;
+    /// the field owns a copy.
     /// Why:
     /// A test plants a delay around PSConsoleHostReadLine after the hook wraps it,
     /// so typed input reaches the shell before PSReadLine starts reading.
@@ -1053,7 +1115,9 @@ impl ScreenReadingScratch {
 
     /// What:
     /// Borrows the fixture's root folder.
-    /// `&Path` is borrowed (sibling: `PathBuf`, owned).
+    /// `&Path` is borrowed (sibling:
+    /// `PathBuf`,
+    /// owned).
     /// Why:
     /// Tests place marker files and write configuration beside the fixture's own folders.
     ///
@@ -1093,7 +1157,8 @@ impl ScreenReadingScratch {
 
     /// What:
     /// Sets one variable in the fixture's environment map.
-    /// `name` and `value` are borrowed; the map owns copies.
+    /// `name` and `value` are borrowed;
+    /// the map owns copies.
     /// Why:
     /// Tests point a stand-in at marker files or pass paths without hard-coding them in scripts.
     ///
@@ -1112,10 +1177,12 @@ impl ScreenReadingScratch {
     }
 
     /// What:
-    /// Writes one file below the fixture, making its parent folders first.
+    /// Writes one file below the fixture,
+    /// making its parent folders first.
     /// `path` and `content` are borrowed.
     /// Why:
-    /// Tests place configuration, marker and hook files at known paths.
+    /// Tests place configuration,
+    /// marker and hook files at known paths.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1155,8 +1222,10 @@ impl ScreenReadingScratch {
     }
 
     /// What:
-    /// Installs `before-enter`, its rules and its generated zsh hook into this fixture.
-    /// `before_binary` and `rules` are borrowed; the returned value owns the hook file path.
+    /// Installs `before-enter`,
+    /// its rules and its generated zsh hook into this fixture.
+    /// `before_binary` and `rules` are borrowed;
+    /// the returned value owns the hook file path.
     /// Why:
     /// The question screen test loads both hooks so a held line shows `before-enter`'s question.
     ///
@@ -1196,7 +1265,8 @@ impl ScreenReadingScratch {
 
     /// What:
     /// Writes a Google Cloud configuration folder and points `CLOUDSDK_CONFIG` at it.
-    /// `account` and `region` are borrowed; the returned value owns the folder path.
+    /// `account` and `region` are borrowed;
+    /// the returned value owns the folder path.
     /// Why:
     /// The `gcloud` segment reads `active_config` and a configuration file from this folder.
     ///
@@ -1226,7 +1296,8 @@ impl ScreenReadingScratch {
 
     /// What:
     /// Writes the shell's generated hook file for one shell and returns its path.
-    /// `shell` is copied; the returned value owns the hook path.
+    /// `shell` is copied;
+    /// the returned value owns the hook path.
     /// Why:
     /// The hook text must be what the built program prints for that shell.
     ///
@@ -1258,8 +1329,11 @@ impl ScreenReadingScratch {
     }
 
     /// What:
-    /// Runs plain `git` in one folder with this fixture's own `HOME`, runtime folder and no session bus.
-    /// `working_folder` is borrowed; `arguments` is borrowed; the returned `Output` owns the streams.
+    /// Runs plain `git` in one folder with this fixture's own `HOME`,
+    /// runtime folder and no session bus.
+    /// `working_folder` is borrowed;
+    /// `arguments` is borrowed;
+    /// the returned `Output` owns the streams.
     /// Why:
     /// Throwaway repositories need Git commands that write their files without touching a real home.
     ///
@@ -1311,7 +1385,8 @@ impl ScreenReadingScratch {
 
     /// What:
     /// Makes a throwaway repository with one commit in an existing folder.
-    /// `folder` is borrowed; the returned value owns the folder path.
+    /// `folder` is borrowed;
+    /// the returned value owns the folder path.
     /// Why:
     /// A prompt test that shows a Git branch needs a real repository.
     ///
@@ -1356,7 +1431,9 @@ impl ScreenReadingScratch {
     /// What:
     /// Starts a real shell on a fresh pseudo-terminal in the working folder
     /// and feeds every output byte to an `alacritty_terminal` terminal.
-    /// `shell` is copied; `columns` is the terminal width; the returned `ScreenSession` owns the session.
+    /// `shell` is copied;
+    /// `columns` is the terminal width;
+    /// the returned `ScreenSession` owns the session.
     /// Why:
     /// Only a real interactive shell with a controlling terminal runs the prompt hook as a person's does,
     /// and the emulated terminal turns its bytes into the screen rows a person sees.
@@ -1489,7 +1566,8 @@ impl Drop for ScreenReadingScratch {
     /// What:
     /// Removes the fixture folder and everything inside it when the test ends.
     /// Why:
-    /// A failed assertion still drops the fixture, so no test leaves folders under the build directory.
+    /// A failed assertion still drops the fixture,
+    /// so no test leaves folders under the build directory.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1520,9 +1598,11 @@ struct AnsweringShellQueries {
 
 impl EventListener for AnsweringShellQueries {
     /// What:
-    /// Handles one terminal event, writing query answers to the pseudo-terminal master.
+    /// Handles one terminal event,
+    /// writing query answers to the pseudo-terminal master.
     /// Why:
-    /// Only `PtyWrite` asks the host to send bytes back to the shell; other events need no action in tests.
+    /// Only `PtyWrite` asks the host to send bytes back to the shell;
+    /// other events need no action in tests.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1550,7 +1630,8 @@ impl EventListener for AnsweringShellQueries {
 }
 
 /// What:
-/// One snapshot of the emulated screen: every row's text and the cursor's row and column.
+/// One snapshot of the emulated screen:
+/// every row's text and the cursor's row and column.
 /// Why:
 /// Tests assert what a person sees at one moment without keeping the live terminal borrowed.
 ///
@@ -1587,7 +1668,9 @@ impl ScreenSnapshot {
 /// What:
 /// One running shell whose pseudo-terminal bytes feed an emulated terminal screen.
 /// Why:
-/// Tests type into the real shell, read the screen a person would see, and check cursor and rows.
+/// Tests type into the real shell,
+/// read the screen a person would see,
+/// and check cursor and rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1603,7 +1686,8 @@ impl ScreenSnapshot {
 pub struct ScreenSession {
     /// The running shell process.
     child: Child,
-    /// The shared pseudo-terminal master writer, or `None` after finishing.
+    /// The shared pseudo-terminal master writer,
+    /// or `None` after finishing.
     writer: Arc<Mutex<Option<std::fs::File>>>,
     /// The receiving end of the reader thread's output chunks.
     receiver: Receiver<Vec<u8>>,
@@ -1615,7 +1699,8 @@ pub struct ScreenSession {
     columns: usize,
     /// The terminal height in screen rows.
     screen_lines: usize,
-    /// Every byte collected from the pseudo-terminal, for failure messages.
+    /// Every byte collected from the pseudo-terminal,
+    /// for failure messages.
     collected: Vec<u8>,
     /// Whether the shell was already waited for and cleaned up.
     waited: bool,
@@ -1624,7 +1709,8 @@ pub struct ScreenSession {
 impl ScreenSession {
     /// What:
     /// Feeds one output chunk to the terminal parser and keeps its bytes for failure messages.
-    /// `chunk` is owned; its bytes are parsed and then remembered.
+    /// `chunk` is owned;
+    /// its bytes are parsed and then remembered.
     /// Why:
     /// Every byte the session prints must reach the terminal before its screen is read.
     ///
@@ -1647,7 +1733,8 @@ impl ScreenSession {
     /// What:
     /// Feeds every chunk already waiting on the channel to the terminal.
     /// Why:
-    /// Before each screen check, bytes the reader thread already received must not wait.
+    /// Before each screen check,
+    /// bytes the reader thread already received must not wait.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1692,7 +1779,9 @@ impl ScreenSession {
 
     /// What:
     /// Reads the cursor's zero-based screen row and column.
-    /// `(usize, usize)` is the pair (siblings: a `Point`, borrowed or owned).
+    /// `(usize, usize)` is the pair (siblings:
+    /// a `Point`,
+    /// borrowed or owned).
     /// Why:
     /// Tests check that painting a result leaves the cursor where typing left it.
     ///
@@ -1712,7 +1801,8 @@ impl ScreenSession {
     }
 
     /// What:
-    /// Feeds every waiting output chunk, then takes one owned snapshot of every row and the cursor position.
+    /// Feeds every waiting output chunk,
+    /// then takes one owned snapshot of every row and the cursor position.
     /// Why:
     /// Tests compare two moments of the screen without holding a borrow of the session,
     /// and no received byte may stay outside the terminal when the screen is read.
@@ -1738,7 +1828,8 @@ impl ScreenSession {
 
     /// What:
     /// Says whether any cell in one screen row carries the terminal's dim attribute.
-    /// `row` is the zero-based screen row; `bool` is true when at least one cell is dim.
+    /// `row` is the zero-based screen row;
+    /// `bool` is true when at least one cell is dim.
     /// Why:
     /// A slow segment's old value is drawn dimmed while a fresh result is not,
     /// so tests can tell a fresh result from a fallback to the state file.
@@ -1769,9 +1860,11 @@ impl ScreenSession {
 
     /// What:
     /// Sends text exactly as given to the terminal input.
-    /// `text` is borrowed; the bytes are written to the pseudo-terminal master.
+    /// `text` is borrowed;
+    /// the bytes are written to the pseudo-terminal master.
     /// Why:
-    /// Typed commands, empty Enters and control keys reach the shell as the test's bytes.
+    /// Typed commands,
+    /// empty Enters and control keys reach the shell as the test's bytes.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1796,7 +1889,8 @@ impl ScreenSession {
     }
 
     /// What:
-    /// Sends one line followed by a carriage return, as Enter does.
+    /// Sends one line followed by a carriage return,
+    /// as Enter does.
     /// Why:
     /// The shell's line editor accepts a command or an empty line on carriage return.
     ///
@@ -1814,10 +1908,14 @@ impl ScreenSession {
     }
 
     /// What:
-    /// Waits until the screen satisfies `ready`, feeding every arriving byte to the terminal.
-    /// `label` and `ready` are borrowed; `limit` is copied; the returned snapshot is the matching screen.
+    /// Waits until the screen satisfies `ready`,
+    /// feeding every arriving byte to the terminal.
+    /// `label` and `ready` are borrowed;
+    /// `limit` is copied;
+    /// the returned snapshot is the matching screen.
     /// Why:
-    /// Screen tests wait with a deadline for a prompt, a result or a command's output without guessing sleeps.
+    /// Screen tests wait with a deadline for a prompt,
+    /// a result or a command's output without guessing sleeps.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1869,7 +1967,8 @@ impl ScreenSession {
     /// What:
     /// Waits until a file exists while feeding terminal bytes to the emulated terminal,
     /// or fails with the waited-for label and path after `limit`.
-    /// `label` and `path` are borrowed; `limit` is copied.
+    /// `label` and `path` are borrowed;
+    /// `limit` is copied.
     /// Why:
     /// A real terminal answers shell queries such as cursor-position requests while a person waits,
     /// so waiting on a marker file must keep the emulated terminal fed and its replies sent.
@@ -1921,7 +2020,9 @@ impl ScreenSession {
 
     /// What:
     /// Borrows every terminal byte collected so far.
-    /// `&[u8]` is the borrowed byte slice (sibling: `Vec<u8>`, owned).
+    /// `&[u8]` is the borrowed byte slice (sibling:
+    /// `Vec<u8>`,
+    /// owned).
     /// Why:
     /// Failure messages and byte-level checks can show what the shell actually printed.
     ///
@@ -1935,7 +2036,9 @@ impl ScreenSession {
 
     /// What:
     /// Ends the shell session cleanly and returns every collected terminal byte.
-    /// `Vec<u8>` is the owned byte list (sibling: `&[u8]`, borrowed).
+    /// `Vec<u8>` is the owned byte list (sibling:
+    /// `&[u8]`,
+    /// borrowed).
     /// Why:
     /// Exiting closes the shell's liveness pipe and leaves no worker after the test.
     ///
