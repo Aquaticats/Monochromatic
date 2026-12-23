@@ -77,3 +77,29 @@ A run that went badly belongs here as much as one that went well.
   nothing to send back.
 - **Rounds:**
   one.
+
+### The ledger of container starts is complete again, 2026-12-23
+
+- **Asked:**
+  bring the list in `package/container-limit/core` up to date for twelve files,
+  each with the role its code shows,
+  and give the limits to a start that lacks them.
+- **Time:**
+  8 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with the line that decides each role.
+  It found a container of the ZFS tests that set only one of the two forms of the disk weight,
+  and repaired it.
+- **Report against diff:**
+  every claim that was checked held.
+  It asked for a look at the one thing that deserved it:
+  it had added an exemption to the check,
+  for made-up test data that a file missing from the list had been hiding.
+  The exemption is as narrow as it said and has a test of its own.
+  It also said that a comment alone satisfies one marker.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
