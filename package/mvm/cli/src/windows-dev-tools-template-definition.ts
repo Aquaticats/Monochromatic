@@ -10,19 +10,25 @@ import { readdir, } from 'node:fs/promises';
 import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { isHexDigit, } from './branch-scan-characters.ts';
-import { IMAGES_DIR, } from './config.ts';
+import {
+  IMAGES_DIR,
+  VM_PREFIX,
+} from './config.ts';
 import { domainXml, } from './domain-xml.ts';
 import {
   installedFixedImageTemplates,
   type InstalledFixedImageTemplate,
   removeOldFixedImageTemplates,
 } from './fixed-image-templates.ts';
+import { pathExists, } from './path-exists.ts';
 import {
   type FixedImageSpec,
+  IMAGES,
   type WindowsImageSpec,
   WINDOWS_PLAIN_IMAGES,
 } from './registry.ts';
 import { TEMPLATE_VM_NAME, } from './template-shared.ts';
+import { removeWindowsDevToolsReleaseRecord, } from './windows-dev-tools-release-record.ts';
 
 //region Constants
 
@@ -84,6 +90,75 @@ export function windowsDevToolsTemplateDefinition({
 //endregion Definition
 
 //region Naming
+
+/**
+ Stable image key of a dev-tools layer, used in its background unit name and
+ in the hidden bake command.
+
+ @param spec - a dev-tools layer Windows image specification
+
+ @returns `windows` for Server Core or `windows-desktop` for the desktop layer
+
+ @example
+ ```ts
+ windowsDevToolsImageKeyOf({ spec: IMAGES.windows }); // 'windows'
+ ```
+ */
+export function windowsDevToolsImageKeyOf({
+  spec,
+}: {
+  readonly spec: WindowsImageSpec;
+},): string {
+  return (spec.desktopExperience === true) ? 'windows-desktop' : 'windows';
+}
+
+/**
+ The fixed transient unit name of one dev-tools layer image, without `.service`.
+
+ @param spec - a dev-tools layer Windows image specification
+
+ @returns the systemd unit name one bake of this image runs in
+
+ @example
+ ```ts
+ windowsDevToolsBakeUnitOf({ spec: IMAGES.windows }); // 'mvm-windows-dev-tools-bake-windows'
+ ```
+ */
+export function windowsDevToolsBakeUnitOf({
+  spec,
+}: {
+  readonly spec: WindowsImageSpec;
+},): string {
+  return `${VM_PREFIX}windows-dev-tools-bake-${windowsDevToolsImageKeyOf({ spec, },)}`;
+}
+
+/**
+ The dev-tools layer specification named by a hidden bake command's image key.
+
+ @param imageKey - image key written by the create that started the bake
+
+ @returns the registry's dev-tools layer specification
+
+ @throws Error when no such dev-tools layer registry entry exists
+
+ @example
+ ```ts
+ const spec = windowsDevToolsLayerSpecOf('windows');
+ ```
+ */
+export function windowsDevToolsLayerSpecOf(imageKey: string,): WindowsImageSpec {
+  /**
+   Registry entry the key names.
+   */
+  const spec = IMAGES[imageKey];
+  if (spec === undefined)
+    throw new Error(`the Windows dev tools bake names the unknown image ${imageKey}`,);
+  if (spec.osFamily !== 'windows')
+    throw new Error(`the Windows dev tools bake names the non-Windows image ${imageKey}`,);
+  if (spec.devToolsLayer !== true)
+    throw new Error(`the Windows dev tools bake names the image ${imageKey} without the dev tools layer`,);
+  return spec;
+}
 
 /**
  The plain image specification a dev-tools layer stands on.
@@ -276,15 +351,40 @@ export async function installedWindowsDevToolsTemplates({
         spec,
       },),);
     },),);
+  /**
+   Undated stem shared by every digest's template name.
+   */
+  const stem = spec.templateFileName.slice(
+    0,
+    -TEMPLATE_EXTENSION.length,
+  );
+  /**
+   Prefix before a digest in a template name.
+   */
+  const prefix = `${stem}-`;
   return all
     .flat()
-    .toSorted(function newestNameFirst(
+    .toSorted(function newestBakeFirst(
       a,
       b,
     ) {
-      if (a.name === b.name)
-        return 0;
-      return (a.name > b.name) ? -1 : 1;
+      /**
+       Bake stamp of the first template.
+       */
+      const aStamp = a.name.slice(
+        prefix.length + DIGEST_HEX_LENGTH + 1,
+        -TEMPLATE_EXTENSION.length,
+      );
+      /**
+       Bake stamp of the second template.
+       */
+      const bStamp = b.name.slice(
+        prefix.length + DIGEST_HEX_LENGTH + 1,
+        -TEMPLATE_EXTENSION.length,
+      );
+      if (aStamp === bStamp)
+        return (a.name < b.name) ? -1 : ((a.name > b.name) ? 1 : 0);
+      return (aStamp > bStamp) ? -1 : 1;
     },);
 }
 
@@ -314,6 +414,13 @@ export async function removeOlderWindowsDevToolsTemplates({
   readonly spec: WindowsImageSpec;
 },): Promise<void> {
   /**
+   Templates this update may remove, whose release records go with them.
+   */
+  const older = (await installedWindowsDevToolsTemplates({ spec, },))
+    .filter(function isNotKept(template,) {
+      return template.path !== keepPath;
+    },);
+  /**
    Digests of this image's templates in the images folder, including the kept one.
    */
   const digests = new Set([
@@ -329,6 +436,13 @@ export async function removeOlderWindowsDevToolsTemplates({
         spec,
       },),
     },);
+  }
+  for (const template of older) {
+    // oxlint-disable-next-line no-await-in-loop -- one record per removed template
+    if (await pathExists(template.path,))
+      continue;
+    // oxlint-disable-next-line no-await-in-loop -- one record per removed template
+    await removeWindowsDevToolsReleaseRecord(template.path,);
   }
 }
 

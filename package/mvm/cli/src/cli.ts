@@ -44,6 +44,7 @@ import {
   runOneShotInAMachine,
 } from './run-command.ts';
 import { REFUSAL_EXIT_STATUS, } from './branch-scan.ts';
+import { runWindowsDevToolsBakeFromEnvironment, } from './windows-dev-tools-template-background-bake.ts';
 
 
 
@@ -137,6 +138,10 @@ async function dispatch(): Promise<void> {
         ...args.argv,
       ],
     },);
+    return;
+  }
+  if (args.cmd === 'bakeWindowsDevTools') {
+    await runWindowsDevToolsBakeFromEnvironment();
     return;
   }
   /**

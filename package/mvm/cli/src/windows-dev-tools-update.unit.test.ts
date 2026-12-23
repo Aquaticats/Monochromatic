@@ -69,6 +69,7 @@ const {
   IMAGES,
   update,
   windowsDevToolsRecipeOf,
+  windowsDevToolsReleaseRecordPathOf,
 } = await import('../dist/final/node/index.mjs');
 
 /**
@@ -604,6 +605,10 @@ await describe({
           `template-windows-dev-tools-${oldDigest}-2026-12-23T00-00-00.000Z.qcow2`,
         );
         await writeFile(oldPath, 'old layer template\n',);
+        await writeFile(
+          windowsDevToolsReleaseRecordPathOf(oldPath,),
+          '{}\n',
+        );
         /**
          Fetch stub that fails if an update asks for any URL.
          */
@@ -623,6 +628,7 @@ await describe({
         const names = await readdir(IMAGES_DIR,);
         expect(names,).toContain('template-windows.qcow2',);
         expect(names,).not.toContain(`template-windows-dev-tools-${oldDigest}-2026-12-23T00-00-00.000Z.qcow2`,);
+        expect(names,).not.toContain(`template-windows-dev-tools-${oldDigest}-2026-12-23T00-00-00.000Z.qcow2.releases.json`,);
         /**
          New layer template the update published.
          */

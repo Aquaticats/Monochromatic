@@ -1,13 +1,14 @@
 /**
- The Windows dev-tools layer bakes on first use over the plain Windows template,
- reuses a template of the same digest without starting a VM, bakes a new layer
- when the digest changes and removes an older template only when no guest's disk
- names it. A failed install leaves every old template whole, and a host without
- `chromapm.lock.json` falls back to the plain template with one line.
+ The Windows dev-tools layer: a create takes the newest layer template that
+ stands whatever digest it has and names the releases that differ, or uses the
+ plain template and starts one background bake when none stands; a failed bake
+ leaves the next create on the plain template; update bakes a changed digest
+ and removes an older layer only when no guest's disk names it; and a host
+ without `chromapm.lock.json` falls back to the plain template with one line.
 
- Every case uses the package's stand-in `virsh`, a scripted `qemu-img` and a
- disposable home. No real domain, guest, ISO or Windows installation exists in
- this file.
+ Every case uses the package's stand-in `virsh`, stand-in `systemd-run`, a
+ scripted `qemu-img` and a disposable home. No real domain, guest, ISO or
+ Windows installation exists in this file.
  
  @module
  */
@@ -24,6 +25,7 @@ import {
 } from 'node:fs/promises';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  delimiter,
   join,
   resolve as resolvePath,
 } from 'node:path';
@@ -72,14 +74,81 @@ process.env.MVM_VIRSH_COMMAND = JSON.stringify([
 ],);
 
 const {
-  ensureTemplate,
   ensureWindowsDevToolsTemplate,
   IMAGES,
   installedWindowsDevToolsTemplates,
   refreshWindowsDevToolsTemplate,
+  runWindowsDevToolsBakeFromEnvironment,
+  WINDOWS_DEV_TOOLS_BAKE_IMAGE_ENV,
+  WINDOWS_DEV_TOOLS_BAKE_ROOT_ENV,
   windowsDevToolsPlainFallbackLine,
   windowsDevToolsRecipeOf,
+  writeWindowsDevToolsReleaseRecord,
 } = await import('../dist/final/node/index.mjs');
+
+/**
+ Folder the stand-in `systemd-run` records its calls in.
+ */
+const SYSTEMD_RUN_STATE_DIR = join(
+  home,
+  'fake-systemd-run-state',
+);
+
+/**
+ Folder holding the stand-in `systemd-run` executable.
+ */
+const SYSTEMD_RUN_BIN_DIR = join(
+  home,
+  'fake-systemd-run-bin',
+);
+
+/**
+ The process `PATH` before this file's stand-in was added.
+ */
+const ORIGINAL_PATH = process.env.PATH ?? '';
+
+await mkdir(
+  SYSTEMD_RUN_BIN_DIR,
+  { recursive: true, },
+);
+await writeFile(
+  join(SYSTEMD_RUN_BIN_DIR, 'systemd-run',),
+  `#!${process.execPath}
+const { appendFileSync, writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+const args = process.argv.slice(2);
+const state = process.env.MVM_TEST_SYSTEMD_RUN_STATE;
+if (state === undefined) { throw new Error('MVM_TEST_SYSTEMD_RUN_STATE is not set'); }
+const unitArgument = args.find((argument) => argument.startsWith('--unit='));
+const unit = unitArgument === undefined ? '' : unitArgument.slice('--unit='.length);
+const delayMs = Number(process.env.MVM_TEST_SYSTEMD_RUN_DELAY_MS ?? '0');
+if (delayMs > 0) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delayMs); }
+let accepted = false;
+if (unit === '') {
+  accepted = true;
+}
+else {
+  try {
+    writeFileSync(join(state, 'unit-' + unit + '.started'), 'started', { flag: 'wx' });
+    accepted = true;
+  }
+  catch (error) {
+    if (error.code !== 'EEXIST') { throw error; }
+  }
+}
+appendFileSync(join(state, 'calls.jsonl'), JSON.stringify({ accepted, args }) + '\\n');
+process.exit(accepted ? 0 : 1);
+`,
+);
+await chmod(
+  join(SYSTEMD_RUN_BIN_DIR, 'systemd-run',),
+  0o700,
+);
+process.env.PATH = [
+  SYSTEMD_RUN_BIN_DIR,
+  ORIGINAL_PATH,
+].join(delimiter,);
+process.env.MVM_TEST_SYSTEMD_RUN_STATE = SYSTEMD_RUN_STATE_DIR;
 
 /**
  Folder mvm caches images and baked templates in.
@@ -441,6 +510,7 @@ async function writeScenario({
  @returns nothing; the folders are empty and present
  */
 async function resetWorld(): Promise<void> {
+  Reflect.deleteProperty(process.env, 'MVM_TEST_SYSTEMD_RUN_DELAY_MS',);
   await Promise.all([
     rm(
       IMAGES_DIR,
@@ -458,6 +528,13 @@ async function resetWorld(): Promise<void> {
     ),
     rm(
       RECORD_DIR,
+      {
+        force: true,
+        recursive: true,
+      },
+    ),
+    rm(
+      SYSTEMD_RUN_STATE_DIR,
       {
         force: true,
         recursive: true,
@@ -475,6 +552,10 @@ async function resetWorld(): Promise<void> {
     ),
     mkdir(
       RECORD_DIR,
+      { recursive: true, },
+    ),
+    mkdir(
+      SYSTEMD_RUN_STATE_DIR,
       { recursive: true, },
     ),
   ],);
@@ -482,6 +563,79 @@ async function resetWorld(): Promise<void> {
     QEMU_RECORD,
     '',
   );
+}
+
+/**
+ The stand-in `systemd-run` calls this case recorded.
+
+ @returns every call, oldest first
+ */
+async function systemdRunCalls(): Promise<readonly { readonly accepted: boolean; readonly args: readonly string[]; }[]> {
+  try {
+    /**
+     Raw stand-in call log.
+     */
+    const text = await readFile(
+      join(
+        SYSTEMD_RUN_STATE_DIR,
+        'calls.jsonl',
+      ),
+      'utf8',
+    );
+    return text.trim()
+      .split('\n',)
+      .filter(function isLine(line,) {
+        return line !== '';
+      },)
+      .map(function parseCall(line,) {
+        /**
+         Parsed call, checked to hold the shape this test writes.
+         */
+        const parsed: unknown = JSON.parse(line,);
+        if (((typeof parsed) !== 'object')
+          || (parsed === null)
+          || (!('accepted' in parsed))
+          || (!('args' in parsed))
+          || (!Array.isArray(parsed.args,)))
+          throw new Error(`the stand-in systemd-run wrote a line this test cannot read: ${line}`,);
+        return {
+          accepted: parsed.accepted === true,
+          args: parsed.args
+            .filter(function isText(argument: unknown,): argument is string {
+              return (typeof argument) === 'string';
+            },),
+        };
+      },);
+  }
+  catch (error) {
+    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
+      return [];
+    throw error;
+  }
+}
+
+/**
+ Polls until the stand-in `systemd-run` recorded at least the wanted calls.
+
+ @param wanted - fewest calls to wait for
+
+ @returns recorded calls
+ */
+async function waitForSystemdRunCalls(wanted: number,): Promise<readonly { readonly accepted: boolean; readonly args: readonly string[]; }[]> {
+  /**
+   When this wait gives up unless the calls arrived first.
+   */
+  const deadline = Date.now() + 5_000;
+  for (;;) {
+    // oxlint-disable-next-line no-await-in-loop -- short poll until the detached starts are recorded
+    const calls = await systemdRunCalls();
+    if ((calls.length >= wanted) || (Date.now() >= deadline))
+      return calls;
+    // oxlint-disable-next-line no-await-in-loop -- short wait between polls
+    await new Promise(function wait(resolve,) {
+      setTimeout(resolve, 25,);
+    },);
+  }
 }
 
 /**
@@ -567,109 +721,271 @@ await describe({
   concurrency: 1,
   children: [
     it({
-      name: 'bakes an overlay of the plain template on first use and reuses the template without touching the VM',
-      fn: async () => {
+      name: 'uses the plain template and starts one background bake when no layer stands',
+      fn: async ctx => {
         await resetWorld();
         await writeQemuImg();
-        /**
-         Plain template the layer stands on.
-         */
         const plainPath = await seedPlainTemplate({
           bytes: PLAIN_BYTES,
           name: 'template-windows.qcow2',
         },);
-        /**
-         State directory of the stand-in `virsh`.
-         */
         const state = await writeScenario({
           execExitCode: 0,
           name: 'virsh-state-first-use',
         },);
-        /**
-         The Server Core registry entry.
-         */
         const spec = IMAGES.windows;
         if ((spec === undefined) || (spec.osFamily !== 'windows'))
           throw new Error('the registry holds no windows entry any more',);
-        /**
-         Recipe the repository's lock builds over the fixture plain template.
-         */
-        const recipe = await windowsDevToolsRecipeOf({
-          plainTemplatePath: plainPath,
+        const logged: string[] = [];
+        ctx.sinon.stub(console, 'info',).callsFake(function capture(message: unknown,): void {
+          logged.push(String(message,),);
+        },);
+
+        const templatePath = await ensureWindowsDevToolsTemplate({
           root: REPO_ROOT,
+          spec,
         },);
+        const calls = await waitForSystemdRunCalls(1,);
 
-        /**
-         Path of the template this create-path bake published.
-         */
-        const templatePath = await ensureTemplate(spec,);
-
-        expect(templatePath,).toContain(join(
-          IMAGES_DIR,
-          `template-windows-dev-tools-${recipe.digest}-`,
-        ),);
-        expect(await readFile(templatePath, 'utf8',),).toBe(WHOLE_TEMPLATE,);
-        expect(await readFile(plainPath, 'utf8',),).toBe(PLAIN_BYTES,);
-        /**
-         Every `qemu-img` call the first bake made.
-         */
-        const calls = await qemuCalls();
-        /**
-         Call creating the layer overlay.
-         */
-        const createCall = calls.find(function isCreate(call,) {
-          return (call[0] === 'create') && call.includes('-b',);
-        },);
-        expect(createCall,).toBeDefined();
-        expect(createCall,).toContain(plainPath,);
-        expect(createCall,).toContain('40G',);
-        /**
-         Install script the bake pushed into the guest.
-         */
-        const pushed = await readFile(
+        expect(templatePath,).toBe(plainPath,);
+        expect(await qemuCalls(),).toEqual([],);
+        expect(calls,).toHaveLength(1,);
+        expect(calls[0]?.accepted,).toBe(true,);
+        expect(calls[0]?.args,).toContain('--user',);
+        expect(calls[0]?.args,).toContain('--unit=mvm-windows-dev-tools-bake-windows',);
+        expect(calls[0]?.args,).toContain('--collect',);
+        expect(calls[0]?.args,).toContain('--expand-environment=no',);
+        expect(calls[0]?.args,).toContain(`--setenv=${WINDOWS_DEV_TOOLS_BAKE_ROOT_ENV}=${REPO_ROOT}`,);
+        expect(calls[0]?.args,).toContain(`--setenv=${WINDOWS_DEV_TOOLS_BAKE_IMAGE_ENV}=windows`,);
+        expect(calls[0]?.args,).toContain('bake-windows-dev-tools',);
+        expect(logged.filter(function namesPlainWhileBake(line,) {
+          return line.includes('no Windows dev tools layer template stands',);
+        },),).toHaveLength(1,);
+        expect(logged.join('\n',),).toContain(plainPath,);
+        expect(logged.join('\n',),).toContain('started a dev-tools layer bake in background unit mvm-windows-dev-tools-bake-windows.service',);
+        expect(await readdir(
           join(
             state,
             'guest',
             'C',
-            'mvm-dev-tools-install.ps1',
           ),
-          'utf8',
-        );
-        expect(pushed,).toContain(`digest=${recipe.digest}`,);
-        expect(pushed,).toBe(recipe.script,);
-        /**
-         Fake virsh's calls.
-         */
-        const virshCallsPath = join(
-          state,
-          'calls.jsonl',
-        );
-        /**
-         Raw fake virsh calls as text, so the guest command and shutdown are
-         visible without knowing every agent wrapper argument.
-         */
-        const virshCallsText = await readFile(virshCallsPath, 'utf8',);
-        expect(virshCallsText,).toContain('powershell.exe',);
-        expect(virshCallsText,).toContain('mvm-dev-tools-install.ps1',);
-        expect(virshCallsText,).toContain('guest-shutdown',);
-        /**
-         Fake virsh call count after the first bake.
-         */
-        const virshCount = await lineCountOf(virshCallsPath,);
-        /**
-         Qemu call count after the first bake.
-         */
-        const qemuCount = calls.length;
+        ),).toEqual([],);
+      },
+    },),
 
-        /**
-         Path a second create-path ensure answers.
-         */
-        const secondPath = await ensureTemplate(spec,);
+    it({
+      name: 'takes the newest layer template whatever its digest and names the differing releases without baking',
+      fn: async ctx => {
+        await resetWorld();
+        await writeQemuImg();
+        const plainPath = await seedPlainTemplate({
+          bytes: PLAIN_BYTES,
+          name: 'template-windows.qcow2',
+        },);
+        const spec = IMAGES.windows;
+        if ((spec === undefined) || (spec.osFamily !== 'windows'))
+          throw new Error('the registry holds no windows entry any more',);
+        const oldRoot = await writeLockRoot({ nodeRelease: LOCK_NODE_RELEASE, },);
+        const newRoot = await writeLockRoot({ nodeRelease: '99.9.9', },);
+        const oldRecipe = await windowsDevToolsRecipeOf({
+          plainTemplatePath: plainPath,
+          root: oldRoot,
+        },);
+        const newerPath = join(
+          IMAGES_DIR,
+          `template-windows-dev-tools-${oldRecipe.digest}-2026-12-23T10-00-00.000Z.qcow2`,
+        );
+        await writeFile(newerPath, 'newer old-digest layer template\n',);
+        await writeWindowsDevToolsReleaseRecord({
+          digest: oldRecipe.digest,
+          pins: oldRecipe.pins,
+          templatePath: newerPath,
+        },);
+        const olderPath = join(
+          IMAGES_DIR,
+          `template-windows-dev-tools-${digestOf('older-layer',)}-2026-12-22T10-00-00.000Z.qcow2`,
+        );
+        await writeFile(olderPath, 'older layer template\n',);
+        const logged: string[] = [];
+        ctx.sinon.stub(console, 'info',).callsFake(function capture(message: unknown,): void {
+          logged.push(String(message,),);
+        },);
 
-        expect(secondPath,).toBe(templatePath,);
-        expect(await lineCountOf(virshCallsPath,),).toBe(virshCount,);
-        expect((await qemuCalls()).length,).toBe(qemuCount,);
-        expect(await installedWindowsDevToolsTemplates({ spec, },),).toHaveLength(1,);
+        const answer = await ensureWindowsDevToolsTemplate({
+          root: newRoot,
+          spec,
+        },);
+
+        expect(answer,).toBe(newerPath,);
+        expect(await systemdRunCalls(),).toEqual([],);
+        expect(await qemuCalls(),).toEqual([],);
+        expect(await readFile(newerPath, 'utf8',),).toBe('newer old-digest layer template\n',);
+        expect(await readFile(olderPath, 'utf8',),).toBe('older layer template\n',);
+        const useLine = logged.find(function namesCached(line,) {
+          return line.includes('using cached template',);
+        },);
+        expect(useLine,).toBeDefined();
+        expect(useLine,).toContain(newerPath,);
+        expect(useLine,).toContain('its releases differ from chromapm.lock.json',);
+        expect(useLine,).toContain(`node: template ${LOCK_NODE_RELEASE}, chromapm.lock.json 99.9.9`,);
+      },
+    },),
+
+    it({
+      name: 'says when a cached layer record matches the lock or is missing',
+      fn: async ctx => {
+        await resetWorld();
+        await writeQemuImg();
+        const plainPath = await seedPlainTemplate({
+          bytes: PLAIN_BYTES,
+          name: 'template-windows.qcow2',
+        },);
+        const spec = IMAGES.windows;
+        if ((spec === undefined) || (spec.osFamily !== 'windows'))
+          throw new Error('the registry holds no windows entry any more',);
+        const root = await writeLockRoot({ nodeRelease: LOCK_NODE_RELEASE, },);
+        const recipe = await windowsDevToolsRecipeOf({
+          plainTemplatePath: plainPath,
+          root,
+        },);
+        const templatePath = join(
+          IMAGES_DIR,
+          `template-windows-dev-tools-${recipe.digest}-2026-12-23T10-00-00.000Z.qcow2`,
+        );
+        await writeFile(templatePath, 'layer template\n',);
+        const logged: string[] = [];
+        ctx.sinon.stub(console, 'info',).callsFake(function capture(message: unknown,): void {
+          logged.push(String(message,),);
+        },);
+
+        await ensureWindowsDevToolsTemplate({
+          root,
+          spec,
+        },);
+        expect(logged.join('\n',),).toContain('its release record is missing',);
+        await writeWindowsDevToolsReleaseRecord({
+          digest: recipe.digest,
+          pins: recipe.pins,
+          templatePath,
+        },);
+        logged.length = 0;
+        await ensureWindowsDevToolsTemplate({
+          root,
+          spec,
+        },);
+        expect(logged.join('\n',),).toContain('its releases match chromapm.lock.json',);
+        expect(await systemdRunCalls(),).toEqual([],);
+        expect(await qemuCalls(),).toEqual([],);
+      },
+    },),
+
+    it({
+      name: 'starts one bake when several creates start together',
+      fn: async () => {
+        await resetWorld();
+        await writeQemuImg();
+        await seedPlainTemplate({
+          bytes: PLAIN_BYTES,
+          name: 'template-windows.qcow2',
+        },);
+        await writeScenario({
+          execExitCode: 0,
+          name: 'virsh-state-race',
+        },);
+        const spec = IMAGES.windows;
+        if ((spec === undefined) || (spec.osFamily !== 'windows'))
+          throw new Error('the registry holds no windows entry any more',);
+        const firstRoot = await writeLockRoot({ nodeRelease: LOCK_NODE_RELEASE, },);
+        const secondRoot = await writeLockRoot({ nodeRelease: '99.9.9', },);
+        process.env.MVM_TEST_SYSTEMD_RUN_DELAY_MS = '200';
+        /**
+         Plain template both creates fall back to.
+         */
+        const plainPath = join(
+          IMAGES_DIR,
+          'template-windows.qcow2',
+        );
+
+        const answers = await Promise.all([
+          ensureWindowsDevToolsTemplate({
+            root: firstRoot,
+            spec,
+          },),
+          ensureWindowsDevToolsTemplate({
+            root: secondRoot,
+            spec,
+          },),
+        ],);
+        const calls = await waitForSystemdRunCalls(2,);
+
+        expect(answers,).toEqual([
+          plainPath,
+          plainPath,
+        ],);
+        expect(calls.filter(function accepted(call,) {
+          return call.accepted;
+        },),).toHaveLength(1,);
+        expect(calls.filter(function refused(call,) {
+          return !call.accepted;
+        },),).toHaveLength(1,);
+        expect(calls[0]?.args,).toContain('--unit=mvm-windows-dev-tools-bake-windows',);
+        expect(calls[1]?.args,).toContain('--unit=mvm-windows-dev-tools-bake-windows',);
+      },
+    },),
+
+    it({
+      name: 'leaves the next create on the plain template with one line after a failed bake',
+      fn: async ctx => {
+        await resetWorld();
+        await writeQemuImg();
+        const plainPath = await seedPlainTemplate({
+          bytes: PLAIN_BYTES,
+          name: 'template-windows.qcow2',
+        },);
+        await writeScenario({
+          execExitCode: 1,
+          name: 'virsh-state-background-failure',
+        },);
+        const spec = IMAGES.windows;
+        if ((spec === undefined) || (spec.osFamily !== 'windows'))
+          throw new Error('the registry holds no windows entry any more',);
+        const root = await writeLockRoot({ nodeRelease: LOCK_NODE_RELEASE, },);
+        process.env[WINDOWS_DEV_TOOLS_BAKE_ROOT_ENV] = root;
+        process.env[WINDOWS_DEV_TOOLS_BAKE_IMAGE_ENV] = 'windows';
+        let caught: unknown;
+        try {
+          await runWindowsDevToolsBakeFromEnvironment();
+        }
+        catch (error) {
+          caught = error;
+        }
+        Reflect.deleteProperty(process.env, WINDOWS_DEV_TOOLS_BAKE_ROOT_ENV,);
+        Reflect.deleteProperty(process.env, WINDOWS_DEV_TOOLS_BAKE_IMAGE_ENV,);
+        expect(Error.isError(caught,),).toBe(true,);
+        if (Error.isError(caught,))
+          expect(caught.message,).toContain(ERROR_STATUS_ONE,);
+        const namesAfterFailure = await readdir(IMAGES_DIR,);
+        expect(namesAfterFailure,).toEqual(['template-windows.qcow2',]);
+        const logged: string[] = [];
+        ctx.sinon.stub(console, 'info',).callsFake(function capture(message: unknown,): void {
+          logged.push(String(message,),);
+        },);
+
+        const answer = await ensureWindowsDevToolsTemplate({
+          root,
+          spec,
+        },);
+        const calls = await waitForSystemdRunCalls(1,);
+
+        expect(answer,).toBe(plainPath,);
+        expect(calls.filter(function accepted(call,) {
+          return call.accepted;
+        },),).toHaveLength(1,);
+        expect(logged.filter(function namesPlainWhileBake(line,) {
+          return line.includes('no Windows dev tools layer template stands',);
+        },),).toHaveLength(1,);
+        expect(logged.join('\n',),).toContain(plainPath,);
+        expect(await readdir(IMAGES_DIR,),).toEqual(['template-windows.qcow2',]);
       },
     },),
 
@@ -699,7 +1015,10 @@ await describe({
         /**
          Path of the published desktop layer template.
          */
-        const templatePath = await ensureTemplate(spec,);
+        const templatePath = await refreshWindowsDevToolsTemplate({
+          root: REPO_ROOT,
+          spec,
+        },);
 
         expect(templatePath,).toContain('template-windows-desktop-dev-tools-',);
         expect(await readFile(templatePath, 'utf8',),).toBe(WHOLE_TEMPLATE,);

@@ -36,6 +36,7 @@ import {
 } from './index-parsers-destroy.ts';
 import { runCommitCmd, } from './index-parsers-run-commit.ts';
 import {
+  bakeWindowsDevToolsCmd,
   leftoversCmd,
   removeNetworkCmd,
   removeTemplateCmd,
@@ -89,6 +90,7 @@ export type MvmArgs =
       cmd: 'removeNetwork';
       name: string;
     }
+    | { cmd: 'bakeWindowsDevTools'; }
     | { cmd: 'update'; }
     | {
       cmd: 'destroy';
@@ -237,6 +239,7 @@ export const parser: Parser<'sync', MvmArgs, any> = or(
     screenshotCmd,
     removeTemplateCmd,
     removeNetworkCmd,
+    bakeWindowsDevToolsCmd,
   ),
 );
 /* oxlint-enable typescript-eslint/no-explicit-any */

@@ -48,9 +48,9 @@ import { WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH, } from './windows-dev-tools-pins
 import type { WindowsDevToolsRecipe } from './windows-dev-tools-recipe.ts';
 import {
   layerSpecOf,
-  removeOlderWindowsDevToolsTemplates,
   windowsDevToolsTemplateDefinition,
 } from './windows-dev-tools-template-definition.ts';
+import { writeWindowsDevToolsReleaseRecord, } from './windows-dev-tools-release-record.ts';
 import { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
 
 //region Constants
@@ -83,8 +83,9 @@ const GUEST_OUTPUT_TAIL_CHARS = 2_000;
 
 /**
  Bakes the dev-tools layer onto an overlay of the plain template and publishes a
- standalone dated template, removing older layer templates no guest uses only
- after the new one is whole.
+ standalone dated template with its release record beside it. The bake removes
+ no older layer template; only `mvm update` removes an older one after the new
+ one is whole.
 
  @param plainTemplatePath - plain Windows template the overlay starts from
 
@@ -268,10 +269,10 @@ export async function bakeWindowsDevToolsTemplate({
       recursive: true,
     },
   );
-  await removeOlderWindowsDevToolsTemplates({
+  await writeWindowsDevToolsReleaseRecord({
     digest: recipe.digest,
-    keepPath: templatePath,
-    spec,
+    pins: recipe.pins,
+    templatePath,
   },);
   rl.info(`Windows dev tools template image saved to ${templatePath}`,);
   return templatePath;
