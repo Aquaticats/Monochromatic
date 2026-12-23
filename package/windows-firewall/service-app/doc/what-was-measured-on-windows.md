@@ -79,6 +79,12 @@ Taking over an older `wfwc` with 49 folders and 2013 rules:
   "Until the PC restarts" is recognised by it.
 - A refusal names the program by its real path,
   also when it was started through a link.
+- A rule whose program is `System` works and Windows stores `System` as its program.
+  With an outgoing allow rule for `System`,
+  `nbtstat -a NOBODY` made 0 refusals of System in 5 s,
+  and after deleting the rule it made 18 in 5 s.
+  Refusals of System are listed without a path and never open a pop-up question.
+  Measured on a throwaway Windows Server 2025 machine on 2026-12-23.
 - Microsoft Defender raised no alarm about the three programs in any trial.
 
 ## What nobody has tried
