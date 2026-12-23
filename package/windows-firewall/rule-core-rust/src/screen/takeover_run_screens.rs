@@ -468,9 +468,7 @@ pub fn takeover_service_changed_screen() -> Screen {
     // `Vec::from` holds the refusal lines.
     let lines: Vec<Line> = Vec::from([
         Line::plain("  wfwc will not take over the older version."),
-        Line::plain(
-            "  The wfwc-svc.exe beside wfwc changed after you saw it. Run wfwc again.",
-        ),
+        Line::plain("  The wfwc-svc.exe beside wfwc changed after you saw it. Run wfwc again."),
         Line::plain("  Nothing was changed."),
     ]);
     // `Screen::new` wraps the refusal without a question.

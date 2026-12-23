@@ -229,8 +229,9 @@ pub fn perform_setup_steps(
                         folder.join("wfwc-popup.exe").as_path(),
                     )?;
                     setup_system::set_folder_permissions(folder.as_path())?;
-                    std::fs::write(folder.join(MARKER_FILE), MARKER_TEXT)
-                        .map_err(|error| return format!("cannot write the setup marker: {error}"))?;
+                    std::fs::write(folder.join(MARKER_FILE), MARKER_TEXT).map_err(|error| {
+                        return format!("cannot write the setup marker: {error}");
+                    })?;
                     return Ok(());
                 })();
                 // `restart_after_copy` restarts even after a failed copy so a working wfwc stays running.
@@ -239,7 +240,9 @@ pub fn perform_setup_steps(
                     if let Err(start_error) = start_result {
                         return Err(match copy_result {
                             Err(copy_error) => {
-                                format!("{copy_error}; also cannot restart the service: {start_error}")
+                                format!(
+                                    "{copy_error}; also cannot restart the service: {start_error}"
+                                )
                             }
                             Ok(()) => start_error,
                         });

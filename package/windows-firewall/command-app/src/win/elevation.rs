@@ -38,20 +38,6 @@ use crate::environment::{
     ConfirmedChange,
 };
 /// What:
-///     `crate::win::elevation_setup_session::{ SetupSessionStart, launch_setup_session }`
-///     start setup and read its progress frames.
-/// Why:
-///     Callers keep importing these from the elevation module while the reading lives in a sibling file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { SetupSessionStart, launchSetupSession } from './elevation_setup_session.ts';
-/// ```
-pub use crate::win::elevation_setup_session::{
-    SetupSessionStart,
-    launch_setup_session,
-};
-/// What:
 ///     `crate::win::elevation_apply::apply_confirmed_change` turns a change into service requests.
 /// Why:
 ///     The raised part and an already raised prompt share one request sender.
@@ -72,6 +58,20 @@ use crate::win::elevation_pipe::{
 /// Why:
 ///     The shared frame reader and writer work over this stream.
 use crate::win::elevation_pipe_io::PipeStream;
+/// What:
+///     `crate::win::elevation_setup_session::{ SetupSessionStart, launch_setup_session }`
+///     start setup and read its progress frames.
+/// Why:
+///     Callers keep importing these from the elevation module while the reading lives in a sibling file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { SetupSessionStart, launchSetupSession } from './elevation_setup_session.ts';
+/// ```
+pub use crate::win::elevation_setup_session::{
+    SetupSessionStart,
+    launch_setup_session,
+};
 /// What:
 ///     `wfwc_service_messages::{ read_frame, write_frame }` are the shared framed message helpers and size limit.
 /// Why:

@@ -9,6 +9,19 @@
 //! ```
 
 /// What:
+///     `crate::setup_run::{ SetupProgressEvent, SetupRunFailure }` are the worker's progress and failure values.
+/// Why:
+///     The painting loop receives progress events and returns the failure unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupProgressEvent, SetupRunFailure } from '../setup_run.ts';
+/// ```
+use crate::setup_run::{
+    SetupProgressEvent,
+    SetupRunFailure,
+};
+/// What:
 ///     `std::sync::mpsc::{ Receiver, RecvTimeoutError, channel }` carries worker events to the painting loop.
 /// Why:
 ///     The main thread wakes on each progress event or after the heartbeat wait.
@@ -44,19 +57,6 @@ use std::time::Duration;
 use wfwc_rule_core::screen::{
     SetupHolds,
     SetupStep,
-};
-/// What:
-///     `crate::setup_run::{ SetupProgressEvent, SetupRunFailure }` are the worker's progress and failure values.
-/// Why:
-///     The painting loop receives progress events and returns the failure unchanged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SetupProgressEvent, SetupRunFailure } from '../setup_run.ts';
-/// ```
-use crate::setup_run::{
-    SetupProgressEvent,
-    SetupRunFailure,
 };
 
 /// What:

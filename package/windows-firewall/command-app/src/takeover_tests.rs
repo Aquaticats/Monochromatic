@@ -628,11 +628,11 @@ fn refused_or_interrupted_takeover_ends_on_its_own_screen() {
     let cases: Vec<(SetupOutcome, &str)> = Vec::from([
         (
             SetupOutcome::TakeoverPlanChanged,
-            "What the older wfwc has changed since you saw it. Run wfwc again.",
+            "The older wfwc has changed since you saw it. Run wfwc again.",
         ),
         (
             SetupOutcome::TakeoverServiceChanged,
-            "The wfwc-svc.exe beside wfwc changed before Windows gave permission. Run wfwc again.",
+            "The wfwc-svc.exe beside wfwc changed after you saw it. Run wfwc again.",
         ),
         (
             SetupOutcome::TakeoverInterrupted,

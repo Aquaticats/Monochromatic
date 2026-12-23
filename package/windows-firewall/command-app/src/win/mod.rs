@@ -35,11 +35,6 @@ pub mod elevation;
 ///     The raised part and an already raised prompt share one sender.
 pub mod elevation_apply;
 /// What:
-///     `mod elevation_setup_session` declares reading the raised setup frames and progress.
-/// Why:
-///     The setup session reading lives in a sibling file under the line limit.
-mod elevation_setup_session;
-/// What:
 ///     `pub mod elevation_launch` declares opening the permission window for the raised copy.
 /// Why:
 ///     The launch call lives in its own file under the line limit.
@@ -59,6 +54,11 @@ pub mod elevation_pipe_io;
 /// Why:
 ///     The raised part reads and checks data and waits for the next confirmed change.
 pub mod elevation_raised;
+/// What:
+///     `mod elevation_setup_session` declares reading the raised setup frames and progress.
+/// Why:
+///     The setup session reading lives in a sibling file under the line limit.
+mod elevation_setup_session;
 /// What:
 ///     `pub mod host` declares the Windows `Environment` implementation.
 /// Why:

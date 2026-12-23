@@ -354,12 +354,11 @@ impl Environment for WindowsHost {
         &mut self,
         steps: &[SetupStep],
     ) -> SetupOutcome {
-        // `perform_environment_setup` runs raised or direct and keeps a waiting session.
-        let (outcome, session) = crate::win::host_setup::perform_environment_setup(
-            elevation::is_elevated(), steps, self.setup_session.take(),
+        return crate::win::host_setup::run_setup_in_place(
+            elevation::is_elevated(),
+            steps,
+            &mut self.setup_session,
         );
-        self.setup_session = session;
-        return outcome;
     }
     /// Closes a raised part left waiting after setup.
     fn finish_setup(&mut self) {

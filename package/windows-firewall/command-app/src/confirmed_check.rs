@@ -13,6 +13,16 @@
 //! ```
 
 /// What:
+///     `crate::confirmed_check_setup::SetupResource` is the typed resource list for a take-over setup.
+/// Why:
+///     The raised part checks and carries these resources beside the setup steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SetupResource } from './confirmed_check_setup.ts';
+/// ```
+pub use crate::confirmed_check_setup::SetupResource;
+/// What:
 ///     `crate::environment::{ ChangeAnswer, ConfirmedChange }` are the structured change and its answer.
 /// Why:
 ///     Elevated data files carry these values in both directions.
@@ -69,16 +79,6 @@ use wfwc_rule_core::{
     Target,
     WindowsPath,
 };
-/// What:
-///     `crate::confirmed_check_setup::SetupResource` is the typed resource list for a take-over setup.
-/// Why:
-///     The raised part checks and carries these resources beside the setup steps.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SetupResource } from './confirmed_check_setup.ts';
-/// ```
-pub use crate::confirmed_check_setup::SetupResource;
 /// What:
 ///     `wfwc_service_messages::SeenTarget` is the fact a person saw before a change.
 /// Why:

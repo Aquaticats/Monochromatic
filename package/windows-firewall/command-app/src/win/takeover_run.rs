@@ -210,14 +210,14 @@ pub(crate) fn run_takeover(
     // `open_locked_program` opens the file for reading only and compares its bytes.
     let locked: LockedProgram =
         match open_locked_program(program_path.as_path(), fingerprint, allow_delete) {
-        LockOutcome::Locked(value) => value,
-        LockOutcome::Changed => return Err(TakeoverStepFailure::ServiceChanged),
-        LockOutcome::Failed(_) => {
-            return Err(before_start(
-                takeover_reading_service_program_phrase().as_str(),
-            ));
-        }
-    };
+            LockOutcome::Locked(value) => value,
+            LockOutcome::Changed => return Err(TakeoverStepFailure::ServiceChanged),
+            LockOutcome::Failed(_) => {
+                return Err(before_start(
+                    takeover_reading_service_program_phrase().as_str(),
+                ));
+            }
+        };
     check_plan_again(&locked, plan)?;
     return run_takeover_process(&locked, progress);
 }
@@ -571,7 +571,10 @@ fn look_up_older_version() -> OlderVersionState {
         return OlderVersionState::AnotherProgram;
     }
     // `KEPT_OLDER_SUFFIX` names the backup the take-over kept of the old service program.
-    let kept: PathBuf = folder.join(format!("{SERVICE_PROGRAM_FILE}{}", wfwc_rule_core::KEPT_OLDER_SUFFIX));
+    let kept: PathBuf = folder.join(format!(
+        "{SERVICE_PROGRAM_FILE}{}",
+        wfwc_rule_core::KEPT_OLDER_SUFFIX
+    ));
     if kept.exists() {
         // `NotRunning` says the old program was not put back fully.
         return OlderVersionState::NotRunning;

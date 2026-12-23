@@ -99,6 +99,26 @@ pub fn perform_raised_change(
 }
 
 /// What:
+///     `run_setup_in_place` runs setup and keeps any raised part in the caller's session slot.
+/// Why:
+///     The host method stays short while the raised or direct path lives in this file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runSetupInPlace(elevated: boolean, steps: SetupStep[], session: RaisedSetup | undefined): SetupOutcome
+/// ```
+pub fn run_setup_in_place(
+    elevated: bool,
+    steps: &[SetupStep],
+    session: &mut Option<RaisedSetup>,
+) -> SetupOutcome {
+    // `perform_environment_setup` returns the outcome and any waiting raised part.
+    let (outcome, kept) = perform_environment_setup(elevated, steps, session.take());
+    *session = kept;
+    return outcome;
+}
+
+/// What:
 ///     `perform_environment_setup` runs setup directly when already raised or through the raised part otherwise.
 /// Why:
 ///     The two paths share progress painting and outcome kinds in one place.
@@ -139,12 +159,11 @@ pub fn perform_environment_setup(
             }
         };
         // `match` maps the direct setup result into the outcome kinds.
-        let outcome: SetupOutcome = match crate::win::setup_execution::run_setup_with_heartbeat(
-            steps, &mut paint,
-        ) {
-            Ok(holds) => SetupOutcome::Done(holds),
-            Err(failure) => crate::setup_run::setup_outcome_from_failure(failure),
-        };
+        let outcome: SetupOutcome =
+            match crate::win::setup_execution::run_setup_with_heartbeat(steps, &mut paint) {
+                Ok(holds) => SetupOutcome::Done(holds),
+                Err(failure) => crate::setup_run::setup_outcome_from_failure(failure),
+            };
         return (outcome, session);
     }
     return perform_raised_setup(steps, session);

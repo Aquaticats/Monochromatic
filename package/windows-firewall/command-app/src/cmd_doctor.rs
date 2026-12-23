@@ -12,6 +12,22 @@
 //! ```
 
 /// What:
+///     `crate::cmd_doctor_checks::{ check_installed_apps, check_path, check_programs, check_recording }`
+///     are the checks kept in their sibling file.
+/// Why:
+///     This file stays under the line limit while doctor still runs one fixed list of checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkInstalledApps, checkPath, checkPrograms, checkRecording } from './cmd_doctor_checks.ts';
+/// ```
+use crate::cmd_doctor_checks::{
+    check_installed_apps,
+    check_path,
+    check_programs,
+    check_recording,
+};
+/// What:
 ///     This item carries the names and behaviour this file uses.
 /// Why:
 ///     This file keeps its documentation beside the code.
@@ -41,22 +57,6 @@ use crate::output::show_screen;
 /// Why:
 ///     This file keeps its documentation beside the code.
 use crate::setup_plan::SetupState;
-/// What:
-///     `crate::cmd_doctor_checks::{ check_installed_apps, check_path, check_programs, check_recording }`
-///     are the checks kept in their sibling file.
-/// Why:
-///     This file stays under the line limit while doctor still runs one fixed list of checks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { checkInstalledApps, checkPath, checkPrograms, checkRecording } from './cmd_doctor_checks.ts';
-/// ```
-use crate::cmd_doctor_checks::{
-    check_installed_apps,
-    check_path,
-    check_programs,
-    check_recording,
-};
 /// What:
 ///     This item carries the names and behaviour this file uses.
 /// Why:

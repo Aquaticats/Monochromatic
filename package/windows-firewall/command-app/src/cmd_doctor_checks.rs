@@ -63,7 +63,8 @@ use wfwc_rule_core::WindowsPath;
 /// What:
 ///     `wfwc_rule_core::screen::DoctorCheck` is the check result shape doctor checks return.
 /// Why:
-///     Every check names its result, reason and details in one plain value.
+///     Every check names its result,
+///     reason and details in one plain value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -181,11 +182,6 @@ pub(super) fn check_path(
     }
     return fine("The word wfwc", "works in every terminal");
 }
-
-/// What:
-///     This item carries the names and behaviour this file uses.
-/// Why:
-///     This file keeps its documentation beside the code.
 
 /// What:
 ///     `check_installed_apps` checks that Installed apps lists wfwc and no unfinished removal remains.
