@@ -237,6 +237,9 @@ mod actor;
 /// Listing-time lock attempts and end-of-listing fallback.
 #[path = "peakcache_service/actor_listing.rs"]
 mod actor_listing;
+/// Sliced lock rebuilding from the actor's listings and the cache's records.
+#[path = "peakcache_service/actor_relock.rs"]
+mod actor_relock;
 /// Quiet keystore retries and answer handling.
 #[path = "peakcache_service/actor_keystore_retry.rs"]
 mod actor_keystore_retry;

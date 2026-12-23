@@ -96,9 +96,28 @@ fn duration_nanos(duration: std::time::Duration) -> u128 {
     return duration.as_nanos();
 }
 
+/// Test counter of fingerprint calls,
+/// so a sweep test can prove cached rows are not statted.
+#[cfg(test)]
+static FINGERPRINT_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Reset the test fingerprint counter before one measurement.
+#[cfg(test)]
+pub(crate) fn reset_fingerprint_calls() {
+    FINGERPRINT_CALLS.store(0, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Read how many fingerprint calls happened since the last reset.
+#[cfg(test)]
+pub(crate) fn fingerprint_calls() -> usize {
+    return FINGERPRINT_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+}
+
 /// Compute an in-memory version token `(path, size, mtime)` for reload checks and sweep claims.
 /// Not used as a persistent cache key.
 pub(crate) fn fingerprint(path: &Path) -> Option<u64> {
+    #[cfg(test)]
+    FINGERPRINT_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let meta = std::fs::metadata(path).ok()?;
     let modified = meta.modified().ok()?;
     let mtime_nanos: u128 = modified

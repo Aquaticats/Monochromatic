@@ -83,46 +83,16 @@ impl ActorState {
         for chunk in &chunks {
             for row in &chunk.rows {
                 if let Some(old) = self.pages.listed_of_path(&row.path)
-                    && (old.size != row.listed.size || old.mtime_ns != row.listed.mtime_ns)
+                    && (old.size != row.listed.size
+                        || old.mtime_ns != row.listed.mtime_ns
+                        || old.btime_ns != row.listed.btime_ns)
                 {
+                    self.relock_changed.insert(row.path.clone());
                     self.forget_gain(&row.path);
                 }
             }
         }
         self.pages.add_chunks(chunks);
-    }
-
-    /// What:
-    ///     `pub(super) fn fresh_listing_and_update(&mut self, path: &Path) -> Option<PrivacyCacheListed>` stats the
-    ///     path now and replaces its catalog listing when the file's size or modified time changed.
-    /// Why:
-    ///     A write or refresh must use the file's current listing,
-    ///     and a changed row invalidates its page's clusters
-    ///     so the next lookup and write derive them from the same fresh listing.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// freshListingAndUpdate(path: string): PrivacyCacheListed | null {
-    ///   const fresh = listedFromPath(path);
-    ///   if (!fresh) return null;
-    ///   const slot = this.pages.rowOfPath(path);
-    ///   if (slot) {
-    ///     const page = this.pages.page(slot[0]);
-    ///     const row = page.rows[slot[1]];
-    ///     if (row.listed.size !== fresh.size || row.listed.mtimeNs !== fresh.mtimeNs) {
-    ///       row.listed = fresh; page.clustersComputed = false;
-    ///     }
-    ///   }
-    ///   return fresh;
-    /// }
-    /// ```
-    pub(super) fn fresh_listing_and_update(
-        &mut self,
-        path: &Path,
-    ) -> Option<PrivacyCacheListed> {
-        return self
-            .fresh_listing_and_update_changed(path)
-            .map(|(listed, _changed)| return listed);
     }
 
     /// What:
@@ -214,9 +184,20 @@ impl ActorState {
         // ```
         for path in paths {
             match self.fresh_listing_and_update_changed(path) {
-                Some((_listed, true)) => self.forget_gain(path),
-                None => self.forget_gain(path),
-                Some((_listed, false)) => {}
+                Some((listed, true)) => {
+                    self.refreshed_listings.insert(path.clone(), listed);
+                    self.relock_changed.insert(path.clone());
+                    self.forget_gain(path);
+                }
+                Some((listed, false)) => {
+                    self.refreshed_listings.insert(path.clone(), listed);
+                }
+                None => {
+                    self.refreshed_listings.remove(path);
+                    self.relocked_rows.remove(path);
+                    self.relock_changed.insert(path.clone());
+                    self.forget_gain(path);
+                }
             }
         }
     }
@@ -385,7 +366,10 @@ impl ActorState {
                 Some((page_slot, row_index)) => {
                     Some(self.pages.page(page_slot).rows[row_index].listed.clone())
                 }
-                None => crate::peakcache::listed_from_path(path),
+                None => match self.refreshed_listings.get(path).cloned() {
+                    Some(listed) => Some(listed),
+                    None => crate::peakcache::listed_from_path(path),
+                },
             };
             let Some(listed) = listed_option else {
                 continue;
