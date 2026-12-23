@@ -7,7 +7,10 @@
  @module
  */
 
-import type { GcloudAnswer, GcloudProject } from './runner.ts';
+import type {
+  GcloudAnswer,
+  GcloudProject,
+} from './runner.ts';
 import {
   outcomeAfterRefusal,
 } from './create-cleanup.ts';

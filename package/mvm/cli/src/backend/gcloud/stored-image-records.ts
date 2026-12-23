@@ -51,14 +51,12 @@ function storedImageMadeAtMsOf(labels: Readonly<Record<string, string>>,): numbe
    Label text, empty when absent.
    */
   const raw = labels[STORED_IMAGE_MADE_AT_LABEL] ?? '';
-  if ((raw.length === 0) || (raw.split('',)
-    .some(function notDigit(c,) { return (c < '0') || (c > '9'); },))) {
+  if ((raw.length === 0)
+    || (raw.split('',)
+      .some(function notDigit(c,) { return (c < '0') || (c > '9'); },))) {
     return Number.NaN;
   }
-  return Number.parseInt(
-    raw,
-    10,
-  );
+  return Math.trunc(Number(raw,),);
 }
 
 /**

@@ -151,7 +151,12 @@ export async function gcloudUpdate(): Promise<void> {
       rl,
     },);
     rl.info(
-      `stored dev-tools images: ${String(stored.fresh.length,)} fresh, ${String(stored.removed.length,)} expired removed${(stored.failures.length === 0) ? '' : `, ${String(stored.failures.length,)} expired could not be removed`}`,
+      `stored dev-tools images: ${String(stored.fresh
+        .length,)} fresh, ${String(stored.removed
+          .length,)} expired removed${(stored.failures
+            .length
+            === 0) ? '' : `, ${String(stored.failures
+              .length,)} expired could not be removed`}`,
     );
   }
   catch (error: unknown) {

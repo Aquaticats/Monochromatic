@@ -178,15 +178,27 @@ export function storedImageNameOf({
   const iso = new Date(nowMs,)
     .toISOString();
   /**
+   Date and time parts of the ISO timestamp, such as `2026-12-23` and
+   `12:34:56.789Z`.
+   */
+  const [datePart = '', timePart = '',] = iso.split('T',);
+  /**
+   Clock part of the ISO timestamp, without its fractional seconds.
+   */
+  const [clockPart = '',] = timePart.split('.',);
+  /**
    Compact lowercase timestamp the name carries.
    */
-  const stamp = `${iso.slice(0, 4,)}${iso.slice(5, 7,)}${iso.slice(8, 10,)}t${
-    iso.slice(11, 13,)
-  }${iso.slice(14, 16,)}${iso.slice(17, 19,)}z`;
+  const stamp = `${datePart.split('-',)
+    .join('')}t${clockPart.split(':')
+      .join('')}z`;
   /**
    Complete image name.
    */
-  const name = `${STORED_IMAGE_NAME_PREFIX}${stamp}-${digest.slice(0, NAME_DIGEST_LENGTH,)}`;
+  const name = `${STORED_IMAGE_NAME_PREFIX}${stamp}-${digest.slice(
+    0,
+    NAME_DIGEST_LENGTH,
+  )}`;
   if (name.length > MAX_IMAGE_NAME_LENGTH) {
     throw new Error(
       `the dev-tools image name ${name} exceeds ${String(MAX_IMAGE_NAME_LENGTH,)} characters`,
@@ -223,7 +235,10 @@ export function bakeMachineNameOf({
   /**
    Name without mvm's prefix.
    */
-  const name = `bake-${digest.slice(0, MACHINE_NAME_DIGEST_LENGTH,)}-${String(nowMs,)}`;
+  const name = `bake-${digest.slice(
+    0,
+    MACHINE_NAME_DIGEST_LENGTH,
+  )}-${String(nowMs,)}`;
   if (name.length > MAX_IMAGE_NAME_LENGTH) {
     throw new Error(
       `the image bake machine name ${name} exceeds ${String(MAX_IMAGE_NAME_LENGTH,)} characters`,

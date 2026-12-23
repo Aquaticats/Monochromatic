@@ -178,6 +178,10 @@ export async function runGcloudCreateAttempts({
       state.interrupted ??= signal;
     },
   },);
+  /**
+   Signal that stops this create's running command when one arrives.
+   */
+  const { signal: abortSignal } = signals.abort;
   for (const option of plan.options) {
     if ((state.interrupted !== undefined) || (state.made !== undefined))
       break;
@@ -230,7 +234,7 @@ export async function runGcloudCreateAttempts({
           route,
         },),
         deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
-        signal: signals.abort.signal,
+        signal: abortSignal,
       },);
       if (state.interrupted !== undefined)
         break;
@@ -302,7 +306,7 @@ export async function runGcloudCreateAttempts({
           ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
           requestVcpus: attempt.vcpus,
           rl,
-          signal: signals.abort.signal,
+          signal: abortSignal,
           zone: attempt.zone,
           zones,
         },);

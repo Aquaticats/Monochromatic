@@ -14,6 +14,13 @@
  @module
  */
 
+import {
+  HOURS_PER_DAY,
+  MINUTES_PER_HOUR,
+  MS_PER_DAY,
+  MS_PER_MINUTE,
+} from '@monochromatic-dev/const-core/ts';
+
 //region Constants
 
 /**
@@ -22,17 +29,7 @@
  (`doc/planning/mvm-default-images-carry-the-repositorys-dev-tools.md`, section
  "In a cloud, an image lives for 24 hours").
  */
-export const STORED_IMAGE_LIFETIME_MS: number = 24 * 60 * 60 * 1_000;
-
-/**
- Milliseconds in one minute, used to word an image's age.
- */
-const MILLISECONDS_PER_MINUTE = 60 * 1_000;
-
-/**
- Minutes in one hour, used to word an image's age.
- */
-const MINUTES_PER_HOUR = 60;
+export const STORED_IMAGE_LIFETIME_MS: number = MS_PER_DAY;
 
 //endregion Constants
 
@@ -222,7 +219,8 @@ export function storedImagesAt({
     ) {
       if (left.madeAtMs !== right.madeAtMs)
         return right.madeAtMs - left.madeAtMs;
-      return left.name.localeCompare(right.name,);
+      return left.name
+        .localeCompare(right.name,);
     },);
   /**
    The newest fresh image, when one stands.
@@ -270,7 +268,7 @@ export function storedImageAgeWords({
   /**
    Whole minutes elapsed.
    */
-  const minutes = Math.floor(elapsedMs / MILLISECONDS_PER_MINUTE,);
+  const minutes = Math.floor(elapsedMs / MS_PER_MINUTE,);
   if (minutes < 1)
     return 'less than a minute old';
   if (minutes < MINUTES_PER_HOUR)
@@ -281,13 +279,13 @@ export function storedImageAgeWords({
   const hours = Math.floor(
     minutes / MINUTES_PER_HOUR,
   );
-  if (hours < 24)
+  if (hours < HOURS_PER_DAY)
     return `${String(hours,)} hour${(hours === 1) ? '' : 's'} old`;
   /**
    Whole days elapsed.
    */
   const days = Math.floor(
-    hours / 24,
+    hours / HOURS_PER_DAY,
   );
   return `${String(days,)} day${(days === 1) ? '' : 's'} old`;
 }

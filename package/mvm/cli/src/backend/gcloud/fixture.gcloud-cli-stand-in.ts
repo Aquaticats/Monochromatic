@@ -1862,7 +1862,8 @@ async function createImage({
       ...(world.images ?? []),
       {
         ...((Object.keys(labels,)
-          .length === 0) ? {} : { labels, }),
+          .length
+          === 0) ? {} : { labels, }),
         name,
       },
     ],

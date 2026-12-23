@@ -20,7 +20,7 @@ import {
   mkdir,
   writeFile,
 } from 'node:fs/promises';
-import { join, resolve, } from 'node:path';
+import { join, resolve as resolvePath, } from 'node:path';
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
@@ -76,7 +76,7 @@ const DIGEST = '0123456789abcdef0123456789abcdef';
  Repository root holding the lock file the dev-tools recipe reads, from this
  package folder.
  */
-const REPOSITORY_ROOT = resolve(
+const REPOSITORY_ROOT = resolvePath(
   process.cwd(),
   '../../..',
 );
@@ -270,6 +270,7 @@ async function bakeUnitCall({ sandbox, }: { readonly sandbox: Sandbox; },): Prom
     /**
      Recorded stand-in calls so far.
      */
+    // oxlint-disable-next-line no-await-in-loop -- one short poll until the stand-in records the awaited call
     const calls = await systemdRunCalls(sandbox,);
     /**
      The call that starts the bake unit, when one was recorded.
@@ -367,11 +368,11 @@ function runCliInBackground({
     },
   );
   return {
-    exited: new Promise<void>(function whenExited(resolveExit,) {
+    exited: new Promise<void>(function whenExited(resolve,) {
       child.once(
         'exit',
         function onExit(): void {
-          resolveExit();
+          resolve();
         },
       );
     },),

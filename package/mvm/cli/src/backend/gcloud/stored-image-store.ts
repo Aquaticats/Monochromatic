@@ -23,11 +23,7 @@ import {
   runGcloud,
   type GcloudProject,
 } from './runner.ts';
-import {
-  STORED_IMAGE_DIGEST_LABEL,
-  STORED_IMAGE_MADE_AT_LABEL,
-  MVM_IMAGE_LABEL_KEY,
-} from './stored-image-labels.ts';
+import { MVM_IMAGE_LABEL_KEY, } from './stored-image-labels.ts';
 import { storedImageOfRecord, } from './stored-image-records.ts';
 
 //region Shapes
@@ -305,4 +301,4 @@ export async function readGcloudStoredImagesAt({
 export {
   STORED_IMAGE_DIGEST_LABEL,
   STORED_IMAGE_MADE_AT_LABEL,
-};
+} from './stored-image-labels.ts';

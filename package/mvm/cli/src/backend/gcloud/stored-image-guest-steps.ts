@@ -78,11 +78,13 @@ export async function runRecipeOnBakeMachine({
   readonly signal?: AbortSignal;
   readonly target: GcloudTarget;
 },): Promise<void> {
-  rl.info(`running the dev-tools recipe over ${target.machine.fullName}`,);
+  rl.info(`running the dev-tools recipe over ${target.machine
+    .fullName}`,);
   /**
    Machine name without mvm's prefix.
    */
-  const name = target.machine.fullName
+  const name = target.machine
+    .fullName
     .slice(VM_PREFIX.length,);
   /**
    Exit status the guest command ended with.
@@ -102,9 +104,11 @@ export async function runRecipeOnBakeMachine({
     step: 'running the dev-tools recipe',
   },);
   if (exitCode !== 0) {
-    throw new Error(`the dev-tools recipe failed on ${target.machine.fullName} with exit status ${String(exitCode,)}`,);
+    throw new Error(`the dev-tools recipe failed on ${target.machine
+      .fullName} with exit status ${String(exitCode,)}`,);
   }
-  rl.info(`the dev-tools recipe finished on ${target.machine.fullName}`,);
+  rl.info(`the dev-tools recipe finished on ${target.machine
+    .fullName}`,);
 }
 
 /**
@@ -134,11 +138,13 @@ export async function clearBakeMachine({
   readonly signal?: AbortSignal;
   readonly target: GcloudTarget;
 },): Promise<void> {
-  rl.info(`clearing machine-specific state on ${target.machine.fullName}`,);
+  rl.info(`clearing machine-specific state on ${target.machine
+    .fullName}`,);
   /**
    Machine name without mvm's prefix.
    */
-  const name = target.machine.fullName
+  const name = target.machine
+    .fullName
     .slice(VM_PREFIX.length,);
   /**
    Exit status the guest command ended with.
@@ -158,7 +164,8 @@ export async function clearBakeMachine({
     step: 'clearing the bake machine',
   },);
   if (exitCode !== 0) {
-    throw new Error(`clearing machine-specific state on ${target.machine.fullName} failed with exit status ${String(exitCode,)}`,);
+    throw new Error(`clearing machine-specific state on ${target.machine
+      .fullName} failed with exit status ${String(exitCode,)}`,);
   }
 }
 

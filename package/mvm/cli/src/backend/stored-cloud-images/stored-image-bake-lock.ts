@@ -184,7 +184,8 @@ function isHolder(value: unknown,): value is StoredImageBakeLockHolder {
     return false;
   if (value === null)
     return false;
-  if (!('backend' in value) || !('ownerPid' in value) || !('startedAtMs' in value))
+  if ((!('backend' in value)) || (!('ownerPid' in value))
+    || (!('startedAtMs' in value)))
     return false;
   return ((typeof value.backend) === 'string')
     && ((typeof value.ownerPid) === 'number')
@@ -296,6 +297,7 @@ export async function claimStoredImageBake({
   };
   for (let attempt = 0; attempt < CLAIM_ATTEMPTS; attempt += 1) {
     try {
+      // oxlint-disable-next-line no-await-in-loop -- one claim attempt at a time, returning on the first that succeeds
       await writeFile(
         lockPath,
         JSON.stringify(record,),
@@ -324,17 +326,20 @@ export async function claimStoredImageBake({
       };
     }
     catch (error: unknown) {
-      if (!(Error.isError(error,)) || (!('code' in error)) || (error.code !== 'EEXIST'))
+      if ((!(Error.isError(error,))) || (!('code' in error))
+        || (error.code !== 'EEXIST'))
         throw error;
       /**
        Holder the standing lock names, when readable.
        */
+      // oxlint-disable-next-line no-await-in-loop -- one stale-lock read before deciding whether to reclaim it
       const { holder } = await readLockHolder({
         lockPath,
         rl,
       },);
       if ((holder !== undefined) && (!isProcessAlive(holder.ownerPid,))) {
         rl.debug(`removing a stale stored-image bake lock held by process ${String(holder.ownerPid,)}`,);
+        // oxlint-disable-next-line no-await-in-loop -- removing the one stale lock before retrying the claim
         await rm(
           lockPath,
           { force: true, },

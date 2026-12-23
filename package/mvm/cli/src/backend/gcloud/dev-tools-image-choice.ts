@@ -18,7 +18,10 @@ import {
   type StoredCloudImage,
   storedImageAgeWords,
 } from '../stored-cloud-images/index.ts';
-import { GCLOUD_BOOT_DISK_SIZE_GB, GCLOUD_PLAIN_IMAGE_NAME } from './config.ts';
+import {
+  GCLOUD_BOOT_DISK_SIZE_GB,
+  GCLOUD_PLAIN_IMAGE_NAME,
+} from './config.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
   readGcloudStoredImagesAt,
@@ -227,7 +230,8 @@ export function gcloudBootImageOf({
       startBake: false,
     };
   }
-  if ((image !== undefined) && (image !== '') && (image !== 'ubuntu')) {
+  if ((image !== undefined) && (image !== '')
+    && (image !== 'ubuntu')) {
     return {
       notes: [],
       startBake: false,
@@ -256,12 +260,15 @@ export function gcloudBootImageOf({
   /**
    Newest image the lifetime rules allow, when one stands.
    */
-  const usable = listing.state.usable;
+  const { usable } = listing.state;
   if (usable === undefined) {
     /**
      Whether the listing met any image that expired.
      */
-    const anyExpired = listing.state.expired.length > 0;
+    const anyExpired = listing.state
+      .expired
+      .length
+      > 0;
     return {
       notes: [
         `${anyExpired ? 'every stored dev-tools image is 24 hours old or older' : 'no dev-tools image is stored'}, so this create boots the plain Ubuntu family and starts a dev-tools image bake beside itself`,

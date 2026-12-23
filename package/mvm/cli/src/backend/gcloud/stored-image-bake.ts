@@ -30,7 +30,10 @@ import {
   resolveGcloudProject,
   type GcloudProject,
 } from './runner.ts';
-import { gcloudDataDir, readGcloudPublicKey, } from './ssh-key.ts';
+import {
+  gcloudDataDir,
+  readGcloudPublicKey,
+} from './ssh-key.ts';
 import {
   createBakeImage,
   createBakeMachine,
@@ -326,7 +329,8 @@ export async function bakeGcloudDevToolsImage({
    Recipe to run, read from the repository unless the caller gave one.
    */
   const recipe = givenRecipe ?? await devToolsRecipeOf({
-    root: givenRoot ?? process.env[GCLOUD_BAKE_ROOT_ENV] ?? await repositoryRootFrom(process.cwd(),),
+    root: givenRoot ?? process.env[GCLOUD_BAKE_ROOT_ENV]
+      ?? await repositoryRootFrom(process.cwd(),),
   },);
   throwIfAborted({
     ...((signal === undefined) ? {} : { signal }),

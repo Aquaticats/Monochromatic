@@ -188,7 +188,8 @@ export async function gcloudCreate({
    beside the plan's machine-type listing, or absent when the caller named an
    image.
    */
-  const storedListingPromise = ((image === undefined) || (image === '') || (image === 'ubuntu'))
+  const storedListingPromise = ((image === undefined) || (image === ''))
+    || (image === 'ubuntu')
     ? lookUpGcloudStoredImages({
       nowMs,
       project,
@@ -229,8 +230,10 @@ export async function gcloudCreate({
    Which image this create boots and whether a bake starts beside it.
    */
   const imageChoice = gcloudBootImageOf({
-    architecture: plan.options[0]?.attempt
-      .architecture ?? 'X86_64',
+    architecture: plan.options[0]
+      ?.attempt
+      .architecture
+      ?? 'X86_64',
     bootDiskGb: GCLOUD_BOOT_DISK_SIZE_GB,
     ...((image === undefined) ? {} : { image, }),
     ...((storedListing === undefined) ? {} : { listing: storedListing, }),
