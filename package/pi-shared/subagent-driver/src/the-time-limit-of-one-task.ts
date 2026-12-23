@@ -14,26 +14,19 @@
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { durationTextOf, } from './duration-text-of.ts';
 import {
+  TASK_TIME_LIMIT_NOT_ENFORCED_WORD,
+  TASK_TIME_LIMIT_SECONDS,
+} from './run-settings-of-one-run.ts';
+import {
   requiredSeconds,
   type RequiredOption,
 } from './required-option-values.ts';
 
-/**
- The time one agent's task has to fit in, in seconds: the owner's decision of one hour, which rule `1HR` of
- `.agents/skills/pi-as-subagent/SKILL.md` carries, and the time limit of every start this package makes by itself. No name, flag or
- message repeats the number.
- */
-export const TASK_TIME_LIMIT_SECONDS: number = 3_600;
-
-/**
- The option that lets one run last longer, without its leading dashes.
- */
-export const TASK_TIME_LIMIT_NOT_ENFORCED_OPTION = 'no-enforce-task-time-limit';
-
-/**
- The option as a command line carries it.
- */
-export const TASK_TIME_LIMIT_NOT_ENFORCED_WORD: string = `--${TASK_TIME_LIMIT_NOT_ENFORCED_OPTION}`;
+export {
+  TASK_TIME_LIMIT_NOT_ENFORCED_OPTION,
+  TASK_TIME_LIMIT_NOT_ENFORCED_WORD,
+  TASK_TIME_LIMIT_SECONDS,
+} from './run-settings-of-one-run.ts';
 
 /**
  Whether a time limit passes the one of a task.

@@ -15,22 +15,18 @@
  @module
  */
 
-import { spawn as startProcess, } from 'node:child_process';
-import { access, } from 'node:fs/promises';
 import {
-  delimiter,
-  join,
-} from 'node:path';
-
-import { LOWEST_PRIORITY_OF_A_BAKE_UNIT, } from './priority-of-an-image-bake.ts';
+  imageBakeUnitRefusalReason,
+  type ImageBakeUnitLimits,
+  startImageBakeInItsOwnUnit,
+} from './start-an-image-bake-in-its-own-unit.ts';
 
 //region Constants
 
 /**
- Environment `systemd-run` itself runs under: one language for its error
- messages, as the session daemon start uses.
+ What could not start, in the sentence a start failure logs.
  */
-const SYSTEMD_RUN_ENV = { LC_ALL: 'C', } as const;
+const SUBJECT = 'the dev-tools template bake';
 
 /**
  Slice the transient bake unit runs in: the user slice this machine's agent
@@ -62,6 +58,19 @@ const BAKE_UNIT_TASKS_MAX = '1024';
  */
 const BAKE_UNIT_RUNTIME_MAX_SEC = '1800';
 
+/**
+ Limits one Windows bake unit carries.
+ */
+const BAKE_UNIT_LIMITS: ImageBakeUnitLimits = {
+  properties: [
+    `CPUQuota=${BAKE_UNIT_CPU_QUOTA}`,
+    `MemoryMax=${BAKE_UNIT_MEMORY_MAX}`,
+    `TasksMax=${BAKE_UNIT_TASKS_MAX}`,
+    `RuntimeMaxSec=${BAKE_UNIT_RUNTIME_MAX_SEC}`,
+  ],
+  slice: BAKE_UNIT_SLICE,
+};
+
 //endregion Constants
 
 //region Shapes
@@ -90,56 +99,6 @@ export type WindowsDevToolsBakeStartOutcome =
     };
 
 //endregion Shapes
-
-//region Path lookup
-
-/**
- Finds one executable on this process's `PATH`.
-
- @param name - executable name to look up
-
- @returns its absolute path, or empty text when no directory on `PATH` holds it
-
- @example
- ```ts
- const systemdRun = await executableOnPath('systemd-run');
- ```
- */
-async function executableOnPath(name: string,): Promise<string> {
-  /**
-   This process's `PATH`, absent when unset.
-   */
-  const { PATH: pathText, } = process.env;
-  if (pathText === undefined)
-    return '';
-  /**
-   Directories named by this process's `PATH`.
-   */
-  const directories = pathText.split(delimiter,);
-  for (const directory of directories) {
-    if (directory === '')
-      continue;
-    /**
-     Candidate path in this `PATH` directory.
-     */
-    const candidate = join(
-      directory,
-      name,
-    );
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- one PATH entry checked at a time until the executable is found
-      await access(candidate,);
-      return candidate;
-    }
-    catch (error: unknown) {
-      if (!Error.isError(error,))
-        throw error;
-    }
-  }
-  return '';
-}
-
-//endregion Path lookup
 
 //region Starting
 
@@ -174,76 +133,34 @@ export async function startWindowsDevToolsBakeUnit({
   readonly unitName: string;
 },): Promise<WindowsDevToolsBakeStartOutcome> {
   /**
-   Script that runs this mvm command, which the unit starts.
+   Environment settings the unit receives, skipping keys with empty values.
    */
-  const entry = process.argv[1] ?? '';
-  if (entry === '') {
-    return {
-      reason: 'this mvm command has no script path to run in a unit',
-      started: false,
-    };
-  }
-  /**
-   Absolute path of `systemd-run` on this process's `PATH`, or empty text.
-   */
-  const systemdRun = await executableOnPath('systemd-run',);
-  if (systemdRun === '') {
-    return {
-      reason: 'systemd-run is not on PATH',
-      started: false,
-    };
-  }
-  /**
-   Environment settings the unit receives.
-   */
-  const passedEnvironment: string[] = [];
+  const unitEnvironment: Record<string, string> = {};
   for (const [key, value,] of Object.entries(environment,)) {
     if (value === '')
       continue;
-    passedEnvironment.push(`--setenv=${key}=${value}`,);
+    unitEnvironment[key] = value;
   }
   /**
-   Complete `systemd-run` arguments.
+   What starting the background bake answered.
    */
-  const args = [
-    '--user',
-    `--slice=${BAKE_UNIT_SLICE}`,
-    `--unit=${unitName}`,
-    '--collect',
-    ...LOWEST_PRIORITY_OF_A_BAKE_UNIT,
-    '--expand-environment=no',
-    `--property=CPUQuota=${BAKE_UNIT_CPU_QUOTA}`,
-    `--property=MemoryMax=${BAKE_UNIT_MEMORY_MAX}`,
-    `--property=TasksMax=${BAKE_UNIT_TASKS_MAX}`,
-    `--property=RuntimeMaxSec=${BAKE_UNIT_RUNTIME_MAX_SEC}`,
-    ...passedEnvironment,
-    process.execPath,
-    entry,
-    ...entryArgs,
-  ];
-  /**
-   Detached `systemd-run` child, whose streams this command does not hold.
-   */
-  const child = startProcess(
-    systemdRun,
-    args,
-    {
-      detached: true,
-      env: {
-        ...process.env,
-        ...SYSTEMD_RUN_ENV,
-      },
-      stdio: 'ignore',
-    },
-  );
-  child.on(
-    'error',
-    function onStartError(error: unknown,): void {
-      rl.debug(`the dev-tools template bake unit start failed: ${String(error)}`,);
-    },
-  );
-  child.unref();
-  return { started: true, };
+  const outcome = await startImageBakeInItsOwnUnit({
+    entryArgs,
+    environment: unitEnvironment,
+    limits: BAKE_UNIT_LIMITS,
+    rl,
+    subject: SUBJECT,
+    unitName,
+  },);
+  if (outcome.started)
+    return { started: true, };
+  return {
+    reason: imageBakeUnitRefusalReason({
+      refusal: outcome.refusal,
+      short: true,
+    },),
+    started: false,
+  };
 }
 
 //endregion Starting

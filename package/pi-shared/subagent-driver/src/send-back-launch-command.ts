@@ -6,7 +6,14 @@
  */
 
 import { join, } from 'node:path';
-import { TASK_TIME_LIMIT_SECONDS, } from './the-time-limit-of-one-task.ts';
+import {
+  RUN_UNIT_CPU_PERCENT,
+  RUN_UNIT_MEMORY,
+  RUN_UNIT_TASK_COUNT,
+  RUN_WALL_SECONDS,
+  SEND_BACK_MODEL,
+  SEND_BACK_PROVIDER,
+} from './run-settings-of-one-run.ts';
 
 /**
  The folder of this package inside a checkout, which the launch unit's working directory is.
@@ -37,35 +44,14 @@ export const LAUNCH_UNIT_TASK_COUNT = 256;
  */
 export const LAUNCH_UNIT_IO_WEIGHT = 1;
 
-/**
- The processor share the run's own unit gets, as `send-back.py` gave it.
- */
-export const RUN_UNIT_CPU_PERCENT = 400;
-
-/**
- The memory the run's own unit may hold, as `send-back.py` gave it.
- */
-export const RUN_UNIT_MEMORY = '6G';
-
-/**
- The number of tasks the run's own unit may hold, as `send-back.py` gave it.
- */
-export const RUN_UNIT_TASK_COUNT = 2_048;
-
-/**
- How long the run itself may last, in seconds: the time one agent's task has to fit in.
- */
-export const RUN_WALL_SECONDS: number = TASK_TIME_LIMIT_SECONDS;
-
-/**
- The pool the sent-back run asks for, as `send-back.py` gave it.
- */
-export const SEND_BACK_PROVIDER = 'rate-limit-fallback';
-
-/**
- The model the sent-back run asks for, as `send-back.py` gave it.
- */
-export const SEND_BACK_MODEL = 'writer';
+export {
+  RUN_UNIT_CPU_PERCENT,
+  RUN_UNIT_MEMORY,
+  RUN_UNIT_TASK_COUNT,
+  RUN_WALL_SECONDS,
+  SEND_BACK_MODEL,
+  SEND_BACK_PROVIDER,
+} from './run-settings-of-one-run.ts';
 
 /**
  Reads the name of the launch unit a send-back starts.

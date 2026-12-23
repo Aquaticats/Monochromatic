@@ -38,4 +38,9 @@ export {
   worktreeFolderOf,
   writtenWordsIn,
 } from './parse-worktree-launcher-options.ts';
-export { SHARED_START_OPTION_SPECS, } from './run-settings-of-one-run.ts';
+export {
+  RUN_DEFAULTS,
+  SHARED_START_OPTION_SPECS,
+  optionSpecsWithOptionsInsertedAfter,
+  turnCapSizedAbove,
+} from './run-settings-of-one-run.ts';

@@ -168,6 +168,14 @@ pub(crate) async fn run_bounded_program_options(
     };
     drop(command);
     let mut owned: OwnedChild = adopt(child);
+    // What:     `process_group_id` is the number the started child leads, equal to its process number.
+    // Why:      `OwnedChild::wait` clears its child on reap and then `id()` answers zero, so save it before waiting.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const processGroupId: number = owned.id();
+    // ```
+    let process_group_id: u32 = owned.id();
     let deadline: Option<Instant> = request
         .deadline_milliseconds
         .map(|milliseconds| return Instant::now() + Duration::from_millis(milliseconds));
@@ -274,7 +282,14 @@ pub(crate) async fn run_bounded_program_options(
         }
     }
     if timed_out {
-        let _reaped: Option<i32> = stop_process_group(&mut owned).await;
+        // What:     `stop_process_group` now receives the saved group id after the leader may already be reaped.
+        // Why:      the group can still hold a descendant that keeps the captured output pipes open.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // await stopProcessGroup(processGroupId, owned);
+        // ```
+        let _reaped: Option<i32> = stop_process_group(process_group_id, &mut owned).await;
         for handle in handles {
             handle.abort();
         }
@@ -283,7 +298,7 @@ pub(crate) async fn run_bounded_program_options(
         });
     }
     if overflowed {
-        let _reaped: Option<i32> = stop_process_group(&mut owned).await;
+        let _reaped: Option<i32> = stop_process_group(process_group_id, &mut owned).await;
         for handle in handles {
             handle.abort();
         }
@@ -295,7 +310,7 @@ pub(crate) async fn run_bounded_program_options(
         });
     }
     if let Some(message) = read_failure {
-        let _reaped: Option<i32> = stop_process_group(&mut owned).await;
+        let _reaped: Option<i32> = stop_process_group(process_group_id, &mut owned).await;
         for handle in handles {
             handle.abort();
         }

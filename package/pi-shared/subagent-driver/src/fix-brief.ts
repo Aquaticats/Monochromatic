@@ -8,7 +8,6 @@
  @module
  */
 
-import { TASK_TIME_LIMIT_SECONDS, } from './the-time-limit-of-one-task.ts';
 import { FIX_THE_DEFECTS_A_REVIEW_FOUND_TEMPLATE, } from './briefs/fix-the-defects-a-review-found-template.ts';
 import { worktreeFolderOf, } from './parse-worktree-launcher-options.ts';
 import {
@@ -306,8 +305,4 @@ export function placeholdersInTheFixBrief(): readonly string[] {
   return placeholdersIn({ template: FIX_THE_DEFECTS_A_REVIEW_FOUND_TEMPLATE, },);
 }
 
-/**
- Seconds a fix agent's run may last: the time one agent's task has to fit in. A review whose defects need more is answered by more
- than one agent.
- */
-export const FIX_BRIEF_WALL_SECONDS: number = TASK_TIME_LIMIT_SECONDS;
+export { FIX_BRIEF_WALL_SECONDS, } from './run-settings-of-one-run.ts';
