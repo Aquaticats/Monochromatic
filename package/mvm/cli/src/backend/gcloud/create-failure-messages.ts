@@ -157,6 +157,23 @@ export function gcloudFamilyQuotaRefusalLine({
   return `Quota '${quota.metric}' is full in region ${region} for ${attempt.machineType} in ${attempt.zone} on ${model}; ${nextClause}`;
 }
 
+/**
+ Builds the one line a create logs when a pass left later options out because
+ their family-and-region quota was refused.
+
+ @param count - how many options the pass left out
+
+ @returns the left-out line
+
+ @example
+ ```ts
+ gcloudFamilyQuotaLeftOutLine({ count: 3 });
+ ```
+ */
+export function gcloudFamilyQuotaLeftOutLine({ count, }: { readonly count: number; },): string {
+  return `left out ${String(count,)} other option${(count === 1) ? '' : 's'} of a full family-and-region quota for the rest of this pass`;
+}
+
 //endregion Attempt messages
 
 //region Final message

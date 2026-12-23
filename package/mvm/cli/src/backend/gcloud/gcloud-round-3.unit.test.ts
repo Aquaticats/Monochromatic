@@ -910,12 +910,13 @@ await describe({
       timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
-      name: 'waits and retries every option when every option is refused by one family and region quota',
+      name: 'waits and retries a refused family option and leaves the same family option out until the quota clears',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
-         State directory whose one machine type has spot and standard options
-         both refused by C3_CPUS in us-central1 before the retry succeeds.
+         State directory whose one machine type is refused by C3_CPUS in
+         us-central1 twice before the retry succeeds, with its standard option
+         left out of each pass.
          */
         const state = await prepareGcloudWorld({
           sandbox,
@@ -944,18 +945,19 @@ await describe({
         },);
         expect(creates,).toHaveLength(3,);
         expect(creates.at(0,),).toContain('--provisioning-model=SPOT',);
-        expect(creates.at(1,),).toContain('--provisioning-model=STANDARD',);
+        expect(creates.at(1,),).toContain('--provisioning-model=SPOT',);
         expect(creates.at(2,),).toContain('--provisioning-model=SPOT',);
         expect((await readGcloudWorld({ state, },)).instances,).toHaveLength(1,);
       },
       timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
-      name: 'refuses at once on every option refused by one family and region quota at zero, with the present message',
+      name: 'refuses at once at zero when a family and region quota refuses the first option, with the present message',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
-         State directory whose every option is refused by C3_CPUS in us-central1.
+         State directory whose first C3 option is refused by C3_CPUS in
+         us-central1 and whose standard option is then left out.
          */
         const state = await prepareGcloudWorld({
           sandbox,
@@ -981,10 +983,11 @@ await describe({
         expect(result.stderr,).toContain("Quota 'C3_CPUS' exceeded",);
         expect(result.stderr,).toContain('The wait was zero seconds',);
         expect(result.stderr,).toContain('quota read:',);
+        expect(result.stdout,).toContain('left out 1 other option',);
         const creates = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
         },);
-        expect(creates,).toHaveLength(2,);
+        expect(creates,).toHaveLength(1,);
         expect((await readGcloudWorld({ state, },)).instances ?? [],).toEqual([],);
       },
       timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
@@ -1078,10 +1081,11 @@ await describe({
         expect(result.stderr,).toContain("Quota 'C3_CPUS' exceeded",);
         expect(result.stderr,).toContain('The wait was zero seconds',);
         expect(result.stdout,).not.toContain('waiting for room on Google Cloud',);
+        expect(result.stdout,).toContain('left out 1 other option',);
         const creates = (await gcloudCalls({ state, },)).filter(function isCreate(call,) {
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
         },);
-        expect(creates,).toHaveLength(4,);
+        expect(creates,).toHaveLength(3,);
         expect((await readGcloudWorld({ state, },)).instances ?? [],).toEqual([],);
       },
       timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,

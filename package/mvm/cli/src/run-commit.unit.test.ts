@@ -2746,8 +2746,9 @@ await describe({
             expect(result.stderr,).toContain("Quota 'C3_CPUS' exceeded",);
             expect(result.stderr,).toContain('The wait was zero seconds',);
             expect(result.stderr,).not.toContain('waiting for room on Google Cloud',);
+            expect(result.stderr,).toContain('left out 1 other option',);
             const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
-            expect(creates,).toHaveLength(4,);
+            expect(creates,).toHaveLength(3,);
             const world = await readGcloudWorld({ state, },);
             expect(world.instances ?? [],).toEqual([],);
             expect(world.disks ?? [],).toEqual([],);

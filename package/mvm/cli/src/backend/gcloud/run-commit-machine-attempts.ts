@@ -1,14 +1,22 @@
 /**
  The ordered create attempts of one Google Cloud `run-commit` create: candidate
  disk creation, instance create, next priced option fallback on one family's
- regional quota refusal, quota wait when a pass refused at least one option for
- a quota and repeats every option, spot-to-standard and zone fallback, and
- refusal classification.
+ regional quota refusal while leaving out that family's other options in that
+ region asking at least as many processors for the rest of the pass, quota wait
+ when a pass refused at least one option for a quota and repeats every option,
+ spot-to-standard and zone fallback, and refusal classification.
 
  @module
  */
 
 import type { GcloudCreateOption, } from './create-size.ts';
+import { gcloudFamilyQuotaLeftOutLine, } from './create-failure-messages.ts';
+import {
+  emptyGcloudFamilyQuotaPass,
+  gcloudFamilyQuotaLeavesOptionOut,
+  recordGcloudFamilyQuotaRefused,
+  type GcloudFamilyQuotaPass,
+} from './family-quota-pass.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
   tryGcloudRunCommitOption,
@@ -85,11 +93,12 @@ export async function runGcloudRunCommitAttempts({
      quota refusal to wait on when at least one option refused for a quota.
      */
     const pass: {
+      readonly familyQuota: GcloudFamilyQuotaPass;
       lastOptionQuota?: {
         readonly answer: GcloudAnswer;
         readonly option: GcloudCreateOption;
       };
-    } = {};
+    } = { familyQuota: emptyGcloudFamilyQuotaPass(), };
     /**
      Options this pass refused for one family-and-region quota.
      */
@@ -102,6 +111,13 @@ export async function runGcloudRunCommitAttempts({
     for (const option of setup.ordered) {
       if ((state.interrupted !== undefined) || (state.made !== undefined))
         break;
+      if (gcloudFamilyQuotaLeavesOptionOut({
+        option,
+        pass: pass.familyQuota,
+      },)) {
+        pass.familyQuota.leftOut += 1;
+        continue;
+      }
       if (iapNatGate !== undefined) {
         /**
          Whether this region has the router and public NAT the IAP route needs.
@@ -151,11 +167,19 @@ export async function runGcloudRunCommitAttempts({
         nonQuotaOutcomes += 1;
         continue;
       }
+      recordGcloudFamilyQuotaRefused({
+        attempt: option.attempt,
+        pass: pass.familyQuota,
+        quota: quota.refusal,
+      },);
       optionQuotaRefusals += 1;
       pass.lastOptionQuota = {
         answer: quota.answer,
         option,
       };
+    }
+    if (pass.familyQuota.leftOut > 0) {
+      rl.info(gcloudFamilyQuotaLeftOutLine({ count: pass.familyQuota.leftOut, },),);
     }
     if ((state.made !== undefined) || (state.interrupted !== undefined))
       break;
