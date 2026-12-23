@@ -56,7 +56,7 @@ pub struct RoundFiveFound {
     pub library_files: Vec<String>,
 }
 
-// The mutable count block for one use kind.
+/// The mutable count block for one use kind.
 fn counts_for_use_mut(
     found: &mut FoundPaths,
     use_kind: Use,
@@ -70,7 +70,7 @@ fn counts_for_use_mut(
     };
 }
 
-// The named list a forbidden use kind appends its entries to.
+/// The named list a forbidden use kind appends its entries to.
 fn forbidden_list_mut(
     found: &mut RoundFiveFound,
     use_kind: Use,
@@ -178,7 +178,7 @@ impl RoundFiveFound {
         }
     }
 
-    // Count one path of one named file and name it when forbidden.
+    /// Count one path of one named file and name it when forbidden.
     fn add_path(
         &mut self,
         file_name: &str,

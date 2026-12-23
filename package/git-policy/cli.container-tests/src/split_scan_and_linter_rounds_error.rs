@@ -48,7 +48,10 @@ pub enum SplitScanAndLinterRoundsError {
     /// ```ts
     /// { name: 'Error', code: 'EACCES', path: string, message: string }
     /// ```
-    Read(SplitPlacementInputsError),
+    Read(
+        /// The refusal naming the path and I/O kind of the failed read.
+        SplitPlacementInputsError,
+    ),
     /// What:
     ///  The linter command could not start,
     ///  ended at its deadline or ran out of capture room.
@@ -60,9 +63,14 @@ pub enum SplitScanAndLinterRoundsError {
     /// ```ts
     /// throw new NativeVerificationError(message);
     /// ```
-    Command(BaseImageCommandError),
+    Command(
+        /// The refusal naming the linter command that could not start or finish.
+        BaseImageCommandError,
+    ),
 }
 
+/// The inherent methods that name,
+/// print and describe the refusal.
 impl SplitScanAndLinterRoundsError {
     /// What:
     ///  The stable TypeScript error class name of this refusal.

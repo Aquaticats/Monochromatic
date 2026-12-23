@@ -37,6 +37,18 @@ use crate::split_sidecar_positions_tree_sources::tree_sources_of_input;
 /// Import crate order,
 /// file use counting and lifted source reading.
 use crate::split_library_code_uses::order_of;
+/// Import the reader of every lifted library's sources.
+///
+/// What:
+///     `read_lifted_library_sources` reads each lifted library's package sources in lift order;
+///     its sibling a per-library read here would re-walk the tree for each package.
+/// Why:
+///     round five counts the use statements of each lifted library's files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readLiftedLibrarySources } from './split-library-source-rounds.ts';
+/// ```
 use crate::split_library_source_rounds::read_lifted_library_sources;
 /// Import the manifest dependency uses reader.
 use crate::split_dependency_uses::library_manifest_uses_of;
@@ -64,14 +76,14 @@ use crate::split_placement_tree::PlacementDataWithTheFacts;
 /// Import the owned path type for the source root and manifest paths.
 use std::path::PathBuf;
 
-// The round's number in the plan's order.
+/// The round's number in the plan's order.
 const ROUND_FIVE_NUMBER: usize = 5;
-// The round's branch name the line prints.
+/// The round's branch name the line prints.
 const ROUND_FIVE_NAME: &str = "split-libraries-stand-alone";
-// The noun the read count is printed with.
+/// The noun the read count is printed with.
 const LIBRARY_FILES_NOUN: &str = "library files";
 
-// The early reading when the lift order could not be read.
+/// The early reading when the lift order could not be read.
 fn unreadable_order_reading(problem: &str) -> RoundReading {
     return RoundReading {
         number: ROUND_FIVE_NUMBER,
@@ -88,7 +100,7 @@ fn unreadable_order_reading(problem: &str) -> RoundReading {
     };
 }
 
-// The placement data read for round five.
+/// The placement data read for round five.
 fn placement_data_for(
     context: &ReadingContext
 ) -> Result<PlacementDataWithTheFacts, RoundFiveError> {

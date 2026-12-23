@@ -28,6 +28,7 @@ pub struct SplitPrintedManifestNamesReadError {
     message: String,
 }
 
+/// The constructor that builds the refusal from a placement reader's sentence.
 impl SplitPrintedManifestNamesReadError {
     /// What:
     ///  Build the refusal from the sentence a placement reader gave.
@@ -58,6 +59,7 @@ impl SplitPrintedManifestNamesReadError {
     }
 }
 
+/// Prints the same refusal sentence the reading answered.
 impl fmt::Display for SplitPrintedManifestNamesReadError {
     /// What:
     ///  Write the refusal sentence for a printed error.
@@ -71,4 +73,6 @@ impl fmt::Display for SplitPrintedManifestNamesReadError {
     }
 }
 
+/// Marks the refusal as a standard error,
+/// so callers can propagate it with `?`.
 impl std::error::Error for SplitPrintedManifestNamesReadError {}
