@@ -2,13 +2,18 @@
 
 //! What:
 //! Checks the zsh hook `async-prompt init zsh` prints in a real interactive zsh on a pseudo-terminal:
-//! each prompt starts and ends its own worker, a command, an empty Enter and Ctrl+C end it,
+//! each prompt starts and ends its own worker,
+//! a command,
+//! an empty Enter and Ctrl+C end it,
 //! a result arriving after the prompt shows without a key pressed,
-//! `$?`, background jobs and job control survive, a plain prompt falls back,
+//! `$?`,
+//! background jobs and job control survive,
+//! a plain prompt falls back,
 //! and it works beside `before-enter` in either loading order.
 //! Why:
 //! Only real zsh with zle and a controlling terminal shows the hook's `zle -F` handler,
-//! its prompt redraws, process groups and signals.
+//! its prompt redraws,
+//! process groups and signals.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,7 +24,8 @@ mod zsh_hook_fixtures;
 
 /// Import the file functions.
 /// What:
-/// `fs` reads the argument log, checks marker files and process folders.
+/// `fs` reads the argument log,
+/// checks marker files and process folders.
 /// Why:
 /// Tests check files a command created and read what the hook passed to the built program.
 ///
@@ -62,9 +68,11 @@ use std::time::Duration;
 /// `ZshHookScratch` makes disposable folders and a real zsh pty session;
 /// `InteractiveZsh` drives that session;
 /// `before_enter_binary` finds the real before-enter program;
-/// the rest read process groups, results folders and wait with deadlines.
+/// the rest read process groups,
+/// results folders and wait with deadlines.
 /// Why:
-/// Every test uses disposable folders, real terminal bytes and real processes.
+/// Every test uses disposable folders,
+/// real terminal bytes and real processes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,7 +96,9 @@ use crate::zsh_hook_fixtures::{
 
 /// What:
 /// The rules loaded by the before-enter hook in the two-hook test.
-/// `&str` is borrowed fixed JSONC text (sibling: `String`, owned).
+/// `&str` is borrowed fixed JSONC text (sibling:
+/// `String`,
+/// owned).
 /// Why:
 /// One rule rewrites a line and one holds a line,
 /// which proves both hooks' Enter handling and command-start step still work together.
@@ -115,7 +125,9 @@ const BEFORE_ENTER_RULES: &str = r#"{
 
 /// What:
 /// The column count the window-size test starts its zsh pseudo-terminal at.
-/// `u16` is the whole-number type a terminal's column count uses (siblings: `u32`, `usize`).
+/// `u16` is the whole-number type a terminal's column count uses (siblings:
+/// `u32`,
+/// `usize`).
 /// Why:
 /// A narrow resize below this width shows that the hook rendered at the new width.
 ///
@@ -138,8 +150,10 @@ const INITIAL_WINDOW_COLUMNS: u16 = 240;
 const RESIZED_WINDOW_COLUMNS: u16 = 80;
 
 /// What:
-/// Starts real interactive zsh and sources the async-prompt hook, waiting for its first rendered prompt.
-/// `scratch` is borrowed; the returned `InteractiveZsh` owns the session.
+/// Starts real interactive zsh and sources the async-prompt hook,
+/// waiting for its first rendered prompt.
+/// `scratch` is borrowed;
+/// the returned `InteractiveZsh` owns the session.
 /// Why:
 /// Every hook test begins with the same hook load and first prompt.
 ///
@@ -208,7 +222,8 @@ fn wait_for_rendered_prompt(
     );
 }
 
-/// Several prompts in a row each start their own worker, end the one before and leave no worker after exit.
+/// Several prompts in a row each start their own worker,
+/// end the one before and leave no worker after exit.
 #[test]
 fn several_prompts_in_a_row_each_start_and_end_their_worker() {
     // `scratch` owns this test's disposable folders.
@@ -297,7 +312,9 @@ fn several_prompts_in_a_row_each_start_and_end_their_worker() {
     );
 }
 
-/// A command starts, its worker ends before the command finishes, and the next prompt starts a new one.
+/// A command starts,
+/// its worker ends before the command finishes,
+/// and the next prompt starts a new one.
 #[test]
 fn a_command_ends_its_worker_when_it_starts() {
     // `scratch` owns this test's disposable folders.
@@ -465,7 +482,9 @@ fn a_result_arriving_after_the_prompt_shows_without_a_key_pressed() {
     );
 }
 
-/// `$?` reaches `render` and `start`, the start time is noted for the duration, and the next command still sees `$?`.
+/// `$?` reaches `render` and `start`,
+/// the start time is noted for the duration,
+/// and the next command still sees `$?`.
 #[test]
 fn exit_status_reaches_render_and_start_and_survives() {
     // `call_log` is the file the wrapper writes each `async-prompt` invocation to.
@@ -565,7 +584,8 @@ fn exit_status_reaches_render_and_start_and_survives() {
     );
 }
 
-/// `$!`, the background job count and job control remain unchanged across prompts and reach `start`.
+/// `$!`,
+/// the background job count and job control remain unchanged across prompts and reach `start`.
 #[test]
 fn background_jobs_status_and_job_control_survive() {
     // `scratch` owns this test's disposable folders.
@@ -768,9 +788,12 @@ fn a_plain_prompt_is_left_when_start_fails() {
 
 /// What:
 /// Borrows the built program's path for the failing-start stand-in.
-/// `&'static str` is borrowed fixed text (sibling: `String`, owned).
+/// `&'static str` is borrowed fixed text (sibling:
+/// `String`,
+/// owned).
 /// Why:
-/// The stand-in runs the real program for `render`, and only fails `start`.
+/// The stand-in runs the real program for `render`,
+/// and only fails `start`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -780,7 +803,9 @@ fn async_prompt_binary_path() -> &'static str {
     return env!("CARGO_BIN_EXE_async-prompt");
 }
 
-/// With the real `before-enter` hook loaded too, in either order, both hooks work.
+/// With the real `before-enter` hook loaded too,
+/// in either order,
+/// both hooks work.
 #[test]
 fn both_hooks_work_in_either_loading_order() {
     // `Some(before_binary)` is the installed before-enter program, or the test skips when absent.
