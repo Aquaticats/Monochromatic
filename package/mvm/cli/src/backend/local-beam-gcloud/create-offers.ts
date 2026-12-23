@@ -19,13 +19,14 @@
  */
 
 import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
-import { beamContainerExclusionNotes, } from './beam-container-exclusion-notes.ts';
+import { beamContainerLocationNotes, } from './beam-container-exclusion-notes.ts';
 import {
   beamContainerOfferArgs,
   beamOfferArgs,
   gcloudOfferArgs,
   gcloudRunOfferArgs,
 } from './create-offer-args.ts';
+import type { ImageExclusions, } from './image-exclusions.ts';
 import {
   gcloudRunPricedOffers,
   type CloudRunPricedOffer,
@@ -288,11 +289,13 @@ function orderCloudOffers(offers: readonly CloudOffer[],): readonly CloudOffer[]
 
  @param cloudRunOffers - Cloud Run offers, built from the price list when omitted
 
+ @param exclusions - places that cannot make the request's image, offered nothing
+
  @returns ordered offers and fallback notes
 
  @example
  ```ts
- const plan = planCloudOffers({ args, beamPrices, cloudRunPrices, gcloudOffers, gcloudPrices });
+ const plan = planCloudOffers({ args, beamPrices, cloudRunPrices, exclusions, gcloudOffers, gcloudPrices });
  ```
  */
 export function planCloudOffers({
@@ -300,6 +303,7 @@ export function planCloudOffers({
   beamPrices,
   cloudRunOffers,
   cloudRunPrices,
+  exclusions,
   gcloudOffers,
   gcloudPrices,
 }: {
@@ -307,6 +311,7 @@ export function planCloudOffers({
   readonly beamPrices: BeamPriceListRead;
   readonly cloudRunOffers?: readonly CloudRunPricedOffer[];
   readonly cloudRunPrices?: CloudRunPriceListRead;
+  readonly exclusions: ImageExclusions;
   readonly gcloudOffers: readonly GcloudPricedOffer[];
   readonly gcloudPrices: GcloudPriceListRead;
 },): CloudOfferPlan {
@@ -327,7 +332,7 @@ export function planCloudOffers({
    */
   const beamCanRun = (((args.serverType ?? '') === '') && ((args.location ?? '') === ''));
   if (kind === 'virtual-machine') {
-    if (beamCanRun) {
+    if (beamCanRun && (!exclusions.has('beam',))) {
       /**
        Numbers a Beam machine would be made at.
        */
@@ -363,7 +368,7 @@ export function planCloudOffers({
         },);
       }
     }
-    for (const offer of gcloudOffers) {
+    for (const offer of (exclusions.has('gcloud',) ? [] : gcloudOffers)) {
       offers.push({
         args: gcloudOfferArgs({
           args,
@@ -387,17 +392,14 @@ export function planCloudOffers({
       priceListFallbackNote({
         prices: gcloudPrices,
         provider: 'Google Cloud',
-      },)
+      },),
+      exclusions.get('beam',) ?? '',
+      exclusions.get('gcloud',) ?? '',
     );
   }
   else {
-    /**
-     Whether Beam's container sandbox can run this request: its CLI takes no
-     image reference and no location.
-     */
-    const beamContainerCanRun = ((args.image ?? '') === '')
-      || (args.image === 'default');
-    if (beamContainerCanRun && ((args.location ?? '') === '')) {
+    // Beam's container CLI takes no location.
+    if ((!exclusions.has('beam-container',)) && ((args.location ?? '') === '')) {
       /**
        Numbers a Beam container sandbox would be made at.
        */
@@ -442,7 +444,7 @@ export function planCloudOffers({
     /**
      Cloud Run offers built from the price list when the caller supplied none.
      */
-    const runOffers = cloudRunOffers ?? gcloudRunPricedOffers({
+    const runOffers = exclusions.has('gcloud-run',) ? [] : cloudRunOffers ?? gcloudRunPricedOffers({
       args: {
         name: args.name,
         ...((args.location === undefined) ? {} : { location: args.location, }),
@@ -476,7 +478,9 @@ export function planCloudOffers({
         prices: runPrices,
         provider: 'Cloud Run',
       },),
-      ...beamContainerExclusionNotes(args,),
+      exclusions.get('beam-container',) ?? '',
+      exclusions.get('gcloud-run',) ?? '',
+      ...beamContainerLocationNotes(args,),
     );
   }
   return {

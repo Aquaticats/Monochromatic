@@ -5,9 +5,7 @@
  @module
  */
 
-import { CACHYOS_IMAGE_NAME, } from '../../cachyos-image-name.ts';
 import { PLAIN_UBUNTU_IMAGE_NAME, } from '../../dev-tools-image.ts';
-import { PLAIN_CACHYOS_IMAGE_NAME, } from '../../plain-cachyos-image-name.ts';
 import { VM_PREFIX, } from '../../config.ts';
 import {
   type NetworkMode,
@@ -30,6 +28,7 @@ import {
   locationRefusal,
   namedSizeRefusal,
 } from './failure.ts';
+import { beamImageRefusal, } from './image-refusal.ts';
 import {
   beamAllocation,
   type BeamAllocation,
@@ -133,11 +132,12 @@ export async function prepareBeamCreate({
   if ((location !== undefined) && (location !== '')) {
     throw new Error(locationRefusal({ location, },),);
   }
-  if ((image === CACHYOS_IMAGE_NAME) || (image === PLAIN_CACHYOS_IMAGE_NAME)) {
-    throw new Error(
-      `Beam's virtual machines need Debian or Ubuntu as their root, so the ${image} image cannot boot on the beam backend: for CachyOS at Beam use --backend beam-container create --image ${PLAIN_CACHYOS_IMAGE_NAME}, which makes a container`,
-    );
-  }
+  /**
+   Why Beam cannot boot this image, or empty text.
+   */
+  const imageRefusal = beamImageRefusal({ image: image ?? '', },);
+  if (imageRefusal !== '')
+    throw new Error(imageRefusal,);
   validateBeamName(name,);
   /**
    Floors this create wrote, empty when it wrote neither number.

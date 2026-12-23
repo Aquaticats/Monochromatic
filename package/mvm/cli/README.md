@@ -1273,6 +1273,43 @@ The round's tests use stand-ins for all three providers and a disposable record
 folder;
 no test creates a real machine.
 
+### Named images under the virtual provider
+
+A named image is asked only of places that can make it,
+in the order of [The virtual provider](#the-virtual-provider):
+this workstation first,
+then the cloud offers by hourly price.
+Each backend says which images it cannot make,
+and the virtual provider leaves it out before asking it for anything:
+no create is sent to it,
+and its offers are not listed.
+Today:
+
+- **`--image cachyos-plain`**:
+   made by `libvirt`,
+   `podman`,
+   `beam-container` and `gcloud`;
+   `beam` and `gcloud-run` are left out.
+- **`--image cachyos`** (with the dev tools):
+   made by `libvirt` and `podman`;
+   `beam`,
+   `beam-container`,
+   `gcloud` and `gcloud-run` are left out.
+- **Any other image**:
+   only `beam-container` is left out,
+   which takes no image reference.
+
+`--image` does not choose the kind of machine:
+a job that declares no need runs in a container,
+and `--needs-vm` puts it on a virtual machine.
+The reason for each cloud place left out is printed,
+and is part of the answer of a create that succeeds there and of a create that fails;
+the reason for a place on this workstation is printed,
+and is part of the refusal when the create fails.
+When no place of the job's kind can make the image,
+the create is refused at once with every place and its reason,
+before a price is read or a record written.
+
 ## Usage
 
 These examples name `libvirt`,
