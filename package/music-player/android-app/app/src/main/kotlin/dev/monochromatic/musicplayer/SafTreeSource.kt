@@ -108,7 +108,17 @@ import android.util.Log
 // import { LibraryDeltaGate } from "./core/LibraryDeltaGate";
 // ```
 import dev.monochromatic.musicplayer.core.LibraryDeltaGate
+// What:     `import dev.monochromatic.musicplayer.core.FolderWalkResult` and `WalkedFile` bring in the walk's own
+//           result value and its per-file entry.
+// Why:      the walk answers with what it found and whether every folder was listed, never with a bare list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FolderWalkResult, WalkedFile } from "./core/FolderWalkResult";
+// ```
+import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.TrackSignatures
+import dev.monochromatic.musicplayer.core.WalkedFile
 import dev.monochromatic.musicplayer.core.wholeSecondMillis
 import dev.monochromatic.musicplayer.core.wholeSecondNanos
 
@@ -398,7 +408,7 @@ object SafTreeSource {
         // onBatch: ((batch: readonly Track[]) => Promise<void>) | null = null,
         // ```
         onBatch: (suspend (List<Track>) -> Unit)? = null,
-    ): List<Track> = withContext(Dispatchers.IO) {
+    ): FolderWalkResult = withContext(Dispatchers.IO) {
         // What:     `val gate: LibraryDeltaGate<Track> = LibraryDeltaGate(LIBRARY_BATCH_SIZE)`
         //           creates ONE gate for this scan. `LibraryDeltaGate(...)` is the constructor
         //           (no `new` in Kotlin); its one argument is the threshold at which a batch of
@@ -503,6 +513,27 @@ object SafTreeSource {
          * source and use.
          */
         val tracks: MutableList<Track> = mutableListOf()
+        // What:     `val files: MutableList<WalkedFile> = mutableListOf()` collects each audio file's path below the
+        //           opened folder, its size and provider time in the same cursor pass. Its sibling is a second query
+        //           per folder just for metadata, which would make the walk slower.
+        // Why:      the music-folder cache writes these entries without another provider query.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const files: WalkedFile[] = [];
+        // ```
+        /** Audio files found so far with their path below the opened folder, size and provider time. */
+        val files: MutableList<WalkedFile> = mutableListOf()
+        // What:     `var complete: Boolean = true` records whether every folder below the opened one was listed
+        //           without an error. Its siblings are `val complete` (which the loop must update) and a failure count.
+        // Why:      callers act only on a whole walk; one failed folder turns this false.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let complete = true;
+        // ```
+        /** Whether every folder below the opened one has been listed without an error so far. */
+        var complete: Boolean = true
         /** Session that reports each finished folder's files for an early time-lock attempt. */
         val folderLocks: FolderLockSession = FolderLockReporter.startSession()
 
@@ -576,16 +607,29 @@ object SafTreeSource {
             // ```ts
             // await scanDirectory(resolver, treeUri, frame, pending, tracks, onBatch, gate);
             // ```
-            scanDirectory(
+            // What:     `if (!scanDirectory(...)) { complete = false }` records that one directory could not be
+            //           listed completely while keeping the rows it did list.
+            // Why:      callers must know the walk is not whole so they keep unlisted folders and record no look.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!await scanDirectory(resolver, treeUri, frame, pending, tracks, files, onBatch, gate, folderLocks)) {
+            //   complete = false;
+            // }
+            // ```
+            if (!scanDirectory(
                 resolver = resolver,
                 treeUri = treeUri,
                 frame = frame,
                 pending = pending,
                 tracks = tracks,
+                files = files,
                 onBatch = onBatch,
                 gate = gate,
                 folderLocks = folderLocks,
-            )
+            )) {
+                complete = false
+            }
         }
 
         // What:     `Log.i(SOURCE_TAG, "scanned ${tracks.size} audio files under $treeUri")`
@@ -600,25 +644,24 @@ object SafTreeSource {
         // ```
         emitLibraryTail(onBatch = onBatch, gate = gate, tracks = tracks)
         Log.i(SOURCE_TAG, "scanned ${tracks.size} audio files under $treeUri")
-        // What:     `tracks.sortedWith { left, right -> compareByCodePoint(left.displayPath, right.displayPath) }`
-        //           is the TAIL EXPRESSION of the `withContext` lambda (no trailing `;`), so
-        //           its value is what `query` returns. `sortedWith { ... }` returns a NEW
-        //           sorted `List<Track>` (it does NOT mutate `tracks`) ordered by the given
-        //           comparator. `{ left, right -> ... }` is a trailing-lambda comparator: it
-        //           receives two `Track`s and returns the `Int` from `compareByCodePoint`
-        //           (negative/zero/positive).
-        // Why:      Produce the final list ordered by display path in code-point order,
-        //           matching the desktop's bytewise sort and `MediaStoreSource`'s contract.
-        // Gotcha:   This is the TAIL EXPRESSION (no `return`, no `;`), and `sortedWith` is
-        //           NON-mutating, unlike TS's in-place `Array.prototype.sort`.
+        // What:     `FolderWalkResult(...)` builds the walk result with the sorted tracks, the per-file entries and
+        //           the completeness flag. Its siblings are a bare `List<Track>` (which hides failure) and a nullable
+        //           list (which hides what was found).
+        // Why:      callers get everything the walk found and whether every folder was listed in one value.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return [...tracks].sort((left, right) =>
-        //   compareByCodePoint(left.displayPath, right.displayPath),
-        // );
+        // return {
+        //   tracks: [...tracks].sort((left, right) => compareByCodePoint(left.displayPath, right.displayPath)),
+        //   files,
+        //   complete,
+        // };
         // ```
-        tracks.sortedWith { left, right -> compareByCodePoint(left.displayPath, right.displayPath) }
+        FolderWalkResult(
+            tracks = tracks.sortedWith { left, right -> compareByCodePoint(left.displayPath, right.displayPath) },
+            files = files,
+            complete = complete,
+        )
     }
 
     // What:     `private fun childRowOf(...)` converts the current cursor row to a child record.
@@ -672,11 +715,9 @@ object SafTreeSource {
         return path.substringAfterLast('/')
     }
 
-    // What:     `private suspend fun scanDirectory( resolver, treeUri, frame, pending, tracks, onBatch, gate ) { ... }`
-    //           declares a private helper with seven named parameters and a block body
-    //           (no return value, so the return type is the implicit `Unit`, Kotlin's
-    //           "void"). `suspend` marks it a coroutine function because it may emit a
-    //           streamed batch, which awaits.
+    // What:     `private suspend fun scanDirectory( resolver, treeUri, frame, pending, tracks, files, onBatch, gate, folderLocks ): Boolean`
+    //           declares a private helper with named parameters and answers whether this folder was listed completely.
+    //           `suspend` marks it a coroutine function because it may emit a streamed batch, which awaits.
     // Why:      List one directory's children: push subdirectories onto `pending`, append
     //           audio files to `tracks`, and (when streaming) emit the tracks found since the
     //           last batch through `gate`/`onBatch` after each appended file. An unreadable directory
@@ -746,6 +787,15 @@ object SafTreeSource {
         // tracks: Track[],
         // ```
         tracks: MutableList<Track>,
+        // What:     `files: MutableList<WalkedFile>` is the shared accumulator of per-file path, size and provider
+        //           time entries, filled in the same cursor pass as the tracks.
+        // Why:      the music-folder cache needs those values without another query.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // files: WalkedFile[],
+        // ```
+        files: MutableList<WalkedFile>,
         // What:     `onBatch: (suspend (List<Track>) -> Unit)?` is the same optional
         //           streaming callback `query` received: a SUSPENDING function taking a
         //           read-only `List<Track>`, or null.
@@ -776,7 +826,7 @@ object SafTreeSource {
         // folderLocks: FolderLockSession,
         // ```
         folderLocks: FolderLockSession,
-    ) {
+    ): Boolean {
         /** Parent folder name for files directly under the picked folder root. */
         val rootFolderName: String = treeFolderNameOf(treeUri)
         /** Folder name this directory's own files carry in their lock records. */
@@ -847,7 +897,22 @@ object SafTreeSource {
             // ```ts
             // resolver.query(childrenUri, PROJECTION, null, null, null)?.use((cursor) => { ... });
             // ```
-            resolver.query(childrenUri, PROJECTION, null, null, null)?.use { cursor ->
+            // What:     `val cursor = resolver.query(...)` keeps the nullable cursor so a null answer can be told from
+            //           an empty folder; a null cursor marks this directory unlistable and returns false.
+            // Why:      a folder whose query failed must make the walk incomplete, not look like a folder without music.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const cursor = resolver.query(childrenUri, PROJECTION, null, null, null);
+            // if (cursor === null) { Log.w(SOURCE_TAG, `directory ${frame.documentId} answered no cursor`); return false; }
+            // cursor.use((cursor) => { ... });
+            // ```
+            val cursor = resolver.query(childrenUri, PROJECTION, null, null, null)
+            if (cursor == null) {
+                Log.w(SOURCE_TAG, "directory ${frame.documentId} answered no cursor")
+                return false
+            }
+            cursor.use { cursor ->
                 // What:     `val idColumn: Int = cursor.getColumnIndexOrThrow(Document.COLUMN_DOCUMENT_ID)`
                 //           looks up the integer POSITION of the document-id column in each
                 //           row (throws if missing). `: Int` is the 32-bit index type (a
@@ -1045,6 +1110,22 @@ object SafTreeSource {
                         // tracks.push({ uri: documentUri.toString(), displayPath: childPath });
                         // ```
                         tracks.add(Track(uri = documentUri.toString(), displayPath = childPath))
+                        // What:     `files.add(WalkedFile(...))` records this audio file's path below the opened
+                        //           folder, its byte size and the provider's own millisecond time from the row already
+                        //           read. Its sibling is reading the file again, which would slow the walk.
+                        // Why:      the next task writes these values into the music folder's facts file.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // files.push({ pathBelowFolder: childPath, sizeBytes: child.size, modifiedMs: child.modifiedMs });
+                        // ```
+                        files.add(
+                            WalkedFile(
+                                pathBelowFolder = childPath,
+                                sizeBytes = child.size,
+                                modifiedMs = child.modifiedMs,
+                            ),
+                        )
                         TrackSignatures.record(documentUri.toString(), child.signature)
                         if (wholeSecondMillis(child.modifiedMs) != child.modifiedMs) {
                             TrackSignatures.recordExact(
@@ -1129,6 +1210,23 @@ object SafTreeSource {
             // console.warn(`[${SOURCE_TAG}] skipping unreadable directory ${frame.documentId}`, expectedFailure);
             // ```
             Log.w(SOURCE_TAG, "skipping unreadable directory ${frame.documentId}", expectedFailure)
+            // What:     `return false` tells the walk that this directory was not listed completely. Its sibling is
+            //           returning true, which would falsely call a failed folder a whole look.
+            // Why:      callers must keep unlisted folders' tracks and record no complete look.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return false;
+            // ```
+            return false
         }
+        // What:     `return true` reports that this directory's cursor was read to its end without an error.
+        // Why:      the walk is whole only when every directory returns true.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return true;
+        // ```
+        return true
     }
 }

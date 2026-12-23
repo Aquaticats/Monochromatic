@@ -121,6 +121,23 @@ object FolderWalkGate {
         finished[folderKey] = FinishedWalk(mark = mark, folderChanges = folderChanges)
     }
 
+    // What:     `fun forgetFinishedWalk(folderKey)` removes the remembered finished walk of one folder, so the next
+    //           return to the front asks for a walk again.
+    // Why:      an incomplete walk must not leave an earlier complete walk's mark standing as if it were current.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // forgetFinishedWalk(folderKey: string): void { finished.delete(folderKey); }
+    // ```
+    /**
+     * Forgets the finished walk of [folderKey], so the next check needs a walk again.
+     *
+     * @param folderKey text of the granted folder tree URI
+     */
+    fun forgetFinishedWalk(folderKey: String) {
+        finished.remove(folderKey)
+    }
+
     /** Forgets every finished walk; the tests call this between cases. */
     fun clear() {
         finished.clear()

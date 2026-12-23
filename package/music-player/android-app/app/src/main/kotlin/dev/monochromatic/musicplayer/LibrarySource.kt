@@ -94,6 +94,7 @@ import android.util.Log
 // ```ts
 // import { CancellationException } from "kotlinx/coroutines";
 // ```
+import dev.monochromatic.musicplayer.core.FolderWalkResult
 import kotlinx.coroutines.CancellationException
 
 // What:     `object LibrarySource { ... }` declares a SINGLETON. The `object`
@@ -200,7 +201,7 @@ object LibrarySource {
         // onBatch: ((batch: readonly Track[]) => Promise<void>) | null = null,
         // ```
         onBatch: (suspend (List<Track>) -> Unit)? = null,
-    ): List<Track> {
+    ): FolderWalkResult {
         // What:     `val root: Uri? = LibraryRoot.heldRoot(context)`.
         //           - `val` is a read-only binding (cannot be reassigned).
         //           - `: Uri?` is the type, and the trailing `?` makes it NULLABLE:
@@ -284,7 +285,11 @@ object LibrarySource {
             // ```ts
             // return await MediaStoreSource.query(context.contentResolver, onBatch);
             // ```
-            MediaStoreSource.query(context.contentResolver, onBatch)
+            FolderWalkResult(
+                tracks = MediaStoreSource.query(context.contentResolver, onBatch),
+                files = emptyList(),
+                complete = true,
+            )
             }
         // What:     `return emptyList()` calls Kotlin's standard-library helper
         //           `emptyList()`, which returns a shared, immutable, zero-element
@@ -300,7 +305,7 @@ object LibrarySource {
         // ```ts
         // return [];
         // ```
-            else -> emptyList()
+            else -> FolderWalkResult(tracks = emptyList(), files = emptyList(), complete = true)
         }
     }
 
@@ -383,7 +388,7 @@ object LibrarySource {
         // onBatch: ((batch: readonly Track[]) => Promise<void>) | null = null,
         // ```
         onBatch: (suspend (List<Track>) -> Unit)? = null,
-    ): List<Track> =
+    ): FolderWalkResult =
         // What:     `try { ... } catch (...) { ... }` runs the folder scan and, if
         //           it throws, routes the error to a matching `catch` clause. Here
         //           the WHOLE `try`/`catch` is an EXPRESSION whose value becomes the
@@ -470,7 +475,7 @@ object LibrarySource {
             // ```ts
             // Log.w(SOURCE_TAG, `scan of folder ${treeUri} failed; treating as empty`, expectedFailure);
             // ```
-            Log.w(SOURCE_TAG, "scan of folder $treeUri failed; treating as empty", expectedFailure)
+            Log.w(SOURCE_TAG, "scan of folder $treeUri failed; nothing was read", expectedFailure)
             // What:     `emptyList()` returns the shared immutable zero-element
             //           `List<Track>` (element type inferred from `scanRoot`'s
             //           return type). It is the last expression in this `catch`
@@ -489,6 +494,6 @@ object LibrarySource {
             // ```ts
             // return [];
             // ```
-            emptyList()
+            FolderWalkResult(tracks = emptyList(), files = emptyList(), complete = false)
         }
 }
