@@ -356,6 +356,27 @@ impl Cache {
     }
 
     /// What:
+    ///     `test_measure_held_bytes` returns the open measurement store's held bytes for tests.
+    /// Why:
+    ///     The cap-change tests check the measurement store's page chunks force the new budget clamp.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// measureHeldBytes(): number { return this.measure?.heldBytes() ?? 0; }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn test_measure_held_bytes(&self) -> usize {
+        // What:     Read the measurement store's resident chunk bytes, or zero when locked.
+        // Why:      The test compares this with the new cap's largest measurement budget.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.measure?.heldBytes() ?? 0;
+        // ```
+        return self.measure.as_ref().map_or(0, |store| return store.held_bytes());
+    }
+
+    /// What:
     ///     `test_store_cache_bytes` returns the `ids` and measurement store cache sizes for tests.
     /// Why:
     ///     The cap-change tests verify both stores took their recomputed sizes at once.

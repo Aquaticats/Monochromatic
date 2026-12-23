@@ -484,3 +484,104 @@ fn lowering_the_cap_reduces_an_open_ids_cache_share_too() {
     let (ids_low, _measure_low): (usize, usize) = cold.cache().test_store_cache_bytes();
     assert!(ids_low <= fair_low, "ids budget shrank to the new fair share");
 }
+
+/// Lowering the cap clamps a measurement cache whose page chunks exceed the new measurement budget.
+/// What:
+///     `lowering_the_cap_clamps_old_measurement_page_chunks_to_the_new_budget` preloads all saved stat chunks,
+///     looks up rows whose timestamp changed so their measurement chunks are cached too,
+///     lowers the cap so the old held bytes exceed the new largest measurement budget,
+///     and checks both stores take budgets inside the new split.
+/// Why:
+///     A cap change must not let cached measurement pages keep more room than the new split allows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// preloadAll(); cacheMeasurePages(); expect(measureHeld > newMaxMeasure).toBe(true);
+/// setCap(low); assertLibraryWithinCap(low); expect(measureBudget <= newMaxMeasure).toBe(true);
+/// ```
+#[test]
+fn lowering_the_cap_clamps_old_measurement_page_chunks_to_the_new_budget() {
+    // What:     Create saved rows at the old cap, preload them, and reopen with a cold cache.
+    // Why:      Preload holds every stat chunk before page lookups add measurement-array chunks.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scratch = new ScratchDir("measure-clamp"); const view = rows("Album", 600, 0);
+    // ```
+    let scratch = ScratchDir::new("measure-clamp");
+    let view: Vec<Listed> = rows("Album", 600, 0);
+    let cap_old: usize = 1 << 20;
+    let transient_old: usize = 256 << 10;
+    let cap_low: usize = 64 << 10;
+    let transient_low: usize = 16 << 10;
+    let secret: Key = [0x18_u8; 32];
+    seed_generation(scratch.path(), &view, cap_old, transient_old, secret);
+    let mut library: Library =
+        Library::open(scratch.path(), TEST_ID, cap_old, transient_old).expect("clamp library opens");
+    let unlocked = library
+        .unlock(&view, Answer::Opened(secret), &mut |_| return None)
+        .expect("clamp library unlocks");
+    assert_eq!(unlocked.opened, Opened::TimeLock);
+    // What:     Preload slices until every saved stat record is held.
+    // Why:      This fills the measurement cache to the stat records' cost.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let outcome = library.preload(); while (outcome === "moreLeft") outcome = library.preload(); expect(outcome).toBe("allHeld");
+    // ```
+    let mut outcome = library.preload().expect("first clamp preload");
+    let mut slices: usize = 1;
+    while outcome == PreloadOutcome::MoreLeft {
+        outcome = library.preload().expect("next clamp preload slice");
+        slices += 1;
+        assert!(slices < 10_000, "clamp preload finishes");
+    }
+    assert_eq!(outcome, PreloadOutcome::AllHeld);
+    // What:     Shift every row's timestamp and look up each row alone.
+    // Why:      The stat record misses while the name and measurement hit, caching measurement-array chunks.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shifted = view.map((row) => ({ ...row, mtimeNs: row.mtimeNs + 1 }));
+    // for (const row of shifted) { const slice = [row]; library.lookup(slice, library.clusters(slice)); }
+    // ```
+    let mut shifted: Vec<Listed> = view.clone();
+    for file in &mut shifted {
+        file.mtime_ns += 1;
+    }
+    for index in 0..shifted.len() {
+        let slice: &[Listed] = &shifted[index..index + 1];
+        let one_clusters: Vec<u64> = library.clusters(slice);
+        let found: Vec<Option<crate::cache_flow::Track>> = library
+            .lookup(slice, &one_clusters)
+            .expect("shifted timestamp lookup");
+        assert!(
+            found[0].is_some_and(|track| return track.measured.is_some()),
+            "shifted row still resolves its measurement"
+        );
+    }
+    // What:     Check the held measurement bytes exceed the lowered cap's largest measurement budget.
+    // Why:      This makes the clamp on the measurement budget observable.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lowSplit = split(capLow); const maxMeasureLow = lowSplit.idsCache + lowSplit.measureCache + lowSplit.sortFloor - Math.min(lowSplit.idsCache, 64 * 1024);
+    // expect(library.cache().measureHeldBytes()).toBeGreaterThan(maxMeasureLow);
+    // ```
+    let low_split = cache_budget::split(cap_low);
+    let chunk_low: usize = low_split.ids_cache + low_split.measure_cache + low_split.sort_floor;
+    let max_measure_low: usize = chunk_low.saturating_sub(low_split.ids_cache.min(64 << 10));
+    assert!(
+        library.cache().test_measure_held_bytes() > max_measure_low,
+        "fixture holds more measurement bytes than the lowered cap's max measurement budget"
+    );
+    // What:     Lower the cap and check both stores fit their new budgets and the cap total.
+    // Why:      The checked-in clamp keeps cached measurement pages inside the new measurement budget.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // library.setCap(capLow, transientLow); assertLibraryWithinCap(library, capLow, "after clamping measurement pages");
+    // ```
+    library.set_cap(cap_low, transient_low).expect("lower cap with measurement pages");
+    assert_library_within_cap(&library, cap_low, "after clamping measurement pages");
+}
