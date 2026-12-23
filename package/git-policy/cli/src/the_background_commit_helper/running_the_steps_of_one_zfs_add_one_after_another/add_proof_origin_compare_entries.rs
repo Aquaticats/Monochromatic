@@ -11,6 +11,10 @@
 
 use super::add_proof_kept_path::KeptPathFact;
 use super::add_proof_origin_compare_restore::check_restore_changes;
+use super::add_proof_origin_folder_entries::{
+    folder_and_everything_below,
+    folders_by_inode,
+};
 use super::add_proof_origin_records::{
     LeftOutChanges,
     trash_manifest,
@@ -164,16 +168,18 @@ pub(super) fn compare_walked_trees(
             }
             current_handled.insert(trash_root_bytes.clone());
             current_handled.insert(manifest_path);
+            let folders: BTreeMap<u64, Vec<&Vec<u8>>> = folders_by_inode(fresh);
             for (index, moved) in manifest.entries.iter().enumerate() {
                 let mut found_path: Option<Vec<u8>> = None;
-                for (path, entry) in fresh.iter() {
-                    if entry.is_dir && same_object(&entry.identity, moved) {
+                let same_inode: &[&Vec<u8>] = folders.get(&moved.inode).map_or(&[], Vec::as_slice);
+                for path in same_inode {
+                    if same_object(&fresh[*path].identity, moved) {
                         if found_path.is_some() {
                             return Err(format!(
                                 "more than one folder of the fresh copy has the identity of trash entry d{index}"
                             ));
                         }
-                        found_path = Some(path.clone());
+                        found_path = Some(path.to_vec());
                     }
                 }
                 let Some(fresh_path) = found_path else {
@@ -198,21 +204,9 @@ pub(super) fn compare_walked_trees(
                     ));
                 }
                 let prefix_len: usize = fresh_path.len();
-                for (path, entry) in fresh.iter() {
-                    let mapped: Option<Vec<u8>> = if path == &fresh_path {
-                        Some(trash_entry.clone())
-                    } else if path.starts_with(fresh_path.as_slice())
-                        && path.get(prefix_len) == Some(&b'/')
-                    {
-                        let mut joined: Vec<u8> = trash_entry.clone();
-                        joined.extend_from_slice(&path[prefix_len..]);
-                        Some(joined)
-                    } else {
-                        None
-                    };
-                    let Some(target) = mapped else {
-                        continue;
-                    };
+                for (path, entry) in folder_and_everything_below(fresh, fresh_path.as_slice()) {
+                    let mut target: Vec<u8> = trash_entry.clone();
+                    target.extend_from_slice(&path[prefix_len..]);
                     let suffix: &[u8] = &path[prefix_len..];
                     let may_be_missing: bool = !entry.is_dir
                         && (suffix == b"/.git"

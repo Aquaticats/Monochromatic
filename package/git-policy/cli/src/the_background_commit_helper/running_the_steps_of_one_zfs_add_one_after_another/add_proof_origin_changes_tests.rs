@@ -13,6 +13,7 @@ use super::super::add_proof_origin_compare_entries::{
     compare_walked_trees,
 };
 use super::super::add_proof_kept_path::kept_path_still_differs;
+use super::super::add_proof_origin_folder_entries::folder_and_everything_below;
 use super::super::add_proof_origin_records::{
     left_out_changes_name,
     publish_left_out_changes,
@@ -991,5 +992,28 @@ fn a_folder_time_change_alone_is_accepted() {
         &nonce,
     )
     .expect("folder times alone are not a difference");
+    remove(root.as_path());
+}
+
+/// A folder's own entry and what lies below it are found,
+/// and neighbours whose names begin with the folder's name are not,
+/// on whichever side of `/` they sort.
+#[test]
+fn the_entries_below_a_folder_leave_out_neighbours_with_the_same_beginning() {
+    let root = fixture("origin-below-a-folder");
+    for folder in ["part/inner", "part-two", "part0"] {
+        std::fs::create_dir_all(root.join(folder)).expect("a folder");
+        std::fs::write(root.join(folder).join("file"), b"file\n").expect("a file");
+    }
+    std::fs::write(root.join("part!"), b"file\n").expect("a file beside the folder");
+    let entries = entries_of(root.as_path()).expect("the tree is walked");
+    let mut below: Vec<&[u8]> = Vec::new();
+    for (path, _) in folder_and_everything_below(&entries, b"part") {
+        below.push(path.as_slice());
+    }
+    assert_eq!(
+        below,
+        [b"part".as_slice(), b"part/inner".as_slice(), b"part/inner/file".as_slice()]
+    );
     remove(root.as_path());
 }

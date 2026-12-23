@@ -95,6 +95,12 @@
     "file": "unfinished_add_rollback_checks",
     "why": "It checks a rollback's live clone identity, origin snapshot and mounted tree digest against the record before any unmount or destroy."
   },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_origin_folder_entries.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_origin_folder_entries",
+    "why": "It finds folders of a walked tree and what lies below them in one look at each entry, for the judgements over trash and restore records."
+  },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_origin_compare_restore.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",

@@ -12,6 +12,7 @@
 //! ```
 
 use super::add_proof_kept_path::KeptPathFact;
+use super::add_proof_origin_folder_entries::folder_and_everything_below;
 use super::add_proof_origin_restore_records::RestoreChanges;
 use super::add_proof_origin_tree_walk::TreeEntry;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::stat_fields;
@@ -53,12 +54,8 @@ pub(super) fn check_restore_changes(
                 String::from_utf8_lossy(path.as_slice())
             ));
         }
-        let mut prefix: Vec<u8> = path.clone();
-        prefix.push(b'/');
-        for fresh_path in fresh.keys() {
-            if fresh_path == path || fresh_path.starts_with(prefix.as_slice()) {
-                fresh_handled.insert(fresh_path.clone());
-            }
+        for (fresh_path, _) in folder_and_everything_below(fresh, path.as_slice()) {
+            fresh_handled.insert(fresh_path.clone());
         }
     }
     for restored in &changes.present {

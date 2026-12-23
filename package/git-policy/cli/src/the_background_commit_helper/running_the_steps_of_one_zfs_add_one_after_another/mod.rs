@@ -59,6 +59,8 @@
 //!   unmounting the clone an add recorded through the handler and its receipt.
 //! - `add_proof_origin_trash_folder.rs`:
 //!   letting the add's own trash folders pass the fresh-copy comparison when the record names them.
+//! - `add_proof_origin_folder_entries.rs`:
+//!   finding folders of a walked tree and what lies below them without searching the whole tree.
 //! - `add_proof_origin_compare_restore.rs`:
 //!   checking a restore record's absent and written paths against the walked trees.
 //! - `add_proof_origin_compare_entries.rs`:
@@ -200,6 +202,9 @@ pub(crate) mod add_proof_unmounted_clone;
 
 /// Letting the add's own trash folders pass the fresh-copy comparison.
 pub(crate) mod add_proof_origin_trash_folder;
+
+/// Finding folders of a walked tree and what lies below them without searching the whole tree.
+pub(crate) mod add_proof_origin_folder_entries;
 
 /// Checking a restore record's absent and written paths against the walked trees.
 pub(crate) mod add_proof_origin_compare_restore;
