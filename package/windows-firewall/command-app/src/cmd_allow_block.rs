@@ -129,6 +129,9 @@ fn handle_resolved(
             return confirm_program_change(env, action, program.clone(), yes);
         }
         ResolvedWord::NoMatch => {
+            if let Some(program) = env.find_program_on_path(word) {
+                return confirm_program_change(env, action, program, yes);
+            }
             let screen: Screen = no_match_screen(word);
             show_screen(env, &screen);
             return 1;

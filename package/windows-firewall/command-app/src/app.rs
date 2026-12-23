@@ -102,7 +102,10 @@ use crate::cmd_undo::run_undo;
 /// ```ts
 /// import { Environment } from './environment.ts';
 /// ```
-use crate::environment::Environment;
+use crate::environment::{
+    Environment,
+    FirewallReport,
+};
 /// What:
 ///     `crate::output::show_screen` writes one screen through the environment.
 /// Why:
@@ -133,10 +136,31 @@ use wfwc_rule_core::Action;
 /// ```ts
 /// function dispatchCommand(cli: CliArgs, env: Environment): number
 /// ```
+fn show_firewall_notice(env: &mut dyn Environment) {
+    let report: FirewallReport = match env.firewall_report() {
+        Ok(value) => value,
+        Err(_) => return,
+    };
+    if !report.off_networks.is_empty() {
+        let networks: String = report.off_networks.join(", ");
+        let screen = wfwc_rule_core::screen::firewall_off_screen(
+            networks.as_str(),
+            report.kept_off_by_policy,
+        );
+        show_screen(env, &screen);
+        return;
+    }
+    if report.local_rules_overruled {
+        let screen = wfwc_rule_core::screen::firewall_policy_screen();
+        show_screen(env, &screen);
+    }
+}
+
 pub fn dispatch_command(
     cli: CliArgs,
     env: &mut dyn Environment,
 ) -> i32 {
+    show_firewall_notice(env);
     // `match` runs the one chosen command or the stopped list when none was typed.
     match cli.command {
         None => return run_stopped(env),
@@ -160,6 +184,7 @@ pub fn dispatch_command(
         }
         Some(CommandArgs::Undo) => return run_undo(env, cli.yes),
         Some(CommandArgs::Setup) => return run_setup(env, cli.yes),
+        Some(CommandArgs::Doctor) => return 0,
     }
 }
 

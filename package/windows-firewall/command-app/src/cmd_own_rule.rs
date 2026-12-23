@@ -174,6 +174,7 @@ fn wider_folder_action(
 fn deletion_value(
     answers: &AnswersView,
     rule: &Rule,
+    outbound_allows_without_rule: bool,
 ) -> OwnAnswerDeletion {
     // `match` picks the target kind and builds its deletion description.
     match &rule.target {
@@ -183,7 +184,7 @@ fn deletion_value(
         } => {
             return OwnAnswerDeletion::Program {
                 path: path.clone(),
-                programs_without_answer_may_use_internet: false,
+                programs_without_answer_may_use_internet: outbound_allows_without_rule,
                 wider_folder_action: wider_folder_action(answers, path),
             };
         }
@@ -199,7 +200,7 @@ fn deletion_value(
             return OwnAnswerDeletion::Folder {
                 path: path.clone(),
                 program_count: count,
-                programs_without_answer_may_use_internet: false,
+                programs_without_answer_may_use_internet: outbound_allows_without_rule,
             };
         }
         Target::Port {
@@ -326,7 +327,11 @@ pub fn run_own_rule(
     // `match` picks delete, change or leaving the rule alone.
     match action {
         AnswerMeaning::Delete => {
-            let deletion: OwnAnswerDeletion = deletion_value(answers, rule);
+            let outbound_allows: bool = env
+                .firewall_report()
+                .map(|report| return report.outbound_allows_without_rule)
+                .unwrap_or(false);
+            let deletion: OwnAnswerDeletion = deletion_value(answers, rule, outbound_allows);
             let screen: Screen = delete_own_answer_confirmation_screen(&deletion);
             if !confirm_screen(env, &screen, yes) {
                 return 1;

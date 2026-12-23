@@ -64,6 +64,10 @@ pub struct FakeEnvironment {
     pub change_answers: VecDeque<ChangeAnswer>,
     pub service_state_answer: ReadAnswer<ServiceStateView>,
     pub service_stopped_answer: ReadAnswer<StoppedView>,
+    /// The firewall report this fake returns.
+    pub firewall: crate::environment::FirewallReport,
+    /// Programs this fake finds on PATH by word.
+    pub path_programs: BTreeMap<String, ProgramMatch>,
     pub service_answers_answer: ReadAnswer<AnswersView>,
     pub service_resolve_answer: ReadAnswer<ResolvedWord>,
     pub setup_state: Result<SetupState, String>,
@@ -100,6 +104,8 @@ impl FakeEnvironment {
             answers: Vec::new(),
         };
         return Self {
+            firewall: crate::environment::FirewallReport::default(),
+            path_programs: BTreeMap::new(),
             output: String::new(),
             inputs: VecDeque::new(),
             terminal: true,
@@ -127,6 +133,8 @@ impl FakeEnvironment {
                 service_running: true,
                 recording: true,
                 on_path: true,
+                firewall_off: false,
+                firewall_kept_off_by_policy: false,
             }),
             setup_outcome: SetupOutcome::Done(SetupHolds {
                 folder: WindowsPath::new(r"C:\Program Files\wfwc"),
@@ -135,6 +143,8 @@ impl FakeEnvironment {
                 service_running: true,
                 recording: true,
                 on_path: true,
+                firewall_on: true,
+                firewall_kept_off_by_policy: false,
             }),
             setup_steps_seen: Vec::new(),
             cleared_last_change: false,
@@ -349,6 +359,15 @@ impl Environment for FakeEnvironment {
     }
     fn current_boot_id(&mut self) -> u32 {
         return self.boot_id;
+    }
+    fn firewall_report(&mut self) -> Result<crate::environment::FirewallReport, String> {
+        return Ok(self.firewall.clone());
+    }
+    fn find_program_on_path(
+        &mut self,
+        word: &str,
+    ) -> Option<ProgramMatch> {
+        return self.path_programs.get(word).cloned();
     }
     fn show_still_searching(
         &mut self,

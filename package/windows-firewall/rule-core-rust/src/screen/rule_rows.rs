@@ -220,14 +220,9 @@ fn rule_target_text(entry: &RuleEntry) -> String {
             path,
             ..
         } => {
-            // `.as_deref()` lends the optional product name as borrowed text.
+            let file_name: String = program_file_name(path);
             let product: Option<&str> = entry.product_name.as_deref();
-            if let Some(name) = product
-                && !name.trim().is_empty()
-            {
-                return sanitize_external(name);
-            }
-            return program_file_name(path);
+            return crate::screen::rows::name_with_product(&file_name, product);
         }
         Target::Folder {
             path,
@@ -407,6 +402,8 @@ struct RowParts {
     /// The detail column text,
     /// such as a signer or remaining time.
     detail: String,
+    /// The full program path shown on its own line under the row.
+    location: Option<String>,
     /// The second line under the row when the rule followed an update.
     update: Option<String>,
 }
@@ -428,10 +425,18 @@ pub(crate) fn rule_rows(
     // An owned list starts empty; `Vec::new()` is its constructor.
     let mut parts: Vec<RowParts> = Vec::new();
     for entry in entries {
+        let location: Option<String> = match &entry.rule.target {
+            Target::Program {
+                path,
+                ..
+            } => Some(sanitized_path(path)),
+            _ => None,
+        };
         parts.push(RowParts {
             action: rule_action_text(entry),
             target: rule_target_text(entry),
             detail: rule_detail_text(entry, now_unix_seconds),
+            location,
             update: rule_update_text(entry),
         });
     }
@@ -489,6 +494,12 @@ pub(crate) fn rule_rows(
             row_line = row_line.with_detail_hang(detail_span, detail_column, target_start);
         }
         lines.push(row_line);
+        if let Some(location) = &row.location {
+            let indent: String = " ".repeat(target_start);
+            let location_spans: Vec<Span> =
+                Vec::from([Span::plain(&indent), Span::unbreakable(location.as_str())]);
+            lines.push(Line::new(location_spans));
+        }
         if let Some(update_line) = &row.update {
             let indent: String = " ".repeat(target_start);
             let update_spans: Vec<Span> =

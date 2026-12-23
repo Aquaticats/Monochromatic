@@ -127,7 +127,7 @@ impl Default for StatusNotices {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StoppedEntry = { program: ProgramMatch; last_refused_at_unix_seconds?: number; port_count: number };
+/// type StoppedEntry = { program: ProgramMatch; last_refused_at_unix_seconds?: number; port_count: number; blocked_by_rule?: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct StoppedEntry {
@@ -142,6 +142,9 @@ pub struct StoppedEntry {
     /// How many distinct ports this entry covers;
     /// one incoming entry covers every port the program was refused on.
     pub port_count: u32,
+    /// The name of the rule that stopped this program,
+    /// when one rule is known.
+    pub blocked_by_rule: Option<String>,
 }
 
 /// What:
@@ -153,7 +156,7 @@ pub struct StoppedEntry {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StoppedList = { entries: StoppedEntry[]; notices: StatusNotices; left_out_count: number };
+/// type StoppedList = { entries: StoppedEntry[]; notices: StatusNotices; left_out_count: number; outbound_allows_by_default: boolean };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct StoppedList {
@@ -164,6 +167,8 @@ pub struct StoppedList {
     pub notices: StatusNotices,
     /// How many refused programs were left out because the list is full.
     pub left_out_count: u32,
+    /// Whether Windows lets a program out when no rule speaks against it.
+    pub outbound_allows_by_default: bool,
 }
 
 /// Default stopped list has no entries and healthy notices.
@@ -174,6 +179,7 @@ impl Default for StoppedList {
             entries: Vec::new(),
             notices: StatusNotices::all_good(),
             left_out_count: 0,
+            outbound_allows_by_default: false,
         };
     }
 }

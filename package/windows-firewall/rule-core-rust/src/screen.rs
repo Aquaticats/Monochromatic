@@ -170,6 +170,8 @@ pub use changes::{
 pub use command_states::{
     allowed_but_refused_screen,
     empty_word_screen,
+    firewall_off_screen,
+    firewall_policy_screen,
     not_as_seen_screen,
     other_rules_empty_screen,
     service_not_answering_screen,
@@ -333,9 +335,11 @@ pub use rules::{
 /// export { setupHoldsScreen, setupOlderVersionScreen, setupPlanScreen } from './setup_screens.ts';
 /// ```
 pub use setup_screens::{
+    firewall_kept_off_screen,
     setup_holds_screen,
     setup_older_version_screen,
     setup_plan_screen,
+    switch_firewall_confirmation_screen,
 };
 pub use stopped::{
     missing_path_screen,

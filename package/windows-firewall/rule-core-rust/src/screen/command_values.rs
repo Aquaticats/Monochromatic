@@ -63,7 +63,8 @@ use serde::{
 ///   | { kind: 'install_service' }
 ///   | { kind: 'start_service' }
 ///   | { kind: 'switch_on_recording' }
-///   | { kind: 'put_on_path'; folder: WindowsPath };
+///   | { kind: 'put_on_path'; folder: WindowsPath }
+///   | { kind: 'switch_on_firewall' };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum SetupStep {
@@ -83,6 +84,8 @@ pub enum SetupStep {
         /// The install folder added to PATH.
         folder: WindowsPath,
     },
+    /// Switch Windows Firewall on for every network.
+    SwitchOnFirewall,
 }
 
 /// What:
@@ -112,6 +115,7 @@ pub struct SetupPlan {
 /// type SetupHolds = {
 ///   folder: WindowsPath; programs_present: boolean; service_installed: boolean;
 ///   service_running: boolean; recording: boolean; on_path: boolean;
+///   firewall_on: boolean; firewall_kept_off_by_policy: boolean;
 /// };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -128,6 +132,10 @@ pub struct SetupHolds {
     pub recording: bool,
     /// Whether the install folder is on the machine PATH.
     pub on_path: bool,
+    /// Whether Windows Firewall is on for every network this PC is on.
+    pub firewall_on: bool,
+    /// Whether a policy of whoever manages this PC keeps the firewall off.
+    pub firewall_kept_off_by_policy: bool,
 }
 
 /// What:

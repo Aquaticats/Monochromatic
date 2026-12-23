@@ -94,6 +94,8 @@ struct StoppedRow {
     count: u32,
     /// How many distinct ports this program's rows cover.
     port_count: u32,
+    /// The name of one rule that blocks this program.
+    blocked_by_rule: Option<String>,
     /// The newest refusal time in Unix seconds,
     /// when known.
     last_seconds: Option<i64>,
@@ -133,6 +135,7 @@ fn add_refused_row(
     path: &WindowsPath,
     count: u32,
     port_count: u32,
+    blocked_by_rule: Option<String>,
     last_time: &str,
 ) {
     let parsed: Option<i64> = parse_iso8601_to_unix_seconds(last_time);
@@ -141,6 +144,9 @@ fn add_refused_row(
         if row.path == *path {
             row.count = row.count.saturating_add(count);
             row.port_count = row.port_count.saturating_add(port_count);
+            if row.blocked_by_rule.is_none() {
+                row.blocked_by_rule = blocked_by_rule.clone();
+            }
             if let (Some(new_time), Some(old_time)) = (parsed, row.last_seconds)
                 && new_time > old_time
             {
@@ -155,6 +161,7 @@ fn add_refused_row(
         path: path.clone(),
         count,
         port_count: port_count.max(1),
+        blocked_by_rule,
         last_seconds: parsed,
     });
 }
@@ -211,13 +218,35 @@ pub fn build_stopped_list(
     _now_unix_seconds: i64,
 ) -> (StoppedList, Vec<RefusedProgram>) {
     // `Vec::new()` starts the grouped rows empty.
+    let report: crate::environment::FirewallReport = env.firewall_report().unwrap_or_default();
+    let other_rules: Vec<wfwc_service_messages::OtherRule> =
+        env.all_other_rules().unwrap_or_default();
     let mut rows: Vec<StoppedRow> = Vec::new();
     for entry in &view.entries {
+        let mut block_rule: Option<String> = None;
+        for rule in &other_rules {
+            if rule.action != wfwc_rule_core::Action::Block || !rule.enabled {
+                continue;
+            }
+            let same_program: bool = rule
+                .application_name
+                .trim()
+                .eq_ignore_ascii_case(entry.program.as_str());
+            let same_port: bool = rule
+                .local_ports
+                .split(',')
+                .any(|part| return part.trim() == entry.port.to_string());
+            if same_program || same_port {
+                block_rule = Some(rule.name.clone());
+                break;
+            }
+        }
         add_refused_row(
             &mut rows,
             &entry.program,
             entry.refused_count,
             entry.port_count,
+            block_rule,
             entry.last_time.as_str(),
         );
     }
@@ -228,6 +257,7 @@ pub fn build_stopped_list(
     let mut refused: Vec<RefusedProgram> = Vec::new();
     for row in rows {
         let description: ProgramDescription = env.describe_program(&row.path);
+        let blocked_by_rule: Option<String> = row.blocked_by_rule.clone();
         let program: ProgramMatch = ProgramMatch {
             path: row.path.clone(),
             product_name: description.product_name.clone(),
@@ -240,6 +270,7 @@ pub fn build_stopped_list(
             program,
             last_refused_at_unix_seconds: row.last_seconds,
             port_count: row.port_count,
+            blocked_by_rule,
         });
         refused.push(RefusedProgram {
             path: row.path,
@@ -257,6 +288,7 @@ pub fn build_stopped_list(
         entries: screen_entries,
         notices,
         left_out_count: view.left_out_count,
+        outbound_allows_by_default: report.outbound_allows_without_rule,
     };
     return (list, refused);
 }

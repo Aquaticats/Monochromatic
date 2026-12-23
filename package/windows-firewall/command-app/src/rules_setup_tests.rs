@@ -437,6 +437,8 @@ fn setup_plans_asks_once_and_reports_what_holds() {
         service_running: false,
         recording: false,
         on_path: false,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
     });
     let (code, output) = run_words(&mut env, &["setup"]);
     assert_eq!(code, 0);
@@ -462,6 +464,8 @@ fn setup_enter_or_non_terminal_without_yes_changes_nothing_and_partial_holds_exi
         service_running: true,
         recording: true,
         on_path: true,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
     });
     let (code, output) = run_words(&mut enter_env, &["setup"]);
     assert_eq!(code, 1);
@@ -484,6 +488,8 @@ fn setup_enter_or_non_terminal_without_yes_changes_nothing_and_partial_holds_exi
         service_running: true,
         recording: false,
         on_path: true,
+        firewall_on: true,
+        firewall_kept_off_by_policy: false,
     });
     let (code3, output3) = run_words(&mut partial, &["setup"]);
     assert_eq!(code3, 1);
@@ -501,6 +507,8 @@ fn setup_permission_denied_and_failed_have_their_screens() {
         service_running: true,
         recording: false,
         on_path: true,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
     });
     denied.setup_outcome = SetupOutcome::PermissionDenied;
     let (code, output) = run_words(&mut denied, &["setup"]);
@@ -531,6 +539,8 @@ fn setup_plan_only_contains_wrong_items_and_every_fix_order() {
         service_running: true,
         recording: true,
         on_path: true,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
     };
     assert!(
         crate::setup_plan::plan_setup(&none_wrong, &folder)

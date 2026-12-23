@@ -267,6 +267,41 @@ pub enum ConfirmedChange {
 }
 
 /// What:
+///     `FirewallReport` is what the PC's Windows Firewall says about the network it is on.
+/// Why:
+///     Every command must say plainly when nothing decided in wfwc has any effect,
+///     and answers must say what happens to programs no rule speaks about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FirewallReport = { off_networks: string[]; kept_off_by_policy: boolean; outbound_allows_without_rule: boolean; local_rules_overruled: boolean };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FirewallReport {
+    /// The networks this PC is on whose firewall is off.
+    pub off_networks: Vec<String>,
+    /// Whether a policy of whoever manages this PC keeps the firewall off.
+    pub kept_off_by_policy: bool,
+    /// Whether Windows lets a program out when no rule speaks against it.
+    pub outbound_allows_without_rule: bool,
+    /// Whether a policy of whoever manages this PC overrules local rules.
+    pub local_rules_overruled: bool,
+}
+
+/// Building the healthy default report used by tests and before reading.
+impl Default for FirewallReport {
+    /// Returns a report with the firewall on and outgoing traffic allowed without a rule.
+    fn default() -> Self {
+        return Self {
+            off_networks: Vec::new(),
+            kept_off_by_policy: false,
+            outbound_allows_without_rule: true,
+            local_rules_overruled: false,
+        };
+    }
+}
+
+/// What:
 ///     `SetupOutcome` is what setup reported after the raised part ran:
 ///     what holds,
 ///     permission refused,
@@ -396,6 +431,14 @@ pub trait Environment {
         &mut self,
         found: u32,
     );
+    /// Reads the firewall state for the networks this PC is on.
+    fn firewall_report(&mut self) -> Result<FirewallReport, String>;
+    /// Finds a program by the word typed in the folder list PATH names, the way a terminal does.
+    fn find_program_on_path(
+        &mut self,
+        word: &str,
+    ) -> Option<wfwc_rule_core::ProgramMatch>;
+
     /// Applies one confirmed change through the raised part and the service.
     fn perform_change(
         &mut self,

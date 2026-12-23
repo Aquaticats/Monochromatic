@@ -268,7 +268,7 @@ pub fn validate_elevated_action(
         ElevatedAction::Setup {
             steps,
         } => {
-            if steps.len() > 5 {
+            if steps.len() > 6 {
                 return Some("there are more setup steps than setup has".to_string());
             }
             for step in steps {
@@ -288,7 +288,8 @@ pub fn validate_elevated_action(
                     }
                     SetupStep::InstallService
                     | SetupStep::StartService
-                    | SetupStep::SwitchOnRecording => {}
+                    | SetupStep::SwitchOnRecording
+                    | SetupStep::SwitchOnFirewall => {}
                 }
             }
             return None;

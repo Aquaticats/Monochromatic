@@ -253,6 +253,8 @@ pub fn inspect_setup() -> Result<SetupState, String> {
             service_running: false,
             recording: false,
             on_path: false,
+            firewall_off: false,
+            firewall_kept_off_by_policy: false,
         });
     }
     let programs_ok: bool = marker_ok && programs_present();
@@ -268,6 +270,18 @@ pub fn inspect_setup() -> Result<SetupState, String> {
     let on_path: bool = setup_registry::read_machine_path()
         .map(|(value, _)| return path_has_folder(value.as_str()))
         .unwrap_or(false);
+    let firewall =
+        wfwc_windows_access::firewall_policy_state().map_err(|error| return error.to_string())?;
+    let mut firewall_off: bool = false;
+    for (active, enabled) in [
+        (firewall.active_domain, firewall.domain_enabled),
+        (firewall.active_private, firewall.private_enabled),
+        (firewall.active_public, firewall.public_enabled),
+    ] {
+        if active && !enabled {
+            firewall_off = true;
+        }
+    }
     return Ok(SetupState {
         older_version: false,
         programs_present: programs_ok,
@@ -275,6 +289,8 @@ pub fn inspect_setup() -> Result<SetupState, String> {
         service_running,
         recording,
         on_path,
+        firewall_off,
+        firewall_kept_off_by_policy: firewall.local_rules_overruled,
     });
 }
 
@@ -323,6 +339,12 @@ fn run_service_command(action: &str) -> Result<(), String> {
 /// ```
 pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds, String> {
     let folder: PathBuf = folder_path();
+    for step in steps {
+        if matches!(step, ScreenSetupStep::SwitchOnFirewall) {
+            wfwc_windows_access::switch_firewall_on()
+                .map_err(|error| return format!("cannot switch on Windows Firewall: {error}"))?;
+        }
+    }
     let probe_before = setup_system::service_probe();
     let mut service_was_running: bool = probe_before.running;
     std::fs::create_dir_all(folder.as_path())
@@ -376,6 +398,7 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
                     }
                 }
             }
+            ScreenSetupStep::SwitchOnFirewall => {}
             ScreenSetupStep::PutOnPath {
                 ..
             } => {
@@ -391,6 +414,21 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
         }
     }
     let probe_after = setup_system::service_probe();
+    let after_firewall =
+        wfwc_windows_access::firewall_policy_state().map_err(|error| return error.to_string())?;
+    let mut firewall_still_off: bool = false;
+    for (active, enabled) in [
+        (after_firewall.active_domain, after_firewall.domain_enabled),
+        (
+            after_firewall.active_private,
+            after_firewall.private_enabled,
+        ),
+        (after_firewall.active_public, after_firewall.public_enabled),
+    ] {
+        if active && !enabled {
+            firewall_still_off = true;
+        }
+    }
     let holds: ScreenSetupHolds = ScreenSetupHolds {
         folder: install_folder(),
         programs_present: programs_present(),
@@ -400,6 +438,8 @@ pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds
         on_path: setup_registry::read_machine_path()
             .map(|(value, _)| return path_has_folder(value.as_str()))
             .unwrap_or(false),
+        firewall_on: !firewall_still_off,
+        firewall_kept_off_by_policy: after_firewall.local_rules_overruled,
     };
     return Ok(holds);
 }

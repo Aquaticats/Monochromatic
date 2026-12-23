@@ -101,6 +101,7 @@ pub(super) fn stopped_entry(
         program,
         last_refused_at_unix_seconds,
         port_count: 1,
+        blocked_by_rule: None,
     };
 }
 

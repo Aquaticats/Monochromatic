@@ -116,13 +116,14 @@ fn setup_step_label(step: &SetupStep) -> String {
         SetupStep::InstallService => return "install the background service".to_string(),
         SetupStep::StartService => return "start the background service".to_string(),
         SetupStep::SwitchOnRecording => {
-            return "switch on recording of refused connections".to_string();
+            return "remember what Windows stops, so wfwc can list it".to_string();
         }
         SetupStep::PutOnPath {
-            folder,
+            ..
         } => {
-            return format!("put {} on the PATH", folder.as_str());
+            return "make the word wfwc work in every terminal".to_string();
         }
+        SetupStep::SwitchOnFirewall => return "switch on Windows Firewall".to_string(),
     }
 }
 
@@ -151,9 +152,54 @@ pub fn setup_plan_screen(plan: &SetupPlan) -> Screen {
         let label: String = setup_step_label(step);
         let text: String = format!("{prefix}{label}");
         lines.push(Line::plain(&text));
+        if matches!(step, SetupStep::SwitchOnFirewall) {
+            lines.push(Line::plain(
+                "     It may change what reaches this PC: programs Windows blocks by default, mostly ones waiting for visitors, stop getting through. wfwc will list them.",
+            ));
+        }
     }
     lines.push(Line::empty());
     return Screen::new(lines, Some(confirmation_question()));
+}
+
+/// What:
+///     `switch_firewall_confirmation_screen` asks whether to switch on Windows Firewall and says what may change.
+/// Why:
+///     Switching the firewall on is one step of the list that the person may decline while the rest of setup still happens.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function switchFirewallConfirmationScreen(): Screen
+/// ```
+pub fn switch_firewall_confirmation_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([
+        Line::plain(
+            "  Windows Firewall is off for a network this PC is on. Switching it on may change what reaches this PC:",
+        ),
+        Line::plain(
+            "  programs Windows blocks by default, mostly ones waiting for visitors, stop getting through. wfwc will list them.",
+        ),
+        Line::plain("  The rest of setup still happens if you leave it off."),
+        Line::empty(),
+    ]);
+    return Screen::new(lines, Some(confirmation_question()));
+}
+
+/// What:
+///     `firewall_kept_off_screen` says a policy of whoever manages this PC keeps the firewall off.
+/// Why:
+///     Setup offers no switch-on step when policy keeps it off,
+///     and says that plainly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function firewallKeptOffScreen(): Screen
+/// ```
+pub fn firewall_kept_off_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([Line::plain(
+        "  A policy of whoever manages this PC keeps Windows Firewall off, so setup cannot switch it on.",
+    )]);
+    return Screen::new(lines, None);
 }
 
 /// What:
@@ -171,7 +217,8 @@ pub fn setup_holds_screen(holds: &SetupHolds) -> Screen {
         && holds.service_installed
         && holds.service_running
         && holds.recording
-        && holds.on_path;
+        && holds.on_path
+        && (holds.firewall_on || holds.firewall_kept_off_by_policy);
     // `Vec::new()` starts the outcome lines empty before the summary line.
     let mut lines: Vec<Line> = Vec::new();
     if all_hold {
@@ -199,16 +246,28 @@ pub fn setup_holds_screen(holds: &SetupHolds) -> Screen {
         lines.push(Line::plain("  The background service is not installed."));
     }
     if holds.recording {
-        lines.push(Line::plain("  Refused connections are recorded."));
+        lines.push(Line::plain("  wfwc remembers what Windows stops."));
     } else {
-        lines.push(Line::plain("  Refused connections are not recorded."));
+        lines.push(Line::plain("  wfwc does not remember what Windows stops."));
     }
     if holds.on_path {
+        lines.push(Line::plain("  The word wfwc works in every new terminal."));
+    } else {
+        lines.push(Line::plain("  The word wfwc does not work in terminals."));
+    }
+    if holds.firewall_on {
+        lines.push(Line::plain("  Windows Firewall is on."));
+    } else if holds.firewall_kept_off_by_policy {
         lines.push(Line::plain(
-            "  wfwc is on the PATH. Open a new terminal to use it.",
+            "  A policy of whoever manages this PC keeps Windows Firewall off, so nothing decided in wfwc has an effect.",
         ));
     } else {
-        lines.push(Line::plain("  wfwc is not on the PATH."));
+        lines.push(Line::plain(
+            "  Windows Firewall is still off, so nothing decided in wfwc has an effect until it is on.",
+        ));
+        lines.push(Line::plain(
+            "  To switch it on, run wfwc setup in a terminal.",
+        ));
     }
     return Screen::new(lines, None);
 }

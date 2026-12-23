@@ -78,13 +78,23 @@ pub(super) fn folder_program_count(
             .map_err(|error| return error.to_string());
         let _ = sender.send(result);
     });
-    let first = receiver.recv_timeout(std::time::Duration::from_millis(400));
-    // `match` prints the still-searching screen only when the walk is slow.
+    let first = receiver.recv_timeout(std::time::Duration::from_millis(1000));
+    // `match` prints the still-searching screen only when the walk is slow and a terminal is there.
     match first {
         Ok(result) => return result,
         Err(_) => {
-            let screen = wfwc_rule_core::screen::still_searching_screen(path);
-            crate::output::show_screen(env, &screen);
+            if crate::win::console::is_terminal() {
+                let screen = wfwc_rule_core::screen::still_searching_screen(path);
+                let color: bool = crate::win::console::color_enabled();
+                let text: String = wfwc_rule_core::screen::render_screen(
+                    &screen,
+                    wfwc_rule_core::screen::RenderOptions::new(
+                        crate::win::console::terminal_width(),
+                        color,
+                    ),
+                );
+                crate::win::console::write_progress_line(text.trim_end_matches('\n'));
+            }
             return receiver.recv().unwrap_or_else(|_| {
                 return Err("the folder search ended without an answer".to_string());
             });

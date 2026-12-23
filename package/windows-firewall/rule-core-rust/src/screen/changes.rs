@@ -192,9 +192,13 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
     if let Some(folder) = folder_note {
         let folder_text: String = sanitized_path(&folder.path);
         let other: usize = folder.other_programs_blocked;
-        if other == 1 {
+        if other == 0 {
             lines.push(indented_line(&format!(
-                "You blocked its folder, {folder_text}. The other 1 stays blocked."
+                "You blocked its folder, {folder_text}."
+            )));
+        } else if other == 1 {
+            lines.push(indented_line(&format!(
+                "You blocked its folder, {folder_text}. The other program stays blocked."
             )));
         } else {
             lines.push(indented_line(&format!(
@@ -319,6 +323,9 @@ pub fn open_port_confirmation_screen(request: &OpenPortRequest) -> Screen {
         lines.push(indented_line(&format!(
             "{name} is waiting for visitors on port {port}."
         )));
+        let path_spans: Vec<Span> =
+            Vec::from([Span::plain("  "), Span::unbreakable(program.path.as_str())]);
+        lines.push(Line::new(path_spans));
         if let Some(rule) = blocking {
             let rule_name: String = sanitize_external(&rule.name);
             if rule.came_with_windows {

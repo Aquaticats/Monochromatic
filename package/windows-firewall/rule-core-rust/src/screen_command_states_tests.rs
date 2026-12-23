@@ -37,6 +37,7 @@ fn command_progress_and_stopped_notes_match_the_file() {
         entries: vec![ports_entry],
         notices: StatusNotices::all_good(),
         left_out_count: 0,
+        outbound_allows_by_default: false,
     };
     assert_screen_matches_section(
         &stopped_list_screen(&ports_list, NOW),
@@ -53,6 +54,7 @@ fn command_progress_and_stopped_notes_match_the_file() {
         entries: vec![stopped_entry(sharex, None)],
         notices: StatusNotices::all_good(),
         left_out_count: 5,
+        outbound_allows_by_default: false,
     };
     assert_screen_matches_section(
         &stopped_list_screen(&left_out_list, NOW),
@@ -125,6 +127,8 @@ fn setup_screens_match_the_file() {
         service_running: true,
         recording: true,
         on_path: true,
+        firewall_on: true,
+        firewall_kept_off_by_policy: false,
     };
     assert_screen_matches_section(
         &setup_holds_screen(&holds),

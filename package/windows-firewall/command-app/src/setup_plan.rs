@@ -67,6 +67,10 @@ pub struct SetupState {
     pub recording: bool,
     /// Whether the install folder is on the machine PATH.
     pub on_path: bool,
+    /// Whether Windows Firewall is off for a network this PC is on.
+    pub firewall_off: bool,
+    /// Whether a policy of whoever manages this PC keeps the firewall off.
+    pub firewall_kept_off_by_policy: bool,
 }
 
 /// What:
@@ -106,6 +110,9 @@ pub fn plan_setup(
 ) -> SetupPlan {
     // `Vec::new()` starts the list of needed steps empty.
     let mut steps: Vec<SetupStep> = Vec::new();
+    if state.firewall_off && !state.firewall_kept_off_by_policy {
+        steps.push(SetupStep::SwitchOnFirewall);
+    }
     if !state.programs_present {
         steps.push(SetupStep::PutPrograms {
             folder: folder.clone(),

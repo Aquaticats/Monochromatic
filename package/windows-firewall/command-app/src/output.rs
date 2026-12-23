@@ -67,7 +67,10 @@ pub fn show_screen(
     screen: &Screen,
 ) {
     let options: RenderOptions = render_options(env);
-    let text: String = screen.render(options);
+    let mut text: String = screen.render(options);
+    if screen.question.is_some() && env.is_terminal() && text.ends_with('\n') {
+        text.pop();
+    }
     env.write_text(text.as_str());
 }
 

@@ -76,10 +76,12 @@ use wfwc_rule_core::WindowsPath;
 use wfwc_rule_core::screen::{
     Screen,
     change_failed_screen,
+    firewall_kept_off_screen,
     permission_window_screen,
     setup_holds_screen,
     setup_older_version_screen,
     setup_plan_screen,
+    switch_firewall_confirmation_screen,
 };
 /// What:
 ///     This import brings the names below into this file.
@@ -105,7 +107,8 @@ fn all_hold(holds: &SetupHolds) -> bool {
         && holds.service_installed
         && holds.service_running
         && holds.recording
-        && holds.on_path;
+        && holds.on_path
+        && (holds.firewall_on || holds.firewall_kept_off_by_policy);
 }
 
 /// What:
@@ -138,6 +141,10 @@ pub fn run_setup(
         show_screen(env, &screen);
         return 1;
     }
+    if state.firewall_off && state.firewall_kept_off_by_policy {
+        let policy: Screen = firewall_kept_off_screen();
+        show_screen(env, &policy);
+    }
     let folder: WindowsPath = env.install_folder();
     let plan: SetupPlan = plan_setup(&state, &folder);
     let plan_screen: Screen = setup_plan_screen(&plan);
@@ -148,11 +155,25 @@ pub fn run_setup(
     if !confirm_screen(env, &plan_screen, yes) {
         return 1;
     }
+    let mut steps: Vec<SetupStep> = plan.steps.clone();
+    if steps
+        .iter()
+        .any(|step| return matches!(step, SetupStep::SwitchOnFirewall))
+    {
+        let firewall_screen: Screen = switch_firewall_confirmation_screen();
+        if confirm_screen(env, &firewall_screen, yes) {
+            // The firewall step stays in the list.
+        } else {
+            steps.retain(|step| return !matches!(step, SetupStep::SwitchOnFirewall));
+            if steps.is_empty() {
+                return 0;
+            }
+        }
+    }
     if !env.is_elevated() {
         let permission: Screen = permission_window_screen();
         show_screen(env, &permission);
     }
-    let steps: Vec<SetupStep> = plan.steps.clone();
     let performed: SetupOutcome = env.perform_setup(steps.as_slice());
     let holds: SetupHolds = match performed {
         SetupOutcome::Done(value) => value,

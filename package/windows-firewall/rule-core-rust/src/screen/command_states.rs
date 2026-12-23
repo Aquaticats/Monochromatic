@@ -196,7 +196,11 @@ pub fn allowed_but_refused_screen(
         Line::plain(&format!(
             "  A rule named \"{rule_text}\" blocks it, and Windows lets a block win over an allow."
         )),
-        command_line("  To find that rule:  ", "wfwc rules", ""),
+        command_line(
+            "  To find that rule:  ",
+            &format!("wfwc rules {rule_text}"),
+            "",
+        ),
     ]);
     return Screen::new(lines, None);
 }
@@ -253,5 +257,52 @@ pub fn empty_word_screen() -> Screen {
         Line::plain("  Type a program name, a full path, or a number from the list."),
         command_line("  See what was stopped:  ", "wfwc", ""),
     ]);
+    return Screen::new(lines, None);
+}
+/// What:
+///     `firewall_off_screen` says Windows Firewall is off for a network this PC is on,
+///     so nothing decided in wfwc has any effect.
+/// Why:
+///     A firewall that is off makes every answer ineffective,
+///     and the person is told before any list or change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function firewallOffScreen(networks: string): Screen
+/// ```
+pub fn firewall_off_screen(
+    networks: &str,
+    kept_off_by_policy: bool,
+) -> Screen {
+    let safe: String = sanitize_external(networks);
+    if kept_off_by_policy {
+        let lines: Vec<Line> = Vec::from([Line::plain(&format!(
+            "  A policy of whoever manages this PC keeps Windows Firewall off for {safe}, so nothing decided here has any effect."
+        ))]);
+        return Screen::new(lines, None);
+    }
+    let lines: Vec<Line> = Vec::from([
+        Line::plain(&format!(
+            "  Windows Firewall is off for {safe}, so nothing decided here has any effect."
+        )),
+        Line::plain("  To switch it on, run wfwc setup."),
+    ]);
+    return Screen::new(lines, None);
+}
+
+/// What:
+///     `firewall_policy_screen` says a policy of the organization overrules the local rules.
+/// Why:
+///     When policy overrules local rules,
+///     nothing decided in wfwc has any effect and the person is told first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function firewallPolicyScreen(): Screen
+/// ```
+pub fn firewall_policy_screen() -> Screen {
+    let lines: Vec<Line> = Vec::from([Line::plain(
+        "  A policy of whoever manages this PC overrules the rules here, so nothing decided here has any effect.",
+    )]);
     return Screen::new(lines, None);
 }

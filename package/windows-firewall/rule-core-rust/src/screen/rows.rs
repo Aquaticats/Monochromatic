@@ -37,7 +37,6 @@ use crate::screen::text::{
     display_width,
     format_ago,
     format_count,
-    parent_text,
     sanitize_external,
 };
 /// What:
@@ -110,30 +109,60 @@ pub(crate) fn sanitized_path(path: &WindowsPath) -> String {
 }
 
 /// What:
-///     `program_display_name` chooses the name a screen shows for a program:
-///     `a Windows service` for a shared host,
-///     its product name when it has one,
-///     otherwise its file name.
+///     `program_display_name` writes the name a screen shows for a program:
+///     its file name first,
+///     then its product name in parentheses when that adds something.
 /// Why:
-///     People know programs by product names,
-///     while `svchost.exe` needs the shared-service name because its path does not say which service it hosts.
+///     A product name is written by the maker of the file and may say anything,
+///     so the file name always comes first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function programDisplayName(program: ProgramMatch): string
 /// ```
 pub(crate) fn program_display_name(program: &ProgramMatch) -> String {
+    let file_name: String = program_file_name(&program.path);
     if program.runs_many_services {
-        return "a Windows service".to_string();
+        return format!("{file_name} (a Windows service)");
     }
     // `.as_deref()` lends the owned product name as `Option<&str>`, which does not move it.
     let product: Option<&str> = program.product_name.as_deref();
-    if let Some(name) = product
-        && !name.trim().is_empty()
-    {
-        return sanitize_external(name);
+    let label: String = name_with_product(&file_name, product);
+    if label != file_name {
+        return label;
     }
-    return program_file_name(&program.path);
+    return file_name;
+}
+
+/// What:
+///     `name_with_product` writes a file name and adds its product name in parentheses when that adds something.
+/// Why:
+///     A product name is written by the file's maker and never replaces the file name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nameWithProduct(fileName: string, product: string | undefined): string
+/// ```
+pub(crate) fn name_with_product(
+    file_name: &str,
+    product: Option<&str>,
+) -> String {
+    let Some(name) = product else {
+        return file_name.to_string();
+    };
+    let clean: String = sanitize_external(name);
+    let trimmed: &str = clean.trim();
+    let stem: &str = match file_name.rsplit_once('.') {
+        Some((before, _)) => before,
+        None => file_name,
+    };
+    if trimmed.is_empty()
+        || trimmed.eq_ignore_ascii_case(stem)
+        || trimmed.eq_ignore_ascii_case(file_name)
+    {
+        return file_name.to_string();
+    }
+    return format!("{file_name} ({trimmed})");
 }
 
 /// What:
@@ -214,6 +243,10 @@ pub(crate) fn stopped_rows(
         if entry.port_count > 1 {
             value_parts.push(format!("on {} ports", entry.port_count));
         }
+        if let Some(rule_name) = &entry.blocked_by_rule {
+            let clean_rule: String = sanitize_external(rule_name);
+            value_parts.push(format!("blocked by \"{clean_rule}\""));
+        }
         if entry.program.runs_many_services {
             value_parts.push("Windows does not say which one".to_string());
         } else {
@@ -249,11 +282,7 @@ pub(crate) fn stopped_rows(
         let detail_span: usize = spans.len();
         spans.push(Span::plain(&value));
         lines.push(Line::new(spans).with_detail_hang(detail_span, value_column, prefix_width));
-        let location: String = if entry.program.runs_many_services {
-            sanitized_path(&entry.program.path)
-        } else {
-            sanitize_external(&parent_text(entry.program.path.as_str()))
-        };
+        let location: String = sanitized_path(&entry.program.path);
         let indent: String = " ".repeat(prefix_width);
         let path_spans: Vec<Span> = Vec::from([Span::plain(&indent), Span::unbreakable(&location)]);
         lines.push(Line::new(path_spans));

@@ -28,6 +28,14 @@ use std::io::{
     IsTerminal,
     Write,
 };
+/// What:
+///     `std::sync::atomic::{ AtomicUsize, Ordering }` remembers the width of the progress line shown.
+/// Why:
+///     The next progress line and the next screen overwrite that one line instead of adding lines.
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
 
 /// What:
 ///     `windows::Win32::Foundation::{ HANDLE, INVALID_HANDLE_VALUE }` are the standard handle values.
@@ -74,6 +82,11 @@ use windows::Win32::System::Console::{
 /// const DEFAULT_WIDTH = 80;
 /// ```
 const DEFAULT_WIDTH: usize = 80;
+/// What:
+///     `PROGRESS_WIDTH` is the display width of the progress line currently on screen.
+/// Why:
+///     A later progress line or final screen clears exactly what was written there.
+static PROGRESS_WIDTH: AtomicUsize = AtomicUsize::new(0);
 
 /// What:
 ///     `is_terminal` reports whether both input and output are a terminal.
@@ -181,6 +194,13 @@ pub fn terminal_width() -> usize {
 /// function writeText(text: string): void { process.stdout.write(text); }
 /// ```
 pub fn write_text(text: &str) {
+    let previous: usize = PROGRESS_WIDTH.swap(0, Ordering::SeqCst);
+    if previous > 0 {
+        let mut stdout = std::io::stdout();
+        let spaces: String = " ".repeat(previous);
+        let _ = write!(stdout, "\r{spaces}\r");
+        let _ = stdout.flush();
+    }
     let mut output = std::io::stdout().lock();
     let _ = output.write_all(text.as_bytes());
     let _ = output.flush();
@@ -221,5 +241,24 @@ pub fn write_progress(found: u32) {
         &screen,
         wfwc_rule_core::screen::RenderOptions::new(terminal_width(), color),
     );
-    write_text(text.as_str());
+    write_progress_line(text.trim_end_matches('\n'));
+}
+
+/// What:
+///     `write_progress_line` writes the still-searching line in place on one line.
+/// Why:
+///     Progress updates replace the line instead of adding a new line each time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeProgressLine(text: string): void
+/// ```
+pub fn write_progress_line(text: &str) {
+    let width: usize = wfwc_rule_core::screen::display_width(text);
+    let previous: usize = PROGRESS_WIDTH.swap(width, Ordering::SeqCst);
+    let padding: usize = previous.saturating_sub(width);
+    let spaces: String = " ".repeat(padding);
+    let mut stdout = std::io::stdout();
+    let _ = write!(stdout, "\r{text}{spaces}");
+    let _ = stdout.flush();
 }

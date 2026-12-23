@@ -285,9 +285,22 @@ pub fn apply_confirmed_change(
     confirmed_changes(change, &mut requests);
     // `Vec::new()` starts the per-request replies empty.
     let mut answers: Vec<ChangeAnswer> = Vec::new();
+    let folder_change: bool = matches!(
+        change,
+        ConfirmedChange::PutAnswer {
+            answer,
+            ..
+        } if matches!(answer.target, wfwc_rule_core::Target::Folder { .. })
+    );
+    let started = std::time::Instant::now();
     for request in &requests {
+        let mut progress = |found: u32| {
+            if folder_change && started.elapsed() >= std::time::Duration::from_secs(1) {
+                on_progress(found);
+            }
+        };
         let answer: ChangeAnswer =
-            crate::win::pipe_client::send_change_with_progress(request, on_progress);
+            crate::win::pipe_client::send_change_with_progress(request, &mut progress);
         if !matches!(answer, ChangeAnswer::Changed { .. } | ChangeAnswer::Undone) {
             return answer;
         }
@@ -334,7 +347,9 @@ pub fn run_elevated_file(path: &str) -> i32 {
                         change,
                     } => ElevatedResult::Change {
                         answer: apply_confirmed_change(change.as_ref(), &mut |found| {
-                            crate::win::console::write_progress(found);
+                            if crate::win::console::is_terminal() {
+                                crate::win::console::write_progress(found);
+                            }
                         }),
                     },
                     ElevatedAction::Setup {

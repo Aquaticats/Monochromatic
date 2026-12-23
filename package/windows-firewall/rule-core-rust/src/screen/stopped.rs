@@ -301,12 +301,14 @@ pub fn stopped_list_screen(
         }
         return Screen::new(lines, None);
     }
+    let heading_text: &str = if list.outbound_allows_by_default {
+        "Stopped today, because a rule blocks them:"
+    } else {
+        "Stopped today, because nothing allows them yet:"
+    };
     let heading_spans: Vec<Span> = Vec::from([
         Span::plain("  "),
-        Span::styled(
-            "Stopped today, because nothing allows them yet:",
-            Emphasis::Heading,
-        ),
+        Span::styled(heading_text, Emphasis::Heading),
     ]);
     lines.push(Line::new(heading_spans));
     lines.push(Line::empty());
@@ -319,8 +321,13 @@ pub fn stopped_list_screen(
             "program",
             "programs",
         );
+        let verb: &str = if list.left_out_count == 1 {
+            "was"
+        } else {
+            "were"
+        };
         lines.push(Line::plain(&format!(
-            "  {more} were left out because the list is full."
+            "  {more} {verb} left out because the list is full."
         )));
     }
     lines.push(Line::empty());
@@ -407,11 +414,12 @@ pub fn no_match_screen(word: &str) -> Screen {
     let first: String =
         format!("  No program called {word_text} was stopped, is running, or is known to Windows.");
     lines.push(Line::plain(&first));
-    lines.push(command_line(
-        "  Start it once and look again with  ",
-        "wfwc",
-        " , or give its full path.",
-    ));
+    let spans: Vec<Span> = Vec::from([
+        Span::plain("  Start it once and look again with "),
+        Span::styled("wfwc", Emphasis::Command),
+        Span::plain(", or give its full path."),
+    ]);
+    lines.push(Line::new(spans));
     return Screen::new(lines, None);
 }
 
