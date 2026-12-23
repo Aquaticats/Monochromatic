@@ -3,8 +3,24 @@
 //! so the resolver host's installed version cannot decide.
 //! A different program with an otherwise equally good score must still produce the normal tie error.
 
+/// Imports the borrowed-or-owned string type.
+/// `Cow` keeps a borrowed asset name unless the glibc suffix must be trimmed into an owned one;
+/// its siblings `&str` and `String` can only borrow or only own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a string is always a value.
+/// ```
 use std::borrow::Cow;
 
+/// Imports the platform checks.
+/// `is_macos` and `is_musl` say whether the target platform is macOS or musl,
+/// where a glibc requirement says nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isMacos, isMusl } from '../update_resolve.ts';
+/// ```
 use super::{
     is_macos,
     is_musl,
