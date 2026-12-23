@@ -1,7 +1,16 @@
 //! Controls for turning a parsed Security event 5157 into a refused connection.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `use super::*;` pulls every name of the file `refused_connection.rs` into this test module,
+///     including its private direction codes and `refused_connection_from_event`.
+/// Why:
+///     The controls below pass those codes as test event fields
+///     and read the parser's answer directly from the same module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as refusedConnection from './refused_connection.ts';
+/// ```
 use super::*;
 
 /// What:
@@ -20,10 +29,23 @@ fn event(
     id: u32,
     fields: &[(&str, &str)],
 ) -> WindowsEvent {
+    // `BTreeMap::new()` starts the field map empty; keys are sorted,
+    // unlike a `HashMap` where order would vary between runs.
     let mut data: BTreeMap<String, String> = BTreeMap::new();
     for (name, value) in fields {
+        // What:     `.to_string()` copies each borrowed `&str` from the test's literal list
+        //           into an owned `String` the map can keep.
+        // Why:      `WindowsEvent` owns its field names and values.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // data.set(name, value);
+        // ```
         data.insert(name.to_string(), value.to_string());
     }
+    // `return WindowsEvent { ... }` builds the event value:
+    // `id` is the shorthand field, `time` is an owned timestamp text,
+    // and `data` moves the map into the struct.
     return WindowsEvent {
         id,
         time: "2026-12-22T19:29:47.0878197Z".to_string(),
@@ -33,6 +55,8 @@ fn event(
 
 /// One mapping from a device path to drive `C`.
 fn mappings() -> Vec<DeviceMapping> {
+    // `vec![...]` builds a heap list of one mapping,
+    // and `.to_string()` copies the device path into an owned `String`.
     return vec![DeviceMapping {
         device: r"\Device\HarddiskVolume2".to_string(),
         drive_letter: 'C',
@@ -42,6 +66,14 @@ fn mappings() -> Vec<DeviceMapping> {
 /// An outbound refusal names the source as local and the destination as the other side.
 #[test]
 fn outbound_refusal_reads_both_ports_and_remote_address() {
+    // What:     `event(5157, &[...])` builds a parsed event from a fixed field list;
+    //           `&` lends the list of pairs to the call instead of moving it.
+    // Why:      These controls have no event log, so they feed the parser one event by hand.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parsed = event(5157, [['Application', '...'], ['Direction', '%%14593'], ...]);
+    // ```
     let parsed: WindowsEvent = event(
         5157,
         &[
@@ -57,6 +89,14 @@ fn outbound_refusal_reads_both_ports_and_remote_address() {
             ("Protocol", "6"),
         ],
     );
+    // What:     `refused_connection_from_event(&parsed, &mappings())` lends the event and the mapping list
+    //           and `.expect("...")` unwraps the `Option`, panicking with that message if it is `None`.
+    // Why:      A well-formed 5157 event must parse, so `None` would be a bug.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = refusedConnectionFromEvent(parsed, mappings())!;
+    // ```
     let found: RefusedConnection =
         refused_connection_from_event(&parsed, &mappings()).expect("the event is a refusal");
     assert_eq!(found.program, r"C:\windows\system32\cmd.exe");
@@ -97,6 +137,7 @@ fn inbound_refusal_swaps_local_and_remote_sides() {
 #[test]
 fn other_events_and_bad_fields_are_ignored() {
     let other_id: WindowsEvent = event(5152, &[("Direction", DIRECTION_OUTBOUND_CODE)]);
+    // `None` is the absent `Option` variant; `assert_eq!` compares the parser's answer against it.
     assert_eq!(refused_connection_from_event(&other_id, &mappings()), None);
     let other_direction: WindowsEvent = event(5157, &[("Direction", "%%1")]);
     assert_eq!(
@@ -127,6 +168,8 @@ fn unknown_protocol_is_kept() {
             ("Protocol", "1"),
         ],
     );
+    // `ConnectionProtocol::Other(1)` is the enum variant that keeps a protocol number
+    // outside `Tcp` and `Udp`, here 1 (ICMP).
     let found: RefusedConnection =
         refused_connection_from_event(&parsed, &mappings()).expect("the event is a refusal");
     assert_eq!(found.protocol, ConnectionProtocol::Other(1));
@@ -135,6 +178,8 @@ fn unknown_protocol_is_kept() {
 /// The recent query names event 5157 and the span in milliseconds.
 #[test]
 fn recent_query_names_event_and_milliseconds() {
+    // `Duration::from_secs(3)` builds the three-second look-back span
+    // that the query below turns into milliseconds.
     let query: String = recent_refused_query(std::time::Duration::from_secs(3));
     assert_eq!(
         query,

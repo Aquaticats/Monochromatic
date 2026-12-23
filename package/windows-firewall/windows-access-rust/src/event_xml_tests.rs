@@ -1,8 +1,16 @@
 //! Controls for reading event number,
 //! time and named data from event XML.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `use super::*;` pulls `WindowsEvent` and `parse_event_xml` out of `event_xml.rs` into this test module,
+///     its private helpers included.
+/// Why:
+///     The controls below feed XML text to the parser and read the parsed fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as eventXml from './event_xml.ts';
+/// ```
 use super::*;
 
 /// The measured 5157 event XML yields its number,
@@ -23,6 +31,15 @@ fn refused_connection_event_xml_is_read() {
     let event: WindowsEvent = parse_event_xml(xml);
     assert_eq!(event.id, 5157);
     assert_eq!(event.time, "2026-12-22T19:29:47.0878197Z");
+    // What:     `.get("Application")` looks a field name up and returns `Option<&String>`;
+    //           `.map(String::as_str)` turns the inner value into a string slice,
+    //           and `Some(...)` wraps the expected slice for the `assert_eq!`.
+    // Why:      The field map is an `Option` lookup because a missing data name must show as `None`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.equal(event.data.get('Application'), '\\device\\...');
+    // ```
     assert_eq!(
         event.data.get("Application").map(String::as_str),
         Some(r"\device\harddiskvolume2\windows\system32\cmd.exe")
@@ -46,8 +63,10 @@ fn xml_entity_is_decoded_in_data() {
 /// Empty or malformed text yields an event with no number and no data.
 #[test]
 fn empty_and_malformed_xml_yield_empty_event() {
+    // `WindowsEvent::default()` builds the all-zero event the parser returns on bad input.
     assert_eq!(parse_event_xml(""), WindowsEvent::default());
     let broken: WindowsEvent = parse_event_xml("<Event><System>");
     assert_eq!(broken.id, 0);
+    // `.is_empty()` checks the field map has no entries.
     assert!(broken.data.is_empty());
 }
