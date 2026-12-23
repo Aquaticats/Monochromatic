@@ -99,6 +99,12 @@ With about 2000 rules in Windows Firewall:
 The service:
 
 - With 49 folders holding 2009 programs it uses 0.25 percent of one processor core while idle.
+- It answers 0.7 to 0.8 s after its start,
+  in five starts with 1302 refusals of that day in the log of Windows,
+  and lists every program among the 1000 newest at once.
+  Two things keep it that fast:
+  comparing two paths makes no copies of them,
+  and a refusal is held against all decisions together and not against one after the other.
 - A program of 500 MB seen for the first time takes about 12 s to check.
   Others are answered within 0.12 s meanwhile.
 
