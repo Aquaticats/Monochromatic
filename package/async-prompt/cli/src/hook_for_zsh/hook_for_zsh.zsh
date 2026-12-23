@@ -225,6 +225,10 @@ __async_prompt_winch() {
 # person already had.
 __async_prompt_load() {
   emulate -L zsh
+  # `emulate -L zsh` turns on `local_traps`, which resets a trap set inside a
+  # function when the function returns. Turning it off for this function keeps
+  # `TRAPWINCH` defined after the load function returns.
+  setopt no_local_traps
   typeset -ga precmd_functions preexec_functions
   if (( ${precmd_functions[(Ie)__async_prompt_prompt]} == 0 )); then
     precmd_functions+=(__async_prompt_prompt)
