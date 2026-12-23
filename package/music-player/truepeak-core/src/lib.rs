@@ -122,6 +122,22 @@ pub mod cache_store;
 #[cfg(feature = "service")]
 pub mod appended_records;
 
+/// One library's cache files kept in its music folder (behind `service`).
+/// What:
+///     `pub mod music_folder_library;` declares the shared logic that opens the own two files,
+/// takes over other devices' files,
+/// writes batches,
+/// notes positions and rewrites under the next number.
+/// Why:
+///     Both apps share one set of cache rules while each implements only the folder operations its platform allows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as musicFolderLibrary from "./music_folder_library.ts";
+/// ```
+#[cfg(feature = "service")]
+pub mod music_folder_library;
+
 /// The facts of one music library held in memory (behind `service`).
 /// What:
 ///     `pub mod facts_of_a_library;` declares the module that recognizes files,

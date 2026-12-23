@@ -1,29 +1,5 @@
 //! Streaming reader for the appended-record file with bounded memory and linear resynchronization.
 
-/// Import the cross-platform positioned read helper from the cache store.
-/// What:
-///     `read_exact_at` fills a byte slice from a file offset without moving the file cursor.
-/// Why:
-///     Reading through an already-open file works even after its path is gone,
-///     and one shared helper covers Unix `pread` and Windows `seek_read`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readExactAt } from "../cache_store";
-/// ```
-use crate::cache_store::read_exact_at;
-/// Import the file type the reader works on.
-/// What:
-///     `std::fs::File` is an open operating-system file handle.
-/// Why:
-///     The module reads and writes only through an open file,
-///     never through a path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { FileHandle } from "node:fs/promises";
-/// ```
-use std::fs::File;
 /// Import the standard I/O result type.
 /// What:
 ///     `io::Result` carries operating-system read errors.
@@ -107,6 +83,7 @@ use super::decoding::decode_payload;
 /// ```ts
 /// import type { ReadOutcome, ReadStats, Record } from "./types";
 /// ```
+use super::record_file::RecordFile;
 use super::types::{
     ReadOutcome,
     ReadStats,
@@ -130,7 +107,7 @@ const WINDOW_BYTES: usize = 64 * 1024;
 /// ```ts
 /// function startStatus(file: FileHandle): StartStatus { ... }
 /// ```
-pub(super) fn start_status(file: &File) -> io::Result<StartStatus> {
+pub(super) fn start_status(file: &dyn RecordFile) -> io::Result<StartStatus> {
     // What:     `let file_len = file.metadata()?.len()`. The open file's length.
     // Why:      A shorter file cannot hold the twelve-byte header.
     //
@@ -138,7 +115,7 @@ pub(super) fn start_status(file: &File) -> io::Result<StartStatus> {
     // ```ts
     // const fileLen = (await file.stat()).size;
     // ```
-    let file_len = file.metadata()?.len();
+    let file_len = file.len()?;
     if file_len < HEADER_LEN as u64 {
         return Ok(StartStatus::Unrecognized);
     }
@@ -157,7 +134,7 @@ pub(super) fn start_status(file: &File) -> io::Result<StartStatus> {
     // ```ts
     // await readExactAt(file, header, 0);
     // ```
-    read_exact_at(file, &mut header, 0)?;
+    file.read_exact_at(&mut header, 0)?;
     // What:     `Ok(parse_header(&header))`. Tail -> return.
     // Why:      Report current,
     //           newer,
@@ -182,7 +159,7 @@ pub(super) fn start_status(file: &File) -> io::Result<StartStatus> {
 /// function readRecords(file: FileHandle, onRecord: (record: Record) => void): ReadOutcome { ... }
 /// ```
 pub fn read_records<F>(
-    file: &File,
+    file: &dyn RecordFile,
     mut on_record: F,
 ) -> io::Result<ReadOutcome>
 where
@@ -195,7 +172,7 @@ where
     // ```ts
     // const fileLen = (await file.stat()).size;
     // ```
-    let file_len = file.metadata()?.len();
+    let file_len = file.len()?;
     // What:     `let mut scanner = Scanner::new(file, file_len)`. The bounded sliding-window reader.
     // Why:      Every byte read and hashed is counted in its statistics.
     //
@@ -587,7 +564,7 @@ where
 /// ```
 struct Scanner<'a> {
     /// The open file being scanned.
-    file: &'a File,
+    file: &'a dyn RecordFile,
     /// Total length of the open file in bytes.
     file_len: u64,
     /// Reusable window storage.
@@ -612,7 +589,7 @@ impl<'a> Scanner<'a> {
     /// new Scanner(file, fileLen) { return { file, fileLen, buffer: [], start: 0n, filled: 0, stats: ... }; }
     /// ```
     fn new(
-        file: &'a File,
+        file: &'a dyn RecordFile,
         file_len: u64,
     ) -> Scanner<'a> {
         return Scanner {
@@ -670,7 +647,7 @@ impl<'a> Scanner<'a> {
             // ```ts
             // readExactAt(this.file, this.buffer.subarray(0, want), offset);
             // ```
-            read_exact_at(self.file, &mut self.buffer[..want], offset)?;
+            self.file.read_exact_at(&mut self.buffer[..want], offset)?;
             self.start = offset;
             self.filled = want;
             self.stats.bytes_read += want as u64;
