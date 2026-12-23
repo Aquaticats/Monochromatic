@@ -96,6 +96,7 @@ pub enum SplitPlacementInputsError {
     },
 }
 
+/// The constructors and accessors that name and print the refusal.
 impl SplitPlacementInputsError {
     /// What:
     ///  Build the refusal for a failed file read or directory listing.

@@ -43,11 +43,20 @@ use std::path::Path;
 pub enum SplitPlacementTreeError {
     /// The source walk,
     /// decided row reader or data JSON parse failed.
-    Inputs(SplitPlacementInputsError),
+    Inputs(
+        /// The refusal naming the file or folder the reader could not read.
+        SplitPlacementInputsError,
+    ),
     /// The manifest test target reader failed.
-    TestTargets(TestTargetsError),
+    TestTargets(
+        /// The refusal naming the manifest the test target reader could not read.
+        TestTargetsError,
+    ),
     /// The planning data lacks a map this reading needs.
-    Shape(String),
+    Shape(
+        /// The sentence naming the missing map of the planning data.
+        String,
+    ),
 }
 
 /// What:
