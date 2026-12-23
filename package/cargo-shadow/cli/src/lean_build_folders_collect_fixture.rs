@@ -60,17 +60,18 @@ use crate::lean_build_trees::Tree;
 /// ```
 use crate::lean_identity::Deadline;
 /// What:
-///     `now_seconds` is the moment now and `DAY_SECONDS` the length of a day,
-///     the step's age bar.
+///     `modified_seconds` is when a file or folder was last written,
+///     in seconds.
 /// Why:
-///     A fixture is judged as if two days later,
-///     so no file has to be aged.
+///     A fixture is judged as if two days after its base was made,
+///     so no file has to be aged,
+///     on the clock the file system wrote with.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { nowSeconds, DAY_SECONDS } from './lean_identity.ts'
+/// import { modifiedSeconds } from './lean_identity.ts'
 /// ```
-use crate::lean_identity::now_seconds;
+use crate::lean_identity::modified_seconds;
 /// What:
 ///     `DAY_SECONDS` is the length of a day and `FREE_SPACE_BOUND_BYTES` the free room the step keeps.
 /// Why:
@@ -97,7 +98,7 @@ use crate::lean_policy::{
 use crate::lean_test_support::real_environment;
 
 /// What:
-///     `collect` runs the step over `trees` two days after now,
+///     `collect` runs the step over `trees` two days after the base was last written,
 ///     with free room that never runs short,
 ///     as a dry run when `dry_run` says so.
 ///     `&[Tree]` borrows a list (its sibling `Vec<Tree>` would take it over).
@@ -123,13 +124,15 @@ pub(super) fn collect(
     // ```ts
     // return collectBuildFolders({ base, trees, ..., freeRoom: () => Infinity, deleter: undefined }, [])
     // ```
+    // `modified_seconds(base)` answers the base's own write time, and `.expect(..)` ends the test if it cannot be read.
+    let made: i64 = modified_seconds(base).expect("the base's time");
     return collect_build_folders(
         FolderCollectionRequest {
             base,
             trees,
             age_bar_seconds: DAY_SECONDS,
             environment: &real_environment(),
-            now: now_seconds() + 2 * DAY_SECONDS,
+            now: made + 2 * DAY_SECONDS,
             drive_total_bytes: 4 * FREE_SPACE_BOUND_BYTES,
             free_room: Box::new(|| return Some(u64::MAX)),
             dry_run,
