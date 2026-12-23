@@ -203,6 +203,8 @@ async function readVersionBeforePush(
 
  @returns Whether `git ls-remote --tags` printed it
 
+ @throws {@link StepExitError} With Git's own status when the tags could not be listed
+
  @example
  ```ts
  const exists = await tagAlreadyExists({ repositoryUrl, tag, },);
@@ -231,18 +233,25 @@ async function tagAlreadyExists(
     cwd: process.cwd(),
     captureStdout: true,
   },);
-  // A listing that failed prints nothing, which the shell test read as no tag.
-  return (listed.status === 0) && (listed.stdout
+  // A listing that failed prints nothing. Read as "no such tag", it would let every platform be built for a release that
+  // already exists.
+  if (listed.status !== 0) {
+    say(
+      `::error::The tags of ${repositoryUrl} could not be listed, so nobody knows whether ${tag} is released already. Run this again when the repository can be reached.`,
+    );
+    throw new StepExitError(listed.status,);
+  }
+  return listed.stdout
     .trimEnd()
-    !== '');
+    !== '';
 }
 
 /**
- Reads file text, answering the empty string for any failure as `grep` reports no matching line when a file is missing.
+ Reads file text, answering the empty string for a file nobody has written yet.
 
  @param path - File to read
 
- @returns The file's text, or the empty string when it cannot be read
+ @returns The file's text, or the empty string when there is no such file
 
  @example
  ```ts
@@ -257,7 +266,10 @@ async function readTextOrEmpty(path: string,): Promise<string> {
     );
   }
   catch (error) {
-    return (error === undefined) ? '' : '';
+    if (!(Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')))
+      throw error;
+    say(`${path} does not exist: ${error.message}`,);
+    return '';
   }
 }
 

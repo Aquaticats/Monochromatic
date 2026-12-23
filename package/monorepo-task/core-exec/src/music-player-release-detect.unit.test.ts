@@ -286,6 +286,24 @@ await describe({
           },
         },),
         it({
+          name: 'ends when the tags cannot be listed, because the release may exist already',
+          fn: async function refusesUnknownTags() {
+            const run = await runDetect({ answers: { lsRemoteStatus: 128, }, },);
+            expect(run.status,).toBe(128,);
+            expect(run.stdout,).toContain(`could not be listed, so nobody knows whether ${RELEASE_TAG} is released already`,);
+            expect(run.outputs,).toEqual({},);
+          },
+        },),
+        it({
+          name: 'refuses a real release whose changelog nobody has written',
+          fn: async function refusesMissingChangelog() {
+            const run = await runDetect({ writeChangelog: false, },);
+            expect(run.status,).toBe(1,);
+            expect(run.stdout,).toContain(`${CHANGELOG_FOLDER}/${AFTER_VERSION}.md does not exist`,);
+            expect(run.outputs,).toEqual({},);
+          },
+        },),
+        it({
           name: 'refuses a real release whose changelog holds no text',
           fn: async function refusesEmptyChangelog() {
             const run = await runDetect({ changelogText: ' \n\t\n', },);
