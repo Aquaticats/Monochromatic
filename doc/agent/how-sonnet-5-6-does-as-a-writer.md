@@ -373,3 +373,75 @@ A run that went badly belongs here as much as one that went well.
   the session made it.
 - **Rounds:**
   one.
+
+### The Android engine's tests run on the host, 2026-12-23
+
+- **Asked:**
+  bring two tests that no check ever ran to the host,
+  test what else a person would hear break,
+  and have a test that never runs noticed
+  (`package/music-player/android-app/rust`).
+- **Time:**
+  24 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+- **Report against diff:**
+  every claim that was checked held.
+  It said that one of its own tests had stayed green without its guard,
+  and how it was put right.
+- **Found by the session:**
+  nothing to send back.
+  The run named four older faults of the engine and did not mend them,
+  as it was told;
+  reading the code confirmed each.
+- **Rounds:**
+  one.
+
+### On Android a measured level goes only into the music folder, 2026-12-23
+
+- **Asked:**
+  seven points in `package/music-player/android-app`:
+  what is measured and what is known go by the folder's file while it can be written,
+  with the private cache behind it and nobody waiting.
+- **Time:**
+  44 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with the callers of each new function.
+  It did not bring the README up to date,
+  and said so.
+- **Report against diff:**
+  every claim that was checked held.
+  Most of its tests came after the code,
+  against the brief,
+  which it said.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### On Android the last track and position stand in the music folder, 2026-12-23
+
+- **Asked:**
+  seven points in the same package,
+  after the pattern that desktop already had.
+- **Time:**
+  45 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  also a fault of the brief:
+  it asked for the position by the second,
+  and the run built it and wrote that this saves a file each second.
+  The session made it once a minute.
+- **Report against diff:**
+  every claim that was checked held.
+  It warned that its answers and those of the run beside it might be taken for one another;
+  they are not,
+  and a test now says so.
+- **Found by the session:**
+  the merge lacked one function in the other run's stand-in.
+- **Rounds:**
+  one.
