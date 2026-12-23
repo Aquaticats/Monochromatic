@@ -143,11 +143,18 @@ and the rules here answer them.
   Both apps use the same decoders today and differ only in the word before their description
   (`desktop:`,
   `android:`).
-  The facts name the decoders without that word,
+  That word goes:
+  there is one identity for both apps,
+  in the facts and in the private cache,
   so each app accepts the other's levels.
-  The private cache keeps its names,
-  because a new name there would have everything measured again.
-  A level of another identity is not used,
+  It comes from the code that measures and from the versions of the decoders,
+  made when the app is built,
+  so nobody has to remember to change it.
+  A level of another identity is not used and is measured again.
+  The owner on 2026-12-23:
+  "I suggest to always re-measure.
+  In the sense of after upgrades which change the logic."
+  Of two levels of the same identity,
   a whole measurement goes before an estimate,
   and the device's own before another's.
 - A file is recognized by path,
@@ -182,12 +189,15 @@ and the rules here answer them.
 - Whether a library can be written is found out by the first real write,
   not by flags and not by a trial file,
   because each file written there starts a sync.
-- What cannot be written goes into the private cache,
-  as for a folder that can never be written,
-  and is carried over at the next write that works.
-  That is also how the levels of today's private cache come over.
-  The carrying over counts as done only when the private cache was open and the results are written.
-  The private cache is not deleted.
+- While the file can be written it is the only place for levels.
+  What cannot be written goes into the private cache,
+  as for a folder that can never be written.
+- Nothing is ever moved from the private cache into the folder:
+  what the file lacks is measured.
+  So every track is measured once after the upgrade that brings the file.
+  The owner on 2026-12-23:
+  "And we're still at 0.x so we need not guarantee compatibility between upgrades.
+  And one-time migrations by hand and the like are festering grounds for bugs."
 - Desktop's watcher ignores the hidden folder.
 
 - One walk of the opened folder gives the look,
