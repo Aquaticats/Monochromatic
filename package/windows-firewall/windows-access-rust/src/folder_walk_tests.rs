@@ -259,7 +259,7 @@ fn placeholders_of_store_apps_are_passed_over() {
     let placeholder: PathBuf = root.join("winget.exe");
     make_app_placeholder(placeholder.as_path());
     assert!(
-        std::fs::metadata(placeholder.as_path()).is_err(),
+        std::fs::File::open(placeholder.as_path()).is_err(),
         "the placeholder cannot be opened, as on a real PC"
     );
     let report: FolderWalk =

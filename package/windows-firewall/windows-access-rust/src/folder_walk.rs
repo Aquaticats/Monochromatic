@@ -379,9 +379,7 @@ fn collect_entries_report(
         let is_link: bool = file_type.is_symlink() || is_reparse_point(&entry);
         let target_is_dir: bool = if is_link {
             let Ok(metadata) = std::fs::metadata(io_path(found_path.as_path())) else {
-                if !is_app_placeholder(&entry, file_type) {
-                    unreadable.push(found_path.clone());
-                }
+                unreadable.push(found_path.clone());
                 continue;
             };
             metadata.is_dir()
@@ -423,7 +421,9 @@ fn collect_entries_report(
         }
         let real_path: PathBuf = if is_link {
             let Some(canonical) = canonical_real(found_path.as_path()) else {
-                unreadable.push(found_path.clone());
+                if !is_app_placeholder(&entry, file_type) {
+                    unreadable.push(found_path.clone());
+                }
                 continue;
             };
             if !links.goes_through(canonical.as_path()) {
@@ -527,7 +527,7 @@ fn found_path_of(path: &Path) -> PathBuf {
 }
 
 /// What:
-///     `is_app_placeholder` says whether an entry that cannot be opened is one of the empty files
+///     `is_app_placeholder` says whether an entry without a real path is one of the empty files
 ///     Windows puts under `WindowsApps` for an app from the Store,
 ///     such as `winget.exe`.
 /// Why:
