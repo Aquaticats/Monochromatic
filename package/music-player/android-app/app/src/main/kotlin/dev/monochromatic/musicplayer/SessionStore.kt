@@ -1013,16 +1013,31 @@ object SessionStore {
         // const keepStored = sealedEncoded === null && prefs.contains("selected_sealed")
         //   && (keepLockedSelection || sealingFailed);
         // ```
-        /** Whether the store holds a sealed selection this save must leave in place. */
+        // What:     `val hasStoredSelection: Boolean` checks whether the preferences hold a sealed or legacy plain
+        //           selection record.
+        // Why:      both record forms must stay untouched when this save keeps an unresolved stored selection.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const hasStoredSelection = prefs.contains("selected_sealed") || prefs.contains("selected")
+        //   || prefs.contains("selected_display");
+        // ```
+        /** Whether the store holds any stored selection record to keep. */
+        val hasStoredSelection: Boolean = prefs(context).contains(KEY_SELECTED_SEALED) ||
+            prefs(context).contains(KEY_SELECTED) ||
+            prefs(context).contains(KEY_SELECTED_DISPLAY)
+        /** Whether the store holds a selection this save must leave in place. */
         val keepStored: Boolean = sealedEncoded == null &&
             (keepLockedSelection || sealingFailed) &&
-            prefs(context).contains(KEY_SELECTED_SEALED)
+            hasStoredSelection
         if (sealingFailed) {
             Log.w(LOG_TAG, "could not seal the selected track; keeping the stored selection")
         }
         prefs(context).edit {
-            remove(KEY_SELECTED)
-            remove(KEY_SELECTED_DISPLAY)
+            if (!keepStored) {
+                remove(KEY_SELECTED)
+                remove(KEY_SELECTED_DISPLAY)
+            }
             if (sealedEncoded != null) {
                 putString(KEY_SELECTED_SEALED, sealedEncoded)
             } else if (!keepStored) {
