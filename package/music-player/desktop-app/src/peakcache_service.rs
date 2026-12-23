@@ -97,6 +97,8 @@ pub(crate) struct CacheReadStats {
     /// Count of catalog rows the rest-of-library fill visited,
     /// held or not.
     pub(crate) gain_fill_rows_visited: u64,
+    /// Count of startable preferences the actor rebuilt from scratch.
+    pub(crate) startable_keys_built: u64,
 }
 
 /// Spawn the actor thread for `root` (`None` runs degraded with no disk I/O).

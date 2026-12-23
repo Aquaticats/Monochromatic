@@ -182,6 +182,10 @@ pub(super) struct ActorState {
     /// for the bounded slice test.
     #[cfg(test)]
     pub(super) gain_fill_rows_visited: u64,
+    /// Number of startable preferences built from scratch,
+    /// for the unchanged-scroll test.
+    #[cfg(test)]
+    pub(super) startable_keys_built: u64,
     /// Whether the next test preload reports a read error instead of reading.
     #[cfg(test)]
     pub(super) preload_fails_for_test: bool,
@@ -242,6 +246,8 @@ impl ActorState {
             #[cfg(test)]
             gain_fill_rows_visited: 0,
             #[cfg(test)]
+            startable_keys_built: 0,
+            #[cfg(test)]
             preload_fails_for_test: false,
         };
     }
@@ -289,6 +295,7 @@ impl ActorState {
             startable_path_entries_received: self.startable_path_entries_received,
             gain_fill_paths_looked_up: self.gain_fill_paths_looked_up,
             gain_fill_rows_visited: self.gain_fill_rows_visited,
+            startable_keys_built: self.startable_keys_built,
         };
     }
 

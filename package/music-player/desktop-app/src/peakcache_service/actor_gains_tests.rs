@@ -598,3 +598,63 @@ fn a_failed_preload_keeps_held_gains_and_retries_at_the_next_save() {
     assert_eq!(fixture.actor.gains.entry_count(), held);
     assert!(fixture.actor.gain_fill.preload_ran);
 }
+
+/// What:
+///     `a_scroll_on_the_open_page_rebuilds_no_startable_keys` sends two scrolls that keep the listing,
+///     the current track and the open page.
+/// Why:
+///     Rebuilding and sorting every page key on each scroll cost the actor a page-sized sort for a preference
+///     that was already right.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // first message builds once; a second message with another visible row of the same page builds nothing.
+/// ```
+#[test]
+fn a_scroll_on_the_open_page_rebuilds_no_startable_keys() {
+    let mut fixture = fixture("scroll-no-rebuild", DEFAULT_FIXTURE_TRACKS);
+    let current = fixture.paths[0].clone();
+    let page_anchor = fixture.paths[0].clone();
+    fixture.actor.set_startable_tracks(
+        Some(current.clone()),
+        Some(page_anchor.clone()),
+        vec![fixture.paths[1].clone()],
+    );
+    let before_second = fixture.actor.read_stats();
+    // What:     A scroll that shows other rows of the same open page and changes nothing else.
+    // Why:      Every visible row lies on the open page the first message already scheduled in full.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // actor.setStartableTracks(current, pageAnchor, [paths[2], paths[3]]);
+    // ```
+    fixture.actor.set_startable_tracks(
+        Some(current),
+        Some(page_anchor),
+        vec![fixture.paths[2].clone(), fixture.paths[3].clone()],
+    );
+    let after_second = fixture.actor.read_stats();
+    assert_eq!(
+        after_second.startable_keys_built,
+        before_second.startable_keys_built,
+        "a scroll over the already open page must not rebuild the startable keys"
+    );
+    // What:     A message that changes the current track still rebuilds the preference.
+    // Why:      The table keeps startable entries in the new order and the current track changed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // actor.setStartableTracks(paths[1], pageAnchor, [paths[2]]);
+    // ```
+    fixture.actor.set_startable_tracks(
+        Some(fixture.paths[1].clone()),
+        Some(fixture.paths[0].clone()),
+        vec![fixture.paths[2].clone()],
+    );
+    let after_change = fixture.actor.read_stats();
+    assert_eq!(
+        after_change.startable_keys_built,
+        before_second.startable_keys_built + 1,
+        "a changed current track must rebuild the startable keys once"
+    );
+}

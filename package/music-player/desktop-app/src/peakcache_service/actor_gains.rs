@@ -52,6 +52,28 @@ use super::actor::ActorState;
 pub(super) const GAIN_FILL_SLICE: usize = 64;
 
 /// What:
+///     `pub(super) struct StartablePreference` remembers what the last startable message built its keys from.
+/// Why:
+///     A scroll over the same listing,
+///     current track and open page needs no second build or sort of the whole page's keys.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StartablePreference = { listingGeneration: number; current: string | null; anchorSlot: number | null; pageSlots: number[] };
+/// ```
+pub(super) struct StartablePreference {
+    /// Catalog generation the keys were built from.
+    pub(super) listing_generation: u64,
+    /// Current saved or playing track the keys were built for.
+    pub(super) current: Option<PathBuf>,
+    /// Page slot of the open page anchor,
+    /// or `None` when no page was open.
+    pub(super) anchor_slot: Option<usize>,
+    /// Catalog page slots whose full key lists were included.
+    pub(super) page_slots: Vec<usize>,
+}
+
+/// What:
 ///     `pub(super) struct GainFillState` holds the ordering,
 ///     cursors,
 ///     and idle flags of the table fill.
@@ -101,6 +123,9 @@ pub(super) struct GainFillState {
     pub(super) library_done: bool,
     /// Whether a test hold pauses the idle gain fill and preload so page-read counts stay isolated.
     pub(super) paused_for_test: bool,
+    /// What the last startable message built its keys from,
+    /// or `None` before the first message or after a table reset.
+    pub(super) startable_preference: Option<StartablePreference>,
 }
 
 /// Constructor of the empty fill state.
@@ -139,6 +164,14 @@ impl GainFillState {
             library_row: 0,
             library_done: false,
             paused_for_test: false,
+            // What:     Start with no startable preference built yet. Tail field of the struct literal.
+            // Why:      The first message has nothing to compare against and must build its keys.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // startablePreference: null,
+            // ```
+            startable_preference: None,
         };
     }
 }
@@ -294,11 +327,80 @@ impl ActorState {
         {
             page_slots.push(slot);
         }
-        if let Some(anchor) = page_anchor.as_ref()
-            && let Some((slot, _row)) = self.pages.row_of_path(anchor)
+        // What:     The open page's slot, or `None` when no page anchor is listed.
+        // Why:      The skip check below asks whether every visible row belongs to this page.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const anchorSlot = pageAnchor ? rowOfPath(pageAnchor)?.[0] ?? null : null;
+        // ```
+        let anchor_slot: Option<usize> = match page_anchor
+            .as_ref()
+            .and_then(|anchor| return self.pages.row_of_path(anchor))
+        {
+            Some((slot, _row)) => Some(slot),
+            None => None,
+        };
+        if let Some(slot) = anchor_slot
             && !page_slots.contains(&slot)
         {
             page_slots.push(slot);
+        }
+        // What:     True when every visible row lies on the open page the page keys already cover.
+        // Why:      Such a scroll adds no key the built preference lacks.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const visibleOnOpenPage = anchorSlot !== null
+        //   && visible.every((path) => rowOfPath(path)?.[0] === anchorSlot);
+        // ```
+        let visible_on_open_page: bool = match anchor_slot {
+            Some(slot) => visible.iter().all(|path| {
+                return match self.pages.row_of_path(path) {
+                    Some((row_slot, _row)) => row_slot == slot,
+                    None => false,
+                };
+            }),
+            None => false,
+        };
+        // What:     True when the last build already used this catalog, current track and page set,
+        //           and every visible row is on that open page.
+        // Why:      The preference is already right, so no key is hashed, collected, sorted or handed over.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const unchanged = preference !== null && preference.listingGeneration === pages.generation()
+        //   && same(preference.current, current) && preference.anchorSlot === anchorSlot
+        //   && same(preference.pageSlots, pageSlots) && visibleOnOpenPage;
+        // ```
+        let unchanged: bool = match self.gain_fill.startable_preference.as_ref() {
+            Some(previous) => previous.listing_generation == self.pages.generation()
+                && previous.current == current
+                && previous.anchor_slot == anchor_slot
+                && previous.page_slots == page_slots
+                && visible_on_open_page,
+            None => false,
+        };
+        // What:     Return without building anything when the preference already covers this message.
+        // Why:      A scroll over the open page then costs a few catalog lookups and no page-sized sort.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (unchanged) return;
+        // ```
+        if unchanged {
+            return;
+        }
+        // What:     Count one rebuilt startable preference for the scroll test.
+        // Why:      The test shows an unchanged scroll builds nothing at all.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // [test] this.startableKeysBuilt += 1;
+        // ```
+        #[cfg(test)]
+        {
+            self.startable_keys_built += 1;
         }
         // What:     Collect the keys of the current track and pages for the eviction rule.
         // Why:      The table's bound keeps every track named by these keys before the rest of the library.
@@ -320,7 +422,14 @@ impl ActorState {
         // ```ts
         // for (const slot of pageSlots) { if (!scheduledPages.has(slot)) { compute and enqueue rows; } keys.push(...scheduledPages.get(slot)); }
         // ```
-        for slot in page_slots {
+        // What:     Visit each page slot by copy so the slot list stays for the remembered preference. Tail loop.
+        // Why:      The preference stores the same slots after the keys are built.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const slot of pageSlots) { ... }
+        // ```
+        for slot in page_slots.iter().copied() {
             if let Some(page_keys) = self.gain_fill.scheduled_pages.get(&slot) {
                 keys.extend_from_slice(page_keys);
                 continue;
@@ -363,6 +472,19 @@ impl ActorState {
         // ```
         self.gains.set_startable_keys(&keys);
         self.gain_fill.startable_received = true;
+        // What:     Remember the catalog, current track and pages this preference was built from.
+        // Why:      The next scroll that changes none of them and stays on the open page builds nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.gainFill.startablePreference = { listingGeneration: pages.generation(), current, anchorSlot, pageSlots };
+        // ```
+        self.gain_fill.startable_preference = Some(StartablePreference {
+            listing_generation: self.pages.generation(),
+            current: current.clone(),
+            anchor_slot,
+            page_slots,
+        });
     }
 
     /// What:
@@ -985,5 +1107,13 @@ impl ActorState {
         self.gain_fill.priority_paths.clear();
         self.gain_fill.priority_cursor = 0;
         self.gain_fill.priority_queued_keys.clear();
+        // What:     Forget the built preference because its catalog pages or table entries are gone.
+        // Why:      The next startable message must rebuild the full key list.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.gainFill.startablePreference = null;
+        // ```
+        self.gain_fill.startable_preference = None;
     }
 }
