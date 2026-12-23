@@ -342,6 +342,30 @@ Same AVD copy,
   and the next starts took their gain from the table.
   The sound itself was not recorded.
 
+### What the emulator showed about the first start after a launch
+
+A copy of the same AVD,
+34 invented tracks,
+all measured,
+the app built from `adb68890c98`.
+
+- The first Play by media key with the process gone resumed the saved track in 20 of 20 tries:
+  350 to 425 ms after the key following a force stop,
+  460 to 725 ms following a background kill.
+- All 20 began at the ceiling gain:
+  the table was filled 7 to 30 ms after the start.
+- Of 20 taps made as early as a script could after a launch,
+  13 began at the ceiling gain,
+  3 with a gain from the cache while the file opened and 4 from the table.
+  In 12 of the 13 the table was filled before the track started,
+  but only the beginning of the load had looked into it.
+- The wait for a slow unlock never happened there:
+  the cache was unlocked 5 to 70 ms before the Play request was answered.
+  Tests on the host cover it.
+
+So a start looks into the table once more just before it plays,
+and the saved session keeps the gain of the saved track.
+
 The two gaps after a launch are being mended by opening the cache with the process.
 An emulator's times are not a phone's,
 and it has no hardware keystore,
