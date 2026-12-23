@@ -88,7 +88,7 @@ impl PageCursor {
     }
 
     /// Move the same page's cursor back to its start after a listing or lock change.
-    fn restart(&mut self) {
+    pub(super) fn restart(&mut self) {
         self.unit_cursor = 0;
         self.row_cursor = 0;
         self.done = false;

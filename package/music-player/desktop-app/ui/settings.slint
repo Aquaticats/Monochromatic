@@ -968,6 +968,8 @@ export component SettingsPage inherits Rectangle {
                                 viewbox-width: 24;
                                 viewbox-height: 24;
                                 commands: root.memory-path;
+                                // Even-odd keeps the chip's cutouts open; the default rule filled them to a solid square.
+                                fill-rule: evenodd;
                                 fill: SettingsColors.on-memory;
                             }
                         }

@@ -212,6 +212,37 @@ export component AppWindow inherits Window {
     in-out property <bool> number-editing: false;
     // Changes when the Settings Back arrow is pressed beside a number page, so the page applies its draft and leaves.
     in-out property <int> number-page-leave-tick: 0;
+    // What opens once a number page has applied its draft and leaves: 0 is the page's own way back, 1 Text size, 2 Memory,
+    // 3 Licenses, and 4 and up a template row.
+    property <int> after-number-page: 0;
+    // Whether a number is being typed on the page beside the Settings list. A press on a row does not take the keyboard
+    // from the field, so the page must be told to apply what was typed, as leaving the field does (D144).
+    pure function number-field-open() -> bool {
+        return root.number-editing && (root.route == 5 || root.route == 6);
+    }
+    // Has the open number page apply its draft, then opens what `next` names.
+    function leave-number-page-for(next: int) {
+        root.after-number-page = next;
+        root.number-page-leave-tick += 1;
+    }
+    // Runs when the number page `page` (its route) has applied its draft and leaves.
+    function left-number-page(page: int) {
+        let next = root.after-number-page;
+        root.after-number-page = 0;
+        if (next == 1) {
+            root.settings-open-text-size();
+        } else if (next == 2) {
+            root.settings-open-memory();
+        } else if (next == 3) {
+            root.settings-open-licenses();
+        } else if (next >= 4) {
+            root.settings-select-template(next - 4);
+        } else if (page == 5) {
+            root.text-size-back();
+        } else {
+            root.memory-back();
+        }
+    }
     // The notice text of the Licenses page, one source line per entry; empty while the page is closed, so the text is
     // built when the page opens and released when it closes.
     in property <[string]> licenses-lines: [];
@@ -695,11 +726,35 @@ export component AppWindow inherits Window {
         keystore-notice: root.keystore-notice;
         toggle-auto-play => { root.settings-toggle-auto-play(); }
         invert-changed(value) => { root.settings-invert-changed(value); }
-        open-text-size => { root.settings-open-text-size(); }
-        open-memory => { root.settings-open-memory(); }
-        open-licenses => { root.settings-open-licenses(); }
+        open-text-size => {
+            if (root.number-field-open()) {
+                root.leave-number-page-for(1);
+            } else {
+                root.settings-open-text-size();
+            }
+        }
+        open-memory => {
+            if (root.number-field-open()) {
+                root.leave-number-page-for(2);
+            } else {
+                root.settings-open-memory();
+            }
+        }
+        open-licenses => {
+            if (root.number-field-open()) {
+                root.leave-number-page-for(3);
+            } else {
+                root.settings-open-licenses();
+            }
+        }
         open-template(i) => { root.settings-open-template(i); }
-        select-template(i) => { root.settings-select-template(i); }
+        select-template(i) => {
+            if (root.number-field-open()) {
+                root.leave-number-page-for(4 + i);
+            } else {
+                root.settings-select-template(i);
+            }
+        }
         back => {
             if (root.route == 5 || root.route == 6) {
                 root.number-page-leave-tick += 1;
@@ -736,7 +791,7 @@ export component AppWindow inherits Window {
         step-text-size(index, step) => { root.settings-step-text-size(index, step); }
         set-text-size(index, value) => { root.settings-set-text-size(index, value); }
         reset-text-sizes => { root.settings-reset-text-sizes(); }
-        back => { root.text-size-back(); }
+        back => { root.left-number-page(5); }
     }
 
     // The Memory page: the memory-limit stepper and Reset to Automatic. On a wide window it fills the right pane
@@ -764,7 +819,7 @@ export component AppWindow inherits Window {
         step-memory(step) => { root.settings-step-memory(step); }
         set-memory(value) => { root.settings-set-memory(value); }
         reset-memory => { root.settings-reset-memory(); }
-        back => { root.memory-back(); }
+        back => { root.left-number-page(6); }
     }
 
     // Right pane of the wide Settings: the editor of the selected row, shown in place. It has no header band or Back of

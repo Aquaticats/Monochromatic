@@ -669,11 +669,13 @@ fn labelled_by_id_or_label(
     return found.remove(0);
 }
 
-/// Leaving a number page for another page drops its open field and clears number editing.
+/// Leaving a number page for another page applies its open field and clears number editing.
 /// Why:
-/// the old page's editing flag used to stay set, so the next Escape did nothing.
+/// D144 applies a typed number when its field is left,
+/// and the old page's editing flag used to stay set,
+/// so the next Escape did nothing.
 #[test]
-fn leaving_a_number_page_for_another_page_drops_the_open_field() {
+fn leaving_a_number_page_for_another_page_applies_the_open_field() {
     let pairs = [
         (
             "SettingsPage::size-touch",
@@ -713,15 +715,19 @@ fn leaving_a_number_page_for_another_page_drops_the_open_field() {
         settle();
         advance(160);
         assert_eq!(app.get_route(), target_route.to_int(), "the {target_label} row opened its page");
-        assert!(!app.get_number_editing(), "leaving the page dropped the open field");
+        assert!(!app.get_number_editing(), "leaving the page closed the open field");
         if source_row == "SettingsPage::size-touch" {
             assert_eq!(
-                read_state(|state| return state.text_sizes),
-                music_player::text_size::TextSizes::default(),
-                "the dropped field applied nothing"
+                read_state(|state| return state.text_sizes.pane_title_px),
+                29,
+                "leaving the field applied the typed size"
             );
         } else {
-            assert_eq!(read_state(|state| return state.memory_limit_mb), None);
+            assert_eq!(
+                read_state(|state| return state.memory_limit_mb),
+                Some(29),
+                "leaving the field applied the typed limit"
+            );
         }
         assert!(escape(&app), "Escape closes wide Settings after the switch");
         assert_eq!(app.get_route(), Route::Player.to_int());

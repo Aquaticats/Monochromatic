@@ -1476,6 +1476,56 @@ fn a_higher_memory_limit_preloads_again_and_walks_the_library_again_when_the_tab
     }
 }
 
+/// A higher limit first brings back the startable tracks the full table had no room for.
+/// What:
+///     `a_higher_memory_limit_fills_the_startable_tracks_first` makes more tracks startable than a small table holds,
+///     raises the limit and runs one fill step.
+/// Why:
+///     A tried track is skipped by the fill,
+///     so without forgetting that it would come back only with the walk through the whole library.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// actor.setMemoryLimit(2); actor.runGainTableStep(); expect(everyStartableTrackIsHeld()).toBe(true);
+/// ```
+#[test]
+fn a_higher_memory_limit_fills_the_startable_tracks_first() {
+    let scratch = Scratch::new("higher-limit-startable");
+    let tracks: usize = SMALL_TABLE_ENTRIES + 4;
+    let fixture = prepare_store(&scratch, "higher-limit-startable", tracks);
+    let one_mb_cap: usize = cache_budget::chosen_cap(1);
+    let mut actor = open_actor_with_cap(
+        &fixture.cache_root,
+        KeystoreAnswer::Opened(SECRET),
+        one_mb_cap,
+        cache_budget::transient_for_cap(one_mb_cap),
+    );
+    assert!(actor.register_view(payload_of(&fixture)));
+    actor.replace_gain_table_for_test(SMALL_TABLE_ENTRIES);
+    actor.set_startable_request(startable_request(
+        None,
+        None,
+        None,
+        fixture.uris.clone(),
+        Vec::new(),
+    ));
+    fill_until_done(&mut actor);
+    assert_eq!(
+        actor.gain_table.entry_count(),
+        SMALL_TABLE_ENTRIES,
+        "the small table has no room for every startable track"
+    );
+    actor.set_memory_limit(Some(2));
+    actor.run_gain_table_step();
+    for track in 0..tracks {
+        assert_eq!(
+            table_gain(&actor, &fixture, track),
+            Some(gain_for(track)),
+            "the first step after the raise holds startable track {track}"
+        );
+    }
+}
+
 /// Automatic can be chosen again after a whole-MB limit.
 #[test]
 fn automatic_again_sets_the_device_cap_and_table_share() {

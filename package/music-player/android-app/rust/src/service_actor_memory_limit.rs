@@ -194,6 +194,24 @@ impl ActorState {
             if table_was_full {
                 self.gain_table_fill.view_cursors.clear();
                 self.gain_table_fill.library_walk_done = false;
+                // What:     Forget which startable tracks were tried, and begin their pages and visible rows again.
+                // Why:      The lower limit may have evicted some of them; the fill skips a tried track, so it would come
+                //           back only with the walk through the whole library. A track still held is skipped anyway.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // fill.visitedPriority.clear(); fill.playing?.restart(); fill.open?.restart();
+                // fill.visiblePageCursor = 0; fill.visibleSearchCursor = 0;
+                // ```
+                self.gain_table_fill.visited_priority.clear();
+                if let Some(cursor) = self.gain_table_fill.playing.as_mut() {
+                    cursor.restart();
+                }
+                if let Some(cursor) = self.gain_table_fill.open.as_mut() {
+                    cursor.restart();
+                }
+                self.gain_table_fill.visible_page_cursor = 0;
+                self.gain_table_fill.visible_search_cursor = 0;
             }
         }
     }
