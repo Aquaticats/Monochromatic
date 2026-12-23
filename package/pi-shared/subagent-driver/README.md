@@ -2063,7 +2063,8 @@ turns `--session-of` into `--session`,
 and adds `--no-enforce-task-time-limit` when that stretched wall passes the time one task has to fit in.
 Every other word is the launcher's.
 
-It answers one line,
+It prints its own answer,
+and on a start the lines the start sequence prints,
 and exits `0` when it started a run,
 `3` when no pool has room or the build volume is under the floor,
 and `4` when a run of that name is already going,
