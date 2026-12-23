@@ -76,6 +76,217 @@ export function swapCapOf({ memory, }: { readonly memory: string },): string {
 }
 
 /**
+ One option of a systemd user unit that belongs before the unit's properties, written in the order a recorded unit carries it.
+ */
+export type UnitLeadingOption = 'slice' | 'wait' | 'unit' | 'collect' | 'expand';
+
+/**
+ The caps one systemd user unit carries.
+ */
+export type UnitLimits = {
+  /**
+   The processor share the unit gets, in percent.
+   */
+  readonly cpuPercent: number;
+
+  /**
+   The memory the unit may hold, as systemd writes a size.
+   */
+  readonly memory: string;
+
+  /**
+   The number of tasks the unit may hold.
+   */
+  readonly taskCount: number;
+
+  /**
+   The weight the unit's input and output get against other units'.
+   */
+  readonly ioWeight: number;
+};
+
+/**
+ Where one stream of a unit goes.
+ */
+export type UnitOutput = {
+  /**
+   How the unit opens the file: appended to or truncated.
+   */
+  readonly mode: 'append' | 'truncate';
+
+  /**
+   The file the stream goes to.
+   */
+  readonly file: string;
+};
+
+/**
+ What one systemd user unit's words are built from.
+ */
+export type UnitWordsRequest = {
+  /**
+   The unit's name, as `systemd-run --unit=` takes it.
+   */
+  readonly unitName: string;
+
+  /**
+   Whether the unit is waited for by its caller, which adds `--wait`.
+   */
+  readonly wait?: boolean;
+
+  /**
+   The order the leading options are written in, for a unit whose recorded words are compared whole.
+   */
+  readonly optionOrder?: readonly UnitLeadingOption[];
+
+  /**
+   How long the unit may outlive its program, in seconds, when the unit bounds itself.
+   */
+  readonly runtimeMaxSeconds?: number;
+
+  /**
+   The caps the unit carries.
+   */
+  readonly limits: UnitLimits;
+
+  /**
+   The OOM policy of the unit, when the unit carries one.
+   */
+  readonly oomPolicy?: string;
+
+  /**
+   What the unit may and may not write, which adds the run's mount properties.
+   */
+  readonly fileSystem?: FileSystemOfARun;
+
+  /**
+   The folder the unit works in, as a property or as systemd-run's own option.
+   */
+  readonly workingDirectory?: {
+    readonly path: string;
+    readonly style: 'property' | 'option';
+  };
+
+  /**
+   Where the unit's standard output goes, when a file takes it.
+   */
+  readonly standardOutput?: UnitOutput;
+
+  /**
+   Where the unit's standard error goes: inherited, or to a file.
+   */
+  readonly standardError?: UnitOutput | 'inherit';
+
+  /**
+   The `PATH` the unit's program gets.
+   */
+  readonly pathOfSession: string;
+
+  /**
+   The home folder the unit runs with.
+   */
+  readonly home: string;
+
+  /**
+   The pool limits the unit carries, when its caller set them.
+   */
+  readonly poolLimits?: string;
+
+  /**
+   The runtime directory the unit carries, when the manager's socket is in it.
+   */
+  readonly runtimeDirectory?: string;
+
+  /**
+   The node that runs the unit's program.
+   */
+  readonly node: string;
+
+  /**
+   The program's entry.
+   */
+  readonly entry: string;
+
+  /**
+   The words the program is given, after its entry.
+   */
+  readonly arguments: readonly string[];
+};
+
+/**
+ The leading options every unit of this package carries, in the order the launcher's and batch's units carry them.
+ */
+const DEFAULT_UNIT_OPTION_ORDER: readonly UnitLeadingOption[] = [
+  'slice',
+  'wait',
+  'unit',
+  'collect',
+  'expand',
+];
+
+/**
+ Writes the words of one systemd user unit: its common options, its caps, its stream and environment properties, and its program.
+
+ @param request - the unit's name, order, caps, output, environment and program
+
+ @returns the words after `systemd-run`
+
+ @example
+ ```ts
+ const words = unitWordsOf({ unitName: 'pi-a.service', limits: { cpuPercent: 800, memory: '12G', taskCount: 3_000, ioWeight: 10 }, pathOfSession: '/bin', home: '~', node: '/bin/node', entry: '/pkg/src/drive-pi-subagent.ts', arguments: [], },);
+ ```
+ */
+export function unitWordsOf(request: UnitWordsRequest,): readonly string[] {
+  /**
+   The leading options, in the order the unit's recorded words carry them.
+   */
+  const leading = request.optionOrder ?? DEFAULT_UNIT_OPTION_ORDER;
+  /**
+   Whether the unit is waited for, which is false for a unit that outlives its caller.
+   */
+  const wait = request.wait === true;
+  return [
+    '--user',
+    ...leading.flatMap(function optionWords(option,) {
+      if (option === 'slice') {
+        return [`--slice=${AGENT_WORK_SLICE}`,];
+      }
+      if (option === 'wait') {
+        return wait ? ['--wait',] : [];
+      }
+      if (option === 'unit') {
+        return [`--unit=${request.unitName}`,];
+      }
+      if (option === 'collect') {
+        return ['--collect',];
+      }
+      return ['--expand-environment=no',];
+    },),
+    ...((request.runtimeMaxSeconds === undefined) ? [] : [`--property=RuntimeMaxSec=${String(request.runtimeMaxSeconds,)}`,]),
+    `--property=MemoryMax=${request.limits.memory}`,
+    `--property=MemorySwapMax=${swapCapOf({ memory: request.limits.memory, },)}`,
+    `--property=CPUQuota=${String(request.limits.cpuPercent,)}%`,
+    `--property=TasksMax=${String(request.limits.taskCount,)}`,
+    `--property=IOWeight=${String(request.limits.ioWeight,)}`,
+    ...((request.oomPolicy === undefined) ? [] : [`--property=OOMPolicy=${request.oomPolicy}`,]),
+    ...((request.workingDirectory?.style === 'property') ? [`--property=WorkingDirectory=${request.workingDirectory.path}`,] : []),
+    ...((request.fileSystem === undefined) ? [] : fileSystemPropertiesOf(request.fileSystem,)),
+    ...((request.standardOutput === undefined) ? [] : [`--property=StandardOutput=${request.standardOutput.mode}:${request.standardOutput.file}`,]),
+    ...((request.standardError === undefined)
+      ? []
+      : [`--property=StandardError=${(request.standardError === 'inherit') ? 'inherit' : `${request.standardError.mode}:${request.standardError.file}`}`]),
+    `--setenv=PATH=${request.pathOfSession}`,
+    `--setenv=HOME=${request.home}`,
+    ...((request.poolLimits === undefined) ? [] : [`--setenv=${POOL_LIMITS_VARIABLE}=${request.poolLimits}`,]),
+    ...((request.runtimeDirectory === undefined) ? [] : [`--setenv=XDG_RUNTIME_DIR=${request.runtimeDirectory}`,]),
+    ...((request.workingDirectory?.style === 'option') ? [`--working-directory=${request.workingDirectory.path}`,] : []),
+    request.node,
+    request.entry,
+    ...request.arguments,
+  ];
+}
+
+/**
  What starting one run's unit needs.
  */
 export type UnitCommandRequest = {
@@ -239,33 +450,25 @@ export function unitCommandOf(request: UnitCommandRequest,): {
 } {
   return {
     command: 'systemd-run',
-    words: [
-      '--user',
-      `--slice=${AGENT_WORK_SLICE}`,
-      '--wait',
-      `--unit=${unitNameOfGiven({ name: request.runName, },)}`,
-      '--collect',
-      // Every path this unit is given is handed over as it is written: a checkout folder holding `$` or `${HOME}` is a folder
-      // name, and a run's driver would otherwise receive a path that names something else. Measured on systemd 262: without this,
-      // `--run-folder=/w/$HOME/x` reaches the program as `/w/<the home folder>/x`.
-      '--expand-environment=no',
-      `--property=RuntimeMaxSec=${String(runtimeMaxSecondsOf({ wallSeconds: request.wallSeconds, },),)}`,
-      `--property=MemoryMax=${request.memory}`,
-      `--property=MemorySwapMax=${swapCapOf({ memory: request.memory, },)}`,
-      `--property=CPUQuota=${String(request.cpuPercent,)}%`,
-      `--property=TasksMax=${String(request.taskCount,)}`,
-      `--property=IOWeight=${String(UNIT_IO_WEIGHT,)}`,
-      `--property=OOMPolicy=${OOM_POLICY_OF_A_UNIT}`,
-      ...fileSystemPropertiesOf(request.fileSystem,),
-      `--setenv=PATH=${request.pathOfSession}`,
-      `--setenv=HOME=${request.home}`,
-      ...((request.poolLimits === undefined) ? [] : [`--setenv=${POOL_LIMITS_VARIABLE}=${request.poolLimits}`,]),
-      // A scope inside this unit reaches the manager through this folder: named here so that a run's commands do not depend on the
-      // manager's own environment having it.
-      ...((request.runtimeDirectory === undefined) ? [] : [`--setenv=XDG_RUNTIME_DIR=${request.runtimeDirectory}`]),
-      request.node,
-      request.driverEntry,
-      ...optionWordsOf({
+    words: unitWordsOf({
+      unitName: unitNameOfGiven({ name: request.runName, },),
+      wait: true,
+      runtimeMaxSeconds: runtimeMaxSecondsOf({ wallSeconds: request.wallSeconds, },),
+      limits: {
+        cpuPercent: request.cpuPercent,
+        memory: request.memory,
+        taskCount: request.taskCount,
+        ioWeight: UNIT_IO_WEIGHT,
+      },
+      oomPolicy: OOM_POLICY_OF_A_UNIT,
+      fileSystem: request.fileSystem,
+      pathOfSession: request.pathOfSession,
+      home: request.home,
+      ...((request.poolLimits === undefined) ? {} : { poolLimits: request.poolLimits, }),
+      ...((request.runtimeDirectory === undefined) ? {} : { runtimeDirectory: request.runtimeDirectory, }),
+      node: request.node,
+      entry: request.driverEntry,
+      arguments: optionWordsOf({
         names: DRIVER_OPTION_NAMES,
         values: {
           runFolder: request.runFolder,
@@ -284,7 +487,7 @@ export function unitCommandOf(request: UnitCommandRequest,): {
           ...((request.session === undefined) ? {} : { session: request.session, }),
         },
       },),
-    ],
+    },),
   };
 }
 /**

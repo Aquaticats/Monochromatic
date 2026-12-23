@@ -608,12 +608,17 @@ const COMMANDS: readonly CommandUnderTest[] = [
       'turnCap',
       'runsFolder',
       'checkoutFolder',
+      'cpuPercent',
+      'memory',
+      'taskCount',
+      'wallSeconds',
+      'provider',
+      'model',
     ],
     optionOf: optionNameOf,
     parse: function parseSendBackLaunch(key, value) {
       const argumentOf: Readonly<Record<string, string>> = {
         runNumber: 'newRunNumber',
-        promptFile: 'promptFile',
         session: 'sessionFile',
       };
       const base = {
@@ -625,14 +630,29 @@ const COMMANDS: readonly CommandUnderTest[] = [
         promptFile: '/prompt',
         sessionFile: '/session',
         turnCap: 1,
+        cpuPercent: MINIMUM_CPU_PERCENT_OF_A_RUN,
+        memory: '1G',
+        taskCount: 1,
+        wallSeconds: 60,
+        provider: 'p',
+        model: 'm',
+      };
+      return sendBackLaunchCommandOf({
+        run: {
+          ...base,
+          [argumentOf[key] ?? key]: value,
+        },
+        unit: {
+          name: 'launch-a-1',
+          cpuPercent: 100,
+          memory: '1G',
+          taskCount: 256,
+          ioWeight: 1,
+        },
         sessionPath: '/bin',
         home: '/home/a',
         node: '/bin/node',
         launcherEntry: '/launcher',
-      };
-      return sendBackLaunchCommandOf({
-        ...base,
-        [argumentOf[key] ?? key]: value,
       },);
     },
   },

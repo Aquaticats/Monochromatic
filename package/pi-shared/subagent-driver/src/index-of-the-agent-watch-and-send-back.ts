@@ -102,6 +102,9 @@ export {
   RUN_WALL_SECONDS,
   SEND_BACK_MODEL,
   SEND_BACK_PROVIDER,
+  type SendBackLaunchRequest,
+  type SendBackLaunchRun,
+  type SendBackLaunchUnit,
   sendBackLaunchCommandOf,
   sendBackLaunchUnitNameOf,
 } from './send-back-launch-command.ts';
