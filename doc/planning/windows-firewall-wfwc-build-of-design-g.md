@@ -80,8 +80,12 @@ This page says in what order, and how each piece is shown to work.
   The service is finished but for what the next two pieces add.
 - Joining the pop-up to the service is being built on branch `feat/windows-firewall-pop-up-in-service`,
   taking over the older version on `feat/windows-firewall-take-over-older`.
-- A visitor from outside getting through an opened port is not shown yet:
-  the test machine's network lets nobody in from outside. The rule itself was right, for the home network only.
+- `wfwc open` lets visitors in, and only then: shown on 2026-12-23 with a connection from outside the test machine.
+  It got in with the firewall off, not before `wfwc open`, in after it, not on a public network,
+  and not after `wfwc undo` or after deleting the rule.
+  Found on the way, being mended on `fix/windows-firewall-name-waiting-services`:
+  for a program of the system account `wfwc open` said that nothing was waiting,
+  because an ordinary person may not ask Windows for the name of such a program.
 - The commands are written on branch `feat/windows-firewall-commands` and ran on Windows Server 2025 in a raised console.
   They are being mended after looking at their pictures: they said "Done" while Windows Firewall was switched off,
   the list hid the file name behind the maker's product name, and some sentences were untrue where Windows lets programs out by default.
@@ -123,13 +127,12 @@ This page says in what order, and how each piece is shown to work.
   Both are in the service on that branch; the command has to send that moment.
 - Being tried on Windows again since 2026-12-23, because the window's code changed after they were first seen:
   locking, signing out, an ordinary person, a full-screen program, two programs at once and a stopped service.
-  In the same round: whether a visitor gets in through `wfwc open`, and only then.
 - Being built since 2026-12-23, each on a branch of its own that starts from the joined one:
   - `feat/windows-firewall-offer-the-take-over`: `wfwc` says what it would keep from the older version and asks once.
     Carrying it out from there, with a line that counts on, comes after it.
   - `feat/windows-firewall-why-rules-were-left-alone`: `wfwc rules` says why the taking over left an old rule alone.
-  - `feat/windows-firewall-own-decisions-first`: `wfwc rules` shows the person's own decisions first.
-    With the window, most entries soon are programs nobody answered about.
+  `wfwc rules` shows the person's own decisions first since `547ef56f9f5`,
+  and what nobody answered as a short group with the newest on top.
 - A block stops visitors too, not only going out, because the person is told that the program cannot use the internet.
 - For piece 5: a failed change says "nothing was changed", so a change that fails halfway has to be taken back first.
 - "Until the PC restarts" is recognised by the number Windows gives each start.
