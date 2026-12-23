@@ -242,20 +242,11 @@ fn owner_state_draws_stashed_and_untracked_marks() {
     point_main_upstream_at(&scratch, &repository, &base);
     // Three stash entries are what the owner's repository held.
     scratch.write_file(&repository.join("file.txt"), "first stash\n");
-    scratch.git(
-        &repository,
-        &["stash", "push", "--quiet", "--message", "first"],
-    );
+    scratch.stash_file(&repository, "first");
     scratch.write_file(&repository.join("file.txt"), "second stash\n");
-    scratch.git(
-        &repository,
-        &["stash", "push", "--quiet", "--message", "second"],
-    );
+    scratch.stash_file(&repository, "second");
     scratch.write_file(&repository.join("file.txt"), "third stash\n");
-    scratch.git(
-        &repository,
-        &["stash", "push", "--quiet", "--message", "third"],
-    );
+    scratch.stash_file(&repository, "third");
     // One untracked file is what the owner's repository held beside the stashes.
     scratch.write_file(&repository.join("untracked.txt"), "untracked\n");
     // `status` is the parsed Git status the worker feeds to the segment.
@@ -321,10 +312,7 @@ fn stashed_entry_draws_stash_symbol() {
     // `repository` is a throwaway repository on branch `main`.
     let repository = scratch.repository("repo", &["--initial-branch=main"]);
     scratch.write_file(&repository.join("file.txt"), "stashed change\n");
-    scratch.git(
-        &repository,
-        &["stash", "push", "--quiet", "--message", "stash"],
-    );
+    scratch.stash_file(&repository, "stash");
     // `status` is the clean tree with one stash entry.
     let status = scratch.git_status(&repository).expect("git status gives a result");
     assert_eq!(git_status_text(&status), STARSHIP_STASHED_SYMBOL);

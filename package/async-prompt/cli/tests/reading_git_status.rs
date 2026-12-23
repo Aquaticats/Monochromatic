@@ -400,20 +400,14 @@ fn stash_entries_count_in_stash_count() {
     let scratch = GitStatusScratch::new("stash");
     let repository = scratch.repository("repo", &["--initial-branch=main"]);
     scratch.write_file(&repository.join("file.txt"), "first stash\n");
-    scratch.git(
-        &repository,
-        &["stash", "push", "--quiet", "--message", "first"],
-    );
+    scratch.stash_file(&repository, "first");
     let first = scratch
         .git_status(&repository)
         .expect("git status gives a result");
     assert_eq!(first.stash_count, 1);
     assert_entry_counts(&first, 0, 0, 0, 0, 0, 0, 0);
     scratch.write_file(&repository.join("file.txt"), "second stash\n");
-    scratch.git(
-        &repository,
-        &["stash", "push", "--quiet", "--message", "second"],
-    );
+    scratch.stash_file(&repository, "second");
     let second = scratch
         .git_status(&repository)
         .expect("git status gives a result");

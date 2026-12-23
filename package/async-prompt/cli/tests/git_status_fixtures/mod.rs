@@ -344,6 +344,40 @@ impl GitStatusScratch {
         });
     }
 
+    /// Adds one stash entry holding the change to `file.txt` and puts the committed text back.
+    ///
+    /// The repository's Git policy wrapper refuses `git stash push` in a main worktree,
+    /// and allows `git stash create`,
+    /// which makes the stash commit and stores no ref.
+    /// `update-ref` then records the entry as `git stash push` would.
+    pub fn stash_file(
+        &self,
+        repository: &Path,
+        message: &str,
+    ) {
+        // `create` prints the new stash commit's id.
+        let created: Output = self.git(repository, &["stash", "create", message]);
+        let commit: String = String::from_utf8_lossy(&created.stdout).trim().to_owned();
+        // The reflog is what `git status --show-stash` counts.
+        self.git(
+            repository,
+            &[
+                "update-ref",
+                "--create-reflog",
+                "-m",
+                message,
+                "refs/stash",
+                &commit,
+            ],
+        );
+        // `show` reads the committed text, which replaces the stashed change.
+        let committed: Output = self.git(repository, &["show", "HEAD:file.txt"]);
+        self.write_file(
+            &repository.join("file.txt"),
+            &String::from_utf8_lossy(&committed.stdout),
+        );
+    }
+
     /// Runs plain `git` in one folder with this fixture's disposable environment,
     /// failing the test with Git's own words when it exits nonzero.
     pub fn git(
