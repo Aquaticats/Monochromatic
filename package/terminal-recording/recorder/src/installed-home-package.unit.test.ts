@@ -204,6 +204,77 @@ await describe({
           },
         },),
         it({
+          name: 'copies the shipped source folder beside the installed build',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'installed-home-package-source-',),
+            );
+            /**
+             Folder holding the fixture package.
+             */
+            const packageDirectory = join(directory.path, 'pkg',);
+            /**
+             Built entry path of the fixture package.
+             */
+            const cliPath = join(packageDirectory, 'dist', 'index.mjs',);
+            await mkdir(join(packageDirectory, 'dist',), { recursive: true, },);
+            await mkdir(join(packageDirectory, 'src',), { recursive: true, },);
+            await writeFile(
+              join(packageDirectory, 'package.json',),
+              JSON.stringify({
+                name: 'with-sources',
+                dependencies: { 'declared-dep': 'workspace:*', },
+              },),
+              'utf8',
+            );
+            await writeFile(cliPath, 'console.log("built");\n', 'utf8',);
+            await writeFile(
+              join(packageDirectory, 'src', 'guard.ts',),
+              'export const guard = "source";\n',
+              'utf8',
+            );
+            await writePackage({
+              root: packageDirectory,
+              name: 'declared-dep',
+              manifest: {},
+              entry: 'export const declared = true;\n',
+            },);
+            /**
+             Staged input folder mounted into the recording container.
+             */
+            const inputDirectory = join(directory.path, 'input',);
+            await mkdir(inputDirectory, { recursive: true, },);
+
+            await stageInstalledHomePackage({
+              cliExecutablePath: cliPath,
+              inputDirectory,
+            },);
+
+            expect(
+              await readFile(
+                join(
+                  inputDirectory,
+                  INSTALLED_HOME_DIRECTORY_NAME,
+                  'node_modules',
+                  'with-sources',
+                  'src',
+                  'guard.ts',
+                ),
+                'utf8',
+              ),
+            ).toBe('export const guard = "source";\n',);
+            expect(
+              await exists(join(
+                inputDirectory,
+                INSTALLED_HOME_DIRECTORY_NAME,
+                'node_modules',
+                'declared-dep',
+                'index.js',
+              ),),
+            ).toBe(true,);
+          },
+        },),
+        it({
           name: 'puts a split chunk beside the installed entry and not in the home folder',
           fn: async () => {
             await using directory = await mkdtempDisposable(

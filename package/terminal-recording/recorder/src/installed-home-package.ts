@@ -32,6 +32,7 @@ import {
   RecordingEnvironmentError,
 } from './errors.ts';
 import {
+  declaredWorkspaceDependencies,
   packageNameOf,
 } from './package-manifest-dependencies.ts';
 import {
@@ -72,8 +73,9 @@ async function canAccess(path: string,): Promise<boolean> {
 
 /**
  Stages a built package entry at
- `<inputDirectory>/home/node_modules/<package name>/<entry path>` and its
- runtime dependencies under `<inputDirectory>/home/node_modules`.
+ `<inputDirectory>/home/node_modules/<package name>/<entry path>`, its
+ shipped source folder when one exists, and its runtime dependencies under
+ `<inputDirectory>/home/node_modules`.
 
  @param cliExecutablePath - host path of the built CLI entry
 
@@ -159,6 +161,23 @@ export async function stageInstalledHomePackage({
     absoluteEntryPath,
     stagedEntryPath,
   );
+  /**
+   Source folder a package ships beside its build and reads at run time.
+   */
+  const packageSourceDirectory = join(
+    packageDirectory,
+    'src',
+  );
+  if (await canAccess(packageSourceDirectory,)) {
+    await cp(
+      packageSourceDirectory,
+      join(
+        installedDirectory,
+        'src',
+      ),
+      { recursive: true, },
+    );
+  }
   await stageCliDependencies({
     cliExecutablePath: absoluteEntryPath,
     binDirectory: join(
@@ -166,6 +185,7 @@ export async function stageInstalledHomePackage({
       INSTALLED_HOME_DIRECTORY_NAME,
     ),
     entryDirectory: dirname(stagedEntryPath,),
+    extraPackageNames: await declaredWorkspaceDependencies(packageDirectory,),
   },);
 }
 
