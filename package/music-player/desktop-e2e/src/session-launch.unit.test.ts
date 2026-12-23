@@ -18,6 +18,7 @@ import {
   hostEnvironment,
   runRefusal,
   SESSION_IO_WEIGHT,
+  SESSION_RUNTIME_MAX,
   sessionEnvironment,
   sessionLaunchArguments,
   type SessionOptions,
@@ -275,7 +276,7 @@ await describe({
       },
     },),
     it({
-      name: 'sets memory, CPU, task and disk-weight limits on the unit, one of each',
+      name: 'sets memory, CPU, task, disk-weight and deadline limits on the unit, one of each',
       fn: async ({ expect, }) => {
         const args = systemdRunArguments({
           display: VISIBLE,
@@ -288,8 +289,9 @@ await describe({
           releaseBinary: '/app',
           limits: DEFAULT_UNIT_LIMITS,
         },);
-        for (const property of ['MemoryMax', 'CPUQuota', 'TasksMax', 'IOWeight',])
+        for (const property of ['MemoryMax', 'CPUQuota', 'TasksMax', 'IOWeight', 'RuntimeMaxSec',])
           expect(propertyValues({ args, property, },),).toHaveLength(1,);
+        expect(propertyValues({ args, property: 'RuntimeMaxSec', },),).toEqual([SESSION_RUNTIME_MAX,],);
       },
     },),
     it({

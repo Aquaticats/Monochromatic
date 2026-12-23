@@ -919,6 +919,34 @@ class HostKeyboardModelTest {
         assertEquals(HostKeyCommand.OpenSearch, hostKeyCommandFor(press))
     }
 
+    /** Every key stays with the Settings memory number field while its number is being typed (D144). */
+    @Test
+    fun aNumberBeingEditedKeepsEveryKey() {
+        /** Settings with the memory number field being typed in, on the two-pane layout. */
+        val editing = hostKeyPlayerContext().copy(
+            route = HostKeyRoute.SETTINGS,
+            layout = HostKeyLayout.UNFOLDED,
+            textFieldFocused = true,
+            numberEditing = true,
+        )
+        assertEquals(
+            HostKeyCommand.Unhandled,
+            hostKeyCommandFor(HostKeyPress(key = hostKeyPlainInput("f").copy(ctrl = true), context = editing)),
+        )
+        assertEquals(
+            HostKeyCommand.Unhandled,
+            hostKeyCommandFor(HostKeyPress(key = hostKeyPlainInput("Escape"), context = editing)),
+        )
+        assertEquals(
+            HostKeyCommand.Unhandled,
+            hostKeyCommandFor(HostKeyPress(key = hostKeyPlainInput(" "), context = editing)),
+        )
+        assertEquals(
+            HostKeyCommand.Unhandled,
+            hostKeyCommandFor(HostKeyPress(key = hostKeyPlainInput("4"), context = editing)),
+        )
+    }
+
     // What:     `fun ctrlOTogglesPickerOnPlayer()` checks that the folder picker toggles from the player.
     // Why:      The picker is the cover pane for the current library, and Control plus O toggles it.
     //

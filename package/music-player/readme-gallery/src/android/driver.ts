@@ -18,6 +18,8 @@
 
 import { join, } from 'node:path';
 
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
+
 import { runCommand, } from '@monochromatic-dev/music-player-desktop-e2e/ts/command.ts';
 import { CheckFailureError, } from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
 
@@ -28,6 +30,16 @@ import type { PixelRect, } from './insets.ts';
  take a second or two; a boot wait asks again rather than waiting longer.
  */
 export const ADB_TIMEOUT_MS = 60_000;
+
+/**
+ How many times a dump that produced no file is tried before the read fails.
+ */
+export const UI_DUMP_ATTEMPTS = 5;
+
+/**
+ Milliseconds between two dump attempts, so an app still drawing gets a fresh look.
+ */
+export const UI_DUMP_RETRY_MS = 500;
 
 /**
  Which device a command is sent to, and through which server.
@@ -300,72 +312,90 @@ export async function uiNodes({ target, }: { readonly target: AdbTarget },): Pro
    Where the dump is written on the device.
    */
   const dumpPath = '/sdcard/readme-gallery-ui.xml';
-  await adbShell({
-    target,
-    args: [
-      'uiautomator',
-      'dump',
-      dumpPath,
-    ],
-  },);
-  /**
-   The dump's own text.
-   */
-  const xml = await adbShell({
-    target,
-    args: [
-      'cat',
-      dumpPath,
-    ],
-  },);
-  /**
-   Every node the dump names.
-   */
-  const nodes: UiNode[] = [];
-  for (const element of xml.matchAll(NODE_PATTERN,)) {
+  for (let attempt = 1; attempt <= UI_DUMP_ATTEMPTS; attempt += 1) {
     /**
-     The element's own text.
+     What the dump command printed, which says whether it wrote the file at all.
      */
-    const text = unescape(TEXT_PATTERN.exec(element[0],)
-      ?.groups
-      ?.value
-      ?? '',);
-    /**
-     The element's own description, which is what a screen reader announces for an icon button.
-     */
-    const description = unescape(DESCRIPTION_PATTERN.exec(element[0],)
-      ?.groups
-      ?.value
-      ?? '',);
-    /**
-     The widget class the element belongs to.
-     */
-    const className = CLASS_PATTERN.exec(element[0],)
-      ?.groups
-      ?.value
-      ?? '';
-    /**
-     Where the element sits.
-     */
-    const bounds = BOUNDS_PATTERN.exec(element[0],)
-      ?.groups;
-    if (((text === '') && (description === '')) || (bounds === undefined))
+    // oxlint-disable-next-line eslint/no-await-in-loop -- a failed dump is tried again after a short wait
+    const dump = await adbShell({
+      target,
+      args: [
+        'uiautomator',
+        'dump',
+        dumpPath,
+      ],
+    },);
+    if ((!dump.includes('dumped to:')) || (!dump.includes(dumpPath))) {
+      if (attempt === UI_DUMP_ATTEMPTS)
+        throw new CheckFailureError(`uiautomator dump could not write ${dumpPath}: ${dump}`,);
+      // oxlint-disable-next-line eslint/no-await-in-loop -- wait before the next attempt
+      await wait(UI_DUMP_RETRY_MS,);
       continue;
-    nodes.push({
-      className,
-      description,
-      rect: {
-        bottom: Number(bounds.bottom,),
-        left: Number(bounds.left,),
-        right: Number(bounds.right,),
-        top: Number(bounds.top,),
-      },
-      text,
-    });
+    }
+    /**
+     The dump's own text.
+     */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the read belongs to this attempt
+    const xml = await adbShell({
+      target,
+      args: [
+        'cat',
+        dumpPath,
+      ],
+    },);
+    /**
+     Every node the dump names.
+     */
+    const nodes: UiNode[] = [];
+    for (const element of xml.matchAll(NODE_PATTERN,)) {
+      /**
+       The element's own text.
+       */
+      const text = unescape(TEXT_PATTERN.exec(element[0],)
+        ?.groups
+        ?.value
+        ?? '',);
+      /**
+       The element's own description, which is what a screen reader announces for an icon button.
+       */
+      const description = unescape(DESCRIPTION_PATTERN.exec(element[0],)
+        ?.groups
+        ?.value
+        ?? '',);
+      /**
+       The widget class the element belongs to.
+       */
+      const className = CLASS_PATTERN.exec(element[0],)
+        ?.groups
+        ?.value
+        ?? '';
+      /**
+       Where the element sits.
+       */
+      const bounds = BOUNDS_PATTERN.exec(element[0],)
+        ?.groups;
+      if (((text === '') && (description === '')) || (bounds === undefined))
+        continue;
+      nodes.push({
+        className,
+        description,
+        rect: {
+          bottom: Number(bounds.bottom,),
+          left: Number(bounds.left,),
+          right: Number(bounds.right,),
+          top: Number(bounds.top,),
+        },
+        text,
+      });
+    }
+    if (nodes.length > 0)
+      return nodes;
+    if (attempt === UI_DUMP_ATTEMPTS)
+      throw new CheckFailureError('the accessibility dump held no node with a text or a description',);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- wait before the next attempt
+    await wait(UI_DUMP_RETRY_MS,);
   }
-  if (nodes.length === 0)
-    throw new CheckFailureError('the accessibility dump held no node with a text or a description',);
-  return nodes;
+  throw new CheckFailureError('the accessibility dump ran no attempt',);
 }
 
 /**

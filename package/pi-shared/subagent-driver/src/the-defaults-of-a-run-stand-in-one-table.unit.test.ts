@@ -23,7 +23,17 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  LAUNCH_UNIT_CPU_PERCENT,
+  LAUNCH_UNIT_IO_WEIGHT,
+  LAUNCH_UNIT_MEMORY,
+  LAUNCH_UNIT_TASK_COUNT,
   RUN_DEFAULTS,
+  RUN_UNIT_CPU_PERCENT,
+  RUN_UNIT_MEMORY,
+  RUN_UNIT_TASK_COUNT,
+  RUN_WALL_SECONDS,
+  SEND_BACK_MODEL,
+  SEND_BACK_PROVIDER,
   entryOfARound,
   launcherArgumentsOf,
   parseBatchOptions,
@@ -793,6 +803,7 @@ await describe({
               runsFolder: RECORDED_RUNS_FOLDER,
               checkoutFolder: '/repo',
               waitForTheGitWrapper: false,
+              noEnforceTaskTimeLimit: false,
             },);
           },
         },),
@@ -988,14 +999,29 @@ await describe({
             },);
             expect(turnCap,).toBe(500,);
             expect(sendBackLaunchCommandOf({
-              checkoutFolder: '/repo',
-              runsFolder: '/runs',
-              name: 'a-round',
-              newRunNumber: 2,
-              branch: 'feat/a-round',
-              promptFile: '/state/a-round.whole.md',
-              sessionFile: '/sessions/a-round.jsonl',
-              turnCap,
+              run: {
+                checkoutFolder: '/repo',
+                runsFolder: '/runs',
+                name: 'a-round',
+                newRunNumber: 2,
+                branch: 'feat/a-round',
+                promptFile: '/state/a-round.whole.md',
+                sessionFile: '/sessions/a-round.jsonl',
+                turnCap,
+                cpuPercent: RUN_UNIT_CPU_PERCENT,
+                memory: RUN_UNIT_MEMORY,
+                taskCount: RUN_UNIT_TASK_COUNT,
+                wallSeconds: RUN_WALL_SECONDS,
+                provider: SEND_BACK_PROVIDER,
+                model: SEND_BACK_MODEL,
+              },
+              unit: {
+                name: 'launch-a-round-2',
+                cpuPercent: LAUNCH_UNIT_CPU_PERCENT,
+                memory: LAUNCH_UNIT_MEMORY,
+                taskCount: LAUNCH_UNIT_TASK_COUNT,
+                ioWeight: LAUNCH_UNIT_IO_WEIGHT,
+              },
               sessionPath: '/bin',
               home: '/home',
               node: '/bin/node',

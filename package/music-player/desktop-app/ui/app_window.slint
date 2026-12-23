@@ -18,6 +18,8 @@ import { FileDetails, FileDetailsDialog } from "file_details.slint";
 import { FirstRunPane } from "first_run.slint";
 import { TrackMenu, TrackMenuItem } from "menu.slint";
 import { SettingsPage, SettingsTemplateRow } from "settings.slint";
+import { TextSizePage } from "text_size_page.slint";
+import { MemoryPage } from "memory_page.slint";
 import { LicensesPage } from "licenses.slint";
 import { TemplateEditor, EditorFieldRow, EditorPreviewRow } from "template_editor.slint";
 
@@ -84,7 +86,7 @@ export component AppWindow inherits Window {
     in property <int> playback-mode: 1;
     in property <int> current-index: -1;
 
-    // Route: 0 player, 1 search, 2 Settings, 3 the narrow template editor page, 4 the Licenses page.
+    // Route: 0 player, 1 search, 2 Settings, 3 the narrow template editor page, 4 the Licenses page, 5 the Text size page.
     in property <int> route: 0;
 
     // Keyboard focus model (D106). The Rust key classifier moves the rings and asks for focus through these.
@@ -178,6 +180,69 @@ export component AppWindow inherits Window {
     in property <string> auto-play-on-select-text: "";
     // True while the Settings page should open with the keyboard on its Licenses row, as when Licenses was just closed.
     in-out property <bool> settings-start-on-licenses: false;
+    // True while the Settings page should open with the keyboard on its Text size row, as when the Text size page was
+    // just closed.
+    in-out property <bool> settings-start-on-text-size: false;
+    // True while the Settings page should open with the keyboard on its Memory for track levels row.
+    in-out property <bool> settings-start-on-memory: false;
+    // The line under the Text size row's title, stating the four sizes now in force.
+    in property <string> text-size-summary: "";
+    // The four sizes spoken with their text names, for the Settings row's accessible description.
+    in property <string> text-size-spoken: "";
+    // The name of the memory setting, which its page title and stepper label show.
+    in property <string> memory-label: "Memory for track levels";
+    // The line under the Memory for track levels row's title, stating Automatic or the chosen size.
+    in property <string> memory-summary: "";
+    // Whole MB the Memory page shows, its limits and the step assistive technology reports.
+    in property <int> memory-value: 0;
+    in property <int> memory-minimum: 1;
+    in property <int> memory-maximum: 100;
+    in property <int> memory-step: 1;
+    // Spoken descriptions of the Memory page's two buttons and whether each can move.
+    in property <string> memory-decrease-description: "";
+    in property <string> memory-increase-description: "";
+    in property <bool> memory-can-decrease: true;
+    in property <bool> memory-can-increase: true;
+    // True when a size was chosen: the Reset to Automatic row then works.
+    in property <bool> memory-chosen: false;
+    // The line under the reset title, stating what the reset does.
+    in property <string> memory-reset-line: "";
+    // True while a number stepper is being typed; the key handler then lets Escape reach the field instead of closing
+    // the page.
+    in-out property <bool> number-editing: false;
+    // Changes when the Settings Back arrow is pressed beside a number page, so the page applies its draft and leaves.
+    in-out property <int> number-page-leave-tick: 0;
+    // What opens once a number page has applied its draft and leaves: 0 is the page's own way back, 1 Text size, 2 Memory,
+    // 3 Licenses, and 4 and up a template row.
+    property <int> after-number-page: 0;
+    // Whether a number is being typed on the page beside the Settings list. A press on a row does not take the keyboard
+    // from the field, so the page must be told to apply what was typed, as leaving the field does (D144).
+    pure function number-field-open() -> bool {
+        return root.number-editing && (root.route == 5 || root.route == 6);
+    }
+    // Has the open number page apply its draft, then opens what `next` names.
+    function leave-number-page-for(next: int) {
+        root.after-number-page = next;
+        root.number-page-leave-tick += 1;
+    }
+    // Runs when the number page `page` (its route) has applied its draft and leaves.
+    function left-number-page(page: int) {
+        let next = root.after-number-page;
+        root.after-number-page = 0;
+        if (next == 1) {
+            root.settings-open-text-size();
+        } else if (next == 2) {
+            root.settings-open-memory();
+        } else if (next == 3) {
+            root.settings-open-licenses();
+        } else if (next >= 4) {
+            root.settings-select-template(next - 4);
+        } else if (page == 5) {
+            root.text-size-back();
+        } else {
+            root.memory-back();
+        }
+    }
     // The notice text of the Licenses page, one source line per entry; empty while the page is closed, so the text is
     // built when the page opens and released when it closes.
     in property <[string]> licenses-lines: [];
@@ -291,10 +356,27 @@ export component AppWindow inherits Window {
     // A Text size stepper moved by one pixel: the stepper index (0 pane titles, 1 group heading letter, 2 folder names,
     // 3 track titles) and the step, -1 or 1. The Rust side changes the size within its limits and saves it.
     callback settings-step-text-size(int, int);
+    // A Text size was typed and applied: the stepper index (0 to 3) and the whole new size. The Rust side holds it
+    // inside the limits, saves it and shows it at once.
+    callback settings-set-text-size(int, int);
     // The Reset text sizes row was activated; the Rust side puts all four sizes back to their defaults and saves them.
     callback settings-reset-text-sizes();
     // True while all four text sizes are at their defaults, which the Reset text sizes row shows; the Rust side keeps it current.
     in property <bool> text-sizes-default: true;
+    // The Text size row was activated by a click, Space or Enter; the Rust side opens the Text size page.
+    callback settings-open-text-size();
+    // Back on the Text size page, by its arrow or Escape; the Rust side returns to Settings or closes it.
+    callback text-size-back();
+    // The Memory for track levels row was activated by a click, Space or Enter; the Rust side opens its page.
+    callback settings-open-memory();
+    // Back on the Memory page, by its arrow or Escape; the Rust side returns to Settings or closes it.
+    callback memory-back();
+    // A Memory stepper moved by one power of two: the step, -1 or 1. The Rust side applies and saves the new size.
+    callback settings-step-memory(int);
+    // A memory size was typed and applied: the whole new size in MB. The Rust side clamps, saves and shows it.
+    callback settings-set-memory(int);
+    // The Reset to Automatic row was activated; the Rust side puts the limit back to Automatic and saves it.
+    callback settings-reset-memory();
     // The Licenses row was activated by a click, Space or Enter; the Rust side opens the Licenses page.
     callback settings-open-licenses();
     // Back on the Licenses page, by its arrow or Escape; the Rust side returns to Settings.
@@ -617,8 +699,9 @@ export component AppWindow inherits Window {
     }
 
     // Settings route: the Templates rows. Narrow, a tap opens that template's editor page. Wide, the page is the left pane
-    // and a row selects the template that the right pane edits in place.
-    if root.route == 2 || (root.route == 4 && root.unfolded) : SettingsPage {
+    // and a row selects the template that the right pane edits in place. Text size and Licenses keep the list mounted
+    // in the wide form and mark their row selected.
+    if root.route == 2 || ((root.route == 4 || root.route == 5 || root.route == 6) && root.unfolded) : SettingsPage {
         opacity: root.unfolded ? 1 : root.page-enter;
         x: 0px;
         y: 0px;
@@ -630,19 +713,55 @@ export component AppWindow inherits Window {
         wide: root.unfolded;
         selected-index: root.settings-selected;
         licenses-selected: root.route == 4;
+        text-size-selected: root.route == 5;
+        memory-selected: root.route == 6;
         auto-play-enabled: root.auto-play-on-select;
         auto-play-text: root.auto-play-on-select-text;
         start-on-licenses <=> root.settings-start-on-licenses;
+        start-on-text-size <=> root.settings-start-on-text-size;
+        start-on-memory <=> root.settings-start-on-memory;
+        text-size-summary: root.text-size-summary;
+        text-size-spoken: root.text-size-spoken;
+        memory-summary: root.memory-summary;
         keystore-notice: root.keystore-notice;
         toggle-auto-play => { root.settings-toggle-auto-play(); }
         invert-changed(value) => { root.settings-invert-changed(value); }
-        text-sizes-default: root.text-sizes-default;
-        step-text-size(index, step) => { root.settings-step-text-size(index, step); }
-        reset-text-sizes => { root.settings-reset-text-sizes(); }
-        open-licenses => { root.settings-open-licenses(); }
+        open-text-size => {
+            if (root.number-field-open()) {
+                root.leave-number-page-for(1);
+            } else {
+                root.settings-open-text-size();
+            }
+        }
+        open-memory => {
+            if (root.number-field-open()) {
+                root.leave-number-page-for(2);
+            } else {
+                root.settings-open-memory();
+            }
+        }
+        open-licenses => {
+            if (root.number-field-open()) {
+                root.leave-number-page-for(3);
+            } else {
+                root.settings-open-licenses();
+            }
+        }
         open-template(i) => { root.settings-open-template(i); }
-        select-template(i) => { root.settings-select-template(i); }
-        back => { root.settings-back(); }
+        select-template(i) => {
+            if (root.number-field-open()) {
+                root.leave-number-page-for(4 + i);
+            } else {
+                root.settings-select-template(i);
+            }
+        }
+        back => {
+            if (root.route == 5 || root.route == 6) {
+                root.number-page-leave-tick += 1;
+            } else {
+                root.settings-back();
+            }
+        }
     }
 
     // A wide window keeps the Settings list mounted across detail changes.
@@ -655,6 +774,52 @@ export component AppWindow inherits Window {
         height: root.height;
         lines: root.licenses-lines;
         back => { root.licenses-back(); }
+    }
+
+    // The Text size page: the four size steppers and Reset. On a wide window it fills the right pane beside the list;
+    // on a narrow window it fills the window and its header has Back.
+    if root.route == 5 : TextSizePage {
+        opacity: root.page-enter;
+        x: root.unfolded ? root.settings-list-width : 0px;
+        y: 0px;
+        width: root.width - self.x;
+        height: root.height;
+        embedded: root.unfolded;
+        text-sizes-default: root.text-sizes-default;
+        number-editing <=> root.number-editing;
+        leave-tick: root.number-page-leave-tick;
+        step-text-size(index, step) => { root.settings-step-text-size(index, step); }
+        set-text-size(index, value) => { root.settings-set-text-size(index, value); }
+        reset-text-sizes => { root.settings-reset-text-sizes(); }
+        back => { root.left-number-page(5); }
+    }
+
+    // The Memory page: the memory-limit stepper and Reset to Automatic. On a wide window it fills the right pane
+    // beside the list; on a narrow window it fills the window and its header has Back.
+    if root.route == 6 : MemoryPage {
+        opacity: root.page-enter;
+        x: root.unfolded ? root.settings-list-width : 0px;
+        y: 0px;
+        width: root.width - self.x;
+        height: root.height;
+        embedded: root.unfolded;
+        label: root.memory-label;
+        value: root.memory-value;
+        minimum: root.memory-minimum;
+        maximum: root.memory-maximum;
+        step: root.memory-step;
+        decrease-description: root.memory-decrease-description;
+        increase-description: root.memory-increase-description;
+        can-decrease: root.memory-can-decrease;
+        can-increase: root.memory-can-increase;
+        memory-chosen: root.memory-chosen;
+        reset-line: root.memory-reset-line;
+        number-editing <=> root.number-editing;
+        leave-tick: root.number-page-leave-tick;
+        step-memory(step) => { root.settings-step-memory(step); }
+        set-memory(value) => { root.settings-set-memory(value); }
+        reset-memory => { root.settings-reset-memory(); }
+        back => { root.left-number-page(6); }
     }
 
     // Right pane of the wide Settings: the editor of the selected row, shown in place. It has no header band or Back of

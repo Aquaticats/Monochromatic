@@ -134,13 +134,18 @@ and the one caller outside the tests (`src/ui_search_model.rs`) passes `true`.
 ### Settings, the template editor and the Licenses page
 
 `ui/settings.slint`,
-`ui/template_editor.slint` and `ui/licenses.slint` hold the three pages the Settings row opens.
+`ui/template_editor.slint`,
+`ui/text_size_page.slint`,
+`ui/memory_page.slint` and `ui/licenses.slint` hold the pages the Settings rows open.
 
 - The `settings` view shows Templates,
   Playback,
-  Appearance and About beside the track template editor.
-- The `text-size` view shows the expanded Appearance controls,
-  scrolled to include every stepper and Reset.
+  Appearance,
+  Memory and About beside the track template editor.
+- The `text-size` view shows the Text size page beside the settings list,
+  with the four size steppers and Reset text sizes (D146).
+- The `memory` view shows the Memory for track levels page beside the settings list,
+  with a chosen whole-MB limit and Reset to Automatic active (D144).
 - The narrow window's template editor page,
   which a Settings row opens when the window is too narrow for two panes (`route` 3,
   `src/ui_settings_pages.rs`,

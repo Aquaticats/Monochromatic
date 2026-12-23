@@ -15,9 +15,12 @@ import {
   extname,
   join,
 } from 'node:path';
-import { AGENT_WORK_SLICE, } from './agent-work-slice.ts';
 import { OOM_POLICY_OF_A_UNIT, } from './oom-policy-of-a-unit.ts';
-import { POOL_LIMITS_VARIABLE, } from './pool-limits.ts';
+import {
+  LAUNCHER_OPTION_NAMES,
+  optionWordsOf,
+} from './run-settings-of-one-run.ts';
+import { unitWordsOf, } from './unit-command-of-a-run.ts';
 
 /**
  How long the batch's own unit may last, in seconds. The longest wall a launcher gives a run is 43,500 seconds, a flex pool doubles
@@ -197,30 +200,41 @@ export function batchUnitCommandOf(request: BatchUnitRequest,): {
 } {
   return {
     command: 'systemd-run',
-    words: [
-      '--user',
-      `--slice=${AGENT_WORK_SLICE}`,
-      `--unit=${batchUnitNameOf({ batchFile: request.batchFile, },)}`,
-      '--collect',
-      '--expand-environment=no',
-      `--property=RuntimeMaxSec=${String(BATCH_UNIT_SECONDS,)}`,
-      `--property=MemoryMax=${BATCH_UNIT_MEMORY}`,
-      `--property=MemorySwapMax=${BATCH_UNIT_MEMORY}`,
-      `--property=CPUQuota=${String(BATCH_UNIT_CPU_PERCENT,)}%`,
-      `--property=TasksMax=${String(BATCH_UNIT_TASK_COUNT,)}`,
-      `--property=IOWeight=${String(BATCH_UNIT_IO_WEIGHT,)}`,
-      `--property=OOMPolicy=${OOM_POLICY_OF_A_UNIT}`,
-      `--property=StandardOutput=append:${request.outputFile}`,
-      `--property=StandardError=append:${request.outputFile}`,
-      `--setenv=PATH=${request.pathOfSession}`,
-      `--setenv=HOME=${request.home}`,
-      ...((request.poolLimits === undefined) ? [] : [`--setenv=${POOL_LIMITS_VARIABLE}=${request.poolLimits}`,]),
-      `--working-directory=${request.checkoutFolder}`,
-      request.node,
-      request.batchEntry,
-      `--batch-file=${request.batchFile}`,
-      `--deadline-seconds=${String(request.deadlineSeconds,)}`,
-    ],
+    words: unitWordsOf({
+      unitName: batchUnitNameOf({ batchFile: request.batchFile, },),
+      runtimeMaxSeconds: BATCH_UNIT_SECONDS,
+      limits: {
+        cpuPercent: BATCH_UNIT_CPU_PERCENT,
+        memory: BATCH_UNIT_MEMORY,
+        taskCount: BATCH_UNIT_TASK_COUNT,
+        ioWeight: BATCH_UNIT_IO_WEIGHT,
+      },
+      oomPolicy: OOM_POLICY_OF_A_UNIT,
+      standardOutput: {
+        mode: 'append',
+        file: request.outputFile,
+      },
+      standardError: {
+        mode: 'append',
+        file: request.outputFile,
+      },
+      pathOfSession: request.pathOfSession,
+      home: request.home,
+      ...((request.poolLimits === undefined) ? {} : { poolLimits: request.poolLimits, }),
+      workingDirectory: {
+        path: request.checkoutFolder,
+        style: 'option',
+      },
+      node: request.node,
+      entry: request.batchEntry,
+      arguments: optionWordsOf({
+        names: LAUNCHER_OPTION_NAMES,
+        values: {
+          batchFile: request.batchFile,
+          deadlineSeconds: request.deadlineSeconds,
+        },
+      },),
+    },),
   };
 }
 

@@ -11,8 +11,8 @@ import { join, } from 'node:path';
 import {
   checkRunSettings,
 } from './checking-the-values-of-a-run.ts';
-import { FIX_BRIEF_WALL_SECONDS, } from './fix-brief.ts';
 import { optionIn, } from './option-in.ts';
+import { RUN_DEFAULTS, } from './run-settings-of-one-run.ts';
 import { parseCommandLine, } from './parse-command-line-options.ts';
 import { requiredText, } from './required-option-values.ts';
 import {
@@ -322,7 +322,7 @@ export function parseFixBriefOptions({
     values: {
       runsFolder,
       wallSeconds: (wallSecondsValue === '')
-        ? FIX_BRIEF_WALL_SECONDS
+        ? RUN_DEFAULTS.wallSeconds
         : wallSecondsValue,
       ...((checkoutFolder === '') ? {} : { checkoutFolder, }),
     },

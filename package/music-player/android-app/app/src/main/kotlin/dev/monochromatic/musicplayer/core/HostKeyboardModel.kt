@@ -266,6 +266,17 @@ data class HostKeyContext(
     // ```
     /** True while the folded cover shows the folder picker in place of the track list. */
     val pickerOpen: Boolean = false,
+
+    // What:     `val numberEditing: Boolean` is true while the memory limit number is being typed.
+    // Why:      D144 keeps every player shortcut and Escape's Settings close away while someone types in that number,
+    //           so the host leaves every key to the focused field.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // numberEditing: boolean;
+    // ```
+    /** True while the Settings memory number field is being typed in. */
+    val numberEditing: Boolean = false,
 )
 
 // What:     `data class HostKeyPress(...)` joins one key-down with the host state that it arrived in.
@@ -817,6 +828,16 @@ private fun hostKeyRoutedOf(press: HostKeyPress): HostKeyCommand = when (shortcu
 // ```
 /** Resolves one key-down to the command the host runs, or to `Unhandled` when the key goes on to its owner. */
 fun hostKeyCommandFor(press: HostKeyPress): HostKeyCommand {
+    // What:     `if (press.context.numberEditing) return Unhandled` lets the typing field keep every key.
+    // Why:      Player shortcuts and Escape's Settings close must not fire while the memory number is edited (D144).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (press.context.numberEditing) return "unhandled";
+    // ```
+    if (press.context.numberEditing) {
+        return HostKeyCommand.Unhandled
+    }
     if (press.key.keyName.isEmpty()) {
         return HostKeyCommand.Unhandled
     }

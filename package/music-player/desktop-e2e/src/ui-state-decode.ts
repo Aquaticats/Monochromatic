@@ -68,6 +68,10 @@ export type UiState = {
   readonly seq: number;
   readonly settings_selected: number;
   /**
+   The chosen whole-MB memory limit for saved track levels, or `NO_INDEX` for Automatic.
+   */
+  readonly memory_limit_mb: number;
+  /**
    The Text size setting: the size in pixels the folder names are drawn at.
    */
   readonly text_size_folder_name_px: number;
@@ -463,6 +467,10 @@ export function decodeUiState(value: unknown,): UiState {
     settings_selected: numberField({
       fields: value,
       key: 'settings_selected',
+    },),
+    memory_limit_mb: indexField({
+      fields: value,
+      key: 'memory_limit_mb',
     },),
     text_size_folder_name_px: numberField({
       fields: value,

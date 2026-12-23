@@ -5,7 +5,7 @@
 //!  fetches any reseal secret (`nativeTakeResealSecret`),
 //!  resolves foreground gains (`nativeResolveGain`),
 //!  warms tracks in the background (`nativeWarmTrack`),
-//!  seals and opens the session's selected track (`nativeSealSelected` and `nativeOpenSelected`),
+//!  seals and opens the session's selected track (`nativeSealSelected` and `nativeOpenSelectedState`),
 //!  flushes on sweep completion (`nativeTruePeakFlush`),
 //!  and releases on shutdown (`nativeTruePeakServiceRelease`).
 //! The metadata and content-ID helpers live in `service_jni_support.rs`.
@@ -18,6 +18,7 @@ use crate::jni_call::{
 };
 /// Import the service actor handle and shared reference rebuild.
 use crate::service::{
+    SelectedOpenState,
     TruePeakService,
     service_ref,
 };
@@ -36,6 +37,7 @@ use jni::objects::{
 };
 /// Import the JNI primitive and array result types.
 use jni::sys::{
+    jboolean,
     jbyteArray,
     jfloat,
     jint,
@@ -58,6 +60,56 @@ const KEYSTORE_OPENED: jint = 0;
 const KEYSTORE_NEEDS_YOU: jint = 1;
 /// Keystore answer code for an unreachable keystore.
 const KEYSTORE_UNREACHABLE: jint = 2;
+/// Wire tag for an unlocked cache that opens no sealed selection.
+const SELECTED_UNUSABLE: u8 = 0;
+/// Wire tag for a cache still locked for now.
+const SELECTED_LOCKED: u8 = 1;
+/// Wire tag followed by the opened plaintext bytes.
+const SELECTED_OPENED: u8 = 2;
+
+/// What:
+///     `fn selected_open_bytes` turns one three-way opening answer into the tagged bytes JNI returns:
+///     `[0]` for unusable,
+///     `[1]` for locked,
+///     or `[2, ...plaintext]` for opened.
+/// Why:
+///     Kotlin must tell "locked for now" from "nothing opens these bytes" across one JNI return value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function selectedOpenBytes(state: SelectedOpenState): Uint8Array {
+///   if (state.kind === "unusable") return Uint8Array.of(0);
+///   if (state.kind === "locked") return Uint8Array.of(1);
+///   const out = new Uint8Array(1 + state.plaintext.length); out[0] = 2; out.set(state.plaintext, 1); return out;
+/// }
+/// ```
+fn selected_open_bytes(state: SelectedOpenState) -> Vec<u8> {
+    // What:     Each arm returns the tagged byte list for its answer.
+    // Why:      The first byte is the state and an opened answer carries its plaintext after it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (state.kind) { case "unusable": return [0]; case "locked": return [1];
+    //   case "opened": return [2, ...state.plaintext]; }
+    // ```
+    return match state {
+        SelectedOpenState::Unusable => vec![SELECTED_UNUSABLE],
+        SelectedOpenState::Locked => vec![SELECTED_LOCKED],
+        SelectedOpenState::Opened(plaintext) => {
+            // What:     Reserve one tag byte plus the plaintext and copy both into one list.
+            // Why:      One Java byte array carries the state and its payload back to Kotlin.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const out = new Uint8Array(1 + plaintext.length); out[0] = 2; out.set(plaintext, 1); return out;
+            // ```
+            let mut out: Vec<u8> = Vec::with_capacity(1 + plaintext.len());
+            out.push(SELECTED_OPENED);
+            out.extend_from_slice(&plaintext);
+            out
+        }
+    };
+}
 
 /// Helper body reading a Java `byte[]` into an owned `Vec<u8>`.
 struct ReadJavaBytes<'a, 'local> {
@@ -240,15 +292,16 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSea
     return reply.into_raw();
 }
 
-/// Open sealed selected-track bytes under any unlocked generation's secret.
+/// Open sealed selected-track bytes and answer the three-way state as tagged bytes.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeOpenSelected<
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeOpenSelectedState<
     'local,
 >(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,
     sealed: JByteArray<'local>,
+    wait_for_unlock: jboolean,
 ) -> jbyteArray {
     let Some(service) = service_ref(handle) else {
         return JByteArray::default().into_raw();
@@ -258,21 +311,34 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeOpe
     }
     let Some(sealed_bytes) = run_with_env(
         &mut env,
-        "nativeOpenSelected read",
+        "nativeOpenSelectedState read",
         ReadJavaBytes {
             bytes: &sealed,
         },
     ) else {
         return JByteArray::default().into_raw();
     };
-    let Some(plain) = service.open_selected(sealed_bytes) else {
-        return JByteArray::default().into_raw();
-    };
+    // What:     Ask the service for the three-way answer, waiting for unlock only when Kotlin asked to.
+    // Why:      The waiting call blocks the Kotlin worker thread in JNI while the actor stays responsive.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = service.openSelected(sealedBytes, waitForUnlock);
+    // ```
+    let state: SelectedOpenState = service.open_selected(sealed_bytes, wait_for_unlock);
+    // What:     Encode the answer as tagged bytes and copy them into a Java byte array.
+    // Why:      Kotlin decodes the tag back into opened, locked or unusable.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const encoded = selectedOpenBytes(state); return toJavaBytes(env, encoded);
+    // ```
+    let encoded: Vec<u8> = selected_open_bytes(state);
     let reply = run_with_env(
         &mut env,
-        "nativeOpenSelected write",
+        "nativeOpenSelectedState write",
         WriteJavaBytes {
-            slice: &plain,
+            slice: &encoded,
         },
     )
     .unwrap_or_default();

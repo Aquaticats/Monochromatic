@@ -212,6 +212,33 @@ fn the_template_text_field_ring_follows_its_4_px_outline_and_leaves_the_outline_
 }
 
 #[test]
+fn the_text_size_page_number_and_step_button_rings_follow_the_cell_and_the_circle() {
+    let rendered = Rendered::new(443, 900);
+    open_settings(&rendered);
+    tap(&rendered.app, "End");
+    // Up from Licenses passes the Memory row to Text size.
+    tap(&rendered.app, "Up");
+    tap(&rendered.app, "Up");
+    tap(&rendered.app, "Enter");
+    rendered.wait(400);
+    assert_eq!(rendered.app.get_route(), 5, "Enter opened the Text size page");
+    run_case(
+        &rendered,
+        &Case {
+            nth: Some(0),
+            ..case("text-size-0-number", "NumberStepper::number-stop", (0.0, 0.0), 4.0)
+        },
+    );
+    run_case(
+        &rendered,
+        &Case {
+            nth: Some(1),
+            ..case("text-size-0-plus", "NumberStepButton::stop", (4.0, 4.0), 20.0)
+        },
+    );
+}
+
+#[test]
 fn the_first_run_button_rings_follow_the_filled_and_the_outlined_pill() {
     let rendered = Rendered::new(850, 900);
     rendered.app.set_first_run_state(1);

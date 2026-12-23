@@ -32,17 +32,19 @@ impl super::CacheHandle {
         clock: RetryClock,
         events: crate::peakcache_events::KeystoreNoticeSink,
     ) -> super::CacheHandle {
-        let (read_tx, write_tx) = super::super::service::spawn_with_keystore_source(
+        let (read_tx, write_tx, gains) = super::super::service::spawn_with_keystore_source(
             Some(path),
             false,
             source,
             true,
             clock.clone(),
             events,
+            None,
         );
         return super::CacheHandle {
             read_tx,
             write_tx,
+            gains,
             retry_clock: clock,
         };
     }

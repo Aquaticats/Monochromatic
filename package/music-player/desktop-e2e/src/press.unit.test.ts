@@ -38,7 +38,10 @@ import {
   tabSequence,
   tabTo,
 } from './press.ts';
-import type { UiState, } from './ui-state.ts';
+import {
+  NO_INDEX,
+  type UiState,
+} from './ui-state.ts';
 
 /**
  How many times the repeated action runs in the repeat test.
@@ -81,6 +84,7 @@ function state(fields: Readonly<Record<string, unknown>> = {},): UiState {
     position: 0,
     duration: 0,
     settings_selected: 0,
+    memory_limit_mb: NO_INDEX,
     ring_visible: false,
     focus_request: 0,
     deck_disabled: false,

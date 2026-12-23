@@ -69,6 +69,20 @@ class SavedSessionResumeTest {
         assertTrue(logged(), logged().contains("play request resumes uri=$savedUri position=7.25 playback=true"))
     }
 
+    /** A media-key resume passes the saved session's gain to the restored track's load. */
+    @Test
+    fun aMediaKeyResumeLoadsWithTheSavedGain() {
+        controller.openLibrary(listOf(savedTrack))
+        /** Gain the saved session sealed with the saved track's address. */
+        val gain: Float = 0.625f
+        SavedSessionResume(
+            controller = controller,
+            savedSession = { Session(selected = savedUri, positionSecs = 7.25, selectedGain = gain) },
+        ).answer(startPlayback = true)
+        assertEquals(listOf(savedUri to false), engine.loads)
+        assertEquals(listOf<Float?>(gain), engine.loadSavedGains)
+    }
+
     /** A metadata-only request describes the saved track without starting it. */
     @Test
     fun aMetadataOnlyRequestRestoresNothing() {

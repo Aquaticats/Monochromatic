@@ -142,7 +142,7 @@ impl<'local> JniBody<'local, Option<KeystoreSource>> for ReadKeystoreLoader<'_, 
     }
 }
 
-/// Open the encrypted true-peak cache service with Kotlin's quiet keystore loader.
+/// Open the encrypted true-peak cache service with Kotlin's quiet keystore loader and initial memory limit.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeTruePeakServiceCreateWithKeystore<
     'local,
@@ -151,6 +151,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeTru
     _class: JClass<'local>,
     cache_root: JString<'local>,
     loader: JObject<'local>,
+    memory_limit_megabytes: jint,
 ) -> jlong {
     crate::logging::init();
     let Some(root) = run_with_env(
@@ -173,7 +174,27 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeTru
         tracing::warn!("could not read keystore loader; no service created");
         return 0;
     };
-    let handle = Box::into_raw(Box::new(TruePeakService::open_with_source(root, source))) as jlong;
+    // What:     Resolve the initial whole-MB limit or its zero Automatic sentinel before opening the cache.
+    // Why:      A limit given before the service exists must open the library and table under it from fill start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const megabytes = limitMegabytesFromJint(memoryLimitMegabytes);
+    // ```
+    let megabytes: Option<usize> =
+        crate::service_memory_limit::limit_megabytes_from_jint(memory_limit_megabytes);
+    // What:     Open the service with the quiet keystore source and the resolved initial memory limit.
+    // Why:      The actor thread reads that limit before opening the cache library and gain table.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const handle = TruePeakService.openWithSource(root, source, megabytes);
+    // ```
+    let handle = Box::into_raw(Box::new(TruePeakService::open_with_source(
+        root,
+        source,
+        megabytes,
+    ))) as jlong;
     tracing::info!(handle, "encrypted truepeak service created with quiet keystore loader");
     return handle;
 }

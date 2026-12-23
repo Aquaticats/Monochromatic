@@ -16,6 +16,7 @@ import {
 import {
   closeSync,
   openSync,
+  readFileSync,
   writeFileSync,
 } from 'node:fs';
 import { join, } from 'node:path';
@@ -39,6 +40,61 @@ export const HOST_COMMAND_TIMEOUT_MS = 120_000;
  The mode every log of this recipe is written with, so another account on this host reads none of it.
  */
 const LOG_FILE_MODE = 0o600;
+
+/**
+ How many trailing non-empty lines a failed host command repeats in its refusal.
+ */
+const FAILED_COMMAND_TAIL_LINES = 10;
+
+/**
+ The last non-empty trimmed lines of one command's log.
+
+ @param logPath - the log file the command wrote
+
+ @returns the tail, or no lines when the log cannot be read
+ */
+function lastLinesOfLog({ logPath, }: { readonly logPath: string },): readonly string[] {
+  let written = '';
+  try {
+    written = readFileSync(logPath, 'utf8',);
+  }
+  catch (caught) {
+    if (caught instanceof Error && 'code' in caught && caught.code === 'ENOENT')
+      return [];
+    throw caught;
+  }
+  return written.split('\n',)
+    .map(function trimmed(line: string,): string {
+      return line.trim();
+    },)
+    .filter(function hasText(line: string,): boolean {
+      return line.length > 0;
+    },)
+    .slice(-FAILED_COMMAND_TAIL_LINES,);
+}
+
+/**
+ The refusal sentence for one failed host command, with the log tail it wrote.
+
+ @param headline - the command and status sentence
+
+ @param logPath - the log file the command wrote
+
+ @param log - the log file's name in the run's log folder
+
+ @returns the headline, its last lines and the log name
+ */
+function failedHostCommand({ headline, logPath, log, }: {
+  readonly headline: string;
+  readonly logPath: string;
+  readonly log: string;
+},): Error {
+  const tail = lastLinesOfLog({ logPath, },);
+  const detail = (tail.length === 0)
+    ? ''
+    : `, and the last lines it wrote are:\n${tail.join('\n',)}`;
+  return new Error(`${headline}${detail}; see ${log}`,);
+}
 
 //endregion Constants
 
@@ -180,8 +236,10 @@ export function host({
     },
   );
   if ((result.error) || (result.status !== 0)) {
-    throw result.error
-      ?? new Error(`${command} ${args.join(' ',)} exited ${result.status}; see ${log}`,);
+    const logPath = join(options.logDir, log,);
+    const headline = result.error?.message
+      ?? `${command} ${args.join(' ',)} exited ${result.status}`;
+    throw failedHostCommand({ headline, logPath, log, },);
   }
 }
 
@@ -259,17 +317,19 @@ export function hostCapture({
       ...((environment === undefined) ? {} : { env: environment, }),
     },
   );
+  const logPath = join(
+    options.logDir,
+    log,
+  );
   writeFileSync(
-    join(
-      options.logDir,
-      log,
-    ),
+    logPath,
     `${result.stdout}${result.stderr}`,
     { mode: LOG_FILE_MODE, },
   );
   if ((result.error) || (result.status !== 0)) {
-    throw result.error
-      ?? new Error(`${command} ${args.join(' ',)} exited ${result.status}; see ${log}`,);
+    const headline = result.error?.message
+      ?? `${command} ${args.join(' ',)} exited ${result.status}`;
+    throw failedHostCommand({ headline, logPath, log, },);
   }
   return result.stdout;
 }

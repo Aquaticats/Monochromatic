@@ -495,6 +495,18 @@ pub struct Engine {
     /// updates: UpdateRelay;
     /// ```
     updates: Arc<UpdateRelay>,
+    /// What:
+    ///     `cache` is a clone of the peak-cache actor handle for the Settings page to send a memory limit.
+    /// Why:
+    ///     The worker owns the controller's handle;
+    ///     the window reaches the same actor through this clone without
+    ///     waiting for the worker thread.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// cache: CacheHandle;
+    /// ```
+    cache: CacheHandle,
 }
 
 /// What:
@@ -823,6 +835,14 @@ impl Engine {
         // ```ts
         // const handle = startWorker(() => run(rx, selfTx, cache, setupAudio, runUpdates));
         // ```
+        // What:     Keep one clone of the cache handle for the window before the worker takes the original.
+        // Why:      The Settings page applies a memory limit through this handle while the worker owns its own.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const uiCache = cache.clone();
+        // ```
+        let ui_cache: CacheHandle = cache.clone();
         let handle = thread::spawn(move || run(rx, self_tx, cache, setup_audio, run_updates));
 
         // What:     `let worker = handle.thread().clone();`. `handle.thread()` borrows the
@@ -852,7 +872,32 @@ impl Engine {
             worker,
             handle: Some(handle),
             updates,
+            cache: ui_cache,
         };
+    }
+
+    /// What:
+    ///     `pub fn set_memory_limit(&self, chosen)` asks the peak-cache actor to take a chosen whole-MB limit,
+    ///     or Automatic when `chosen` is `None`.
+    /// Why:
+    ///     The Settings page sends the limit straight to the cache actor without waiting for the worker thread.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setMemoryLimit(chosen: number | null): void { this.cache.setMemoryLimit(chosen); }
+    /// ```
+    pub fn set_memory_limit(
+        &self,
+        chosen: Option<usize>,
+    ) {
+        // What:     Forward the limit through the engine's clone of the cache handle.
+        // Why:      The handle queues one fire-and-forget actor message.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.cache.setMemoryLimit(chosen);
+        // ```
+        self.cache.set_memory_limit(chosen);
     }
 
     /// What:
@@ -1264,6 +1309,15 @@ fn run(
         // const appliedPeak = controller.pollPendingPeak();
         // ```
         let applied_peak = controller.poll_pending_peak();
+        // What:     `let applied_visible_lookup = controller.poll_visible_track_lookup();`. Poll any
+        //           in-flight visible-row cache answer without blocking.
+        // Why:      Rows fill when the cache actor answers while the audio loop keeps pumping.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const appliedVisibleLookup = controller.pollVisibleTrackLookup();
+        // ```
+        let applied_visible_lookup = controller.poll_visible_track_lookup();
         // What:     `let did_work = controller.pump_audio();`. Try to push one block of
         //           audio; returns whether anything happened.
         // Why:      Decide whether to sleep.
@@ -1285,7 +1339,7 @@ fn run(
         // const handedOff = controller.tickPlayback();
         // ```
         let handed_off = controller.tick_playback();
-        let did_work = pumped || handed_off;
+        let did_work = pumped || handed_off || applied_visible_lookup;
 
         // What:     `controller.report_audio_meters(&mut meter_reporter);`. Log the output's
         //           underrun counters if a second has passed and they moved.
@@ -1297,8 +1351,8 @@ fn run(
         // ```
         controller.report_audio_meters(&mut meter_reporter);
 
-        // What:     `if !applied_peak && !did_work { thread::park_timeout(Duration::from_millis(IDLE_PARK_FALLBACK_MS)); }`.
-        //           When neither a peak swap nor audio pumping did work, PARK: block the
+        // What:     `if !applied_peak && !did_work && !restore_worked { thread::park_timeout(Duration::from_millis(IDLE_PARK_FALLBACK_MS)); }`.
+        //           When neither a peak swap, a visible-row answer, restore work, nor audio pumping did work, PARK: block the
         //           thread (using ~0 CPU) until someone calls `unpark()` on this thread,
         //           or the timeout elapses, whichever comes first. `park_timeout` also
         //           returns immediately if an `unpark` permit was already left while we

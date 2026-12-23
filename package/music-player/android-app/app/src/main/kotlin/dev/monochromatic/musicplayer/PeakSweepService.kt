@@ -24,9 +24,6 @@ import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
 import android.util.Log
-import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import androidx.core.app.ServiceCompat
@@ -158,8 +155,21 @@ class PeakSweepService : Service() {
         /** The production track enumeration, the exact list the background worker also walks. */
         val library = LibrarySource.load(applicationContext)
         TruePeakGain.registerViews(applicationContext, library)
+        /** Read of the stored sweep ledger, which is locked when the cache stayed locked. */
+        val ledgerRead: SweepLedgerRead = readSweepLedger(applicationContext)
+        // What:     `val ledger: SweepLedger = ledgerRead.ledgerOrNull() ?: run { Log.i(...); return false }` stops a
+        //           sweep whose ledger could not open because the cache stayed locked.
+        // Why:      a locked cache cannot read or save the ledger, and overwriting it would forget earlier analysis.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ledger = ledgerRead.ledgerOrNull(); if (ledger === null) { log("...locked..."); return false; }
+        // ```
         /** Tracks the analysis ran for earlier, or failed on. */
-        val ledger: SweepLedger = loadLedger(applicationContext)
+        val ledger: SweepLedger = ledgerRead.ledgerOrNull() ?: run {
+            Log.i(TAG, "PeakSweepService keeps the stored ledger because the cache stayed locked")
+            return false
+        }
         /** What to analyze: new and changed files, and the earlier failures when this start retries them. */
         val plan: SweepPlan = ledger.plan(
             uris = library.map { track -> track.uri },
@@ -239,7 +249,7 @@ class PeakSweepService : Service() {
         MeasureInvalidation.report(done.map { (uri, _) -> uri })
         /** The ledger with this sweep's results and the files that failed for the first time. */
         val record: SweepRecord = ledger.record(done = done.toList(), failures = failures.toList())
-        saveLedger(applicationContext, record.ledger)
+        writeSweepLedger(applicationContext, record.ledger)
         if (record.newFailures.isNotEmpty()) {
             Log.w(TAG, "PeakSweepService could not decode ${record.newFailures.size} files")
             AnalysisFailures.report(
@@ -331,50 +341,6 @@ class PeakSweepService : Service() {
         /** Visit count between progress reports, so the sweep reports without thrashing. */
         private const val NOTIFY_EVERY = 16
 
-        /** File in app storage that remembers the tracks the analysis has looked at. */
-        private const val LEDGER_FILE = "sweep-ledger.bin"
-
-        /** Reads the sealed ledger of analysed tracks; missing, locked, or damaged reads as empty. */
-        private fun loadLedger(context: Context): SweepLedger {
-            /** App-private file that holds the sealed sweep ledger. */
-            val file = File(context.filesDir, LEDGER_FILE)
-            if (!file.isFile) {
-                return SweepLedger.EMPTY
-            }
-            return try {
-                /** Sealed bytes read from the ledger file. */
-                val raw = file.readBytes()
-                /** Plain ledger bytes after unsealing, or null when no secret opens them. */
-                val opened = TruePeakGain.openSelected(context, raw) ?: return SweepLedger.EMPTY
-                SweepLedger.fromBytes(opened)
-            } catch (expectedFailure: java.io.IOException) {
-                Log.w(TAG, "PeakSweepService could not read the sweep ledger", expectedFailure)
-                SweepLedger.EMPTY
-            }
-        }
-
-        /** Writes the ledger sealed under the library secret through a temporary file. */
-        private fun saveLedger(context: Context, ledger: SweepLedger) {
-            TruePeakGain.flush(context)
-            /** Sealed ledger bytes, or null when no secret is available to seal them. */
-            val sealed = TruePeakGain.sealSelected(context, ledger.toBytes()) ?: return
-            /** App-private file that holds the sealed sweep ledger. */
-            val file = File(context.filesDir, LEDGER_FILE)
-            /** Temporary sibling written before the atomic move replaces the ledger. */
-            val temporary = File(context.filesDir, "$LEDGER_FILE.tmp")
-            try {
-                temporary.writeBytes(sealed)
-                Files.move(
-                    temporary.toPath(),
-                    file.toPath(),
-                    StandardCopyOption.REPLACE_EXISTING,
-                    StandardCopyOption.ATOMIC_MOVE,
-                )
-            } catch (expectedFailure: java.io.IOException) {
-                Log.w(TAG, "PeakSweepService could not write the sweep ledger", expectedFailure)
-            }
-        }
-
         /** Intent extra that tells the service to try the earlier failures again in this run. */
         private const val EXTRA_RETRY_FAILED = "retry-failed"
 
@@ -393,8 +359,25 @@ class PeakSweepService : Service() {
         fun startIfNeeded(context: Context, uris: List<String>) {
             /** Whether the library can be listed: music access or a held folder grant. */
             val sourceReadable: Boolean = hasAudioPermission(context) || LibraryRoot.heldRoot(context) != null
+            /** Read of the stored sweep ledger, which is locked when the cache stayed locked. */
+            val ledgerRead: SweepLedgerRead = readSweepLedger(context)
+            // What:     `val ledger: SweepLedger = ledgerRead.ledgerOrNull() ?: run { Log.i(...); return }`
+            //           stops starting
+            //           a sweep when the cache stayed locked.
+            // Why:      planning from an empty ledger would treat every track as new and later overwrite the stored
+            //           ledger.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const ledger = ledgerRead.ledgerOrNull(); if (ledger === null) { log("not started; locked"); return; }
+            // ```
+            /** Ledger to plan against, read only when the cache was not locked. */
+            val ledger: SweepLedger = ledgerRead.ledgerOrNull() ?: run {
+                Log.i(TAG, "PeakSweepService not started; the cache stayed locked")
+                return
+            }
             /** What a sweep would analyze now. */
-            val plan: SweepPlan = loadLedger(context).plan(
+            val plan: SweepPlan = ledger.plan(
                 uris = uris,
                 signatureOf = TrackSignatures::of,
                 retryFailed = processStart.getAndSet(false),

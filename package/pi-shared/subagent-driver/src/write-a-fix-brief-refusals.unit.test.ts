@@ -28,6 +28,7 @@ import {
   CHANGE_DIFF_FILE_NAME,
   REVIEW_FILE_NAME,
   REVIEW_READING_FILE_NAME,
+  RUN_DEFAULTS,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -300,6 +301,7 @@ await describe({
               name: 'a-late-runtime',
             },);
             expect((await runTheCommand(words,)).status,).toBe(CLEAN_STATUS,);
+            expect(await batchListOrNothing(folder.path,),).toContain(`"wall": ${String(RUN_DEFAULTS.wallSeconds,)}`,);
             /**
              What the second run of the same words ended with.
              */

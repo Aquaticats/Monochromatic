@@ -42,6 +42,7 @@ import dev.monochromatic.musicplayer.core.KEYSTORE_NOTICE_MEASURING_AGAIN_TEXT
 import dev.monochromatic.musicplayer.core.KEYSTORE_NOTICE_NO_KEYSTORE_TEXT
 import dev.monochromatic.musicplayer.core.KeystoreNoticeDecision
 import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
 import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.feedbackOverlay
 import dev.monochromatic.musicplayer.feedbackOverlayPlacement
@@ -104,6 +105,10 @@ class KeystoreNoticeWiringTest {
                     onBack = { },
                     onOpenTemplate = { },
                     onOpenLicenses = { },
+                    trackLevelMemoryLimit = TrackLevelMemoryLimit.Automatic,
+                    deviceMemoryMb = 2048,
+                    onChooseTrackLevelMemoryLimit = { },
+                    onTrackLevelMemoryEdit = { },
                     showNoKeystoreNotice = showNoKeystoreNotice,
                 )
             }

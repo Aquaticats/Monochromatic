@@ -340,6 +340,60 @@ impl PlaybackClock {
     }
 
     /// What:
+    ///      `pub(crate) fn queued_frames_before_boundary(&self, queued_frames: u64) -> Option<u64>`.
+    ///  Frames pushed before the next track's join that the output has not consumed yet,
+    ///  or `None` when no join is marked.
+    ///  `queued_frames` is the ring's current queued frame count;
+    ///  `Option<u64>` separates "a join exists" from the number (a sentinel zero would hide
+    ///  a reachable join whose old tail is already fully heard).
+    /// Why:
+    ///       A seek during a staged hand-over discards the old track's unheard tail and the next
+    ///  track's frames together,
+    ///  and only the old track's frames belong to the restored gain change.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// queuedFramesBeforeBoundary(queuedFrames: number): number | null {
+    ///   if (this.boundaryFrames === null) return null;
+    ///   const consumed = Math.max(0, this.pushedFrames - queuedFrames);
+    ///   return Math.max(0, this.boundaryFrames - consumed);
+    /// }
+    /// ```
+    pub(crate) fn queued_frames_before_boundary(
+        &self,
+        queued_frames: u64,
+    ) -> Option<u64> {
+        // What:     `let boundary = self.boundary_frames?;` returns `None` when no join is
+        //           marked, else takes the pushed frame count at the join.
+        // Why:      The old track's frames end exactly at the boundary.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.boundaryFrames === null) return null;
+        // const boundary = this.boundaryFrames;
+        // ```
+        let boundary = self.boundary_frames?;
+        // What:     `let consumed = self.pushed_frames.saturating_sub(queued_frames);`
+        //           finds how many frames the output has taken so far, never below zero.
+        // Why:      Frames before the boundary are heard before any frame after it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const consumed = Math.max(0, this.pushedFrames - queuedFrames);
+        // ```
+        let consumed = self.pushed_frames.saturating_sub(queued_frames);
+        // What:     `return Some(boundary.saturating_sub(consumed));` reports the old track's
+        //           frames still queued, never below zero.
+        // Why:      Past the join none of the old track remains unheard.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return Math.max(0, boundary - consumed);
+        // ```
+        return Some(boundary.saturating_sub(consumed));
+    }
+
+    /// What:
     ///      `pub(crate) fn boundary_reached(&self, queued_frames: u64) -> bool`.
     ///  Whether the output consumed every frame before the join,
     /// so the next track is audible now.

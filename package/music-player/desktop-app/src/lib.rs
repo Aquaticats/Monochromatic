@@ -81,6 +81,19 @@ pub mod queue;
 pub mod session;
 
 /// What:
+/// `pub mod memory_limit;` the memory limit for track levels (`src/memory_limit.rs`).
+/// Why:
+/// its whole-MB rules,
+/// wording and stored-field reader are pure logic shared by the session file,
+/// the Settings page and the cache actor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as memoryLimit from "./memory_limit";
+/// ```
+pub mod memory_limit;
+
+/// What:
 /// `pub mod text_size;` the Text size setting module (`src/text_size.rs`).
 /// Why:
 /// the four text elements,

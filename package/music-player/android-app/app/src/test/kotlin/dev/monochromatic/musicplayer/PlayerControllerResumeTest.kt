@@ -18,6 +18,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Gain the invented saved track is known to have. */
+private const val SAVED_TRACK_GAIN: Float = 0.625f
+
 // What:     `class PlayerControllerResumeTest` groups the cases of the resume load.
 // Why:      This is the one place the media Play key's answer touches the engine, so the paused load, the seek and the
 //           following Play are pinned together.
@@ -126,6 +129,37 @@ class PlayerControllerResumeTest {
         controller.beginLoad()
         controller.resumeTrack(uri = savedUri, positionSecs = 5.461)
         assertEquals("the row falls back to the last segment of the URI", "3", controller.snapshot().items.single().title)
+    }
+
+    /** A media-key resume loads the saved track with the saved session's gain. */
+    @Test
+    fun aResumedTrackLoadsWithTheSavedSessionGain() {
+        openTwoFolders()
+        controller.resumeTrack(uri = savedUri, positionSecs = 42.5, savedGain = SAVED_TRACK_GAIN)
+        assertEquals(listOf(savedUri to false), engine.loads)
+        assertEquals(listOf<Float?>(SAVED_TRACK_GAIN), engine.loadSavedGains)
+    }
+
+    /** The launch restore loads the saved track paused with the saved session's gain. */
+    @Test
+    fun theLaunchRestoreLoadsWithTheSavedSessionGain() {
+        controller.finishLoad(
+            tracks = twoFolders,
+            session = Session(selected = savedUri, positionSecs = 5.0, selectedGain = SAVED_TRACK_GAIN),
+        )
+        assertEquals(listOf(savedUri to false), engine.loads)
+        assertEquals(listOf<Float?>(SAVED_TRACK_GAIN), engine.loadSavedGains)
+    }
+
+    /** A saved session carries the engine's known gain and none for an unmeasured track. */
+    @Test
+    fun theSavedSessionCarriesTheEnginesKnownGainOrNone() {
+        openTwoFolders()
+        controller.resumeTrack(uri = savedUri, positionSecs = 42.5)
+        engine.knownGainValue = null
+        assertNull("an unmeasured track saves no gain", controller.currentSession().selectedGain)
+        engine.knownGainValue = SAVED_TRACK_GAIN
+        assertEquals(SAVED_TRACK_GAIN, controller.currentSession().selectedGain ?: 0.0f, 0.0f)
     }
 
     /** A track resumed before the scan delivers anything still plays, and the scan that lands later adopts it. */

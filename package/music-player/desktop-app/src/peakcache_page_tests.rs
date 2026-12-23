@@ -515,6 +515,32 @@ fn scan_with_cache(
 }
 
 /// What:
+///     `fn finish_visible_lookup(controller: &mut Controller)` polls the controller until its pending visible-row
+///     lookup answer has been handled.
+/// Why:
+///     Visible-row lookups return at once now,
+///     so a test that reads the emitted measures must let the controller loop
+///     pick up the answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const finishVisibleLookup = (controller: Controller) => { while (!controller.pollVisibleTrackLookup()) sleep(10); };
+/// ```
+fn finish_visible_lookup(controller: &mut Controller) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    loop {
+        if controller.poll_visible_track_lookup() {
+            return;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the visible-track lookup answer did not arrive"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+}
+
+/// What:
 ///     A page that fits one read fills its screen with one store read,
 ///     scrolling within it reads nothing more,
 ///     and no single-path lookup runs on that path.
@@ -829,7 +855,7 @@ fn a_wide_page_reads_ahead_two_screens_and_one_screen_behind() {
     // ```ts
     // const [controller, cache] = scanWithCache(root, cacheDir);
     // ```
-    let (controller, cache) = scan_with_cache(&root, &cache_dir);
+    let (mut controller, cache) = scan_with_cache(&root, &cache_dir);
     // What:     Hold read ahead so each scroll lookup can be priced before its own read ahead begins.
     // Why:      Without the hold, the next pending read ahead can start between a lookup and its read count.
     //
@@ -855,6 +881,7 @@ fn a_wide_page_reads_ahead_two_screens_and_one_screen_behind() {
     // ```
     let screen: Vec<usize> = (0..WIDE_PAGE_SCREEN_ROWS).collect();
     controller.lookup_visible_tracks(&screen);
+    finish_visible_lookup(&mut controller);
     // What:     Read the counters after the screen lookup and before the held read ahead.
     // Why:      The screen's rows were answered with only their own folder's read.
     //
@@ -930,6 +957,7 @@ fn a_wide_page_reads_ahead_two_screens_and_one_screen_behind() {
         (WIDE_PAGE_SCREEN_ROWS * 2..WIDE_PAGE_SCREEN_ROWS * 3).collect();
     let before_two_on = cache.read_stats();
     controller.lookup_visible_tracks(&two_screens_on);
+    finish_visible_lookup(&mut controller);
     let after_two_on = cache.read_stats();
     let two_on_reads: u64 = after_two_on.store_reads.0 - before_two_on.store_reads.0;
     assert_eq!(
@@ -947,6 +975,7 @@ fn a_wide_page_reads_ahead_two_screens_and_one_screen_behind() {
         (WIDE_PAGE_SCREEN_ROWS..WIDE_PAGE_SCREEN_ROWS * 2).collect();
     let before_back = cache.read_stats();
     controller.lookup_visible_tracks(&one_screen_back);
+    finish_visible_lookup(&mut controller);
     let after_back = cache.read_stats();
     let back_reads: u64 = after_back.store_reads.0 - before_back.store_reads.0;
     assert_eq!(
@@ -964,6 +993,7 @@ fn a_wide_page_reads_ahead_two_screens_and_one_screen_behind() {
         (WIDE_PAGE_SCREEN_ROWS * 3..WIDE_PAGE_SCREEN_ROWS * 4).collect();
     let before_past = cache.read_stats();
     controller.lookup_visible_tracks(&past_read_ahead);
+    finish_visible_lookup(&mut controller);
     let after_past = cache.read_stats();
     let past_reads: u64 = after_past.store_reads.0 - before_past.store_reads.0;
     assert!(
@@ -1052,7 +1082,7 @@ fn screen_rows_answer_before_read_ahead_and_a_newer_position_replaces_it() {
     // ```ts
     // const [controller, cache, recorded] = scanWithCacheRecording(root, cacheDir);
     // ```
-    let (controller, cache, recorded) = scan_with_cache_recording(&root, &cache_dir);
+    let (mut controller, cache, recorded) = scan_with_cache_recording(&root, &cache_dir);
     // What:     Hold read ahead until the test drains it explicitly.
     // Why:      Pending read ahead stays unstarted so the next screen position can replace it.
     //
@@ -1071,6 +1101,7 @@ fn screen_rows_answer_before_read_ahead_and_a_newer_position_replaces_it() {
     // ```
     let first_screen: Vec<usize> = (0..WIDE_PAGE_SCREEN_ROWS).collect();
     controller.lookup_visible_tracks(&first_screen);
+    finish_visible_lookup(&mut controller);
     let after_first_screen = cache.read_stats();
     let first_screen_reads: u64 = after_first_screen.store_reads.0 - before_first.store_reads.0;
     // What:     Assert the screen lookup's own read bound before any read ahead runs.
@@ -1129,6 +1160,7 @@ fn screen_rows_answer_before_read_ahead_and_a_newer_position_replaces_it() {
         (WIDE_PAGE_NEWER_SCREEN_START..WIDE_PAGE_NEWER_SCREEN_START + WIDE_PAGE_SCREEN_ROWS)
             .collect();
     controller.lookup_visible_tracks(&newer_screen);
+    finish_visible_lookup(&mut controller);
     let after_newer_screen = cache.read_stats();
     let newer_screen_reads: u64 =
         after_newer_screen.store_reads.0 - after_first_screen.store_reads.0;
@@ -1188,6 +1220,7 @@ fn screen_rows_answer_before_read_ahead_and_a_newer_position_replaces_it() {
         .collect();
     let before_newer_ahead_scroll = cache.read_stats();
     controller.lookup_visible_tracks(&newer_ahead);
+    finish_visible_lookup(&mut controller);
     let after_newer_ahead_scroll = cache.read_stats();
     let newer_ahead_scroll_reads: u64 =
         after_newer_ahead_scroll.store_reads.0 - before_newer_ahead_scroll.store_reads.0;
@@ -1206,6 +1239,7 @@ fn screen_rows_answer_before_read_ahead_and_a_newer_position_replaces_it() {
         (WIDE_PAGE_SCREEN_ROWS..WIDE_PAGE_SCREEN_ROWS * 2).collect();
     let before_old_ahead = cache.read_stats();
     controller.lookup_visible_tracks(&old_ahead);
+    finish_visible_lookup(&mut controller);
     let after_old_ahead = cache.read_stats();
     let old_ahead_reads: u64 = after_old_ahead.store_reads.0 - before_old_ahead.store_reads.0;
     assert!(

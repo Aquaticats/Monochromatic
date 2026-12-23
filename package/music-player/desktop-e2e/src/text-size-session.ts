@@ -1,8 +1,9 @@
 /**
- The text-size session: the Text size setting in two launches of the app over the same scratch configuration. The first
- launch checks the default sizes, changes sizes with Left and Right on the stepper rows of Settings (one pixel a press,
- stopping at 10), puts all four back with the Reset text sizes row, and sets two sizes again before quitting; the second
- launch checks that the two sizes survived Ctrl+Q and a restart.
+ The text-size session: the Text size page of the desktop player over two launches of the app on the same scratch
+ configuration. The first launch checks the default sizes, opens the Text size page from the Settings list, steps
+ sizes with Left and Right on the stepper rows (one pixel a press, stopping at 10), types sizes into the number fields
+ (replacement, clamping, empty keeps old, Escape restores), puts all four back with the Reset text sizes row, and sets
+ two sizes again before quitting; the second launch checks that the two sizes survived Ctrl+Q and a restart.
 
  @example
  ```ts
@@ -18,7 +19,7 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import {
   type Action,
-  repeatAction,
+  focusIs,
   sequenceOf,
   tapKey,
 } from './actions.ts';
@@ -33,6 +34,8 @@ import {
   defaultSizesWith,
   FOLDER_NAME_SIZES_ON_THE_WAY_DOWN,
   isPlayerRoute,
+  isSettingsPage,
+  LARGEST_PX,
   PANE_TITLE_ONE_RIGHT_PX,
   PANE_TITLE_TWO_RIGHTS_PX,
   SAVED_SIZES,
@@ -42,18 +45,27 @@ import {
   TRACK_TITLE_ONE_RIGHT_PX,
 } from './text-size-session-sizing.ts';
 import {
-  DOWNS_FROM_PANE_TITLES_TO_FOLDER_NAMES,
-  DOWNS_FROM_PANE_TITLES_TO_TRACK_TITLES,
   launch,
-  MOVE_DOWN_ONE_ROW,
-  MOVE_TO_LAST_ROW,
-  MOVE_UP_ONE_ROW,
-  openSettingsOnFirstStepper,
+  moveToNumber,
+  MOVE_SETTLE_MS,
+  openSettingsOnTextSizePage,
   PLAYER_PAGE_REDRAW_MS,
   pressingLeftGives,
   quitApp,
+  resetWithRow,
   stepTo,
+  typeSize,
 } from './text-size-session-controls.ts';
+
+/**
+ Row index of Folder names on the Text size page.
+ */
+const FOLDER_NAMES_ROW = 2;
+
+/**
+ Row index of Track titles on the Text size page.
+ */
+const TRACK_TITLES_ROW = 3;
 
 /**
  Records the checks of the first launch; the app quits at the end.
@@ -97,9 +109,9 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
 
   await recorder.check({
     id: 'text-size/keys-step-a-size',
-    title: 'Right and Left on a stepper row of Settings change that size by one pixel, and Left stops at 10 px',
+    title: 'the Text size row opens the page with the first number focused; Right and Left change a size by one pixel, Left stops at 10 px',
     body: async function keysStep(): Promise<string> {
-      await openSettingsOnFirstStepper(session,);
+      await openSettingsOnTextSizePage(session,);
       await stepTo({
         session,
         key: 'right',
@@ -110,10 +122,10 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
         key: 'right',
         wanted: defaultSizesWith({ paneTitle: PANE_TITLE_TWO_RIGHTS_PX, },),
       },);
-      await repeatAction({
-        action: MOVE_DOWN_ONE_ROW,
-        times: DOWNS_FROM_PANE_TITLES_TO_FOLDER_NAMES,
-      },)(session,);
+      await moveToNumber({
+        session,
+        index: FOLDER_NAMES_ROW,
+      },);
       await sequenceOf(FOLDER_NAME_SIZES_ON_THE_WAY_DOWN.map(
         function leftGivesFolderName(folderName: number,): Action {
           return pressingLeftGives(defaultSizesWith({
@@ -128,7 +140,10 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
         watch: sizesOf,
         what: 'Left on Folder names at 10 px',
       },);
-      await MOVE_DOWN_ONE_ROW(session,);
+      await moveToNumber({
+        session,
+        index: TRACK_TITLES_ROW,
+      },);
       await stepTo({
         session,
         key: 'right',
@@ -144,17 +159,95 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
   },);
 
   await recorder.check({
-    id: 'text-size/reset-row-restores-the-defaults',
-    title: 'End, Up and Enter on the Reset text sizes row put all four sizes back, and the row then does nothing',
-    body: async function resetRow(): Promise<string> {
-      await MOVE_TO_LAST_ROW(session,);
-      await MOVE_UP_ONE_ROW(session,);
+    id: 'text-size/typed-number-applies-and-clamps',
+    title: 'Enter on a number starts typing; Enter applies the typed size, an out-of-range size clamps to 32, an empty field keeps the old value and Escape restores it',
+    body: async function typedNumber(): Promise<string> {
+      /**
+       Sizes with the track title set to 18 beside the earlier changes.
+       */
+      const withTyped = defaultSizesWith({
+        paneTitle: PANE_TITLE_TWO_RIGHTS_PX,
+        folderName: SMALLEST_PX,
+        trackTitle: 18,
+      },);
+      await typeSize({
+        session,
+        index: TRACK_TITLES_ROW,
+        text: '18',
+        wanted: withTyped,
+      },);
+      await session.shot('text-size-typed-18',);
+
+      /**
+       Sizes with the track title clamped to the largest allowed size.
+       */
+      const clamped = defaultSizesWith({
+        paneTitle: PANE_TITLE_TWO_RIGHTS_PX,
+        folderName: SMALLEST_PX,
+        trackTitle: LARGEST_PX,
+      },);
+      await typeSize({
+        session,
+        index: TRACK_TITLES_ROW,
+        text: '99',
+        wanted: clamped,
+      },);
+
       await press({
         session,
         act: tapKey('enter',),
-        until: sizesAre(DEFAULT_SIZES,),
-        what: 'Enter on the Reset text sizes row putting all four sizes back',
+        until: focusIs(`text-size-${TRACK_TITLES_ROW}-field`,),
+        what: 'the Track titles field',
       },);
+      await session.tap('delete',);
+      await noEffect({
+        session,
+        act: tapKey('enter',),
+        watch: sizesOf,
+        what: 'Enter on an empty field',
+      },);
+      expect({
+        condition: focusIs(`text-size-${TRACK_TITLES_ROW}-number`,)(await session.last(),),
+        message: 'the empty field left the keyboard on the number',
+      },);
+
+      await press({
+        session,
+        act: tapKey('enter',),
+        until: focusIs(`text-size-${TRACK_TITLES_ROW}-field`,),
+        what: 'the Track titles field again',
+      },);
+      await session.type('12',);
+      /**
+       State after Escape cancels typing of 12.
+       */
+      const cancelled = await press({
+        session,
+        act: tapKey('escape',),
+        until: focusIs(`text-size-${TRACK_TITLES_ROW}-number`,),
+        what: 'Escape restoring the old size',
+      },);
+      expect({
+        condition: sizesAre(clamped,)(cancelled,),
+        message: `Escape changed the sizes: ${JSON.stringify(sizesOf(cancelled,),)}`,
+      },);
+      expect({
+        condition: isSettingsPage(cancelled,) || (cancelled.route === 'TextSize'),
+        message: `Escape left the Text size page: route ${cancelled.route}`,
+      },);
+      return 'typed 18, clamped 99 to 32, kept 32 on an empty field and after Escape';
+    },
+  },);
+
+  await recorder.check({
+    id: 'text-size/reset-row-restores-the-defaults',
+    title: 'Enter on the Reset text sizes row of the page puts all four sizes back, and the row then does nothing',
+    body: async function resetRow(): Promise<string> {
+      await resetWithRow({
+        session,
+        wanted: DEFAULT_SIZES,
+      },);
+      await wait(MOVE_SETTLE_MS,);
       await noEffect({
         session,
         act: tapKey('enter',),
@@ -167,18 +260,25 @@ async function runFirstLaunch(context: RunContext,): Promise<void> {
 
   await recorder.check({
     id: 'text-size/sizes-show-in-the-player',
-    title: 'two sizes set again are the ones the player page logs after Escape',
+    title: 'two sizes set again are the ones the player page logs after Escape closes wide Settings',
     body: async function setAgain(): Promise<string> {
-      await openSettingsOnFirstStepper(session,);
+      await press({
+        session,
+        act: tapKey('escape',),
+        until: isPlayerRoute,
+        what: 'the player page after Escape',
+      },);
+      await wait(MOVE_SETTLE_MS,);
+      await openSettingsOnTextSizePage(session,);
       await stepTo({
         session,
         key: 'right',
         wanted: defaultSizesWith({ paneTitle: PANE_TITLE_ONE_RIGHT_PX, },),
       },);
-      await repeatAction({
-        action: MOVE_DOWN_ONE_ROW,
-        times: DOWNS_FROM_PANE_TITLES_TO_TRACK_TITLES,
-      },)(session,);
+      await moveToNumber({
+        session,
+        index: TRACK_TITLES_ROW,
+      },);
       await stepTo({
         session,
         key: 'right',
