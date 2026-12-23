@@ -60,6 +60,11 @@ use crate::music_folder_library::{
 /// ```ts
 /// import { Fault, Faults } from "./faults";
 /// ```
+use super::steps::{
+    Journal,
+    Step,
+};
+
 use super::faults::{
     Fault,
     Faults,
@@ -189,32 +194,6 @@ pub(crate) struct CacheState {
 /// ```ts
 /// type StoredFile = { bytes: Uint8Array; modifiedNanos: bigint };
 /// ```
-/// What one write,
-/// sync or name change did,
-/// for replaying a power loss.
-#[derive(Clone)]
-pub(crate) enum Step {
-    /// A file appeared under `name`,
-    /// as number `file`.
-    Created { name: OsString, file: u64 },
-    /// A file got another name.
-    Renamed { from: OsString, to: OsString },
-    /// A name was removed.
-    Deleted { name: OsString },
-    /// The folder was forced to the disk:
-    /// every name change so far stays.
-    FolderForced,
-    /// The content of `file` became `bytes`,
-    /// not yet forced to the disk.
-    Wrote { file: u64, bytes: Vec<u8> },
-    /// The content of `file` was forced to the disk.
-    Forced { file: u64 },
-}
-
-/// The steps since recording started,
-/// shared with the file handles.
-pub(crate) type Journal = Arc<Mutex<Vec<Step>>>;
-
 pub(crate) struct StoredFile {
     /// Number telling this file from every other,
     /// whatever its name.
@@ -745,6 +724,11 @@ impl InMemoryCache {
         return file;
     }
 
+    /// The steps noted since the start.
+    pub(crate) fn journal(&self) -> Vec<Step> {
+        return self.state.lock().expect("cache state").journal.lock().expect("journal").clone();
+    }
+
     /// What:
     /// `fn names(&self) -> Vec<String>` lists every stored file name in sorted order as lossy text.
     /// Why:
@@ -755,11 +739,6 @@ impl InMemoryCache {
     /// ```ts
     /// names(): string[] { return [...this.files.keys()].map(String).sort(); }
     /// ```
-    /// The steps noted since the start.
-    pub(crate) fn journal(&self) -> Vec<Step> {
-        return self.state.lock().expect("cache state").journal.lock().expect("journal").clone();
-    }
-
     pub(crate) fn names(&self) -> Vec<String> {
         // What:     Lock the cache state while the names are copied out.
         // Why:      the map must not change under the collection.

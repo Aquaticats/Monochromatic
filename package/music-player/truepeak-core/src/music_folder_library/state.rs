@@ -1,5 +1,7 @@
 //! Small persisted positions and file-name helpers of the music-folder library.
 
+/// Import the app folder the notes are read from.
+use super::traits::AppFolder;
 /// Import the record file trait for positioned tail reads.
 use crate::appended_records::RecordFile;
 /// Import the frame mark and maximum frame width used to find the last record.
@@ -269,4 +271,21 @@ pub(crate) fn current_note_key(kind: FileKind) -> String {
 /// ```
 pub(crate) fn pending_note_key(kind: FileKind) -> String {
     return format!("library-{}-pending", kind_label(kind));
+}
+
+/// What:
+/// `fn load_note(app: &dyn AppFolder, key: &str) -> io::Result<Option<PositionNote>>` reads one position note.
+/// Why:
+/// damaged note bytes are treated as no note so a stale note never blocks writing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function loadNote(app, key) { const bytes = app.readNote(key); return bytes === undefined ? undefined : decodeNote(bytes); }
+/// ```
+pub(crate) fn load_note(
+    app: &dyn AppFolder,
+    key: &str,
+) -> io::Result<Option<PositionNote>> {
+    let bytes: Option<Vec<u8>> = app.read_note(key)?;
+    return Ok(bytes.and_then(|raw| return decode_note(&raw)));
 }

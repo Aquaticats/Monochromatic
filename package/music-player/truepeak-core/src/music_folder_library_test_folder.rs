@@ -23,6 +23,9 @@ mod faults;
 /// ```ts
 /// import * as inMemoryCacheFolder from "./music_folder_library_test_folder/in_memory_cache_folder";
 /// ```
+#[path = "music_folder_library_test_folder/steps.rs"]
+mod steps;
+
 #[path = "music_folder_library_test_folder/in_memory_cache_folder.rs"]
 mod in_memory_cache_folder;
 
@@ -60,10 +63,9 @@ pub(crate) use self::faults::Fault;
 /// ```ts
 /// export { InMemoryCache } from "./music_folder_library_test_folder/in_memory_cache_folder";
 /// ```
-pub(crate) use self::in_memory_cache_folder::{
-    InMemoryCache,
-    Step,
-};
+pub(crate) use self::in_memory_cache_folder::InMemoryCache;
+
+pub(crate) use self::steps::Step;
 
 /// Re-exports the in-memory app folder fixture.
 /// What:

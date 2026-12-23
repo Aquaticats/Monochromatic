@@ -12,6 +12,8 @@ use truepeak_core::music_folder_library::{
     CacheFileEntry,
     CacheFolder,
 };
+/// The folder force the segment store uses too.
+use truepeak_core::cache_store::sync_dir;
 /// Import path and I/O types.
 use std::ffi::{
     OsStr,
@@ -246,8 +248,8 @@ impl CacheFolder for DesktopCacheFolder {
         // ```ts
         // if (isFacts(finalName)) try { fsyncSync(openSync(folder)); } catch (error) { log(error); }
         // ```
-        if parse_file_name(final_name).is_some_and(|parsed| return parsed.kind == FileKind::Facts)
-            && let Err(error) = File::open(&self.cache_folder).and_then(|directory| return directory.sync_all())
+        if matches!(parse_file_name(final_name), Some(parsed) if parsed.kind == FileKind::Facts)
+            && let Err(error) = sync_dir(&self.cache_folder)
         {
             tracing::warn!(?error, "could not force the cache folder to disk after a rewrite");
         }
