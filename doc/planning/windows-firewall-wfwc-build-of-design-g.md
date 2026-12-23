@@ -87,8 +87,9 @@ This page says in what order, and how each piece is shown to work.
   It shares its checks with setting up.
 - The window of piece 6 is written on branch `feat/windows-firewall-pop-up`: it opens in under 0.1 s, uses 19 MB,
   never took the keyboard, took real clicks and refused fake ones.
-  It was sent back: its choices did not say which port or address they mean,
-  a click meant for something else could answer, and it was not yet started the way the service will start it.
+  It was sent back once and mended: its choices name the port or address, a click counts only after a second on screen
+  and when the pointer really moved to the button, and it works when the system account starts it in the person's session.
+  Shown in 100 of 100 starts, 99 of them within a second. Answering by touch is being added.
   It asks only about programs going out; visitors stay in the list of `wfwc`.
   The service itself starts it, so questions for it do not go through the channel other programs can read.
 - A block stops visitors too, not only going out, because the person is told that the program cannot use the internet.
