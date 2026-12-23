@@ -180,14 +180,15 @@ Still open:
   Google Cloud holds its first image since 2026-12-23
   (its bake took 807 seconds;
   the one before it had started in a region without a way to the internet).
-  Left:
-  the rented jobs,
-  the ZFS guest recipe and `run-commit` use the tools an image brings.
+  The rented jobs,
+  the ZFS guest recipe and `run-commit` use the tools an image brings,
+  on `main` since 2026-12-23.
   A rented check on Google Cloud without an image took 955 seconds,
   209 of them for the preparation;
   the second one,
   with the image,
   prepared its machine in 96 seconds.
+  Left:
   `feat/monorepo-task-core-exec-the-daily-update-renews-the-mvm-images` lets the daily update renew the images;
   it waits for `mvm update --only-what-changed`,
   because `mvm update` downloads over 7 GiB and installs Windows anew each time.
