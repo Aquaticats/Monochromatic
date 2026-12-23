@@ -1,10 +1,12 @@
 /**
  The guest commands one Google Cloud dev-tools image bake runs over the bake
  machine: the repository's recipe as `run-commit` runs a guest command, and the
- script that clears what belongs to one machine.
+ script that clears what belongs to one machine and halts the guest.
 
  @module
  */
+
+import { constants as osConstants, } from 'node:os';
 
 import { VM_PREFIX, } from '../../config.ts';
 import {
@@ -24,7 +26,10 @@ import type { GcloudTarget, } from './target.ts';
  trace removal first (machine identity, SSH host keys, histories, account SSH
  folders, cloud-init instance state and logs), then adds what Google Cloud's
  guest environment alone leaves: the guest agent's state, cloud-init's seed
- cleanup, and the login account's authorized keys.
+ cleanup, and the login account's authorized keys. Its last line halts the
+ guest (`stored-image-bake-halt.ts` says why it halts), and stands in this
+ script because no further SSH session can be counted on once the keys are gone.
+ `set -eu` leaves that line unreached when anything before it fails.
  */
 export const MACHINE_CLEARING_SCRIPT: string = [
   ...machineTracesRemovalScript()
@@ -40,8 +45,42 @@ export const MACHINE_CLEARING_SCRIPT: string = [
   '# cloud-init logs and seed the generic script leaves',
   'if command -v cloud-init >/dev/null 2>&1; then cloud-init clean --logs --seed || true; fi',
   'sync',
+  '# halted, not powered off: Compute Engine then keeps the machine running, with its run limit',
+  'systemctl halt',
   '',
 ].join('\n',);
+
+/**
+ Status `ssh` ends with when its connection is lost, which the shutdown does when
+ it closes the connection before the command's own status has crossed it.
+ */
+const SSH_CONNECTION_LOST_EXIT_STATUS = 255;
+
+/**
+ What a shell adds to a signal's number to report a command that signal ended.
+ */
+const SHELL_SIGNAL_EXIT_BASE = 128;
+
+/**
+ Number of the signal the shutdown ends processes with.
+ */
+const { SIGTERM, } = osConstants.signals;
+
+/**
+ Status a shell reports for a command ended by `SIGTERM`, which the shutdown
+ sends the clearing command's scope.
+ */
+const ENDED_BY_SIGTERM_EXIT_STATUS: number = SHELL_SIGNAL_EXIT_BASE + SIGTERM;
+
+/**
+ Exit statuses the clearing command may end with once its last line asked for
+ the halt. None of them proves the script ran: the wait for the halt does.
+ */
+const HALTING_EXIT_STATUSES: ReadonlySet<number> = new Set([
+  0,
+  SSH_CONNECTION_LOST_EXIT_STATUS,
+  ENDED_BY_SIGTERM_EXIT_STATUS,
+],);
 
 //endregion Constants
 
@@ -113,8 +152,8 @@ export async function runRecipeOnBakeMachine({
 
 /**
  Clears one bake machine's machine-specific state so the next start makes its
- own: cloud-init state, host keys, machine identity, the login account's keys
- and log contents.
+ own (cloud-init state, host keys, machine identity, the login account's keys
+ and log contents), then asks the guest to halt.
 
  @param rl - logger
 
@@ -163,7 +202,7 @@ export async function clearBakeMachine({
     ...((signal === undefined) ? {} : { signal }),
     step: 'clearing the bake machine',
   },);
-  if (exitCode !== 0) {
+  if (!HALTING_EXIT_STATUSES.has(exitCode,)) {
     throw new Error(`clearing machine-specific state on ${target.machine
       .fullName} failed with exit status ${String(exitCode,)}`,);
   }

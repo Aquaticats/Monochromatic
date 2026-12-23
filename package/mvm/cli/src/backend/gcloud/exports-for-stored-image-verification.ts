@@ -21,9 +21,14 @@ export * from '../stored-cloud-images/index.ts';
 export {
   bakeImageCreateArgs,
   bakeInstanceCreateArgs,
-  bakeInstanceStopArgs,
   BAKE_MACHINE_TYPE,
 } from './stored-image-bake-arguments.ts';
+export { BAKE_HELPER_MAX_RUN_SECONDS, } from './stored-image-bake-steps.ts';
+export { waitForBakeMachineHalt, } from './stored-image-bake-halt.ts';
+export {
+  GCLOUD_SSH_READY_TIMEOUT_MS,
+  READY_PROBE_TIMEOUT_MS,
+} from './run-commit-ssh-ready.ts';
 export {
   bakeGcloudDevToolsImage,
   GCLOUD_BAKE_ROOT_ENV,
