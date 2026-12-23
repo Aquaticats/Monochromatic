@@ -324,6 +324,9 @@ family by name and starts no bake.
 `mvm --backend gcloud leftovers` names stored images with their age and the
 `mvm --backend gcloud remove-image <name>` command.
 `mvm --backend gcloud update` removes expired images it meets.
+When the listing fails or an expired image cannot be removed,
+the update finishes its other work and then ends with an error that names what may still stand,
+so whatever started it learns of it.
 
 ## The live run
 

@@ -1315,6 +1315,79 @@ await describe({
       },
     },),
     it({
+      name: 'update ends with an error that names an expired image it could not remove, after its other work',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Expired image the update is not allowed to delete.
+         */
+        const expired = devToolsImageOfAge({
+          ageMs: STORED_IMAGE_LIFETIME_MS + 3_600_000,
+          name: 'mvm-devtools-expired',
+          nowMs: Date.now(),
+        },);
+        /**
+         State directory of a world that refuses every image delete.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            imageDeleteFails: 'PERMISSION_DENIED for images.delete',
+            images: [expired,],
+            project: 'blue-example-project',
+            zones: ZONES,
+          },
+        },);
+        /**
+         What this update printed.
+         */
+        const result = await runGcloudCli({
+          args: ['update',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).not
+          .toBe(0,);
+        expect(result.stderr,).toContain('expired dev-tools images could not be removed: mvm-devtools-expired',);
+        expect(result.stdout,).toContain('every create line names',);
+      },
+    },),
+    it({
+      name: 'update ends with an error when the stored images could not be listed, after its other work',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory of a world whose image listing fails.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            imagesFails: 'PERMISSION_DENIED for images.list',
+            project: 'blue-example-project',
+            zones: ZONES,
+          },
+        },);
+        /**
+         What this update printed.
+         */
+        const result = await runGcloudCli({
+          args: ['update',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).not
+          .toBe(0,);
+        expect(result.stderr,).toContain('an expired one may still stand',);
+        expect(result.stdout,).toContain('every create line names',);
+      },
+    },),
+    it({
       name: 'keeps the plain family and starts no bake for an arm64 machine even when the listing is unreadable',
       fn: async () => {
         /**

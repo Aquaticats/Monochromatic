@@ -25,6 +25,37 @@ use crate::processors_model::{
 /// Resolve Rust host positions using its existing byte-column convention.
 use crate::rust_source::RustLineIndex;
 
+/// What:
+///  The index of the first mapped line whose virtual end lies past an offset.
+/// Why:
+///  One binary search replaces walking every line of a long doc run for each label.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function firstEndingAfter(lines: MappedLine[], offset: number): number;
+/// ```
+fn first_ending_after(
+    lines: &[crate::processors_model::MappedLine],
+    offset: usize,
+) -> usize {
+    let mut low: usize = 0;
+    let mut high: usize = lines.len();
+    while low < high {
+        let middle: usize = low + (high - low) / 2;
+        #[cfg(test)]
+        counted_work::note_mapping_line_step();
+        let Some(line) = lines.get(middle) else {
+            return low;
+        };
+        if line.end > offset {
+            high = middle;
+        } else {
+            low = middle + 1;
+        }
+    }
+    return low;
+}
+
 /// Map one range to its authored intersection in the direct parent.
 pub(crate) fn direct(
     mapping: &Mapping,
@@ -38,15 +69,34 @@ pub(crate) fn direct(
     // Keep synthetic-only spans absent instead of pinning them to an unrelated source byte.
     let mut first: Option<usize> = None;
     let mut last: usize = 0;
-    for line in &mapping.lines {
-        if start == end {
+    let index: usize = first_ending_after(mapping.lines.as_slice(), start);
+    if start == end {
+        if let Some(line) = mapping.lines.get(index) {
+            #[cfg(test)]
+            counted_work::note_mapping_line_step();
             if line.start <= start && start < line.end
                 || start == mapping.text.len() && line.end == start
             {
                 let point: usize = line.parent_start + start - line.start;
                 return Some((point, point));
             }
-        } else if line.start < end && line.end > start {
+        }
+        if let Some(line) = mapping.lines.last()
+            && start == mapping.text.len()
+            && line.end == start
+        {
+            let point: usize = line.parent_start + start - line.start;
+            return Some((point, point));
+        }
+        return None;
+    }
+    for line in mapping.lines.iter().skip(index) {
+        #[cfg(test)]
+        counted_work::note_mapping_line_step();
+        if line.start >= end {
+            break;
+        }
+        if line.start < end && line.end > start {
             let mapped_start: usize = line.parent_start + start.max(line.start) - line.start;
             last = line.parent_start + end.min(line.end) - line.start;
             if first.is_none() {
@@ -174,6 +224,8 @@ impl HostPositions {
         start: usize,
         length: usize,
     ) -> Span {
+        #[cfg(test)]
+        counted_work::note_span_query();
         return match self {
             HostPositions::Rust(index) => {
                 let mut span: Span = index.span(source, start, length);

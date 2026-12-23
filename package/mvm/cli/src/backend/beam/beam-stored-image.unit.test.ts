@@ -1103,6 +1103,35 @@ await describe({
       timeout: 30_000,
     },),
     it({
+      name: 'update ends with an error when the stored templates could not be listed, after its other work',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose template listing fails.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: {
+            templateListFails: 'PERMISSION_DENIED for template list',
+          },
+        },);
+        /**
+         What this update printed.
+         */
+        const result = await runBeamCli({
+          args: ['update',],
+          env: beamEnv({ state, },),
+          sandbox,
+        },);
+        expect(result.exitCode,).not
+          .toBe(0,);
+        expect(result.stderr,).toContain('an expired one may still stand',);
+        expect(result.stdout,).toContain('Beam manages images server-side',);
+      },
+      timeout: 30_000,
+    },),
+    it({
       name: 'remove-image removes a dev-tools template and refuses a worktree template',
       fn: async () => {
         await using sandbox = await createSandbox({},);

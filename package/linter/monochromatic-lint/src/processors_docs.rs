@@ -10,6 +10,7 @@
 
 /// Retain original physical lines and mapping records.
 use crate::processors_lines::{
+    PhysicalLine,
     copy_line,
     physical_lines,
 };
@@ -33,6 +34,38 @@ use ra_ap_syntax::{
 };
 /// Share the parent snapshot between documented items.
 use std::sync::Arc;
+/// Count the extractions a test build makes, so a cost control reads work instead of seconds.
+#[cfg(test)]
+use crate::counted_work;
+
+/// What:
+///  Locate the zero-based physical line that holds one byte offset.
+/// Why:
+///  One binary search over the parent's line list replaces a prefix scan for each comment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function holdingLine(lines: PhysicalLine[], offset: number): number;
+/// ```
+fn holding_line(
+    lines: &[PhysicalLine],
+    offset: usize,
+) -> usize {
+    let mut low: usize = 0;
+    let mut high: usize = lines.len();
+    while low < high {
+        let middle: usize = low + (high - low) / 2;
+        let Some(line) = lines.get(middle) else {
+            return low;
+        };
+        if line.end > offset {
+            high = middle;
+        } else {
+            low = middle + 1;
+        }
+    }
+    return low;
+}
 
 /// Native comment coordinates,
 ///  owned so no parser borrow escapes extraction.
@@ -120,8 +153,8 @@ fn line_doc(
     source: &str,
     token: &DocToken,
     margin: usize,
+    physical: usize,
 ) {
-    let physical: usize = line_start(source, token.start);
     // The mark a file starts with is no code, so the line's own bytes begin after it.
     let code: usize = code_start(source, physical);
     let mut payload: usize = token.start + 3;
@@ -306,22 +339,61 @@ fn units<'tokens>(
     return result;
 }
 
+/// What:
+///  Count the nonempty zero-indent lines of a line-doc run before each line.
+/// Why:
+///  The count proves a projected edit leaves at least one zero-indent line, so the run margin stays zero.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lineDocLayout(mapping: Mapping, margin: number): LineDocLayout;
+/// ```
+fn line_doc_layout(
+    mapping: &Mapping,
+    margin: usize,
+) -> crate::processors_model::LineDocLayout {
+    let mut zero_prefix: Vec<usize> = Vec::with_capacity(mapping.lines.len() + 1);
+    zero_prefix.push(0);
+    for line in &mapping.lines {
+        let written: &str = &mapping.text[line.start..line.end];
+        let content: &str = written
+            .strip_suffix("\r\n")
+            .or_else(|| written.strip_suffix('\n'))
+            .or_else(|| written.strip_suffix('\r'))
+            .unwrap_or(written);
+        let zero: bool = !content.trim().is_empty() && !content.starts_with([' ', '\t']);
+        let last: usize = zero_prefix.last().copied().unwrap_or(0);
+        zero_prefix.push(last + usize::from(zero));
+    }
+    return crate::processors_model::LineDocLayout {
+        margin,
+        zero_prefix,
+    };
+}
+
 /// Extract adjacent line runs and individual authored blocks;
 ///  ordinary gaps split runs.
 pub(crate) fn docs(parent: &Arc<Mapping>) -> Result<Vec<Mapping>, ProcessorError> {
+    #[cfg(test)]
+    counted_work::note_doc_extraction();
     let comments: Vec<DocToken> = tokens(parent);
+    let lines: Vec<PhysicalLine> = physical_lines(parent.text.as_str());
     let mut result: Vec<Mapping> = Vec::new();
     for unit in units(parent.text.as_str(), comments.as_slice()) {
         // Every unit holds at least one comment; its first comment names and anchors the virtual file.
         let token: &DocToken = &unit[0];
         let block: bool = token.prefix.starts_with("/*");
+        let first_index: usize = holding_line(lines.as_slice(), token.start);
+        let first_physical: usize = lines
+            .get(first_index)
+            .map(|line| return line.start)
+            .unwrap_or(0);
         let anchor: usize = if block {
             token.start
         } else {
-            line_start(parent.text.as_str(), token.start)
+            first_physical
         };
-        let first_line: usize = physical_lines(&parent.text[..token.start]).len()
-            + usize::from(token.start == 0 || parent.text[..token.start].ends_with(['\r', '\n']));
+        let first_line: usize = first_index + 1;
         let name: String = format!("{}/{}.md", parent.filename, first_line);
         let mut child: Mapping = crate::processors::child(
             parent,
@@ -329,6 +401,7 @@ pub(crate) fn docs(parent: &Arc<Mapping>) -> Result<Vec<Mapping>, ProcessorError
             ProcessorLanguage::Markdown,
             Guard::Docs {
                 anchor,
+                line_layout: None,
             },
             anchor,
         );
@@ -343,8 +416,24 @@ pub(crate) fn docs(parent: &Arc<Mapping>) -> Result<Vec<Mapping>, ProcessorError
             }
             let margin: usize = run_margin(parent.text.as_str(), unit);
             for comment in unit {
-                line_doc(&mut child, parent.text.as_str(), comment, margin);
+                let index: usize = holding_line(lines.as_slice(), comment.start);
+                let physical: usize = lines
+                    .get(index)
+                    .map(|line| return line.start)
+                    .unwrap_or_else(|| return line_start(parent.text.as_str(), comment.start));
+                line_doc(
+                    &mut child,
+                    parent.text.as_str(),
+                    comment,
+                    margin,
+                    physical,
+                );
             }
+            let layout = line_doc_layout(&child, margin);
+            child.guard = Guard::Docs {
+                anchor,
+                line_layout: Some(layout),
+            };
         }
         result.push(child);
     }
@@ -360,6 +449,7 @@ pub(crate) fn doc_text(
         // The let-chain retains a matching variant only when its authored anchor also matches.
         if let Guard::Docs {
             anchor: candidate,
+            ..
         } = mapping.guard
             && candidate == anchor
         {
