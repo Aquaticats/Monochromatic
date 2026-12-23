@@ -83,6 +83,7 @@ class SessionStoreAutoPlayTest {
         try {
             SessionStore.saveAutoPlayOnSelect(context, enabled = false)
             SessionStore.save(context, Session(selected = "content://invented/alpha/1", positionSecs = 3.0))
+            SessionStore.awaitPendingSaves()
             assertFalse(SessionStore.loadAutoPlayOnSelect(context))
             assertEquals(false, rawValue())
             assertEquals("content://invented/alpha/1", SessionStore.load(context).selected)
@@ -102,6 +103,7 @@ class SessionStoreAutoPlayTest {
         try {
             SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(title)\$")
             SessionStore.save(context, Session(selected = "content://invented/alpha/2", volume = 0.25f))
+            SessionStore.awaitPendingSaves()
             SessionStore.saveAutoPlayOnSelect(context, enabled = false)
             assertEquals("\$mi(title)\$", SessionStore.loadTemplate(context, TemplateKind.TRACK_ROWS))
             /** The session after the setting was saved. */

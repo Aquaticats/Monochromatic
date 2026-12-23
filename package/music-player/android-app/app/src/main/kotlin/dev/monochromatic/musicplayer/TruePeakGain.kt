@@ -93,6 +93,7 @@ object TruePeakGain {
                     keystoreAnsweredOpened = answer is PeakKeystoreAnswer.Opened
                     KeystoreNotices.reportKeystoreAnswer(answer)
                 },
+                sealAnswer = { secret -> PeakCacheKeystore.seal(appContext, secret) },
             )
             // What:     Read the pending whole-MB limit, using 0 for Automatic when none was stored.
             // Why:      The native create entry resolves this limit before opening the cache and gain table.
@@ -240,27 +241,6 @@ object TruePeakGain {
             }
         } else if (keystoreAnsweredOpened) {
             generationCheckPending.set(false)
-        }
-    }
-
-    /** If unlock created or rotated a secret, wrap and persist it via AndroidKeyStore. */
-    fun maybeReseal(context: Context) {
-        // What:     `val h: Long = currentHandle()` reads the existing service handle without creating or waiting.
-        // Why:      this runs after a main-thread save and must not wait for the process-start worker.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const h = currentHandle();
-        // ```
-        /** Shared native service handle as it existed at this call, or zero when not created yet. */
-        val h: Long = currentHandle()
-        if (h == 0L) {
-            return
-        }
-        /** Secret the native service asked to wrap again, or null when none was requested. */
-        val secret = NativeBridge.nativeTakeResealSecret(h) ?: return
-        if (secret.size == PeakCacheKeystore.SECRET_BYTES) {
-            PeakCacheKeystore.seal(context.applicationContext, secret)
         }
     }
 
@@ -524,12 +504,11 @@ object TruePeakGain {
     }
 
     /** Flush unsaved encrypted cache writes to disk. */
-    fun flush(context: Context) {
+    fun flush() {
         /** Shared native service handle, or zero when no service has opened yet. */
         val h: Long = currentHandle()
         if (h != 0L) {
             NativeBridge.nativeTruePeakFlush(h)
-            maybeReseal(context)
         }
     }
 
@@ -550,7 +529,6 @@ object TruePeakGain {
         /** Sealed bytes, or null when no working generation is available. */
         val sealed = NativeBridge.nativeSealSelected(h, plaintext)
         noteCacheAccess(context)
-        maybeReseal(context)
         return sealed
     }
 
@@ -590,12 +568,44 @@ object TruePeakGain {
     }
 
     /**
+     * Sends one finished folder's files to the native cache actor for an early time-lock attempt,
+     * without waiting for a reply.
+     *
+     * @param scanId number of the library scan that reported the folder
+     * @param folder parent folder name shared by [files]
+     * @param files files of the finished folder
+     * @return true when the native side already has the cache open
+     */
+    internal fun reportFolderFiles(
+        scanId: Long,
+        folder: String,
+        files: List<FolderLockFile>,
+    ): Boolean {
+        /** Shared native service handle as it exists now, or zero before creation. */
+        val h: Long = currentHandle()
+        if (h == 0L || folder.isEmpty() || files.isEmpty()) {
+            return false
+        }
+        /** File names of the folder's files. */
+        val names: Array<String> = Array(files.size) { index -> files[index].name }
+        /** Byte sizes of the folder's files. */
+        val sizes: LongArray = LongArray(files.size) { index -> files[index].size }
+        /** Modification times in nanoseconds of the folder's files. */
+        val mtimes: LongArray = LongArray(files.size) { index -> files[index].mtimeNs }
+        return NativeBridge.nativeReportFolderFiles(h, scanId, folder, names, sizes, mtimes)
+    }
+
+    /**
      * Registers the scanned library views and tries their time and Opus locks for the library secret.
      *
      * @param context any context of this app
      * @param tracks every track of the active library source
      */
-    suspend fun registerViews(context: Context, tracks: List<Track>) {
+    suspend fun registerViews(
+        context: Context,
+        tracks: List<Track>,
+        walkFollows: Boolean = false,
+    ) {
         withContext(Dispatchers.IO) {
             /** Shared native service handle. */
             val h = handle(context)
@@ -643,14 +653,27 @@ object TruePeakGain {
                     uris,
                     pages,
                     opener,
+                    walkFollows,
                 )
                 if (opened) {
                     anyUnlocked = true
                 }
             }
+            if (anyUnlocked) {
+                FolderLockReporter.markCacheOpen()
+            }
             finishGenerationCheck(context, unlockedByRegistration = anyUnlocked)
-            maybeReseal(context)
         }
+    }
+
+    /** Tells the native side an unseen folder walk ended, opened, failed or was cancelled. */
+    internal fun walkEnded(unit: String) {
+        /** Shared native service handle as it exists now, or zero before creation. */
+        val h: Long = currentHandle()
+        if (h == 0L || unit.isEmpty()) {
+            return
+        }
+        NativeBridge.nativeWalkEnded(h, unit)
     }
 
     /**

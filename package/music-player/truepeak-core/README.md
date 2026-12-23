@@ -295,7 +295,13 @@ keeps them on a higher cap,
 and saves unsaved records that exceed their new share.
 `prefetch_page` and `lookup_with_fit` report whether a page fits one read,
 which supports page-at-a-time reads and read-ahead while scrolling.
-`relock` updates time and Opus locks for a unit after lookups.
+`relock` updates time and Opus locks for a unit after lookups,
+building the Opus locks from content IDs the caller already knows.
+Opening an Opus lock ranks each folder's Opus files by size alone,
+reads a lock's `K + EXTRA` candidate files,
+and checks only that lock index before moving on,
+for at most `OPUS_TRY_LOCKS` lock indices per folder,
+so a fallback that gives up reads at most `OPUS_TRY_LOCKS * (K + EXTRA)` candidate files per folder.
 `seal_session_selected`,
 `open_session_selected`,
 and `opaque_ref` derive sealed session or plain-state references under the working secret.

@@ -451,6 +451,48 @@ impl CacheHandle {
     }
 
     /// What:
+    ///     `pub(crate) fn add_rescan_listing(&self, pages)` queues one folder's walk listing from a rescan,
+    ///     marking new rows as changed so their locks rebuild.
+    /// Why:
+    ///     The rescan walk already read each file's size and time;
+    ///     sending them lets the actor compare listings without a stat per track.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// addRescanListing(pages: PageListingChunk[]): void { this.readTx.send({ kind: "addRescanListing", pages }); }
+    /// ```
+    pub(crate) fn add_rescan_listing(
+        &self,
+        pages: Vec<crate::peakcache::pages::PageListingChunk>,
+    ) {
+        let _ = self.read_tx.send(Read::AddRescanListing {
+            pages,
+        });
+    }
+
+    /// What:
+    ///     `pub(crate) fn remove_listings(&self, paths)` queues the removal of catalog rows for paths a rescan no
+    ///     longer found.
+    /// Why:
+    ///     Removed tracks must drop their catalog rows and gain entries without any disk stat.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// removeListings(paths: string[]): void { if (paths.length > 0) this.readTx.send({ kind: "removeListings", paths: paths.slice() }); }
+    /// ```
+    pub(crate) fn remove_listings(
+        &self,
+        paths: &[PathBuf],
+    ) {
+        if paths.is_empty() {
+            return;
+        }
+        let _ = self.read_tx.send(Read::RemoveListings {
+            paths: paths.to_vec(),
+        });
+    }
+
+    /// What:
     ///     `pub(crate) fn refresh_listings(&self, paths: &[PathBuf])` asks the actor to restat watched paths and
     ///     replace their catalog listings when changed.
     /// Why:
@@ -631,6 +673,39 @@ impl CacheHandle {
         let _ = self.write_tx.send(Write::RelockUnit {
             paths: paths.to_vec(),
         });
+    }
+
+    /// What:
+    ///     `pub(crate) fn wait_for_writes(&self)` blocks until the actor handled every earlier queued write.
+    /// Why:
+    ///     tests need a stable moment after a sweep's queued relock before reading the written locks or opened files.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitForWrites(): void { sendWrite({ kind: "barrier", reply }); reply.receive(); }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn wait_for_writes(&self) {
+        // What:     Create the one-shot reply channel the test barrier answers on.
+        // Why:      The actor runs on another thread, so its answer crosses this bounded channel.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [replyTx, replyRx] = oneShot();
+        // ```
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        // What:     Queue the barrier behind every earlier write and wait for its answer.
+        // Why:      The write queue is first-in first-out, so this reply proves the relock before it finished.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.writeTx.send({ kind: "barrier", reply: replyTx })) replyRx.receive();
+        // ```
+        if self.write_tx.send(Write::Barrier {
+            reply: reply_tx,
+        }) {
+            let _ = reply_rx.recv();
+        }
     }
 
     /// Try to unlock the cache from the OS keystore alone.

@@ -214,6 +214,7 @@ fn open_page_actor(cache_root: &Path, page: &[PrivacyCacheListed]) -> ActorState
         uris: vec![String::new(); page.len()],
         pages: vec!["folder:Album".to_owned(); page.len()],
         opener: None,
+        walk_follows: false,
     };
     assert!(actor.register_view(payload));
     assert_eq!(actor.opened, Some(Opened::Keystore));

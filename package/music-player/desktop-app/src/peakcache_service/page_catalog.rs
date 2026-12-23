@@ -9,8 +9,12 @@
 //! so lookups and writes must use the same page clusters;
 //! keeping the catalog behind the single actor thread needs no lock.
 
-/// Import the map types that find a page by identity and a row by path.
-use std::collections::HashMap;
+/// Import the map and set types that find a page by identity and a row by path,
+/// and name removed paths in one pass.
+use std::collections::{
+    HashMap,
+    HashSet,
+};
 /// Import the path types of cache rows and lookups.
 use std::path::{
     Path,
@@ -246,7 +250,14 @@ impl PageCatalog {
                 // if (existing) { this.pages[existing[0]].rows[existing[1]].listed = row.listed; continue; }
                 // ```
                 if let Some((existing_page, existing_row)) = self.row_of_path.get(&row.path).copied() {
-                    self.pages[existing_page].rows[existing_row].listed = row.listed;
+                    let old = &self.pages[existing_page].rows[existing_row].listed;
+                    let changed: bool = old.size != row.listed.size
+                        || old.mtime_ns != row.listed.mtime_ns
+                        || old.btime_ns != row.listed.btime_ns;
+                    if changed {
+                        self.pages[existing_page].rows[existing_row].listed = row.listed;
+                        self.pages[existing_page].clusters_computed = false;
+                    }
                     continue;
                 }
                 // What:     Append the new row at the end of its page and record its index by path.
@@ -276,6 +287,74 @@ impl PageCatalog {
                 self.generation = self.generation.wrapping_add(1);
             }
         }
+    }
+
+    /// What:
+    ///     `pub(super) fn remove_paths(&mut self, paths) -> Vec<PathBuf>` removes every listed path from its page and
+    ///     answers the paths it actually removed.
+    /// Why:
+    ///     A rescan that found a track gone must drop its catalog row so clusters and locks follow the current library.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// removePaths(paths: string[]): string[] {
+    ///   const removedSet = new Set(paths); const touched = new Set<number>();
+    ///   for (const p of paths) { const slot = this.rowOfPath.get(p); if (slot) touched.add(slot[0]); }
+    ///   const removed: string[] = [];
+    ///   for (const slot of touched) {
+    ///     const page = this.pages[slot]; const before = page.rows.length;
+    ///     page.rows = page.rows.filter((row) => { if (removedSet.has(row.path)) { removed.push(row.path); return false; } return true; });
+    ///     if (page.rows.length !== before) { page.clustersComputed = false; page.rows.forEach((row, i) => this.rowOfPath.set(row.path, [slot, i])); }
+    ///   }
+    ///   for (const p of removed) this.rowOfPath.delete(p);
+    ///   if (removed.length > 0) this.generation++;
+    ///   return removed;
+    /// }
+    /// ```
+    pub(super) fn remove_paths(
+        &mut self,
+        paths: &[PathBuf],
+    ) -> Vec<PathBuf> {
+        let removed_set: HashSet<&Path> = paths.iter().map(|path| return path.as_path()).collect();
+        let mut touched_pages: HashSet<usize> = HashSet::new();
+        for path in paths {
+            if let Some((page_slot, _row_index)) = self.row_of_path.get(path) {
+                touched_pages.insert(*page_slot);
+            }
+        }
+        let mut removed: Vec<PathBuf> = Vec::new();
+        let mut page_updates: Vec<(usize, Vec<(PathBuf, usize)>)> = Vec::new();
+        for page_slot in touched_pages {
+            let page = &mut self.pages[page_slot];
+            let before: usize = page.rows.len();
+            page.rows.retain(|row| {
+                if removed_set.contains(row.path.as_path()) {
+                    removed.push(row.path.clone());
+                    return false;
+                }
+                return true;
+            });
+            if page.rows.len() != before {
+                page.clusters_computed = false;
+                let mut rows: Vec<(PathBuf, usize)> = Vec::with_capacity(page.rows.len());
+                for (row_index, row) in page.rows.iter().enumerate() {
+                    rows.push((row.path.clone(), row_index));
+                }
+                page_updates.push((page_slot, rows));
+            }
+        }
+        for (page_slot, rows) in page_updates {
+            for (path, row_index) in rows {
+                self.row_of_path.insert(path, (page_slot, row_index));
+            }
+        }
+        for path in &removed {
+            self.row_of_path.remove(path);
+        }
+        if !removed.is_empty() {
+            self.generation = self.generation.wrapping_add(1);
+        }
+        return removed;
     }
 
     /// What:

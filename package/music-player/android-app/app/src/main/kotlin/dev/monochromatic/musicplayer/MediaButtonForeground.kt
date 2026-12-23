@@ -112,6 +112,15 @@ import android.content.pm.ServiceInfo
 // ```
 import android.os.Build
 
+// What:     `import android.util.Log` writes warnings about a refused foreground promotion to logcat.
+// Why:      the caught platform refusal must be logged with its cause, never swallowed.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Log } from "android/util";
+// ```
+import android.util.Log
+
 // What:     `import androidx.annotation.OptIn` declares that this file knowingly uses media3's unstable API.
 // Why:      `DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID` is marked unstable.
 //
@@ -251,20 +260,31 @@ internal fun buildPlaybackResumeNotification(context: Context): Notification {
 }
 
 // What:     `private fun promoteMediaButtonStartToForeground(service, notification)` calls `startForeground` with the
-//           media-playback service type.
+//           media-playback service type and answers whether Android allowed it.
 // Why:      Android requires a media-button start through `startForegroundService` to enter the foreground within its
-//           window, even while the resumption request waits for the cache to unlock.
+//           window, even while the resumption request waits for the cache to unlock; a refusal in the background
+//           must not throw out of `onStartCommand` and end the app.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function promoteMediaButtonStartToForeground(service, notification) {
+// function promoteMediaButtonStartToForeground(service, notification): boolean {
 //   ensurePlaybackResumeChannel(service);
-//   ServiceCompat.startForeground(service, PLAYBACK_RESUME_NOTIFICATION_ID,
-//     notification, FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+//   try {
+//     ServiceCompat.startForeground(service, PLAYBACK_RESUME_NOTIFICATION_ID,
+//       notification, FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+//     return true;
+//   } catch (refusal) {
+//     if (!isForegroundServiceStartNotAllowed(refusal)) throw refusal;
+//     Log.w(LOG_TAG, "...", refusal);
+//     return false;
+//   }
 // }
 // ```
-/** Promotes [service] to a media-playback foreground service that shows [notification]. */
-private fun promoteMediaButtonStartToForeground(service: Service, notification: Notification) {
+/**
+ * Promotes [service] to a media-playback foreground service that shows [notification], or answers false when Android
+ * refuses the promotion.
+ */
+private fun promoteMediaButtonStartToForeground(service: Service, notification: Notification): Boolean {
     ensurePlaybackResumeChannel(service)
     /** Foreground service type the manifest declares, which API 29 and later accept with `startForeground`. */
     val foregroundType: Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -272,12 +292,80 @@ private fun promoteMediaButtonStartToForeground(service: Service, notification: 
     } else {
         0
     }
-    ServiceCompat.startForeground(
-        service,
-        playbackResumeNotificationId(),
-        notification,
-        foregroundType,
+    // What:     `return try { ServiceCompat.startForeground(...); true } catch (refusal: IllegalStateException)`
+    //           answers whether the service entered the foreground.
+    // Why:      Android 12 and later refuse this call from the background; the caller must not let that exception
+    //           escape and end the app.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { ServiceCompat.startForeground(...); return true; }
+    // catch (refusal) {
+    //   if (!isForegroundServiceStartNotAllowed(refusal)) throw refusal;
+    //   Log.w(LOG_TAG, "...", refusal); return false;
+    // }
+    // ```
+    return try {
+        ServiceCompat.startForeground(
+            service,
+            playbackResumeNotificationId(),
+            notification,
+            foregroundType,
+        )
+        true
+    } catch (refusal: IllegalStateException) {
+        // What:     `if (!isForegroundServiceStartNotAllowed(refusal)) throw refusal` rethrows failures that are not
+        //           Android's background refusal.
+        // Why:      other errors must stay visible instead of being mistaken for the background rule.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!isForegroundServiceStartNotAllowed(refusal)) throw refusal;
+        // ```
+        if (!isForegroundServiceStartNotAllowed(refusal)) {
+            throw refusal
+        }
+        Log.w(LOG_TAG, "PlaybackService could not enter the foreground for a media key", refusal)
+        false
+    }
+}
+
+// What:     `internal fun stopPlaybackServiceAfterForegroundRefusal(service, playing)` logs media3's foreground refusal
+//           and stops the started playback service when nothing plays.
+// Why:      a service that was started and has nothing to play would stay behind for nothing. One that plays goes on:
+//           Android lets it run for a while without the foreground, and stopping it would end the music at once.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function stopPlaybackServiceAfterForegroundRefusal(service, playing) {
+//   Log.w(LOG_TAG, "...");
+//   if (!playing) service.stopSelf();
+// }
+// ```
+/** Logs media3's foreground refusal and stops [service] unless it is [playing]. */
+internal fun stopPlaybackServiceAfterForegroundRefusal(service: Service, playing: Boolean) {
+    // What:     `Log.w(LOG_TAG, "...")` writes the warning for media3's handled refusal.
+    // Why:      the refusal must leave a trace even though media3 caught the exception itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // Log.w(LOG_TAG, "PlaybackService could not enter the foreground");
+    // ```
+    Log.w(
+        LOG_TAG,
+        "PlaybackService could not enter the foreground: media3 reported " +
+            "ForegroundServiceStartNotAllowedException; playing=$playing",
     )
+    // What:     `if (!playing) service.stopSelf()` asks Android to stop the service when nothing plays.
+    // Why:      music that plays must not end because of a refused notification.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!playing) service.stopSelf();
+    // ```
+    if (!playing) {
+        service.stopSelf()
+    }
 }
 
 // What:     `internal fun removePlaybackResumeNotice(service)` removes the waiting foreground notice.
@@ -403,8 +491,11 @@ internal fun promoteMediaButtonStart(
     // if (player?.currentMediaItem == null) { ...; return; }
     // ```
     if (player?.currentMediaItem == null) {
-        promoteMediaButtonStartToForeground(service, buildPlaybackResumeNotification(service))
-        onPromoted()
+        /** Whether the waiting notice entered the foreground. */
+        val promoted: Boolean = promoteMediaButtonStartToForeground(service, buildPlaybackResumeNotification(service))
+        if (promoted) {
+            onPromoted()
+        }
         return
     }
     // What:     `carriesPlayKey(intent) && !player.playWhenReady` is a play key for a loaded track that does not play.
@@ -417,7 +508,10 @@ internal fun promoteMediaButtonStart(
     if (carriesPlayKey(intent) && !player.playWhenReady) {
         /** The player's own notification, or the waiting notice when the player shows none. */
         val shown: Notification = shownPlayerNotification(service) ?: buildPlaybackResumeNotification(service)
-        promoteMediaButtonStartToForeground(service, shown)
-        onLoadedPlay()
+        /** Whether the player's notification entered the foreground. */
+        val promoted: Boolean = promoteMediaButtonStartToForeground(service, shown)
+        if (promoted) {
+            onLoadedPlay()
+        }
     }
 }
