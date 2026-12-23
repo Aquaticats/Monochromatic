@@ -1170,10 +1170,6 @@ class PlaybackService : MediaSessionService() {
             //   publish: (built) => this.controller.reconcileBuilt(built, false),
             // });
             // ```
-            /**
-             * Defines tracks value for this music-player component; the TypeScript-oriented notes above explain
-             * its source and use.
-             */
             /** Tree URI of the held folder grant, or null when the library is the device-wide source. */
             val heldTree: Uri? = withContext(Dispatchers.IO) { LibraryRoot.heldRoot(this@PlaybackService) }
             /** Tracks the media index lists for the held folder, or null when the folder walk must list it. */
@@ -1182,6 +1178,10 @@ class PlaybackService : MediaSessionService() {
             } else {
                 LibrarySource.loadFromIndex(this@PlaybackService, heldTree)
             }
+            /**
+             * Defines tracks value for this music-player component; the TypeScript-oriented notes above explain
+             * its source and use.
+             */
             val outcome: ScanOutcome = scanner.scan(
                 source = { onBatch ->
                     if (indexed != null) {
@@ -1429,12 +1429,12 @@ class PlaybackService : MediaSessionService() {
             // ```ts
             // const tracks = await LibrarySource.scanRoot(this, treeUri);
             // ```
+            /** Tracks the media index lists for the picked folder, or null when the folder walk must list it. */
+            val indexed: List<Track>? = LibrarySource.loadFromIndex(this@PlaybackService, treeUri)
             /**
              * Defines tracks value for this music-player component; the TypeScript-oriented notes above explain
              * its source and use.
              */
-            /** Tracks the media index lists for the picked folder, or null when the folder walk must list it. */
-            val indexed: List<Track>? = LibrarySource.loadFromIndex(this@PlaybackService, treeUri)
             val outcome: ScanOutcome = scanner.scan(
                 source = { onBatch ->
                     if (indexed != null) {

@@ -304,30 +304,6 @@ object LibrarySource {
         }
     }
 
-    // What:     `suspend fun scanRoot(context: Context, treeUri: Uri): List<Track>`
-    //           declares a coroutine function named `scanRoot` with TWO parameters,
-    //           `context: Context` and `treeUri: Uri` (the granted folder's tree
-    //           URI), returning a read-only `List<Track>`. The body uses the
-    //           `=` expression-body form (see the next block), not a `{ }` block.
-    // Why:      Folder scanning needs its own failure handling: an unexpected
-    //           whole-walk crash must degrade to an empty library rather than take
-    //           down the cold-start service or the background worker. Isolating
-    //           that in `scanRoot` keeps `load` simple.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // async function scanRoot(
-    //   context: Context,
-    //   treeUri: Uri,
-    //   onBatch: ((batch: readonly Track[]) => Promise<void>) | null = null,
-    // ): Promise<readonly Track[]> {
-    //   // ...body...
-    // }
-    // ```
-    /**
-     * Defines scan root behavior for this music-player component; the TypeScript-oriented notes above explain
-     * its call shape and effects.
-     */
     // What:     `suspend fun loadFromIndex(context: Context, treeUri: Uri): List<Track>?` lists the chosen folder from
     //           Android's media index, or answers null when the index cannot list it.
     // Why:      The launch and the folder pick show the library as soon as the index answers, about a tenth of a second
@@ -356,6 +332,30 @@ object LibrarySource {
         // ```
         FolderIndexSource.query(context, treeUri)
 
+    // What:     `suspend fun scanRoot(context: Context, treeUri: Uri): List<Track>`
+    //           declares a coroutine function named `scanRoot` with TWO parameters,
+    //           `context: Context` and `treeUri: Uri` (the granted folder's tree
+    //           URI), returning a read-only `List<Track>`. The body uses the
+    //           `=` expression-body form (see the next block), not a `{ }` block.
+    // Why:      Folder scanning needs its own failure handling: an unexpected
+    //           whole-walk crash must degrade to an empty library rather than take
+    //           down the cold-start service or the background worker. Isolating
+    //           that in `scanRoot` keeps `load` simple.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // async function scanRoot(
+    //   context: Context,
+    //   treeUri: Uri,
+    //   onBatch: ((batch: readonly Track[]) => Promise<void>) | null = null,
+    // ): Promise<readonly Track[]> {
+    //   // ...body...
+    // }
+    // ```
+    /**
+     * Defines scan root behavior for this music-player component; the TypeScript-oriented notes above explain
+     * its call shape and effects.
+     */
     suspend fun scanRoot(
         // What:     `context: Context` is the app-environment handle.
         // Why:      Used to reach the content resolver for the SAF walk.

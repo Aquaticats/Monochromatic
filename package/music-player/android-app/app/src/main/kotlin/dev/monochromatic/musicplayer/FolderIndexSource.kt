@@ -171,14 +171,15 @@ object FolderIndexSource {
     /** Milliseconds in one second, because the media index reports its modification time in whole seconds. */
     private const val MILLIS_PER_SECOND: Long = 1000L
 
-    // What:     `data class IndexFolder(val documentVolume, val folderParts, val mediaVolume)` is the chosen tree folder
-    //           as the media index needs it: the storage provider's volume word, its folder segments, and the media
-    //           index volume to ask.
+    // What:     `data class IndexFolder(val documentVolume, val folderParts, val mediaVolume)` is the chosen tree
+    //           folder as the media index needs it: the storage provider's volume word, its folder segments and the
+    //           media index volume to ask.
     // Why:      The three values travel together through the query and the row conversion.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // type IndexFolder = { readonly documentVolume: string; readonly folderParts: string[]; readonly mediaVolume: string };
+    // type IndexFolder = { readonly documentVolume: string; readonly folderParts: string[];
+    //   readonly mediaVolume: string };
     // ```
     /** Chosen folder resolved to the media index volume and the storage provider's path words. */
     internal data class IndexFolder(
@@ -195,7 +196,8 @@ object FolderIndexSource {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // type RowColumns = { name: number; size: number; modified: number; relativePath: number; pending: number; trashed: number };
+    // type RowColumns = { name: number; size: number; modified: number; relativePath: number;
+    //   pending: number; trashed: number };
     // ```
     /** Cursor positions of the media index columns a row read uses, with -1 for a column the release lacks. */
     private data class RowColumns(
@@ -243,7 +245,11 @@ object FolderIndexSource {
         }
         /** Media index volume that covers the chosen volume. */
         val mediaVolume: String = mediaStoreVolumeOf(path.documentVolume)
-        return IndexFolder(documentVolume = path.documentVolume, folderParts = path.folderParts, mediaVolume = mediaVolume)
+        return IndexFolder(
+            documentVolume = path.documentVolume,
+            folderParts = path.folderParts,
+            mediaVolume = mediaVolume,
+        )
     }
 
     // What:     `suspend fun query(context, treeUri): List<Track>?` lists the chosen folder's tracks from the media
@@ -278,14 +284,21 @@ object FolderIndexSource {
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (expectedFailure: Exception) {
-            Log.w(SOURCE_TAG, "the media index query for the chosen folder failed; the folder walk lists the library", expectedFailure)
+            Log.w(
+                SOURCE_TAG,
+                "the media index query for the chosen folder failed; the folder walk lists the library",
+                expectedFailure,
+            )
             null
         }
         if (tracks == null) {
             return@withContext null
         }
         if (tracks.isEmpty()) {
-            Log.i(SOURCE_TAG, "the media index holds no track under the chosen folder; the folder walk lists the library")
+            Log.i(
+                SOURCE_TAG,
+                "the media index holds no track under the chosen folder; the folder walk lists the library",
+            )
             return@withContext null
         }
         Log.i(SOURCE_TAG, "the media index listed ${tracks.size} tracks for the chosen folder")
@@ -343,7 +356,10 @@ object FolderIndexSource {
             null,
             null,
         ) ?: run {
-            Log.w(SOURCE_TAG, "the media index query for the chosen folder answered no cursor; the folder walk lists the library")
+            Log.w(
+                SOURCE_TAG,
+                "the media index query for the chosen folder answered no cursor; the folder walk lists the library",
+            )
             return null
         }
         /** Display name of the chosen folder itself, which a direct child's parent folder name is. */
@@ -361,14 +377,20 @@ object FolderIndexSource {
                 trashed = if (hasTrashed) cursor.getColumnIndex(MediaStore.MediaColumns.IS_TRASHED) else -1,
             )
             while (cursor.moveToNext()) {
-                if (columns.pending >= 0 && cursor.getInt(columns.pending) != 0) {
-                    continue
-                }
-                if (columns.trashed >= 0 && cursor.getInt(columns.trashed) != 0) {
+                /** Whether the row is neither pending nor trashed. */
+                val live: Boolean = (columns.pending < 0 || cursor.getInt(columns.pending) == 0) &&
+                    (columns.trashed < 0 || cursor.getInt(columns.trashed) == 0)
+                if (!live) {
                     continue
                 }
                 /** Track of this row, or null when the row is not an audio file under the chosen folder. */
-                val track: Track? = trackOf(cursor = cursor, columns = columns, treeUri = treeUri, folder = folder, rootFolderName = rootFolderName)
+                val track: Track? = trackOf(
+                    cursor = cursor,
+                    columns = columns,
+                    treeUri = treeUri,
+                    folder = folder,
+                    rootFolderName = rootFolderName,
+                )
                 if (track != null) {
                     tracks.add(track)
                 }
