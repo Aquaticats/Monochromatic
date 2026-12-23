@@ -103,8 +103,13 @@ Known now:
 - `package/git-policy/cli` waits for issue 6360,
   which moves its tooling to Rust and edits its `README.md`,
   `package.json` and `tsconfig.json` over several rounds.
-- `package/windows-firewall/cli` comes last,
-  after its session says that the commands have settled.
+- `package/windows-firewall/cli` is not recorded:
+  the new package `package/windows-firewall/command-app` replaces it,
+  on branch `feat/windows-firewall-commands`.
+  The new one is recorded after its session says that its output has settled and that it is on `main`.
+  It runs only on Windows,
+  so its recording needs a Windows machine,
+  which the recorder does not support yet.
   The `.cast` files in `doc/planning/windows-firewall-wfwc-design-round-2026-12-22/recording/` are mock-ups of designs
   and go into no README.
 
