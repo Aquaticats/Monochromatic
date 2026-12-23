@@ -24,6 +24,19 @@ import {
  */
 export type DevToolsSystem = 'cachyos' | 'ubuntu';
 
+/**
+ Every system the recipe prepares, in the order a refusal lists them.
+
+ @example
+ ```ts
+ DEV_TOOLS_SYSTEMS.includes('cachyos'); // true
+ ```
+ */
+export const DEV_TOOLS_SYSTEMS: readonly DevToolsSystem[] = [
+  'ubuntu',
+  'cachyos',
+];
+
 //endregion Shapes
 
 //region Packages

@@ -167,25 +167,27 @@ fn forwarded_to_self(own_executable: &Path) -> Action {
 }
 
 /// What:
-///  Decide the action for one invocation from injected process facts.
+///  Decide the action for one invocation from injected process facts,
+///  with the doctor's four host sections supplied by the caller:
+///  its filesystem section,
+///  its ZFS route section,
+///  its owed index records section and its worktree-place section.
 ///       `&[OsString]` borrows the arguments after the program name;
 ///       `&[(OsString, OsString)]` borrows the environment as name/value pairs.
 /// Why:
-///   Order matters.
-///  The recursion check runs before anything else.
-///  Wrapper controls written before the subcommand are removed first,
-///  because Git's own reading of the arguments stops at them and would hide the subcommand from every later decision.
-///  The management namespace is answered by the wrapper.
-///  Every other command goes through the wrapped-command lifecycle with real Git behind it.
+///   One body plans every command,
+///  so the executable reads this machine's sections once and a control that compares two
+///  spellings of the command word hands both the same fixture sections and one state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function planInvocation(args: string[], environment: [string, string][], inputs: ResolutionInputs): Action;
+/// function planInvocationWithSections(args: string[], environment: [string, string][], inputs: ResolutionInputs, sections: TheDoctorsSections): Action;
 /// ```
-pub fn plan_invocation(
+pub(crate) fn plan_invocation_with_sections(
     arguments: &[OsString],
     environment: &[(OsString, OsString)],
     inputs: &ResolutionInputs,
+    sections: &TheDoctorsSections<'_>,
 ) -> Action {
     // The directory this command was started in, already read once by the executable's entry and carried by the
     //  resolution inputs, so the planning hands it on rather than asking the process again.
@@ -216,22 +218,22 @@ pub fn plan_invocation(
             || global_clean[layout.prefix_len] == COMMAND_WORD.earlier)
     {
         let earlier_spelling: bool = global_clean[layout.prefix_len] == COMMAND_WORD.earlier;
-        // `&list[a..]` borrows from index `a` on; `&list[..a]` borrows up to it.
-        // What:     the sections this machine answers, which the report prints after its notes.
-        // Why:      The executable reads them here, so the report's own body reads no host fact and a control hands in its own.
-        let sections: TheDoctorsSections<'_> = TheDoctorsSections {
-            filesystem: &host_filesystem_section,
-            route: &host_route_section,
-            owed_index_records: &host_owed_index_records_section,
-            worktree_place: &host_worktree_place_section,
+        // What:     the four borrowed sections copied into the value the plan hands on.
+        // Why:      The plan takes the sections by value, and this face borrows them so one control can hand the same sections to both spellings.
+        let handed: TheDoctorsSections<'_> = TheDoctorsSections {
+            filesystem: sections.filesystem,
+            route: sections.route,
+            owed_index_records: sections.owed_index_records,
+            worktree_place: sections.worktree_place,
         };
+        // `&list[a..]` borrows from index `a` on; `&list[..a]` borrows up to it.
         let answer: Action = plan_management_with_sections(
             &global_clean[layout.prefix_len + 1..],
             &global_clean[..layout.prefix_len],
             &global_controls,
             environment,
             inputs,
-            sections,
+            handed,
             &start,
         );
         if earlier_spelling {
@@ -277,6 +279,37 @@ pub fn plan_invocation(
     );
     // `.as_deref()` lends the optional owned notice as an optional borrowed one.
     return with_leading_notice(action, notice.as_deref());
+}
+
+/// What:
+///  Decide the action for one invocation from injected process facts,
+///  reading the doctor's four host sections from this machine.
+/// Why:
+///   The executable supplies the host sections here,
+///  and a control that compares two spellings of the command word calls `plan_invocation_with_sections`
+///  with fixture sections instead,
+///  so the computer's own state cannot move between its two answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function planInvocation(args: string[], environment: [string, string][], inputs: ResolutionInputs): Action {
+///   return planInvocationWithSections(args, environment, inputs, hostSections());
+/// }
+/// ```
+pub fn plan_invocation(
+    arguments: &[OsString],
+    environment: &[(OsString, OsString)],
+    inputs: &ResolutionInputs,
+) -> Action {
+    // What:     the four sections this machine answers, which the doctor report prints after its notes.
+    // Why:      The executable reads them here, so the report's own body reads no host fact.
+    let sections: TheDoctorsSections<'_> = TheDoctorsSections {
+        filesystem: &host_filesystem_section,
+        route: &host_route_section,
+        owed_index_records: &host_owed_index_records_section,
+        worktree_place: &host_worktree_place_section,
+    };
+    return plan_invocation_with_sections(arguments, environment, inputs, &sections);
 }
 
 /// The two spellings of the management word:

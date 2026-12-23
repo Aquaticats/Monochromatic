@@ -40,6 +40,7 @@ import {
   MINIMUM_MEMORY_GIB,
   MINIMUM_VCPUS,
 } from './backend/size-request.ts';
+import { deleteAfterOption, } from './index-parsers-delete-after.ts';
 import type {
   MvmArgs,
   SubcommandParser,
@@ -277,6 +278,7 @@ export const createCmd: SubcommandParser = command(
       from: fromOption,
       image: imageOption,
       serverType: serverTypeOption,
+      deleteAfter: deleteAfterOption,
       location: locationOption,
       needs: needsVmOption,
       network: networkOption,
@@ -289,6 +291,7 @@ export const createCmd: SubcommandParser = command(
       return {
         cmd: 'create',
         name: v.name,
+        ...(((typeof v.deleteAfter) === 'string') ? { deleteAfter: v.deleteAfter, } : {}),
         ...((v.needs
           .length
           === 0) ? {} : { needs: v.needs, }),

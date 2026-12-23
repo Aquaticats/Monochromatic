@@ -23,6 +23,7 @@ use super::{
     EARLIER_COMMAND_WORD_NOTICE,
     MANAGEMENT_COMMAND,
     plan_invocation,
+    plan_invocation_with_sections,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::{
@@ -31,6 +32,21 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 };
 use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::management_arguments::MANAGEMENT_HELP;
 use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git::ResolutionInputs;
+/// What:
+///  `CheckoutViewpoint` is the repository view a doctor section receives,
+///  and `TheDoctorsSections` is the four host-section readings the doctor report appends.
+/// Why:
+///  The executable reads them from this machine,
+///  and the command-word control hands both spellings fixture sections that read one state of the test's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type CheckoutViewpoint, type TheDoctorsSections } from '../extra_working_folders_for_one_project/running_the_doctor_command_and_deciding_its_exit_status/doctor.ts';
+/// ```
+use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::{
+    CheckoutViewpoint,
+    TheDoctorsSections,
+};
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -88,179 +104,127 @@ fn the_management_word_is_the_crate_name_and_the_earlier_word_is_named() {
 }
 
 /// What:
-///  The bytes with each run of digits that is a live pool number,
-///  a live count or a process start time replaced by one `#`,
-///  on the lines the ZFS route prints.
+///  The four doctor host-section texts one fixture state fixes for both spellings.
 /// Why:
-///  The doctor's ZFS route numbers that move between two runs are the clone dataset properties,
-///  the pool's dataset counts and the holder processes' start times;
-///  every other digit and every non-digit byte stays comparable.
+///  Both doctor answers read these texts from the test's own fixture state,
+///  never this machine's filesystem,
+///  ZFS pool or worktree registrations,
+///  so a worktree added or removed on the computer cannot move one answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const masked = zfsLines(bytes).map((line) => maskLiveNumbers(line));
+/// type DoctorFixtureState = { filesystem: string; route: string; owedIndexRecords: string; worktreePlace: string };
 /// ```
-fn masked_zfs_numbers(bytes: &[u8]) -> Vec<u8> {
-    // What: The property labels whose following number is read live from the pool.
-    // Why:  `used`, `referenced`, `logicalreferenced` and `written` move as another process writes a clone.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const PROPERTY_LABELS = ['`used` ', '`referenced` ', '`logicalreferenced` ', '`written` '];
-    // ```
-    const PROPERTY_LABELS: &[&[u8]] = &[
-        b"`used` ",
-        b"`referenced` ",
-        b"`logicalreferenced` ",
-        b"`written` ",
-    ];
-    // What: The phrases after a count the live pool or process table reports.
-    // Why:  A clone or worktree another session adds or removes changes these counts between two runs.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const LIVE_COUNTS = [' encrypted dataset(s)', ' clone(s)', ' dataset(s)', ' report entries)', ' namespace(s) hold'];
-    // ```
-    const LIVE_COUNTS: &[&[u8]] = &[
-        b" encrypted dataset(s)",
-        b" clone(s)",
-        b" dataset(s)",
-        b" report entries)",
-        b" namespace(s) hold",
-    ];
-    // What: The words that start a holder process's start time.
-    // Why:  That time is computed from the live clock and uptime, so its milliseconds move between runs.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const RUN_SINCE = 'which has run since ';
-    // ```
-    const RUN_SINCE: &[u8] = b"which has run since ";
-    let mut masked: Vec<u8> = Vec::with_capacity(bytes.len());
-    // What: One line of the answer including its line feed.
-    // Why:  The ZFS route prints one line per check or clone, so the route's prefix decides whether a number is live.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const line of bytes.splitInclusive('\n')) { ... }
-    // ```
-    for line in bytes.split_inclusive(|byte| return *byte == b'\n') {
-        if !line.starts_with(b"zfs: ") {
-            masked.extend_from_slice(line);
-            continue;
-        }
-        // What: Whether this point of the line is inside a holder process's start-time text.
-        // Why:  The timestamp ends at its trailing `Z`, and every number between is its digits.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let inRunSince = false;
-        // ```
-        let mut in_run_since: bool = false;
-        let mut index: usize = 0;
-        while index < line.len() {
-            let byte: u8 = line[index];
-            if !byte.is_ascii_digit() {
-                masked.push(byte);
-                if line[..index + 1].ends_with(RUN_SINCE) {
-                    in_run_since = true;
-                }
-                if byte == b'Z' {
-                    in_run_since = false;
-                }
-                index += 1;
-                continue;
-            }
-            // What: The first index after this run of digits.
-            // Why:  One marker replaces the whole run so two numbers of different lengths compare equal.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // let runEnd = index + 1; while (/\d/.test(line[runEnd])) runEnd++;
-            // ```
-            let mut run_end: usize = index + 1;
-            while run_end < line.len() && line[run_end].is_ascii_digit() {
-                run_end += 1;
-            }
-            let before: &[u8] = &line[..index];
-            let after: &[u8] = &line[run_end..];
-            // What: Whether this digit run follows a live pool property, precedes a live count or is a start time.
-            // Why:  Only those numbers move by themselves; every other number stays in the comparison.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const live = PROPERTY_LABELS.some((label) => before.endsWith(label)) || LIVE_COUNTS.some((phrase) => after.startsWith(phrase)) || inRunSince;
-            // ```
-            let follows_a_property: bool = PROPERTY_LABELS
-                .iter()
-                .any(|label| return before.ends_with(label));
-            let precedes_a_count: bool = LIVE_COUNTS
-                .iter()
-                .any(|phrase| return after.starts_with(phrase));
-            if follows_a_property || precedes_a_count || in_run_since {
-                masked.push(b'#');
-            } else {
-                masked.extend_from_slice(&line[index..run_end]);
-            }
-            index = run_end;
-        }
-    }
-    return masked;
+struct DoctorFixtureState {
+    filesystem: String,
+    route: String,
+    owed_index_records: String,
+    worktree_place: String,
 }
 
 /// What:
-///  The answer with the live numbers on ZFS route lines replaced by one marker each.
+///  Write one fixture state under `root` and read it once into the four section texts.
 /// Why:
-///  The doctor's ZFS route reads pool numbers and process start times
-///  which move between two runs on one machine,
-///  while every other byte of the answer is the command word's to compare.
+///  The route section lists a directory's entries,
+///  so another process adding or removing entries while the control runs changes no later read of this snapshot.
+///  The texts stand in for the doctor's host sections and are not captures;
+///  the control compares only the command word's answer around them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const withoutLiveZfsNumbers = (action) =>
-///   action.kind === 'ExitBytes' ? { ...action, stderr: maskNumbersOnZfsLines(action.stderr) } : action;
+/// function doctorFixtureState(root: string): DoctorFixtureState {
+///   mkdirSync(join(root, 'doctor-host-state/route-entries'), { recursive: true });
+///   writeFileSync(join(root, 'doctor-host-state/route-entries/worktree-one'), '');
+///   writeFileSync(join(root, 'doctor-host-state/route-entries/worktree-two'), '');
+///   return { filesystem: 'fixture filesystem section\n', route: 'fixture zfs route section: worktree-one, worktree-two\n', owedIndexRecords: 'fixture owed index records section\n', worktreePlace: 'fixture worktree-place section\n' };
+/// }
 /// ```
-fn without_live_zfs_numbers(action: Action) -> Action {
-    // What: The doctor's byte answer, whose standard error holds the live route section.
-    // Why:  The other management commands carry text and no ZFS route, so only this shape needs masking.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (action.kind !== 'ExitBytes') return action;
-    // ```
-    match action {
-        Action::ExitBytes {
-            code,
-            stdout,
-            stderr,
-        } => {
-            return Action::ExitBytes {
-                code,
-                stdout,
-                stderr: masked_zfs_numbers(stderr.as_slice()),
-            };
-        }
-        other => return other,
+fn doctor_fixture_state(root: &Path) -> DoctorFixtureState {
+    // What: the fixture folder holding the state both doctor answers read.
+    // Why:  A folder of this test's own keeps the control's state off this machine's places.
+    let state: PathBuf = root.join("doctor-host-state");
+    // What: the route state's folder, whose entries the route section names.
+    // Why:  Another process can add or remove entries here without moving the snapshot this control took.
+    let entries: PathBuf = state.join("route-entries");
+    std::fs::create_dir_all(entries.as_path()).expect("the doctor fixture state's folder");
+    std::fs::write(entries.join("worktree-one"), b"").expect("one route fixture entry");
+    std::fs::write(entries.join("worktree-two"), b"").expect("another route fixture entry");
+    // What: the three text files holding the other host sections.
+    // Why:  Each section reads one fixture file of its own, so no machine path is opened.
+    let filesystem_path: PathBuf = state.join("filesystem.txt");
+    let owed_path: PathBuf = state.join("owed-index-records.txt");
+    let worktree_place_path: PathBuf = state.join("worktree-place.txt");
+    std::fs::write(filesystem_path.as_path(), b"fixture filesystem section\n")
+        .expect("the filesystem fixture section");
+    std::fs::write(owed_path.as_path(), b"fixture owed index records section\n")
+        .expect("the owed index records fixture section");
+    std::fs::write(
+        worktree_place_path.as_path(),
+        b"fixture worktree-place section\n",
+    )
+    .expect("the worktree-place fixture section");
+    // What: the route entries' names, collected once before either spelling answers.
+    // Why:  Sorting them makes the text stable, and reading them once makes both answers read one state.
+    let mut names: Vec<String> = Vec::new();
+    for entry in std::fs::read_dir(entries.as_path()).expect("the route state folder") {
+        let named = entry.expect("a route state entry");
+        names.push(named.file_name().to_string_lossy().into_owned());
     }
+    names.sort();
+    // What: the four texts this fixture state fixes for the whole control.
+    // Why:  Both doctor answers copy these strings, so a later change to the folder cannot split them.
+    return DoctorFixtureState {
+        filesystem: std::fs::read_to_string(filesystem_path.as_path())
+            .expect("the filesystem fixture section"),
+        route: format!("fixture zfs route section: {}\n", names.join(", ")),
+        owed_index_records: std::fs::read_to_string(owed_path.as_path())
+            .expect("the owed index records fixture section"),
+        worktree_place: std::fs::read_to_string(worktree_place_path.as_path())
+            .expect("the worktree-place fixture section"),
+    };
 }
 
 /// The new word answers every command exactly as the earlier word does,
-///  and the earlier word adds one notice line before the same output.
+///  and the earlier word adds one notice line before the same output;
+///  both doctor answers read the fixture state this control made,
+///  once.
 #[test]
 fn the_earlier_word_does_the_same_as_the_new_word_plus_one_notice_for_every_command() {
     let root: PathBuf = fixture("command-word-every-command");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let resolution: ResolutionInputs = inputs(root.as_path());
+    // What: the four fixture section texts, read once before either spelling plans its doctor answer.
+    // Why:  One snapshot handed to both spellings is the one state both doctor answers read.
+    let state: DoctorFixtureState = doctor_fixture_state(root.as_path());
+    // What: the four borrowed section functions the doctor report calls with its checkout viewpoint.
+    // Why:  `TheDoctorsSections` holds references to functions, so each closure is bound to a name that outlives the section value.
+    let filesystem_section =
+        |_: &CheckoutViewpoint<'_>| -> String { return state.filesystem.clone() };
+    let route_section = |_: &CheckoutViewpoint<'_>| -> String { return state.route.clone() };
+    let owed_index_records_section =
+        |_: &CheckoutViewpoint<'_>| -> String { return state.owed_index_records.clone() };
+    let worktree_place_section =
+        |_: &CheckoutViewpoint<'_>| -> String { return state.worktree_place.clone() };
+    // What: the four sections both spellings receive, all from the test's fixture state.
+    // Why:  Handing one value to both plans stops the computer's own host facts from reaching either answer.
+    let sections: TheDoctorsSections<'_> = TheDoctorsSections {
+        filesystem: &filesystem_section,
+        route: &route_section,
+        owed_index_records: &owed_index_records_section,
+        worktree_place: &worktree_place_section,
+    };
     for &command in MANAGEMENT_COMMANDS {
-        let current: Action = plan_invocation(
+        let current: Action = plan_invocation_with_sections(
             invocation_with(repo.as_path(), COMMAND_WORD.current, command).as_slice(),
             &[],
             &resolution,
+            &sections,
         );
-        let earlier: Action = plan_invocation(
+        let earlier: Action = plan_invocation_with_sections(
             invocation_with(repo.as_path(), COMMAND_WORD.earlier, command).as_slice(),
             &[],
             &resolution,
+            &sections,
         );
         // What: the answer's standard error, whichever of the two exit shapes it is in.
         // Why:  a command that only finishes hands back bytes, which the entry writes as bytes, so the doctor's
@@ -288,11 +252,8 @@ fn the_earlier_word_does_the_same_as_the_new_word_plus_one_notice_for_every_comm
             "the new word gives no notice: {command:?}: {said}"
         );
         assert_eq!(
-            without_live_zfs_numbers(earlier),
-            with_leading_notice(
-                without_live_zfs_numbers(current),
-                Some(EARLIER_COMMAND_WORD_NOTICE)
-            ),
+            earlier,
+            with_leading_notice(current, Some(EARLIER_COMMAND_WORD_NOTICE)),
             "{command:?}"
         );
     }
