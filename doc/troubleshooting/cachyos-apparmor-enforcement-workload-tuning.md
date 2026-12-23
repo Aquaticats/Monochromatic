@@ -6902,5 +6902,8 @@ Checked after the reload:
 `git init` in a new `build-of-` folder,
 `rg --search-zip` in a packed file,
 and `pkill -KILL` in an `ubuntu:26.04` container.
+The state of `/etc/apparmor.d` from before the full system policy (2026-11-17) moved from the scratch folder
+to `/var/lib/apparmor-profile-backups/before-the-full-system-policy-2026-11-17`,
+because a folder of root there failed every clean of `~/temp`.
 The former local files stand beside them as `<name>.before-the-owner-s-widening-2026-12-23`;
 `pgrep` and `rg` had none.
