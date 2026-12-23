@@ -58,6 +58,53 @@ marked `Held`.
 The hold ended with the reboot of 2026-12-19T20:51:57-05:00,
 so an entry marked `Held` is open to work.
 
+## Waiting off the priority path: does the music player turn very loud tracks down enough (written 2026-12-23T06:58:07-05:00)
+
+Asked in the session on 2026-12-23,
+where the question closed after two hours without an answer.
+It holds nothing up.
+
+To set a track's level,
+the player estimates its highest peak,
+also between the stored samples.
+On artificial tones clipped to a square it gave +1.14 dBTP where ffmpeg's `ebur128` read +3.0,
+so such a track is turned down by about 1.9 dB too little.
+Music mastered very loud is clipped too,
+but nobody has checked how far off the estimate is there.
+It was so before the work on track starts
+([the shared core](../../package/music-player/truepeak-core/README.md#what-it-measures)).
+
+Options,
+ranked:
+check the music first > replace the meter > leave it.
+
+- Check the music first.
+  Both meters read the music on this computer,
+  and the answer is how many tracks differ and by how much,
+  without track names.
+  For:
+  a decision on facts,
+  and nothing changes.
+  Against:
+  if the error is real,
+  the mend comes later.
+- Replace the meter with the method of ITU-R BS.1770.
+  For:
+  levels agree with other tools.
+  Against:
+  saved levels belong to the old meter (`meter_id` in `truepeak-core/src/policy.rs`),
+  so every track is measured again on each device,
+  and measuring may take longer.
+- Leave it.
+  For:
+  no work and no new measuring.
+  Against:
+  very loud tracks may play a little over the limit,
+  and nobody knows how many.
+
+Checking comes before replacing because it costs least and may show that nothing is needed;
+replacing before leaving because it removes the error for certain.
+
 ## Waiting off the priority path: how async-prompt reaches `PATH` on Windows (written 2026-12-21T15:03:55-05:00)
 
 The owner is trying async-prompt in bash on Linux;
