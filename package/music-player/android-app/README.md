@@ -1126,10 +1126,28 @@ The in-window notice placements and their `roomAtEnd` list padding were taken ou
 and nothing calls `postReadOnlyFolderNotification` for real folders yet:
 that call belongs to the task that sees the first failed write.
 
+[`core/ReadOnlyFolderWriteFailure.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ReadOnlyFolderWriteFailure.kt)
+holds the pure decision that tells the situations apart,
+and [`ReadOnlyFolderWriteFailureFacts.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/ReadOnlyFolderWriteFailureFacts.kt)
+gathers Android's facts and offers the one call `readOnlyFolderWriteFailure`.
+It returns the situation with the other app's provider label or the name-free system reason,
+or that a remembered chosen folder is gone or lost its grant (never Android's media library text).
+The full-drive text rests only on less room left than the failed file needs,
+not on the error alone;
+the two change situations need the caller's `earlierWriteWorked`;
+and provider words never reach the reason because they can carry folder or track names.
+On Android the audit produced no unambiguous fact for a write-protected card or a shared folder,
+so those stay the last text.
+A working write clears that folder's remembered situation through
+`SessionStore.clearReadOnlyFolderNoticeSituation`,
+so the next failure is told anew.
+
 `ReadOnlyFolderNoticeTest` compares every Android text,
 change flag and address with the design,
 `core/ReadOnlyFolderNotificationTest` covers the fingerprint,
 change rule and delivery guards,
+`ReadOnlyFolderWriteFailureTest` and `ReadOnlyFolderWriteFailureGatherTest` cover the new decision,
+`SessionStoreReadOnlyFolderNoticeTest` covers clearing the remembered situation,
 `ReadOnlyFolderNotificationTest` covers the notification,
 channels,
 memory and failure logs under Robolectric,
