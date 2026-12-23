@@ -447,7 +447,8 @@ and the caption explains the invisible filesystem change.
 
 ### System paths and root commands
 
-A scenario whose program reads or writes fixed system paths declares them in `systemPaths`:
+A scenario whose program reads or writes fixed system paths declares them in
+`systemPaths`:
 
 ```ts
 // package/demo/asset/readme/demo.scenario.ts
