@@ -18,9 +18,24 @@ use std::fs::OpenOptions;
 use std::io::Write;
 /// Import the Unix extension that sets the step log file's owner-only mode when it is created.
 use std::os::unix::fs::OpenOptionsExt;
+/// Import the live log tailer that passes a running recipe's lines on.
+use crate::remote_machine_live_log_lines::LogTail;
 /// Import the owned path type the runner's program directory is stored as.
 use std::path::PathBuf;
-/// Import the duration type the adapter converts the caller's millisecond timeout into.
+/// Import the channel receiver type the streaming run waits on.
+use std::sync::mpsc::Receiver;
+/// Import the channel sender type the streaming run answers its outcome with.
+use std::sync::mpsc::Sender;
+/// Import the channel constructor the streaming run sends its outcome through.
+use std::sync::mpsc::channel;
+/// Import the channel timeout error the streaming run polls logs on.
+use std::sync::mpsc::RecvTimeoutError;
+/// Import the thread handle type the streaming run joins.
+use std::thread::JoinHandle;
+/// Import the thread starter the streaming run holds its blocking command in.
+use std::thread::spawn;
+/// Import the duration type the adapter converts the caller's millisecond timeout into,
+/// and uses as the log polling interval.
 use std::time::Duration;
 
 /// The owner-only mode a step log file has,
@@ -46,6 +61,20 @@ pub trait RemoteMachineProgramRunner {
         args: &[String],
         timeout_milliseconds: i64,
     ) -> CommandOutcome;
+
+    /// Run one command and pass its live log lines to the caller while it runs.
+    ///
+    /// A fake runner answers exactly what `run_command` answers;
+    /// the production runner watches the `--log-dir` the recipe argument names.
+    fn run_command_with_lines(
+        &mut self,
+        program: &str,
+        args: &[String],
+        timeout_milliseconds: i64,
+        _on_line: &mut dyn FnMut(&str),
+    ) -> CommandOutcome {
+        return self.run_command(program, args, timeout_milliseconds);
+    }
 }
 
 /// The actual bounded adapter over the shared program supervisor.
@@ -117,28 +146,87 @@ impl RemoteMachineProgramRunner for CliRemoteMachineProgramRunner {
                 .into_owned(),
             None => program.to_owned(),
         };
+        let outcome: CommandOutcome = run_command(
+            &resolved,
+            args,
+            Duration::from_millis(
+                u64::try_from(timeout_milliseconds.max(0)).unwrap_or(0),
+            ),
+        );
+        return map_start_problem(program, outcome);
+    }
+
+    /// Run one command while reading the recipe's log files as they grow.
+    fn run_command_with_lines(
+        &mut self,
+        program: &str,
+        args: &[String],
+        timeout_milliseconds: i64,
+        on_line: &mut dyn FnMut(&str),
+    ) -> CommandOutcome {
+        let resolved: String = match &self.program_directory {
+            Some(directory) => directory
+                .join(program)
+                .to_string_lossy()
+                .into_owned(),
+            None => program.to_owned(),
+        };
         let millis: u64 = u64::try_from(timeout_milliseconds.max(0)).unwrap_or(0);
-        let mut outcome: CommandOutcome =
-            run_command(&resolved, args, Duration::from_millis(millis));
-        if outcome.status == -1
-            && !outcome.timed_out
-            && let Some(problem) = outcome.problem.as_deref()
-        {
-            let mapped: Option<&str> = if problem.contains("os error 2")
-                || problem.contains("No such file or directory")
-            {
-                Some("ENOENT")
-            } else if problem.contains("os error 13") || problem.contains("Permission denied") {
-                Some("EACCES")
-            } else {
-                None
-            };
-            if let Some(code) = mapped {
-                outcome.problem = Some(format!("spawn {program} {code}"));
+        let mut tail: LogTail = LogTail::new(crate::remote_machine_live_log_lines::log_directory_of(args));
+        let (sender, receiver): (Sender<CommandOutcome>, Receiver<CommandOutcome>) = channel();
+        let program_name: String = program.to_owned();
+        let args_owned: Vec<String> = args.to_vec();
+        let worker: JoinHandle<()> = spawn(move || {
+            let outcome: CommandOutcome =
+                run_command(&resolved, &args_owned, Duration::from_millis(millis));
+            let _sent = sender.send(map_start_problem(program_name.as_str(), outcome));
+        });
+        let outcome: CommandOutcome = loop {
+            match receiver.recv_timeout(Duration::from_millis(50)) {
+                Ok(done) => break done,
+                Err(RecvTimeoutError::Timeout) => tail.read_new_lines(on_line),
+                Err(RecvTimeoutError::Disconnected) => {
+                    let _joined = worker.join();
+                    return CommandOutcome {
+                        status: -1,
+                        stdout: String::new(),
+                        stderr: String::new(),
+                        timed_out: false,
+                        problem: Some(format!("running {program} lost its outcome")),
+                    };
+                }
             }
-        }
+        };
+        tail.read_new_lines(on_line);
+        tail.flush_partial_lines(on_line);
+        let _joined = worker.join();
         return outcome;
     }
+}
+
+/// Map a start problem to the Node-style short code a refusal quotes.
+fn map_start_problem(
+    program: &str,
+    mut outcome: CommandOutcome,
+) -> CommandOutcome {
+    if outcome.status == -1
+        && !outcome.timed_out
+        && let Some(problem) = outcome.problem.as_deref()
+    {
+        let mapped: Option<&str> = if problem.contains("os error 2")
+            || problem.contains("No such file or directory")
+        {
+            Some("ENOENT")
+        } else if problem.contains("os error 13") || problem.contains("Permission denied") {
+            Some("EACCES")
+        } else {
+            None
+        };
+        if let Some(code) = mapped {
+            outcome.problem = Some(format!("spawn {program} {code}"));
+        }
+    }
+    return outcome;
 }
 
 /// Run one logged step command and write both streams into its log file.
