@@ -78,7 +78,15 @@ fn check_marks_of(checks_text: &str) -> Vec<CheckMark> {
         let trimmed: &str = trim_javascript_whitespace(after_mark);
         let words: Vec<&str> = trimmed.split(' ').collect();
         let name: String = words.first().copied().unwrap_or("").to_string();
-        let status: Option<String> = words.get(1).map(|word| return (*word).to_string());
+        // What: `status` copies the optional second word into an owned string through a function path.
+        // Why:
+        //  a status word is kept with the mark, and no closure is needed for the copy.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const status = words.length > 1 ? words[1] : undefined;
+        // ```
+        let status: Option<String> = words.get(1).copied().map(str::to_string);
         if name.is_empty() {
             continue;
         }
@@ -154,11 +162,25 @@ pub fn checks_answer_lines_of(
     let mut every_check_passed: bool = true;
     for task in RENTED_GATE_CHECK_TASKS {
         let name: String = check_source_name_of(task);
-        let last_mark: Option<&CheckMark> =
-            marks.iter().rev().find(|mark| return mark.name == name);
+        // What: `last_status` holds the last status written for this check name.
+        // Why:
+        //  the loop scans the marks backwards without a closure capturing the name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let lastStatus = undefined;
+        // for (const mark of [...marks].reverse()) { if (mark.name === name) { lastStatus = mark.status; break; } }
+        // ```
+        let mut last_status: Option<&str> = None;
+        for mark in marks.iter().rev() {
+            if mark.name == name {
+                last_status = mark.status.as_deref();
+                break;
+            }
+        }
         let answer: AnswerLine = answer_line_of(
             name.as_str(),
-            last_mark.and_then(|mark| return mark.status.as_deref()),
+            last_status,
             checks_deadline_seconds,
         );
         if !answer.passed {

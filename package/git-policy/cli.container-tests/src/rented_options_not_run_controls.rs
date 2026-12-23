@@ -194,11 +194,11 @@ pub fn not_run_control_lines_from_lines_of(lines: &[String]) -> Vec<String> {
 /// }
 /// ```
 pub fn not_run_control_lines_of(gate_text: &str) -> Vec<String> {
-    let decoded = timed_lines_of(gate_text);
-    let texts: Vec<String> = decoded
-        .iter()
-        .map(|line| return line.text.clone())
-        .collect();
+    // `texts` collects each stamped line's text for the shared reader.
+    let mut texts: Vec<String> = Vec::new();
+    for line in timed_lines_of(gate_text) {
+        texts.push(line.text);
+    }
     return not_run_control_lines_from_lines_of(&texts);
 }
 
