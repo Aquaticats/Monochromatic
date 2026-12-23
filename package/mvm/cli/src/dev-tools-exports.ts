@@ -13,10 +13,14 @@ export {
 } from './dev-tools-template-bake-lock.ts';
 export {
   DEV_TOOLS_LOCK_ROOT_ENV,
+  DEV_TOOLS_SYSTEM_ENV,
   devToolsImageChoiceOf,
   devToolsLockRoot,
+  devToolsSystemOf,
   isDevToolsImage,
+  NO_LOCK_PLAIN_CACHYOS_TEMPLATE_NOTE,
   NO_LOCK_PLAIN_TEMPLATE_NOTE,
+  noLockPlainTemplateNoteOf,
   PLAIN_UBUNTU_IMAGE_NAME,
   plainUbuntuSpec,
 } from './dev-tools-image.ts';
@@ -46,6 +50,7 @@ export {
 export {
   DEV_TOOLS_TEMPLATE_BAKE_UNIT,
   devToolsPlainFallbackLine,
+  devToolsTemplateBakeUnitOf,
   startDevToolsTemplateBake,
 } from './dev-tools-template-bake-start.ts';
 export {
