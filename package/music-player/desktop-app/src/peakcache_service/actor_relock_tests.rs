@@ -1,0 +1,81 @@
+//! Unit tests for the order sliced relock requests are served.
+//!
+//! What:
+//! Two requests queued while one relock job is still being sliced must start in arrival order.
+//! Why:
+//! The newest request's paths can differ from the older request's,
+//! and starting the newest first left the older list to run last and rebuild locks from rows that were already out of date.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use truepeak_core::{
+    GainsOfTracksHeldInMemory,
+    KeystoreAnswer,
+};
+
+use super::RELOCK_SLICE_ROWS;
+use super::super::actor::ActorState;
+use super::super::keystore_retry::{
+    RetryClock,
+    constant_keystore_source,
+};
+use super::super::{
+    SharedQueues,
+    WakeSender,
+};
+
+/// Build an actor with no library and no listing rows,
+/// enough to drive only the relock queueing.
+fn empty_actor() -> ActorState {
+    let shared = Arc::new(SharedQueues::new());
+    let wake = WakeSender::from_shared(&shared);
+    return ActorState::new(
+        None,
+        constant_keystore_source(KeystoreAnswer::Opened([0_u8; 32])),
+        true,
+        RetryClock::production(),
+        crate::peakcache_events::noop_keystore_notice_sink(),
+        wake,
+        GainsOfTracksHeldInMemory::new(0),
+        0,
+    );
+}
+
+#[test]
+fn two_requests_queued_during_a_slice_start_in_arrival_order() {
+    let mut actor = empty_actor();
+    let first_paths: Vec<PathBuf> = (0..RELOCK_SLICE_ROWS + 10)
+        .map(|index| return PathBuf::from(format!("/lib/first-{index}.flac")))
+        .collect();
+    actor.start_relock_unit(first_paths);
+    actor.run_relock_slice();
+    assert!(
+        actor.pending_relock.is_some(),
+        "the first job still has rows left to gather"
+    );
+    let older = vec![PathBuf::from("/lib/older.flac")];
+    let newer = vec![PathBuf::from("/lib/newer.flac")];
+    actor.start_relock_unit(older.clone());
+    actor.start_relock_unit(newer.clone());
+
+    actor.run_relock_slice();
+    let first_queued = actor
+        .pending_relock
+        .as_ref()
+        .expect("the first job ended and started the older queued request");
+    assert_eq!(
+        first_queued.paths, older,
+        "the older queued request must start before the newer one"
+    );
+
+    actor.run_relock_slice();
+    let second_queued = actor
+        .pending_relock
+        .as_ref()
+        .expect("the older request ended and started the newer queued request");
+    assert_eq!(
+        second_queued.paths, newer,
+        "the newer queued request must run last"
+    );
+}

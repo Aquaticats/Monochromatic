@@ -233,6 +233,20 @@ class PlayerController(private val engine: AudioEngine) {
      */
     private var loadedUri: String? = null
 
+    // What:     `private var pendingSavedSelection: Session? = null` holds the saved session whose selected track the
+    //           library has not listed yet, waiting for the unseen folder walk, or null when none waits.
+    // Why:      the media index can lack a track the folder still holds; the library stands without a selection until
+    //           the walk lists that track, and the stored selection must stay untouched meanwhile.
+    // Gotcha:   A newer choice or playback drops the wait, so an opened locked selection never replaces what the person
+    //           picked while the cache was locked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private pendingSavedSelection: Session | null = null;
+    // ```
+    /** Saved session whose selected track waits for the unseen folder walk to list it, or null. */
+    private var pendingSavedSelection: Session? = null
+
     // What:     `private var detachedDisplayPath: String? = null` is a reassignable field of nullable text: the
     //           display path the saved session held for a loaded track the library does not list yet, or null.
     // Why:      A Play request can be answered before any scan, and the media session has to name the track the engine
@@ -663,6 +677,14 @@ class PlayerController(private val engine: AudioEngine) {
      */
     fun openBuilt(built: BuiltLibrary, feedSearch: Boolean) {
         installParts(built)
+        // What:     `pendingSavedSelection = null` drops a saved track that waited for an earlier folder's walk.
+        // Why:      opening another library clears the selection, and no later walk restores the old folder's track.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.pendingSavedSelection = null;
+        // ```
+        pendingSavedSelection = null
         queue.clearSelection()
         if (feedSearch) {
             searchHost?.libraryReplaced(built.displayPaths, built.uris)
@@ -882,6 +904,14 @@ class PlayerController(private val engine: AudioEngine) {
         /** Load-order index of the saved track in the full library, or -1. */
         val savedIndex: Int = session.selected?.let { uris.indexOf(it) } ?: -1
         if (savedIndex >= 0) {
+            // What:     `pendingSavedSelection = null` clears any older wait once this saved track restored.
+            // Why:      one load resolves one saved selection; a stale wait must not restore another track later.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.pendingSavedSelection = null;
+            // ```
+            pendingSavedSelection = null
             queue.playIndex(savedIndex)
             loadTrack(
                 index = savedIndex,
@@ -893,6 +923,16 @@ class PlayerController(private val engine: AudioEngine) {
                 engine.seekTo(session.positionSecs)
             }
         } else {
+            // What:     `pendingSavedSelection = if (session.selected != null) session else null` remembers a saved
+            //           track the loaded library does not list, and clears the wait when the session selected none.
+            // Why:      the media index can lack a track the folder walk still finds, so the saved selection must wait
+            //           for that walk instead of being forgotten.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.pendingSavedSelection = session.selected === null ? null : session;
+            // ```
+            pendingSavedSelection = if (session.selected != null) session else null
             queue.clearSelection()
         }
         refresh(followCurrent = true)
@@ -1021,7 +1061,7 @@ class PlayerController(private val engine: AudioEngine) {
     // async reconcileFromScan(tracks: readonly Track[]): Promise<void> { /* compare, build off thread, install */ }
     // ```
     /** Reconciles with [tracks], building off the main thread and skipping the swap when nothing changed. */
-    suspend fun reconcileFromScan(tracks: List<Track>) {
+    suspend fun reconcileFromScan(tracks: List<Track>, followCurrent: Boolean = true) {
         /** URIs of the library now, read before the comparison runs on a worker thread. */
         val currentUris: List<String> = uris
         /** Raw display paths of the library now, read before the comparison runs on a worker thread. */
@@ -1033,10 +1073,18 @@ class PlayerController(private val engine: AudioEngine) {
             if (sameLibrary(tracks, currentUris, currentPaths)) null else buildLibrary(tracks, playingUri)
         }
         if (built == null) {
-            refresh(followCurrent = true)
-        } else {
-            reconcileBuilt(built, feedSearch = true)
+            // What:     `return` ends the reconcile without rebuilding the snapshot, so an unchanged library leaves the
+            //           screen exactly as it was.
+            // Why:      a foreground return or the unseen folder walk that found the same tracks must change nothing on
+            //           screen: no page move, no repaint and no session save.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return;
+            // ```
+            return
         }
+        reconcileBuilt(built, feedSearch = true, followCurrent = followCurrent)
     }
 
     // What:     `fun reconcileBuilt(built: BuiltLibrary, feedSearch: Boolean)` reconciles with a built library.
@@ -1050,7 +1098,7 @@ class PlayerController(private val engine: AudioEngine) {
     // }
     // ```
     /** Reconciles with a library that was built off the main thread; see [reconcileLibrary]. */
-    fun reconcileBuilt(built: BuiltLibrary, feedSearch: Boolean) {
+    fun reconcileBuilt(built: BuiltLibrary, feedSearch: Boolean, followCurrent: Boolean = true) {
         /** URI of the loaded track before the swap. */
         val playingUri: String? = loadedUri
         installParts(built)
@@ -1086,8 +1134,126 @@ class PlayerController(private val engine: AudioEngine) {
             forgetLoadedTrack()
             queue.clearSelection()
         }
-        refresh(followCurrent = true)
+        // What:     `val newerChoiceExists: Boolean = loadedUri != null || currentUri() != null` checks whether the
+        //           engine or the queue now names a track, which may be a person's choice over a waiting saved track.
+        // Why:      a newer choice or playback wins over a saved track the library only now lists.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const newerChoiceExists = this.loadedUri !== null || this.currentUri() !== null;
+        // ```
+        /** Whether playback or a chosen row already names a track after this library swap. */
+        val newerChoiceExists: Boolean = loadedUri != null || currentUri() != null
+        if (newerChoiceExists) {
+            // What:     `pendingSavedSelection = null` drops the saved track's wait once a newer choice exists.
+            // Why:      the saved track must never replace what the person or the session chose meanwhile.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.pendingSavedSelection = null;
+            // ```
+            pendingSavedSelection = null
+        }
+        // What:     `val restoredPending: Boolean = restorePendingSavedSelection()` tries to restore the waiting saved
+        //           track when this reconciled library now lists it and nothing else is chosen.
+        // Why:      the unseen folder walk that found the track makes it selected paused at its saved second and gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const restoredPending = this.restorePendingSavedSelection();
+        // ```
+        /** Whether a waiting saved track was restored into this reconciled library. */
+        val restoredPending: Boolean = restorePendingSavedSelection()
+        if (restoredPending) {
+            refresh(followCurrent = true)
+            return
+        }
+        refresh(followCurrent = followCurrent)
     }
+
+    // What:     `private fun restorePendingSavedSelection(): Boolean` restores the waiting saved track paused when
+    //           the library now lists it, and leaves everything alone otherwise.
+    // Why:      the unseen folder walk finds a track the media index lacked; as soon as it is listed the saved track
+    //           returns as a normal launch restore would leave it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // private restorePendingSavedSelection(): boolean { ... }
+    // ```
+    /** Restores the waiting saved track paused when the library lists it and nothing newer is chosen. */
+    private fun restorePendingSavedSelection(): Boolean {
+        // What:     `val pending: Session = pendingSavedSelection ?: return false` leaves when no saved track waits.
+        // Why:      an ordinary reconcile of a library with no wait changes nothing extra.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pending = this.pendingSavedSelection; if (pending === null) return false;
+        // ```
+        /** Saved session whose track is still waiting for the library to list it. */
+        val pending: Session = pendingSavedSelection ?: return false
+        // What:     `val pendingIndex: Int = pending.selected?.let { uri -> uris.indexOf(uri) } ?: -1` finds the
+        //           waiting track in the library now, or -1 when it is still absent.
+        // Why:      only a library that lists the track can select and load it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pendingIndex = pending.selected === null ? -1 : this.uris.indexOf(pending.selected);
+        // ```
+        /** Load-order index of the waiting saved track, or -1 while the library still lacks it. */
+        val pendingIndex: Int = pending.selected?.let { uri -> uris.indexOf(uri) } ?: -1
+        if (pendingIndex < 0) {
+            return false
+        }
+        // What:     `pendingSavedSelection = null` clears the wait before the load so its own refresh cannot restore it
+        //           a second time.
+        // Why:      one restore must happen once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.pendingSavedSelection = null;
+        // ```
+        pendingSavedSelection = null
+        queue.playIndex(pendingIndex)
+        loadTrack(
+            index = pendingIndex,
+            play = false,
+            origin = LoadOrigin.FORWARD,
+            savedGain = pending.selectedGain,
+        )
+        if (pending.positionSecs > 0.0) {
+            engine.seekTo(pending.positionSecs)
+        }
+        return true
+    }
+
+    /**
+     * Reports whether a saved track still waits for the unseen folder walk to list it; a newer choice or playback
+     * clears the wait first.
+     */
+    fun hasPendingSavedSelection(): Boolean {
+        if (pendingSavedSelection == null) {
+            return false
+        }
+        if (loadedUri != null || currentUri() != null) {
+            pendingSavedSelection = null
+            return false
+        }
+        return true
+    }
+
+    /** Drops a saved track that is still waiting once the unseen folder walk ended without listing it. */
+    fun finishPendingSavedSelectionAfterWalk() {
+        pendingSavedSelection = null
+    }
+
+    /**
+     * Chooses whether a session save must keep the stored selection: while the cache stayed locked or while the saved
+     * track still waits for the unseen folder walk.
+     *
+     * @param selectionStayedLocked whether the cache stayed locked during the library load
+     */
+    fun keepStoredSelectionWhenSaving(selectionStayedLocked: Boolean): Boolean =
+        selectionStayedLocked || hasPendingSavedSelection()
 
     // What:     `fun playIndex(index: Int) { ... }` declares a public method taking a
     //           load-order `Int` index, block body, `Unit` return.
@@ -1170,6 +1336,14 @@ class PlayerController(private val engine: AudioEngine) {
         // if (this.loadedUri !== null || this.currentUri() !== null) return false;
         // ```
         if (loadedUriSnapshot() != null || currentUri() != null) {
+            // What:     `pendingSavedSelection = null` drops an older wait once a newer choice or playback exists.
+            // Why:      an opened locked selection must never replace what the person or session chose meanwhile.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.pendingSavedSelection = null;
+            // ```
+            pendingSavedSelection = null
             return false
         }
         // What:     `val index: Int = session.selected?.let { uris.indexOf(it) } ?: -1` finds the saved track in the
@@ -1183,9 +1357,27 @@ class PlayerController(private val engine: AudioEngine) {
         /** Load-order index of the saved track in the library, or -1 when absent. */
         val index: Int = session.selected?.let { uri -> uris.indexOf(uri) } ?: -1
         if (index < 0) {
+            // What:     `pendingSavedSelection = if (session.selected != null) session else null` remembers an opened
+            //           saved track the current library lacks, waiting for the unseen folder walk to find it.
+            // Why:      the media index can lack a track the folder still holds, so unlocking before the walk ends must
+            //           not lose the saved selection.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.pendingSavedSelection = session.selected === null ? null : session;
+            // ```
+            pendingSavedSelection = if (session.selected != null) session else null
             refresh(followCurrent = true)
             return false
         }
+        // What:     `pendingSavedSelection = null` clears any wait once this opened saved track restored.
+        // Why:      one saved track is resolved once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.pendingSavedSelection = null;
+        // ```
+        pendingSavedSelection = null
         // What:     Select, load paused and seek the saved track, then repaint as a normal load restore does.
         // Why:      the deferred restore matches the paused restore a library load gives when the selection is open.
         //

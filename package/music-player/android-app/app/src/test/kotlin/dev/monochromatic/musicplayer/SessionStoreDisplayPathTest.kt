@@ -111,6 +111,7 @@ class SessionStoreDisplayPathTest {
                     positionSecs = 5.461,
                 ),
             )
+            SessionStore.awaitPendingSaves()
             /** The session read back from the store. */
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             assertEquals(null, prefs.getString("selected", null))

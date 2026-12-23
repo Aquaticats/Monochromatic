@@ -155,7 +155,7 @@ internal fun readSweepLedger(context: Context): SweepLedgerRead {
  * @param ledger ledger to persist
  */
 internal fun writeSweepLedger(context: Context, ledger: SweepLedger) {
-    TruePeakGain.flush(context)
+    TruePeakGain.flush()
     /** Sealed ledger bytes, or null when no secret is available to seal them. */
     val sealed: ByteArray = TruePeakGain.sealSelected(context, ledger.toBytes()) ?: return
     /** App-private file that holds the sealed sweep ledger. */

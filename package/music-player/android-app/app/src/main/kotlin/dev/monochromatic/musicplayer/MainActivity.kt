@@ -33,8 +33,8 @@
 //     Each playback pair shares one line when it fits and wraps as a complete group when
 //     the window narrows.
 //     Tap a track to play; tap the playing track to pause/resume.
-//   - `startingGate`/`loadingNotice`: small placeholder/notice
-//     screens. `seekRow`/`volumeRow`/`sourceActionRow`/
+//   - `startingPlayerContent`: the player's own frame while the playback service binds, and
+//     the empty-library notice. `seekRow`/`volumeRow`/`sourceActionRow`/
 //     `settingsPage`/`trackPager`/`trackRow`: pieces of the player screen.
 //   - `formatTime`: format a seconds value as `m:ss`.
 // ============================================================================
@@ -333,6 +333,16 @@ import androidx.compose.foundation.lazy.items
 // import { ButtonGroup, ButtonGroupDefaults } from "compose/material3";
 // ```
 import androidx.compose.material3.ButtonGroup
+
+// What:     `import androidx.compose.material3.CircularProgressIndicator` pulls in the
+//           spinner composable.
+// Why:      `loadingNotice` shows a `CircularProgressIndicator`.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { CircularProgressIndicator } from "androidx/compose/material3";
+// ```
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ButtonGroupDefaults
 
 // What:     DropdownMenuItem renders an action moved into ButtonGroup overflow.
@@ -363,16 +373,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-
-// What:     `import androidx.compose.material3.CircularProgressIndicator` pulls in the
-//           spinner composable.
-// Why:      `loadingNotice` shows a `CircularProgressIndicator`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { CircularProgressIndicator } from "androidx/compose/material3";
-// ```
-import androidx.compose.material3.CircularProgressIndicator
 
 // What:     `import androidx.compose.material3.Scaffold` pulls in `Scaffold`, a Material
 //           layout shell that supplies system-bar inset padding to its content lambda.
@@ -1107,8 +1107,13 @@ class MainActivity : ComponentActivity() {
         // ```
         Log.i(LOG_TAG, "MainActivity.onCreate")
         // Drop the notification channel of builds before D107 on every launch, because an upgrade after the first
-        // analysis finished never starts the sweep service that would otherwise do it.
-        deleteLegacyAnalysisChannel(this)
+        // analysis finished never starts the sweep service that would otherwise do it. The channel deletion is a
+        // binder call to the notification service, so it follows the first frame off the main thread.
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                deleteLegacyAnalysisChannel(this@MainActivity)
+            }
+        }
         // The one-time parallel true-peak index starts from the `onAudioGranted` callback that `appRoot` receives,
         // once a music source is readable, because a start here on a first launch finds no library before access.
         // Ask for the notification permission once, when the analysis that just started reports its first total.
@@ -1211,14 +1216,14 @@ class MainActivity : ComponentActivity() {
                      * above explain its source and use.
                      */
                     val controller = boundController.value
-                    // What:     `if (controller == null) { startingGate() } else { appRoot(...) }`
-                    //           branches the UI: no brain yet -> show `startingGate`; bound ->
+                    // What:     `if (controller == null) { startingPlayerContent(...) } else { appRoot(...) }`
+                    //           branches the UI: no brain yet -> draw the empty player; bound ->
                     //           show `appRoot` (smart-cast `controller` to non-null in the else).
                     // Why:      Render the right screen for the bind state.
                     //
                     // In TS you'd write (pseudocode):
                     // ```ts
-                    // if (controller === null) return <startingGate/>;
+                    // if (controller === null) return <StartingPlayerContent/>;
                     // return (
                     //   <appRoot
                     //     controller={controller}
@@ -1228,15 +1233,15 @@ class MainActivity : ComponentActivity() {
                     // );
                     // ```
                     if (controller == null) {
-                        // What:     `startingGate()` calls the placeholder composable shown
-                        //           while binding.
-                        // Why:      Show "Starting..." until the service binds.
+                        // What:     `startingPlayerContent(libraryName = libraryDisplayName(heldFolderName))` draws
+                        //           the real player chrome with an empty model while the service binds.
+                        // Why:      The first frame already shows the player's shape instead of an empty gate.
                         //
                         // In TS you'd write (pseudocode):
                         // ```ts
-                        // <startingGate/>
+                        // <StartingPlayerContent libraryName={libraryDisplayName(heldFolderName)}/>
                         // ```
-                        startingGate()
+                        startingPlayerContent(libraryName = libraryDisplayName(heldFolderName))
                     } else {
                         // What:     `appRoot(controller = controller, onAudioGranted = { binder?.ensureLibraryLoaded()
                         //           }, onChooseFolder = { folderPicker.launch(null) },)`
@@ -1800,64 +1805,6 @@ private fun appRoot(
     )
 }
 
-// What:     `@Composable` marks the next function as a Compose component.
-// Why:      `startingGate` is a UI component.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // (component function)
-// ```
-@Composable
-// What:     `private fun startingGate() { ... }` declares a private no-arg composable.
-// Why:      Brief placeholder shown while the activity binds to `PlaybackService`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function startingGate() { ... }
-// ```
-/**
- * Defines starting gate behavior for this music-player component; the TypeScript-oriented notes above explain
- * its call shape and effects.
- */
-private fun startingGate() {
-    // What:     `Column( modifier = Modifier.fillMaxSize().padding(24.dp), verticalArrangement =
-    //           Arrangement.spacedBy(12.dp, Alignment.CenterVertically), horizontalAlignment =
-    //           Alignment.CenterHorizontally, ) { ... }`
-    //           calls the `Column` layout composable with named args and a trailing-lambda
-    //           child. `Modifier.fillMaxSize().padding(24.dp)` is a chained modifier (fill the
-    //           screen, then 24dp padding; `24.dp` is the `dp` extension on the literal).
-    //           `Arrangement.spacedBy(12.dp, Alignment.CenterVertically)` spaces children 12dp
-    //           apart, centered vertically; `Alignment.CenterHorizontally` centers them across.
-    // Why:      Center the "Starting..." text on screen.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // <Column
-    //   modifier={Modifier.fillMaxSize().padding(dp(24))}
-    //   verticalArrangement={Arrangement.spacedBy(dp(12), Alignment.CenterVertically)}
-    //   horizontalAlignment={Alignment.CenterHorizontally}
-    // >
-    //   <Text>Starting Music Player...</Text>
-    // </Column>
-    // ```
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        // What:     `Text("Starting Music Player...")` renders the placeholder text.
-        // Why:      Tell the user the app is starting.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // <Text>Starting Music Player...</Text>
-        // ```
-        Text("Starting Music Player...")
-    }
-}
-
 /** Holds live seek position and duration sampled from current controller. */
 internal data class PlaybackProgress(
     /** Stores elapsed playback seconds. */
@@ -1919,7 +1866,7 @@ fun playerScreen(
                     if (state.queueSize == 0) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             if (state.loading) {
-                                loadingNotice()
+                                delayedLoadingNotice()
                             } else {
                                 Text("No music found in your audio library.")
                             }
@@ -1987,6 +1934,32 @@ private fun loadingNotice() {
         // ```ts
         // <Text>Loading your library…</Text>
         // ```
-        Text("Loading your library…")
+        Text(LOADING_NOTICE_TEXT)
+    }
+}
+
+/** Text of the loading notice shown while a library load runs longer than [LOADING_NOTICE_DELAY_MS]. */
+internal const val LOADING_NOTICE_TEXT: String = "Loading your library…"
+
+/**
+ * Wait before the loading notice appears, so a launch whose media index answer arrives first never shows it.
+ *
+ * On the owner's Pixel 6 the media index answered in about 0.1 s and the first frame came after 500 to 650 ms, while
+ * the folder walk took about 10 s for 4,414 tracks
+ * (`doc/planning/music-player-starts-a-track-at-its-saved-level-without-waiting.md`).
+ */
+internal const val LOADING_NOTICE_DELAY_MS: Long = 500L
+
+/** Draws the loading notice only once loading has lasted [LOADING_NOTICE_DELAY_MS], so a fast load shows nothing. */
+@Composable
+private fun delayedLoadingNotice() {
+    /** Whether loading has already lasted the delay while this notice stays mounted. */
+    var shown: Boolean by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(LOADING_NOTICE_DELAY_MS)
+        shown = true
+    }
+    if (shown) {
+        loadingNotice()
     }
 }

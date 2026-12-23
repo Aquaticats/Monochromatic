@@ -28,6 +28,7 @@ use truepeak_core::{
 
 /// Import the shared queue types and mutation variants.
 use crate::service::{
+    FolderLockReport,
     Mutation,
     Read,
     SharedQueues,
@@ -80,6 +81,11 @@ enum NextWork {
     },
     /// Run one slice of the pending read-ahead work.
     PageReadAhead,
+    /// Try one finished folder's time locks while the cache is closed.
+    FolderLocks(
+        /// The finished folder and its reported files.
+        FolderLockReport,
+    ),
     /// Run one idle slice of filling the in-memory gain table.
     GainTableStep,
     /// Run the debounced automatic save.
@@ -107,6 +113,29 @@ fn next_work(
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     loop {
+        // What:     Ask whether the next read ends the wait for a walk: its end, or a registration no walk follows.
+        // Why:      Such a read may start a new cache. The folders the walk reported stand in a queue of their own, and
+        //           one of them may open the old cache, so all of them are tried first.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const next = state.reads[0];
+        // const endsWait = next?.kind === "walkEnded" || (next?.kind === "registerView" && !next.payload.walkFollows);
+        // if (endsWait && state.folderLocks.length > 0) return { kind: "folderLocks", report: state.folderLocks.shift() };
+        // ```
+        let ends_the_wait: bool = match guard.reads.front() {
+            Some(Read::WalkEnded {
+                ..
+            }) => true,
+            Some(Read::RegisterView {
+                payload,
+                ..
+            }) => !payload.walk_follows,
+            _ => false,
+        };
+        if ends_the_wait && let Some(report) = guard.folder_locks.pop_front() {
+            return NextWork::FolderLocks(report);
+        }
         if let Some(read) = guard.reads.pop_front() {
             if let Read::Flush {
                 reply,
@@ -139,6 +168,9 @@ fn next_work(
             && now >= deadline
         {
             return NextWork::KeystoreRetryTick;
+        }
+        if let Some(report) = guard.folder_locks.pop_front() {
+            return NextWork::FolderLocks(report);
         }
         // What:     Return one gain-table fill step when work remains, checked before read-ahead.
         // Why:      The table fills in slices right after unlock, and queued reads above still go first.
@@ -207,17 +239,33 @@ pub(crate) fn run(
         let read = match worker_answer {
             KeystoreWorkerAnswer::Initial {
                 id,
-                answer,
+                outcome,
             } => Read::KeystoreInitialAnswer {
                 id,
-                answer,
+                outcome,
             },
             KeystoreWorkerAnswer::Retry {
                 attempt,
-                answer,
+                outcome,
             } => Read::KeystoreRetryAnswer {
                 attempt,
-                answer,
+                outcome,
+            },
+            KeystoreWorkerAnswer::Late {
+                attempt,
+                outcome,
+            } => Read::KeystoreLateAnswer {
+                attempt,
+                outcome,
+            },
+            KeystoreWorkerAnswer::Seal {
+                attempt,
+                secret,
+                sealed,
+            } => Read::KeystoreSealFinished {
+                attempt,
+                secret,
+                sealed,
             },
         };
         sink_shared.push_read(read);
@@ -290,14 +338,12 @@ pub(crate) fn run(
                 } => {
                     actor.open_selected_request(sealed, wait_for_unlock, reply);
                 }
+                Read::WalkEnded {
+                    unit,
+                } => actor.walk_ended(&unit),
                 Read::AwaitUnlocked {
                     reply,
                 } => actor.await_unlocked_request(reply),
-                Read::TakeReseal {
-                    reply,
-                } => {
-                    let _ = reply.send(actor.pending_reseal.take());
-                }
                 Read::Flush {
                     reply,
                 } => {
@@ -306,12 +352,21 @@ pub(crate) fn run(
                 }
                 Read::KeystoreInitialAnswer {
                     id,
-                    answer,
-                } => actor.receive_keystore_initial_answer(id, answer),
+                    outcome,
+                } => actor.receive_keystore_initial_outcome(id, outcome),
                 Read::KeystoreRetryAnswer {
                     attempt,
-                    answer,
-                } => actor.receive_keystore_retry_answer(attempt, answer),
+                    outcome,
+                } => actor.receive_keystore_retry_outcome(attempt, outcome),
+                Read::KeystoreLateAnswer {
+                    attempt,
+                    outcome,
+                } => actor.receive_keystore_late_answer(attempt, outcome),
+                Read::KeystoreSealFinished {
+                    attempt,
+                    secret,
+                    sealed,
+                } => actor.receive_keystore_seal_finished(attempt, secret, sealed),
                 Read::SetStartableTracks {
                     request: startable,
                 } => actor.set_startable_request(startable),
@@ -338,6 +393,7 @@ pub(crate) fn run(
                 actor.flush();
                 let _ = reply.send(());
             }
+            NextWork::FolderLocks(report) => actor.try_folder_locks_report(&report.folder, &report.files),
             NextWork::PageReadAhead => actor.run_read_ahead_step(),
             NextWork::GainTableStep => actor.run_gain_table_step(),
             NextWork::SaveTick => actor.flush(),
@@ -347,6 +403,14 @@ pub(crate) fn run(
                 break;
             }
         }
+        // What:     Publish the actor's unlocked state and drop queued folder reports once a lock opens.
+        // Why:      The handle answers an open cache without reading arrays, and queued reports cost nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // shared.setCacheOpen(actor.unlocked);
+        // ```
+        shared.set_cache_open(actor.unlocked);
     }
     tracing::info!("truepeak service actor stopped");
 }

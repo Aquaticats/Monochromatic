@@ -25,6 +25,7 @@ use crate::service_views::ViewPayload;
 use crate::service_keystore::KeystoreSource;
 /// Import the queue and request types owned by the parent module.
 use super::{
+    FolderLockReport,
     Forget,
     Mutation,
     Read,
@@ -34,6 +35,28 @@ use super::{
     TruePeakService,
     Write,
 };
+
+/// Compare two reported row lists by every listed field,
+/// including times.
+fn same_rows(
+    left: &[PrivacyCacheListed],
+    right: &[PrivacyCacheListed],
+) -> bool {
+    if left.len() != right.len() {
+        return false;
+    }
+    for (left_row, right_row) in left.iter().zip(right.iter()) {
+        if left_row.folder != right_row.folder
+            || left_row.name != right_row.name
+            || left_row.size != right_row.size
+            || left_row.mtime_ns != right_row.mtime_ns
+            || left_row.btime_ns != right_row.btime_ns
+        {
+            return false;
+        }
+    }
+    return true;
+}
 
 /// Queue reads and mutations for the actor thread.
 impl TruePeakService {
@@ -132,6 +155,85 @@ impl TruePeakService {
             #[cfg(test)]
             opened_with_cap,
         };
+    }
+
+    /// What:
+    ///     `report_folder_locks` queues one finished folder's files for an early time-lock attempt and returns at once.
+    /// Why:
+    ///     The listing never waits for the cache actor,
+    ///     and a report costs nothing once the cache is open.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// reportFolderLocks(folder: string[], files: Listed[]): boolean {
+    ///   if (this.isCacheOpen()) return true;
+    ///   const guard = this.state.lock();
+    ///   if (!guard.open || this.isCacheOpen()) return true;
+    ///   coalesceOrPush(guard.folderLocks, { folder, files });
+    ///   this.wake.notifyOne(); return false;
+    /// }
+    /// ```
+    pub(crate) fn report_folder_locks(
+        &self,
+        folder: Vec<String>,
+        files: Vec<PrivacyCacheListed>,
+    ) -> bool {
+        if self.shared.is_cache_open() {
+            return true;
+        }
+        let report = FolderLockReport {
+            folder,
+            files,
+        };
+        let mut guard = self
+            .shared
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !guard.open || self.shared.is_cache_open() {
+            return true;
+        }
+        // What:     Replace only a queued report with the same folder and the same rows, times included;
+        //           keep every other report, however many are queued.
+        // Why:      A same-name folder elsewhere or a whole-second report must never replace the exact one,
+        //           and nothing is dropped while the cache is closed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const same = guard.folderLocks.find(q => q.folder === report.folder && sameRows(q.files, report.files));
+        // if (same) Object.assign(same, report); else guard.folderLocks.push(report);
+        // ```
+        if let Some(existing) = guard
+            .folder_locks
+            .iter_mut()
+            .find(|queued| return queued.folder == report.folder && same_rows(&queued.files, &report.files))
+        {
+            *existing = report;
+        } else {
+            guard.folder_locks.push_back(report);
+        }
+        drop(guard);
+        self.shared.wake.notify_one();
+        return false;
+    }
+
+    /// Queue one ended unseen walk for the actor to try the whole listing's locks once more.
+    pub(crate) fn walk_ended(
+        &self,
+        unit: String,
+    ) {
+        let mut guard = self
+            .shared
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !guard.open {
+            return;
+        }
+        guard.reads.push_back(Read::WalkEnded {
+            unit,
+        });
+        self.shared.wake.notify_one();
     }
 
     /// What:
@@ -432,26 +534,6 @@ impl TruePeakService {
             self.shared.wake.notify_one();
         }
         return reply_rx.recv().unwrap_or(false);
-    }
-
-    /// Fetch once any secret that `PrivacyCacheLibrary::unlock` asked Kotlin to seal.
-    pub(crate) fn take_reseal(&self) -> Option<[u8; 32]> {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        {
-            let mut guard = self
-                .shared
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !guard.open {
-                return None;
-            }
-            guard.reads.push_back(Read::TakeReseal {
-                reply: reply_tx,
-            });
-            self.shared.wake.notify_one();
-        }
-        return reply_rx.recv().ok().flatten();
     }
 
     /// Drain queued mutations and flush all unsaved records to disk.

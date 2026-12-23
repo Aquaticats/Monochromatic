@@ -224,11 +224,6 @@ object NativeBridge {
     ): Long
 
     /**
-     * Returns once any 32-byte secret that unlock asked AndroidKeyStore to reseal, or null.
-     */
-    external fun nativeTakeResealSecret(handle: Long): ByteArray?
-
-    /**
      * Flushes all queued mutations and unsaved records to disk.
      */
     external fun nativeTruePeakFlush(handle: Long)
@@ -290,6 +285,32 @@ object NativeBridge {
         uris: Array<String>,
         pages: Array<String>,
         opener: PeakCacheFileOpener,
+        walkFollows: Boolean,
+    ): Boolean
+
+    /** Tells the native actor an unseen folder walk ended, opened, failed or was cancelled. */
+    external fun nativeWalkEnded(handle: Long, unit: String)
+
+    // What:     `external fun nativeReportFolderFiles(...)` hands one finished folder's files
+    //           (names, sizes, modification times) to the native cache actor without waiting.
+    // Why:      The actor can try that folder's time locks while the library is still being listed,
+    //           so the cache opens early; it returns true when the cache is already open.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeReportFolderFiles(handle: bigint, scanId: bigint, folder: string,
+    //   names: string[], sizes: bigint[], mtimes: bigint[]): boolean;
+    // ```
+    /**
+     * Reports one finished folder's files for an early time-lock attempt; returns true when the cache is open.
+     */
+    external fun nativeReportFolderFiles(
+        handle: Long,
+        scanId: Long,
+        folder: String,
+        names: Array<String>,
+        sizes: LongArray,
+        mtimes: LongArray,
     ): Boolean
 
     /**
