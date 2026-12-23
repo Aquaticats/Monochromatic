@@ -42,12 +42,15 @@ use wfwc_windows_access::FirewallRule;
 /// function firewallRuleFromOther(rule: OtherRule): FirewallRule
 /// ```
 pub fn firewall_rule_from_other(rule: &OtherRule) -> FirewallRule {
+    // `disk_case_path` spells the program path as Windows writes it on disk.
+    let application_name: String =
+        wfwc_windows_access::disk_case_path(rule.application_name.as_str());
     // `FirewallRule { ... }` copies every named message field into the Windows rule.
     return FirewallRule {
         name: rule.name.clone(),
         description: rule.description.clone(),
         grouping: rule.grouping.clone(),
-        application_name: rule.application_name.clone(),
+        application_name,
         service_name: rule.service_name.clone(),
         protocol: rule.protocol,
         local_ports: rule.local_ports.clone(),
@@ -82,12 +85,15 @@ pub fn firewall_rule_from_other(rule: &OtherRule) -> FirewallRule {
 /// function otherRuleFromFirewall(rule: FirewallRule): OtherRule
 /// ```
 pub fn other_rule_from_firewall(rule: &FirewallRule) -> OtherRule {
+    // `disk_case_path` spells the program path as Windows writes it on disk.
+    let application_name: String =
+        wfwc_windows_access::disk_case_path(rule.application_name.as_str());
     // `OtherRule { ... }` copies every named Windows rule field into the message value.
     return OtherRule {
         name: rule.name.clone(),
         description: rule.description.clone(),
         grouping: rule.grouping.clone(),
-        application_name: rule.application_name.clone(),
+        application_name,
         service_name: rule.service_name.clone(),
         protocol: rule.protocol,
         local_ports: rule.local_ports.clone(),

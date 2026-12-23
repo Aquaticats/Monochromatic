@@ -52,15 +52,26 @@ fn folder_with_sddl(
     return (root, folder);
 }
 
+/// Remembers that the shared test parent has its rights already.
+static REVIEW_PARENT_IS_READY: std::sync::Once = std::sync::Once::new();
+
 /// Keeps the shared test parent trusted for checks that walk the whole ancestor chain.
+/// Its rights are set once for all tests of a run:
+/// Windows passes them on to every folder inside,
+/// and that can undo the rights another test has just given to its own folder.
+/// It did so for 21 of 1000 folders while other threads set the rights of the parent,
+/// and for none of 1000 without them (Windows Server 2025,
+/// 2026-12-23).
 fn ensure_review_parent() {
-    let parent: PathBuf = PathBuf::from(r"C:\wfwc-review-tests");
-    std::fs::create_dir_all(&parent).expect("create review parent");
-    apply_sddl(
-        parent.as_path(),
-        "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;GRGX;;;BU)",
-        None,
-    );
+    REVIEW_PARENT_IS_READY.call_once(|| {
+        let parent: PathBuf = PathBuf::from(r"C:\wfwc-review-tests");
+        std::fs::create_dir_all(&parent).expect("create review parent");
+        apply_sddl(
+            parent.as_path(),
+            "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;GRGX;;;BU)",
+            None,
+        );
+    });
 }
 
 /// Applies one SDDL DACL and owner to one existing test path.

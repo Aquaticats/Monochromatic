@@ -39,18 +39,20 @@ use std::path::PathBuf;
 /// ```
 use crate::environment::ReadAnswer;
 /// What:
-///     `crate::uninstall_plan::{ rule_belongs_to_ending_answer, rule_is_unknown_wfwc, rule_is_wfwc_own,
+///     `crate::uninstall_plan::{ kind_counts, rule_belongs_to_ending_answer, rule_is_unknown_wfwc, rule_is_wfwc_own,
 ///     split_answers }` decide which rules go,
 ///     which are wfwc's own or unknown,
-///     and which answers last.
+///     which answers last,
+///     and which kinds of answers exist.
 /// Why:
 ///     These choices are pure and tested on Linux.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ruleBelongsToEndingAnswer, ruleIsUnknownWfwc, ruleIsWfwcOwn, splitAnswers } from './uninstall_plan.ts';
+/// import { kindCounts, ruleBelongsToEndingAnswer, ruleIsUnknownWfwc, ruleIsWfwcOwn, splitAnswers } from './uninstall_plan.ts';
 /// ```
 use crate::uninstall_plan::{
+    kind_counts,
     rule_belongs_to_ending_answer,
     rule_is_unknown_wfwc,
     rule_is_wfwc_own,
@@ -334,6 +336,8 @@ pub fn inventory() -> UninstallInventory {
             decisions,
             ending: snapshot.ending,
             outbound_blocked: snapshot.outbound_blocked,
+            kinds: snapshot.kinds,
+            ending_kinds: snapshot.ending_kinds,
             has_anything: true,
         };
     }
@@ -355,6 +359,8 @@ pub fn inventory() -> UninstallInventory {
         decisions,
         ending: split.ending.len(),
         outbound_blocked,
+        kinds: kind_counts(answers.as_slice()),
+        ending_kinds: kind_counts(split.ending.as_slice()),
         has_anything,
     };
 }
@@ -426,11 +432,17 @@ fn perform_removal(
     let outbound_blocked: bool = wfwc_windows_access::firewall_policy_state()
         .map(|state| return !state.outbound_allows_without_rule)
         .unwrap_or(false);
+    let kinds_before: wfwc_rule_core::screen::DecisionKinds =
+        kind_counts(answers_before.as_slice());
+    let ending_kinds_before: wfwc_rule_core::screen::DecisionKinds =
+        kind_counts(split_before.ending.as_slice());
     crate::win::uninstall_marker::write_removal_snapshot(
         crate::win::uninstall_marker::RemovalSnapshot {
             decisions: answers_before.len(),
             ending: split_before.ending.len(),
             outbound_blocked,
+            kinds: kinds_before,
+            ending_kinds: ending_kinds_before,
         },
     );
     crate::win::uninstall_service::stop_and_delete_service()?;
@@ -442,6 +454,7 @@ fn perform_removal(
     let mut summary: wfwc_rule_core::screen::UninstallSummary =
         wfwc_rule_core::screen::UninstallSummary {
             had_decisions: !answers.is_empty(),
+            outbound_blocked,
             ..wfwc_rule_core::screen::UninstallSummary::default()
         };
     if keep_decisions {
@@ -462,6 +475,7 @@ fn perform_removal(
         summary.kept_folders =
             crate::uninstall_plan::count_folder_answers(split.lasting.as_slice());
         summary.ending_removed = split.ending.len();
+        summary.ending_kinds = kind_counts(split.ending.as_slice());
         let unknown: Vec<FirewallRule> = existing
             .iter()
             .filter(|rule| {
@@ -487,6 +501,7 @@ fn perform_removal(
         remove_rules(removals.as_slice())?;
         crate::win::kept_answers::remove_kept_answers()?;
         summary.deleted = answers.len();
+        summary.deleted_kinds = kind_counts(answers.as_slice());
         summary.kept = 0;
         summary.ending_removed = 0;
     }
@@ -498,7 +513,7 @@ fn perform_removal(
     crate::win::uninstall_path::remove_install_folder_from_path()?;
     crate::win::uninstall_files::remove_data_folder()?;
     let files = crate::win::uninstall_files::remove_install_folder()?;
-    summary.restart_pending = files.restart_pending;
+    summary.restart_copy = files.restart_copy;
     for note in files.leftovers {
         summary.leftovers.push(note);
     }

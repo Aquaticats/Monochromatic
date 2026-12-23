@@ -85,11 +85,36 @@ fn all_own_rules_of_one_name_use_one_name_delete() {
     // `.is_empty()` checks the other two plan routes are unused.
     assert!(plan.netsh_exact.is_empty());
     assert!(plan.exact_indices.is_empty());
-    // `.netsh_lines()` renders the name delete as the exact netsh line Windows accepts.
+    // `.netsh_deletes()` renders the name delete as the exact netsh line Windows accepts,
+    // with both rules it removes.
     assert_eq!(
-        plan.netsh_lines(),
-        vec!["advfirewall firewall delete rule name=\"WFWC 1 block Adobe\""]
+        plan.netsh_deletes(),
+        vec![NetshExact {
+            line: "advfirewall firewall delete rule name=\"WFWC 1 block Adobe\"".to_string(),
+            indices: vec![0, 1],
+        }]
     );
+}
+
+/// Every rule that goes is named by exactly one command or by the exact deletions,
+/// so that counting after a portion of the commands counts no rule twice and forgets none.
+#[test]
+fn the_commands_and_exact_deletions_name_every_removed_rule_once() {
+    let existing: Vec<FirewallRule> = vec![
+        rule("wfwc 1 block Adobe", r"C:\Adobe\a.exe", "wfwc"),
+        rule("wfwc 1 block Adobe", r"C:\Adobe\b.exe", "wfwc"),
+        rule("wfwc 2 allow one", r"C:\One\one.exe", "wfwc"),
+        rule("wfwc 3 allow shared", r"C:\Two\own.exe", "wfwc"),
+        rule("wfwc 3 allow shared", r"C:\Two\foreign.exe", "someone-else"),
+    ];
+    let selected: Vec<usize> = vec![0, 1, 2, 3];
+    let plan = plan_removal(existing.as_slice(), selected.as_slice());
+    let mut named: Vec<usize> = plan.exact_indices.clone();
+    for delete in plan.netsh_deletes() {
+        named.extend(delete.indices);
+    }
+    named.sort_unstable();
+    assert_eq!(named, selected);
 }
 
 /// A foreign rule sharing a name stops the name path and deletes only the selected wfwc rule exactly.

@@ -406,7 +406,8 @@ pub fn apply_coverage(
             *result.kept_by_reason.entry(reason.clone()).or_default() += 1;
             result.kept_reports.push(KeptRuleReport {
                 name: rule.name.clone(),
-                program: rule.application_name.clone(),
+                // `disk_case_path` spells the kept rule's program path as Windows writes it on disk.
+                program: wfwc_windows_access::disk_case_path(rule.application_name.as_str()),
                 reason,
                 rule: Some(StoredFirewallRule::from(rule)),
             });

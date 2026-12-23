@@ -175,8 +175,10 @@ pub fn rule_choice_from_other(rule: &OtherRule) -> RuleChoice {
     let program_path: Option<WindowsPath> = if rule.application_name.trim().is_empty() {
         None
     } else {
+        // `disk_case_path` spells the program path as Windows writes it on disk.
+        let disk_text: String = crate::path_case::disk_case_path(rule.application_name.as_str());
         // `Some(...)` marks a rule that names one program file.
-        Some(WindowsPath::new(rule.application_name.as_str()))
+        Some(WindowsPath::new(disk_text.as_str()))
     };
     let address: Option<String> =
         if rule.remote_addresses.trim().is_empty() || rule.remote_addresses.trim() == "*" {
@@ -228,6 +230,8 @@ pub fn rule_choice_from_rule(rule: &Rule) -> RuleChoice {
                 }) => Some(address.clone()),
                 _ => None,
             };
+            // `disk_case_path` spells the program path as Windows writes it on disk.
+            let disk_text: String = crate::path_case::disk_case_path(path.as_str());
             // `RuleChoice { ... }` describes an outgoing program answer.
             return RuleChoice {
                 action: rule.action,
@@ -236,13 +240,15 @@ pub fn rule_choice_from_rule(rule: &Rule) -> RuleChoice {
                 address,
                 local_port: None,
                 remote_port,
-                program_path: Some(path.clone()),
+                program_path: Some(WindowsPath::new(disk_text.as_str())),
                 came_with_windows: false,
             };
         }
         Target::Folder {
             path,
         } => {
+            // `disk_case_path` spells the folder path as Windows writes it on disk.
+            let disk_text: String = crate::path_case::disk_case_path(path.as_str());
             // `RuleChoice { ... }` describes an outgoing folder answer.
             return RuleChoice {
                 action: rule.action,
@@ -251,7 +257,7 @@ pub fn rule_choice_from_rule(rule: &Rule) -> RuleChoice {
                 address: None,
                 local_port: None,
                 remote_port: None,
-                program_path: Some(path.clone()),
+                program_path: Some(WindowsPath::new(disk_text.as_str())),
                 came_with_windows: false,
             };
         }

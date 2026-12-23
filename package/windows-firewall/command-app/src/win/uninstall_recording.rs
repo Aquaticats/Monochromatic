@@ -9,6 +9,8 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function rememberRecordingBeforeSetup(): void
+//! export function rememberCurrentRecordingState(recording: boolean): void
+//! export function savedCurrentRecordingState(): boolean | undefined
 //! export function restoreRecordingAfterRemoval(): string | undefined
 //! ```
 
@@ -43,6 +45,44 @@ pub fn remember_recording_before_setup() {
         crate::win::admin_store::RECORDING_MARKER_VALUE,
         text,
     );
+}
+
+/// What:
+///     `remember_current_recording_state` saves whether setup last left Windows recording refusals.
+/// Why:
+///     A later mend with the service stopped reads this saved answer when Windows' policy cannot be read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rememberCurrentRecordingState(recording: boolean): void
+/// ```
+pub fn remember_current_recording_state(recording: bool) {
+    let text: &str = if recording { "on" } else { "off" };
+    let _ = crate::win::admin_store::write_string_value(
+        crate::win::admin_store::RECORDING_STATE_VALUE,
+        text,
+    );
+}
+
+/// What:
+///     `saved_current_recording_state` reads the recording state setup last saved.
+/// Why:
+///     Absent or unrecognized text gives no answer,
+///     so the caller falls back to treating recording as off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function savedCurrentRecordingState(): boolean | undefined
+/// ```
+pub fn saved_current_recording_state() -> Option<bool> {
+    let text: String =
+        crate::win::admin_store::read_string_value(crate::win::admin_store::RECORDING_STATE_VALUE)?;
+    // `match` reads the two words setup writes and treats anything else as no answer.
+    return match text.trim() {
+        "on" => Some(true),
+        "off" => Some(false),
+        _ => None,
+    };
 }
 
 /// What:
@@ -82,6 +122,7 @@ pub fn restore_recording_after_removal() -> Option<String> {
         }
     };
     let _ = crate::win::admin_store::delete_value(crate::win::admin_store::RECORDING_MARKER_VALUE);
+    let _ = crate::win::admin_store::delete_value(crate::win::admin_store::RECORDING_STATE_VALUE);
     let _ = crate::win::admin_store::delete_key_when_empty();
     return result;
 }

@@ -153,6 +153,11 @@ mod rules;
 /// ```
 mod run_values;
 /// What:
+///     `screen::setup_mend_screens` builds the end screens of a repair after setup already ran.
+/// Why:
+///     A mend reports only what it did instead of printing the first-setup end.
+mod setup_mend_screens;
+/// What:
 ///     `screen::setup_screens` builds the setup plan and outcome screens.
 /// Why:
 ///     `wfwc setup` says what it will do and what holds at the end.
@@ -233,10 +238,20 @@ mod unanswered_group;
 ///     Undo names the earlier change and says what returns.
 mod undo_confirmation;
 /// What:
+///     `screen::uninstall_effects` counts decisions by kind and writes what removing each kind does.
+/// Why:
+///     The removal screens name only effects that hold for the decision kinds present.
+mod uninstall_effects;
+/// What:
 ///     `screen::uninstall_screens` builds the screens for removing wfwc.
 /// Why:
 ///     The one question about decisions and the done screen live beside every other screen.
 mod uninstall_screens;
+/// What:
+///     `screen::uninstall_wording` holds the ending-decision sentences and indentation helper.
+/// Why:
+///     The removal screens share those sentences and stay within the file budget.
+mod uninstall_wording;
 /// What:
 ///     `screen::values` holds the plain values every screen builder receives.
 /// Why:
@@ -384,6 +399,18 @@ mod unanswered_tests;
 #[cfg(test)]
 #[path = "screen_undo_wording_tests.rs"]
 mod undo_wording_tests;
+/// What:
+///     `mod uninstall_effects_tests` declares controls for the kind effects and the waiting copy.
+/// Why:
+///     Each true and absent effect of a removal screen is checked without the old generic warning.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './screen_uninstall_effects_tests.ts';
+/// ```
+#[cfg(test)]
+#[path = "screen_uninstall_effects_tests.rs"]
+mod uninstall_effects_tests;
 /// Removal screen controls,
 /// compiled only for a test run.
 #[cfg(test)]

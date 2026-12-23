@@ -58,6 +58,11 @@ each carrying the path as found and the real path links resolve to,
 skipping unreadable children and not following link loops.
 Folder rules are judged by the found path and Windows rules use the real path.
 The search asks Windows for the real path only of the root folder and of links.
+It goes through links,
+because `mise` and `scoop` put every program behind one,
+but not through one that leads out of the folder into the folder of Windows or to a whole drive
+([`links_a_folder_search_follows.rs`](src/links_a_folder_search_follows.rs)).
+Such a link would put the decision about one folder on Windows' own programs.
 `product_name` reads the product name from a file's version resource.
 `signature_company` reads the company of a valid embedded or catalog signature without network access,
 using the certificate's common name when it has no organization.
@@ -104,6 +109,14 @@ so a listening `svchost.exe` can name its Windows service.
 `listening_ports_from_rows` does that mapping without Windows calls and is tested on Linux.
 `app_path_programs` lists App Paths registry entries.
 `start_menu_programs` resolves Start menu shortcuts to their targets.
+
+## Path letter case
+
+`disk_case_path` returns a drive-letter path with the letter case Windows stores on disk,
+correcting one component at a time without following links,
+keeping the known path unchanged when a component is gone,
+and caching the answer for each path so one program is read from disk only once.
+It is plain on Linux so the resolver and cache are tested there.
 
 ## Boot and clock
 

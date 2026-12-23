@@ -259,6 +259,7 @@ pub(crate) fn normalize_put_answer(
     seen: &SeenTarget,
 ) -> Rule {
     let mut adjusted: Rule = answer.clone();
+    crate::path_as_written_on_disk::write_target_as_on_disk(&mut adjusted.target);
     if let (
         Target::Program {
             signer,

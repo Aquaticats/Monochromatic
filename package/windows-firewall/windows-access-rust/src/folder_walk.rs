@@ -51,6 +51,21 @@ use std::path::{
 /// ```
 use crate::error::AccessError;
 /// What:
+///     `crate::links_a_folder_search_follows::{ FollowedLinks, windows_folder }` decide about one link
+///     and find the folder of Windows.
+/// Why:
+///     The walk goes through links,
+///     but not into the folder of Windows or a whole drive that nobody decided on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FollowedLinks, goesThrough, windowsFolder } from './links_a_folder_search_follows.ts';
+/// ```
+use crate::links_a_folder_search_follows::{
+    FollowedLinks,
+    windows_folder,
+};
+/// What:
 ///     `crate::path_text::{ plain_path_text, verbatim_path_text }` convert between path spellings.
 /// Why:
 ///     Filesystem calls use the verbatim form on Windows,
@@ -178,12 +193,19 @@ pub fn walk_files_with_extension(
     let root_entries = std::fs::read_dir(root_io.as_path()).map_err(folder_error)?;
     let root_real: PathBuf = canonical_real(root_found.as_path()).unwrap_or(root_found.clone());
     let _root_remembered: bool = entered.insert(root_real.clone());
+    // Both folders are real paths, because the targets of links are.
+    let links: FollowedLinks = FollowedLinks {
+        searched_folder: root_real.clone(),
+        windows_folder: windows_folder()
+            .map(|windows| return canonical_real(windows.as_path()).unwrap_or(windows)),
+    };
     on_progress(0);
     collect_entries_report(
         root_entries,
         root_found.as_path(),
         &root_real,
         extension,
+        &links,
         &mut entered,
         &mut pending,
         &mut found,
@@ -210,6 +232,7 @@ pub fn walk_files_with_extension(
             current_found.as_path(),
             &current_real,
             extension,
+            &links,
             &mut entered,
             &mut pending,
             &mut found,
@@ -321,7 +344,7 @@ fn compare_found_paths(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function collectEntriesReport(entries, parentReal, extension, entered, pending, found, unreadable, onProgress, cancelled, stopped): void
+/// function collectEntriesReport(entries, parentReal, extension, links, entered, pending, found, unreadable, onProgress, cancelled, stopped): void
 /// ```
 #[allow(clippy::too_many_arguments)]
 fn collect_entries_report(
@@ -329,6 +352,7 @@ fn collect_entries_report(
     current_folder: &Path,
     parent_real: &Path,
     extension: &str,
+    links: &FollowedLinks,
     entered: &mut HashSet<PathBuf>,
     pending: &mut Vec<(PathBuf, PathBuf)>,
     found: &mut Vec<FoundFile>,
@@ -371,6 +395,9 @@ fn collect_entries_report(
                     unreadable.push(found_path.clone());
                     continue;
                 };
+                if !links.goes_through(canonical.as_path()) {
+                    continue;
+                }
                 canonical
             } else {
                 parent_real.join(file_name)
@@ -397,6 +424,9 @@ fn collect_entries_report(
                 unreadable.push(found_path.clone());
                 continue;
             };
+            if !links.goes_through(canonical.as_path()) {
+                continue;
+            }
             canonical
         } else {
             parent_real.join(file_name)

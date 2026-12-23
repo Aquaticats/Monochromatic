@@ -19,6 +19,8 @@
 //!   the one error value that keeps Windows' own message.
 //! - `path_text.rs`:
 //!   converting ordinary and `\\?\` verbatim Windows path text.
+//! - `path_case.rs`:
+//!   correcting a path's letter case to the case stored on disk and caching each answer.
 //! - `device_map.rs`:
 //!   mapping kernel device paths to drive-letter paths.
 //! - `app_path_value.rs`:
@@ -247,6 +249,17 @@ pub mod folder_rights;
 /// ```
 pub mod folder_walk;
 /// What:
+///     `mod links_a_folder_search_follows` declares the file `src/links_a_folder_search_follows.rs`,
+///     which decides whether the search goes on behind a link.
+/// Why:
+///     A link in a decided folder must not pull Windows' own programs or a whole drive into the decision.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./links_a_folder_search_follows`
+/// ```
+mod links_a_folder_search_follows;
+/// What:
 ///     `mod listening_programs` declares the file `src/listening_programs.rs`,
 ///     which maps raw socket rows to programs waiting on ports.
 /// Why:
@@ -280,6 +293,19 @@ pub mod listening_table;
 /// ```
 #[cfg(any(windows, test))]
 mod netsh_result;
+/// What:
+///     `mod path_case` declares the file `src/path_case.rs`,
+///     which corrects a path's letter case to the case stored on disk and remembers each answer.
+/// Why:
+///     The lists,
+///     questions,
+///     pop-up and stored rules show every path as Windows writes it on disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as path_case from './path_case.ts';
+/// ```
+pub mod path_case;
 /// What:
 ///     `mod path_text` declares the file `src/path_text.rs`,
 ///     which converts Windows path text between ordinary and verbatim forms.
@@ -509,6 +535,16 @@ pub use listening_table::{
     parse_udp4_listeners,
     parse_udp6_listeners,
 };
+/// What:
+///     `pub use path_case::disk_case_path` passes the disk-case path corrector.
+/// Why:
+///     Callers reach the one cached path correction through this name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { diskCasePath } from './path_case.ts';
+/// ```
+pub use path_case::disk_case_path;
 /// What:
 ///     `pub use refused_connection::{ ... }` passes the refused connection type and parser.
 /// Why:
@@ -956,18 +992,20 @@ pub use event_log_windows::{
 #[cfg(windows)]
 pub use file_versions_windows::product_name;
 /// What:
-///     `pub use firewall_policy_windows::{ FirewallPolicyState, firewall_policy_state, switch_firewall_on }`
-///     passes the firewall profile state and switch-on call at the crate root.
+///     `pub use firewall_policy_windows::{ FirewallPolicyState, FirewallSwitchOutcome, firewall_policy_state, switch_firewall_on }`
+///     passes the firewall profile state,
+///     switch outcome and switch-on call at the crate root.
 /// Why:
 ///     Commands and setup call these names directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { FirewallPolicyState, firewallPolicyState, switchFirewallOn } from './firewall_policy_windows.ts';
+/// export { FirewallPolicyState, FirewallSwitchOutcome, firewallPolicyState, switchFirewallOn } from './firewall_policy_windows.ts';
 /// ```
 #[cfg(windows)]
 pub use firewall_policy_windows::{
     FirewallPolicyState,
+    FirewallSwitchOutcome,
     firewall_policy_state,
     switch_firewall_on,
 };
