@@ -115,11 +115,24 @@ async function waitForCallsUnderBound<Call,>({
  Waits until a stand-in records calls matching a predicate, and returns every
  recorded call.
 
- @param options - reader for the stand-in's calls, predicate and name of the missing record
+ @param check - predicate over recorded calls so far
+
+ @param missing - name of the record the wait is missing
+
+ @param readCalls - reader for the stand-in's recorded calls
 
  @returns recorded calls once the predicate holds
 
  @throws Error when the awaited record does not arrive before the last-resort bound
+
+ @example
+ ```ts
+ await waitForStandInCalls({
+   check: (calls) => calls.some(isCreatedCall),
+   missing: 'vm new call',
+   readCalls: () => beamCalls({ state }),
+ });
+ ```
  */
 export function waitForStandInCalls<Call,>({
   check,
@@ -143,23 +156,7 @@ export function waitForStandInCalls<Call,>({
  Waits until the detached stand-in `systemd-run` records a start naming a unit,
  and returns its arguments.
 
- @param options - sandbox whose stand-in recorded calls and unit name to find
-
- @returns arguments recorded for that unit
-
- @throws Error when no start naming the unit arrives before the last-resort bound
- */
-export function waitForSystemdRunCalls(
-  options: {
-    readonly sandbox: Sandbox;
-    readonly unitName: string;
-  },
-): Promise<readonly string[]>;
-/**
- Waits until the detached stand-in `systemd-run` records a start naming a unit
- through a test-supplied call reader, and returns its arguments.
-
- @param options - reader for recorded calls and unit name to find
+ @param options - sandbox or call reader whose recorded calls are searched and unit name to find
 
  @returns arguments recorded for that unit
 
@@ -168,6 +165,9 @@ export function waitForSystemdRunCalls(
 export function waitForSystemdRunCalls(
   options: {
     readonly readCalls: ReadSystemdRunCalls;
+    readonly unitName: string;
+  } | {
+    readonly sandbox: Sandbox;
     readonly unitName: string;
   },
 ): Promise<readonly string[]>;
@@ -234,7 +234,7 @@ export async function waitForSystemdRunCalls({
     /**
      Recorded fake `systemd-run` calls once one names the unit.
      */
-    const calls = await waitForCallsUnderBound({
+    const unitCalls = await waitForCallsUnderBound({
       check: function hasUnitCall(calls,) {
         return calls.some(function isUnitCall(call,) {
           return call.args
@@ -249,7 +249,7 @@ export async function waitForSystemdRunCalls({
     /**
      Call naming the unit, now that the wait found one.
      */
-    const found = calls.find(function isUnitCall(call,) {
+    const found = unitCalls.find(function isUnitCall(call,) {
       return call.args
         .includes(`--unit=${unitName}`,);
     },);
