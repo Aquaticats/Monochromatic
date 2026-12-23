@@ -134,8 +134,9 @@ This page says in what order, and how each piece is shown to work.
 - A refused program is known to a listener about a second later:
   twelve tries took between 1005 and 1364 ms from the attempt to the event, on the same machine.
   That is soon enough for the pop-up, and it needs no repeated reading of the log.
-- Taking over is written on branch `feat/windows-firewall-take-over-older` and was sent back once.
-  Shown on the test machine: 49 folders and 2013 old rules taken over in about 95 s, an allowed program never lost its connection,
+- Taking over is written on branch `feat/windows-firewall-take-over-older`, was sent back twice,
+  and is finished at `718c222148c` until the parts are joined.
+  Shown on the test machine: 49 folders and 2013 old rules taken over in about 95 s,
   a kill in each phase was taken up again, and going back works in 18 s.
   Found while reading it:
   - The new service refuses to start on an ordinary PC, because it takes two rights that Windows itself sets on `C:\` for a danger.
@@ -148,7 +149,11 @@ This page says in what order, and how each piece is shown to work.
   setting up and taking over with `C:\` as Windows sets it and as the owner's PC has it,
   the made-up record refused or put aside, and a real restart in each of the five steps where the older service is stopped.
   The numbers come in under a second now, taking over takes 80 to 95 s, and going back 10 to 25 s.
-  A blocked program never got through meanwhile (361 tries). An allowed one failed twice in 328 tries, which is being explained.
+  A blocked program never got through meanwhile: 1933 tries during three take-overs and three ways back.
+  An allowed one reached a listener on the host in all of 1924 tries.
+  To an address on the internet it timed out in 4 of 1806 tries, and in 8 of 1917 without any take-over,
+  so the taking over is not what fails there.
+  Looking at what a take-over would do changes nothing any more, and an ordinary person may do it.
 - Signing `wfwc.exe` is settled by [the decision for the desktop app](../decision/desktop-app-code-signing.md):
   as the registered organization, never with the maintainer's name, with the certificate bought later,
   and with the signing setup that `package/music-player/desktop-app` has.
