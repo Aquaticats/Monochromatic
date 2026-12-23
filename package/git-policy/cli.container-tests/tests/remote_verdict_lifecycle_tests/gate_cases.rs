@@ -3,6 +3,12 @@
 use std::path::PathBuf;
 
 use git_policy_cli_container_tests::guest_options_backend::GuestBackendKind;
+use git_policy_cli_container_tests::guest_options_bounds::RECIPE_STEP_TIMEOUT_MS;
+use git_policy_cli_container_tests::remote_machine_log_follow::UNREADABLE_LOG_BOUND_MS;
+use git_policy_cli_container_tests::remote_machine_steps::{
+    FOLLOW_FINISH_MARGIN_MS,
+    PREPARE_TIMEOUT_MS,
+};
 use git_policy_cli_container_tests::remote_verdict_evidence::{
     GateEvidenceTexts,
     evidence_lines_of,
@@ -18,7 +24,10 @@ use git_policy_cli_container_tests::remote_verdict_script_constants::{
 };
 use git_policy_cli_container_tests::rented_options_guest_backend_kind::GuestBackendKind as SizingKind;
 use git_policy_cli_container_tests::rented_options_machine_image::gate_machine_create_words;
+use git_policy_cli_container_tests::rented_options_command_line::DEFAULT_CHECKS_DEADLINE_SECONDS;
 use git_policy_cli_container_tests::rented_options_machine_size::{
+    GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS,
+    GCLOUD_MAX_DELETE_AFTER_SECONDS,
     GateFlavorVerdict,
     gate_flavor_verdict,
 };
@@ -823,4 +832,255 @@ fn checks_call_destroys_its_machine() {
     assert!(console.stderr.iter().any(|line| {
         return line == "git-policy rented gate: 'zb-r1' is destroyed and is no longer billed";
     }));
+}
+
+/// The sum the provider deletion time must be derived from,
+/// built here from each existing bound rather than from the module's own sum constant.
+fn expected_step_bounds_milliseconds() -> i64 {
+    return PREPARE_TIMEOUT_MS
+        + GATE_PREPARE_TIMEOUT_MS
+        + CHECKS_ACTION_TIMEOUT_MS
+        + GATE_ACTION_TIMEOUT_MS
+        + FOLLOW_FINISH_MARGIN_MS
+        + UNREADABLE_LOG_BOUND_MS
+        + RECIPE_STEP_TIMEOUT_MS;
+}
+
+/// Read the deletion time in whole seconds from one create words list.
+fn delete_after_seconds_of(create_words: &[String]) -> Option<u64> {
+    let at: usize = create_words
+        .iter()
+        .position(|word| return word == "--delete-after")?;
+    let duration: &str = create_words.get(at.saturating_add(1))?.as_str();
+    return duration.strip_suffix('s')?.parse::<u64>().ok();
+}
+
+/// Run one call through the fake machine and return the create words it passed.
+fn create_words_of_call(argv: &[&str], tag: &str) -> Vec<String> {
+    let scratch = scratch_dir(tag);
+    let log_dir: PathBuf = scratch.path().join("logs");
+    let machine = machine_with_files(gate_log_of(0).as_str(), checks_log_of([0, 0]).as_str());
+    let call = call_of(
+        argv,
+        scratch.path().join("root"),
+        log_dir,
+        push_source(),
+    );
+    let mut console = RecordingConsole::new(Vec::new(), 0);
+    let _status: i32 = remote_gate_main(&machine, &call, &mut console).expect("call returns");
+    let calls = machine.calls.borrow();
+    assert_eq!(calls.creates.len(), 1, "{tag}: one machine create was attempted");
+    return calls.creates[0].create_words.clone();
+}
+
+/// What:
+///  The Google Cloud create words carry `--delete-after` with a time derived from the step bounds and deadline.
+/// Why:
+///  the provider must delete the machine after the call's own longest possible life,
+///  not a number of its own.
+#[test]
+fn google_cloud_create_words_derive_delete_after_from_the_step_bounds_and_deadline() {
+    assert_eq!(
+        GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS,
+        expected_step_bounds_milliseconds()
+    );
+    let bounds_seconds: i64 = expected_step_bounds_milliseconds() / 1_000;
+    for (step, deadline_seconds, tag) in [
+        ("gate", 900_u64, "gcloud-delete-after-gate"),
+        ("checks", 1_200_u64, "gcloud-delete-after-checks"),
+    ] {
+        let deadline_text: String = deadline_seconds.to_string();
+        let argv: Vec<&str> = vec![
+            "--prefix",
+            "zb-",
+            "--backend",
+            "gcloud",
+            "--checks-deadline-seconds",
+            deadline_text.as_str(),
+            step,
+            "zb-r1",
+        ];
+        let words: Vec<String> = create_words_of_call(argv.as_slice(), tag);
+        let expected_seconds: i64 = bounds_seconds
+            + i64::try_from(deadline_seconds).expect("deadline fits");
+        assert_eq!(
+            words,
+            vec![
+                String::from("--vcpus"),
+                String::from("8"),
+                String::from("--memory"),
+                String::from("32"),
+                String::from("--delete-after"),
+                format!("{expected_seconds}s"),
+            ],
+            "{tag}"
+        );
+    }
+}
+
+/// What:
+///  A longer checks deadline gives Google Cloud a longer deletion time.
+/// Why:
+///  the deletion time follows the call's own deadline rather than ignoring it.
+#[test]
+fn google_cloud_delete_after_grows_with_the_checks_deadline() {
+    let short: Vec<String> = create_words_of_call(
+        &[
+            "--prefix",
+            "zb-",
+            "--backend",
+            "gcloud",
+            "--checks-deadline-seconds",
+            "900",
+            "gate",
+            "zb-r1",
+        ],
+        "gcloud-short-deadline",
+    );
+    let long: Vec<String> = create_words_of_call(
+        &[
+            "--prefix",
+            "zb-",
+            "--backend",
+            "gcloud",
+            "--checks-deadline-seconds",
+            "5400",
+            "gate",
+            "zb-r1",
+        ],
+        "gcloud-long-deadline",
+    );
+    let short_seconds: u64 = delete_after_seconds_of(short.as_slice()).expect("short deletion time");
+    let long_seconds: u64 = delete_after_seconds_of(long.as_slice()).expect("long deletion time");
+    assert!(long_seconds > short_seconds, "{long_seconds} > {short_seconds}");
+    assert_eq!(long_seconds - short_seconds, 4_500);
+}
+
+/// What:
+///  Every backend whose provider lacks the setting keeps its previous create words and has no `--delete-after`.
+/// Why:
+///  the virtual provider refuses the option in mvm,
+///  and the other backends have no such provider flag.
+#[test]
+fn other_backends_keep_their_create_words_without_delete_after() {
+    for (backend_word, expected, tag) in [
+        (
+            "beam",
+            vec!["--vcpus", "4", "--memory", "16"],
+            "no-delete-after-beam",
+        ),
+        (
+            "libvirt",
+            vec!["--vcpus", "8", "--memory", "16"],
+            "no-delete-after-libvirt",
+        ),
+        (
+            "ovh",
+            vec!["--guest-image", "Ubuntu 26.04"],
+            "no-delete-after-ovh",
+        ),
+        (
+            "local-beam-gcloud",
+            vec!["--vcpus", "8", "--memory", "32"],
+            "no-delete-after-local-beam-gcloud",
+        ),
+    ] {
+        let words: Vec<String> = create_words_of_call(
+            &[
+                "--prefix",
+                "zb-",
+                "--backend",
+                backend_word,
+                "--checks-deadline-seconds",
+                "900",
+                "gate",
+                "zb-r1",
+            ],
+            tag,
+        );
+        let expected_words: Vec<String> = expected
+            .iter()
+            .map(|word| return (*word).to_string())
+            .collect();
+        assert_eq!(words, expected_words, "{tag}");
+        assert!(delete_after_seconds_of(words.as_slice()).is_none(), "{tag}");
+    }
+}
+
+/// What:
+///  A kept Google Cloud machine gets time for this call and one following call,
+///  and is not refused.
+/// Why:
+///  the next call reuses the listed machine and cannot extend the creation time it already carries.
+#[test]
+fn google_cloud_keep_machine_reserves_a_following_call_and_still_creates() {
+    let without_keep: Vec<String> = create_words_of_call(
+        &[
+            "--prefix",
+            "zb-",
+            "--backend",
+            "gcloud",
+            "--checks-deadline-seconds",
+            "1200",
+            "gate",
+            "zb-r1",
+        ],
+        "gcloud-without-keep-machine",
+    );
+    let with_keep: Vec<String> = create_words_of_call(
+        &[
+            "--prefix",
+            "zb-",
+            "--backend",
+            "gcloud",
+            "--checks-deadline-seconds",
+            "1200",
+            "gate",
+            "zb-r1",
+            "--keep-machine",
+        ],
+        "gcloud-with-keep-machine",
+    );
+    let bounds_seconds: i64 = expected_step_bounds_milliseconds() / 1_000;
+    let following_deadline: i64 = i64::try_from(
+        DEFAULT_CHECKS_DEADLINE_SECONDS.max(1_200),
+    )
+    .expect("default deadline fits");
+    let expected_without_keep: u64 = u64::try_from(bounds_seconds + 1_200).expect("positive");
+    let expected_with_keep: u64 =
+        u64::try_from(bounds_seconds + 1_200 + bounds_seconds + following_deadline)
+            .expect("positive");
+    assert_eq!(delete_after_seconds_of(without_keep.as_slice()), Some(expected_without_keep));
+    assert_eq!(delete_after_seconds_of(with_keep.as_slice()), Some(expected_with_keep));
+    assert!(expected_with_keep > expected_without_keep);
+}
+
+/// What:
+///  A huge checks deadline still creates a Google Cloud machine,
+///  capped at Google's longest accepted time.
+/// Why:
+///  a person can pass a huge deadline today and adding the deletion option must not refuse that call.
+#[test]
+fn google_cloud_huge_deadline_still_creates_with_the_longest_accepted_time() {
+    let words: Vec<String> = create_words_of_call(
+        &[
+            "--prefix",
+            "zb-",
+            "--backend",
+            "gcloud",
+            "--checks-deadline-seconds",
+            "999999999999999999999999999999",
+            "gate",
+            "zb-r1",
+        ],
+        "gcloud-huge-deadline",
+    );
+    assert_eq!(
+        delete_after_seconds_of(words.as_slice()),
+        Some(GCLOUD_MAX_DELETE_AFTER_SECONDS)
+    );
+    assert_eq!(
+        GCLOUD_MAX_DELETE_AFTER_SECONDS,
+        120 * 24 * 60 * 60
+    );
 }
