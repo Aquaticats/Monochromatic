@@ -148,9 +148,11 @@ pub fn boot_id() -> Result<u32, AccessError> {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/boot_id_windows_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the Windows BootId controls in a separate file.
+///     Its one control reads the BootId value twice on a real Windows machine and checks the same non-zero boot number comes back,
+///     which needs the Windows registry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

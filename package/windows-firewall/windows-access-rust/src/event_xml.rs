@@ -158,9 +158,11 @@ pub fn parse_event_xml(xml: &str) -> WindowsEvent {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/event_xml_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the controls in a separate file and out of the shipped library.
+///     Its controls parse a measured 5157 event,
+///     an XML entity in a data value and malformed text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

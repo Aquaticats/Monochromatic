@@ -550,9 +550,11 @@ fn is_reparse_point(entry: &std::fs::DirEntry) -> bool {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/folder_walk_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the controls in a separate file and out of the shipped library.
+///     Its controls walk temporary folders with links and loops and one real Windows folder,
+///     and measure the folder search.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

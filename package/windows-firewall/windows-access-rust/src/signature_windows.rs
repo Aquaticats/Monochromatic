@@ -562,9 +562,11 @@ fn company_from_state(state: HANDLE) -> Result<Option<String>, AccessError> {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/signature_windows_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the Windows signature controls in a separate file.
+///     Its controls verify a real signature,
+///     an embedded or catalog company lookup and the file-sharing open flags on Windows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

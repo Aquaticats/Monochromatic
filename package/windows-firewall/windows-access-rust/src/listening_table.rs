@@ -337,9 +337,12 @@ fn is_loopback(
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/listening_table_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the controls in a separate file and out of the shipped library.
+///     Its controls build TCP and UDP table bytes by hand and check ports,
+///     processes,
+///     truncated rows and IPv6 rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

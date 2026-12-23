@@ -433,9 +433,13 @@ fn unique_deleting_name(rules: &INetFwRules) -> Result<String, AccessError> {
 #[path = "firewall_fast_removal_tests.rs"]
 mod fast_removal_tests;
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/firewall_windows_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the Windows firewall controls in a separate file.
+///     Its controls add,
+///     read,
+///     change and delete real Windows firewall rules on a throwaway machine,
+///     so they need Windows Firewall.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

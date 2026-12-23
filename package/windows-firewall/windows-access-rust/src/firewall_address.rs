@@ -175,9 +175,10 @@ fn ipv4_mask_prefix(mask: Ipv4Addr) -> Option<u8> {
 }
 
 /// What:
-///     `mod tests` declares the sidecar test module for this file.
+///     `mod tests` declares `src/firewall_address_tests.rs` as this file's sidecar test module,
+///     wired in only while tests are built through `#[cfg(test)]`.
 /// Why:
-///     It keeps the address controls in a separate file and out of the shipped library.
+///     Its controls check that the measured Windows address forms read back canonical and that an unknown token stays trimmed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
