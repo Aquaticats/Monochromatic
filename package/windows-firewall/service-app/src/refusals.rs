@@ -305,7 +305,14 @@ impl ServiceCore {
     ) -> RefusalOutcome {
         self.reset_day_if_needed(day);
         let entry: StoppedEntry = stopped_entry_from_connection(connection);
-        if entry_is_explained(self, &entry, now_unix_seconds, current_boot_id) {
+        if entry_is_explained(self, &entry, now_unix_seconds, current_boot_id)
+            || self.is_refusal_from_before_an_allow(
+                &entry,
+                now_unix_seconds,
+                current_boot_id,
+                from_log,
+            )
+        {
             return RefusalOutcome::Explained;
         }
         let mut found: bool = false;

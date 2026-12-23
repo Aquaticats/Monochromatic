@@ -142,21 +142,28 @@ impl ServiceCore {
     }
 
     /// What:
-    ///     `plan_answer_change` prunes explained refusals and computes the reconcile plan for changed answers.
+    ///     `plan_answer_change` takes refusals off today's list that the changed answers explain or `added` allows,
+    ///     and computes the reconcile plan.
+    ///     `added` is `None` when an answer was deleted.
     /// Why:
-    ///     After any answer change the Windows rules are compared again with what must exist.
+    ///     After any answer change the Windows rules are compared again with what must exist,
+    ///     and the list under "nothing allows them yet" must stay true.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// planAnswerChange(existing: FirewallRule[], now: number, boot: number): ChangeOutcome
+    /// planAnswerChange(added: Rule | undefined, existing: FirewallRule[], now: number, boot: number): ChangeOutcome
     /// ```
     pub(crate) fn plan_answer_change(
         &mut self,
+        added: Option<&Rule>,
         existing: &[FirewallRule],
         now_unix_seconds: i64,
         current_boot_id: u32,
     ) -> ChangeOutcome {
         self.prune_explained(now_unix_seconds, current_boot_id);
+        if let Some(rule) = added {
+            self.forget_refusals_from_before(rule, now_unix_seconds, current_boot_id);
+        }
         let plan: FirewallPlan = self.reconcile_plan(existing, now_unix_seconds, current_boot_id);
         let reply: Reply = changed_reply(&plan, now_unix_seconds);
         return ChangeOutcome {
@@ -203,7 +210,7 @@ impl ServiceCore {
             earlier,
             now_unix_seconds,
         );
-        return self.plan_answer_change(existing, now_unix_seconds, current_boot_id);
+        return self.plan_answer_change(None, existing, now_unix_seconds, current_boot_id);
     }
 
     /// What:
@@ -253,9 +260,9 @@ impl ServiceCore {
             removed.push(placed);
         }
         removed.sort_by_key(replaced_rule_index);
-        self.set_undo_rules(Some(added), removed, earlier, now_unix_seconds);
+        self.set_undo_rules(Some(added.clone()), removed, earlier, now_unix_seconds);
         // Changing the person's chosen answer makes it their own, not the countdown's.
         self.forget_countdown_rule_id(seen.id.as_str());
-        return self.plan_answer_change(existing, now_unix_seconds, current_boot_id);
+        return self.plan_answer_change(Some(&added), existing, now_unix_seconds, current_boot_id);
     }
 }

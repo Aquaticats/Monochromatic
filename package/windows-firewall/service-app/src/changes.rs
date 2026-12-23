@@ -336,13 +336,13 @@ impl ServiceCore {
         let replacement: wfwc_rule_core::AnswerReplacement =
             put_answer(&mut self.data.rules, adjusted);
         self.set_undo_rules(
-            Some(added),
+            Some(added.clone()),
             replacement.replaced.clone(),
             earlier,
             now_unix_seconds,
         );
         let mut outcome: ChangeOutcome =
-            self.plan_answer_change(existing, now_unix_seconds, current_boot_id);
+            self.plan_answer_change(Some(&added), existing, now_unix_seconds, current_boot_id);
         if let Some(plan) = outcome.plan.as_mut() {
             for conflict in port_conflicts {
                 if !plan.conflicts.contains(&conflict) {
