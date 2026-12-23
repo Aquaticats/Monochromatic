@@ -205,10 +205,7 @@ pub(crate) fn program_folder_for(override_folder: Option<&Path>) -> Result<PathB
             }
         }
     }
-    let base: PathBuf = std::env::var_os("ProgramFiles")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| return PathBuf::from(r"C:\Program Files"));
-    return Ok(base.join("wfwc"));
+    return Ok(crate::win::acl::program_files_folder().join("wfwc"));
 }
 
 /// What:

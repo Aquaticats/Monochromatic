@@ -36,10 +36,7 @@ use std::io::{
 /// ```ts
 /// import path from 'node:path';
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 /// What:
 ///     `std::process::{ Command, Stdio }` start the service program without a console or input.
 /// Why:
@@ -108,18 +105,19 @@ use crate::win::locked_program::{
     open_locked_program,
 };
 /// What:
-///     `crate::win::setup_system::{ service_probe, source_program_folder }` read the service and program folder.
+///     `crate::win::takeover_lookup::{ look_up_older_version, runs_from_install_folder, service_program_path }`
+///     read the fixed paths and the looked-up older-version state.
 /// Why:
-///     The lookup reads the installed service and the path is the folder beside wfwc.
+///     The runner uses the same Windows-folders-only path and service lookup as the failure screens.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { serviceProbe, sourceProgramFolder } from './setup_system.ts';
+/// import { lookUpOlderVersion, runsFromInstallFolder, serviceProgramPath } from './takeover_lookup.ts';
 /// ```
-use crate::win::setup_system::{
-    ServiceProbe,
-    service_probe,
-    source_program_folder,
+use crate::win::takeover_lookup::{
+    look_up_older_version,
+    runs_from_install_folder,
+    service_program_path,
 };
 /// What:
 ///     `wfwc_rule_core::screen::{ OlderTakeover, OlderVersionState, TakeoverFailureReport, ... }`
@@ -135,12 +133,12 @@ use crate::win::setup_system::{
 /// ```
 use wfwc_rule_core::screen::{
     OlderTakeover,
-    OlderVersionState,
     TakeoverFailureReport,
     takeover_failure_phrase,
     takeover_reading_plan_phrase,
     takeover_reading_service_program_phrase,
     takeover_rolled_back_detail,
+    takeover_safely_phrase,
     takeover_unfinished_phrase,
 };
 /// What:
@@ -159,28 +157,6 @@ use wfwc_rule_core::{
     TakeoverProgressLine,
     parse_takeover_progress_line,
 };
-
-/// What:
-///     `SERVICE_PROGRAM_FILE` is the service program name inside the install folder.
-/// Why:
-///     Both the start path and the lookup name the same file.
-const SERVICE_PROGRAM_FILE: &str = "wfwc-svc.exe";
-
-/// What:
-///     `service_program_path` returns the wfwc-svc.exe beside the raised wfwc.exe.
-/// Why:
-///     The raised part derives the path itself and never takes one from message data.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function serviceProgramPath(): string { return path.join(sourceProgramFolder(), 'wfwc-svc.exe'); }
-/// ```
-fn service_program_path() -> Result<PathBuf, String> {
-    // `source_program_folder` reads the folder holding this running wfwc.exe.
-    let folder: PathBuf = source_program_folder()?;
-    // `Ok(...)` wraps the fixed service program path beside wfwc.
-    return Ok(folder.join(SERVICE_PROGRAM_FILE));
-}
 
 /// What:
 ///     `run_takeover` checks the service program and plan again and runs the take-over to its end.
@@ -202,6 +178,7 @@ pub(crate) fn run_takeover(
         Err(_) => {
             return Err(before_start(
                 takeover_reading_service_program_phrase().as_str(),
+                fingerprint,
             ));
         }
     };
@@ -215,11 +192,12 @@ pub(crate) fn run_takeover(
             LockOutcome::Failed(_) => {
                 return Err(before_start(
                     takeover_reading_service_program_phrase().as_str(),
+                    fingerprint,
                 ));
             }
         };
-    check_plan_again(&locked, plan)?;
-    return run_takeover_process(&locked, progress);
+    check_plan_again(&locked, plan, fingerprint)?;
+    return run_takeover_process(&locked, fingerprint, progress);
 }
 
 /// What:
@@ -234,12 +212,15 @@ pub(crate) fn run_takeover(
 ///   return { kind: 'failed', report: { detail, going_back_failed: false, older: lookUpOlderVersion() } };
 /// }
 /// ```
-fn before_start(detail: &str) -> TakeoverStepFailure {
+fn before_start(
+    detail: &str,
+    fingerprint: &FileFingerprint,
+) -> TakeoverStepFailure {
     // `TakeoverFailureReport { ... }` carries the plain detail and the looked-up older state.
     let report: TakeoverFailureReport = TakeoverFailureReport {
         detail: detail.to_string(),
         going_back_failed: false,
-        older: look_up_older_version(),
+        older: look_up_older_version(fingerprint),
     };
     // `TakeoverStepFailure::Failed { report }` is the failure ending the console shows.
     return TakeoverStepFailure::Failed {
@@ -259,6 +240,7 @@ fn before_start(detail: &str) -> TakeoverStepFailure {
 fn check_plan_again(
     program: &LockedProgram,
     seen: &OlderTakeover,
+    fingerprint: &FileFingerprint,
 ) -> Result<(), TakeoverStepFailure> {
     // `Command::new` starts only the locked wfwc-svc.exe at its fixed path.
     let output = Command::new(program.path.as_path())
@@ -269,14 +251,24 @@ fn check_plan_again(
         .output();
     let plan_output = match output {
         Ok(value) => value,
-        Err(_) => return Err(before_start(takeover_reading_plan_phrase().as_str())),
+        Err(_) => {
+            return Err(before_start(
+                takeover_reading_plan_phrase().as_str(),
+                fingerprint,
+            ));
+        }
     };
     // `String::from_utf8_lossy` turns the plan JSON bytes into text.
     let text: String = String::from_utf8_lossy(plan_output.stdout.as_slice()).into_owned();
     // `parse_takeover_plan` reads the JSON or reports a plain error.
     let current_plan: TakeoverPlan = match parse_takeover_plan(text.as_str()) {
         Ok(value) => value,
-        Err(_) => return Err(before_start(takeover_reading_plan_phrase().as_str())),
+        Err(_) => {
+            return Err(before_start(
+                takeover_reading_plan_phrase().as_str(),
+                fingerprint,
+            ));
+        }
     };
     // `to_older_takeover` keeps the same counts and refusal fields the offer showed.
     let current: OlderTakeover = to_older_takeover(&current_plan);
@@ -299,8 +291,14 @@ fn check_plan_again(
 /// ```
 fn run_takeover_process(
     program: &LockedProgram,
+    fingerprint: &FileFingerprint,
     progress: &mut dyn FnMut(SetupProgressEvent),
 ) -> Result<(), TakeoverStepFailure> {
+    // `ChildJob::create` makes the job that kills the child when the raised part dies.
+    let Some(job) = ChildJob::create() else {
+        // `before_start` reports that no safe child could be started and changes nothing.
+        return Err(before_start(takeover_safely_phrase().as_str(), fingerprint));
+    };
     // `Command::new` starts the checked service program with the fixed takeover arguments.
     let spawned = Command::new(program.path.as_path())
         .arg("takeover")
@@ -314,14 +312,16 @@ fn run_takeover_process(
     let mut child = match spawned {
         Ok(value) => value,
         Err(_) => {
-            return Err(before_start(takeover_unfinished_phrase().as_str()));
+            return Err(before_start(
+                takeover_unfinished_phrase().as_str(),
+                fingerprint,
+            ));
         }
     };
-    // `ChildJob::create` makes the job that kills the child when the raised part dies.
-    let maybe_job: Option<ChildJob> = ChildJob::create();
-    if let Some(job) = maybe_job.as_ref() {
-        // `job.assign` puts the child in the kill-on-close job best effort.
-        let _ = job.assign(&child);
+    if !job.assign(&child) {
+        // `child.kill` ends the child when Windows refuses to put it in the job.
+        let _ = child.kill();
+        return Err(before_start(takeover_safely_phrase().as_str(), fingerprint));
     }
     // `child.stderr.take()` gives the error pipe to a reader thread so neither pipe fills.
     let stderr_thread = match child.stderr.take() {
@@ -337,6 +337,8 @@ fn run_takeover_process(
     };
     // `last_line` remembers the step that was last shown for the failure phrase.
     let mut last_line: Option<TakeoverProgressLine> = None;
+    // `failure_line` keeps the step that failed before any rollback lines replaced it.
+    let mut failure_line: Option<TakeoverProgressLine> = None;
     // `outcome_word` remembers the service's final outcome line when it printed one.
     let mut outcome_word: Option<String> = None;
     if let Some(stdout) = child.stdout.take() {
@@ -354,6 +356,10 @@ fn run_takeover_process(
             if parsed.what == "done" || parsed.what == "rolled_back" || parsed.what == "declined" {
                 // `.clone()` keeps the outcome word after the line moves into the callback.
                 outcome_word = Some(parsed.what.clone());
+            }
+            if parsed.what != "rolling_back" && parsed.what != "rolled_back" {
+                // `.clone()` keeps the step that failed before rollback lines began.
+                failure_line = Some(parsed.clone());
             }
             // `.clone()` keeps a copy of the last progress line for the failure phrase.
             last_line = Some(parsed.clone());
@@ -396,7 +402,7 @@ fn run_takeover_process(
                 let report: TakeoverFailureReport = TakeoverFailureReport {
                     detail: takeover_rolled_back_detail(),
                     going_back_failed: false,
-                    older: look_up_older_version(),
+                    older: look_up_older_version(fingerprint),
                 };
                 // `TakeoverStepFailure::Failed { report }` reports the older version back.
                 return Err(TakeoverStepFailure::Failed {
@@ -409,7 +415,7 @@ fn run_takeover_process(
                     report: TakeoverFailureReport {
                         detail: takeover_unfinished_phrase(),
                         going_back_failed: false,
-                        older: look_up_older_version(),
+                        older: look_up_older_version(fingerprint),
                     },
                 });
             }
@@ -423,13 +429,13 @@ fn run_takeover_process(
     }
     // `going_back_failed` reads whether the service said rollback also failed.
     let going_back_failed: bool = message.contains("rollback also failed");
-    // `takeover_failure_phrase` names the last shown step in the person's words.
-    let detail: String = takeover_failure_phrase(last_line.as_ref());
+    // `takeover_failure_phrase` names the failing step in the person's words.
+    let detail: String = takeover_failure_phrase(failure_line.as_ref().or(last_line.as_ref()));
     // `TakeoverFailureReport { ... }` carries the looked-up state and failure facts.
     let report: TakeoverFailureReport = TakeoverFailureReport {
         detail,
         going_back_failed,
-        older: look_up_older_version(),
+        older: look_up_older_version(fingerprint),
     };
     // `TakeoverStepFailure::Failed { report }` is the ending the console shows.
     return Err(TakeoverStepFailure::Failed {
@@ -470,115 +476,4 @@ fn clean_service_error(text: &str) -> String {
     }
     // `to_string` gives the trimmed plain error text as an owned value.
     return body.to_string();
-}
-
-/// What:
-///     `normalize_service_binary` reduces a service binary path to its executable text.
-/// Why:
-///     Quotes,
-///     case and a long-path prefix must not change whether the old program runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function normalizeServiceBinary(binary: string): string {
-///   const trimmed = binary.trim();
-///   const first = trimmed.startsWith('"') ? trimmed.slice(1).split('"')[0] : trimmed.split(/\s+/)[0];
-///   return first.replace(/^\\\\\?\\/, '').replace(/\//g, '\\').toLowerCase();
-/// }
-/// ```
-fn normalize_service_binary(binary: &str) -> String {
-    // `.trim()` drops surrounding whitespace from the service configuration text.
-    let trimmed: &str = binary.trim();
-    // `match` strips one quoted program path or takes the unquoted program before its arguments.
-    let first: &str = match trimmed.strip_prefix('"') {
-        Some(rest) => rest.split('"').next().unwrap_or(""),
-        None => {
-            // `lower` finds the `.exe` end without letter case assumptions.
-            let lower: String = trimmed.to_ascii_lowercase();
-            match lower.rfind(".exe") {
-                Some(position) => &trimmed[..position + 4],
-                None => trimmed.split_whitespace().next().unwrap_or(""),
-            }
-        }
-    };
-    // `.strip_prefix(...).unwrap_or(first)` drops the Windows long-path prefix when present.
-    let plain: &str = first.strip_prefix(r"\\?\").unwrap_or(first);
-    // `.replace(...)` turns slashes and `.to_ascii_lowercase` compares without letter case.
-    return plain.replace('/', "\\").to_ascii_lowercase();
-}
-
-/// What:
-///     `runs_from_install_folder` says whether the raised wfwc runs inside the fixed install folder.
-/// Why:
-///     A resumed take-over from that folder must be allowed to rename the program it holds open.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function runsFromInstallFolder(folder: string | undefined): boolean {
-///   return folder !== undefined && normalizeFolder(folder) === normalizeFolder('C:\\Program Files\\wfwc');
-/// }
-/// ```
-fn runs_from_install_folder(folder: Option<&Path>) -> bool {
-    // `Some(parent)` gives the folder holding the service program.
-    let Some(parent) = folder else {
-        return false;
-    };
-    // `normalize_folder` lowercases slashes and drops a trailing separator.
-    let actual: String = parent
-        .to_string_lossy()
-        .replace('/', "\\")
-        .trim_end_matches('\\')
-        .to_ascii_lowercase();
-    // `expected` is the fixed install folder in the same normalized form.
-    let expected: String = crate::win::INSTALL_FOLDER
-        .replace('/', "\\")
-        .trim_end_matches('\\')
-        .to_ascii_lowercase();
-    return actual == expected;
-}
-
-/// What:
-///     `look_up_older_version` reads the installed service and its program to see if the older one runs.
-/// Why:
-///     A failure screen says the older version runs again only after this lookup found it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function lookUpOlderVersion(): OlderVersionState {
-///   const probe = serviceProbe();
-///   if (!probe.installed || !probe.running) return 'not_running';
-///   const expected = normalizeServiceBinary(path.join('C:\\Program Files\\wfwc', 'wfwc-svc.exe'));
-///   if (normalizeServiceBinary(probe.binaryPath) !== expected) return 'another_program';
-///   if (fs.existsSync(path.join('C:\\Program Files\\wfwc', 'wfwc-svc.exe.older-wfwc'))) return 'not_running';
-///   return 'running_again';
-/// }
-/// ```
-fn look_up_older_version() -> OlderVersionState {
-    // `service_probe` reads the installed wfwc service state and program path.
-    let probe: ServiceProbe = service_probe();
-    if !probe.installed || !probe.running {
-        // `NotRunning` says the wfwc service is absent or stopped.
-        return OlderVersionState::NotRunning;
-    }
-    // `Path::new` names the fixed install folder both versions share.
-    let folder: &Path = Path::new(crate::win::INSTALL_FOLDER);
-    // `join` builds the expected service program path inside that folder.
-    let expected_path: PathBuf = folder.join(SERVICE_PROGRAM_FILE);
-    // `normalize_service_binary` compares the configured and expected program paths.
-    let expected: String = normalize_service_binary(expected_path.to_string_lossy().as_ref());
-    if normalize_service_binary(probe.binary_path.as_str()) != expected {
-        // `AnotherProgram` says the service runs a different executable.
-        return OlderVersionState::AnotherProgram;
-    }
-    // `KEPT_OLDER_SUFFIX` names the backup the take-over kept of the old service program.
-    let kept: PathBuf = folder.join(format!(
-        "{SERVICE_PROGRAM_FILE}{}",
-        wfwc_rule_core::KEPT_OLDER_SUFFIX
-    ));
-    if kept.exists() {
-        // `NotRunning` says the old program was not put back fully.
-        return OlderVersionState::NotRunning;
-    }
-    // `RunningAgain` says the service runs the expected program with no kept backup left.
-    return OlderVersionState::RunningAgain;
 }

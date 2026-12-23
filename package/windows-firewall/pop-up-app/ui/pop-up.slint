@@ -137,6 +137,7 @@ component ChoiceFace inherits Rectangle {
 export component PopUp inherits Window {
     in property <bool> dark;
     in property <string> window-title;
+    in property <string> allow-label;
     in property <string> program-name;
     in property <string> message-line;
     in property <string> path-line;
@@ -251,7 +252,7 @@ export component PopUp inherits Window {
         x: 16px;
         y: 224px;
         width: 130px;
-        label: "Allow";
+        label: root.allow-label;
         primary: true;
         dark: root.dark;
         ready: root.allow-ready;

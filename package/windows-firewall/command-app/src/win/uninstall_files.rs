@@ -15,6 +15,17 @@
 //! ```
 
 /// What:
+///     `MetadataExt` exposes the Windows file attributes that mark a link or junction.
+/// Why:
+///     A junction at the data folder path must be removed as a link,
+///     never followed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: fs.lstatSync(...) exposes Windows file attributes.
+/// ```
+use std::os::windows::fs::MetadataExt;
+/// What:
 ///     `std::path::{ Path, PathBuf }` are borrowed and owned filesystem paths.
 /// Why:
 ///     Removal moves and deletes the install,
@@ -36,6 +47,8 @@ use std::path::{
 /// // Native Win32 file move call.
 /// ```
 use windows::Win32::Storage::FileSystem::{
+    FILE_ATTRIBUTE_DIRECTORY,
+    FILE_ATTRIBUTE_REPARSE_POINT,
     MOVEFILE_DELAY_UNTIL_REBOOT,
     MOVEFILE_REPLACE_EXISTING,
     MoveFileExW,
@@ -104,7 +117,22 @@ fn is_reparse_point(path: &Path) -> bool {
     let Ok(metadata) = std::fs::symlink_metadata(path) else {
         return false;
     };
-    return metadata.file_type().is_symlink();
+    return (metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT.0) != 0;
+}
+
+/// What:
+///     `entry_is_directory` says whether a metadata entry is a folder,
+///     junction included.
+/// Why:
+///     A directory junction reports no plain directory type,
+///     and calling remove_file on it fails instead of unlinking the junction.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryIsDirectory(metadata: fs.Stats): boolean
+/// ```
+fn entry_is_directory(metadata: &std::fs::Metadata) -> bool {
+    return (metadata.file_attributes() & FILE_ATTRIBUTE_DIRECTORY.0) != 0;
 }
 
 /// What:
@@ -176,17 +204,15 @@ fn move_running_program_out(
 /// What:
 ///     `temporary_running_path` makes a unique path under ProgramData for the moved running program.
 /// Why:
-///     The path is outside the install folder and on the same drive so the rename works.
+///     The path is outside the install folder and on the same drive so the rename works,
+///     and Windows itself names ProgramData rather than a variable a person can set.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function temporaryRunningPath(): string
 /// ```
 fn temporary_running_path() -> PathBuf {
-    let base: PathBuf = match std::env::var_os("ProgramData") {
-        Some(value) => PathBuf::from(value),
-        None => PathBuf::from(r"C:\ProgramData"),
-    };
+    let base: PathBuf = crate::win::program_data_folder();
     let millis: u128 = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|duration| return duration.as_millis())
@@ -272,25 +298,28 @@ pub fn remove_install_folder() -> Result<RemovalFiles, String> {
 ///     `remove_data_folder` deletes `%ProgramData%\wfwc` without following a link someone placed there.
 /// Why:
 ///     The service state,
-///     undo and stopped list must leave with the service.
+///     undo and stopped list must leave with the service,
+///     and Windows itself names ProgramData rather than a variable a person can set.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function removeDataFolder(): Result<void, string>
 /// ```
 pub fn remove_data_folder() -> Result<(), String> {
-    let base: PathBuf = match std::env::var_os("ProgramData") {
-        Some(value) => PathBuf::from(value),
-        None => PathBuf::from(r"C:\ProgramData"),
-    };
+    let base: PathBuf = crate::win::program_data_folder();
     let folder: PathBuf = base.join("wfwc");
-    if folder.exists() {
-        if is_reparse_point(folder.as_path()) {
-            std::fs::remove_dir(folder.as_path())
-                .map_err(|error| return format!("cannot remove the data link: {error}"))?;
+    if let Ok(metadata) = std::fs::symlink_metadata(folder.as_path()) {
+        if entry_is_directory(&metadata) {
+            if is_reparse_point(folder.as_path()) {
+                std::fs::remove_dir(folder.as_path())
+                    .map_err(|error| return format!("cannot remove the data link: {error}"))?;
+            } else {
+                std::fs::remove_dir_all(folder.as_path())
+                    .map_err(|error| return format!("cannot remove the data folder: {error}"))?;
+            }
         } else {
-            std::fs::remove_dir_all(folder.as_path())
-                .map_err(|error| return format!("cannot remove the data folder: {error}"))?;
+            std::fs::remove_file(folder.as_path())
+                .map_err(|error| return format!("cannot remove the data file: {error}"))?;
         }
     }
     remove_untrusted_siblings(base.as_path())?;
@@ -372,10 +401,17 @@ fn remove_untrusted_siblings(base: &Path) -> Result<(), String> {
             continue;
         }
         let path: PathBuf = item.path();
-        let removed: std::io::Result<()> = if is_reparse_point(path.as_path()) {
-            std::fs::remove_dir(path.as_path())
+        let is_directory: bool = std::fs::symlink_metadata(path.as_path())
+            .map(|metadata| return entry_is_directory(&metadata))
+            .unwrap_or(false);
+        let removed: std::io::Result<()> = if is_directory {
+            if is_reparse_point(path.as_path()) {
+                std::fs::remove_dir(path.as_path())
+            } else {
+                std::fs::remove_dir_all(path.as_path())
+            }
         } else {
-            std::fs::remove_dir_all(path.as_path())
+            std::fs::remove_file(path.as_path())
         };
         if let Err(error) = removed {
             return Err(format!(
@@ -388,52 +424,34 @@ fn remove_untrusted_siblings(base: &Path) -> Result<(), String> {
 }
 
 /// What:
-///     `remove_kept_answers_file` deletes the file that held kept decisions for a later setup.
-/// Why:
-///     Deleting decisions also forgets what a later setup would have taken back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function removeKeptAnswersFile(): Result<void, string>
-/// ```
-pub fn remove_kept_answers_file() -> Result<(), String> {
-    let path: PathBuf = crate::win::kept_answers::kept_answers_path();
-    match std::fs::remove_file(path.as_path()) {
-        Ok(()) => return Ok(()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(format!("cannot delete the kept decisions file: {error}")),
-    }
-}
-
-/// What:
 ///     `remove_person_folder` deletes this person's saved lists under their own local folder.
 /// Why:
-///     What wfwc kept for the person who removes it leaves with wfwc.
+///     What wfwc kept for the person who removes it leaves with wfwc,
+///     deleted by the part without raised rights so no path is accepted from anyone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function removePersonFolder(): void
 /// ```
 pub fn remove_person_folder() {
-    let Some(base) = std::env::var_os("LOCALAPPDATA") else {
+    let Some(base) = crate::win::local_app_data_folder() else {
         return;
     };
-    let folder: PathBuf = PathBuf::from(base).join("wfwc");
-    remove_person_folder_at(folder.to_string_lossy().as_ref());
+    let folder: PathBuf = base.join("wfwc");
+    if folder.exists() {
+        let _ = std::fs::remove_dir_all(folder.as_path());
+    }
 }
 
 /// What:
-///     `remove_person_folder_at` deletes the saved state folder at one exact path.
+///     `mod tests` declares the Windows controls for deleting planted data paths and links.
 /// Why:
-///     The raised copy deletes the invoking person's folder from the path the console sent.
+///     An ordinary user can plant a file or junction under ProgramData and removal must clear it safely.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function removePersonFolderAt(folder: string): void
+/// // `uninstall_files_tests.rs` beside `uninstall_files.rs`.
 /// ```
-pub fn remove_person_folder_at(folder: &str) {
-    let path: PathBuf = PathBuf::from(folder);
-    if path.exists() {
-        let _ = std::fs::remove_dir_all(path.as_path());
-    }
-}
+#[cfg(all(test, windows))]
+#[path = "uninstall_files_tests.rs"]
+mod tests;

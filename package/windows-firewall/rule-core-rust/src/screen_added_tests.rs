@@ -245,6 +245,7 @@ fn lasting_answer_in_rules_list_shows_no_duration() {
     let list: RulesList = RulesList {
         entries,
         notices: StatusNotices::all_good(),
+        left_alone_count: 0,
     };
     let text: String = rendered_block(&rules_list_screen(&list, NOW));
     let expected: String = [

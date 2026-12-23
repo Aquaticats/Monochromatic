@@ -636,7 +636,7 @@ fn refused_or_interrupted_takeover_ends_on_its_own_screen() {
         ),
         (
             SetupOutcome::TakeoverInterrupted,
-            "Taking the older version's place stopped before it finished.",
+            "Taking the older version's place stopped before wfwc heard how it ended.",
         ),
     ]);
     for (outcome, expected) in cases {

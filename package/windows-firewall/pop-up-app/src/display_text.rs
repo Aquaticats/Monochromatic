@@ -36,6 +36,19 @@ use crate::question::{
     Protocol,
 };
 
+/// Import the pop-up's fixed words from rule core.
+/// What:
+///     `wfwc_rule_core::pop_up_text` writes the sentences and the shortened-path marker a person reads.
+/// Why:
+///     Rule core is the one place that writes a person's words,
+///     and the window only cleans input before asking it for the sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popUpText from 'wfwc-rule-core/pop-up-text';
+/// ```
+use wfwc_rule_core::pop_up_text;
+
 /// What:
 ///     `enum Cleaned` says what one input character becomes on screen.
 /// Why:
@@ -369,17 +382,6 @@ const PATH_DISPLAY_MAX_CHARS: usize = 140;
 const PATH_HEAD_TARGET_CHARS: usize = 44;
 
 /// What:
-///     `const PATH_MIDDLE_MARKER` marks where path text was left out.
-/// Why:
-///     The three dots show the middle was shortened without using a glyph fonts may miss.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const PATH_MIDDLE_MARKER = '...';
-/// ```
-const PATH_MIDDLE_MARKER: &str = "...";
-
-/// What:
 ///     `fn is_path_separator(character: char) -> bool` recognises both Windows and slash separators.
 /// Why:
 ///     Shortening cuts at a folder boundary so no folder name is split in half.
@@ -522,14 +524,14 @@ pub fn display_path(input: &str) -> String {
             }
         }
     }
-    // What: Compute the room left for the tail after the head and marker.
+    // What: Compute the room left for the tail after the head and rule core's marker.
     // Why: The shortened path must stay under the character limit.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const tailBudget = PATH_DISPLAY_MAX_CHARS - headEnd - PATH_MIDDLE_MARKER.length;
+    // const tailBudget = PATH_DISPLAY_MAX_CHARS - headEnd - popUpText.pathMiddleMarker().length;
     // ```
-    let marker_len = PATH_MIDDLE_MARKER.chars().count();
+    let marker_len = pop_up_text::path_middle_marker().chars().count();
     // What: Keep at least twenty characters for the tail.
     // Why: The last folder and file name need room.
     //
@@ -578,14 +580,15 @@ pub fn display_path(input: &str) -> String {
     // const tail = chars.slice(tailStart).join('');
     // ```
     let tail: String = chars.iter().skip(tail_start).collect();
-    // What: Join the two ends with the middle marker.
+    // What: Join the two ends with rule core's middle marker.
     // Why: The shown path stays within the area while naming both ends.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `${head}${PATH_MIDDLE_MARKER}${tail}`;
+    // return `${head}${popUpText.pathMiddleMarker()}${tail}`;
     // ```
-    return format!("{head}{PATH_MIDDLE_MARKER}{tail}");
+    let marker = pop_up_text::path_middle_marker();
+    return format!("{head}{marker}{tail}");
 }
 
 /// What:
@@ -615,31 +618,15 @@ pub fn message_sentence(connection: &Connection) -> String {
     // const port = connection.port;
     // ```
     let port = connection.port;
-    // What: Choose the wording by protocol.
-    // Why: TCP needs no protocol words; UDP is named where it helps.
+    // What: Ask rule core for the protocol-appropriate sentence.
+    // Why: UDP is named where it changes the rule and TCP stays plain.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (connection.protocol === 'udp') return `was stopped from reaching ${address}, port ${port} (UDP).`;
+    // return popUpText.messageSentence(address, port, connection.protocol === 'udp');
     // ```
-    match connection.protocol {
-        // What: Name UDP in the sentence after the port.
-        // Why: UDP changes the firewall rule and is worth saying.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return `was stopped from reaching ${address}, port ${port} (UDP).`;
-        // ```
-        Protocol::Udp => return format!("was stopped from reaching {address}, port {port} (UDP)."),
-        // What: Keep TCP plain, naming only the address and port.
-        // Why: Saying TCP adds no needed detail for the usual case.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return `was stopped from reaching ${address}, port ${port}.`;
-        // ```
-        Protocol::Tcp => return format!("was stopped from reaching {address}, port {port}."),
-    }
+    let udp = connection.protocol == Protocol::Udp;
+    return pop_up_text::message_sentence(&address, port, udp);
 }
 
 /// What:
@@ -672,31 +659,14 @@ pub fn signer_sentence(signer: Option<&str>) -> String {
     // const cleaned = cleanDisplayText(raw);
     // ```
     let cleaned = clean_display_text(raw);
-    // What: Choose the unsigned wording when nothing visible remains.
-    // Why: A blank signer is the same situation as no signature.
+    // What: Ask rule core for the signed or unsigned sentence.
+    // Why: The owner fixed both wordings and the cleaned signer is the only input.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (cleaned.length === 0) return 'Not signed.';
+    // return popUpText.signerSentence(cleaned);
     // ```
-    if cleaned.is_empty() {
-        // What: Return the fixed unsigned line.
-        // Why: The owner named these exact words.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return 'Not signed.';
-        // ```
-        return "Not signed.".to_string();
-    }
-    // What: Format the signed sentence naming the signer and its updates.
-    // Why: The answer also covers updates signed by the same company.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `Signed by ${cleaned}. Your answer also covers its updates.`;
-    // ```
-    return format!("Signed by {cleaned}. Your answer also covers its updates.");
+    return pop_up_text::signer_sentence(&cleaned);
 }
 
 /// What:

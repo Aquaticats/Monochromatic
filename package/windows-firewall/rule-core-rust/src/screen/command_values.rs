@@ -252,6 +252,7 @@ pub struct SetupPlan {
 ///   folder: WindowsPath; programs_present: boolean; service_installed: boolean;
 ///   service_running: boolean; recording: boolean; on_path: boolean;
 ///   firewall_on: boolean; firewall_kept_off_by_policy: boolean;
+///   adopted_decisions: number;
 /// };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -272,6 +273,9 @@ pub struct SetupHolds {
     pub firewall_on: bool,
     /// Whether a policy of whoever manages this PC keeps the firewall off.
     pub firewall_kept_off_by_policy: bool,
+    /// How many decisions kept from a removal setup gave back to the service.
+    #[serde(default)]
+    pub adopted_decisions: usize,
 }
 
 /// What:

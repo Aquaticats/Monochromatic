@@ -7,6 +7,7 @@ with its decisions separated from everything that touches Windows.
 ## What the service owns and keeps
 
 One versioned state file under `%ProgramData%\wfwc`,
+whose folder Windows names through `SHGetKnownFolderPath` rather than the `ProgramData` environment variable,
 readable and writable only by the system account and administrators,
 with the folder checked at every start:
 the stored answers,
@@ -33,7 +34,7 @@ deleting children and inherited writing entries still refuse.
 Install repairs a wrong folder,
 takes it back with the protected owner and rights,
 renames every old entry inside it untouched (not deleting it) and says which names were kept;
-a link at the data folder path is moved aside with `.untrusted` appended and a fresh folder is made.
+a link or file at the data folder path is moved aside with `.untrusted` appended and a fresh folder is made.
 A trusted folder is left alone at every later install.
 
 ## What it does by itself
@@ -244,7 +245,8 @@ The takeover record `%ProgramData%\wfwc\takeover-state.json` is checked for owne
 rights and links before it is read by `takeover-plan`,
 `takeover` and `takeover-rollback`,
 also when no older version exists.
-A trusted record must name the installed service folder or `%ProgramFiles%\wfwc`.
+A trusted record must name the installed service folder or `%ProgramFiles%\wfwc`,
+where Program Files is the folder Windows names through `SHGetKnownFolderPath`.
 An untrusted record is refused with its reasons when an older version exists,
 and the message tells the person to remove the untrusted record and data folder by hand or ask an administrator,
 then try again.
@@ -332,6 +334,11 @@ unexpressible,
 non-program,
 uncovered,
 changed and orphan-watch rules stay untouched with a reason in `kept`.
+The service reads `takeover-report.json` with the same owner,
+rights and link checks as its own record and hands each kept rule and folder reason over the read pipe,
+translated to plain reason kinds;
+a missing,
+unreadable or made-up report gives no reasons and never stops the service.
 
 Old files are renamed with `.older-wfwc` appended and named in `old_files_kept`:
 `watches.json`,

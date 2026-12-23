@@ -199,6 +199,15 @@ fn failed_screens_say_what_failed_and_how_the_older_version_stands() {
         &takeover_run_failed_screen(&unchecked),
         "Taking the older version's place, failed and the service could not be checked",
     );
+    let unsafe_child: TakeoverFailureReport = TakeoverFailureReport {
+        detail: takeover_safely_phrase(),
+        going_back_failed: false,
+        older: OlderVersionState::RunningAgain,
+    };
+    assert_screen_matches_section(
+        &takeover_run_failed_screen(&unsafe_child),
+        "Taking the older version's place, failed before starting safely",
+    );
 }
 
 #[test]

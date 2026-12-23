@@ -22,12 +22,18 @@ with their decisions kept apart from everything that touches Windows.
   and `wfwc rules <words>` finds both kinds;
   without answers nobody gave,
   the screen is unchanged.
+  A rule or folder this wfwc left as it was shows one short line with the reason,
+  and the end of `wfwc rules` says how many there are and names `wfwc rules left alone`.
+  `wfwc rules left alone` groups the kept rules by reason with counts,
+  numbers the shown rules so one can be changed or deleted there,
+  and shows folder commands with the folder path.
 - `wfwc undo` takes back your last change,
   from a command or from the pop-up window,
   from any terminal,
   for one minute.
 - `wfwc doctor` checks that everything works and says what to do if not;
   it changes nothing and needs no raised rights.
+- `wfwc uninstall` removes wfwc and asks once whether your decisions stay in Windows Firewall or go too.
 
 `<what>` is a number from the list last shown,
 a file name,
@@ -111,6 +117,15 @@ Closing the terminal,
 pressing Ctrl+C or losing the raised part leaves the service journal resumable:
 the next offer recognises the half-done take-over and asks to go on.
 
+Decisions kept when wfwc was removed are given back to the service during setup,
+and setup says how many came back.
+Kept decisions and the unfinished-removal mark live only in the Windows registry key
+`HKEY_LOCAL_MACHINE\SOFTWARE\wfwc`,
+which ordinary users cannot change;
+files with wfwc names written directly in `C:\ProgramData` by an ordinary user are ignored.
+Windows itself names `ProgramData` and Program Files through its known-folder calls,
+never through the `ProgramData` or `ProgramFiles` environment variables.
+
 ## What the person can rely on
 
 - Enter alone never changes anything;
@@ -132,7 +147,8 @@ the next offer recognises the half-done take-over and asks to go on.
   and performs only what was confirmed there.
 - The raised part receives what was confirmed as framed data over a private local named pipe,
   never a command line built from text,
-  and checks every message again.
+  and checks every message again;
+  an unknown field or a removal path is refused.
 - The console makes that pipe before it asks Windows,
   as first instance,
   with a random name on the raised command line,
@@ -153,6 +169,41 @@ the next offer recognises the half-done take-over and asks to go on.
 - Doctor reports every check in the same order with its name and result,
   puts what trouble means and the command that mends it under that line,
   and ends with one sentence on how the PC stands.
+
+## Removing wfwc
+
+`wfwc uninstall` and the entry in Installed apps show how many decisions exist and ask once,
+with `k` to keep them and `d` to delete them too;
+Enter leaves wfwc installed.
+Answers that end by themselves always go,
+because nothing would end them later.
+Without a terminal it needs `--yes` and `--decisions keep` or `--decisions delete`.
+
+Removal runs in one raised copy behind Windows' permission window.
+It stops and removes the service,
+deletes the rules it chose,
+restores refusal recording,
+removes the event source,
+the Installed apps entry,
+the machine PATH entry,
+the data folder and the program folder.
+Your own saved lists under LocalAppData are removed by the part without raised rights,
+and the raised part never receives a folder path to delete.
+
+The unfinished-removal mark and its saved counts are kept in `HKEY_LOCAL_MACHINE\SOFTWARE\wfwc`,
+the same administrator-only key where kept decisions live,
+so an ordinary user can neither stop wfwc nor choose what removal shows.
+If removal is cut off,
+every command says so and `wfwc uninstall` finishes it with the same counts.
+
+With decisions deleted,
+the registry key and every file of wfwc go.
+With decisions kept,
+only the lasting decisions stay in Windows Firewall,
+and the one registry value that gives them back on a later setup stays under `HKEY_LOCAL_MACHINE\SOFTWARE\wfwc`;
+the last screen names that place.
+Removal also deletes old wfwc state files that earlier builds left directly in `ProgramData`,
+without following links or letting them block removal.
 
 ## When output is not a terminal
 

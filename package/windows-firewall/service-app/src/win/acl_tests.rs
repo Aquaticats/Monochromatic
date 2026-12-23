@@ -407,6 +407,68 @@ fn repair_renames_untrusted_state() {
     let _ = std::fs::remove_dir_all(root);
 }
 
+/// What:
+///     `data_folder_and_program_files_ignore_user_environment` proves the service asks Windows for both folders.
+/// Why:
+///     A person can set ProgramData and ProgramFiles in their own environment,
+///     and the service and takeover run with administrator rights.
+#[test]
+fn data_folder_and_program_files_ignore_user_environment() {
+    let original_program_data: Option<std::ffi::OsString> = std::env::var_os("ProgramData");
+    let original_program_files: Option<std::ffi::OsString> = std::env::var_os("ProgramFiles");
+    let bogus: PathBuf = PathBuf::from(r"C:\wfwc-review-tests\planted-environment");
+    // SAFETY: this settings test runs alone and restores both variables before returning.
+    unsafe {
+        std::env::set_var("ProgramData", bogus.as_os_str());
+        std::env::set_var("ProgramFiles", bogus.as_os_str());
+    }
+    let data: PathBuf = crate::win::acl::data_folder();
+    let programs: PathBuf = crate::win::acl::program_files_folder();
+    // SAFETY: this settings test restores both original values before returning.
+    unsafe {
+        match original_program_data {
+            Some(value) => std::env::set_var("ProgramData", value),
+            None => std::env::remove_var("ProgramData"),
+        }
+        match original_program_files {
+            Some(value) => std::env::set_var("ProgramFiles", value),
+            None => std::env::remove_var("ProgramFiles"),
+        }
+    }
+    assert_eq!(data, PathBuf::from(r"C:\ProgramData\wfwc"));
+    assert_eq!(programs, PathBuf::from(r"C:\Program Files"));
+}
+
+/// What:
+///     `repair_moves_a_file_at_data_folder_path_aside` proves an ordinary user's file cannot block install.
+/// Why:
+///     Any user may create a file named wfwc directly in ProgramData before setup.
+#[test]
+fn repair_moves_a_file_at_data_folder_path_aside() {
+    ensure_review_parent();
+    let root: PathBuf = PathBuf::from(format!(
+        r"C:\wfwc-review-tests\repair-file-{}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(root.as_path()).expect("create root");
+    let folder: PathBuf = root.join("wfwc");
+    std::fs::write(folder.as_path(), b"user file").expect("plant file at data folder path");
+    let report: RepairReport = repair_data_folder_at(
+        folder.as_path(),
+        folder.join("service-state.json").as_path(),
+    )
+    .expect("repair a file at the data folder path");
+    let is_dir: bool = folder.is_dir();
+    let moved_aside: bool = root.join("wfwc.untrusted").is_file();
+    let _ = std::fs::remove_dir_all(root.as_path());
+    assert!(report.repaired);
+    assert!(is_dir, "the data folder must be a folder after repair");
+    assert!(
+        moved_aside,
+        "the user's file must be kept aside as wfwc.untrusted"
+    );
+}
+
 /// Recording a start failure leaves a user-made hard link untouched and never creates a missing data folder.
 #[test]
 fn start_failure_record_does_not_follow_links_or_create_the_folder() {

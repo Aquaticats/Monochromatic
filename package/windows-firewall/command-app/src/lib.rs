@@ -45,6 +45,8 @@
 //!   `wfwc rules` with no words.
 //! - `cmd_other_change.rs`:
 //!   changing or deleting another program's rule.
+//! - `cmd_rules_left_alone.rs`:
+//!   `wfwc rules left alone`.
 //! - `cmd_rules_search.rs`:
 //!   `wfwc rules <words>`.
 //! - `cmd_undo.rs`:
@@ -128,6 +130,11 @@ pub mod cmd_own_rule;
 ///     Allow and block share the full-path confirmation and structured request.
 pub mod cmd_program_confirm;
 /// What:
+///     `mod cmd_rules_left_alone` declares `wfwc rules left alone`.
+/// Why:
+///     One phrase shows every kept rule and folder grouped by reason and acts on a chosen number.
+pub mod cmd_rules_left_alone;
+/// What:
 ///     `mod cmd_rules_list` declares `wfwc rules` with no words.
 /// Why:
 ///     Listing the person's own answers reads only the service.
@@ -192,6 +199,11 @@ pub mod environment;
 /// Why:
 ///     The stopped list speaks elapsed time from Windows' ISO text.
 pub mod iso_time;
+/// What:
+///     `mod kept_reasons` declares matching the take-over report against current rules.
+/// Why:
+///     The rules list and search show reasons only for unchanged kept rules and kept folders.
+pub mod kept_reasons;
 /// What:
 ///     `mod other_rules` declares searching and blocking checks over other rules.
 /// Why:
@@ -279,6 +291,14 @@ mod doctor_tests;
 #[cfg(test)]
 #[path = "fake_environment_tests.rs"]
 mod fake_environment_tests;
+/// What:
+///     `mod left_alone_tests` declares the left-alone reason and search controls.
+/// Why:
+///     These controls cover the rules list sentence,
+///     the search reasons and the all-at-once list.
+#[cfg(test)]
+#[path = "left_alone_tests.rs"]
+mod left_alone_tests;
 /// What:
 ///     `mod open_undo_tests` declares Open port and undo command controls.
 /// Why:

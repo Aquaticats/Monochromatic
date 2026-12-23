@@ -119,6 +119,20 @@ pub use super::layout::{
     SpanKind,
 };
 /// What:
+///     The left-alone screen builders re-exported from their sibling file.
+/// Why:
+///     Callers import what was left alone from the one screen module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { leftAloneNoneScreen, leftAloneScreen, leftAloneShownIndices } from './left_alone.ts';
+/// ```
+pub use super::left_alone::{
+    left_alone_none_screen,
+    left_alone_screen,
+    left_alone_shown_indices,
+};
+/// What:
 ///     The outcome screen builders re-exported here.
 /// Why:
 ///     Permission,
@@ -360,6 +374,7 @@ pub use super::takeover_run_screens::{
     takeover_reading_service_program_phrase,
     takeover_rolled_back_detail,
     takeover_run_failed_screen,
+    takeover_safely_phrase,
     takeover_service_changed_screen,
     takeover_starting_screen,
     takeover_still_working_screen,
@@ -434,6 +449,9 @@ pub use super::values::{
     FolderAllowRequest,
     FolderBlockRequest,
     FolderSummary,
+    LeftAloneFolder,
+    LeftAloneList,
+    LeftAloneRuleRow,
     OpenPortRequest,
     OtherRuleChange,
     OwnAnswerDeletion,

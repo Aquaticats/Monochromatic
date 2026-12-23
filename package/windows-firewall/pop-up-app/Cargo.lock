@@ -2329,11 +2329,20 @@ dependencies = [
 name = "monochromatic-windows-firewall-pop-up"
 version = "0.1.0"
 dependencies = [
+ "monochromatic-windows-firewall-rule-core",
  "serde",
  "serde_json",
  "slint",
  "slint-build",
  "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "monochromatic-windows-firewall-rule-core"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

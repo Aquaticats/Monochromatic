@@ -162,11 +162,137 @@ pub struct HoverState {
 }
 
 /// What:
-///     `fn button_ready(window_age: Duration, hover: Option<HoverState>) -> bool` says whether an action click may count.
+///     `struct ButtonDecision` is the one readiness answer shared by the painted look and the click guard.
 /// Why:
-///     Both requirements,
-///     one second on screen and a hardware-moved resting pointer,
-///     must hold together.
+///     Painting and accepting a click must come from the same decision so they cannot disagree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ButtonDecision = { clickCounts: boolean; looksReady: boolean };
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ButtonDecision {
+    /// What:
+    ///     `click_counts: bool` says whether a mouse or touchpad click may answer now.
+    /// Why:
+    ///     The click callbacks read this field to ignore or accept the click.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // clickCounts: boolean
+    /// ```
+    pub click_counts: bool,
+    /// What:
+    ///     `looks_ready: bool` says whether the button paints at full strength.
+    /// Why:
+    ///     The markup reads this field so a hovered button never looks ready before a click counts.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // looksReady: boolean
+    /// ```
+    pub looks_ready: bool,
+}
+
+/// What:
+///     `fn button_decision(window_age, hover) -> ButtonDecision` makes the single look and click decision.
+/// Why:
+///     Every button paints and accepts clicks from this one function,
+///     so the look and the click verdict cannot drift apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function buttonDecision(windowAge: Duration, hover: HoverState | undefined): ButtonDecision
+/// ```
+pub fn button_decision(
+    window_age: Duration,
+    hover: Option<HoverState>,
+) -> ButtonDecision {
+    // What: Keep both the look and the click off until the window settles.
+    // Why: A click meant for what was in the corner before the pop-up must not answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (windowAge < WINDOW_SETTLE) return { clickCounts: false, looksReady: false };
+    // ```
+    if window_age < WINDOW_SETTLE {
+        // What: Return the quiet not-ready pair for a still-settling window.
+        // Why: Neither a click nor a full-strength look is allowed before the second passes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { clickCounts: false, looksReady: false };
+        // ```
+        return ButtonDecision {
+            click_counts: false,
+            looks_ready: false,
+        };
+    }
+    // What: Read the measured hover entry or treat the pointer as elsewhere.
+    // Why: A settled button not hovered by the pointer can look normal,
+    //      while a hovered button must follow the pointer gate.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = hover;
+    // if (!state) return { clickCounts: false, looksReady: true };
+    // ```
+    let state = match hover {
+        // What: Use the measured hover state.
+        // Why: Its arrival and rest decide both the look and the click together.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Some(value) => value
+        // ```
+        Some(value) => value,
+        // What: Return the settled not-hovered pair when no pointer entry exists.
+        // Why: A button the pointer is not on looks normal,
+        //      and a click on it cannot land without a pointer entry.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // None => return { clickCounts: false, looksReady: true }
+        // ```
+        None => {
+            // What: Return the settled look without a clickable pointer.
+            // Why: The pointer is elsewhere, so only the look applies.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return { clickCounts: false, looksReady: true };
+            // ```
+            return ButtonDecision {
+                click_counts: false,
+                looks_ready: true,
+            };
+        }
+    };
+    // What: Require a hardware arrival and the full pointer rest together.
+    // Why: The same true value must decide both the full-strength look and a counted click.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ready = state.arrival === 'hardware' && state.rested >= POINTER_REST;
+    // ```
+    let ready = state.arrival == Arrival::Hardware && state.rested >= POINTER_REST;
+    // What: Return the one pair with the same value in both fields while hovered.
+    // Why: A hovered button looks ready exactly when its click would count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { clickCounts: ready, looksReady: ready };
+    // ```
+    return ButtonDecision {
+        click_counts: ready,
+        looks_ready: ready,
+    };
+}
+
+/// What:
+///     `fn button_ready(window_age, hover) -> bool` says whether an action click may count.
+/// Why:
+///     The click callbacks ask the one decision for its click half.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -176,81 +302,20 @@ pub fn button_ready(
     window_age: Duration,
     hover: Option<HoverState>,
 ) -> bool {
-    // What: Refuse the click until the window has been on screen for the full settle time.
-    // Why: A click meant for what was in the corner a moment ago must not answer.
+    // What: Return the click half of the one decision.
+    // Why: Painting and clicking share that decision.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (windowAge < WINDOW_SETTLE) return false;
+    // return buttonDecision(windowAge, hover).clickCounts;
     // ```
-    if window_age < WINDOW_SETTLE {
-        // What: Report not ready while the window is still settling.
-        // Why: The pop-up may have appeared under an in-progress click.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return false;
-        // ```
-        return false;
-    }
-    // What: Read the hover state or refuse when the pointer is not on the button.
-    // Why: A click without a resting hover has no proven dwell.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!hover) return false;
-    // ```
-    let state = match hover {
-        // What: Use the measured hover state.
-        // Why: Its arrival and rest decide the remaining checks.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // Some(value) => value
-        // ```
-        Some(value) => value,
-        // What: Report not ready when there is no hover.
-        // Why: The pointer never rested on this button.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // None => return false
-        // ```
-        None => return false,
-    };
-    // What: Require hardware movement to have brought the pointer onto the button.
-    // Why: Another program can set the pointer there just before a real click elsewhere.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (state.arrival !== 'hardware') return false;
-    // ```
-    if state.arrival != Arrival::Hardware {
-        // What: Report not ready for a non-hardware arrival.
-        // Why: SetCursorPos and injected movement must not satisfy the rest rule.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return false;
-        // ```
-        return false;
-    }
-    // What: Require the pointer to have rested on the button for the dwell time.
-    // Why: A pointer passing over on its way elsewhere must not answer.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return state.rested >= POINTER_REST;
-    // ```
-    return state.rested >= POINTER_REST;
+    return button_decision(window_age, hover).click_counts;
 }
 
 /// What:
-///     `fn button_looks_ready(window_age: Duration, hover: Option<HoverState>) -> bool`
-///     decides whether a button is painted at full strength.
+///     `fn button_looks_ready(window_age, hover) -> bool` says whether a button paints at full strength.
 /// Why:
-///     The quiet look must dim the buttons while the window settles,
-///     and dim one button while its pointer is still arriving or resting.
+///     The readiness publisher asks the same one decision for its look half.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -260,56 +325,14 @@ pub fn button_looks_ready(
     window_age: Duration,
     hover: Option<HoverState>,
 ) -> bool {
-    // What: Keep both buttons dim until the window settles.
-    // Why: The first second is the moment a stray click could land.
+    // What: Return the look half of the one decision.
+    // Why: The painted look and the click guard cannot drift apart.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (windowAge < WINDOW_SETTLE) return false;
+    // return buttonDecision(windowAge, hover).looksReady;
     // ```
-    if window_age < WINDOW_SETTLE {
-        // What: Report a dim look while settling.
-        // Why: Quietly shows actions are not ready yet.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return false;
-        // ```
-        return false;
-    }
-    // What: Look normal when the pointer is not on this button.
-    // Why: A settled button only shows the waiting look while its pointer waits.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!hover) return true;
-    // ```
-    let state = match hover {
-        // What: Use the hover state when the pointer is on the button.
-        // Why: Its rest and arrival decide the look.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // Some(value) => value
-        // ```
-        Some(value) => value,
-        // What: Look ready when no hover is recorded.
-        // Why: The button is settled and the pointer is elsewhere.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // None => return true
-        // ```
-        None => return true,
-    };
-    // What: While hovered, look ready only when a click would count.
-    // Why: A pointer still moving, resting or placed by another program stays dim.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return buttonReady(window_age, Some(state));
-    // ```
-    return button_ready(window_age, Some(state));
+    return button_decision(window_age, hover).looks_ready;
 }
 
 /// What:
@@ -565,17 +588,18 @@ pub fn click_verdict(
 }
 
 /// What:
-///     `fn pointer_hover_applies(source: ClickSource) -> bool` says whether pointer movement updates hover rest.
+///     `fn pointer_hover_applies(source: ClickSource) -> bool` says whether pointer activity updates hover rest.
 /// Why:
-///     Touch and pen contacts must not leave a resting hover or dimmed button look behind.
+///     Touch and pen contacts must not leave a resting hover or dimmed button look behind,
+///     while any other source records an unready entry so look and click cannot disagree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function pointerHoverApplies(source: ClickSource): boolean
 /// ```
 pub fn pointer_hover_applies(source: ClickSource) -> bool {
-    // What: Accept hover updates only from devices that move a pointer.
-    // Why: Mouse and touchpad hover; touch and pen do not.
+    // What: Accept hover updates from every device except touch and pen.
+    // Why: Touch and pen are direct contact; an unknown source still needs an unready entry.
     //
     // In TS you'd write (pseudocode):
     // ```ts

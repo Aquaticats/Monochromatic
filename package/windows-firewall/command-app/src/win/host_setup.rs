@@ -22,10 +22,14 @@ use crate::environment::{
     SetupOutcome,
 };
 /// What:
-///     `crate::win::elevation::{ RaisedSetup, SetupSessionStart, launch_for_change, launch_setup_session, send_change, stop }`
-///     start and use the raised part.
+///     `crate::setup_plan::has_takeover_step` says whether a setup includes taking over an older wfwc.
 /// Why:
-///     A session left waiting after setup takes the next confirmed change.
+///     Only a take-over setup turns a missing raised answer into an interrupted take-over screen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hasTakeoverStep } from './setup_plan.ts';
+/// ```
 use crate::setup_plan::has_takeover_step;
 /// What:
 ///     `crate::uninstall_types::UninstallOutcome` is the command-side removal outcome.
@@ -33,19 +37,15 @@ use crate::setup_plan::has_takeover_step;
 ///     A non-raised removal reports the same outcome kinds as every other removal.
 use crate::uninstall_types::UninstallOutcome;
 /// What:
-///     `crate::win::elevation::{ RaisedSetup, SetupSessionStart, launch_for_change, launch_setup_session, send_change, stop }`
+///     `crate::win::elevation::{ RaisedSetup, SetupSessionStart, launch_for_change, launch_setup_session, launch_uninstall, send_change, stop }`
 ///     start and use the raised part.
 /// Why:
 ///     A session left waiting after setup takes the next confirmed change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RaisedSetup, SetupSessionStart, launchForChange, launchSetupSession, sendChange, stop } from './elevation.ts';
+/// import { RaisedSetup, SetupSessionStart, launchForChange, launchSetupSession, launchUninstall, sendChange, stop } from './elevation.ts';
 /// ```
-/// What:
-///     This import brings the remaining names from the same elevation module.
-/// Why:
-///     The setup session types and launchers are used directly below.
 use crate::win::elevation::{
     RaisedSetup,
     SetupSessionStart,

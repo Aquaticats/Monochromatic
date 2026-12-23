@@ -98,6 +98,7 @@ fn first_stopped_and_rules_rows_match_as_whole_text_at_60_70_and_90() {
     let rules: RulesList = RulesList {
         entries: rule_entries,
         notices: StatusNotices::all_good(),
+        left_alone_count: 0,
     };
     let rules_screen: Screen = rules_list_screen(&rules, NOW);
     let rules_60: String = [

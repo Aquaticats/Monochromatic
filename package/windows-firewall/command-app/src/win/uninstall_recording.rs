@@ -3,7 +3,8 @@
 //!     and restoring that setting when wfwc is removed.
 //! Why:
 //!     Setup changes Windows' audit policy,
-//!     so removal must put it back when setup turned it on and leave it when it was already on.
+//!     so removal must put it back when setup turned it on and leave it when it was already on,
+//!     and an ordinary user must not be able to choose that setting through a file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -12,60 +13,36 @@
 //! ```
 
 /// What:
-///     `std::path::PathBuf` owns the marker path inside the service data folder.
+///     `FORGOTTEN_NOTE` is the sentence removal shows when an older wfwc did not remember the setting.
 /// Why:
-///     The data folder is removed with everything else,
-///     so the note goes with it.
-use std::path::PathBuf;
-
-/// What:
-///     `RECORDING_MARKER_NAME` is the file under the share of ProgramData that holds the earlier audit state.
-/// Why:
-///     Setup writes it once and removal reads it before deleting the data folder.
+///     The note says what stayed and why without naming implementation details.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const RECORDING_MARKER_NAME = 'wfwc/recording-was-on-before-setup';
+/// const FORGOTTEN_NOTE = 'Windows still records what it stops, because an older wfwc did not remember whether it was on before.';
 /// ```
-const RECORDING_MARKER_NAME: &str = "recording-was-on-before-setup";
-
-/// What:
-///     `recording_marker_path` returns the note's path under ProgramData.
-/// Why:
-///     Setup and removal use the same path to remember and restore recording.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function recordingMarkerPath(): string
-/// ```
-fn recording_marker_path() -> PathBuf {
-    let base: PathBuf = match std::env::var_os("ProgramData") {
-        Some(value) => PathBuf::from(value),
-        None => PathBuf::from(r"C:\ProgramData"),
-    };
-    return base.join("wfwc").join(RECORDING_MARKER_NAME);
-}
+const FORGOTTEN_NOTE: &str = "Windows still records what it stops, because an older wfwc did not remember whether it was on before.";
 
 /// What:
 ///     `remember_recording_before_setup` writes `on` or `off` once before setup changes recording.
 /// Why:
-///     Removal then knows whether to switch recording off again or leave it on.
+///     Removal then knows whether to switch recording off again or leave it on,
+///     reading the answer from the protected registry key rather than the data folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function rememberRecordingBeforeSetup(): void
 /// ```
 pub fn remember_recording_before_setup() {
-    let path: PathBuf = recording_marker_path();
-    if path.exists() {
+    if crate::win::admin_store::value_exists(crate::win::admin_store::RECORDING_MARKER_VALUE) {
         return;
     }
     let was_recording: bool = wfwc_windows_access::refused_connections_recorded().unwrap_or(true);
     let text: &str = if was_recording { "on\n" } else { "off\n" };
-    if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    let _ = std::fs::write(path.as_path(), text);
+    let _ = crate::win::admin_store::write_string_value(
+        crate::win::admin_store::RECORDING_MARKER_VALUE,
+        text,
+    );
 }
 
 /// What:
@@ -79,31 +56,32 @@ pub fn remember_recording_before_setup() {
 /// function restoreRecordingAfterRemoval(): string | undefined
 /// ```
 pub fn restore_recording_after_removal() -> Option<String> {
-    let path: PathBuf = recording_marker_path();
-    let previous: Option<String> = std::fs::read_to_string(path.as_path()).ok();
+    let previous: Option<String> =
+        crate::win::admin_store::read_string_value(crate::win::admin_store::RECORDING_MARKER_VALUE);
     let current: bool = wfwc_windows_access::refused_connections_recorded().unwrap_or(false);
-    // `match` reads the remembered state or treats an old installation as unknown.
-    match previous {
+    let result: Option<String> = match previous {
         Some(text) if text.trim() == "off" => {
             if !current {
-                return None;
+                None
+            } else {
+                match wfwc_windows_access::set_refused_connections_recorded(false) {
+                    Ok(()) => None,
+                    Err(error) => Some(format!(
+                        "Windows still records what it stops, because switching it off failed: {error}."
+                    )),
+                }
             }
-            return match wfwc_windows_access::set_refused_connections_recorded(false) {
-                Ok(()) => None,
-                Err(error) => Some(format!(
-                    "Windows still records what it stops, because switching it off failed: {error}."
-                )),
-            };
         }
-        Some(_) => return None,
+        Some(_) => None,
         None => {
             if current {
-                return Some(
-                    "Windows still records what it stops, because an older wfwc did not remember whether it was on before."
-                        .to_string(),
-                );
+                Some(FORGOTTEN_NOTE.to_string())
+            } else {
+                None
             }
-            return None;
         }
-    }
+    };
+    let _ = crate::win::admin_store::delete_value(crate::win::admin_store::RECORDING_MARKER_VALUE);
+    let _ = crate::win::admin_store::delete_key_when_empty();
+    return result;
 }

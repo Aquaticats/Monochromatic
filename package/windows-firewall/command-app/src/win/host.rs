@@ -66,7 +66,6 @@ use crate::win::host_state::{
 use crate::win::{
     console,
     elevation,
-    pipe_client,
     setup as windows_setup,
 };
 /// What:
@@ -103,10 +102,9 @@ use wfwc_rule_core::{
 use wfwc_service_messages::{
     AnswersView,
     OtherRule,
-    Reply,
-    Request,
     ServiceStateView,
     StoppedView,
+    TakeoverKeptView,
 };
 /// What:
 ///     `wfwc_windows_access::{ FirewallRule, boot_id, firewall_rules, now_unix_seconds }`
@@ -370,48 +368,19 @@ impl Environment for WindowsHost {
     }
     /// Reads the service and recording state.
     fn service_state(&mut self) -> ReadAnswer<ServiceStateView> {
-        let answer = pipe_client::send_read(&Request::ReadState);
-        // `match` maps the service reply to the state view or its failure.
-        return match answer {
-            ReadAnswer::Value(Reply::ServiceState {
-                state,
-            }) => ReadAnswer::Value(state),
-            ReadAnswer::Value(Reply::Refused {
-                reason,
-            }) => ReadAnswer::Refused(reason),
-            ReadAnswer::Refused(reason) => ReadAnswer::Refused(reason),
-            _ => ReadAnswer::NoAnswer,
-        };
+        return crate::win::host_reads::service_state();
     }
     /// Reads today's stopped list.
     fn service_stopped(&mut self) -> ReadAnswer<StoppedView> {
-        let answer = pipe_client::send_read(&Request::ReadStopped);
-        // `match` maps the service reply to the stopped list or its failure.
-        return match answer {
-            ReadAnswer::Value(Reply::Stopped {
-                list,
-            }) => ReadAnswer::Value(list),
-            ReadAnswer::Value(Reply::Refused {
-                reason,
-            }) => ReadAnswer::Refused(reason),
-            ReadAnswer::Refused(reason) => ReadAnswer::Refused(reason),
-            _ => ReadAnswer::NoAnswer,
-        };
+        return crate::win::host_reads::service_stopped();
     }
     /// Reads the stored answers.
     fn service_answers(&mut self) -> ReadAnswer<AnswersView> {
-        let answer = pipe_client::send_read(&Request::ReadAnswers);
-        // `match` maps the service reply to the answers view or its failure.
-        return match answer {
-            ReadAnswer::Value(Reply::Answers {
-                list,
-            }) => ReadAnswer::Value(list),
-            ReadAnswer::Value(Reply::Refused {
-                reason,
-            }) => ReadAnswer::Refused(reason),
-            ReadAnswer::Refused(reason) => ReadAnswer::Refused(reason),
-            _ => ReadAnswer::NoAnswer,
-        };
+        return crate::win::host_reads::service_answers();
+    }
+    /// Reads the older rules and folders the take-over left alone from the service.
+    fn service_takeover_kept(&mut self) -> ReadAnswer<TakeoverKeptView> {
+        return crate::win::host_reads::service_takeover_kept();
     }
     /// Resolves one typed word through the service.
     fn service_resolve(
@@ -419,22 +388,7 @@ impl Environment for WindowsHost {
         word: &str,
         last_shown: Vec<RefusedProgram>,
     ) -> ReadAnswer<ResolvedWord> {
-        let request: Request = Request::ResolveWord {
-            word: word.to_string(),
-            last_shown,
-        };
-        let answer = pipe_client::send_read(&request);
-        // `match` maps the service reply to the resolved word or its failure.
-        return match answer {
-            ReadAnswer::Value(Reply::Resolved {
-                resolved,
-            }) => ReadAnswer::Value(resolved),
-            ReadAnswer::Value(Reply::Refused {
-                reason,
-            }) => ReadAnswer::Refused(reason),
-            ReadAnswer::Refused(reason) => ReadAnswer::Refused(reason),
-            _ => ReadAnswer::NoAnswer,
-        };
+        return crate::win::host_reads::service_resolve(word, last_shown);
     }
     /// Counts stored decisions and sees whether anything of wfwc is on this PC.
     fn uninstall_inventory(&mut self) -> Result<UninstallInventory, String> {

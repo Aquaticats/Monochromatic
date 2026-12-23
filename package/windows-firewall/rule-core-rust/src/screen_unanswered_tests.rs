@@ -72,6 +72,7 @@ fn rules_list_puts_own_first_and_groups_unanswered_matches_the_file() {
     let list: RulesList = RulesList {
         entries,
         notices: StatusNotices::all_good(),
+        left_alone_count: 0,
     };
     let screen: Screen = rules_list_screen(&list, NOW);
     assert_screen_matches_section(
@@ -108,6 +109,7 @@ fn rules_list_caps_forty_unanswered_and_names_the_rest_matches_the_file() {
     let list: RulesList = RulesList {
         entries,
         notices: StatusNotices::all_good(),
+        left_alone_count: 0,
     };
     let screen: Screen = rules_list_screen(&list, NOW);
     assert_screen_matches_section(

@@ -331,6 +331,20 @@ pub fn takeover_unfinished_phrase() -> String {
 }
 
 /// What:
+///     `takeover_safely_phrase` names failing to set up the take-over child so it can be ended safely.
+/// Why:
+///     The failure screen uses words rule-core owns instead of raw Windows text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeoverSafelyPhrase(): string
+/// ```
+pub fn takeover_safely_phrase() -> String {
+    // `to_string` turns the plain phrase into the owned detail the report carries.
+    return "starting the take-over safely".to_string();
+}
+
+/// What:
 ///     `takeover_rolled_back_detail` says a take-over cut off earlier was put back instead of going on.
 /// Why:
 ///     The failure screen says what failed in the person's words without raw service text.
@@ -488,8 +502,8 @@ pub fn takeover_service_changed_screen() -> Screen {
 pub fn takeover_interrupted_screen() -> Screen {
     // `Vec::from` holds the interruption lines.
     let lines: Vec<Line> = Vec::from([
-        Line::plain("  Taking the older version's place stopped before it finished."),
-        Line::plain("  Type wfwc to go on; it will say the take-over is half done."),
+        Line::plain("  Taking the older version's place stopped before wfwc heard how it ended."),
+        Line::plain("  Type wfwc to go on; it says what is left and what to do."),
     ]);
     // `Screen::new` wraps the lines without a question.
     return Screen::new(lines, None);

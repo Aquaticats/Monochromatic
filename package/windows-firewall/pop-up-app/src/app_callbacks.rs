@@ -155,6 +155,18 @@ use crate::app::props::{
 /// ```
 use crate::system_theme::system_dark_mode;
 
+/// Import the pop-up's fixed diagnostics from rule core.
+/// What:
+///     `wfwc_rule_core::pop_up_text` holds the event-loop failure sentence.
+/// Why:
+///     Every word the pop-up prints is written in rule core.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popUpText from 'wfwc-rule-core/pop-up-text';
+/// ```
+use wfwc_rule_core::pop_up_text;
+
 /// What:
 ///     `fn attach(shared: &Rc<Shared>)` attaches the click and close callbacks to the main pop-up window.
 /// Why:
@@ -548,14 +560,23 @@ fn handle_pointer(
     // const source = currentClickSource();
     // ```
     let source = current_click_source();
+    // What: Check whether the real cursor position actually changed.
+    // Why: Slint sends a synthetic move after a click release at the same position.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const moved = moving && shared.pointerActivityChangedPosition();
+    // ```
+    let position_changed = shared.pointer_activity_changed_position();
+    let moved = moving && position_changed;
     // What: Update the chosen button's pointer rest and arrival.
     // Why: Moving resets the rest and leaving clears it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // shared.recordPointer(button, inside, moving, source);
+    // shared.recordPointer(button, inside, moved, source);
     // ```
-    shared.record_pointer(button, inside, moving, source);
+    shared.record_pointer(button, inside, moved, source);
     // What: Repaint the quiet readiness appearance.
     // Why: The person sees when an action click may count.
     //
@@ -907,14 +928,22 @@ fn handle_scope_choice(shared: &Rc<Shared>) {
     // syncList(shared);
     // ```
     sync_list(shared);
-    // What: Republish the prompt labels.
-    // Why: A stopped countdown leaves the Block label at its frozen number.
+    // What: Republish the prompt labels and pointer readiness.
+    // Why: A stopped countdown changes the Block label and opening or closing a list changes pointer presence.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // publishPrompt(shared);
+    // publishPrompt(shared); publishReadiness(shared);
     // ```
     publish_prompt(shared);
+    // What: Refresh both action looks after the list changed visibility.
+    // Why: A list over or just closed over a button must reconcile its pointer rest.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // publishReadiness(shared);
+    // ```
+    publish_readiness(shared);
 }
 
 /// What:
@@ -986,14 +1015,22 @@ fn handle_time_choice(shared: &Rc<Shared>) {
     // syncList(shared);
     // ```
     sync_list(shared);
-    // What: Republish the prompt labels.
-    // Why: The frozen countdown number stays visible on Block.
+    // What: Republish the prompt labels and pointer readiness.
+    // Why: The frozen countdown number stays visible and a closing list changes pointer presence.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // publishPrompt(shared);
+    // publishPrompt(shared); publishReadiness(shared);
     // ```
     publish_prompt(shared);
+    // What: Refresh both action looks after the list changed visibility.
+    // Why: A list over or just closed over a button must reconcile its pointer rest.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // publishReadiness(shared);
+    // ```
+    publish_readiness(shared);
 }
 
 /// What:
@@ -1218,7 +1255,9 @@ fn finish_shared(
         // ```ts
         // console.error(error);
         // ```
-        eprintln!("wfwc-popup: cannot stop the event loop: {error}");
+        let detail = error.to_string();
+        let line = pop_up_text::stderr_line(&pop_up_text::event_loop_stop_error(&detail));
+        eprintln!("{line}");
     }
 }
 

@@ -106,7 +106,7 @@ use wfwc_service_messages::SeenTarget;
 ///   | { kind: 'stop' };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ElevatedAction {
     /// One confirmed change to send to the service.
     Change {
@@ -126,9 +126,6 @@ pub enum ElevatedAction {
     Uninstall {
         /// Whether lasting answers stay in Windows Firewall.
         keep_decisions: bool,
-        /// The invoking person's own wfwc folder under LocalAppData,
-        /// so the raised copy deletes it too.
-        person_folder: Option<String>,
     },
 }
 
@@ -251,26 +248,6 @@ pub fn target_matches_seen(
 }
 
 /// What:
-///     `folder_is_person_wfwc_folder` accepts only a folder named wfwc under LocalAppData.
-/// Why:
-///     The raised part deletes that folder,
-///     so it must never be pointed anywhere else.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function folderIsPersonWfwcFolder(folder: string): boolean
-/// ```
-fn folder_is_person_wfwc_folder(folder: &str) -> bool {
-    let cleaned: String = folder.trim_end_matches(['\\', '/']).replace('/', "\\");
-    let lower: String = cleaned.to_ascii_lowercase();
-    if !lower.ends_with(r"\appdata\local\wfwc") {
-        return false;
-    }
-    let prefix: &str = cleaned[..cleaned.len() - r"\appdata\local\wfwc".len()].trim();
-    return prefix.len() >= 2 && prefix.as_bytes()[1] == b':';
-}
-
-/// What:
 ///     `validate_elevated_action` checks an elevated data file before the raised part acts.
 /// Why:
 ///     The raised part refuses malformed or out-of-scope requests instead of trusting the file.
@@ -361,18 +338,8 @@ pub fn validate_elevated_action(
         }
         ElevatedAction::Stop => return None,
         ElevatedAction::Uninstall {
-            person_folder,
             ..
-        } => {
-            if let Some(folder) = person_folder
-                && !folder_is_person_wfwc_folder(folder.as_str())
-            {
-                return Some(
-                    "the removal names a folder other than the person's wfwc folder".to_string(),
-                );
-            }
-            return None;
-        }
+        } => return None,
         ElevatedAction::Setup {
             steps,
             resources,

@@ -25,6 +25,9 @@
 //!   expiry,
 //!   direction,
 //!   protocol and networks.
+//! - `left_alone.rs`:
+//!   why an older rule or folder stayed untouched after take-over,
+//!   as plain kinds and their person sentences.
 //! - `rule_choice.rs`:
 //!   turning one stored rule into the plain description screens read.
 //! - `answer_name.rs`:
@@ -168,6 +171,27 @@ pub mod file_fingerprint;
 /// export * as install_layout from './install_layout.ts';
 /// ```
 pub mod install_layout;
+///     `pub mod left_alone` declares the left-alone reason kinds and their person sentences.
+/// Why:
+///     The service sends one reason kind over its read channel and the screens turn it into words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as leftAlone from './left_alone.ts';
+/// ```
+pub mod left_alone;
+/// What:
+///     `pub mod pop_up_text` declares the pop-up's labels,
+///     sentences and diagnostics.
+/// Why:
+///     Rule core holds every word a person reads,
+///     including the window's words and its testdata.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as pop_up_text from './pop_up_text.ts';
+/// ```
+pub mod pop_up_text;
 /// What:
 ///     `mod precedence` declares the file `src/precedence.rs`,
 ///     which returns the answers that apply for one present file.

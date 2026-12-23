@@ -62,7 +62,12 @@ use wfwc_rule_core::{
 ///   | { kind: 'takeover_service'; fingerprint: FileFingerprint };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
+#[serde(
+    tag = "kind",
+    rename_all = "snake_case",
+    try_from = "SetupResourceWire",
+    into = "SetupResourceWire"
+)]
 pub enum SetupResource {
     /// Permission to read the takeover plan again before changing anything.
     TakeoverPlan,
@@ -71,6 +76,77 @@ pub enum SetupResource {
         /// The fingerprint the console read from wfwc-svc.exe beside wfwc.
         fingerprint: FileFingerprint,
     },
+}
+
+/// What:
+///     `SetupResourceWire` is the exact JSON shape of `SetupResource` with unknown fields refused.
+///     Its sibling is `SetupResource`,
+///     whose internally tagged unit variant would silently ignore extra fields.
+/// Why:
+///     The raised part refuses a resource carrying any path or field the console never sends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SetupResourceWire = { kind: 'takeover_plan' } | { kind: 'takeover_service'; fingerprint: FileFingerprint };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+enum SetupResourceWire {
+    /// Permission to read the takeover plan again.
+    TakeoverPlan {},
+    /// The checked bytes of the service program.
+    TakeoverService {
+        /// The fingerprint the console read.
+        fingerprint: FileFingerprint,
+    },
+}
+
+/// What:
+///     `SetupResourceWire::from` writes a setup resource in its exact JSON shape.
+/// Why:
+///     Encoding keeps the same kind and fingerprint fields every reader expects.
+impl From<SetupResource> for SetupResourceWire {
+    /// What:
+    ///     `from` converts one setup resource into its wire shape.
+    /// Why:
+    ///     Serialization uses this exact kind and fingerprint pair.
+    fn from(value: SetupResource) -> Self {
+        return match value {
+            SetupResource::TakeoverPlan => Self::TakeoverPlan {},
+            SetupResource::TakeoverService {
+                fingerprint,
+            } => Self::TakeoverService {
+                fingerprint,
+            },
+        };
+    }
+}
+
+/// What:
+///     `SetupResource::try_from` reads a wire resource back or refuses it.
+/// Why:
+///     The round trip changes nothing after the unknown fields were refused.
+impl TryFrom<SetupResourceWire> for SetupResource {
+    /// What:
+    ///     `Error` is the plain rejection text of a malformed resource.
+    /// Why:
+    ///     A refused resource becomes a decode error without extra types.
+    type Error = String;
+
+    /// What:
+    ///     `try_from` converts a checked wire resource back.
+    /// Why:
+    ///     The conversion runs only after unknown fields were already refused.
+    fn try_from(value: SetupResourceWire) -> Result<Self, Self::Error> {
+        return Ok(match value {
+            SetupResourceWire::TakeoverPlan {} => Self::TakeoverPlan,
+            SetupResourceWire::TakeoverService {
+                fingerprint,
+            } => Self::TakeoverService {
+                fingerprint,
+            },
+        });
+    }
 }
 
 /// What:

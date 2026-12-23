@@ -20,9 +20,24 @@
 /// ```
 use crate::cmd_other_change::run_other_rule;
 /// What:
-///     This item carries the names and behaviour this file uses.
+///     `crate::cmd_rules_left_alone::run_left_alone_search` runs the `left alone` phrase.
 /// Why:
-///     This file keeps its documentation beside the code.
+///     The all-at-once list has its own numbered action flow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runLeftAloneSearch } from './cmd_rules_left_alone.ts';
+/// ```
+use crate::cmd_rules_left_alone::run_left_alone_search;
+/// What:
+///     `crate::cmd_rules_list::show_own_rules` shows matched own answers.
+/// Why:
+///     The search asks their number question through the list flow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { showOwnRules } from './cmd_rules_list.ts';
+/// ```
 use crate::cmd_rules_list::show_own_rules;
 /// What:
 ///     `crate::environment::Environment` is the service and machine access.
@@ -34,6 +49,22 @@ use crate::cmd_rules_list::show_own_rules;
 /// import { Environment } from './environment.ts';
 /// ```
 use crate::environment::Environment;
+/// What:
+///     `crate::kept_reasons::{ folders_matching_words, is_left_alone_search, kept_reason_for, read_takeover_kept }`
+///     match kept reasons and find kept folders by words.
+/// Why:
+///     The search shows why a rule stayed and finds folders left as they were.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { foldersMatchingWords, isLeftAloneSearch, keptReasonFor, leftAloneList, readTakeoverKept } from './kept_reasons.ts';
+/// ```
+use crate::kept_reasons::{
+    folders_matching_words,
+    is_left_alone_search,
+    kept_reason_for,
+    read_takeover_kept,
+};
 /// What:
 ///     `crate::other_rules::matching_other_rules` filters rules by words in their names.
 /// Why:
@@ -183,9 +214,12 @@ fn own_answer_matches(
             ..
         } => format!("port {port}"),
     };
-    return lowered_words
-        .iter()
-        .all(|word| return text.contains(word.as_str()));
+    for word in lowered_words {
+        if !text.contains(word.as_str()) {
+            return false;
+        }
+    }
+    return true;
 }
 
 /// What:
@@ -197,19 +231,23 @@ pub fn run_rules_search(
     words: &str,
     yes: bool,
 ) -> i32 {
-    let lowered_words: Vec<String> = words
-        .split_whitespace()
-        .map(|word| return word.to_lowercase())
-        .collect();
+    // The exact all-at-once phrase wins before any name search.
+    if is_left_alone_search(words) {
+        return run_left_alone_search(env, yes);
+    }
+    let mut lowered_words: Vec<String> = Vec::new();
+    for word in words.split_whitespace() {
+        lowered_words.push(word.to_lowercase());
+    }
     if !lowered_words.is_empty() {
         let answers_answer = env.service_answers();
         if let crate::environment::ReadAnswer::Value(answers) = answers_answer {
-            let matched: Vec<AnswerView> = answers
-                .answers
-                .iter()
-                .filter(|view| return own_answer_matches(view, lowered_words.as_slice()))
-                .cloned()
-                .collect();
+            let mut matched: Vec<AnswerView> = Vec::new();
+            for view in &answers.answers {
+                if own_answer_matches(view, lowered_words.as_slice()) {
+                    matched.push(view.clone());
+                }
+            }
             if !matched.is_empty() {
                 let recording: bool = match env.service_state() {
                     crate::environment::ReadAnswer::Value(state) => state.recording,
@@ -228,8 +266,10 @@ pub fn run_rules_search(
             return 1;
         }
     };
+    let kept = read_takeover_kept(env);
     let matches: Vec<OtherRule> = matching_other_rules(rules.as_slice(), words);
-    if matches.is_empty() {
+    let folders_left_alone = folders_matching_words(kept.folders.as_slice(), words);
+    if matches.is_empty() && folders_left_alone.is_empty() {
         let screen: Screen = other_rules_empty_screen(words);
         show_screen(env, &screen);
         return 0;
@@ -241,20 +281,42 @@ pub fn run_rules_search(
     };
     // `Vec::new()` starts the choice list empty.
     let mut choices: Vec<RuleChoice> = Vec::new();
+    // `Vec::new()` starts the one reason per choice list empty.
+    let mut reasons: Vec<Option<wfwc_rule_core::left_alone::LeftAloneReason>> = Vec::new();
+    // A kept old rule has an inside name, which the heading must not show.
+    let mut any_kept_reason: bool = false;
     for rule in &group {
         choices.push(rule_choice_from_other(rule));
+        let reason = kept_reason_for(rule, &kept);
+        if reason.is_some() {
+            any_kept_reason = true;
+        }
+        reasons.push(reason);
     }
+    let heading_name: String = if any_kept_reason {
+        String::new()
+    } else {
+        name.clone()
+    };
     let saved: SavedRulesList = SavedRulesList {
         kind: RulesListKind::Other,
         own_rules: Vec::new(),
         other_rules: group.clone(),
     };
     env.save_rules_list(&saved);
+    let reasons_for_name: Vec<Option<wfwc_rule_core::left_alone::LeftAloneReason>> =
+        reasons.clone();
     let list: RuleChoiceList = RuleChoiceList {
-        name: name.clone(),
+        name: heading_name,
         choices: choices.clone(),
+        left_alone_reasons: reasons,
+        folders_left_alone,
     };
     let screen: Screen = rule_choices_screen(&list);
+    if group.is_empty() {
+        show_screen(env, &screen);
+        return 0;
+    }
     let meaning: AnswerMeaning = ask_question(env, &screen);
     let AnswerMeaning::Choose {
         index,
@@ -274,5 +336,10 @@ pub fn run_rules_search(
         show_screen(env, &left);
         return 1;
     };
-    return run_other_rule(env, name.as_str(), other, choice, group.as_slice(), yes);
+    // A kept old rule's confirmation also hides its inside name.
+    let chosen_name: &str = match reasons_for_name.get(index - 1) {
+        Some(Some(_)) => "",
+        _ => name.as_str(),
+    };
+    return run_other_rule(env, chosen_name, other, choice, group.as_slice(), yes);
 }

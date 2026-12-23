@@ -37,16 +37,11 @@ use wfwc_windows_access::FirewallRule;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function personFile(): string { return path.join(process.env.LOCALAPPDATA, 'wfwc', 'person.json'); }
+/// function personFile(): string { return path.join(knownFolder('LocalAppData'), 'wfwc', 'person.json'); }
 /// ```
 fn person_file() -> Option<std::path::PathBuf> {
-    let base: Option<std::ffi::OsString> = std::env::var_os("LOCALAPPDATA");
-    let folder = base?;
-    return Some(
-        std::path::PathBuf::from(folder)
-            .join("wfwc")
-            .join("person.json"),
-    );
+    let folder: std::path::PathBuf = crate::win::local_app_data_folder()?;
+    return Some(folder.join("wfwc").join("person.json"));
 }
 
 /// What:

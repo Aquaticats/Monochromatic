@@ -13,6 +13,17 @@
 //! export function runProgram(args: string[]): number;
 //! ```
 
+///     `mod admin_files_tests` declares the Windows controls for files ordinary users planted in ProgramData.
+/// Why:
+///     Those controls prove that an ordinary user's files are neither believed nor in the way.
+#[cfg(all(test, windows))]
+#[path = "admin_files_tests.rs"]
+mod admin_files_tests;
+/// What:
+///     `pub(crate) mod admin_store` declares the one HKLM registry key only administrators can change.
+/// Why:
+///     Kept decisions and removal marks survive removal there without any file ordinary users can pre-create.
+pub(crate) mod admin_store;
 /// What:
 ///     `pub mod child_job` declares the kill-on-close job for the raised part's child program.
 /// Why:
@@ -70,6 +81,11 @@ pub mod host;
 /// Why:
 ///     The host delegates these Windows reads to keep each file small.
 pub mod host_programs;
+/// What:
+///     `pub mod host_reads` declares the read-channel calls of the host.
+/// Why:
+///     Keeping these reads in a sibling file leaves host.rs under the line limit.
+pub mod host_reads;
 /// What:
 ///     `pub mod host_setup` declares the raised half of the Windows host.
 /// Why:
@@ -135,12 +151,17 @@ pub mod setup_steps;
 ///     Setup decisions stay in `setup` while Windows calls live here.
 pub mod setup_system;
 /// What:
+///     `pub mod takeover_lookup` declares fixed install paths and the older-version lookup.
+/// Why:
+///     The take-over runner stays under the line limit while the lookup lives in a sibling file.
+pub mod takeover_lookup;
+/// What:
 ///     `pub mod takeover_plan_command` declares reading the service program's takeover plan.
 /// Why:
 ///     The offer reads the plan through one child process before changing anything.
 pub mod takeover_plan_command;
 /// What:
-///     `pub mod takeover_run` declares the raised part's take-over runner and older-version lookup.
+///     `pub mod takeover_run` declares the raised part's take-over runner.
 /// Why:
 ///     One place checks the plan and program and reports how the take-over ended.
 pub mod takeover_run;
@@ -175,6 +196,34 @@ pub mod uninstall_recording;
 /// Why:
 ///     The service must be gone before its rules are deleted.
 pub mod uninstall_service;
+
+/// What:
+///     `program_data_folder` returns the machine-wide ProgramData folder from Windows itself.
+/// Why:
+///     A person can set ProgramData in their own environment,
+///     so raised work must never take it from there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function programDataFolder(): string { return knownFolder('ProgramData'); }
+/// ```
+pub(crate) fn program_data_folder() -> std::path::PathBuf {
+    return wfwc_windows_access::program_data_folder()
+        .unwrap_or_else(|_| return std::path::PathBuf::from(r"C:\ProgramData"));
+}
+
+/// What:
+///     `local_app_data_folder` returns the signed-in person's own LocalAppData folder from Windows.
+/// Why:
+///     A person's saved state sits there and must not depend on a variable another process sets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function localAppDataFolder(): string | undefined { try { return knownFolder('LocalAppData'); } catch { return undefined; } }
+/// ```
+pub(crate) fn local_app_data_folder() -> Option<std::path::PathBuf> {
+    return wfwc_windows_access::local_app_data_folder().ok();
+}
 
 /// What:
 ///     `INSTALL_FOLDER` is the fixed folder under Program Files the programs go into.

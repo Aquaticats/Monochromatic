@@ -9,6 +9,16 @@
 //! ```
 
 /// What:
+///     `StoredFirewallRule` is the plain JSON copy of one older Windows rule as the take-over left it.
+/// Why:
+///     Keeping the exact rule lets the service show a reason only while that same rule still exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { StoredFirewallRule } from './takeover_stored_rule.ts';
+/// ```
+use crate::takeover_stored_rule::StoredFirewallRule;
+/// What:
 ///     `serde::{ Deserialize, Serialize }` turn the plan report into JSON and read it back.
 /// Why:
 ///     The command line prints one machine-readable JSON document before the person confirms.
@@ -40,6 +50,10 @@ pub struct KeptRuleReport {
     pub program: String,
     /// Why the new version has no answer that covers this rule.
     pub reason: String,
+    /// Every property of the older rule as the take-over left it,
+    /// or `None` in a report written before this field existed.
+    #[serde(default)]
+    pub rule: Option<StoredFirewallRule>,
 }
 
 /// What:

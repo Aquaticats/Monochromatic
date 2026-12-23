@@ -55,6 +55,12 @@ mod duration_confirmation;
 ///     Emphasis and width layout happen here before any screen words are joined.
 mod layout;
 /// What:
+///     `screen::left_alone` builds the summary,
+///     folder and full-list screens for rules the take-over left alone.
+/// Why:
+///     The person finds those rules in the rules list and search screens in one voice.
+mod left_alone;
+/// What:
 ///     `screen::outcomes` builds screens after an answer:
 ///     permission,
 ///     done and failure.
@@ -371,6 +377,11 @@ mod format_tests;
 #[cfg(test)]
 #[path = "screen_further_tests.rs"]
 mod further_tests;
+/// Left-alone screen controls,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "screen_left_alone_tests.rs"]
+mod left_alone_tests;
 /// Screen question controls,
 /// compiled only for a test run.
 #[cfg(test)]

@@ -47,6 +47,18 @@ use serde::Deserialize;
 /// ```
 use crate::question::Protocol;
 
+/// Import the pop-up's fixed words from rule core.
+/// What:
+///     `wfwc_rule_core::pop_up_text` holds the duration labels and diagnostics a person reads.
+/// Why:
+///     Every word the window shows is written in rule core.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popUpText from 'wfwc-rule-core/pop-up-text';
+/// ```
+use wfwc_rule_core::pop_up_text;
+
 /// What:
 ///     `enum Decision` is the final choice the service applies:
 ///     let the program through or keep it blocked.
@@ -183,31 +195,87 @@ impl DurationOption {
     /// function label(d: DurationOption): string
     /// ```
     pub fn label(self) -> &'static str {
-        // What: Match the period and return the exact words the screen shows.
-        // Why: The label is a static string so it needs no allocation.
+        // What: Map the JSON duration onto rule core's duration choice.
+        // Why: The owner's words live in rule core beside the rest of the pop-up text.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // switch (self) { case '30-seconds': return '30 seconds'; ... }
+        // const period = mapDuration(self);
         // ```
-        let text = match self {
-            DurationOption::Seconds30 => "30 seconds",
-            DurationOption::Minutes5 => "5 minutes",
-            DurationOption::Minutes15 => "15 minutes",
-            DurationOption::Minutes30 => "30 minutes",
-            DurationOption::Hour1 => "1 hour",
-            DurationOption::Hours12 => "12 hours",
-            DurationOption::UntilRestart => "until the PC restarts",
-            DurationOption::Forever => "forever",
+        let period = match self {
+            // What: Map the thirty-second lifetime.
+            // Why: The first time-list row uses it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // DurationOption::Seconds30 => popUpText.PopUpDuration.Seconds30
+            // ```
+            DurationOption::Seconds30 => pop_up_text::PopUpDuration::Seconds30,
+            // What: Map the five-minute lifetime.
+            // Why: The second time-list row uses it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // DurationOption::Minutes5 => popUpText.PopUpDuration.Minutes5
+            // ```
+            DurationOption::Minutes5 => pop_up_text::PopUpDuration::Minutes5,
+            // What: Map the fifteen-minute lifetime.
+            // Why: The third time-list row uses it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // DurationOption::Minutes15 => popUpText.PopUpDuration.Minutes15
+            // ```
+            DurationOption::Minutes15 => pop_up_text::PopUpDuration::Minutes15,
+            // What: Map the thirty-minute lifetime.
+            // Why: The fourth time-list row uses it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // DurationOption::Minutes30 => popUpText.PopUpDuration.Minutes30
+            // ```
+            DurationOption::Minutes30 => pop_up_text::PopUpDuration::Minutes30,
+            // What: Map the one-hour lifetime.
+            // Why: The fifth time-list row uses it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // DurationOption::Hour1 => popUpText.PopUpDuration.Hour1
+            // ```
+            DurationOption::Hour1 => pop_up_text::PopUpDuration::Hour1,
+            // What: Map the twelve-hour lifetime.
+            // Why: The sixth time-list row uses it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // DurationOption::Hours12 => popUpText.PopUpDuration.Hours12
+            // ```
+            DurationOption::Hours12 => pop_up_text::PopUpDuration::Hours12,
+            // What: Map the until-restart lifetime.
+            // Why: The default time button and row use it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // DurationOption::UntilRestart => popUpText.PopUpDuration.UntilRestart
+            // ```
+            DurationOption::UntilRestart => pop_up_text::PopUpDuration::UntilRestart,
+            // What: Map the forever lifetime.
+            // Why: The last time-list row uses it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // DurationOption::Forever => popUpText.PopUpDuration.Forever
+            // ```
+            DurationOption::Forever => pop_up_text::PopUpDuration::Forever,
         };
-        // What: Hand the chosen static text back to the caller.
-        // Why: The window and tests read this one label function.
+        // What: Ask rule core for the accepted label of this period.
+        // Why: The window and tests read the one label function.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return text;
+        // return popUpText.durationLabel(period);
         // ```
-        return text;
+        return pop_up_text::duration_label(period);
     }
 }
 
@@ -345,7 +413,7 @@ pub struct Answer {
 /// ```ts
 /// function toJson(answer: Answer): string
 /// ```
-pub fn to_json(answer: &Answer) -> String {
+pub fn to_json(answer: &Answer) -> Result<String, String> {
     // What: Ask serde_json to serialize the answer into compact JSON text.
     // Why: serde_json derives every field name from the serde attributes above.
     // Gotcha: The returned String has no newline; the caller writes the newline.
@@ -354,7 +422,34 @@ pub fn to_json(answer: &Answer) -> String {
     // ```ts
     // const text = JSON.stringify(answer);
     // ```
-    let text = serde_json::to_string(answer).expect("an answer always serializes");
+    let text = match serde_json::to_string(answer) {
+        // What: Keep the compact JSON text.
+        // Why: The caller writes it as the one answer line.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Ok(value) => value
+        // ```
+        Ok(value) => value,
+        // What: Report a serialization failure as a plain sentence.
+        // Why: A panic must never end the window service.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Err(error) => return Err(popUpText.answerSerializationError(error.message))
+        // ```
+        Err(error) => {
+            // What: Build the failure sentence from the serializer detail.
+            // Why: Main prints it to standard error and writes no answer line.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return Err(popUpText.answerSerializationError(error.message));
+            // ```
+            let message = error.to_string();
+            return Err(pop_up_text::answer_serialization_error(&message));
+        }
+    };
     // What: Return the compact JSON text.
     // Why: The caller writes it to standard output as the one answer line.
     //
@@ -362,7 +457,7 @@ pub fn to_json(answer: &Answer) -> String {
     // ```ts
     // return text;
     // ```
-    return text;
+    return Ok(text);
 }
 
 /// What:

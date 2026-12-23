@@ -344,6 +344,10 @@ fn other_rule_summary_text(change: &OtherRuleChange) -> String {
         Some(port) => format!(" on port {port}"),
         None => String::new(),
     };
+    // A saved rule without a usable Windows name is shown by what it does alone.
+    if name.trim().is_empty() {
+        return format!("{description}{port_clause}.");
+    }
     return format!("\"{name}\" {description}{port_clause}.");
 }
 

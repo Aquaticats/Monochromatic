@@ -187,8 +187,10 @@ the `screen` module writes their words.
 
 ## The screens
 
-[`screen`](src/screen.rs) is the one place that writes every word a person reads.
-A screen is lines plus,
+This crate is the one place that writes every word a person reads,
+in [`screen`](src/screen.rs) for the commands and [`pop_up_text`](src/pop_up_text.rs) for the pop-up window,
+its choice lists and its standard-error lines.
+A command screen is lines plus,
 where it asks,
 a question at the end.
 Every screen builder takes a plain value from the value types in [`src/screen/values.rs`](src/screen/values.rs) and returns a `Screen`.
@@ -232,6 +234,11 @@ and each row shows its full path on one line.
 The newest `MAX_UNANSWERED_SHOWN` of them are listed,
 the newest on top;
 a line names how many older ones exist and `wfwc rules <words>` finds them.
+Rules this wfwc left as it was are grouped by reason,
+each reason once as a heading with its count,
+shown as compact numbered rule rows,
+with a line naming hidden rules and `wfwc rules <words from its path>` to find them;
+folders left as they were show `wfwc allow` and `wfwc block` with the folder path.
 
 Counts and times read like speech:
 `once`,
@@ -251,6 +258,8 @@ The tests compare every accepted screen as whole text with
 [`testdata/approved-screens-from-the-recording.txt`](testdata/approved-screens-from-the-recording.txt)
 and [`testdata/further-screens.txt`](testdata/further-screens.txt),
 which also holds the offer to take an older `wfwc`'s place and what it refuses.
+The pop-up's button labels,
+sentences and diagnostics are compared with [`testdata/pop-up-text.txt`](testdata/pop-up-text.txt).
 
 ## Public functions
 

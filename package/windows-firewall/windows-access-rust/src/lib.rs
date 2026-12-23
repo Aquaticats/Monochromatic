@@ -434,6 +434,18 @@ pub use version_value::{
 };
 
 /// What:
+///     `mod admin_folder_windows` declares the file `src/admin_folder_windows.rs`,
+///     which decides whether only trusted accounts can change a folder.
+/// Why:
+///     The raised removal trusts a folder in ProgramData only when an ordinary user cannot own or write it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as admin_folder_windows from './admin_folder_windows.ts';
+/// ```
+#[cfg(windows)]
+pub mod admin_folder_windows;
+/// What:
 ///     `mod app_paths_windows` declares the file `src/app_paths_windows.rs`,
 ///     which lists the programs Windows' App Paths names.
 /// Why:
@@ -661,6 +673,19 @@ mod firewall_rollback;
 #[cfg(windows)]
 pub mod firewall_windows;
 /// What:
+///     `mod known_folder_windows` declares the file `src/known_folder_windows.rs`,
+///     which asks Windows for ProgramData,
+///     Program Files and LocalAppData.
+/// Why:
+///     Raised programs and the service must not take these folders from user environment variables.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as known_folder_windows from './known_folder_windows.ts';
+/// ```
+#[cfg(windows)]
+pub mod known_folder_windows;
+/// What:
 ///     `mod listening_ports_windows` declares the file `src/listening_ports_windows.rs`,
 ///     which lists programs waiting on TCP and UDP ports.
 /// Why:
@@ -722,6 +747,17 @@ pub mod signature_windows;
 #[cfg(windows)]
 pub mod start_menu_windows;
 
+/// What:
+///     `pub use admin_folder_windows::path_is_admin_only_folder` passes the trusted-folder check.
+/// Why:
+///     Callers check one folder with the short name on Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { pathIsAdminOnlyFolder } from './admin_folder_windows.ts';
+/// ```
+#[cfg(windows)]
+pub use admin_folder_windows::path_is_admin_only_folder;
 /// What:
 ///     `pub use app_paths_windows::app_path_programs` passes the App Paths reader.
 /// Why:
@@ -813,6 +849,22 @@ pub use firewall_windows::{
     apply_firewall_changes_with_progress,
     delete_firewall_rule,
     firewall_rules,
+};
+/// What:
+///     `pub use known_folder_windows::{ local_app_data_folder, program_data_folder, program_files_folder }`
+///     passes the Windows known-folder lookups.
+/// Why:
+///     Callers ask Windows for these folders through these names on Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { localAppDataFolder, programDataFolder, programFilesFolder } from './known_folder_windows.ts';
+/// ```
+#[cfg(windows)]
+pub use known_folder_windows::{
+    local_app_data_folder,
+    program_data_folder,
+    program_files_folder,
 };
 /// What:
 ///     `pub use listening_ports_windows::{ ListeningPort, listening_ports }`

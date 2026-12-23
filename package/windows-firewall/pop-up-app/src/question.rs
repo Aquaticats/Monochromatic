@@ -59,6 +59,18 @@ use std::fmt;
 /// ```
 use std::error::Error;
 
+/// Import the pop-up's fixed diagnostics from rule core.
+/// What:
+///     `wfwc_rule_core::pop_up_text` holds the question refusal sentences a person can read.
+/// Why:
+///     Every word the pop-up prints is written in rule core.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as popUpText from 'wfwc-rule-core/pop-up-text';
+/// ```
+use wfwc_rule_core::pop_up_text;
+
 /// What:
 ///     `enum Protocol` names the transport protocol the refused connection used:
 ///     TCP or UDP.
@@ -304,7 +316,7 @@ pub fn parse_line(line: &str) -> Result<Question, QuestionError> {
         // ```ts
         // throw new QuestionError('question is empty');
         // ```
-        return Err(QuestionError::new("question is empty"));
+        return Err(QuestionError::new(pop_up_text::empty_question_message()));
     }
     // What: Parse the text into the typed question, or return serde's error text.
     // Why: Unknown fields and malformed JSON are reported by the same parser.
@@ -337,7 +349,8 @@ pub fn parse_line(line: &str) -> Result<Question, QuestionError> {
             // ```ts
             // const reason = `invalid question JSON: ${error}`;
             // ```
-            let reason = format!("invalid question JSON: {error}");
+            let detail = error.to_string();
+            let reason = pop_up_text::invalid_question_message(&detail);
             // What: Return the wrapped failure.
             // Why: No window may open for unreadable JSON.
             //
@@ -384,7 +397,7 @@ fn validate(question: Question) -> Result<Question, QuestionError> {
         // ```ts
         // throw new QuestionError('name is empty');
         // ```
-        return Err(QuestionError::new("name is empty"));
+        return Err(QuestionError::new(pop_up_text::empty_name_message()));
     }
     // What: Check that the full path is not blank.
     // Why: The person needs the whole path before answering.
@@ -401,7 +414,7 @@ fn validate(question: Question) -> Result<Question, QuestionError> {
         // ```ts
         // throw new QuestionError('path is empty');
         // ```
-        return Err(QuestionError::new("path is empty"));
+        return Err(QuestionError::new(pop_up_text::empty_path_message()));
     }
     // What: Check the connection's port and address.
     // Why: A port of zero cannot exist in a firewall rule and an empty address
@@ -427,7 +440,7 @@ fn validate(question: Question) -> Result<Question, QuestionError> {
         // ```ts
         // throw new QuestionError('connection port or address is invalid');
         // ```
-        return Err(QuestionError::new("connection port or address is invalid"));
+        return Err(QuestionError::new(pop_up_text::invalid_connection_message()));
     }
     // What: Return the validated question unchanged.
     // Why: Validation only rejects; it never rewrites the service's values.
