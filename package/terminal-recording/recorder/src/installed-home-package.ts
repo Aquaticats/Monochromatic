@@ -32,6 +32,7 @@ import {
   RecordingEnvironmentError,
 } from './errors.ts';
 import {
+  declaredWorkspaceDependencies,
   packageNameOf,
 } from './package-manifest-dependencies.ts';
 import {
@@ -73,12 +74,17 @@ async function canAccess(path: string,): Promise<boolean> {
 /**
  Stages a built package entry at
  `<inputDirectory>/home/node_modules/<package name>/<entry path>` and its
- runtime dependencies under `<inputDirectory>/home/node_modules`.
+ runtime dependencies under `<inputDirectory>/home/node_modules`, plus its
+ shipped `src` folder and declared workspace dependencies when
+ `stagePackageSource` asks.
 
  @param cliExecutablePath - host path of the built CLI entry
 
  @param inputDirectory - host staging input folder mounted read-only inside the
    recording container
+
+ @param stagePackageSource - whether to copy the package's shipped `src`
+   folder and stage its declared workspace dependencies
 
  @throws RecordingEnvironmentError when the package manifest has no usable name
    or the entry path is unsafe
@@ -94,9 +100,11 @@ async function canAccess(path: string,): Promise<boolean> {
 export async function stageInstalledHomePackage({
   cliExecutablePath,
   inputDirectory,
+  stagePackageSource = false,
 }: {
   readonly cliExecutablePath: string;
   readonly inputDirectory: string;
+  readonly stagePackageSource?: boolean;
 },): Promise<void> {
   /**
    Absolute path of the built entry being staged.
@@ -159,6 +167,25 @@ export async function stageInstalledHomePackage({
     absoluteEntryPath,
     stagedEntryPath,
   );
+  if (stagePackageSource) {
+    /**
+     Source folder a package ships beside its build and reads at run time.
+     */
+    const packageSourceDirectory = join(
+      packageDirectory,
+      'src',
+    );
+    if (await canAccess(packageSourceDirectory,)) {
+      await cp(
+        packageSourceDirectory,
+        join(
+          installedDirectory,
+          'src',
+        ),
+        { recursive: true, },
+      );
+    }
+  }
   await stageCliDependencies({
     cliExecutablePath: absoluteEntryPath,
     binDirectory: join(
@@ -166,6 +193,9 @@ export async function stageInstalledHomePackage({
       INSTALLED_HOME_DIRECTORY_NAME,
     ),
     entryDirectory: dirname(stagedEntryPath,),
+    ...stagePackageSource
+      ? { extraPackageNames: await declaredWorkspaceDependencies(packageDirectory,), }
+      : {},
   },);
 }
 

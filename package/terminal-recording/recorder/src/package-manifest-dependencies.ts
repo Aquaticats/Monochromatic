@@ -203,3 +203,43 @@ export async function runtimeDependencies(
   }
   return dependencies;
 }
+
+/**
+ Reads the workspace dependencies an installed package's manifest declares.
+
+ A built package can ship source files that import a workspace package its
+ bundle inlined, so staging the shipped source needs those workspace packages
+ under the home's `node_modules`.
+
+ @param packageDirectory - installed package folder
+
+ @returns names from `dependencies` whose specifier starts with `workspace:`
+
+ @example
+ ```ts
+ const names = await declaredWorkspaceDependencies('/repo/package/demo/cli');
+ ```
+ */
+export async function declaredWorkspaceDependencies(
+  packageDirectory: string,
+): Promise<readonly string[]> {
+  /**
+   Parsed manifest of the installed package.
+   */
+  const manifest = await packageManifestOf(packageDirectory,);
+  /**
+   The manifest's dependency table, when it has one.
+   */
+  const table: unknown = manifest.dependencies;
+  if (!isUnknownRecord(table,))
+    return [];
+  /**
+   Names whose specifier names a workspace package.
+   */
+  const names: string[] = [];
+  for (const [name, specifier,] of Object.entries(table,)) {
+    if (((typeof specifier) === 'string') && specifier.startsWith('workspace:',))
+      names.push(name,);
+  }
+  return names;
+}

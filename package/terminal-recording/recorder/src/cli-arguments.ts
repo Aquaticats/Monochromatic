@@ -29,6 +29,7 @@ export type RecordCommand = {
   readonly image?: string;
   readonly stagingRoot?: string;
   readonly installInHome: boolean;
+  readonly stagePackageSource: boolean;
 };
 
 /**
@@ -120,8 +121,10 @@ function parseRecord(argv: readonly string[],): RecordCommand {
     image?: string;
     stagingRoot?: string;
     installInHome: boolean;
+    stagePackageSource: boolean;
   } = {
     installInHome: false,
+    stagePackageSource: false,
     commandAliases: [],
   };
   for (let index = 0; index < argv.length; index += 1) {
@@ -196,6 +199,10 @@ function parseRecord(argv: readonly string[],): RecordCommand {
       state.installInHome = true;
       continue;
     }
+    if (argument === '--stage-package-source') {
+      state.stagePackageSource = true;
+      continue;
+    }
     if (argument.startsWith('-',))
       throw new CliUsageError(`unknown record option ${argument}`,);
     if (state.scenarioPath !== undefined)
@@ -210,6 +217,8 @@ function parseRecord(argv: readonly string[],): RecordCommand {
     throw new CliUsageError('record needs --name <command>',);
   if (state.outputPath === undefined)
     throw new CliUsageError('record needs --out <asset/readme/name.cast>',);
+  if ((state.stagePackageSource) && (!state.installInHome))
+    throw new CliUsageError('--stage-package-source needs --install-in-home',);
   return {
     command: 'record',
     scenarioPath: state.scenarioPath,
@@ -220,6 +229,7 @@ function parseRecord(argv: readonly string[],): RecordCommand {
     ...state.image === undefined ? {} : { image: state.image, },
     ...state.stagingRoot === undefined ? {} : { stagingRoot: state.stagingRoot, },
     installInHome: state.installInHome,
+    stagePackageSource: state.stagePackageSource,
   };
 }
 
