@@ -41,9 +41,8 @@ process.stderr
   .write(STAND_IN_NOTICE,);
 
 if (
-  (args.length === 2)
-  && (args[0] === 'timespan')
-  && (args[1] === '0')
+  (args.length === 2) && (args[0] === 'timespan')
+    && (args[1] === '0')
 ) {
   process.stdout
     .write(ZERO_TIMESPAN_ANSWER,);
@@ -51,8 +50,8 @@ if (
 else {
   process.stderr
     .write(
-      `systemd-analyze (stand-in): unexpected command ${args
-        .join(' ',)}\n`,
+    `systemd-analyze (stand-in): unexpected command ${args
+      .join(' ',)}\n`,
     );
   process.exitCode = UNKNOWN_REQUEST_EXIT_CODE;
 }

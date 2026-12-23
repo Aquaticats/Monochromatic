@@ -132,8 +132,8 @@ else if (sameArguments({
 else {
   process.stderr
     .write(
-      `systemctl (stand-in): unexpected command ${args
-        .join(' ',)}\n`,
+    `systemctl (stand-in): unexpected command ${args
+      .join(' ',)}\n`,
     );
   process.exitCode = UNKNOWN_REQUEST_EXIT_CODE;
 }
