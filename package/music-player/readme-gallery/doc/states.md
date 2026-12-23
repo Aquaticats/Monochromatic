@@ -134,7 +134,9 @@ and the one caller outside the tests (`src/ui_search_model.rs`) passes `true`.
 ### Settings, the template editor and the Licenses page
 
 `ui/settings.slint`,
-`ui/template_editor.slint` and `ui/licenses.slint` hold the three pages the Settings row opens.
+`ui/template_editor.slint`,
+`ui/text_size_page.slint`,
+`ui/memory_page.slint` and `ui/licenses.slint` hold the pages the Settings rows open.
 
 - The `settings` view shows Templates,
   Playback,

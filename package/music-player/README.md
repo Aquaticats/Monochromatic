@@ -180,10 +180,11 @@ Under Playback you can turn off **Auto-play on select**.
 Under Appearance you can invert the theme or open **Text size** to adjust pane titles,
 group heading letters,
 folder names and track titles.
+Under Memory you can open **Memory for track levels** to choose how much memory the app may use for saved track levels.
 
-![Settings with the Track rows template, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/d9147833a370a285399bea7673c50814c51903844ba6b3200cb8cd403d43539d/package/music-player/asset/readme/desktop-settings-two-pane-light.avif)
+![Settings with the Track rows template and the Memory group, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/d9147833a370a285399bea7673c50814c51903844ba6b3200cb8cd403d43539d/package/music-player/asset/readme/desktop-settings-two-pane-light.avif)
 
-![Settings with the Track rows template, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/18b14a138da5824ddaf32833727d1ffc353dfcefb9712df77d5b72e7e2a6599e/package/music-player/asset/readme/desktop-settings-two-pane-dark.avif)
+![Settings with the Track rows template and the Memory group, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/18b14a138da5824ddaf32833727d1ffc353dfcefb9712df77d5b72e7e2a6599e/package/music-player/asset/readme/desktop-settings-two-pane-dark.avif)
 
 Open **Text size** to adjust each size separately or reset all four to their defaults.
 In a wide window the four rows and Reset appear beside the settings list with the Text size row selected;
@@ -191,6 +192,13 @@ in a narrow window they fill the page and Back returns to the list.
 Each row has a minus button,
 a number you can type in pixels between the buttons,
 and a plus button.
+
+Open **Memory for track levels** to set the memory the app may use for saved track levels.
+In a wide window the number stepper and **Reset to Automatic** appear beside the settings list
+with the Memory row selected;
+in a narrow window they fill the page and Back returns to the list.
+Automatic is the default,
+and choosing a size makes **Reset to Automatic** active.
 
 Select **Licenses** to read the notices in the right pane while keeping the settings list in view.
 The command `music-player --licenses` prints the same notices.
@@ -774,7 +782,9 @@ The tables of keys are in [`desktop-app/README.md`](desktop-app/README.md#keyboa
 - **About** holds **Licenses**,
   including the Slint attribution on desktop.
 
-In wide windows the template editor or license notices appear beside the list.
+In wide windows the template editor,
+the Text size page,
+the Memory page or license notices appear beside the list.
 Select a different template to switch back to editing.
 On a narrow screen,
 use **Back** to return to the list.
