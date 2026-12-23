@@ -299,6 +299,7 @@ mod ui_settings_pages;
 pub(crate) use ui_settings_pages::{
     build_editor,
     close_settings,
+    leave_page_for_route_switch,
     open_settings,
 };
 

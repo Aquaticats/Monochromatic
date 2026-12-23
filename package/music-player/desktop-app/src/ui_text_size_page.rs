@@ -43,13 +43,18 @@ use crate::ui_screen_view::Route;
 /// narrow,
 /// the page fills the window with Back.
 pub(crate) fn open_text_size_page(window: &AppWindow) {
-    if read_screen().route == Route::TextSize {
+    let route = read_screen().route;
+    if route == Route::TextSize {
         return;
     }
-    if read_screen().route != Route::Settings {
+    if !matches!(
+        route,
+        Route::Settings | Route::TemplateEditor | Route::Licenses | Route::Memory
+    ) {
         tracing::warn!("the Text size row was activated while Settings was not open; nothing opens");
         return;
     }
+    crate::ui_settings::leave_page_for_route_switch(window);
     window.set_settings_start_on_text_size(false);
     {
         let mut state = write_screen();
@@ -90,6 +95,7 @@ pub(crate) fn close_text_size_page(window: &AppWindow) {
     if read_screen().route != Route::TextSize {
         return;
     }
+    window.set_number_editing(false);
     if window.get_unfolded() {
         crate::ui_settings::close_settings(window);
         return;

@@ -31,6 +31,7 @@ use slint::platform::{
 use slint::{
     ComponentHandle,
     LogicalPosition,
+    Model,
     SharedString,
 };
 
@@ -834,4 +835,129 @@ fn typing_a_memory_limit_sends_no_engine_command() {
         host.sent_texts()
     );
 }
+
+//region Page faults
+
+/// Reset to Automatic pressed while a number is being typed holds after leaving the field or pressing Enter.
+/// Why:
+/// an open field used to keep the old draft and apply it later, undoing the reset.
+#[test]
+fn reset_to_automatic_while_typing_holds_after_the_field_is_left() {
+    let app = page_at(WIDE_WIDTH);
+    show_limit(&app, Some(64));
+    click_center(&app, &number_of(&app, 64));
+    settle();
+    assert_eq!(focus_label(&app), "memory-field");
+    type_text(&app, "200");
+    labelled(&app, "Reset to Automatic").invoke_accessible_default_action();
+    settle();
+    assert_eq!(limit(), None, "the reset put the limit back to Automatic");
+    tap(&app, "Tab");
+    settle();
+    assert_eq!(limit(), None, "leaving the field after the reset keeps the reset");
+    show_limit(&app, Some(64));
+    click_center(&app, &number_of(&app, 64));
+    settle();
+    type_text(&app, "200");
+    labelled(&app, "Reset to Automatic").invoke_accessible_default_action();
+    settle();
+    tap(&app, "Enter");
+    settle();
+    assert_eq!(limit(), None, "Enter after the reset keeps the reset");
+}
+
+/// The Memory Back arrow while typing applies the number and Escape leaves the page next time.
+/// Why:
+/// Back used to drop the typed number and leave number editing set, so the next Escape did nothing.
+#[test]
+fn the_back_arrow_while_typing_applies_the_number_and_escape_works_next_time() {
+    let app = page_at(NARROW_WIDTH);
+    let automatic = automatic_megabytes();
+    click_center(&app, &number_of(&app, automatic));
+    settle();
+    assert_eq!(focus_label(&app), "memory-field");
+    type_text(&app, "200");
+    click_center(&app, &labelled(&app, "Back"));
+    settle();
+    assert_eq!(read_state(|state| return state.route), Route::Settings);
+    assert_eq!(limit(), Some(200), "Back applied what was typed");
+    assert!(!app.get_number_editing(), "leaving the page cleared number editing");
+    tap(&app, "Enter");
+    settle();
+    advance(160);
+    assert_eq!(read_state(|state| return state.route), Route::Memory);
+    tap(&app, "Escape");
+    settle();
+    assert_eq!(read_state(|state| return state.route), Route::Settings, "Escape left the Memory page on its first press");
+}
+
+/// In a wide window the three pages switch between each other by click, Enter and Space.
+/// Why:
+/// each open function used to return unless the route was Settings.
+#[test]
+fn the_three_pages_switch_between_each_other_in_a_wide_window() {
+    let app = page_at(WIDE_WIDTH);
+    assert_eq!(read_state(|state| return state.route), Route::Memory);
+    let automatic = automatic_megabytes();
+    click_center(&app, &number_of(&app, automatic));
+    settle();
+    type_text(&app, "200");
+    click_center(&app, &labelled(&app, "Text size"));
+    settle();
+    assert_eq!(read_state(|state| return state.route), Route::TextSize);
+    assert!(has_type(&app, "TextSizePage"), "the Text size page is shown");
+    assert!(!has_type(&app, "MemoryPage"), "the Memory page is gone");
+    assert_eq!(limit(), None, "leaving the Memory page dropped the open draft");
+    assert!(!app.get_number_editing(), "leaving the Memory page cleared number editing");
+    assert!(labelled(&app, "Text size").accessible_checked().unwrap_or(false), "the Text size row is selected");
+    assert_eq!(focus_label(&app), "settings-list", "the keyboard is on the list");
+    tap(&app, "Down");
+    tap(&app, "Down");
+    tap(&app, "Enter");
+    settle();
+    assert_eq!(read_state(|state| return state.route), Route::Licenses);
+    assert!(has_type(&app, "LicensesPage"));
+    assert!(app.get_licenses_lines().row_count() > 0, "the notice text is loaded");
+    assert!(labelled(&app, "Licenses").accessible_checked().unwrap_or(false), "the Licenses row is selected");
+    labelled(&app, "Text size").invoke_accessible_default_action();
+    settle();
+    assert_eq!(read_state(|state| return state.route), Route::TextSize, "the Text size row opened its page");
+    assert_eq!(app.get_licenses_lines().row_count(), 0, "leaving Licenses released the notice text");
+    labelled(&app, "Memory for track levels").invoke_accessible_default_action();
+    settle();
+    assert_eq!(read_state(|state| return state.route), Route::Memory);
+    assert!(has_type(&app, "MemoryPage"));
+    assert!(labelled(&app, "Memory for track levels").accessible_checked().unwrap_or(false));
+    labelled(&app, "Licenses").invoke_accessible_default_action();
+    settle();
+    assert_eq!(read_state(|state| return state.route), Route::Licenses);
+    assert!(has_type(&app, "LicensesPage"));
+}
+
+/// A page opened narrow can switch rows after the window widens, and its Back works after it narrows again.
+/// Why:
+/// the widths change whether the Settings list is mounted beside a page.
+#[test]
+fn a_page_switched_after_widening_keeps_its_way_back_when_narrowed() {
+    let app = page_at(NARROW_WIDTH);
+    app.window().set_size(slint::PhysicalSize::new(WIDE_WIDTH as u32, WINDOW_HEIGHT as u32));
+    settle();
+    settle();
+    assert!(has_type(&app, "SettingsPage"), "the list is mounted beside the page");
+    labelled(&app, "Text size").invoke_accessible_default_action();
+    settle();
+    assert_eq!(read_state(|state| return state.route), Route::TextSize);
+    assert!(has_type(&app, "TextSizePage"));
+    app.window().set_size(slint::PhysicalSize::new(NARROW_WIDTH as u32, WINDOW_HEIGHT as u32));
+    settle();
+    settle();
+    assert!(!has_type(&app, "SettingsPage"));
+    click_center(&app, &labelled(&app, "Back"));
+    settle();
+    assert_eq!(read_state(|state| return state.route), Route::Settings);
+    tap(&app, "Enter");
+    settle();
+    assert_eq!(read_state(|state| return state.route), Route::TextSize, "the Text size row holds the keyboard");
+}
+
 //endregion

@@ -42,6 +42,8 @@ component MemoryRow inherits Rectangle {
     // Fires with the row's y inside its group and its height when the keyboard arrives on it.
     callback reveal(length, length);
     callback editing-changed(bool);
+    // Forwarded so the stepper drops its draft when Reset to Automatic is pressed.
+    in property <int> cancel-tick: 0;
 
     property <bool> stacked: self.width < root.stack-below;
     // Puts the keyboard on the number one frame after the page is created and laid out: a stop focused while the
@@ -86,6 +88,11 @@ component MemoryRow inherits Rectangle {
         edited(value) => { root.edited(value); }
         touched => { root.reveal(root.y, root.height); }
         editing-changed(editing) => { root.editing-changed(editing); }
+        cancel-tick: root.cancel-tick;
+    }
+    // Applies this row's open field draft before the page leaves.
+    public function commit-editing() {
+        controls.commit-editing();
     }
 }
 
@@ -118,6 +125,20 @@ export component MemoryPage inherits Rectangle {
     in property <float> pane-opacity: 1;
     // True while a number is being typed; the host lets Escape reach the field then instead of closing the page.
     in-out property <bool> number-editing: false;
+    // Changes when the Settings Back arrow is pressed beside this page, so the page applies its draft and leaves.
+    in property <int> leave-tick: 0;
+    // Changes when Reset to Automatic is pressed, so the open field drops its old draft.
+    property <int> cancel-tick: 0;
+
+    // Applies any open number field's draft before the page leaves, as leaving the field does.
+    public function commit-number-editing() {
+        memory-row.commit-editing();
+    }
+    // The Settings Back arrow beside the page applies the draft and leaves as this page's own Back does.
+    changed leave-tick => {
+        root.commit-number-editing();
+        root.back();
+    }
 
     // Fires with a step of -1 or 1 when a minus or plus button is pressed.
     callback step-memory(int);
@@ -186,9 +207,13 @@ export component MemoryPage inherits Rectangle {
                 mouse-cursor: pointer;
                 accessible-role: button;
                 accessible-label: "Back";
-                accessible-action-default => { root.back(); }
+                accessible-action-default => {
+                    root.commit-number-editing();
+                    root.back();
+                }
                 clicked => {
                     Focus.ring-visible = false;
+                    root.commit-number-editing();
                     root.back();
                 }
                 Tooltip {
@@ -201,7 +226,10 @@ export component MemoryPage inherits Rectangle {
                 y: 4px;
                 width: 56px;
                 height: 56px;
-                activated => { root.back(); }
+                activated => {
+                    root.commit-number-editing();
+                    root.back();
+                }
             }
             FocusRing {
                 x: 16px;
@@ -247,7 +275,7 @@ export component MemoryPage inherits Rectangle {
                 padding-right: root.side-margin;
                 spacing: root.row-gap;
 
-                MemoryRow {
+                memory-row := MemoryRow {
                     label: root.label;
                     value: root.value;
                     minimum: root.minimum;
@@ -264,6 +292,7 @@ export component MemoryPage inherits Rectangle {
                     increase => { root.step-memory(1); }
                     edited(value) => { root.set-memory(value); }
                     editing-changed(editing) => { root.number-editing = editing; }
+                    cancel-tick: root.cancel-tick;
                 }
 
                 // Reset to Automatic: one action back to the automatic size. At Automatic it does nothing, and says so
@@ -329,6 +358,7 @@ export component MemoryPage inherits Rectangle {
                         extra-key(event) => {
                             if (event.text == Key.Return || event.text == " ") {
                                 if (root.memory-chosen) {
+                                    root.cancel-tick += 1;
                                     root.reset-memory();
                                 }
                                 return true;
@@ -349,11 +379,13 @@ export component MemoryPage inherits Rectangle {
                         accessible-enabled: root.memory-chosen;
                         accessible-action-default => {
                             if (root.memory-chosen) {
+                                root.cancel-tick += 1;
                                 root.reset-memory();
                             }
                         }
                         clicked => {
                             Focus.ring-visible = false;
+                            root.cancel-tick += 1;
                             root.reset-memory();
                         }
                     }
