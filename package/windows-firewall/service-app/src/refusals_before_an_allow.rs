@@ -35,6 +35,17 @@ use crate::core::ServiceCore;
 /// ```
 use crate::data::UndoAction;
 /// What:
+///     `decisions_about_running_program` finds the decisions that fit a program,
+///     also when it sits behind a link.
+/// Why:
+///     A folder decision or a followed update has to count exactly as it does for the rules in Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { decisionsAboutRunningProgram } from './decisions_about_a_running_program.ts';
+/// ```
+use crate::decisions_about_a_running_program::decisions_about_running_program;
+/// What:
 ///     `outgoing_limit_covers` says whether a decision for one port or address fits a refusal,
 ///     and `port_protocol_matches` compares TCP and UDP.
 /// Why:
@@ -51,21 +62,20 @@ use crate::refusals_questions::{
 /// What:
 ///     `Action` tells allows from blocks,
 ///     `Direction` tells going out from visitors,
-///     `Rule` and `Target` are one decision and what it is about,
-///     and `answers_for_file` finds the decisions that fit a program.
+///     and `Rule` and `Target` are one decision and what it is about.
 /// Why:
-///     A folder decision or a followed update has to count exactly as it does for the rules in Windows.
+///     Only an allow takes refusals off the list,
+///     and one for a port is about visitors.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Direction, Rule, Target, answersForFile } from 'wfwc_rule_core';
+/// import { Action, Direction, Rule, Target } from 'wfwc_rule_core';
 /// ```
 use wfwc_rule_core::{
     Action,
     Direction,
     Rule,
     Target,
-    answers_for_file,
 };
 /// What:
 ///     `wfwc_service_messages::StoppedEntry` is one line of today's list.
@@ -120,12 +130,11 @@ fn allow_covers(
             _ => false,
         };
     }
-    let signer: Option<String> = core.signer_for_present(&entry.program);
     // `std::slice::from_ref` lends the one decision as a list of one, without copying it.
-    let fitting: Vec<&Rule> = answers_for_file(
+    let fitting: Vec<&Rule> = decisions_about_running_program(
+        core,
         std::slice::from_ref(rule),
         &entry.program,
-        signer.as_deref(),
         now_unix_seconds,
         current_boot_id,
     );

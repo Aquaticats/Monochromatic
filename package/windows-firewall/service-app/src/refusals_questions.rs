@@ -19,19 +19,30 @@
 /// ```
 use crate::core::ServiceCore;
 /// What:
-///     `wfwc_rule_core::{ Action, Limit, Rule, Target, answers_for_file }` are the answer values and matching.
+///     `crate::decisions_about_a_running_program::decisions_about_running_program` finds the answers
+///     about a program,
+///     also when it sits behind a link.
+/// Why:
+///     A refusal names the program by its real path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { decisionsAboutRunningProgram } from './decisions_about_a_running_program.ts';
+/// ```
+use crate::decisions_about_a_running_program::decisions_about_running_program;
+/// What:
+///     `wfwc_rule_core::{ Action, Limit, Target }` are the parts of a stored answer.
 /// Why:
 ///     Only our own blocking answer covering the port or address hides a refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Limit, Rule, Target, answersForFile } from 'wfwc-rule-core';
+/// import { Action, Limit, Target } from 'wfwc-rule-core';
 /// ```
 use wfwc_rule_core::{
     Action,
     Limit,
     Target,
-    answers_for_file,
 };
 /// What:
 ///     `wfwc_service_messages::{ RefusalProtocol, StoppedEntry }` are the refusal values.
@@ -64,11 +75,10 @@ pub(crate) fn entry_is_explained(
 ) -> bool {
     match entry.direction {
         wfwc_rule_core::Direction::Outgoing => {
-            let signer: Option<String> = core.signer_for_present(&entry.program);
-            let answers = answers_for_file(
+            let answers = decisions_about_running_program(
+                core,
                 core.data.rules.as_slice(),
                 &entry.program,
-                signer.as_deref(),
                 now_unix_seconds,
                 current_boot_id,
             );
@@ -101,11 +111,10 @@ pub(crate) fn entry_is_explained(
                     return true;
                 }
             }
-            let signer: Option<String> = core.signer_for_present(&entry.program);
-            let answers = answers_for_file(
+            let answers = decisions_about_running_program(
+                core,
                 core.data.rules.as_slice(),
                 &entry.program,
-                signer.as_deref(),
                 now_unix_seconds,
                 current_boot_id,
             );
@@ -197,11 +206,10 @@ pub(crate) fn question_allowed(
     if !matches!(entry.protocol, RefusalProtocol::Tcp | RefusalProtocol::Udp) {
         return false;
     }
-    let signer: Option<String> = core.signer_for_present(&entry.program);
-    let answers = answers_for_file(
+    let answers = decisions_about_running_program(
+        core,
         core.data.rules.as_slice(),
         &entry.program,
-        signer.as_deref(),
         now_unix_seconds,
         current_boot_id,
     );

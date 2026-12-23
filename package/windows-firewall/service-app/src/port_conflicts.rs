@@ -35,7 +35,6 @@ use wfwc_rule_core::{
     RuleConflict,
     Target,
     WindowsPath,
-    answers_for_file,
 };
 
 /// What:
@@ -56,11 +55,10 @@ pub(crate) fn listener_conflicts(
 ) -> Vec<RuleConflict> {
     let mut conflicts: Vec<RuleConflict> = Vec::new();
     for listener in listeners {
-        let signer: Option<String> = core.signer_for_present(listener);
-        let answers = answers_for_file(
+        let answers = crate::decisions_about_a_running_program::decisions_about_running_program(
+            core,
             core.data.rules.as_slice(),
             listener,
-            signer.as_deref(),
             now_unix_seconds,
             current_boot_id,
         );

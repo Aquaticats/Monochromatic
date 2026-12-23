@@ -168,6 +168,18 @@ mod core_stopped_view;
 /// ```
 pub mod data;
 /// What:
+///     `mod decisions_about_a_running_program` declares the file `src/decisions_about_a_running_program.rs`,
+///     which finds the decisions about a program that Windows names by its real path.
+/// Why:
+///     Listing,
+///     asking and forgetting refusals all have to know a program behind a link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./decisions_about_a_running_program`
+/// ```
+mod decisions_about_a_running_program;
+/// What:
 ///     `mod folders` declares the file `src/folders.rs` with folder scans and check scheduling.
 /// Why:
 ///     Folder notices and full checks update known program files.
