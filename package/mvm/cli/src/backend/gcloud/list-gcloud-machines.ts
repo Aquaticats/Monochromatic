@@ -5,9 +5,12 @@
  @module
  */
 
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
 import { VM_PREFIX, } from '../../config.ts';
 import { IncompleteListingError, } from '../../incomplete-listing.ts';
 import type { VmInfo, } from '../../list.ts';
+import { sweepGcloudFoldersOfGoneMachines, } from './leftover-folders.ts';
 import {
   INCOMPLETE_GCLOUD_MACHINE_LISTING_UNAVAILABLE,
   listGcloudMachineTypes,
@@ -18,6 +21,16 @@ import type { GcloudMachine, } from './types.ts';
 import { resolveGcloudZones, } from './zones.ts';
 
 //region Listing
+
+/**
+ Logger root for mvm after removing the package log shim.
+
+ @example
+ ```ts
+ const rl = tagged({ tag: gcloudList.name, l, });
+ ```
+ */
+const l = tagged({ tag: 'mvm', },);
 
 /**
  The unprefixed name of one Google Cloud machine whose full name carries mvm's
@@ -123,6 +136,7 @@ export async function gcloudList(): Promise<readonly VmInfo[]> {
       name: unprefixedName(machine,),
       region: machine.region,
       state: machine.status,
+      ...((machine.terminatesAt === undefined) ? {} : { terminatesAt: machine.terminatesAt, }),
       ...((type === undefined) ? {} : {
         memoryGiB: type.memoryGiB,
         vcpus: type.vcpus,
@@ -135,6 +149,21 @@ export async function gcloudList(): Promise<readonly VmInfo[]> {
       unavailable: INCOMPLETE_GCLOUD_MACHINE_LISTING_UNAVAILABLE,
     },);
   }
+  /**
+   Logger scoped to this listing so a folder sweep is attributable.
+   */
+  const rl = tagged({
+    tag: gcloudList.name,
+    l,
+  },);
+  await sweepGcloudFoldersOfGoneMachines({
+    machines: rows.map(function nameOf(row,) {
+      return row.name;
+    },),
+    project,
+    rl,
+    zones,
+  },);
   return rows;
 }
 

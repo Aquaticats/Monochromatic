@@ -186,6 +186,7 @@ async function dispatch(): Promise<void> {
        */
       const made = await backend.create({
         name: args.name,
+        ...(args.deleteAfter !== undefined ? { deleteAfter: args.deleteAfter, } : {}),
         ...(args.image !== undefined ? { image: args.image, } : {}),
         ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
         ...(args.location !== undefined ? { location: args.location, } : {}),

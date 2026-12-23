@@ -68,6 +68,7 @@ type StandInInstance = {
   readonly labels?: Readonly<Record<string, string>>;
   readonly disks?: readonly string[];
   readonly image?: string;
+  readonly terminationTimestamp?: string;
 };
 
 /**
@@ -458,6 +459,9 @@ function listInstances({
               ],
             },
           ],
+          ...((instance.terminationTimestamp === undefined) ? {} : {
+            scheduling: { terminationTimestamp: instance.terminationTimestamp, },
+          }),
           selfLink: `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`,
           status: instance.status ?? 'RUNNING',
           zone: `${API_BASE}/${project}/zones/${instance.zone}`,

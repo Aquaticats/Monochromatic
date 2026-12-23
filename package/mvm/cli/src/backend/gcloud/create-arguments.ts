@@ -319,18 +319,34 @@ export function gcloudMachineTypeArgs(attempt: GcloudCreateAttempt,): readonly s
 
 /**
  The provisioning flags one create passes: spot with the delete termination
- action, or the standard model with no termination action.
+ action, or the standard model with no termination action; a create that names
+ how long the machine may run also asks for the delete termination action on
+ either model, since Google Cloud requires it on a standard machine and defaults
+ a spot machine to stop.
 
  @param model - provisioning model being asked for
+
+ @param deleteAfter - how long Google Cloud lets the machine run before deleting it, or omitted
 
  @returns the provisioning flags
 
  @example
  ```ts
  gcloudProvisioningArgs('SPOT'); // ['--provisioning-model=SPOT', '--instance-termination-action=DELETE']
+ gcloudProvisioningArgs('STANDARD', '5m'); // ['--provisioning-model=STANDARD', '--instance-termination-action=DELETE', '--max-run-duration=5m']
  ```
  */
-export function gcloudProvisioningArgs(model: GcloudProvisioningModel,): readonly string[] {
+export function gcloudProvisioningArgs(
+  model: GcloudProvisioningModel,
+  deleteAfter?: string,
+): readonly string[] {
+  if (deleteAfter !== undefined) {
+    return [
+      `--provisioning-model=${model}`,
+      '--instance-termination-action=DELETE',
+      `--max-run-duration=${deleteAfter}`,
+    ];
+  }
   if (model === 'STANDARD')
     return ['--provisioning-model=STANDARD',];
   return [
@@ -345,6 +361,8 @@ export function gcloudProvisioningArgs(model: GcloudProvisioningModel,): readonl
  account, network route, labels, metadata, provisioning model, zone and project.
 
  @param attempt - zone and type attempt being made
+
+ @param deleteAfter - how long Google Cloud lets the machine run before deleting it, or omitted
 
  @param fullName - the machine's name with mvm's prefix
 
@@ -371,6 +389,7 @@ export function gcloudProvisioningArgs(model: GcloudProvisioningModel,): readonl
  */
 export function gcloudCreateArgs({
   attempt,
+  deleteAfter,
   fullName,
   image,
   imageProject,
@@ -382,6 +401,7 @@ export function gcloudCreateArgs({
   snapshot,
 }: {
   readonly attempt: GcloudCreateAttempt;
+  readonly deleteAfter?: string;
   readonly fullName: string;
   readonly image?: string;
   readonly imageProject?: string;
@@ -416,7 +436,10 @@ export function gcloudCreateArgs({
       guestName: fullName,
       publicKey,
     },),
-    ...gcloudProvisioningArgs(model,),
+    ...gcloudProvisioningArgs(
+      model,
+      deleteAfter,
+    ),
     `--zone=${attempt.zone}`,
     ...projectArgs,
   ];

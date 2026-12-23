@@ -104,6 +104,22 @@ const serverTypeOption = optional(
 
 /**
  TODO: deprecate Optique
+ Option parser for `--delete-after DURATION`, asking the provider to delete a
+ machine after that time whatever happens here.
+ */
+const deleteAfterOption = optional(
+  option(
+    '--delete-after',
+    string({ metavar: 'DURATION', },),
+    {
+      description:
+        message`After how long the provider deletes the machine whatever happens here, as the duration the provider's own flag takes (for example 30m or 1d2h3m4s); Google Cloud's Compute Engine machines support it, and every other backend refuses it`,
+    },
+  ),
+);
+
+/**
+ TODO: deprecate Optique
  Option parser for `--location LOCATION`, used by the cloud backends.
  Accepts a single location or a comma-separated fallback series.
  */
@@ -277,6 +293,7 @@ export const createCmd: SubcommandParser = command(
       from: fromOption,
       image: imageOption,
       serverType: serverTypeOption,
+      deleteAfter: deleteAfterOption,
       location: locationOption,
       needs: needsVmOption,
       network: networkOption,
@@ -289,6 +306,7 @@ export const createCmd: SubcommandParser = command(
       return {
         cmd: 'create',
         name: v.name,
+        ...(v.deleteAfter !== undefined ? { deleteAfter: v.deleteAfter, } : {}),
         ...((v.needs
           .length
           === 0) ? {} : { needs: v.needs, }),
