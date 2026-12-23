@@ -188,6 +188,18 @@ pub mod event_xml;
 /// ```
 pub mod firewall_rule;
 /// What:
+///     `mod folder_rights` declares the file `src/folder_rights.rs`,
+///     which decides from one folder's owner and access entries who may change it.
+/// Why:
+///     The service and the commands share this one decision,
+///     and it is tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folder_rights from './folder_rights.ts';
+/// ```
+pub mod folder_rights;
+/// What:
 ///     `mod folder_walk` declares the file `src/folder_walk.rs`,
 ///     which lists program files under a folder without looping on links.
 /// Why:
@@ -369,6 +381,35 @@ pub use firewall_rule::{
     windows_rule_from_firewall_rule,
 };
 /// What:
+///     `pub use folder_rights::{ ... }` passes the one folder rights decision to callers.
+/// Why:
+///     Both the service and the commands judge a folder through these names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { AccessEntry, FolderRights, TRUSTED_ACCOUNT_SIDS, accessIsTrustedOnly, ancestorFolderIsSafe, classifyFolderRights, folderIsAdminOnlyWritable, programFolderIsSafe, topFolderForeignWriter } from './folder_rights.ts';
+/// ```
+pub use folder_rights::{
+    ACE_TYPE_ALLOW,
+    ACE_TYPE_DENY,
+    ANCESTOR_REPLACE_RIGHTS_MASK,
+    AccessEntry,
+    CREATOR_OWNER_SID,
+    FolderRights,
+    INHERIT_ONLY_ACE_FLAG,
+    PROGRAM_READER_SIDS,
+    REPLACE_RIGHTS_MASK,
+    TRUSTED_ACCOUNT_SIDS,
+    WRITE_RIGHTS_MASK,
+    access_is_trusted_only,
+    ancestor_folder_is_safe,
+    classify_folder_rights,
+    folder_is_admin_only_writable,
+    is_trusted_account,
+    program_folder_is_safe,
+    top_folder_foreign_writer,
+};
+/// What:
 ///     `pub use folder_walk::{ ... }` passes the folder walk functions to callers at the crate root.
 /// Why:
 ///     Callers list program files with the short names.
@@ -447,18 +488,6 @@ pub use version_value::{
     string_from_wide_units,
 };
 
-/// What:
-///     `mod admin_folder_windows` declares the file `src/admin_folder_windows.rs`,
-///     which decides whether only trusted accounts can change a folder.
-/// Why:
-///     The raised removal trusts a folder in ProgramData only when an ordinary user cannot own or write it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as admin_folder_windows from './admin_folder_windows.ts';
-/// ```
-#[cfg(windows)]
-pub mod admin_folder_windows;
 /// What:
 ///     `mod app_paths_windows` declares the file `src/app_paths_windows.rs`,
 ///     which lists the programs Windows' App Paths names.
@@ -688,6 +717,18 @@ mod firewall_rollback;
 #[cfg(windows)]
 pub mod firewall_windows;
 /// What:
+///     `mod folder_access_windows` declares the file `src/folder_access_windows.rs`,
+///     which reads a path's owner and entries and decides its folder trust on Windows.
+/// Why:
+///     The service and the commands use this one Windows read and shared decision.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folder_access_windows from './folder_access_windows.ts';
+/// ```
+#[cfg(windows)]
+pub mod folder_access_windows;
+/// What:
 ///     `mod known_folder_windows` declares the file `src/known_folder_windows.rs`,
 ///     which asks Windows for ProgramData,
 ///     Program Files and LocalAppData.
@@ -774,17 +815,6 @@ pub mod signature_windows;
 #[cfg(windows)]
 pub mod start_menu_windows;
 
-/// What:
-///     `pub use admin_folder_windows::path_is_admin_only_folder` passes the trusted-folder check.
-/// Why:
-///     Callers check one folder with the short name on Windows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { pathIsAdminOnlyFolder } from './admin_folder_windows.ts';
-/// ```
-#[cfg(windows)]
-pub use admin_folder_windows::path_is_admin_only_folder;
 /// What:
 ///     `pub use app_paths_windows::app_path_programs` passes the App Paths reader.
 /// Why:
@@ -881,6 +911,23 @@ pub use firewall_windows::{
     apply_firewall_changes_with_progress,
     delete_firewall_rule,
     firewall_rules,
+};
+/// What:
+///     `pub use folder_access_windows::{ FolderState, inspect_dacl, inspect_folder_state, path_is_admin_only_folder }`
+///     passes the one Windows folder read and admin-only check.
+/// Why:
+///     Callers read owner and rights and ask the admin-only question with these short names on Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { FolderState, inspectDacl, inspectFolderState, pathIsAdminOnlyFolder } from './folder_access_windows.ts';
+/// ```
+#[cfg(windows)]
+pub use folder_access_windows::{
+    FolderState,
+    inspect_dacl,
+    inspect_folder_state,
+    path_is_admin_only_folder,
 };
 /// What:
 ///     `pub use known_folder_windows::{ local_app_data_folder, program_data_folder, program_files_folder }`

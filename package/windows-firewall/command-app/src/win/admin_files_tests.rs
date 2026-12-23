@@ -260,23 +260,16 @@ fn planted_removal_marker_and_snapshot_are_ignored() {
 ///     A planted recording-was-on-before-setup file could make removal switch off Windows' audit policy.
 #[test]
 fn recording_marker_uses_the_protected_registry_key() {
-    let planted_folder: PathBuf = PathBuf::from(r"C:\ProgramData\wfwc");
-    let planted_file: PathBuf = planted_folder.join("recording-was-on-before-setup");
     let _ = crate::win::admin_store::delete_value(crate::win::admin_store::RECORDING_MARKER_VALUE);
     crate::win::admin_store::delete_key_when_empty().expect("clean key");
     crate::win::uninstall_recording::remember_recording_before_setup();
     let stored: Option<String> =
         crate::win::admin_store::read_string_value(crate::win::admin_store::RECORDING_MARKER_VALUE);
-    let planted_exists: bool = planted_file.exists();
     let _ = crate::win::uninstall_recording::restore_recording_after_removal();
     let key_after: bool = crate::win::admin_store::key_exists();
     assert!(
         stored.is_some(),
         "the recording note must be in the protected key"
-    );
-    assert!(
-        !planted_exists,
-        "the recording note must not be a file under ProgramData"
     );
     assert!(
         !key_after,

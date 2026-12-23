@@ -48,6 +48,8 @@
 //!   recognizing paths and numbers and comparing names.
 //! - `word_lookup.rs`:
 //!   finding which program file or folder one typed word means.
+//! - `folder_permission_text.rs`:
+//!   the sentences a person reads when wfwc checks who may change a folder.
 //! - `screen/text.rs`:
 //!   spoken counts and times,
 //!   display width and safe external names.
@@ -161,6 +163,16 @@ pub mod answer_replacement;
 /// export * as file_fingerprint from './file_fingerprint.ts';
 /// ```
 pub mod file_fingerprint;
+/// What:
+///     `mod folder_permission_text` declares the sentences a person reads when wfwc checks who may change a folder.
+/// Why:
+///     The service and command share one owner of those words and one testdata file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as folder_permission_text from './folder_permission_text.ts';
+/// ```
+pub mod folder_permission_text;
 /// What:
 ///     `mod install_layout` declares the install marker file name and texts this build owns.
 /// Why:

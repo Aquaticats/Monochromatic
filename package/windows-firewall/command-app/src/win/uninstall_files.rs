@@ -315,6 +315,20 @@ pub fn remove_install_folder() -> Result<RemovalFiles, String> {
 /// ```
 pub fn remove_data_folder() -> Result<(), String> {
     let base: PathBuf = crate::win::program_data_folder();
+    return remove_data_folder_in(base.as_path());
+}
+
+/// What:
+///     `remove_data_folder_in` deletes one data folder under the given base folder without following links.
+/// Why:
+///     Production passes Windows' ProgramData,
+///     and tests pass a disposable base of their own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeDataFolderIn(base: string): Result<void, string>
+/// ```
+fn remove_data_folder_in(base: &Path) -> Result<(), String> {
     let folder: PathBuf = base.join("wfwc");
     if let Ok(metadata) = std::fs::symlink_metadata(folder.as_path()) {
         if entry_is_directory(&metadata) {
@@ -330,8 +344,8 @@ pub fn remove_data_folder() -> Result<(), String> {
                 .map_err(|error| return format!("cannot remove the data file: {error}"))?;
         }
     }
-    remove_untrusted_siblings(base.as_path())?;
-    remove_old_running_copies(base.as_path());
+    remove_untrusted_siblings(base)?;
+    remove_old_running_copies(base);
     return Ok(());
 }
 

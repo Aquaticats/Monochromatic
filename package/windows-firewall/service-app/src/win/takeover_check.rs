@@ -66,6 +66,22 @@ use std::path::Path;
 /// ```
 use crate::takeover_trust::WatchFileTrust;
 /// What:
+///     `DaclReport` is the inspected owner,
+///     protection flag and foreign-account facts of one entry,
+///     and `inspect_dacl` reads them from a path.
+/// Why:
+///     The trust inspections call `inspect_dacl` on the watch file or record and on the data folder
+///     and copy those facts into `WatchFileTrust`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DaclReport, inspectDacl } from './acl.ts';
+/// ```
+use crate::win::acl::{
+    DaclReport,
+    inspect_dacl,
+};
+/// What:
 ///     `is_reparse_point` says whether one Windows file-system entry is a reparse point,
 ///     which is how Windows marks links and junctions.
 /// Why:
@@ -78,22 +94,6 @@ use crate::takeover_trust::WatchFileTrust;
 /// import { isReparsePoint } from './acl_data_folder.ts';
 /// ```
 use crate::win::acl_data_folder::is_reparse_point;
-/// What:
-///     `DaclReport` is the inspected owner,
-///     protection flag and foreign-account facts of one entry,
-///     and `inspect_dacl` reads them from a path.
-/// Why:
-///     The trust inspections call `inspect_dacl` on the watch file or record and on the data folder
-///     and copy those facts into `WatchFileTrust`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DaclReport, inspectDacl } from './acl_inspect.ts';
-/// ```
-use crate::win::acl_inspect::{
-    DaclReport,
-    inspect_dacl,
-};
 
 /// What:
 ///     `REPARSE_POINT_ATTRIBUTE` is the Windows file attribute marking links and junctions.

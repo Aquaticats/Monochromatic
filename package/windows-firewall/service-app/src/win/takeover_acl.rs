@@ -112,6 +112,16 @@ use crate::takeover_files::{
 /// import { apply_system_admin_dacl } from 'crate::win::acl';
 /// ```
 use crate::win::acl::apply_system_admin_dacl;
+/// What:
+///     `folder_permission_text` holds every folder refusal sentence a person reads.
+/// Why:
+///     The words live in rule core with accepted testdata rather than in this crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as text from 'wfwc-rule-core/folder_permission_text';
+/// ```
+use wfwc_rule_core::folder_permission_text as text;
 
 /// What:
 ///     `PROGRAM_FOLDER_SDDL` grants system and administrators full control and users read and execute.
@@ -149,7 +159,15 @@ fn apply_acl_text(
         )
     };
     if let Err(error) = converted {
-        return Err(format!("cannot build the data folder ACL: {error}"));
+        // What: Turn the Windows error into accepted text detail.
+        // Why: The rule-core sentence says the permission text itself was refused.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const detail: string = String(error);
+        // ```
+        let detail: String = error.to_string();
+        return Err(text::cannot_build_data_acl(detail.as_str()));
     }
     let mut present = windows::core::BOOL(0);
     let mut dacl: *mut ACL = std::ptr::null_mut();
@@ -162,7 +180,7 @@ fn apply_acl_text(
         unsafe {
             let _ = LocalFree(Some(HLOCAL(descriptor.0)));
         }
-        return Err("the built ACL has no DACL".to_string());
+        return Err(text::built_acl_has_no_dacl().to_string());
     }
     let wide: HSTRING = HSTRING::from(path.as_os_str());
     // SAFETY: the wide path and the descriptor's DACL live through the call.
@@ -182,11 +200,15 @@ fn apply_acl_text(
         let _ = LocalFree(Some(HLOCAL(descriptor.0)));
     }
     if status != ERROR_SUCCESS {
-        return Err(format!(
-            "cannot set the data ACL on {}: Windows error {}",
-            path.display(),
-            status.0
-        ));
+        // What: Turn the path into text for the accepted failure sentence.
+        // Why: The rule-core sentence names the folder and Windows' error number.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pathText: string = String(path);
+        // ```
+        let path_text: String = path.display().to_string();
+        return Err(text::cannot_set_data_acl(path_text.as_str(), status.0));
     }
     return Ok(());
 }

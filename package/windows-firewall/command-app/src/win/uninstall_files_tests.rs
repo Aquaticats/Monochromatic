@@ -58,15 +58,16 @@ use windows::Win32::Storage::FileSystem::{
 use std::process::Command;
 
 /// What:
-///     `remove_data_folder` is the removal cleanup under test.
+///     `remove_data_folder_in` is the removal cleanup under test on a disposable base folder.
 /// Why:
-///     The raised removal calls it to delete the data folder and old wfwc files.
+///     The raised removal calls the same cleanup with ProgramData,
+///     while these controls pass a folder of their own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { removeDataFolder } from './uninstall_files';
+/// import { removeDataFolderIn } from './uninstall_files';
 /// ```
-use super::remove_data_folder;
+use super::remove_data_folder_in;
 
 /// What:
 ///     `clear_path` removes a test folder,
@@ -131,11 +132,17 @@ fn make_junction(
 ///     and removal must not stop there and leave everything behind.
 #[test]
 fn remove_data_folder_removes_a_planted_file() {
-    let data_path: PathBuf = PathBuf::from(r"C:\ProgramData\wfwc");
-    clear_path(data_path.as_path());
+    let base: PathBuf = PathBuf::from(format!(
+        r"C:\wfwc-review-tests\{}-remove-planted-file",
+        std::process::id()
+    ));
+    clear_path(base.as_path());
+    std::fs::create_dir_all(base.as_path()).expect("create test base");
+    let data_path: PathBuf = base.join("wfwc");
     std::fs::write(data_path.as_path(), b"planted file").expect("plant a file at data path");
-    remove_data_folder().expect("removal must clear a planted data file");
+    remove_data_folder_in(base.as_path()).expect("removal must clear a planted data file");
     let data_exists: bool = data_path.exists();
+    clear_path(base.as_path());
     assert!(!data_exists, "the planted data file must be deleted");
 }
 
@@ -145,19 +152,23 @@ fn remove_data_folder_removes_a_planted_file() {
 ///     A junction named like the data folder must lose the link and leave its target alone.
 #[test]
 fn remove_data_folder_removes_a_link_without_following_its_target() {
-    let data_path: PathBuf = PathBuf::from(r"C:\ProgramData\wfwc");
-    let target: PathBuf = PathBuf::from(r"C:\wfwc-review-tests\removal-link-target");
+    let base: PathBuf = PathBuf::from(format!(
+        r"C:\wfwc-review-tests\{}-remove-link",
+        std::process::id()
+    ));
+    clear_path(base.as_path());
+    std::fs::create_dir_all(base.as_path()).expect("create test base");
+    let data_path: PathBuf = base.join("wfwc");
+    let target: PathBuf = base.join("link-target");
     let kept_file: PathBuf = target.join("keep.txt");
-    clear_path(data_path.as_path());
-    clear_path(target.as_path());
     std::fs::create_dir_all(target.as_path()).expect("create link target");
     std::fs::write(kept_file.as_path(), b"keep").expect("write link target file");
     make_junction(data_path.as_path(), target.as_path());
-    remove_data_folder().expect("removal must remove a planted junction");
+    remove_data_folder_in(base.as_path()).expect("removal must remove a planted junction");
     let data_exists: bool = std::fs::symlink_metadata(data_path.as_path()).is_ok();
     let kept_exists: bool = kept_file.exists();
     clear_path(data_path.as_path());
-    clear_path(target.as_path());
+    clear_path(base.as_path());
     assert!(!data_exists, "the data path junction must be deleted");
     assert!(kept_exists, "a link target must never be deleted");
 }
