@@ -23,6 +23,18 @@
 /// // import type { GuestBackendKind } from './rented_options_guest_backend_kind.rs';
 /// ```
 use crate::rented_options_guest_backend_kind::GuestBackendKind;
+/// Import the builder of the deletion words.
+/// What:
+///     `delete_after_words_of` turns a backend and a length of time into `--delete-after` words,
+///     capped at the longest time Google Cloud accepts.
+/// Why:
+///     the gate and the other rented actions say the deletion time the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { deleteAfterWordsOf } from './rented_machine_delete_after.rs';
+/// ```
+use crate::rented_machine_delete_after::delete_after_words_of;
 /// Import the default checks deadline used when a call names none,
 /// so the default create words and the kept machine's following call share one value.
 /// What:
@@ -267,39 +279,25 @@ pub const GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS: i64 = PREPARE_TIMEOUT_MS
     + UNREADABLE_LOG_BOUND_MS
     + RECIPE_STEP_TIMEOUT_MS;
 /// What:
-///  `GCLOUD_MAX_DELETE_AFTER_SECONDS` is the longest run time Google Cloud Compute Engine accepts,
-///  120 days in seconds.
-/// Why:
-///  `package/mvm/cli/README.md` records Google's run-time limits as 30 seconds to 120 days,
-///  so a huge caller deadline still asks for an accepted duration instead of refusing a call someone could make before.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const GCLOUD_MAX_DELETE_AFTER_SECONDS = 120 * 24 * 60 * 60;
-/// ```
-pub const GCLOUD_MAX_DELETE_AFTER_SECONDS: u64 = 120 * 24 * 60 * 60;
-
-/// What:
-///  `gate_machine_delete_after_seconds_of` derives one Google Cloud machine's deletion time in whole seconds.
+///  `gate_machine_delete_after_milliseconds_of` derives how long one gate or checks machine may be needed.
 /// Why:
 ///  a gate or checks call sets it from the step bounds plus its checks deadline,
 ///  and a kept machine also reserves one following call because a later create does not extend its life.
+///  The answer is an `f64` (TS's `number`) because the deadline is one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function gateMachineDeleteAfterSecondsOf({ checksDeadlineSeconds, keepMachine }) {
+/// function gateMachineDeleteAfterMillisecondsOf({ checksDeadlineSeconds, keepMachine }) {
 ///   const current = GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS + checksDeadlineSeconds * 1000;
-///   const total = keepMachine
+///   return keepMachine
 ///     ? current + GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS + Math.max(checksDeadlineSeconds, DEFAULT_CHECKS_DEADLINE_SECONDS) * 1000
 ///     : current;
-///   if (!Number.isFinite(total) || total >= GCLOUD_MAX_DELETE_AFTER_SECONDS * 1000) return GCLOUD_MAX_DELETE_AFTER_SECONDS;
-///   return Math.ceil(total / 1000);
 /// }
 /// ```
-pub fn gate_machine_delete_after_seconds_of(
+fn gate_machine_delete_after_milliseconds_of(
     checks_deadline_seconds: f64,
     keep_machine: bool,
-) -> u64 {
+) -> f64 {
     // What: `current_milliseconds` is the step-bound sum plus this call's checks deadline in milliseconds.
     // Why:  the machine must live through this call's own steps and its checks deadline.
     //
@@ -317,7 +315,7 @@ pub fn gate_machine_delete_after_seconds_of(
     // ```ts
     // const total = keepMachine ? current + GATE_DELETE_AFTER_STEP_BOUNDS_MILLISECONDS + Math.max(checksDeadlineSeconds, DEFAULT_CHECKS_DEADLINE_SECONDS) * 1000 : current;
     // ```
-    let total_milliseconds: f64 = if keep_machine {
+    return if keep_machine {
         let following_deadline_seconds: f64 = checks_deadline_seconds.max(
             DEFAULT_CHECKS_DEADLINE_SECONDS as f64,
         );
@@ -327,32 +325,6 @@ pub fn gate_machine_delete_after_seconds_of(
     } else {
         current_milliseconds
     };
-    // What: `max_milliseconds` is the provider's own 120-day limit expressed in milliseconds.
-    // Why:  Google Cloud refuses a longer run-time limit, and a person can pass a huge checks deadline today.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const maxMilliseconds = GCLOUD_MAX_DELETE_AFTER_SECONDS * 1000;
-    // ```
-    let max_milliseconds: f64 = (GCLOUD_MAX_DELETE_AFTER_SECONDS as f64) * 1_000.0;
-    // What: `return GCLOUD_MAX_DELETE_AFTER_SECONDS` caps a non-finite or too-long total at Google's longest accepted time.
-    // Why:  a huge deadline must still create a machine, as it did before the deletion option was passed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!Number.isFinite(total) || total >= maxMilliseconds) return GCLOUD_MAX_DELETE_AFTER_SECONDS;
-    // ```
-    if !total_milliseconds.is_finite() || total_milliseconds >= max_milliseconds {
-        return GCLOUD_MAX_DELETE_AFTER_SECONDS;
-    }
-    // What: `(total_milliseconds / 1_000.0).ceil()` turns milliseconds into whole seconds rounded up.
-    // Why:  rounding up keeps the machine alive through the full bound rather than deleting it early.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return Math.ceil(total / 1000);
-    // ```
-    return (total_milliseconds / 1_000.0).ceil() as u64;
 }
 
 /// What:
@@ -364,8 +336,7 @@ pub fn gate_machine_delete_after_seconds_of(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function gateMachineDeleteAfterWords({ backend, checksDeadlineSeconds, keepMachine }) {
-///   if (backend.kind !== 'gcloud') return [];
-///   return ['--delete-after', `${gateMachineDeleteAfterSecondsOf({ checksDeadlineSeconds, keepMachine })}s`];
+///   return deleteAfterWordsOf(backend.kind, gateMachineDeleteAfterMillisecondsOf({ checksDeadlineSeconds, keepMachine }));
 /// }
 /// ```
 pub fn gate_machine_delete_after_words(
@@ -373,17 +344,11 @@ pub fn gate_machine_delete_after_words(
     checks_deadline_seconds: f64,
     keep_machine: bool,
 ) -> Vec<String> {
-    if backend != GuestBackendKind::Gcloud {
-        return Vec::new();
-    }
-    let seconds: u64 = gate_machine_delete_after_seconds_of(
+    let milliseconds: f64 = gate_machine_delete_after_milliseconds_of(
         checks_deadline_seconds,
         keep_machine,
     );
-    return vec![
-        "--delete-after".to_string(),
-        format!("{seconds}s"),
-    ];
+    return delete_after_words_of(backend, milliseconds);
 }
 
 /// What:
