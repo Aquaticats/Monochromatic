@@ -135,8 +135,7 @@ pub(super) fn record_claim(
 /// ```ts
 /// export function finalizeJob(state: JobState): FolderJobResult { ... }
 /// ```
-pub(super) fn finalize_job(state: JobState) -> FolderJobResult {
-    let mut state = state;
+pub(super) fn finalize_job(mut state: JobState) -> FolderJobResult {
     let outcomes: Vec<FolderOutcome> = state
         .outcomes
         .into_iter()

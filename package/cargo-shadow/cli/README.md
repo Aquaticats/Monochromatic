@@ -2978,8 +2978,7 @@ Six mechanisms
   and `.fingerprint`,
   `build`,
   `deps` and `incremental`.
-  The newest modification or status-change time of those directories and files is taken,
-  and for files also the access time.
+  The newest modification time of those directories and files is taken.
   Cargo has no single file every build writes:
   a unit that runs gets a new `.timestamp` mtime and rewritten fingerprint and dep-info files
   (`src/compiler/mod.rs:484`,
@@ -2998,10 +2997,7 @@ Six mechanisms
   and the lock files are opened without a write (`src/compiler/layout.rs:178-201`,
   `src/util/flock.rs:248-251`),
   so opening a lock changes no time.
-  Taking the newest of those times,
-  including status-change and file read times,
-  errs toward keeping a folder in use:
-  a metadata change or a read of `.rustc_info.json` moves a time later.
+  A metadata change or a read of `.rustc_info.json` moves no modification time here.
   A rebuild that changes only files deep inside a unit directory leaves all of these fixed paths alone and is missed,
   which errs toward removing that folder sooner than a deep read would.
 

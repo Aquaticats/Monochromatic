@@ -34,12 +34,8 @@
 /// the device and inode of an open entry,
 /// and the argument bytes of a command line.
 use std::{
-    ffi::OsStr,
     fs,
-    os::unix::{
-        ffi::OsStrExt,
-        fs::MetadataExt,
-    },
+    os::unix::fs::MetadataExt,
     path::{
         Path,
         PathBuf,
@@ -53,6 +49,11 @@ use crate::lean_identity::{
     Identity,
     identity_of,
 };
+
+/// The command-line evidence of the scan.
+mod command_line;
+/// Imports the command-line read and its path match.
+use self::command_line::note_command_line;
 
 /// The suffix `/proc` appends to the link of a file that was unlinked while open.
 const DELETED_SUFFIX: &str = " (deleted)";
@@ -309,88 +310,6 @@ fn scan_foreign(
         }
     }
     note_command_line(report, pid, entry, roots);
-}
-
-/// What:
-/// `fn argument_path_under(argument: &[u8], root: &Path) -> Option<PathBuf>` is the path an argument names below `root`,
-/// when it names one.
-/// Why:
-/// A readable command line that names a path inside a folder is evidence of use,
-/// and matching only at a path boundary avoids reading `/base/tree-other` as a path in `/base/tree`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const argumentPathUnder = (arg: Buffer, root: string): string | undefined => { ... }
-/// ```
-fn argument_path_under(
-    argument: &[u8],
-    root: &Path,
-) -> Option<PathBuf> {
-    let root_bytes: &[u8] = root.as_os_str().as_bytes();
-    if root_bytes.is_empty() {
-        return None;
-    }
-    let mut start: usize = 0;
-    while start + root_bytes.len() <= argument.len() {
-        if &argument[start..start + root_bytes.len()] != root_bytes {
-            start += 1;
-            continue;
-        }
-        let after: usize = start + root_bytes.len();
-        let boundary_after: bool = after == argument.len() || argument[after] == b'/';
-        let boundary_before: bool = start == 0
-            || matches!(
-                argument[start - 1],
-                b' ' | b'\t' | b'=' | b':' | b'\'' | b'"' | b'(' | b','
-            );
-        if boundary_after && boundary_before {
-            let mut end: usize = after;
-            while end < argument.len()
-                && !matches!(argument[end], b' ' | b'\t' | b'\'' | b'"' | b'(' | b')' | b',')
-            {
-                end += 1;
-            }
-            return Some(PathBuf::from(OsStr::from_bytes(&argument[start..end])));
-        }
-        start += 1;
-    }
-    return None;
-}
-
-/// What:
-/// `fn note_command_line(report, pid, entry, roots)` records one readable command line argument that names a path under a root.
-/// Why:
-/// The owner's rule of 2026-12-23 names a command line that names a path in the folder as evidence that keeps it;
-/// an unreadable command line is evidence of nothing and keeps nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function noteCommandLine(report: ScanReport, pid: number, entry: string, roots: string[]): void { let bytes; try { bytes = readFileSync(join(entry, 'cmdline')); } catch { return; } for (const arg of bytes.toString().split('\0')) for (const root of roots) { const found = argumentPathUnder(Buffer.from(arg), root); if (found) { report.uses.push({ pid, how: 'cmdline', path: found }); return; } } }
-/// ```
-fn note_command_line(
-    report: &mut ScanReport,
-    pid: i32,
-    entry: &Path,
-    roots: &[PathBuf],
-) {
-    let Ok(arguments) = fs::read(entry.join("cmdline")) else {
-        return;
-    };
-    for argument in arguments.split(|byte| return *byte == 0) {
-        if argument.is_empty() {
-            continue;
-        }
-        for root in roots {
-            if let Some(found) = argument_path_under(argument, root) {
-                report.uses.push(ProcessUse {
-                    pid,
-                    how: "cmdline",
-                    path: found,
-                });
-                return;
-            }
-        }
-    }
 }
 
 /// What:

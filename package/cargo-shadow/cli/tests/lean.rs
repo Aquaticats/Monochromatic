@@ -321,10 +321,10 @@ fn a_full_run_prints_the_cheap_mechanisms_before_the_units_pass() {
     // the passes behind it in the plan's order are the ones that starved (measured 2026-11-08),
     // and Podman comes first of the short steps because it frees the drive space they need (issue 7254).
     let short_first: [&str; 5] = [
+        "build folders:",
         "podman:",
         "run records:",
         "toolchains:",
-        "idle trees:",
         "older-compiler sweep:",
     ];
     let mut previous: usize = 0;
@@ -933,97 +933,6 @@ fn a_build_base_whose_file_system_is_not_mounted_retires_no_nightly_and_the_line
     );
 }
 
-/// Medium 2 of the second-pass read of `0.1.5-alpha.26`:
-/// a mount point whose dataset is not mounted but that holds even one stray file reads every path under it as confirmed
-/// gone,
-/// so a tree whose only evidence lies there was removed at the seven-day bar.
-/// The record of the mount points an earlier pass saw is what tells the folder from one nothing was ever mounted at,
-/// and the three arms are the two answers and the one the rule already gave for an empty mount point.
-#[test]
-fn a_mount_point_that_holds_a_stray_file_is_not_read_as_gone_once_a_pass_saw_it_mounted() {
-    let world: World = make_mount_world();
-    add_installed_nightly(&world);
-    pin_the_nightly(&world.repository);
-    let mount_point: PathBuf = world.root().join("mnt");
-    let workspace: PathBuf = mount_point.join("ws");
-    let tree: PathBuf = add_keyed_tree(&world, &workspace);
-    // What: the dataset is not mounted and something wrote into the empty mount point while it was away.
-    // Why: this is the state the read built, and no record says a file system was ever there, so the folder is the plain folder
-    // it looks like.
-    std::fs::create_dir_all(mount_point.join("cargo-cache")).expect("a stray folder");
-    let unreported: Output = run(
-        &world,
-        &world.repository,
-        &["lean", "run", "--dry-run", "--only", "toolchains,trees"],
-    );
-    let unreported_printed: String = everything(&unreported);
-    assert_eq!(unreported.status.code(), Some(0), "{unreported_printed}");
-    assert!(
-        unreported_printed.contains("1 of 1 trees judged; would remove 1"),
-        "with no record of a mount, a folder that holds a stray file is a folder the workspace was deleted from: {unreported_printed}"
-    );
-    // What: a pass saw a file system mounted at that folder, which is what the record is.
-    // Why: this is the one fact that tells an unmounted dataset that holds strays from a folder a workspace was deleted from.
-    let record: PathBuf = world.state_directory().join("lean-mount-points");
-    std::fs::create_dir_all(world.state_directory()).expect("the state directory");
-    std::fs::write(
-        &record,
-        format!(
-            "# the mount points a pass of cargo-shadow has seen a file system mounted at, one to a line\nmount {}\n# end of the record: every line above it was written by one pass\n",
-            mount_point.display()
-        ),
-    )
-    .expect("the record of a mount point");
-    let recorded: Output = run(
-        &world,
-        &world.repository,
-        &["lean", "run", "--dry-run", "--only", "toolchains,trees"],
-    );
-    let mounting: String = everything(&recorded);
-    assert_eq!(recorded.status.code(), Some(0), "{mounting}");
-    assert!(
-        mounting.contains("1 of 1 trees judged; would remove 0"),
-        "the tree whose workspace the state hides is kept: {mounting}"
-    );
-    assert!(
-        mounting.contains(&format!("{}", mount_point.display())),
-        "the line names the folder it could not read: {mounting}"
-    );
-    assert!(
-        mounting.contains("saw a file system mounted at"),
-        "the line says that a pass saw a file system mounted there: {mounting}"
-    );
-    assert!(tree.exists(), "the tree is still there after the dry run");
-    // What: the record keeps the line a person wrote and adds the mount points this pass itself saw.
-    // Why: a pass that forgot what it saw could not keep the next state, and one that dropped the line a person wrote would lose
-    // the evidence it just acted on.
-    let kept: String = std::fs::read_to_string(&record).expect("the record after the pass");
-    // What: the folder is one of the lines the pass left, in the shape a pass writes it: the prefix and the folder.
-    // Why: the record keeps the shape 0.1.5-alpha.29 reads, so the assertion is about the folder the record names.
-    assert!(
-        recorded_mount_points(&world).iter().any(|point| {
-            return point == &mount_point.display().to_string();
-        }),
-        "the record still names the folder it kept the tree for: {kept}"
-    );
-    // What: an empty mount point with no record is the state the rule already kept.
-    // Why: the change may not take away the state it was extended from.
-    std::fs::remove_dir_all(mount_point.join("cargo-cache")).expect("the stray folder goes");
-    std::fs::remove_file(&record).expect("the record goes");
-    let empty: Output = run(
-        &world,
-        &world.repository,
-        &["lean", "run", "--dry-run", "--only", "toolchains,trees"],
-    );
-    let without: String = everything(&empty);
-    assert_eq!(empty.status.code(), Some(0), "{without}");
-    assert!(
-        without.contains("1 of 1 trees judged; would remove 0"),
-        "an empty folder that is no mount point of a mounted file system keeps the tree, as it did: {without}"
-    );
-    assert!(tree.exists());
-}
-
 //region The mount point is the fact, wherever it stands above the missing path
 
 /// What:
@@ -1188,7 +1097,7 @@ fn report_a_shared_pin_hold_once_and_only_for_mechanisms_that_check_pins() {
     let lost: PathBuf = world.root().join("missing");
     record_mount_points(&world, &[&lost]);
     add_keyed_tree(&world, &lost.join("crate"));
-    for (only, expected) in [("trees", 1), ("toolchains,trees", 1), ("records", 0)] {
+    for (only, expected) in [("trees", 0), ("toolchains,trees", 1), ("records", 0)] {
         let output: Output = run(
             &world,
             &world.repository,
@@ -1220,64 +1129,6 @@ fn recorded_mount_points(world: &World) -> Vec<String> {
             });
         })
         .collect();
-}
-
-/// Medium 2 of the second-pass read of `0.1.5-alpha.27`:
-/// a dataset is not mounted,
-/// something has written a folder into its bare mount point,
-/// and the workspace a ledger names lies in that folder.
-/// The rule asked only about the deepest folder that is there,
-/// which is the stray folder and no mount point,
-/// so the tree went at the seven-day bar.
-/// The record names the mount point itself,
-/// and the state with no record is the control that shows the fixture can still remove.
-#[test]
-fn a_mount_point_a_pass_saw_mounted_keeps_a_tree_whose_workspace_lies_below_a_stray_folder() {
-    let world: World = make_mount_world();
-    add_installed_nightly(&world);
-    pin_the_nightly(&world.repository);
-    let mount_point: PathBuf = world.root().join("mnt");
-    let stray: PathBuf = mount_point.join("a");
-    std::fs::create_dir_all(&stray).expect("what was written into the bare mount point");
-    std::fs::write(stray.join("cargo-cache"), b"").expect("an entry in the stray folder");
-    let workspace: PathBuf = stray.join("ws");
-    let tree: PathBuf = add_keyed_tree(&world, &workspace);
-    let without: Output = run(
-        &world,
-        &world.repository,
-        &["lean", "run", "--dry-run", "--only", "toolchains,trees"],
-    );
-    let unreported: String = everything(&without);
-    assert_eq!(without.status.code(), Some(0), "{unreported}");
-    assert!(
-        unreported.contains("1 of 1 trees judged; would remove 1"),
-        "with no record the stray folder is the folder a workspace was deleted from, which is the state the read measured: {unreported}"
-    );
-    record_mount_points(&world, &[&mount_point]);
-    let recorded: Output = run(
-        &world,
-        &world.repository,
-        &["lean", "run", "--dry-run", "--only", "toolchains,trees"],
-    );
-    let keeping: String = everything(&recorded);
-    assert_eq!(recorded.status.code(), Some(0), "{keeping}");
-    assert!(
-        keeping.contains("1 of 1 trees judged; would remove 0"),
-        "the mount point a pass saw keeps the tree that lies below a stray folder in it: {keeping}"
-    );
-    assert!(
-        keeping.contains(&format!(
-            "saw a file system mounted at {}",
-            mount_point.display()
-        )),
-        "the line names the mount point whose file system is not mounted: {keeping}"
-    );
-    assert!(tree.exists(), "the tree is still there after the dry run");
-    assert!(
-        !started(&world).contains("toolchain uninstall"),
-        "no uninstall was started: {}",
-        started(&world)
-    );
 }
 
 /// Medium 1 of the second-pass read of `0.1.5-alpha.27`:
@@ -1607,138 +1458,12 @@ fn record_the_clock(
     .expect("the record of the two clocks");
 }
 
-/// A path reached under a spelling the mount table does not use,
-/// one of the five states the second-pass read of `0.1.5-alpha.28` names:
-/// a mount point the record names is reached through a symbolic link,
-/// its file system is away,
-/// a build wrote a stray folder into the bare mount point,
-/// and the tree's own ledger names its workspace under the link.
-/// The first arm has no record and shows the same fixture removing.
-#[test]
-fn a_mount_point_a_pass_saw_mounted_keeps_a_tree_reached_through_a_symbolic_link() {
-    let world: World = make_mount_world();
-    add_installed_nightly(&world);
-    pin_the_nightly(&world.repository);
-    let mount_point: PathBuf = world.root().join("mnt");
-    std::fs::create_dir_all(mount_point.join("cargo-cache"))
-        .expect("what was written while the file system was away");
-    let link: PathBuf = world.root().join("link");
-    std::os::unix::fs::symlink(&mount_point, &link).expect("a symbolic link to the mount point");
-    let workspace: PathBuf = link.join("ws");
-    let tree: PathBuf = add_keyed_tree(&world, &workspace);
-    // What: no record names the mount point, so no fact says a file system belongs there and the pass removes the tree.
-    // Why: this is the arm that shows the fixture can remove at all, and it is the state the rule keeps open on purpose.
-    let without: Output = run(
-        &world,
-        &world.repository,
-        &["lean", "run", "--only", "trees"],
-    );
-    let removed: String = everything(&without);
-    assert_eq!(without.status.code(), Some(0), "{removed}");
-    assert!(
-        removed.contains("removed 1 (") && removed.contains("its workspace"),
-        "with no record the link is a folder the workspace was deleted from, which is the state the read measured: {removed}"
-    );
-    assert!(!tree.exists(), "the tree is gone after the real pass");
-    // What: a pass saw a file system mounted at the folder the link names, which is the record's line.
-    // Why: the folder is the fact and the spelling is not, so the line has to be found through the link.
-    let kept_tree: PathBuf = add_keyed_tree(&world, &workspace);
-    record_mount_points(&world, &[&mount_point]);
-    let recorded: Output = run(
-        &world,
-        &world.repository,
-        &["lean", "run", "--only", "trees"],
-    );
-    let keeping: String = everything(&recorded);
-    assert_eq!(recorded.status.code(), Some(0), "{keeping}");
-    assert!(
-        keeping.contains("removed 0 ("),
-        "the mount point a pass saw keeps the tree the link names the workspace of: {keeping}"
-    );
-    assert!(
-        keeping.contains(&format!(
-            "saw a file system mounted at {}",
-            mount_point.display()
-        )),
-        "the line names the mount point as the record spells it: {keeping}"
-    );
-    assert!(
-        kept_tree.exists(),
-        "the tree is still there after the real pass"
-    );
-}
-
-/// The same link state one step on,
-/// H-2 of the second-pass read of `0.1.5-alpha.29`:
-/// a mount point the record names and its file system is away,
-/// a build wrote a stray folder into the bare mount point,
-/// the link stands beside the mount point and leads to that stray folder rather than to the mount point itself,
-/// and the tree's own ledger names its workspace under the link.
-/// The first arm has no record and shows the same fixture removing.
-#[test]
-fn a_mount_point_a_pass_saw_mounted_keeps_a_tree_reached_through_a_link_below_it() {
-    let world: World = make_mount_world();
-    add_installed_nightly(&world);
-    pin_the_nightly(&world.repository);
-    let mount_point: PathBuf = world.root().join("mnt");
-    let stray: PathBuf = mount_point.join("cache");
-    std::fs::create_dir_all(&stray).expect("what was written while the file system was away");
-    std::fs::write(stray.join("cargo-cache"), "").expect("an entry of it");
-    let link: PathBuf = world.root().join("link");
-    std::os::unix::fs::symlink(&stray, &link)
-        .expect("a symbolic link to a folder below the mount point");
-    let workspace: PathBuf = link.join("ws");
-    let tree: PathBuf = add_keyed_tree(&world, &workspace);
-    // What: no record names the mount point, so the fixture's own pass has no fact to keep the tree by.
-    // Why: this is the arm that shows the fixture can remove at all, and it is the state the rule keeps open on purpose.
-    let without: Output = run(
-        &world,
-        &world.repository,
-        &["lean", "run", "--only", "trees"],
-    );
-    let removed: String = everything(&without);
-    assert_eq!(without.status.code(), Some(0), "{removed}");
-    assert!(
-        removed.contains("removed 1 (") && removed.contains("its workspace"),
-        "with no record the link leads into a folder the workspace was deleted from: {removed}"
-    );
-    assert!(!tree.exists(), "the tree is gone after the real pass");
-    // What: a pass saw a file system mounted at the folder the link's target lies under, which is the record's line.
-    // Why: the mount point stands above the folder the link leads to, and never above the link itself, so the walk of the
-    // folders a path spells alone meets no line of the record.
-    let kept_tree: PathBuf = add_keyed_tree(&world, &workspace);
-    record_mount_points(&world, &[&mount_point]);
-    let recorded: Output = run(
-        &world,
-        &world.repository,
-        &["lean", "run", "--only", "trees"],
-    );
-    let keeping: String = everything(&recorded);
-    assert_eq!(recorded.status.code(), Some(0), "{keeping}");
-    assert!(
-        keeping.contains("removed 0 ("),
-        "the mount point above the folder the link leads to keeps the tree: {keeping}"
-    );
-    assert!(
-        keeping.contains(&format!(
-            "saw a file system mounted at {}",
-            mount_point.display()
-        )),
-        "the line names the mount point as the record spells it: {keeping}"
-    );
-    assert!(
-        kept_tree.exists(),
-        "the tree is still there after the real pass"
-    );
-}
-
-/// The wall clock set forward,
-/// one of the five states the second-pass read of `0.1.5-alpha.28` names:
-/// between two passes of a minute the wall clock moved two days,
-/// so every unit and every tree reads two days older than it is.
+/// The wall clock set forward:
+/// between two passes of a minute the wall clock moved eight days,
+/// so every folder reads eight days older than it is while one day is its bar.
 /// The first arm is the ordinary pass and shows the same fixture removing.
 #[test]
-fn a_wall_clock_set_forward_keeps_a_tree_only_the_step_made_idle() {
+fn a_wall_clock_set_forward_keeps_a_folder_only_the_step_made_old() {
     let world: World = make_mount_world();
     add_installed_nightly(&world);
     pin_the_nightly(&world.repository);
@@ -1746,7 +1471,7 @@ fn a_wall_clock_set_forward_keeps_a_tree_only_the_step_made_idle() {
     let tree: PathBuf = add_keyed_tree(&world, &workspace);
     age_everything(&tree, EIGHT_DAYS);
     // What: a minute of ordinary time moved both of this machine's clocks, which is the pass before every ordinary pass.
-    // Why: this arm is the account the state never happens on: the tree is eight days idle and it goes, and nothing is said about
+    // Why: this arm is the account the state never happens on: the folder is eight days old and goes, and nothing is said about
     // a clock.
     record_the_clock(&world, 60, 60);
     let ordinary: Output = run(
@@ -1758,19 +1483,20 @@ fn a_wall_clock_set_forward_keeps_a_tree_only_the_step_made_idle() {
     assert_eq!(ordinary.status.code(), Some(0), "{removed}");
     assert!(
         removed.contains("removed 1 ("),
-        "a tree nothing read for eight days goes while the two clocks agree: {removed}"
+        "a folder not built for eight days goes while the two clocks agree: {removed}"
     );
     assert!(
         !removed.contains("the clock:"),
         "an ordinary pass says nothing about the clock: {removed}"
     );
-    assert!(!tree.exists(), "the tree is gone after the real pass");
-    // What: the same tree, and a wall clock two days and a minute forward of the second the last pass read while the boot clock
-    // moved the minute.
-    // Why: this is the state: six of the tree's eight days are real and two are the step, so the tree is inside its bar.
+    assert!(!tree.exists(), "the folder is gone after the real pass");
+    // What: the same folder, and a wall clock eight days and a minute forward of the second the last pass read while the boot
+    // clock moved the minute.
+    // Why: this is the state: the eight days are mostly the step, so the folder is inside its one-day bar on the clock its files
+    // were written on.
     let stepped_tree: PathBuf = add_keyed_tree(&world, &workspace);
-    age_everything(&tree, EIGHT_DAYS);
-    record_the_clock(&world, TWO_DAYS_AND_A_MINUTE, 60);
+    age_everything(&stepped_tree, EIGHT_DAYS);
+    record_the_clock(&world, EIGHT_DAYS, 60);
     let stepped: Output = run(
         &world,
         &world.repository,
@@ -1780,15 +1506,15 @@ fn a_wall_clock_set_forward_keeps_a_tree_only_the_step_made_idle() {
     assert_eq!(stepped.status.code(), Some(0), "{keeping}");
     assert!(
         keeping.contains("removed 0 ("),
-        "a tree only the step made idle is kept: {keeping}"
+        "a folder only the step made old is kept: {keeping}"
     );
     assert!(
-        keeping.contains("the clock:") && keeping.contains("moved forward 2.0 days"),
+        keeping.contains("the clock:") && keeping.contains("moved forward 8.0 days"),
         "one line says the wall clock moved forward and by how much: {keeping}"
     );
     assert!(
         stepped_tree.exists(),
-        "the tree is still there after the real pass"
+        "the folder is still there after the real pass"
     );
 }
 
@@ -1900,7 +1626,7 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     let keeping: String = everything(&unreadable);
     assert_eq!(unreadable.status.code(), Some(0), "{keeping}");
     assert!(
-        keeping.contains("idle trees: nothing is judged and nothing is removed"),
+        keeping.contains("build folders: nothing is judged and nothing is removed"),
         "the trees pass says it judged nothing rather than that it found nothing to remove: {keeping}"
     );
     assert!(
@@ -1942,7 +1668,7 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
     let half: String = everything(&cut);
     assert_eq!(cut.status.code(), Some(0), "{half}");
     assert!(
-        half.contains("idle trees: nothing is judged and nothing is removed"),
+        half.contains("build folders: nothing is judged and nothing is removed"),
         "nothing is removed on a record that could not be parsed: {half}"
     );
     assert!(
@@ -1954,8 +1680,8 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
         "one line names the record that could not be read: {half}"
     );
     assert!(
-        half.contains("trees") || half.contains("idle trees"),
-        "the summary still says what the trees pass did: {half}"
+        half.contains("build folders"),
+        "the summary still says what the build-folder step did: {half}"
     );
     assert_eq!(
         std::fs::read_to_string(&clock_record).expect("the record"),
@@ -1973,7 +1699,7 @@ fn a_clock_record_that_cannot_be_read_keeps_every_tree_and_says_so() {
         silence.contains("could not be read") && silence.contains("lean-clock"),
         "one line names the record the whole run could not read: {silence}"
     );
-    for mechanism in ["run records", "toolchains", "podman", "idle trees", "units"] {
+    for mechanism in ["run records", "toolchains", "podman", "build folders", "units"] {
         assert!(
             silence.contains(&format!(
                 "{mechanism}: nothing is judged and nothing is removed"

@@ -1122,8 +1122,7 @@ controls (host runs through the shadow;
   and `.fingerprint`,
   `build`,
   `deps` and `incremental`.
-  The newest modification or status-change time is taken,
-  and for files also the access time.
+  The newest modification time of those paths is taken.
   Cargo source at commit `27b02cce6f8ff92dbf8656e555562a9f7af4c850` has no single file every build writes:
   a unit that runs gets a new `.timestamp` mtime and rewritten fingerprint and dep-info files
   (`src/compiler/mod.rs:484`,
@@ -1142,8 +1141,7 @@ controls (host runs through the shadow;
   `src/util/rustc.rs:215-238`) and written only when dirty;
   lock files are opened without a write (`src/compiler/layout.rs:178-201`,
   `src/util/flock.rs:248-251`).
-  Taking the newest fixed time including status-change and read times errs toward keeping a folder in use;
-  a rebuild that changes only files deep inside a unit directory leaves these fixed paths alone and is missed,
+  A rebuild that changes only files deep inside a unit directory leaves these fixed paths alone and is missed,
   which errs toward removing that folder sooner than a deep read would.
 - Process evidence follows the owner's rule of 2026-12-23:
   no list of program names,

@@ -6,8 +6,7 @@
 //! and the lock files and working directories inside each profile.
 //! Why:
 //! The step judges a folder without reading its contents.
-//! The stats use the newest of a directory's modification and status-change times,
-//! and also a file's access time,
+//! The stats use the newest modification time of these fixed paths,
 //! because:
 //! - a build that compiles a unit changes that unit's `.timestamp` file,
 //!   fingerprint hash and JSON,
@@ -26,18 +25,14 @@
 //! - every build that reaches Cargo's rustc info cache reads `<tree>/.rustc_info.json`
 //!   (`src/context/mod.rs:456-481`,
 //!   `src/util/rustc.rs:215-238`),
-//!   so its access time moves on a fresh build where the mount records reads,
 //!   while `Cache::drop` writes it only when its contents are dirty (`src/util/rustc.rs:303-314`);
 //! - Cargo's lock files are opened read-write/create without a write
 //!   (`src/compiler/layout.rs:178-201`,
 //!   `src/util/flock.rs:248-251`),
 //!   so opening them changes no time.
 //! No one fixed file is written by every build.
-//! Taking the newest time found,
-//!   including the status-change time,
-//! errs toward keeping a folder in use:
-//! a metadata change moves status-change time later and keeps the folder longer.
-//! A rebuild that changes only files inside a unit directory is missed by these fixed paths,
+//! A metadata change or a read of `.rustc_info.json` moves no modification time here,
+//! and a rebuild that changes only files inside a unit directory is missed by these fixed paths,
 //! which errs toward removing that folder sooner than a deep read would.
 //!
 //! In TS you'd write (pseudocode):
@@ -145,23 +140,20 @@ fn times_of(path: &Path) -> Result<Option<(bool, FileTimes)>, io::Error> {
 }
 
 /// What:
-/// `fn record(path: &Path, newest: &mut i64) -> Result<(), AgeUnknown>` raises `newest` to a path's newest time.
+/// `fn record(path: &Path, newest: &mut i64) -> Result<(), AgeUnknown>` raises `newest` to a path's modification time.
 /// Why:
-/// Directories take their modification and status-change times,
-/// not their access time,
-/// because listing a directory to find its profile directories would itself refresh that access time;
-/// files take their access time too,
-/// because Cargo reads `.rustc_info.json` on every build.
+/// A build writes or replaces files and changes the modification times of those paths and their directories;
+/// a status-change time is the hour the fixture or copy was made and a read time changes when a directory is listed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function record(path: string, newest: { value: number }): void { const found = timesOf(path); if (found === undefined) return; const t = Math.max(found.times.modified, found.times.changed, found.isDir ? 0 : found.times.accessed); newest.value = Math.max(newest.value, t); }
+/// function record(path: string, newest: { value: number }): void { const found = timesOf(path); if (found === undefined) return; newest.value = Math.max(newest.value, found.times.modified); }
 /// ```
 fn record(
     path: &Path,
     newest: &mut i64,
 ) -> Result<(), AgeUnknown> {
-    let (is_dir, times): (bool, FileTimes) = match times_of(path) {
+    let (_is_dir, times): (bool, FileTimes) = match times_of(path) {
         Ok(Some(found)) => found,
         Ok(None) => return Ok(()),
         Err(error) => {
@@ -171,11 +163,7 @@ fn record(
             });
         }
     };
-    let mut newest_here: i64 = times.modified.max(times.changed);
-    if !is_dir {
-        newest_here = newest_here.max(times.accessed);
-    }
-    *newest = (*newest).max(newest_here);
+    *newest = (*newest).max(times.modified);
     return Ok(());
 }
 
