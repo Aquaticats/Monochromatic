@@ -64,6 +64,7 @@ const asRoot = [
   'an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot',
   'untouched_clone::a_retry_destroys_a_clone_nobody_wrote_into_without_comparing_it',
   'untouched_clone::a_file_written_into_the_first_clone_keeps_it',
+  'untouched_clone::a_file_written_between_the_read_and_the_unmount_keeps_the_first_clone',
   'untouched_clone::a_same_sized_overwrite_in_the_first_clone_keeps_it',
   'untouched_clone::a_write_through_a_mapping_without_msync_keeps_the_first_clone',
   'untouched_clone::an_add_killed_before_it_recorded_the_new_clone_is_rolled_back_by_comparing',

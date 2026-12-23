@@ -56,6 +56,10 @@ use std::path::{
 /// each a key and a number or a nonce.
 const CLONE_WRITTEN_LIMIT: u64 = 1024;
 
+/// The hold-step word a guest control names to write into the copy after the read while it is mounted
+/// and before its unmount.
+const HOLD_BEFORE_THE_UNMOUNT_STEP: &str = "untouched-before-unmount";
+
 /// The hold-step word a guest control names to stop a settle between the unmount and the last read.
 const HOLD_AFTER_THE_UNMOUNT_STEP: &str = "untouched-unmounted";
 
@@ -260,6 +264,9 @@ fn ask_and_unmount(
         if !the_copy_holds_what_it_was_made_with(place.device, place.slot, record, made_with) {
             return Ok((AsItWasMade::ProveIt, lines));
         }
+        Stops::from_environment()
+            .and_then(|stops| return stops.hold(HOLD_BEFORE_THE_UNMOUNT_STEP))
+            .map_err(StepRefusal::refused)?;
         let (answer, unmount_lines) =
             unmount_a_recorded_clone(place.common_dir, place.destination, record, place.device)?;
         lines = unmount_lines;
@@ -270,9 +277,8 @@ fn ask_and_unmount(
         // The proof mounts the copy and names what stands in the slot's folder.
         return Ok((AsItWasMade::ProveIt, lines));
     }
-    let stops: Stops = Stops::from_environment().map_err(StepRefusal::refused)?;
-    stops
-        .hold(HOLD_AFTER_THE_UNMOUNT_STEP)
+    Stops::from_environment()
+        .and_then(|stops| return stops.hold(HOLD_AFTER_THE_UNMOUNT_STEP))
         .map_err(StepRefusal::refused)?;
     // A request left by a killed add would have the root handler mount the copy again.
     cancel_a_pending_mount(place.device, record.clone_dataset.as_str())

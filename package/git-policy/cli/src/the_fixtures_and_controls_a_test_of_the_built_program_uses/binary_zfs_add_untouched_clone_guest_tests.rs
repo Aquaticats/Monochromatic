@@ -154,11 +154,15 @@ fn a_retry_destroys_a_clone_nobody_wrote_into_without_comparing_it() {
     fixture.restore_the_proof_retry_file();
 }
 
-/// Write into the first clone while the add is held before its proof,
+/// Write into the first clone while the add is held at `at`,
 /// and require the settle to keep the clone,
 /// its snapshot and the written bytes.
+/// At `proof` the write is made before the settle reads anything;
+/// at `untouched-before-unmount` it is made after the read of the mounted clone,
+/// so only the read after the unmount can find it.
 fn a_write_into_the_first_clone_keeps_it(
     name: &str,
+    at: &str,
     file: &str,
     write: fn(&Path) -> Vec<u8>,
 ) {
@@ -168,14 +172,35 @@ fn a_write_into_the_first_clone_keeps_it(
     let fixture: Fixture = Fixture::prepare();
     let _restore = fixture.shared_restore(Some(name));
     fixture.prepare_the_real_handler();
-    let (child, release) = start_a_held_add(&fixture, name, "capture,proof");
-    let _at_proof: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
+    let history_before: String = pool_history(&fixture);
+    let holds: &str = match at {
+        "proof" => "capture,proof",
+        _later => "capture,proof,untouched-before-unmount",
+    };
+    let (child, release) = start_a_held_add(&fixture, name, holds);
+    let mut held: String = commit_at_the_capture_hold(&fixture, &child, release.as_path());
     let written: u64 = recorded_written_space(&fixture, name);
     assert_ne!(written, 0, "the clone counts written space since it was made");
+    if at != "proof" {
+        std::fs::write(release.as_path(), b"release\n").expect("the control releases the proof");
+        held = fixture.serve_the_real_handler_until_the_next_hold(
+            &child,
+            release.as_path(),
+            held.as_str(),
+        );
+    }
     let slot: PathBuf = fixture.slot(name);
     let wrote: Vec<u8> = write(slot.join(file).as_path());
-    std::fs::write(release.as_path(), b"release\n").expect("the control releases the proof");
-    fixture.serve_the_real_handler_until_end(&child);
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    let again: Option<String> = fixture.serve_the_real_handler_until_the_next_hold_or_end(
+        &child,
+        release.as_path(),
+        held.as_str(),
+    );
+    assert_eq!(
+        again, None,
+        "the add started again, so it destroyed the clone somebody wrote into"
+    );
     let output: Output = output_of_the_started_child(child);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     println!("MEASUREMENT zfs-add kept clone timing {}", last_add_timing(&fixture));
@@ -190,6 +215,11 @@ fn a_write_into_the_first_clone_keeps_it(
     let record: BindingRecord = fixture.binding(name).expect("the binding stands");
     assert!(fixture.dataset_stands(fixture.clone(name).as_str()));
     assert!(fixture.snapshot_stands(record.origin_snapshot.as_str()));
+    if at == "proof" {
+        // A clone the read of the mounted clone already finds written into is never unmounted.
+        let since: String = logged_since(&fixture, history_before.as_str());
+        assert!(!since.contains(":unmount\n"), "{since}");
+    }
     fixture.clear_the_slot(name);
     fixture.restore_the_proof_retry_file();
 }
@@ -251,13 +281,19 @@ fn overwrite_through_a_mapping(path: &Path) -> Vec<u8> {
 
 #[test]
 fn a_file_written_into_the_first_clone_keeps_it() {
-    a_write_into_the_first_clone_keeps_it("untouched-new-file", "person-note.txt", write_a_new_file);
+    a_write_into_the_first_clone_keeps_it(
+        "untouched-new-file",
+        "proof",
+        "person-note.txt",
+        write_a_new_file,
+    );
 }
 
 #[test]
 fn a_same_sized_overwrite_in_the_first_clone_keeps_it() {
     a_write_into_the_first_clone_keeps_it(
         "untouched-same-size",
+        "proof",
         PROOF_RETRY_FILE,
         overwrite_with_the_same_size,
     );
@@ -267,8 +303,19 @@ fn a_same_sized_overwrite_in_the_first_clone_keeps_it() {
 fn a_write_through_a_mapping_without_msync_keeps_the_first_clone() {
     a_write_into_the_first_clone_keeps_it(
         "untouched-mapping",
+        "proof",
         PROOF_RETRY_FILE,
         overwrite_through_a_mapping,
+    );
+}
+
+#[test]
+fn a_file_written_between_the_read_and_the_unmount_keeps_the_first_clone() {
+    a_write_into_the_first_clone_keeps_it(
+        "untouched-late-file",
+        "untouched-before-unmount",
+        "person-note.txt",
+        write_a_new_file,
     );
 }
 

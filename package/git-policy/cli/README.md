@@ -1038,9 +1038,26 @@ run the real Git unchanged.
   At mount it writes `<slot>.fill-tree` naming the origin snapshot.
   After leave-outs it writes `<slot>.left-out-changes` naming the trash and its manifest hash.
   After restore it writes `<slot>.restore-changes` naming removed paths and written paths with the stat data Git recorded.
-  An unmounted clone is mounted at its slot first,
-  always,
-  before the proof;
+  Right after a clone is made,
+  before anybody can mount it,
+  the add syncs the pool and writes what the clone counts as written since the origin snapshot to `<slot>.clone-written`
+  (it need not be zero:
+  [why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
+  A retry,
+  a fallback,
+  the rollback of a killed add and the settle of a clone whose worktree is gone first unmount the clone,
+  sync and read that value again.
+  The same value means nobody wrote:
+  the clone is destroyed at once,
+  with no watch on its folders and no second clone.
+  Any other value,
+  a read that fails,
+  and a clone with no such record (made by an older release,
+  or killed before the record was written) go to the proof that follows.
+  A mounted clone that already counts another value is not unmounted for this question.
+  A clone another mount namespace holds is handled as before.
+  An unmounted clone that reaches the proof is mounted at its slot first,
+  always;
   a slot folder holding anything other than an empty folder or the one expected `.git` pointer is refused by both the add and the root handler's sweep,
   naming the folder,
   a bounded escaped list of its entries and the ways forward,
