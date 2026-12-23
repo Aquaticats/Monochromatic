@@ -353,12 +353,14 @@ pub use rules::{
 pub use setup_screens::{
     firewall_kept_off_screen,
     setup_declined_again_screen,
+    setup_failed_screen,
     setup_holds_screen,
     setup_needs_administrator_screen,
     setup_nonterminal_screen,
     setup_offer_screen,
     setup_older_version_screen,
     setup_plan_screen,
+    setup_step_label,
     switch_firewall_confirmation_screen,
 };
 /// What:

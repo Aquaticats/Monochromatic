@@ -212,3 +212,79 @@ pub fn write_machine_path(
     };
     return Ok(());
 }
+/// What:
+///     `read_start_failure_reason` reads the service's last failed-start reason from the registry.
+/// Why:
+///     The service keeps the reason its start failed under its Parameters key,
+///     and setup shows that reason and what to do next.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readStartFailureReason(): string | undefined
+/// ```
+pub fn read_start_failure_reason() -> Option<String> {
+    let key_path: HSTRING = HSTRING::from("SYSTEM\\CurrentControlSet\\Services\\wfwc\\Parameters");
+    let mut key: HKEY = HKEY::default();
+    // SAFETY: the key path outlives the call and the key is closed below.
+    let opened = unsafe {
+        RegOpenKeyExW(
+            HKEY_LOCAL_MACHINE,
+            PCWSTR(key_path.as_ptr()),
+            None,
+            KEY_READ,
+            &mut key,
+        )
+    };
+    if opened != ERROR_SUCCESS {
+        return None;
+    }
+    let value_name: HSTRING = HSTRING::from("LastFailureReason");
+    let mut kind: REG_VALUE_TYPE = REG_VALUE_TYPE::default();
+    let mut size: u32 = 0;
+    // SAFETY: first query asks only for type and size.
+    let sized = unsafe {
+        RegQueryValueExW(
+            key,
+            PCWSTR(value_name.as_ptr()),
+            None,
+            Some(&mut kind),
+            None,
+            Some(&mut size),
+        )
+    };
+    if sized != ERROR_SUCCESS || size == 0 {
+        // SAFETY: the key opened above is closed once.
+        unsafe {
+            let _ = RegCloseKey(key);
+        }
+        return None;
+    }
+    let mut bytes: Vec<u8> = vec![0u8; size as usize];
+    // SAFETY: the buffer has the size the first query asked for.
+    let read = unsafe {
+        RegQueryValueExW(
+            key,
+            PCWSTR(value_name.as_ptr()),
+            None,
+            Some(&mut kind),
+            Some(bytes.as_mut_ptr()),
+            Some(&mut size),
+        )
+    };
+    // SAFETY: the key opened above is closed once.
+    unsafe {
+        let _ = RegCloseKey(key);
+    }
+    if read != ERROR_SUCCESS {
+        return None;
+    }
+    let words: Vec<u16> = bytes
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| return u16::from_le_bytes(*pair))
+        .take_while(|unit| return *unit != 0)
+        .collect();
+    let text: String = String::from_utf16_lossy(words.as_slice());
+    return Some(text);
+}

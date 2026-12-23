@@ -102,6 +102,7 @@ use wfwc_rule_core::screen::{
 fn show_missing_notices(
     env: &mut dyn Environment,
     state: &crate::setup_plan::SetupState,
+    offering: bool,
 ) {
     let report: FirewallReport = env.firewall_report().unwrap_or_default();
     if !report.off_networks.is_empty() || state.firewall_off {
@@ -113,6 +114,7 @@ fn show_missing_notices(
         let screen: Screen = firewall_off_screen(
             networks.as_str(),
             report.kept_off_by_policy || state.firewall_kept_off_by_policy,
+            !offering,
         );
         show_screen(env, &screen);
     } else if report.local_rules_overruled {
@@ -120,11 +122,11 @@ fn show_missing_notices(
         show_screen(env, &screen);
     }
     if !state.recording {
-        let screen: Screen = refusals_not_recorded_screen();
+        let screen: Screen = refusals_not_recorded_screen(!offering);
         show_screen(env, &screen);
     }
     if !state.on_path {
-        let screen: Screen = terminal_word_missing_screen();
+        let screen: Screen = terminal_word_missing_screen(!offering);
         show_screen(env, &screen);
     }
 }
@@ -204,7 +206,7 @@ pub fn run_command_line(
                 } else {
                     let missing: bool = has_other_missing(&current);
                     if missing {
-                        show_missing_notices(env, &current);
+                        show_missing_notices(env, &current, cli.command.is_none());
                         if !env.is_terminal() {
                             let note: Screen = setup_nonterminal_screen(false);
                             show_screen(env, &note);

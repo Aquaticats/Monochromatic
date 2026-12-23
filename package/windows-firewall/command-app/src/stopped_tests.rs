@@ -62,7 +62,6 @@ fn stopped_list_groups_programs_most_refused_first_and_saves_the_lines() {
         output.contains("655 times"),
         "the two rows are summed: {output}"
     );
-    assert!(output.contains("signed by Lenovo"), "output: {output}");
     assert_eq!(env.last_shown.len(), 2);
     assert_eq!(env.last_shown[0].refused_count, 655);
     assert!(env.last_shown[0].path.as_str().ends_with("cargo.exe"));

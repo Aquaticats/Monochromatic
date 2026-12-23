@@ -7,13 +7,13 @@ One kind of rule, for a program or a whole folder. Enter never changes anything.
 
   Stopped today, because nothing allows them yet:
 
-    1  cargo.exe                          655 times, last 2 minutes ago
+    1  cargo.exe  655 times, 2 minutes ago
        C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
-    2  LenovoVantageService.exe           48 times, signed by Lenovo
+    2  LenovoVantageService.exe  48 times
        C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78\LenovoVantageService.exe
-    3  ShareX.exe                         12 times
+    3  ShareX.exe  12 times
        C:\Program Files\ShareX\ShareX.exe
-    4  svchost.exe (a Windows service)    91 times, Windows does not say which one
+    4  svchost.exe (a Windows service)  91 times
        C:\Windows\System32\svchost.exe
 
   Let one use the internet:   wfwc allow 1
@@ -86,13 +86,16 @@ One kind of rule, for a program or a whole folder. Enter never changes anything.
 
   What you decided:
 
-    1  blocked   C:\Program Files\Adobe               267 programs, 1 new today
+    1  blocked   C:\Program Files\Adobe
+                 267 programs, 1 new today
     2  allowed   cargo.exe
                  C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
-    3  allowed   junie.exe                            signed by JetBrains s.r.o.
+    3  allowed   junie.exe
                  C:\Users\user\.local\share\junie\versions\4327.10\junie\junie.exe
+                 signed by JetBrains s.r.o.
                  followed an update from 4231.2 to 4327.10
-    4  visitors  port 25565, your home network        java.exe
+    4  visitors  port 25565, your home network
+                 java.exe
 
   Type a number to change or delete one, or press Enter to leave: [Enter]
   To find any other rule on this PC:  wfwc rules file sharing

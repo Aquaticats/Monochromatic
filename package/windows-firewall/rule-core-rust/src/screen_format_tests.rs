@@ -101,7 +101,7 @@ fn widths_wrap_prose_and_keep_long_paths_whole() {
 
 /// Non-ASCII names pad by display columns so value columns still line up.
 #[test]
-fn non_ascii_names_keep_columns_aligned() {
+fn non_ascii_names_are_written_on_their_own_line() {
     let entries: Vec<StoppedEntry> = vec![
         stopped_entry(
             program_match(r"C:\Games\Café.exe", Some("Café"), None, 655, false),
@@ -120,23 +120,11 @@ fn non_ascii_names_keep_columns_aligned() {
     };
     let screen: Screen = stopped_list_screen(&list, NOW);
     let text: String = rendered(&screen);
-    let mut value_columns: Vec<usize> = Vec::new();
-    for line in text.split('\n') {
-        if let Some(byte_index) = line.find("655 times") {
-            value_columns.push(display_width(&line[..byte_index]));
-        }
-        if let Some(byte_index) = line.find("48 times") {
-            value_columns.push(display_width(&line[..byte_index]));
-        }
-    }
-    assert_eq!(value_columns.len(), 2);
-    assert_eq!(
-        value_columns[0], value_columns[1],
-        "the two value columns align despite non-ASCII letters"
-    );
+    assert!(text.contains("    1  Café.exe  655 times"));
+    assert!(text.contains("    2  Cafééé.exe  48 times"));
+    assert!(text.contains("       C:\\Games\\Café.exe"));
 }
 
-/// Hostile names and messages cannot add lines or emit control characters.
 #[test]
 fn hostile_names_cannot_change_the_screen() {
     let hostile_name: &str = "Evil\n  Fake line\u{1b}[31m";

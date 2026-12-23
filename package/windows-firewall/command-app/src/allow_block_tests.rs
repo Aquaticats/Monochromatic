@@ -302,7 +302,7 @@ fn every_change_reply_shows_its_screen() {
                 reason: "Windows said no".to_string(),
             },
             1,
-            "That did not work, and nothing was changed.",
+            "That did not work.",
         ),
         (
             ChangeAnswer::PermissionDenied,

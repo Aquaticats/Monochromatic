@@ -90,13 +90,26 @@ fn block_rule(
     return rule;
 }
 
+fn has(
+    output: &str,
+    result: &str,
+    name: &str,
+    fragment: &str,
+) -> bool {
+    let padding: String = " ".repeat(12usize.saturating_sub(result.len()));
+    let start: String = format!("  {result}{padding}  {name}: ");
+    return output.lines().any(|line| {
+        return line.starts_with(start.as_str()) && line[start.len()..].contains(fragment);
+    });
+}
+
 #[test]
 fn doctor_on_a_healthy_pc_is_short_and_exits_zero() {
     let mut env = healthy();
     let (code, output) = run_words(&mut env, &["doctor"]);
     assert_eq!(code, 0);
-    assert!(output.contains("Windows Firewall: fine"));
-    assert!(output.contains("Background service: fine"));
+    assert!(has(&output, "fine", "Windows Firewall", ""));
+    assert!(has(&output, "fine", "Background service", ""));
     assert!(output.contains("Nothing is wrong."));
     assert!(
         output.lines().count() <= 24,
@@ -111,14 +124,24 @@ fn doctor_firewall_trouble_and_unknown() {
     off.firewall.off_networks = vec!["a public network".to_string()];
     let (code, output) = run_words(&mut off, &["doctor"]);
     assert_eq!(code, 1);
-    assert!(output.contains("Windows Firewall: trouble, off for a public network"));
-    assert!(output.contains("Type wfwc, it offers to repair this."));
+    assert!(has(
+        &output,
+        "trouble",
+        "Windows Firewall",
+        "off for a public network"
+    ));
+    assert!(output.contains("Type: wfwc"));
 
     let mut unknown = healthy();
     unknown.firewall_error = Some("cannot read firewall profiles".to_string());
     let (code2, output2) = run_words(&mut unknown, &["doctor"]);
     assert_eq!(code2, 2);
-    assert!(output2.contains("Windows Firewall: could not check, cannot read firewall profiles"));
+    assert!(has(
+        &output2,
+        "not checked",
+        "Windows Firewall",
+        "cannot read firewall profiles"
+    ));
 }
 
 #[test]
@@ -130,7 +153,12 @@ fn doctor_service_fine_trouble_and_unknown() {
     });
     let (code, output) = run_words(&mut not_installed, &["doctor"]);
     assert_eq!(code, 1);
-    assert!(output.contains("Background service: trouble, not installed"));
+    assert!(has(
+        &output,
+        "trouble",
+        "Background service",
+        "not installed"
+    ));
 
     let mut stopped = healthy();
     stopped.setup_state = Ok(crate::setup_plan::SetupState {
@@ -143,19 +171,34 @@ fn doctor_service_fine_trouble_and_unknown() {
     });
     let (code2, output2) = run_words(&mut stopped, &["doctor"]);
     assert_eq!(code2, 1);
-    assert!(output2.contains("Background service: trouble, not running"));
+    assert!(has(
+        &output2,
+        "trouble",
+        "Background service",
+        "not running"
+    ));
 
     let mut silent = healthy();
     silent.service_state_answer = ReadAnswer::NoAnswer;
     let (code3, output3) = run_words(&mut silent, &["doctor"]);
     assert_eq!(code3, 1);
-    assert!(output3.contains("Background service: trouble, does not answer"));
+    assert!(has(
+        &output3,
+        "trouble",
+        "Background service",
+        "does not answer"
+    ));
 
     let mut unknown = healthy();
     unknown.setup_state = Err("cannot read the setup state".to_string());
     let (code4, output4) = run_words(&mut unknown, &["doctor"]);
     assert_eq!(code4, 2);
-    assert!(output4.contains("Background service: could not check, cannot read the setup state"));
+    assert!(has(
+        &output4,
+        "not checked",
+        "Background service",
+        "cannot read the setup state"
+    ));
 }
 
 #[test]
@@ -164,7 +207,12 @@ fn doctor_programs_folder_fine_trouble_and_unknown() {
     open.install_folder_protected = Ok(false);
     let (code, output) = run_words(&mut open, &["doctor"]);
     assert_eq!(code, 1);
-    assert!(output.contains("Programs folder: trouble, ordinary users can change the programs"));
+    assert!(has(
+        &output,
+        "trouble",
+        "Programs folder",
+        "ordinary users can change the programs"
+    ));
 
     let mut missing = healthy();
     missing.setup_state = Ok(crate::setup_plan::SetupState {
@@ -177,13 +225,13 @@ fn doctor_programs_folder_fine_trouble_and_unknown() {
     });
     let (code2, output2) = run_words(&mut missing, &["doctor"]);
     assert_eq!(code2, 1);
-    assert!(output2.contains("Programs folder: trouble"));
+    assert!(has(&output2, "trouble", "Programs folder", ""));
 
     let mut unknown = healthy();
     unknown.install_folder_protected = Err("cannot read the folder permissions".to_string());
     let (code3, output3) = run_words(&mut unknown, &["doctor"]);
     assert_eq!(code3, 2);
-    assert!(output3.contains("Programs folder: could not check"));
+    assert!(has(&output3, "not checked", "Programs folder", ""));
 }
 
 #[test]
@@ -199,13 +247,18 @@ fn doctor_recording_fine_trouble_and_unknown() {
     });
     let (code, output) = run_words(&mut off, &["doctor"]);
     assert_eq!(code, 1);
-    assert!(output.contains("What Windows stops: trouble, Windows is not recording what it stops"));
+    assert!(has(
+        &output,
+        "trouble",
+        "What Windows stops",
+        "Windows is not recording what it stops"
+    ));
 
     let mut unreadable = healthy();
     unreadable.service_stopped_answer = ReadAnswer::Refused("log unreadable".to_string());
     let (code2, output2) = run_words(&mut unreadable, &["doctor"]);
     assert_eq!(code2, 2);
-    assert!(output2.contains("What Windows stops: could not check"));
+    assert!(has(&output2, "not checked", "What Windows stops", ""));
 }
 
 #[test]
@@ -221,7 +274,7 @@ fn doctor_path_fine_trouble_and_unknown() {
     });
     let (code, output) = run_words(&mut off, &["doctor"]);
     assert_eq!(code, 1);
-    assert!(output.contains("The word wfwc: trouble"));
+    assert!(has(&output, "trouble", "The word wfwc", ""));
 }
 
 #[test]
@@ -235,7 +288,11 @@ fn doctor_windows_rules_fine_trouble_and_unknown() {
     missing.all_other_rules = Ok(Vec::new());
     let (code, output) = run_words(&mut missing, &["doctor"]);
     assert_eq!(code, 1);
-    assert!(output.contains("Windows rules: trouble"));
+    assert!(has(&output, "trouble", "Windows rules", ""));
+    assert!(
+        output.contains("puts its rules back by itself"),
+        "output: {output}"
+    );
 
     let mut present = healthy();
     present.service_answers_answer = ReadAnswer::Value(answers(vec![program_answer(
@@ -253,7 +310,7 @@ fn doctor_windows_rules_fine_trouble_and_unknown() {
     unknown.service_answers_answer = ReadAnswer::NoAnswer;
     let (code3, output3) = run_words(&mut unknown, &["doctor"]);
     assert_eq!(code3, 2);
-    assert!(output3.contains("Windows rules: could not check"));
+    assert!(has(&output3, "not checked", "Windows rules", ""));
 }
 
 #[test]
@@ -271,7 +328,12 @@ fn doctor_folders_fine_trouble_unknown_and_unplugged_drive() {
         .insert(r"C:\Games\two".to_string(), FolderPresence::Missing);
     let (code, output) = run_words(&mut missing, &["doctor"]);
     assert_eq!(code, 1);
-    assert!(output.contains("Folders you decided on: trouble, 2 folders are not there now"));
+    assert!(has(
+        &output,
+        "trouble",
+        "Folders you decided on",
+        "2 folders are not there now"
+    ));
     assert!(output.contains("is not there"), "output: {output}");
     assert!(output.contains("wfwc rules"), "output: {output}");
     assert!(output.contains("C:\\Games\\two"));
@@ -286,7 +348,7 @@ fn doctor_folders_fine_trouble_unknown_and_unplugged_drive() {
     unplugged.all_other_rules = Ok(vec![folder_rule]);
     let (code2, output2) = run_words(&mut unplugged, &["doctor"]);
     assert_eq!(code2, 0, "output: {output2}");
-    assert!(output2.contains("Folders you decided on: fine"));
+    assert!(has(&output2, "fine", "Folders you decided on", ""));
 }
 
 #[test]
@@ -300,9 +362,17 @@ fn doctor_allowed_but_blocked_fine_trouble_and_unknown() {
     blocked.all_other_rules = Ok(vec![block_rule("Test block", r"C:\Games\refused.exe")]);
     let (code, output) = run_words(&mut blocked, &["doctor"]);
     assert_eq!(code, 1);
-    assert!(output.contains("Allowed programs still blocked: trouble"));
+    assert!(has(
+        &output,
+        "trouble",
+        "Allowed programs still blocked",
+        ""
+    ));
     assert!(output.contains("Test block"), "output: {output}");
-    assert!(output.contains("Find it with"), "output: {output}");
+    assert!(
+        output.contains("Type: wfwc rules Test block"),
+        "output: {output}"
+    );
 
     let mut unknown = healthy();
     unknown.service_answers_answer = ReadAnswer::Value(answers(vec![program_answer(
@@ -313,7 +383,12 @@ fn doctor_allowed_but_blocked_fine_trouble_and_unknown() {
     unknown.all_other_rules = Err("cannot read firewall rules".to_string());
     let (code2, output2) = run_words(&mut unknown, &["doctor"]);
     assert_eq!(code2, 2);
-    assert!(output2.contains("Allowed programs still blocked: could not check"));
+    assert!(has(
+        &output2,
+        "not checked",
+        "Allowed programs still blocked",
+        ""
+    ));
 }
 
 #[test]
@@ -330,15 +405,13 @@ fn doctor_older_wfwc_is_normal_and_unknown_state() {
     });
     let (code, output) = run_words(&mut older, &["doctor"]);
     assert_eq!(code, 0, "output: {output}");
-    assert!(output.contains(
-        "Older wfwc: fine, an older wfwc is also installed; this is normal and harmless"
-    ));
+    assert!(has(&output, "fine", "Older wfwc", "normal"));
 
     let mut unknown = healthy();
     unknown.setup_state = Err("cannot read setup state".to_string());
     let (code2, output2) = run_words(&mut unknown, &["doctor"]);
     assert_eq!(code2, 2);
-    assert!(output2.contains("Older wfwc: could not check"));
+    assert!(has(&output2, "not checked", "Older wfwc", ""));
 }
 
 #[test]
@@ -370,4 +443,33 @@ fn setup_to_doctor_finds_none_of_the_missing_items() {
     });
     let (code, _output) = run_words(&mut env, &["doctor"]);
     assert_eq!(code, 1);
+}
+
+#[test]
+fn doctor_says_once_when_checks_need_the_service() {
+    let mut env = healthy();
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        programs_present: true,
+        service_installed: true,
+        service_running: false,
+        recording: true,
+        on_path: true,
+        ..crate::setup_plan::SetupState::default()
+    });
+    env.service_state_answer = ReadAnswer::NoAnswer;
+    env.service_answers_answer = ReadAnswer::NoAnswer;
+    env.service_stopped_answer = ReadAnswer::NoAnswer;
+    let (code, output) = run_words(&mut env, &["doctor"]);
+    assert_eq!(code, 1);
+    assert!(
+        output
+            .contains("4 checks could not be done because the background service is not running."),
+        "output: {output}"
+    );
+    assert!(has(
+        &output,
+        "not checked",
+        "Windows rules",
+        "needs the service"
+    ));
 }

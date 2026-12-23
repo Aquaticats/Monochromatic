@@ -68,6 +68,11 @@ pub mod setup;
 ///     Setup adds its folder to PATH without dropping other folders.
 pub mod setup_registry;
 /// What:
+///     `pub mod setup_steps` declares running the setup steps.
+/// Why:
+///     The steps live in a sibling file under the line limit.
+pub mod setup_steps;
+/// What:
 ///     `pub mod setup_system` declares the SCM,
 ///     registry and permission calls.
 /// Why:

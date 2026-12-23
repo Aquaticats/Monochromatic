@@ -73,10 +73,6 @@ use wfwc_rule_core::WindowsPath;
 ///     This import brings the names below into this file.
 /// Why:
 ///     The file uses those names directly.
-use wfwc_rule_core::screen::{
-    SetupHolds as ScreenSetupHolds,
-    SetupStep as ScreenSetupStep,
-};
 /// What:
 ///     `wfwc_windows_access::{ refused_connections_recorded, set_refused_connections_recorded }`
 ///     read and switch recorded refusals.
@@ -98,7 +94,7 @@ use wfwc_windows_access::refused_connections_recorded;
 /// ```ts
 /// const MARKER_FILE = 'wfwc.layout';
 /// ```
-const MARKER_FILE: &str = "wfwc.layout";
+pub(super) const MARKER_FILE: &str = "wfwc.layout";
 /// What:
 ///     `MARKER_TEXT` identifies this design G command build's install.
 /// Why:
@@ -108,7 +104,7 @@ const MARKER_FILE: &str = "wfwc.layout";
 /// ```ts
 /// const MARKER_TEXT = 'design-g';
 /// ```
-const MARKER_TEXT: &str = "design-g";
+pub(super) const MARKER_TEXT: &str = "design-g";
 
 /// What:
 ///     `install_folder` returns the fixed folder under Program Files.
@@ -132,7 +128,7 @@ pub fn install_folder() -> WindowsPath {
 /// ```ts
 /// function folderPath(): Path { return Path.of(installFolder().asStr()); }
 /// ```
-fn folder_path() -> PathBuf {
+pub(super) fn folder_path() -> PathBuf {
     return PathBuf::from(crate::win::INSTALL_FOLDER);
 }
 
@@ -145,7 +141,7 @@ fn folder_path() -> PathBuf {
 /// ```ts
 /// function programsPresent(): boolean
 /// ```
-fn programs_present() -> bool {
+pub(super) fn programs_present() -> bool {
     let source: PathBuf = match setup_system::source_program_folder() {
         Ok(value) => value,
         Err(_) => return false,
@@ -303,7 +299,7 @@ pub fn inspect_setup() -> Result<SetupState, String> {
 /// ```ts
 /// function runServiceCommand(action: string): Result<void, string>
 /// ```
-fn run_service_command(action: &str) -> Result<(), String> {
+pub(super) fn run_service_command(action: &str) -> Result<(), String> {
     let exe: PathBuf = folder_path().join("wfwc-svc.exe");
     let output = std::process::Command::new(exe.as_path())
         .arg(action)
@@ -327,127 +323,8 @@ fn run_service_command(action: &str) -> Result<(), String> {
         Err(error) => return Err(format!("cannot run wfwc-svc {action}: {error}")),
     }
 }
-
 /// What:
-///     `perform_setup_steps` runs the confirmed setup steps and reports what holds after.
+///     `perform_setup_steps` is re-exported from the sibling setup steps file.
 /// Why:
-///     Every repair ends with a fresh check so setup never claims an item that failed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function performSetupSteps(steps: SetupStep[]): Result<SetupHolds, string>
-/// ```
-pub fn perform_setup_steps(steps: &[ScreenSetupStep]) -> Result<ScreenSetupHolds, String> {
-    let folder: PathBuf = folder_path();
-    for step in steps {
-        if matches!(step, ScreenSetupStep::SwitchOnFirewall) {
-            wfwc_windows_access::switch_firewall_on()
-                .map_err(|error| return format!("cannot switch on Windows Firewall: {error}"))?;
-        }
-    }
-    let probe_before = setup_system::service_probe();
-    let mut service_was_running: bool = probe_before.running;
-    let mut restart_after_copy: bool = false;
-    std::fs::create_dir_all(folder.as_path())
-        .map_err(|error| return format!("cannot create the install folder: {error}"))?;
-    for step in steps {
-        // `match` runs one setup step's Windows work in plan order.
-        match step {
-            ScreenSetupStep::PutPrograms {
-                ..
-            } => {
-                if service_was_running {
-                    setup_system::stop_service_and_wait()?;
-                    service_was_running = false;
-                    restart_after_copy = true;
-                }
-                let current: PathBuf = std::env::current_exe()
-                    .map_err(|error| return format!("cannot find the program path: {error}"))?;
-                let source_folder: PathBuf = setup_system::source_program_folder()?;
-                setup_system::copy_file_if_needed(
-                    current.as_path(),
-                    folder.join("wfwc.exe").as_path(),
-                )?;
-                setup_system::copy_file_if_needed(
-                    source_folder.join("wfwc-svc.exe").as_path(),
-                    folder.join("wfwc-svc.exe").as_path(),
-                )?;
-                setup_system::set_folder_permissions(folder.as_path())?;
-                std::fs::write(folder.join(MARKER_FILE), MARKER_TEXT)
-                    .map_err(|error| return format!("cannot write the setup marker: {error}"))?;
-                if restart_after_copy {
-                    setup_system::start_service_and_wait()?;
-                }
-            }
-            ScreenSetupStep::InstallService => {
-                run_service_command("install")?;
-            }
-            ScreenSetupStep::StartService => {
-                setup_system::start_service_and_wait()?;
-            }
-            ScreenSetupStep::SwitchOnRecording => {
-                let request = wfwc_service_messages::Request::SwitchRecordingOn;
-                let answer = crate::win::pipe_client::send_change(&request);
-                match answer {
-                    crate::environment::ChangeAnswer::Changed {
-                        ..
-                    } => {}
-                    crate::environment::ChangeAnswer::Refused {
-                        reason,
-                    } => return Err(format!("cannot switch on recording: {reason}")),
-                    _ => {
-                        return Err(
-                            "cannot switch on recording: the background service did not answer"
-                                .to_string(),
-                        );
-                    }
-                }
-            }
-            ScreenSetupStep::SwitchOnFirewall => {}
-            ScreenSetupStep::TakeOverOlder => {
-                return Err("taking over an older wfwc is not built yet".to_string());
-            }
-            ScreenSetupStep::PutOnPath {
-                ..
-            } => {
-                let (mut value, kind) = setup_registry::read_machine_path()?;
-                if !path_has_folder(value.as_str()) {
-                    if !value.is_empty() && !value.ends_with(';') {
-                        value.push(';');
-                    }
-                    value.push_str(crate::win::INSTALL_FOLDER);
-                    setup_registry::write_machine_path(value.as_str(), kind)?;
-                }
-            }
-        }
-    }
-    let probe_after = setup_system::service_probe();
-    let after_firewall =
-        wfwc_windows_access::firewall_policy_state().map_err(|error| return error.to_string())?;
-    let mut firewall_still_off: bool = false;
-    for (active, enabled) in [
-        (after_firewall.active_domain, after_firewall.domain_enabled),
-        (
-            after_firewall.active_private,
-            after_firewall.private_enabled,
-        ),
-        (after_firewall.active_public, after_firewall.public_enabled),
-    ] {
-        if active && !enabled {
-            firewall_still_off = true;
-        }
-    }
-    let holds: ScreenSetupHolds = ScreenSetupHolds {
-        folder: install_folder(),
-        programs_present: programs_present(),
-        service_installed: probe_after.installed,
-        service_running: probe_after.running,
-        recording: refused_connections_recorded().unwrap_or(false),
-        on_path: setup_registry::read_machine_path()
-            .map(|(value, _)| return path_has_folder(value.as_str()))
-            .unwrap_or(false),
-        firewall_on: !firewall_still_off,
-        firewall_kept_off_by_policy: after_firewall.local_rules_overruled,
-    };
-    return Ok(holds);
-}
+///     Callers keep using the setup module while the steps live under the line limit.
+pub use crate::win::setup_steps::perform_setup_steps;

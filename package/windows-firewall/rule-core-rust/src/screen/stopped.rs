@@ -168,15 +168,16 @@ fn service_notice_lines() -> Vec<Line> {
 /// ```ts
 /// function refusalNoticeLines(): Line[]
 /// ```
-fn refusal_notice_lines() -> Vec<Line> {
+fn refusal_notice_lines(mention_wfwc: bool) -> Vec<Line> {
     let warning_spans: Vec<Span> = Vec::from([Span::styled(
         "  Windows is not recording what it stops, so this list may be empty or old.",
         Emphasis::Warning,
     )]);
-    return Vec::from([
-        Line::new(warning_spans),
-        Line::plain("  Type wfwc, it offers to repair this."),
-    ]);
+    let mut lines: Vec<Line> = Vec::from([Line::new(warning_spans)]);
+    if mention_wfwc {
+        lines.push(Line::plain("  Type wfwc, it offers to repair this."));
+    }
+    return lines;
 }
 
 /// What:
@@ -188,7 +189,10 @@ fn refusal_notice_lines() -> Vec<Line> {
 /// ```ts
 /// function noticeLines(notices: StatusNotices): Line[]
 /// ```
-pub(crate) fn notice_lines(notices: &StatusNotices) -> Vec<Line> {
+pub(crate) fn notice_lines(
+    notices: &StatusNotices,
+    mention_wfwc: bool,
+) -> Vec<Line> {
     let mut lines: Vec<Line> = Vec::new();
     if !notices.service_running {
         for line in service_notice_lines() {
@@ -196,7 +200,7 @@ pub(crate) fn notice_lines(notices: &StatusNotices) -> Vec<Line> {
         }
     }
     if !notices.refusals_recorded {
-        for line in refusal_notice_lines() {
+        for line in refusal_notice_lines(mention_wfwc) {
             lines.push(line);
         }
     }
@@ -225,8 +229,8 @@ pub fn service_not_running_screen() -> Screen {
 /// ```ts
 /// function refusalsNotRecordedScreen(): Screen
 /// ```
-pub fn refusals_not_recorded_screen() -> Screen {
-    return Screen::new(refusal_notice_lines(), None);
+pub fn refusals_not_recorded_screen(mention_wfwc: bool) -> Screen {
+    return Screen::new(refusal_notice_lines(mention_wfwc), None);
 }
 
 /// What:
@@ -239,7 +243,7 @@ pub fn refusals_not_recorded_screen() -> Screen {
 /// function noticesScreen(notices: StatusNotices): Screen
 /// ```
 pub fn notices_screen(notices: &StatusNotices) -> Screen {
-    return Screen::new(notice_lines(notices), None);
+    return Screen::new(notice_lines(notices, true), None);
 }
 
 /// What:
@@ -288,7 +292,7 @@ pub fn stopped_list_screen(
     now_unix_seconds: i64,
 ) -> Screen {
     let mut lines: Vec<Line> = Vec::new();
-    let notices: Vec<Line> = notice_lines(&list.notices);
+    let notices: Vec<Line> = notice_lines(&list.notices, true);
     if !notices.is_empty() {
         for notice_line in notices {
             lines.push(notice_line);

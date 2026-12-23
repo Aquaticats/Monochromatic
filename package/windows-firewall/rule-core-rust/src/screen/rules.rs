@@ -168,7 +168,7 @@ pub fn rules_list_screen(
     now_unix_seconds: i64,
 ) -> Screen {
     let mut lines: Vec<Line> = Vec::new();
-    let notices: Vec<Line> = notice_lines(&list.notices);
+    let notices: Vec<Line> = notice_lines(&list.notices, true);
     if !notices.is_empty() {
         for notice_line in notices {
             lines.push(notice_line);

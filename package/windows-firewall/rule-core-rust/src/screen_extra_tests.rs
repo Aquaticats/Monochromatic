@@ -20,29 +20,30 @@ fn doctor_screen_lists_every_check_and_last_line() {
                 result: DoctorResult::Fine,
                 reason: "on for the networks this PC is on".to_string(),
                 details: Vec::new(),
+                mend_command: None,
             },
             DoctorCheck {
                 name: "Background service".to_string(),
                 result: DoctorResult::Trouble,
                 reason: "not running".to_string(),
                 details: Vec::from(["Type wfwc, it offers to repair this.".to_string()]),
+                mend_command: None,
             },
             DoctorCheck {
                 name: "Windows rules".to_string(),
                 result: DoctorResult::CouldNotCheck,
                 reason: "the service did not answer".to_string(),
                 details: Vec::new(),
+                mend_command: None,
             },
         ]),
-        last_line: "1 thing needs something.".to_string(),
+        last_line: "1 thing needs your attention.".to_string(),
     };
     let text: String = plain_text(&doctor_screen(&report), 80);
-    assert!(text.contains("  Windows Firewall: fine, on for the networks this PC is on"));
-    assert!(text.contains(
-        "  Background service: trouble, not running\n    Type wfwc, it offers to repair this."
-    ));
-    assert!(text.contains("  Windows rules: could not check, the service did not answer"));
-    assert!(text.contains("  1 thing needs something."));
+    assert!(text.contains("Windows Firewall: on for the networks this PC is on"));
+    assert!(text.contains("Background service: not running"));
+    assert!(text.contains("Windows rules: the service did not answer"));
+    assert!(text.contains("  1 thing needs your attention."));
 }
 
 #[test]
@@ -58,7 +59,7 @@ fn setup_offer_and_firewall_screens_say_what_happens() {
     assert!(offer.contains("switch on Windows Firewall"));
     assert!(offer.contains("programs Windows blocks by default"));
     let firewall_question: String = plain_text(&switch_firewall_confirmation_screen(), 80);
-    assert!(firewall_question.contains("The rest of setup still happens if you leave it off."));
+    assert!(firewall_question.contains("leave it off"));
     assert!(plain_text(&setup_declined_again_screen(), 80).contains("wfwc will offer this again."));
     assert!(
         plain_text(&setup_needs_administrator_screen(), 80)
@@ -71,13 +72,13 @@ fn setup_offer_and_firewall_screens_say_what_happens() {
 
 #[test]
 fn firewall_and_chain_screens_say_what_is_true() {
-    let off: String = plain_text(&firewall_off_screen("a public network", false), 80);
+    let off: String = plain_text(&firewall_off_screen("a public network", false, true), 80);
     assert!(off.contains("Windows Firewall is off for a public network"));
     assert!(off.contains("Type wfwc, it offers to repair this."));
-    let policy: String = plain_text(&firewall_off_screen("a public network", true), 80);
+    let policy: String = plain_text(&firewall_off_screen("a public network", true, false), 80);
     assert!(policy.contains("keeps Windows Firewall off"));
     assert!(!policy.contains("Type wfwc"));
-    assert!(plain_text(&terminal_word_missing_screen(), 80).contains("Type wfwc"));
+    assert!(plain_text(&terminal_word_missing_screen(true), 80).contains("Type wfwc"));
     assert!(plain_text(&no_setup_command_screen(), 80).contains("There is no setup command."));
     let program: ProgramMatch =
         program_match(r"C:\Program Files\Java\bin\java.exe", None, None, 0, false);
@@ -87,4 +88,103 @@ fn firewall_and_chain_screens_say_what_is_true() {
     );
     assert!(blocked.contains("a block wins over an open port"));
     assert!(blocked.contains("wfwc allow java.exe"));
+}
+
+#[test]
+fn setup_failed_screen_and_firewall_paragraph_wrap_with_one_indent() {
+    let details: Vec<String> = Vec::from([
+        "Step 2 (install the background service) did not work: no access".to_string(),
+        "Done: put the programs in C:\\Program Files\\wfwc".to_string(),
+        "Next: run wfwc again to retry; steps already done are skipped.".to_string(),
+    ]);
+    let text: String = plain_text(&setup_failed_screen(&details), 80);
+    assert!(text.contains("Setting up did not finish."));
+    assert!(text.contains("Done: put the programs"));
+    assert!(!text.contains("nothing was changed"));
+    for width in [40usize, 80] {
+        let paragraph: String = plain_text(&switch_firewall_confirmation_screen(), width);
+        for line in paragraph.lines() {
+            if line.is_empty() {
+                continue;
+            }
+            assert!(
+                line.starts_with("  "),
+                "paragraph line keeps indent at {width}: {line:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn stopped_and_rule_lists_keep_path_under_name_at_80_100_120() {
+    let long_path: &str = r"C:\Users\someone\a-very-long-folder-name\another-long-folder-name\even-longer-folder\program-with-a-long-name.exe";
+    let stopped: StoppedList = StoppedList {
+        entries: vec![stopped_entry(
+            program_match(
+                long_path,
+                Some("Long Product Name"),
+                Some("Example Company"),
+                4,
+                false,
+            ),
+            Some(NOW - 34 * 60),
+        )],
+        notices: StatusNotices::all_good(),
+        left_out_count: 0,
+        outbound_allows_by_default: true,
+    };
+    for width in [80usize, 100, 120] {
+        let text: String = plain_text(&stopped_list_screen(&stopped, NOW), width);
+        let lines: Vec<&str> = text.lines().collect();
+        let name_index: usize = lines
+            .iter()
+            .position(|line| {
+                return line.contains("program-with-a-long-name.exe (Long Product Name)");
+            })
+            .expect("file name first");
+        assert!(
+            lines[name_index].contains("4 times, 34 minutes ago"),
+            "summary stays whole at {width}: {}",
+            lines[name_index]
+        );
+        assert!(
+            lines[name_index + 1].trim() == long_path,
+            "path right under the name at {width}: {}",
+            lines[name_index + 1]
+        );
+        assert!(!text.contains("signed by"), "signer stays out of the list");
+        assert!(!text.lines().any(|line| return line.trim() == "ago"));
+    }
+    let rules: RulesList = RulesList {
+        entries: vec![rule_entry(
+            program_rule(
+                long_path,
+                Action::Allow,
+                Some("Example Company"),
+                None,
+                Expiry::Forever,
+            ),
+            Some("Long Product Name"),
+            None,
+            None,
+            None,
+            false,
+        )],
+        notices: StatusNotices::all_good(),
+    };
+    for width in [80usize, 100, 120] {
+        let text: String = plain_text(&rules_list_screen(&rules, NOW), width);
+        let lines: Vec<&str> = text.lines().collect();
+        let name_index: usize = lines
+            .iter()
+            .position(|line| {
+                return line.contains("program-with-a-long-name.exe (Long Product Name)");
+            })
+            .expect("file name first");
+        assert!(
+            lines[name_index + 1].trim() == long_path,
+            "rule path right under the name at {width}: {}",
+            lines[name_index + 1]
+        );
+    }
 }

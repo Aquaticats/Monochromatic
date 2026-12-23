@@ -580,6 +580,10 @@ fn recording_off_says_so_first_and_only_bare_wfwc_offers_after_its_list() {
     let (code2, output2) = run_words(&mut bare, &[]);
     assert_eq!(code2, 0);
     assert!(output2.contains("Nothing was stopped today."));
+    assert!(
+        !output2.contains("Type wfwc, it offers"),
+        "bare wfwc offers below: {output2}"
+    );
     assert!(output2.contains("wfwc will:"));
     assert!(output2.contains("1  remember what Windows stops, so wfwc can list it"));
     assert_eq!(bare.setup_steps_seen.len(), 1);
@@ -593,7 +597,7 @@ fn firewall_off_is_a_step_and_can_be_declined_with_the_rest_done() {
         programs_present: true,
         service_installed: true,
         service_running: true,
-        recording: true,
+        recording: false,
         on_path: true,
         firewall_off: true,
         firewall_kept_off_by_policy: false,
@@ -611,17 +615,45 @@ fn firewall_off_is_a_step_and_can_be_declined_with_the_rest_done() {
     let (code, output) = run_words(&mut env, &[]);
     assert_eq!(code, 1);
     assert!(output.contains("switch on Windows Firewall"));
-    assert!(
-        output.contains("Windows Firewall is off"),
-        "output: {output}"
-    );
-    assert!(
-        output.contains("rest of setup still happens"),
-        "output: {output}"
-    );
+    assert!(output.contains("Windows Firewall is off"));
+    assert!(output.contains("leave it off"), "output: {output}");
     assert!(output.contains("Windows Firewall is still off"));
     assert_eq!(env.setup_steps_seen.len(), 1);
-    assert!(env.setup_steps_seen[0].is_empty());
+    assert_eq!(env.setup_steps_seen[0], vec![SetupStep::SwitchOnRecording]);
+}
+
+#[test]
+fn firewall_only_as_one_question_switches_it_on_after_yes() {
+    let mut env = FakeEnvironment::new().with_input("y");
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_off: true,
+        firewall_kept_off_by_policy: false,
+    });
+    env.setup_outcome = SetupOutcome::Done(wfwc_rule_core::screen::SetupHolds {
+        folder: WindowsPath::new(r"C:\Program Files\wfwc"),
+        programs_present: true,
+        service_installed: true,
+        service_running: true,
+        recording: true,
+        on_path: true,
+        firewall_on: true,
+        firewall_kept_off_by_policy: false,
+    });
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 0, "output: {output}");
+    assert_eq!(
+        output.matches("Type y to do it").count(),
+        1,
+        "one question only: {output}"
+    );
+    assert_eq!(env.setup_steps_seen.len(), 1);
+    assert_eq!(env.setup_steps_seen[0], vec![SetupStep::SwitchOnFirewall]);
 }
 
 #[test]
@@ -803,4 +835,40 @@ fn firewall_step_is_listed_and_performed_after_yes() {
     assert!(output.contains("1  switch on Windows Firewall"));
     assert_eq!(env.setup_steps_seen.len(), 1);
     assert!(env.setup_steps_seen[0].contains(&SetupStep::SwitchOnFirewall));
+}
+
+#[test]
+fn failed_setup_lists_what_is_done_and_next_but_never_says_nothing_changed() {
+    let mut env = FakeEnvironment::new().with_input("y");
+    env.setup_state = Ok(crate::setup_plan::SetupState {
+        older_version: false,
+        programs_present: false,
+        service_installed: false,
+        service_running: false,
+        recording: false,
+        on_path: false,
+        firewall_off: false,
+        firewall_kept_off_by_policy: false,
+    });
+    env.setup_outcome = SetupOutcome::Failed(
+        "Step 2 (install the background service) did not work: cannot create the service.\nDone: put the programs in C:\\Program Files\\wfwc\nNot done: install the background service; start the background service\nNext: run wfwc again to retry; steps already done are skipped."
+            .to_string(),
+    );
+    let (code, output) = run_words(&mut env, &[]);
+    assert_eq!(code, 1);
+    assert!(
+        output.contains("Setting up did not finish."),
+        "output: {output}"
+    );
+    assert!(
+        output.contains("Step 2 (install the background service) did not work"),
+        "output: {output}"
+    );
+    assert!(
+        output.contains("Done: put the programs in C:\\Program Files\\wfwc"),
+        "output: {output}"
+    );
+    assert!(output.contains("Next: run wfwc again"), "output: {output}");
+    assert!(!output.contains("Windows said"), "output: {output}");
+    assert!(!output.contains("nothing was changed"), "output: {output}");
 }

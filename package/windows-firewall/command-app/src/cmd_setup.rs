@@ -49,8 +49,8 @@ use wfwc_rule_core::WindowsPath;
 ///     This file keeps its documentation beside the code.
 use wfwc_rule_core::screen::{
     Screen,
-    change_failed_screen,
     setup_declined_again_screen,
+    setup_failed_screen,
     setup_holds_screen,
     setup_needs_administrator_screen,
     setup_nonterminal_screen,
@@ -192,7 +192,8 @@ pub fn offer_setup(
         };
     }
     let mut steps: Vec<SetupStep> = plan.steps.clone();
-    if has_firewall {
+    let only_firewall: bool = has_firewall && steps.len() == 1;
+    if has_firewall && !only_firewall {
         let firewall_screen: Screen = switch_firewall_confirmation_screen();
         let meaning = ask_question(env, &firewall_screen);
         if meaning != wfwc_rule_core::screen::AnswerMeaning::Confirm {
@@ -225,7 +226,11 @@ fn perform_and_report(
             };
         }
         SetupOutcome::Failed(message) => {
-            let screen: Screen = change_failed_screen(message.as_str());
+            let details: Vec<String> = message
+                .lines()
+                .map(|line| return line.to_string())
+                .collect();
+            let screen: Screen = setup_failed_screen(details.as_slice());
             show_screen(env, &screen);
             return SetupOffer::Exit {
                 code: 1,

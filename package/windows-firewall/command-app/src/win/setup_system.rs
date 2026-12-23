@@ -290,7 +290,10 @@ pub fn stop_service_and_wait() -> Result<(), String> {
     if stopping_ok(&stopped) {
         return Ok(());
     }
-    return Err("the service did not stop within 20 seconds".to_string());
+    return Err(
+        "the background service did not stop within 20 seconds. Run wfwc again; if it still fails, restart the PC."
+            .to_string(),
+    );
 }
 
 /// What:
@@ -371,7 +374,16 @@ pub fn start_service_and_wait() -> Result<(), String> {
     if running {
         return Ok(());
     }
-    return Err("the service did not report running within 20 seconds".to_string());
+    let reason: Option<String> = crate::win::setup_registry::read_start_failure_reason();
+    return match reason {
+        Some(text) if !text.trim().is_empty() => Err(format!(
+            "the background service did not start: {text}. Run wfwc again; if it still fails, restart the PC."
+        )),
+        _ => Err(
+            "the background service did not start and saved no reason. Run wfwc again; if it still fails, restart the PC."
+                .to_string(),
+        ),
+    };
 }
 
 /// What:

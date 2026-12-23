@@ -91,10 +91,6 @@ use crate::screen::values::{
 /// The narrowest action column in a rule row;
 /// `visitors` plus two spaces fills it.
 const ACTION_COLUMN_MIN_WIDTH: usize = 10;
-/// The extra spaces after the widest rule target in a numbered list.
-const NUMBERED_TARGET_GAP: usize = 8;
-/// The extra spaces after the widest rule target in an unnumbered row block.
-const UNNUMBERED_TARGET_GAP: usize = 4;
 
 /// What:
 ///     `folder_summary_text` writes a folder rule's program count and any new programs today.
@@ -384,7 +380,6 @@ pub(crate) fn rule_rows(
     now_unix_seconds: i64,
     numbered: bool,
 ) -> Vec<Line> {
-    // An owned list starts empty; `Vec::new()` is its constructor.
     let mut parts: Vec<RowParts> = Vec::new();
     for entry in entries {
         let location: Option<String> = match &entry.rule.target {
@@ -405,25 +400,15 @@ pub(crate) fn rule_rows(
     let max_digits: usize = max_index_digits(entries.len());
     let prefix_width: usize = if numbered { 4 + max_digits + 2 } else { 4 };
     let mut max_action_width: usize = 0;
-    let mut max_target_width: usize = 0;
     for row in &parts {
         let action_width: usize = display_width(&row.action);
         if action_width > max_action_width {
             max_action_width = action_width;
         }
-        let target_width: usize = display_width(&row.target);
-        if target_width > max_target_width {
-            max_target_width = target_width;
-        }
     }
     let action_width: usize = max_action_width.max(ACTION_COLUMN_MIN_WIDTH);
     let target_start: usize = prefix_width + action_width;
-    let gap: usize = if numbered {
-        NUMBERED_TARGET_GAP
-    } else {
-        UNNUMBERED_TARGET_GAP
-    };
-    let detail_column: usize = target_start + max_target_width + gap;
+    let indent: String = " ".repeat(target_start);
     let mut lines: Vec<Line> = Vec::new();
     for (zero_based, row) in parts.iter().enumerate() {
         let prefix: String = if numbered {
@@ -440,33 +425,17 @@ pub(crate) fn rule_rows(
             spans.push(Span::plain(&spaces));
         }
         spans.push(Span::plain(&row.target));
-        let mut detail_span: usize = 0;
-        if !row.detail.is_empty() {
-            let target_end: usize = target_start + display_width(&row.target);
-            let detail_padding: usize = detail_column.saturating_sub(target_end);
-            if detail_padding > 0 {
-                let spaces: String = " ".repeat(detail_padding);
-                spans.push(Span::plain(&spaces));
-            }
-            detail_span = spans.len();
-            spans.push(Span::plain(&row.detail));
-        }
-        let mut row_line: Line = Line::new(spans);
-        if !row.detail.is_empty() {
-            row_line = row_line.with_detail_hang(detail_span, detail_column, target_start);
-        }
-        lines.push(row_line);
+        lines.push(Line::new(spans));
         if let Some(location) = &row.location {
-            let indent: String = " ".repeat(target_start);
             let location_spans: Vec<Span> =
                 Vec::from([Span::plain(&indent), Span::unbreakable(location.as_str())]);
             lines.push(Line::new(location_spans));
         }
+        if !row.detail.is_empty() {
+            lines.push(Line::plain(&format!("{indent}{}", row.detail)));
+        }
         if let Some(update_line) = &row.update {
-            let indent: String = " ".repeat(target_start);
-            let update_spans: Vec<Span> =
-                Vec::from([Span::plain(&indent), Span::plain(update_line)]);
-            lines.push(Line::new(update_spans));
+            lines.push(Line::plain(&format!("{indent}{update_line}")));
         }
     }
     return lines;

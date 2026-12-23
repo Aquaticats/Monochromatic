@@ -203,6 +203,9 @@ pub struct DoctorCheck {
     /// What trouble means and which command mends it,
     /// or further names.
     pub details: Vec<String>,
+    /// The exact command that mends it,
+    /// when one exists.
+    pub mend_command: Option<String>,
 }
 
 /// What:

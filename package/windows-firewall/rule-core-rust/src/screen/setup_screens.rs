@@ -105,7 +105,7 @@ pub fn setup_older_version_screen() -> Screen {
 /// ```ts
 /// function setupStepLabel(step: SetupStep): string
 /// ```
-fn setup_step_label(step: &SetupStep) -> String {
+pub fn setup_step_label(step: &SetupStep) -> String {
     // `match` reads each step kind and keeps its folder path unescaped for Span sanitizing.
     match step {
         SetupStep::PutPrograms {
@@ -177,12 +177,8 @@ pub fn setup_plan_screen(plan: &SetupPlan) -> Screen {
 pub fn switch_firewall_confirmation_screen() -> Screen {
     let lines: Vec<Line> = Vec::from([
         Line::plain(
-            "  Windows Firewall is off for a network this PC is on. Switching it on may change what reaches this PC:",
+            "  Windows Firewall is off for a network this PC is on. Switching it on may change what reaches this PC: programs Windows blocks by default, mostly ones waiting for visitors, stop getting through. wfwc will list them. The rest of setup still happens if you leave it off.",
         ),
-        Line::plain(
-            "  programs Windows blocks by default, mostly ones waiting for visitors, stop getting through. wfwc will list them.",
-        ),
-        Line::plain("  The rest of setup still happens if you leave it off."),
         Line::empty(),
     ]);
     return Screen::new(lines, Some(confirmation_question()));
@@ -343,6 +339,27 @@ pub fn setup_nonterminal_screen(has_firewall_step: bool) -> Screen {
         lines.push(Line::plain(
             "  --yes does not switch Windows Firewall on. Run wfwc in a terminal to switch it on.",
         ));
+    }
+    return Screen::new(lines, None);
+}
+/// What:
+///     `setup_failed_screen` says setup did not finish,
+///     what is done and what is not,
+///     and the next step.
+/// Why:
+///     A step that failed after others ran must not claim that nothing changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setupFailedScreen(details: string[]): Screen
+/// ```
+pub fn setup_failed_screen(details: &[String]) -> Screen {
+    let mut lines: Vec<Line> = Vec::from([Line::new(Vec::from([crate::screen::Span::styled(
+        "  Setting up did not finish.",
+        crate::screen::Emphasis::Warning,
+    )]))]);
+    for detail in details {
+        lines.push(Line::plain(&format!("  {detail}")));
     }
     return Screen::new(lines, None);
 }

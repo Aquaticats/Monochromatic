@@ -83,16 +83,19 @@
   You did not give permission, so nothing was changed.
 
 === The change failed
-  That did not work, and nothing was changed.
-  Windows said: <the message>
+  That did not work.
+  <the message>
 
 === How long an answer still lasts, in wfwc rules
-    blocked   LenovoVantageService.exe    until the PC restarts, nobody answered
+    blocked   LenovoVantageService.exe
               C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78\LenovoVantageService.exe
-    allowed   ShareX.exe                  for 12 more minutes
+              until the PC restarts, nobody answered
+    allowed   ShareX.exe
               C:\Program Files\ShareX\ShareX.exe
-    allowed   chrome.exe                  only port 443
+              for 12 more minutes
+    allowed   chrome.exe
               C:\Program Files\Google\Chrome\Application\chrome.exe
+              only port 443
 
 === wfwc undo, nothing to undo
   There is nothing to undo.
@@ -286,9 +289,9 @@
 === The stopped list with one entry covering several ports
   Stopped today, because nothing allows them yet:
 
-    1  svchost.exe (a Windows service)    91 times, on ports 445, 5353, 5355, open it with
-                                          wfwc open 445, Windows does not say which one
+    1  svchost.exe (a Windows service)  91 times
        C:\Windows\System32\svchost.exe
+       on ports 445, 5353, 5355, open it with wfwc open 445
 
   Let one use the internet:   wfwc allow 1
   See what you have decided:  wfwc rules
@@ -296,7 +299,7 @@
 === The stopped list with more left out
   Stopped today, because nothing allows them yet:
 
-    1  ShareX.exe    12 times
+    1  ShareX.exe  12 times
        C:\Program Files\ShareX\ShareX.exe
   5 programs were left out because the list is full.
 

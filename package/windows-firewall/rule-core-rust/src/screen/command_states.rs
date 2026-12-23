@@ -273,6 +273,7 @@ pub fn empty_word_screen() -> Screen {
 pub fn firewall_off_screen(
     networks: &str,
     kept_off_by_policy: bool,
+    mention_wfwc: bool,
 ) -> Screen {
     let safe: String = sanitize_external(networks);
     if kept_off_by_policy {
@@ -281,12 +282,12 @@ pub fn firewall_off_screen(
         ))]);
         return Screen::new(lines, None);
     }
-    let lines: Vec<Line> = Vec::from([
-        Line::plain(&format!(
-            "  Windows Firewall is off for {safe}, so nothing decided here has any effect."
-        )),
-        Line::plain("  Type wfwc, it offers to repair this."),
-    ]);
+    let mut lines: Vec<Line> = Vec::from([Line::plain(&format!(
+        "  Windows Firewall is off for {safe}, so nothing decided here has any effect."
+    ))]);
+    if mention_wfwc {
+        lines.push(Line::plain("  Type wfwc, it offers to repair this."));
+    }
     return Screen::new(lines, None);
 }
 
@@ -315,11 +316,13 @@ pub fn firewall_policy_screen() -> Screen {
 /// ```ts
 /// function terminalWordMissingScreen(): Screen
 /// ```
-pub fn terminal_word_missing_screen() -> Screen {
-    let lines: Vec<Line> = Vec::from([
-        Line::plain("  The word wfwc does not work in every terminal."),
-        Line::plain("  Type wfwc, it offers to repair this."),
-    ]);
+pub fn terminal_word_missing_screen(mention_wfwc: bool) -> Screen {
+    let mut lines: Vec<Line> = Vec::from([Line::plain(
+        "  The word wfwc does not work in every terminal.",
+    )]);
+    if mention_wfwc {
+        lines.push(Line::plain("  Type wfwc, it offers to repair this."));
+    }
     return Screen::new(lines, None);
 }
 

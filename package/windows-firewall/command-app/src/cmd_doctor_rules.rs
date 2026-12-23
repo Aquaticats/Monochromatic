@@ -63,6 +63,9 @@ use wfwc_service_messages::ServiceStateView;
 pub(super) fn check_rules(env: &mut dyn Environment) -> DoctorCheck {
     let (answers, rules) = match answers_or_unknown(env) {
         Ok(value) => value,
+        Err(message) if message.contains("service") => {
+            return unknown("Windows rules", "needs the service");
+        }
         Err(message) => return unknown("Windows rules", message.as_str()),
     };
     let mut missing: Vec<String> = Vec::new();
@@ -78,7 +81,9 @@ pub(super) fn check_rules(env: &mut dyn Environment) -> DoctorCheck {
         return trouble(
             "Windows rules",
             &format!("{} of your answers {verb} no Windows rule", missing.len()),
-            Vec::from(["Type wfwc, it offers to repair this.".to_string()]),
+            Vec::from([
+                "The background service puts its rules back by itself within a minute.".to_string(),
+            ]),
         );
     }
     return fine("Windows rules", "the rules your answers need are there");
@@ -91,6 +96,9 @@ pub(super) fn check_rules(env: &mut dyn Environment) -> DoctorCheck {
 pub(super) fn check_folders(env: &mut dyn Environment) -> DoctorCheck {
     let (answers, _) = match answers_or_unknown(env) {
         Ok(value) => value,
+        Err(message) if message.contains("service") => {
+            return unknown("Folders you decided on", "needs the service");
+        }
         Err(message) => return unknown("Folders you decided on", message.as_str()),
     };
     let mut missing: Vec<String> = Vec::new();
@@ -117,16 +125,18 @@ pub(super) fn check_folders(env: &mut dyn Environment) -> DoctorCheck {
         let mut details: Vec<String> = Vec::new();
         let first: String = missing[0].clone();
         details.push(format!(
-            "{first} is not there, so its answer has no effect. Find and delete it with wfwc rules."
+            "{first} is not there, so its answer has no effect."
         ));
         for other in missing.iter().skip(1) {
             details.push(other.clone());
         }
-        return trouble(
+        let mut check: DoctorCheck = trouble(
             "Folders you decided on",
             &format!("{count} {noun} not there now"),
             details,
         );
+        check.mend_command = Some("wfwc rules".to_string());
+        return check;
     }
     if !unplugged.is_empty() {
         let first: &String = &unplugged[0];
@@ -150,6 +160,9 @@ pub(super) fn check_folders(env: &mut dyn Environment) -> DoctorCheck {
 pub(super) fn check_allowed_blocked(env: &mut dyn Environment) -> DoctorCheck {
     let (answers, rules) = match answers_or_unknown(env) {
         Ok(value) => value,
+        Err(message) if message.contains("service") => {
+            return unknown("Allowed programs still blocked", "needs the service");
+        }
         Err(message) => return unknown("Allowed programs still blocked", message.as_str()),
     };
     let mut blocked: Vec<(String, String)> = Vec::new();
@@ -189,16 +202,18 @@ pub(super) fn check_allowed_blocked(env: &mut dyn Environment) -> DoctorCheck {
         let mut details: Vec<String> = Vec::new();
         let (program, rule) = &blocked[0];
         details.push(format!(
-            "{program} is allowed, but rule \"{rule}\" blocks it. Find it with wfwc rules {rule}"
+            "{program} is allowed, but rule \"{rule}\" blocks it."
         ));
         for (other, _) in blocked.iter().skip(1) {
             details.push(other.clone());
         }
-        return trouble(
+        let mut check: DoctorCheck = trouble(
             "Allowed programs still blocked",
             &format!("{count} {noun} still blocked"),
             details,
         );
+        check.mend_command = Some(format!("wfwc rules {}", blocked[0].1));
+        return check;
     }
     return fine(
         "Allowed programs still blocked",

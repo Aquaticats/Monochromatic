@@ -80,6 +80,7 @@ pub(super) fn fine(
         result: DoctorResult::Fine,
         reason: reason.to_string(),
         details: Vec::new(),
+        mend_command: None,
     };
 }
 
@@ -97,6 +98,7 @@ pub(super) fn trouble(
         result: DoctorResult::Trouble,
         reason: reason.to_string(),
         details,
+        mend_command: None,
     };
 }
 
@@ -113,6 +115,7 @@ pub(super) fn unknown(
         result: DoctorResult::CouldNotCheck,
         reason: reason.to_string(),
         details: Vec::new(),
+        mend_command: None,
     };
 }
 
@@ -138,7 +141,7 @@ fn check_programs(
         return trouble(
             "Programs folder",
             &format!("the programs are not in {}", folder.as_str()),
-            Vec::from(["Type wfwc, it offers to repair this.".to_string()]),
+            Vec::new(),
         );
     }
     match env.install_folder_protected() {
@@ -147,7 +150,7 @@ fn check_programs(
             return trouble(
                 "Programs folder",
                 "ordinary users can change the programs",
-                Vec::from(["Type wfwc, it offers to repair this.".to_string()]),
+                Vec::new(),
             );
         }
         Err(message) => return unknown("Programs folder", message.as_str()),
@@ -175,7 +178,7 @@ fn check_recording(
         return trouble(
             "What Windows stops",
             "Windows is not recording what it stops",
-            Vec::from(["Type wfwc, it offers to repair this.".to_string()]),
+            Vec::new(),
         );
     }
     let stopped = env.service_stopped();
@@ -187,7 +190,7 @@ fn check_recording(
                 &format!("cannot read the stopped list: {reason}"),
             );
         }
-        ReadAnswer::NoAnswer => return unknown("What Windows stops", "the service did not answer"),
+        ReadAnswer::NoAnswer => return unknown("What Windows stops", "needs the service"),
     }
 }
 
@@ -211,7 +214,7 @@ fn check_path(
         return trouble(
             "The word wfwc",
             "wfwc does not work in every terminal",
-            Vec::from(["Type wfwc, it offers to repair this.".to_string()]),
+            Vec::new(),
         );
     }
     return fine("The word wfwc", "works in every terminal");
@@ -245,7 +248,7 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
         Ok(value) => (Some(value), None),
         Err(message) => (None, Some(message)),
     };
-    let checks: Vec<DoctorCheck> = vec![
+    let mut checks: Vec<DoctorCheck> = vec![
         check_firewall(env),
         check_service(env, &state, &inspect_error),
         check_programs(env, &state, &inspect_error),
@@ -256,6 +259,45 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
         check_allowed_blocked(env),
         check_older(&state, &inspect_error),
     ];
+    for check in &mut checks {
+        if check.result != DoctorResult::Trouble {
+            continue;
+        }
+        let command: Option<&str> = match check.name.as_str() {
+            "Windows Firewall" => {
+                if check.reason.contains("policy") {
+                    None
+                } else {
+                    Some("wfwc")
+                }
+            }
+            "Background service" => Some("wfwc"),
+            "Programs folder" => Some("wfwc"),
+            "What Windows stops" => Some("wfwc"),
+            "The word wfwc" => Some("wfwc"),
+            "Folders you decided on" => Some("wfwc rules"),
+            "Allowed programs still blocked" => None,
+            _ => None,
+        };
+        if let Some(text) = command {
+            check.mend_command = Some(text.to_string());
+        }
+    }
+    if checks.len() > 1 && checks[1].result == DoctorResult::Trouble {
+        let dependent: usize = checks
+            .iter()
+            .filter(|check| {
+                return check.result == DoctorResult::CouldNotCheck
+                    && check.reason == "needs the service";
+            })
+            .count();
+        if dependent > 0 {
+            let noun: &str = if dependent == 1 { "check" } else { "checks" };
+            checks[1].details.push(format!(
+                "{dependent} {noun} could not be done because the background service is not running."
+            ));
+        }
+    }
     let mut troubles: usize = 0;
     let mut unknowns: usize = 0;
     for check in &checks {
@@ -267,9 +309,9 @@ pub fn run_doctor(env: &mut dyn Environment) -> i32 {
     }
     let last_line: String = if troubles > 0 {
         if troubles == 1 {
-            "1 thing needs something.".to_string()
+            "1 thing needs your attention.".to_string()
         } else {
-            format!("{troubles} things need something.")
+            format!("{troubles} things need your attention.")
         }
     } else if unknowns > 0 {
         if unknowns == 1 {

@@ -34,7 +34,6 @@ use crate::screen::layout::{
 /// import { displayWidth, formatAgo, formatCount, parentText, sanitizeExternal } from './text.ts';
 /// ```
 use crate::screen::text::{
-    display_width,
     format_ago,
     format_count,
     sanitize_external,
@@ -70,9 +69,6 @@ use crate::windows_path::WindowsPath;
 /// import { ProgramMatch } from '../word_lookup_types.ts';
 /// ```
 use crate::word_lookup_types::ProgramMatch;
-
-/// The number of spaces between the widest stopped name and its value column.
-const STOPPED_COLUMN_GAP: usize = 4;
 
 /// What:
 ///     `program_file_name` returns a program path's sanitized last part,
@@ -220,26 +216,33 @@ pub(crate) fn stopped_rows(
     entries: &[StoppedEntry],
     now_unix_seconds: i64,
 ) -> Vec<Line> {
-    // An owned list starts empty; `Vec::new()` is its constructor.
     let mut lines: Vec<Line> = Vec::new();
     let max_digits: usize = max_index_digits(entries.len());
     let prefix_width: usize = 4 + max_digits + 2;
-    let mut max_name_width: usize = 0;
-    for entry in entries {
-        let name: String = program_display_name(&entry.program);
-        let name_width: usize = display_width(&name);
-        if name_width > max_name_width {
-            max_name_width = name_width;
-        }
-    }
-    let value_column: usize = prefix_width + max_name_width + STOPPED_COLUMN_GAP;
     for (zero_based, entry) in entries.iter().enumerate() {
         let row_number: usize = zero_based + 1;
         let prefix: String = numbered_prefix(row_number, max_digits);
         let name: String = program_display_name(&entry.program);
-        let mut value_parts: Vec<String> = Vec::new();
-        let count_phrase: String = format_count(entry.program.refused_count);
-        value_parts.push(count_phrase);
+        let mut summary: String = format_count(entry.program.refused_count);
+        if let Some(last_time) = entry.last_refused_at_unix_seconds {
+            let seconds_ago: i64 = now_unix_seconds.saturating_sub(last_time);
+            let ago: String = format_ago(seconds_ago);
+            summary.push_str(", ");
+            summary.push_str(ago.as_str());
+        }
+        let first_spans: Vec<Span> = Vec::from([
+            Span::plain(&prefix),
+            Span::styled(&name, Emphasis::Name),
+            Span::plain("  "),
+            Span::unbreakable(&summary),
+        ]);
+        lines.push(Line::new(first_spans));
+        let indent: String = " ".repeat(prefix_width);
+        let path_spans: Vec<Span> = Vec::from([
+            Span::plain(&indent),
+            Span::unbreakable(entry.program.path.as_str()),
+        ]);
+        lines.push(Line::new(path_spans));
         if !entry.ports.is_empty() {
             let mut parts: Vec<String> = Vec::new();
             for port in &entry.ports {
@@ -256,54 +259,16 @@ pub(crate) fn stopped_rows(
             } else {
                 "ports"
             };
-            value_parts.push(format!("on {word} {list}{suffix}"));
+            let mut text: String = format!("{indent}on {word} {list}{suffix}");
             if let Some(first) = entry.ports.first() {
-                value_parts.push(format!("open it with wfwc open {first}"));
+                text.push_str(format!(", open it with wfwc open {first}").as_str());
             }
+            lines.push(Line::plain(&text));
         }
         if let Some(rule_name) = &entry.blocked_by_rule {
             let clean_rule: String = sanitize_external(rule_name);
-            value_parts.push(format!("blocked by \"{clean_rule}\""));
+            lines.push(Line::plain(&format!("{indent}blocked by \"{clean_rule}\"")));
         }
-        if entry.program.runs_many_services {
-            value_parts.push("Windows does not say which one".to_string());
-        } else {
-            // `.as_deref()` lends the signer text without taking the owned field.
-            let signer: Option<&str> = entry.program.signer.as_deref();
-            if let Some(company) = signer
-                && !company.trim().is_empty()
-            {
-                let company_text: String = sanitize_external(company);
-                value_parts.push(format!("signed by {company_text}"));
-            }
-        }
-        if let Some(last_time) = entry.last_refused_at_unix_seconds {
-            let seconds_ago: i64 = now_unix_seconds.saturating_sub(last_time);
-            let ago: String = format_ago(seconds_ago);
-            if ago == "just now" {
-                value_parts.push(ago);
-            } else {
-                value_parts.push(format!("last {ago}"));
-            }
-        }
-        // `.join(", ")` puts a comma and space between each part.
-        let value: String = value_parts.join(", ");
-        let mut spans: Vec<Span> = Vec::new();
-        spans.push(Span::plain(&prefix));
-        spans.push(Span::styled(&name, Emphasis::Name));
-        let used_width: usize = prefix_width + display_width(&name);
-        let padding: usize = value_column.saturating_sub(used_width);
-        if padding > 0 {
-            let spaces: String = " ".repeat(padding);
-            spans.push(Span::plain(&spaces));
-        }
-        let detail_span: usize = spans.len();
-        spans.push(Span::plain(&value));
-        lines.push(Line::new(spans).with_detail_hang(detail_span, value_column, prefix_width));
-        let location: String = sanitized_path(&entry.program.path);
-        let indent: String = " ".repeat(prefix_width);
-        let path_spans: Vec<Span> = Vec::from([Span::plain(&indent), Span::unbreakable(&location)]);
-        lines.push(Line::new(path_spans));
     }
     return lines;
 }
