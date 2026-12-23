@@ -109,10 +109,18 @@ Still open:
   an unmounted clone is mounted before it is judged,
   an add without its first record is compared with its origin snapshot,
   and four arms had expected or served the wrong thing.
-  Guest runs of `a601c151e08` are to confirm that,
-  one on a rented machine,
-  one on libvirt with the power cuts after it,
-  which build on the wrapper the ordinary arms compiled in the guest.
+  The rented guest run of `a601c151e08` passed 36 of 39 arms on 2026-12-23;
+  the account arm failed only because one of the three left its worktree behind.
+  Two of the three found the folder of a comparison clone that
+  `a_refused_settle_leaves_a_state_git_worktree_remove_clears` had left:
+  `git worktree remove` clears the worktree and not its comparison clone,
+  and `the_clone_holds_only_the_adds_changes` drops the message of a failed cleanup when the trees differ.
+  The third is a defect of the test:
+  `run_the_real_handler` in `binary_zfs_add_guest_tests.rs` starts the root handler without `ZEVENT_HISTORY_DSNAME`,
+  so a sweep held by the spent pass budget (one second per minute) cannot see the waiting mount request.
+  Real ZFS events name the dataset.
+  A second run on libvirt goes through the same arms and then the power cuts,
+  which need the wrapper those arms compiled in the guest.
 
   An independent review of the branch (Claude Sonnet,
   2026-12-23) asked one question:
@@ -129,8 +137,13 @@ Still open:
 
   After them,
   because they leave things behind and lose nothing:
-  - a kill after a difference was found leaves the comparison clone for good:
-    the shortcut for a kept tree returns before the cleanup;
+  - a kill after a difference was found,
+    or a cleanup that failed,
+    leaves the comparison clone for good:
+    the shortcut for a kept tree returns before the cleanup,
+    and `git worktree remove` does not know the clone.
+    The guest run met this one,
+    so it is repaired before the release too;
   - the pointer of the comparison folder is written without an atomic rename,
     so a kill there blocks every later comparison;
   - an add whose restore made or removed a folder is always kept;
