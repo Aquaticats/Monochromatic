@@ -24,7 +24,6 @@ use truepeak_core::{
 
 /// Import the shared queue types and mutation variants.
 use crate::service::{
-    Mutation,
     Read,
     SharedQueues,
 };

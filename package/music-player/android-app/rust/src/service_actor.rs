@@ -29,6 +29,15 @@ use truepeak_core::{
         Track,
     },
 };
+/// Import the decision kind host tests build for seeded records.
+#[cfg(test)]
+use truepeak_core::DecisionKind;
+/// Import the queued write and forget payloads host tests pass to the actor directly.
+#[cfg(test)]
+use crate::service::{
+    Forget,
+    Write,
+};
 /// Import the quiet keystore source and worker answer sink the actor retry state holds.
 use crate::service_keystore::{
     KeystoreAnswerSink,
