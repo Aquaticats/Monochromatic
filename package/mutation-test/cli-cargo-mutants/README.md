@@ -40,8 +40,18 @@ Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 The launcher makes the two unit image tags from the gate image,
 starts one unit per listed file and returns once `systemd-run` accepted both;
-the units keep running,
-and the `wait with:` line is the command that waits for them.
+the units keep running.
+
+**Known issue**:
+the command in the `wait with:` line does not wait;
+it says at once whether one of the units still runs
+([issue 7246](https://github.com/Aquaticats/Monochromatic/issues/7246)).
+This one ends when both have ended:
+
+```sh
+# Bash, with the unit names that the launcher printed
+while systemctl --user --quiet is-active mutpar-calc-add mutpar-calc-sub; do sleep 10; done
+```
 
 Without `--from-tag`,
 every unit image tag must already exist.
@@ -92,7 +102,9 @@ so no two campaigns share an image.
 Before the first unit starts,
 the launcher makes sure every unit's image exists (see "Image tags").
 Output goes to `<log dir>/<log prefix>-<label>-<stem>.log.<attempt>`.
-The launcher prints one line per unit and a `systemctl --user is-active` command that waits for the started ones.
+The launcher prints one line per unit and a `systemctl --user is-active` command for the started ones,
+which says whether one of them still runs and does not wait
+([issue 7246](https://github.com/Aquaticats/Monochromatic/issues/7246)).
 
 ### Exit status and errors
 
