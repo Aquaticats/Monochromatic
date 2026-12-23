@@ -73,6 +73,23 @@ open class MusicPlayerApplication : Application() {
             preferencesFailed = true
             Log.e(WARM_UP_TAG, "session preferences read failed", expectedFailure)
         }
+        // What:     `TrackLevelMemoryLimitProcess.ensureStarted(...)` applies the saved memory limit once at start.
+        // Why:      D144 applies the saved limit at process start, and the process-wide runtime later serves every
+        //           change and every activity recreation without applying the start limit again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { startMemoryLimit(this, deviceMemoryMegabytes(this)); }
+        // catch (e) { Log.e(TAG, "memory limit start failed", e); }
+        // ```
+        try {
+            TrackLevelMemoryLimitProcess.ensureStarted(
+                context = this,
+                deviceMemoryMb = deviceMemoryMegabytes(this),
+            )
+        } catch (expectedFailure: Throwable) {
+            Log.e(WARM_UP_TAG, "memory limit start failed", expectedFailure)
+        }
         if (!preferencesFailed) {
             Log.i(WARM_UP_TAG, "preferences read ms=${(System.nanoTime() - prefsStart) / NANOS_PER_MILLI}")
         }

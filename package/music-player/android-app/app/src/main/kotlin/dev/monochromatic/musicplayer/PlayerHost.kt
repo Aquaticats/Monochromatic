@@ -212,6 +212,7 @@ import dev.monochromatic.musicplayer.core.SearchState
 import dev.monochromatic.musicplayer.core.TemplateEditorState
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrackListEntry
+import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
 import dev.monochromatic.musicplayer.core.FeedbackMessage
 import dev.monochromatic.musicplayer.core.buildPlayerContent
 import dev.monochromatic.musicplayer.core.SearchResultKind
@@ -482,6 +483,7 @@ private fun hostKeyRouteOf(route: PlayerRoute): HostKeyRoute = when (route) {
  *     callback that opens the Settings route; null when the player shows.
  * @param libraryName Name of the opened folder, or of the MediaStore library, shown above the unfolded folders.
  * @param readLicenseNotices Reads the text of the Licenses page for a context; the APK's notice asset by default.
+ * @param deviceMemoryMb Device memory in whole megabytes that bounds the memory limit, or null to read this device.
  */
 @Composable
 fun playerHost(
@@ -492,6 +494,7 @@ fun playerHost(
     firstRunContent: (@Composable (onSettings: () -> Unit) -> Unit)? = null,
     libraryName: String = libraryDisplayName(null),
     readLicenseNotices: suspend (Context) -> String = ::readLicenseNoticesAsset,
+    deviceMemoryMb: Int? = null,
 ) {
     /** Android context that the template preferences are read and written through. */
     val context: Context = LocalContext.current
@@ -551,6 +554,26 @@ fun playerHost(
     }
     /** Auto-play on select (D129): whether selecting a track also starts it, loaded from the store on first compose. */
     var autoPlayOnSelect: Boolean by remember { mutableStateOf(SessionStore.loadAutoPlayOnSelect(context)) }
+    /** Device memory in whole megabytes read from the system, remembered for this host composition. */
+    val detectedDeviceMemoryMb: Int = remember { deviceMemoryMegabytes(context) }
+    /** Device memory in whole megabytes that bounds the memory limit setting. */
+    val boundedDeviceMemoryMb: Int = deviceMemoryMb ?: detectedDeviceMemoryMb
+    /**
+     * Process runtime of the memory limit setting: the first caller starts it and applies the saved choice once, and
+     * the Settings control changes and saves it through the same object.
+     */
+    val trackLevelMemoryRuntime: TrackLevelMemoryLimitRuntime = remember {
+        TrackLevelMemoryLimitProcess.ensureStarted(
+            context = context,
+            deviceMemoryMb = boundedDeviceMemoryMb,
+        )
+    }
+    /** Memory limit for track levels (D144), loaded from the store by the shared process runtime at start. */
+    var trackLevelMemoryLimit: TrackLevelMemoryLimit by remember {
+        mutableStateOf(trackLevelMemoryRuntime.limit)
+    }
+    /** True while the Settings memory number field is being typed in. */
+    var trackLevelMemoryEditing: Boolean by remember { mutableStateOf(false) }
     /** Template whose editor the wide Settings page shows; Track rows each time Settings opens (D110). */
     var settingsSelection: TemplateKind by rememberSaveable { mutableStateOf(TemplateKind.entries.first()) }
     /** Controller snapshot the host draws this frame. */
@@ -803,6 +826,21 @@ fun playerHost(
         autoPlayOnSelect = !autoPlayOnSelect
         SessionStore.saveAutoPlayOnSelect(context = context, enabled = autoPlayOnSelect)
         Log.i(LOG_TAG, "auto-play on select set to $autoPlayOnSelect")
+    }
+
+    // What:     `fun chooseTrackLevelMemoryLimit(next)` applies, saves and shows a changed memory limit.
+    // Why:      D144 applies each change at once through the one applier and keeps the new choice for a restart; the
+    //           runtime ignores an unchanged value so no second apply happens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const chooseMemoryLimit = (next) => { runtime.choose(next); setMemoryLimit(runtime.limit); };
+    // ```
+    /** Applies, saves and shows [next] as the memory limit for track levels. */
+    fun chooseTrackLevelMemoryLimit(next: TrackLevelMemoryLimit) {
+        trackLevelMemoryRuntime.choose(next)
+        trackLevelMemoryLimit = trackLevelMemoryRuntime.limit
+        Log.i(LOG_TAG, "memory limit for track levels set to $trackLevelMemoryLimit")
     }
 
     // What:     `fun selectFolder(folder: String)` selects a folder by its name without starting a track.
@@ -1522,6 +1560,7 @@ fun playerHost(
         layout = keyLayout,
         zone = keyZone,
         pickerOpen = pickerOpen,
+        numberEditing = route == PlayerRoute.Settings && trackLevelMemoryEditing,
     )
 
     // What:     `val keyActions: HostKeyActions` runs each keyboard command through its on-screen control's path.
@@ -2077,6 +2116,10 @@ fun playerHost(
                             onOpenLicenses = { go(PlayerRoute.Licenses) },
                             onBack = { go(PlayerRoute.Player) },
                             creaseWidthPx = creaseWidthPx,
+                            trackLevelMemoryLimit = trackLevelMemoryLimit,
+                            deviceMemoryMb = boundedDeviceMemoryMb,
+                            onChooseTrackLevelMemoryLimit = { next -> chooseTrackLevelMemoryLimit(next) },
+                            onTrackLevelMemoryEdit = { editing -> trackLevelMemoryEditing = editing },
                             showNoKeystoreNotice = keystoreDecision.noKeyring,
                             editor = { kind, startInset ->
                                 if (kind == null) {
@@ -2114,6 +2157,10 @@ fun playerHost(
                             onBack = { go(PlayerRoute.Player) },
                             onOpenTemplate = { kind -> openTemplate(kind) },
                             onOpenLicenses = { go(PlayerRoute.Licenses) },
+                            trackLevelMemoryLimit = trackLevelMemoryLimit,
+                            deviceMemoryMb = boundedDeviceMemoryMb,
+                            onChooseTrackLevelMemoryLimit = { next -> chooseTrackLevelMemoryLimit(next) },
+                            onTrackLevelMemoryEdit = { editing -> trackLevelMemoryEditing = editing },
                             showNoKeystoreNotice = keystoreDecision.noKeyring,
                         )
                     }

@@ -27,6 +27,8 @@ import dev.monochromatic.musicplayer.core.SETTINGS_ROW_GAP_DP
 import dev.monochromatic.musicplayer.core.SETTINGS_ROW_HEIGHT_DP
 import dev.monochromatic.musicplayer.core.SETTINGS_ROW_INNER_PADDING_DP
 import dev.monochromatic.musicplayer.core.SettingsPaneSplit
+import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_GROUP_HEADING
+import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
 import dev.monochromatic.musicplayer.core.SettingsRowRadii
 import dev.monochromatic.musicplayer.core.TemplateKind
 
@@ -230,7 +232,7 @@ private val SETTINGS_HEADING_BOTTOM: Dp = 8.dp
 // const SETTINGS_ROW_VERTICAL_INSET = 12;
 // ```
 /** Vertical inset above and below the two text lines of a row. */
-private val SETTINGS_ROW_VERTICAL_INSET: Dp = 12.dp
+internal val SETTINGS_ROW_VERTICAL_INSET: Dp = 12.dp
 
 // What:     `internal const val AUTO_PLAY_ON_SELECT_TITLE: String = "Auto-play on select"` is the switch row's title.
 // Why:      The title is the row's spoken label, so tests and the row share one text.
@@ -330,6 +332,10 @@ fun settingsPageContent(
     onBack: () -> Unit,
     onOpenTemplate: (TemplateKind) -> Unit,
     onOpenLicenses: () -> Unit,
+    trackLevelMemoryLimit: TrackLevelMemoryLimit,
+    deviceMemoryMb: Int,
+    onChooseTrackLevelMemoryLimit: (TrackLevelMemoryLimit) -> Unit,
+    onTrackLevelMemoryEdit: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     showNoKeystoreNotice: Boolean = false,
 ) {
@@ -341,6 +347,10 @@ fun settingsPageContent(
         onToggleAutoPlay = onToggleAutoPlay,
         onOpenLicenses = onOpenLicenses,
         onBack = onBack,
+        trackLevelMemoryLimit = trackLevelMemoryLimit,
+        deviceMemoryMb = deviceMemoryMb,
+        onChooseTrackLevelMemoryLimit = onChooseTrackLevelMemoryLimit,
+        onTrackLevelMemoryEdit = onTrackLevelMemoryEdit,
         textEndExtra = 0.dp,
         showNoKeystoreNotice = showNoKeystoreNotice,
         modifier = modifier.fillMaxSize().background(canvasColor(dark = isPlayerInDarkTheme())),
@@ -374,6 +384,10 @@ fun settingsWidePage(
     onBack: () -> Unit,
     creaseWidthPx: Float?,
     editor: @Composable (kind: TemplateKind?, startInset: Dp) -> Unit,
+    trackLevelMemoryLimit: TrackLevelMemoryLimit,
+    deviceMemoryMb: Int,
+    onChooseTrackLevelMemoryLimit: (TrackLevelMemoryLimit) -> Unit,
+    onTrackLevelMemoryEdit: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     showNoKeystoreNotice: Boolean = false,
 ) {
@@ -417,6 +431,10 @@ fun settingsWidePage(
                     onToggleAutoPlay = onToggleAutoPlay,
                     onOpenLicenses = onOpenLicenses,
                     onBack = onBack,
+                    trackLevelMemoryLimit = trackLevelMemoryLimit,
+                    deviceMemoryMb = deviceMemoryMb,
+                    onChooseTrackLevelMemoryLimit = onChooseTrackLevelMemoryLimit,
+                    onTrackLevelMemoryEdit = onTrackLevelMemoryEdit,
                     textEndExtra = split.listTextEndExtraDp.dp,
                     showNoKeystoreNotice = showNoKeystoreNotice,
                     modifier = Modifier.fillMaxSize(),
@@ -500,6 +518,10 @@ private fun settingsListPane(
     onToggleAutoPlay: () -> Unit,
     onOpenLicenses: () -> Unit,
     onBack: () -> Unit,
+    trackLevelMemoryLimit: TrackLevelMemoryLimit,
+    deviceMemoryMb: Int,
+    onChooseTrackLevelMemoryLimit: (TrackLevelMemoryLimit) -> Unit,
+    onTrackLevelMemoryEdit: (Boolean) -> Unit,
     textEndExtra: Dp,
     showNoKeystoreNotice: Boolean = false,
     modifier: Modifier = Modifier,
@@ -569,8 +591,12 @@ private fun settingsListPane(
             val appearanceHeadingChild: Int = playbackRowChild + 1
             /** Hinge clearance index of the Invert theme row. */
             val appearanceRowChild: Int = appearanceHeadingChild + 1
-            /** Hinge clearance index of the About heading following Appearance. */
-            val aboutHeadingChild: Int = appearanceRowChild + 1
+            /** Hinge clearance index of the Memory heading following Appearance. */
+            val memoryHeadingChild: Int = appearanceRowChild + 1
+            /** Child index of the Memory for track levels row, which follows the Memory heading. */
+            val memoryRowChild: Int = memoryHeadingChild + 1
+            /** Hinge clearance index of the About heading following Memory. */
+            val aboutHeadingChild: Int = memoryRowChild + 1
             /** Child index of the Licenses row, which follows the About heading. */
             val aboutRowChild: Int = aboutHeadingChild + 1
             SideEffect {
@@ -706,6 +732,35 @@ private fun settingsListPane(
                 switchTag = "invert-theme-switch",
                 onToggle = inversion.toggle,
             )
+            Column {
+                Box(modifier = Modifier.tabletopRowOffset(child = memoryHeadingChild, hop = hop)) {
+                    settingsSectionHeading(
+                        text = TRACK_LEVEL_MEMORY_GROUP_HEADING,
+                        textBounds = Modifier.tabletopChildBounds(
+                            child = memoryHeadingChild,
+                            hop = textHop,
+                            drawnUnder = hop,
+                        ),
+                    )
+                }
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = SETTINGS_PAGE_MARGIN_DP.dp)) {
+                    Box(modifier = Modifier.tabletopRowOffset(child = memoryRowChild, hop = hop)) {
+                        trackLevelMemoryRow(
+                            icon = SETTINGS_TRACK_LEVEL_MEMORY_ICON,
+                            limit = trackLevelMemoryLimit,
+                            deviceMemoryMb = deviceMemoryMb,
+                            textEndExtra = textEndExtra,
+                            textBounds = Modifier.tabletopChildBounds(
+                                child = memoryRowChild,
+                                hop = textHop,
+                                drawnUnder = hop,
+                            ),
+                            onChoose = onChooseTrackLevelMemoryLimit,
+                            onEditingChanged = onTrackLevelMemoryEdit,
+                        )
+                    }
+                }
+            }
             Column {
                 Box(modifier = Modifier.tabletopRowOffset(child = aboutHeadingChild, hop = hop)) {
                     settingsSectionHeading(
@@ -1190,14 +1245,18 @@ private val APPEARANCE_ICON_COLORS = SettingsIconColors(Color(0xFFFFB683), Color
 /** Blue for About. */
 private val ABOUT_ICON_COLORS = SettingsIconColors(Color(0xFFA1C9FF), Color(0xFF04409F))
 
+/** Purple for Memory. */
+private val TRACK_LEVEL_MEMORY_ICON_COLORS = SettingsIconColors(Color(0xFFD0BCFF), Color(0xFF4F378B))
+
 /** Icons keep their group colors through theme changes, accent changes and template selection. */
 @Composable
-private fun settingsIconCircle(icon: ImageVector) {
+internal fun settingsIconCircle(icon: ImageVector) {
     /** Each leading symbol uses the pair assigned to its Settings group. */
     val colors = when (icon) {
         SETTINGS_TRACK_ROWS_ICON, SETTINGS_PLAYING_TRACK_ICON -> TEMPLATES_ICON_COLORS
         SETTINGS_AUTO_PLAY_ICON -> PLAYBACK_ICON_COLORS
         SETTINGS_INVERT_THEME_ICON -> APPEARANCE_ICON_COLORS
+        SETTINGS_TRACK_LEVEL_MEMORY_ICON -> TRACK_LEVEL_MEMORY_ICON_COLORS
         SETTINGS_LICENSES_ICON -> ABOUT_ICON_COLORS
         else -> error("Missing Settings colors for ${icon.name}")
     }
