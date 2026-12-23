@@ -133,40 +133,63 @@ Sometimes this is intentional.
 Sometimes the user just really want this to be an Android media store player.
 Sometimes the user is playing a CD.
 Sometimes the user is playing a read only shared dir."
-So the warning says what is different and gives no advice.
-It calls nothing wrong,
-and asks for nothing to be changed.
+And on a second draft,
+which left every way out to the page:
+"we should both assume the user knows better and assume the user doesn't know.
+The message/doc should be written smartly.
+This is possible."
 
-It has three parts:
+So one text serves both readers:
 
-- Everything plays as usual.
-- What is different here:
-  the app keeps levels,
-  the track list and the last position in its own folder on this device,
-  encrypted,
-  and not beside the music.
-  So other devices do not get them,
-  and when the system's keystore does not answer,
-  levels can come a little later after a launch.
-- **Learn more**,
-  and a button that closes it.
+- The first words name the situation as a fact.
+  Who chose it on purpose knows at once what this is about,
+  and can stop reading.
+- Then comes the effect,
+  in things a person notices,
+  not in words of the app's inside.
+- Last comes what else is possible,
+  tied to a wish and never to a duty:
+  "to have them on your other devices,
+  ...".
+  Who has that wish learns the way;
+  who has not is told nothing about themselves.
+- Where nothing else is possible,
+  as with a disc,
+  the text offers nothing.
+- No word calls the folder a problem,
+  and none says "should",
+  "recommended" or "unfortunately".
+- Encryption and the keystore stay on the page:
+  they change nothing the reader has to know here.
 
-The first words fit the place,
-because the same sentence does not suit all of them:
+Drafts of the texts,
+each with **OK** and **Learn more**:
 
-- Android's media library:
-  the app uses the phone's media library,
-  which has no folder of its own for this.
-  Playing from it is a full way to use the app and not a lesser one.
-- A disc:
-  it cannot be changed by anyone.
-  The app knows a disc again when it comes back,
-  so its levels are there the next time.
+- Android's media library.
+  "Playing from Android's media library.
+  Track levels and your place stay in this app,
+  on this phone.
+  To keep them with your music and use them on your other devices,
+  open your music folder instead."
+- A disc.
+  "Playing from a disc.
+  Track levels and your place stay in this app,
+  and are there again when you insert this disc."
 - A shared folder,
   a disk mounted read-only,
-  a folder of someone else,
-  or a folder for which only reading was allowed:
-  it can be read and not changed.
+  or a folder of someone else.
+  "This folder is read-only.
+  Track levels and your place stay in this app,
+  on this device.
+  If the folder becomes writable,
+  they are kept with your music and your other devices can use them."
+- Android,
+  a folder for which only reading was allowed.
+  "This app can read this folder but not change it.
+  Track levels and your place stay in this app,
+  on this phone.
+  To keep them with your music,
+  open the folder again and allow changes."
 
 It comes once for a place:
 once for the media library,
@@ -185,13 +208,29 @@ and a disk that is full.
 
 **Learn more** opens a page of this repository on GitHub,
 written for people who use the player and not for its developers.
-It says what is kept where,
-who can read it,
-and what is different when the music cannot be changed,
-for each of the places named here.
-How to let the app write,
-for those who want that,
-stands at its end.
+It is built for both readers too:
+
+- Its first lines answer "is something wrong?"
+  with no,
+  and say in two sentences what is different.
+- Then "when this is just right":
+  a disc,
+  a shared folder,
+  the phone's media library,
+  music that nothing may change.
+  Such a reader is done here.
+- Then "what you get if the app can write there",
+  as things one can see:
+  the same levels on every device without measuring again,
+  the place where another device stopped,
+  and the library at once at each launch.
+- Then how to do that,
+  for each system and each place,
+  with what it changes for others who use the folder.
+- Last,
+  what is kept where,
+  who can read it,
+  and how to remove it.
 The link names the release the app was built as (`music-player-v<version>`),
 as the release notes do,
 so the page fits the app somebody has,
