@@ -224,9 +224,11 @@ Keep system services running.
   The owner used it in OdyTTY on 2026-12-23 and answered "Looks right".
 - Releases are to carry Windows archives that a person places by hand
   ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
-  section "How async-prompt reaches Windows, and the check by hand"):
+  section "How async-prompt reaches Windows,
+  and the check by hand"):
   in progress on branch `feat/async-prompt-cli-windows-downloads`.
-- No routine check runs the package's tests on Windows; only its lint compiles them there.
+- No routine check runs the package's tests on Windows;
+  only its lint compiles them there.
   Run them natively in an `mvm` Windows guest before relying on a Windows change:
   [what a bare guest needs](../troubleshooting/rust-tests-on-a-bare-windows-guest-need-dlltool-and-the-visual-cpp-runtime.md).
 - One full test run of the git-status branch failed once in fixture commit-service stops and passed on rerun;

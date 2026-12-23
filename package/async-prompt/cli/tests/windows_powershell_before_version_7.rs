@@ -3,12 +3,14 @@
 //! Checks that the hook `async-prompt init pwsh` prints leaves Windows PowerShell 5.1 as it was,
 //! and says that PowerShell 7 is needed.
 //! Why:
-//! Windows ships PowerShell 5.1, which lacks the argument list the worker is started with,
+//! Windows ships PowerShell 5.1,
+//! which lacks the argument list the worker is started with,
 //! so a person who adds the hook there got an error at every prompt.
 
 /// Import the type that starts a program.
 /// What:
-///     `std::process::Command` collects a program name and its arguments, then runs it;
+///     `std::process::Command` collects a program name and its arguments,
+/// then runs it;
 ///     its sibling `std::process::Child` is the handle of a program already running.
 /// Why:
 ///     The test runs the real `powershell.exe` with the real `async-prompt` hook.
@@ -23,7 +25,8 @@ use std::process::Command;
 ///     Loads the hook in Windows PowerShell and then asks for one prompt.
 ///     `#[test]` marks the function as a test for the test runner.
 /// Why:
-///     The person must keep a working prompt, see the reason once and get no error.
+///     The person must keep a working prompt,
+///     see the reason once and get no error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
