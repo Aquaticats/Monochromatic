@@ -41,6 +41,8 @@ pub(super) use super::actor_gain_fill_order::{
 };
 /// Import the priority-queue helper that requeues missing startable tracks.
 use super::actor_gain_fill_order::queue_priority_if_missing;
+/// Import the helper that copies one startable preference's remembered sources.
+use super::actor_gain_fill_order::copied_startable_sources;
 
 /// Methods that record gains,
 /// schedule preload,
@@ -281,15 +283,11 @@ impl ActorState {
         // if (!pref) return;
         // const current = pref.current; const pageSlots = pref.pageSlots.slice(); const visible = pref.visible.slice();
         // ```
-        let mut sources: Option<(Option<PathBuf>, Vec<usize>, Vec<PathBuf>)> =
-            match self.gain_fill.startable_preference.as_ref() {
-                Some(preference) => Some((
-                    preference.current.clone(),
-                    preference.page_slots.clone(),
-                    preference.visible.clone(),
-                )),
-                None => None,
-            };
+        let mut sources: Option<(Option<PathBuf>, Vec<usize>, Vec<PathBuf>)> = self
+            .gain_fill
+            .startable_preference
+            .as_ref()
+            .map(copied_startable_sources);
         // What:     Take the copied sources, returning when no startable preference was ever built.
         // Why:      `let Some(...) else` is Rust's early exit for a missing optional value.
         //

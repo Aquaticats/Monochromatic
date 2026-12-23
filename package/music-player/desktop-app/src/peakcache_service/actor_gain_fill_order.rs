@@ -40,6 +40,8 @@ use truepeak_core::{
 
 /// Import the actor state these gain-table operations extend.
 use super::actor::ActorState;
+/// Import the row-pair helper that returns a catalog page slot.
+use super::actor_pages::first_slot_of_pair;
 
 /// What:
 ///     `const GAIN_FILL_SLICE: usize = 64;` is how many track paths one gain-fill step looks up before the actor
@@ -100,6 +102,34 @@ pub(super) struct StartablePreference {
     /// startableKeys: Uint8Array[];
     /// ```
     pub(super) startable_keys: Vec<TrackGainKey>,
+}
+
+/// What:
+///     `fn copied_startable_sources(preference: &StartablePreference)` clones the remembered current track,
+///     page slots and visible rows for one requeue.
+/// Why:
+///     a named function replaces the closure that copied these fields before the fill state is changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const copiedStartableSources = (preference: StartablePreference) =>
+///   [preference.current, [...preference.pageSlots], [...preference.visible]];
+/// ```
+pub(super) fn copied_startable_sources(
+    preference: &StartablePreference,
+) -> (Option<PathBuf>, Vec<usize>, Vec<PathBuf>) {
+    // What:     Clone the current path, page slots and visible rows from the remembered preference. Tail expression.
+    // Why:      The requeue walks the catalog and clears the fill state, so it owns its copies first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [preference.current, [...preference.pageSlots], [...preference.visible]];
+    // ```
+    return (
+        preference.current.clone(),
+        preference.page_slots.clone(),
+        preference.visible.clone(),
+    );
 }
 
 /// What:
@@ -404,12 +434,10 @@ impl ActorState {
         // ```ts
         // const anchorSlot = pageAnchor ? rowOfPath(pageAnchor)?.[0] ?? null : null;
         // ```
-        let anchor_slot: Option<usize> = match page_anchor.as_ref() {
-            Some(anchor) => match self.pages.row_of_path(anchor) {
-                Some((slot, _row)) => Some(slot),
-                None => None,
-            },
-            None => None,
+        let anchor_slot: Option<usize> = if let Some(anchor) = page_anchor.as_ref() {
+            self.pages.row_of_path(anchor).map(first_slot_of_pair)
+        } else {
+            None
         };
         if let Some(slot) = anchor_slot
             && !page_slots.contains(&slot)

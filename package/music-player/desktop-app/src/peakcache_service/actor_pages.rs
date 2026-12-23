@@ -42,7 +42,7 @@ use super::PageLookup;
 /// ```ts
 /// const firstSlotOfPair = (pair: [number, number]): number => pair[0];
 /// ```
-fn first_slot_of_pair(pair: (usize, usize)) -> usize {
+pub(super) fn first_slot_of_pair(pair: (usize, usize)) -> usize {
     // What:     Return the first field, the page slot.
     // Why:      The row index is not needed when grouping by page.
     //
