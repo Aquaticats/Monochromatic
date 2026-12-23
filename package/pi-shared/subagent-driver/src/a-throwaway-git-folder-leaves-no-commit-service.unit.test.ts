@@ -96,7 +96,7 @@ async function pathExists(path: string,): Promise<boolean> {
 }
 
 await describe({
-  name: '',
+  name: makeThrowawayGitFolder.name,
   children: [
     it({
       name: 'leaves no commit service process and no folder behind after a wrapper commit in its repository',
