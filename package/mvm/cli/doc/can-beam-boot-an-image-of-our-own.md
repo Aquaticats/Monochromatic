@@ -42,7 +42,14 @@ and whether a template saved from a Beam VM whose root was replaced from inside 
    and the kernel stays Beam's microVM kernel;
    only a real try can show that it boots and stays reachable.
 
-## What `beam-container` does today
+## What `beam-container` did when this page was written
+
+Since then `mvm` starts `--image cachyos-plain` on `beam-container`
+and refuses both CachyOS names on `beam`
+([README](../README.md),
+[`cachyos-plain-image.ts`](../src/backend/beam-container/cachyos-plain-image.ts)).
+No real Beam build or sandbox of it has been tried.
+The linked line numbers in this section and in the `beam` sections are those of the sources this page read.
 
 - mvm refuses an image name before anything is created
    ([`create.ts:145`](../src/backend/beam-container/create.ts#L145-L150)).
