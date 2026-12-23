@@ -333,6 +333,23 @@ fn server_at(
 }
 
 /// What:
+///  Whether the process of this number has ended,
+///  also while its parent has not reaped it yet.
+/// Why:
+///  An ended child still answers a signal until it is reaped,
+///  so only the state the kernel names tells the two apart.
+fn has_ended(pid: i32) -> bool {
+    let Ok(text) = std::fs::read_to_string(format!("/proc/{pid}/stat")) else {
+        return true;
+    };
+    // The program's name stands in parentheses and may hold any character, so the state is read after the last one.
+    return match text.rsplit_once(')') {
+        Some((_number_and_name, rest)) => rest.trim_start().starts_with('Z'),
+        None => false,
+    };
+}
+
+/// What:
 ///  A scope that made nothing answer ends the service this worktree's own note proves,
 ///  and never a process named by the number the scope reported.
 /// Why:
@@ -435,20 +452,24 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
         Box::new(move |_program, _server| {
             return Ok(Some(stranger_pid));
         });
-    // What: the greeting: a server binds the address just after the scope's own wait has passed, which is when the ending has run.
-    // Why:  the control's own wait is what its greeting answers, so no control here waits a service that did not come up;
-    //       and whether the service was ended is the assertion below, never this greeting.
-    // Gotcha:
-    //  A process this control killed is a zombie until the control reaps it, and a zombie still answers a signal, so the
-    //  greeter waits on the scope's own wait and not on the service's death.
+    // What: the greeting: a server binds the address once the service the note names has ended.
+    // Why:  the control's own wait is what its greeting answers, so no control here waits a service that did not come up.
+    //       A fixed time before the greeting let a busy computer greet before the ending had run,
+    //       and a service that is never ended is never greeted for, which the first assertion below reports.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const greeter = thread(() => { sleep(A_CONTROLS_OWN_WAIT + SCOPE_START_EXTRA + 50); listen(socket); });
+    // const greeter = thread(() => { while (!hasEnded(servicePid)) sleep(10); listen(socket); });
     // ```
     let greeted_socket: PathBuf = socket.clone();
     let greeter = std::thread::spawn(move || {
-        std::thread::sleep(A_CONTROLS_OWN_WAIT + SCOPE_START_EXTRA + Duration::from_millis(50));
+        let waiting_since: Instant = Instant::now();
+        while !has_ended(service_pid) {
+            if waiting_since.elapsed() > A_CHILD_ENDS_WITHIN {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
         let Ok(listener) = std::os::unix::net::UnixListener::bind(greeted_socket.as_path()) else {
             return;
         };

@@ -929,10 +929,9 @@ fn an_environment_that_moves_the_ref_store_declines_the_database() {
             "Git reads the named store: {}",
             String::from_utf8_lossy(answer.output.stderr.as_slice())
         );
-        let installed: (u64, u64, u64) = parse_git_version(
-            git_output(repo.as_path(), &["--version"]).stdout.as_slice(),
-        )
-        .expect("Git names its release");
+        let installed: (u64, u64, u64) =
+            parse_git_version(git_output(repo.as_path(), &["--version"]).stdout.as_slice())
+                .expect("Git names its release");
         if installed >= first_release {
             assert_eq!(
                 answer.output.stdout,
