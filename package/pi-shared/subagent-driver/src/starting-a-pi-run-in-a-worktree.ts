@@ -48,6 +48,7 @@ import type {
   WorktreeStartRequest,
   WorktreeStartResult,
 } from './worktree-start-request.ts';
+import { wakeStartOfARun, } from './wake-start-of-a-run.ts';
 import { sayWhatEveryRunGoingNowHoldsOpen, } from './overdue-calls-of-running-runs.ts';
 import { makeWorktree, } from './worktree-of-a-run.ts';
 import { relinkQueueLineOf, } from './the-line-a-launcher-prints-about-a-relinks-queue-state.ts';
@@ -93,11 +94,10 @@ const git = gitRunnerOf({
  */
 export async function startAPiRunInAWorktree(request: WorktreeStartRequest,): Promise<WorktreeStartResult> {
   /**
-   The run's typed settings, the session file it resumes and the launcher a wake starts again.
+   The run's typed settings and the session file it resumes.
    */
   const {
     options,
-    launcher,
     session,
   } = request;
   /**
@@ -466,6 +466,16 @@ export async function startAPiRunInAWorktree(request: WorktreeStartRequest,): Pr
   },);
 
   /**
+   The typed start a wake repeats: this run's settings without its prompt or run number, the placement it took, and the shared
+   start sequence the wake calls again.
+   */
+  const wake = wakeStartOfARun({
+    options,
+    placement: placed,
+    start: startAPiRunInAWorktree,
+  },);
+
+  /**
    What finishing the run answered, which is the status this command exits with.
    */
   const finished = await finishTheRun({
@@ -478,9 +488,8 @@ export async function startAPiRunInAWorktree(request: WorktreeStartRequest,): Pr
     checkoutFolder: options.checkoutFolder,
     base: options.base,
     processFolder,
-    commandLine: launcher.commandLine,
-    launcherEntry: launcher.entry,
-    wakesSoFar: Number(env.PI_RUN_WAKES ?? '0',),
+    wake,
+    wakesSoFar: request.wakesSoFar ?? Number(env.PI_RUN_WAKES ?? '0',),
     // The clock this run started on, so the step after its unit ended can tell the work this run started from the work that merely
     // stands where it worked: a process older than this run is no work of its (`own-work-of-a-run.ts`).
     runStartedSecondsAfterBoot: bootClockBeforeTheUnit,

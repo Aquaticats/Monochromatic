@@ -552,8 +552,6 @@ await describe({
           checkoutFolder: fixture.checkout,
           base: 'main',
           processFolder,
-          commandLine: [],
-          launcherEntry: '',
           wakesSoFar: 0,
           environment: process.env,
           git: fixtureGit,

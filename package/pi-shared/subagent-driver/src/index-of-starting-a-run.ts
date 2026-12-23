@@ -97,8 +97,11 @@ export {
   type WorktreeStartPlacement,
   type WorktreeStartRequest,
   type WorktreeStartResult,
+  type WorktreeWakeOptions,
+  type WorktreeWakeStart,
 } from './worktree-start-request.ts';
 export { startAPiRunInAWorktree, } from './starting-a-pi-run-in-a-worktree.ts';
+export { resumeTheSession, } from './the-resume-of-a-session.ts';
 export { AGENT_WORK_SLICE, } from './agent-work-slice.ts';
 export {
   UNIT_GRACE_SECONDS,

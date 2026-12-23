@@ -47,6 +47,7 @@ export {
   SHARED_START_OPTION_SPECS,
   optionSpecsWithOptionsInsertedAfter,
   optionWordsOf,
+  retryStartWordsOf,
   turnCapSizedAbove,
 } from './run-settings-of-one-run.ts';
 export {
