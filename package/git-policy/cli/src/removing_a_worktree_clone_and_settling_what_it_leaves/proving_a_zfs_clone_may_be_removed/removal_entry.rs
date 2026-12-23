@@ -412,9 +412,7 @@ fn enter_the_removal_over(
             reason,
         }),
     };
-    if let Err(stop) = a_stop_naming_what_force_did_for(cleared, &prepared.forced) {
-        return Err(stop);
-    }
+    a_stop_naming_what_force_did_for(cleared, &prepared.forced)?;
     // What: the second of the order's two positions: the endings in place of the holders that read passed, after every
     //       refusal this removal can make from a read and before the unmount.
     // Why:  the rows are the first position's own scan and every holder is weighed again from its own record, so nothing

@@ -378,9 +378,7 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
             reason,
         }),
     };
-    if let Err(stop) = a_stop_naming_what_force_did_for(cleared, &prepared.forced) {
-        return Err(stop);
-    }
+    a_stop_naming_what_force_did_for(cleared, &prepared.forced)?;
     // What: the second of this entry's two positions: the endings in place of the holders that read passed, after the last
     //       refusal this entry can make from a read and before it asks the handler for its second unmount.
     // Why:  the rows are the first position's own scan and every holder is weighed again from its own record, so nothing
