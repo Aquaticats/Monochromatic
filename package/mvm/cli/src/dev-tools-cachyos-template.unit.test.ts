@@ -36,6 +36,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+import { waitForStandInCalls, } from './fixture.wait-for-systemd-run-calls.ts';
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
 
 //region Disposable home and stand-ins
@@ -340,7 +341,11 @@ await describe({
          Stem of this level's plain template names.
          */
         const stem = spec.templateFileName.slice(0, -'.qcow2'.length,);
-        expect(chosen.startsWith(join(IMAGES_DIR, `${stem}-`,)),).toBe(true,);
+        /**
+         Start of the plain template names of this level.
+         */
+        const plainPrefix = join(IMAGES_DIR, `${stem}-`,);
+        expect(chosen.startsWith(plainPrefix,),).toBe(true,);
         expect(await textOr(chosen,),).toBe(WHOLE_TEMPLATE,);
         /**
          CachyOS recipe choice for this lock.
@@ -355,7 +360,13 @@ await describe({
         /**
          Recorded unit starts, one for this create's background bake.
          */
-        const calls = await systemdRunCalls();
+        const calls = await waitForStandInCalls({
+          check(recorded,) {
+            return recorded.length > 0;
+          },
+          missing: 'systemd-run start',
+          readCalls: systemdRunCalls,
+        },);
         /**
          The CachyOS dev-tools bake unit start.
          */
@@ -473,11 +484,23 @@ await describe({
         /**
          Recorded unit starts, one for the Ubuntu bake.
          */
-        const calls = await systemdRunCalls();
+        const calls = await waitForStandInCalls({
+          check(recorded,) {
+            return recorded.length > 0;
+          },
+          missing: 'systemd-run start',
+          readCalls: systemdRunCalls,
+        },);
         expect(calls.length,).toBeGreaterThan(0,);
-        expect(calls,).toContain('--unit=mvm-libvirt-dev-tools-template-bake',);
-        expect(calls,).toContain(`--setenv=MVM_DEV_TOOLS_LOCK_ROOT=${lockRoot}`,);
-        expect(calls,).not.toContain('--setenv=MVM_DEV_TOOLS_SYSTEM=ubuntu',);
+        /**
+         The Ubuntu dev-tools bake unit start.
+         */
+        const bakeCall = calls.find(function isUbuntu(args,) {
+          return args.includes('--unit=mvm-libvirt-dev-tools-template-bake',);
+        },);
+        expect(bakeCall,).toBeDefined();
+        expect(bakeCall,).toContain(`--setenv=MVM_DEV_TOOLS_LOCK_ROOT=${lockRoot}`,);
+        expect(bakeCall,).not.toContain('--setenv=MVM_DEV_TOOLS_SYSTEM=ubuntu',);
       },
     },),
     it({

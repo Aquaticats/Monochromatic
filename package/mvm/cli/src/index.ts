@@ -448,6 +448,7 @@ export { userCacheHome, } from './user-cache-home.ts';
  */
 export * from './path-exists.ts';
 export * from './registry.ts';
+export * from './registry-image-file-names.ts';
 /**
  The image registry's own resolver, exposed under a distinct name because the
  OVHcloud backend exports a `resolveImage` too.
