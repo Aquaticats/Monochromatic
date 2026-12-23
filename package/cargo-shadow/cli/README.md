@@ -3791,6 +3791,19 @@ A container in any state uses its image,
 so an image a container holds is kept,
 and that includes a Buildah working container,
 which only `podman ps --external` lists.
+A Buildah working container from a build that ended is the exception:
+one past the same grace period is removed when no running build of this account holds it,
+and it then stops counting as a user of its image.
+`podman ps --all --external --format json` lists the image id,
+creation time,
+state and command of every container:
+a working container is the row whose state is `storage` and whose command is `buildah`,
+and a container Podman itself made is never touched whatever its state.
+A working container stays when it is young,
+when a build of this account is running,
+or when that cannot be told,
+and it is removed with `podman rm --force` because a leftover can stay mounted after its build ended
+while Podman's plain `rm` refuses a mounted container.
 An image is asked for by every tag it carries,
 because Podman refuses an image with more than one tag when it is named by its id,
 and a refusal that says the image is not known counts it as gone,
