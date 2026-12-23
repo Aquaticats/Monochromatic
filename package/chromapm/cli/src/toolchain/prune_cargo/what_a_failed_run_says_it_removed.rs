@@ -183,15 +183,16 @@ pub(super) fn remove_a_version_directory(
     match fs::remove_dir_all(&taken_aside) {
         Ok(()) => return Ok(true),
         Err(error) => {
-            return Err(after_removing(
-                ToolchainError::failure(format!(
-                    "cannot remove {}: {error}; part of it may be gone; this run moved it aside to {} and {}",
-                    shown_in_a_sentence(path),
-                    shown_in_a_sentence(&taken_aside),
-                    what_a_later_prune_does_with_a_copy_it_moved_aside(remover.liveness())
-                )),
-                removed,
-            ));
+            let mut message: String = format!(
+                "cannot remove {}: {error}; part of it may be gone; this run moved it aside to {} and {}",
+                shown_in_a_sentence(path),
+                shown_in_a_sentence(&taken_aside),
+                what_a_later_prune_does_with_a_copy_it_moved_aside(remover.liveness())
+            );
+            if !removed.is_empty() {
+                message.push_str(&format!(", and already removed: {}", paths_named(removed)));
+            }
+            return Err(ToolchainError::failure(message));
         }
     }
 }
