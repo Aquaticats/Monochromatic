@@ -94,6 +94,15 @@ use std::ffi::c_int;
 use std::fs::write;
 use std::time::Duration;
 
+// Import the production list of watched signals so the probe reads exactly those.
+// Why: The probe's count names must match the signals the watch installs.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const watchedSignals = ['SIGHUP', 'SIGINT', 'SIGTERM'];
+// ```
+use git_policy_cli_container_tests::guest_execution_live_steps::InterruptSignal;
+
 // The C `signal` call, used to read and restore one signal action in this probe process.
 //
 // In TS you'd write (pseudocode):
@@ -121,19 +130,21 @@ unsafe extern "C" {
 /// process.listenerCount(signal) === 1;
 /// ```
 fn handler_installed(raw: c_int) -> bool {
-    // What: `SIG_IGN` is the kernel's ignore action and `SIG_DFL` is its default action.
+    // What: `SIG_DFL` is the kernel's default action and `SIG_IGN` is its ignore action.
     // Why:  the previous action is neither of those when a handler is installed.
     //
     // In TS you'd write (pseudocode):
     // ```ts
+    // const SIG_DFL = 0; const SIG_IGN = 1;
     // const previous = os.signalActions[signal];
-    // return previous !== 'SIG_DFL' && previous !== 'SIG_IGN';
+    // return previous !== SIG_DFL && previous !== SIG_IGN;
     // ```
+    let default_action: usize = 0;
     let ignore_action: usize = 1;
     // SAFETY: `c_signal` takes one signal number and one action value; restoring the returned action changes nothing else.
     let previous: usize = unsafe { c_signal(raw, ignore_action) };
     let _restored: usize = unsafe { c_signal(raw, previous) };
-    return previous != 0 && previous != ignore_action;
+    return previous != default_action && previous != ignore_action;
 }
 
 /// The three watched signals' handler counts as one text line.
@@ -143,18 +154,17 @@ fn handler_installed(raw: c_int) -> bool {
 /// ['SIGHUP', 'SIGINT', 'SIGTERM'].map((signal) => `${signal}=${process.listenerCount(signal)}`).join(',');
 /// ```
 fn watch_counts_line() -> String {
-    // What: `SIGHUP`, `SIGINT` and `SIGTERM` are the three signals the watch installs.
+    // What: `InterruptSignal::watched()` lists the three signals the watch installs.
     // Why:  the record names every watched signal's count in the TypeScript's order.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return watchedSignals.map((signal) => signal + '=' + counts[signal]).join(',');
     // ```
-    let watched: [(&str, c_int); 3] = [("SIGHUP", 1), ("SIGINT", 2), ("SIGTERM", 15)];
     let mut parts: Vec<String> = Vec::new();
-    for (name, raw) in watched {
-        let count: i32 = if handler_installed(raw) { 1 } else { 0 };
-        parts.push(format!("{name}={count}"));
+    for signal in InterruptSignal::watched() {
+        let count: i32 = if handler_installed(signal.raw()) { 1 } else { 0 };
+        parts.push(format!("{}={count}", signal.name()));
     }
     return parts.join(",");
 }
