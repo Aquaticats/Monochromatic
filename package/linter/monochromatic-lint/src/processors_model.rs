@@ -106,6 +106,24 @@ pub(crate) struct MappedLine {
     pub prefix: String,
 }
 
+/// What:
+///  The line-layout facts a line-doc run needs to prove an edit keeps its extraction.
+/// Why:
+///  A fast proof checks that one zero-indent line survives and that the run's margin stays zero,
+///  without walking every line of the run for each finding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LineDocLayout = { margin: number; zeroPrefix: number[] };
+/// ```
+#[derive(Clone, Debug)]
+pub(crate) struct LineDocLayout {
+    /// The run's common indentation after the comment marker and optional space.
+    pub margin: usize,
+    /// Prefix sums of nonempty lines whose body starts without a space or tab.
+    pub zero_prefix: Vec<usize>,
+}
+
 /// Native re-extraction operation that proves a projected rewrite kept its container.
 #[derive(Clone, Debug)]
 pub(crate) enum Guard {
@@ -118,12 +136,20 @@ pub(crate) enum Guard {
         marker: usize,
         /// Whether the fence's info string carries the marker that exempts it from `rust/require-rustdoc`.
         skips_rustdoc: bool,
+        /// Opening fence marker character,
+        /// `` ` `` or `~`.
+        fence_char: u8,
+        /// Number of consecutive opening marker characters a closer must match.
+        fence_width: usize,
     },
     /// Physical line start of an authored comment run,
     ///  or block marker address.
     Docs {
         /// Byte address of the first comment line or block marker of the run.
         anchor: usize,
+        /// Line-doc layout for a line-comment run,
+        /// and `None` for a block comment.
+        line_layout: Option<LineDocLayout>,
     },
     /// Hidden-line stripping and synthetic-main preparation.
     Prepared,

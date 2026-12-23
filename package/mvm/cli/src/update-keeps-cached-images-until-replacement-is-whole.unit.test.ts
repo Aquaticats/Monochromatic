@@ -97,6 +97,7 @@ const {
   IMAGES,
   installedFixedImageTemplates,
   refreshTemplate,
+  TEMPLATE_BAKE_RECORD_SUFFIX,
   update,
   VIRTIO_WIN_FILENAME,
   VIRTIO_WIN_DIGEST,
@@ -912,7 +913,7 @@ await describe({
             /**
              Path the refresh answered.
              */
-            const templatePath = await refreshTemplate(REFRESH_SPEC,);
+            const templatePath = await refreshTemplate({ spec: REFRESH_SPEC, },);
 
             expect(templatePath,).not.toBe(join(
               IMAGES_DIR,
@@ -935,6 +936,7 @@ await describe({
             expect(await namesIn(IMAGES_DIR,),).toEqual([
               REFRESH_SPEC.fileName,
               templatePath.slice(IMAGES_DIR.length + 1,),
+              `${templatePath.slice(IMAGES_DIR.length + 1,)}${TEMPLATE_BAKE_RECORD_SUFFIX}`,
             ].toSorted(),);
             /**
              What the removed undated template path now answers.

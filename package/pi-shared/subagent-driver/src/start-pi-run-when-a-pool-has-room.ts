@@ -3,8 +3,8 @@
  `start-pi-run-when-a-pool-has-room`: starts one Pi run when the provider pool its provider and model share has room, and answers
  why it started none otherwise. See `README.md` for the options and the pools.
 
- The run itself is the worktree launcher's work: this command only counts, chooses the pool, and hands the launcher the words the
- run needs.
+ The run itself is the worktree launcher's work: this command only counts, chooses the pool, and starts the run through the same
+ start sequence the launcher calls, in this command's own process.
 
  @module
  */
@@ -48,7 +48,6 @@ import {
 } from './pool-gate.ts';
 import { talliesOf, } from './pool-tallies.ts';
 import {
-  runCommandShowingItsOutput,
   runCommandWithChildProcess,
 } from './run-command.ts';
 import {
@@ -56,6 +55,8 @@ import {
   sessionFileOfRun,
 } from './session-file-of-a-run.ts';
 import { siblingCommandEntry, } from './sibling-command-entry.ts';
+import { startRequestOfThePoolGate, } from './start-request-of-the-pool-gate.ts';
+import { startAPiRunInAWorktree, } from './starting-a-pi-run-in-a-worktree.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
 
 // The word that asks for help goes to the command as an argument, and the command answers it before it reads an option
@@ -251,26 +252,28 @@ if (outcome.action !== 'start') {
 }
 if (outcome.action === 'start') {
   /**
-   The launcher this package ships beside this command.
+   The launcher this package ships beside this command, which a wake of this run starts again.
    */
-  const launcher = await siblingCommandEntry({
+  const launcherEntry = await siblingCommandEntry({
     folder: import.meta.dirname,
     command: 'start-pi-run-in-a-worktree',
   },);
   /**
-   What the launcher's process ended with, which this command answers with.
+   What reading the launcher's words came to: the run's typed start request, or the refusal of its words.
    */
-  const launched = await runCommandShowingItsOutput({
-    command: process.execPath,
-    words: [
-      launcher,
-      ...outcome.arguments
-        .words,
-    ],
-    environment: env,
+  const read = await startRequestOfThePoolGate({
+    outcome,
+    launcherEntry,
   },);
-  if (launched.startProblem !== undefined) {
-    throw new Error(`the launcher could not be started: ${launched.startProblem}`,);
+  if ('refusal' in read) {
+    console.error(read.refusal,);
+    process.exit(1,);
   }
-  process.exitCode = launched.status ?? 1;
+  /**
+   What the launcher's own start sequence ended with, which this command answers with.
+   */
+  const {
+    status,
+  } = await startAPiRunInAWorktree(read.request,);
+  process.exitCode = status;
 }

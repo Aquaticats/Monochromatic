@@ -226,6 +226,8 @@ mod layout_unseen_characters;
 mod markdown_block_start;
 /// Byte-addressed prose break points and abbreviation exclusions.
 mod markdown_break_points;
+/// Paragraph lines that are certainly prose before any line break is set.
+mod markdown_certain_prose;
 /// Internal code-fence normalization.
 #[doc(hidden)]
 pub mod markdown_code;
@@ -295,8 +297,6 @@ mod markdown_parity_tests;
 mod markdown_positions;
 /// Paragraph/container ancestry for prose line-break fixes.
 mod markdown_prose_context;
-/// Detect horizontal whitespace that only indents ordinary root paragraphs.
-mod markdown_prose_indent;
 /// Heading punctuation checks with complete source escape/entity edits.
 #[doc(hidden)]
 pub mod markdown_punctuation;
@@ -561,6 +561,17 @@ mod processors_check;
 mod processors_docs;
 /// Native Markdown/MDX Rust-fence discovery.
 mod processors_fences;
+/// Local proof that a fenced-code layer's edit keeps its extraction.
+mod processors_fence_proof;
+/// Shared local proof helpers and the decision over each container guard.
+mod processors_fast_verify;
+/// Local proof that a hidden-line layer's edit keeps its extraction.
+mod processors_hidden_proof;
+/// Authored line-doc coordinates,
+///  margins and layout facts.
+mod processors_line_doc;
+/// Local proof that a line-doc run's edit keeps its extraction.
+mod processors_line_doc_proof;
 /// Exact physical-line copying shared by processor adapters.
 mod processors_lines;
 /// Immutable processor source and mapping records.

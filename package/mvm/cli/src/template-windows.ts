@@ -32,7 +32,12 @@ import {
   ensureWinFsp,
 } from './image.ts';
 import type { WindowsImageSpec, } from './registry.ts';
+import { plainTemplateBakeRecipeDigest, } from './plain-template-recipe.ts';
 import { qemuImg, } from './qemu-img.ts';
+import {
+  TEMPLATE_BAKE_RECORD_VERSION,
+  writeTemplateBakeRecord,
+} from './template-bake-record.ts';
 import { windowsInstallTemplateDefinition, } from './template-definition.ts';
 import {
   TEMPLATE_VM_NAME,
@@ -218,6 +223,19 @@ export async function ensureWindowsTemplate(spec: WindowsImageSpec,): Promise<st
   },);
 
   rl.info(`Windows template image saved to ${templatePath}`,);
+  /**
+   Digest of the Windows base image bytes this bake started from.
+   */
+  const { hex: baseImageDigest, } = spec.integrity;
+  await writeTemplateBakeRecord({
+    record: {
+      bakeRecipeDigest: plainTemplateBakeRecipeDigest(spec,),
+      bakedAt: new Date().toISOString(),
+      baseImageDigest,
+      version: TEMPLATE_BAKE_RECORD_VERSION,
+    },
+    templatePath,
+  },);
 
   return templatePath;
 }

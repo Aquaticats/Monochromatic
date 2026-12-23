@@ -77,7 +77,7 @@ const memoryOption = optional(
 
 /**
  TODO: deprecate Optique
- Option parser for `--quota-wait-seconds SECONDS`, the longest a Beam create
+ Option parser for `--quota-wait-seconds SECONDS`, the longest a Beam or Google Cloud create
  refused by the account's processor quota waits for room before failing.
  */
 const quotaWaitSecondsOption = optional(
@@ -89,7 +89,7 @@ const quotaWaitSecondsOption = optional(
     },),
     {
       description:
-        message`Longest a Beam create refused by the account's processor quota waits for room before failing, in seconds; omitted waits until Beam accepts the request or the process receives SIGINT or SIGTERM, and 0 fails at once on the refusal`,
+        message`Longest a Beam or Google Cloud create refused by the account's processor quota waits for room before failing, in seconds; omitted waits until the provider accepts the request or the process receives SIGINT or SIGTERM, and 0 fails at once on the refusal`,
     },
   ),
 );

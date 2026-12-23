@@ -31,6 +31,32 @@ thread_local! {
     static HOST_INDEX_BYTES: Cell<usize> = const { Cell::new(0) };
     /// The walks of one node's subtree any rule asked for.
     static SUBTREE_WALKS: Cell<usize> = const { Cell::new(0) };
+    /// The Rust parses the crate started.
+    static RUST_PARSES: Cell<usize> = const { Cell::new(0) };
+    /// The Rust source bytes those parses read.
+    static RUST_PARSE_BYTES: Cell<usize> = const { Cell::new(0) };
+    /// The Markdown parses the crate started.
+    static MARKDOWN_PARSES: Cell<usize> = const { Cell::new(0) };
+    /// The Markdown source bytes those parses read.
+    static MARKDOWN_PARSE_BYTES: Cell<usize> = const { Cell::new(0) };
+    /// The doc-comment extractions the crate ran.
+    static DOC_EXTRACTIONS: Cell<usize> = const { Cell::new(0) };
+    /// The fence extractions the crate ran.
+    static FENCE_EXTRACTIONS: Cell<usize> = const { Cell::new(0) };
+    /// The mapping lines the span and edit lookups stepped over.
+    static MAPPING_LINE_STEPS: Cell<usize> = const { Cell::new(0) };
+    /// The bytes the processor rewrites copied into output strings.
+    static REWRITE_BYTES: Cell<usize> = const { Cell::new(0) };
+    /// The bytes the newline lookup scanned past its offset.
+    static NEWLINE_SCAN_BYTES: Cell<usize> = const { Cell::new(0) };
+    /// The host position queries the crate answered.
+    static SPAN_QUERIES: Cell<usize> = const { Cell::new(0) };
+    /// The finding messages the at-no-boundary rule built.
+    static MESSAGE_BUILDS: Cell<usize> = const { Cell::new(0) };
+    /// The text scans the physical-line splitter made.
+    static TEXT_SCANS: Cell<usize> = const { Cell::new(0) };
+    /// The text bytes those scans read.
+    static TEXT_SCAN_BYTES: Cell<usize> = const { Cell::new(0) };
 }
 
 /// Count one node a prose fold visited.
@@ -92,6 +118,119 @@ pub(crate) fn host_indexes() -> usize {
     return HOST_INDEXES.with(|count| return count.get());
 }
 
+/// Count one Rust parse and the bytes it read.
+pub(crate) fn note_rust_parse(bytes: usize) {
+    RUST_PARSES.with(|count| return count.set(count.get() + 1));
+    RUST_PARSE_BYTES.with(|count| return count.set(count.get() + bytes));
+}
+
+/// How many Rust parses this thread started.
+pub(crate) fn rust_parses() -> usize {
+    return RUST_PARSES.with(|count| return count.get());
+}
+
+/// How many Rust source bytes those parses read.
+pub(crate) fn rust_parse_bytes() -> usize {
+    return RUST_PARSE_BYTES.with(|count| return count.get());
+}
+
+/// Count one Markdown parse and the bytes it read.
+pub(crate) fn note_markdown_parse(bytes: usize) {
+    MARKDOWN_PARSES.with(|count| return count.set(count.get() + 1));
+    MARKDOWN_PARSE_BYTES.with(|count| return count.set(count.get() + bytes));
+}
+
+/// How many Markdown parses this thread started.
+pub(crate) fn markdown_parses() -> usize {
+    return MARKDOWN_PARSES.with(|count| return count.get());
+}
+
+/// How many Markdown source bytes those parses read.
+pub(crate) fn markdown_parse_bytes() -> usize {
+    return MARKDOWN_PARSE_BYTES.with(|count| return count.get());
+}
+
+/// Count one doc-comment extraction.
+pub(crate) fn note_doc_extraction() {
+    DOC_EXTRACTIONS.with(|count| return count.set(count.get() + 1));
+}
+
+/// How many doc-comment extractions this thread ran.
+pub(crate) fn doc_extractions() -> usize {
+    return DOC_EXTRACTIONS.with(|count| return count.get());
+}
+
+/// Count one fence extraction.
+pub(crate) fn note_fence_extraction() {
+    FENCE_EXTRACTIONS.with(|count| return count.set(count.get() + 1));
+}
+
+/// How many fence extractions this thread ran.
+pub(crate) fn fence_extractions() -> usize {
+    return FENCE_EXTRACTIONS.with(|count| return count.get());
+}
+
+/// Count the mapping lines one lookup stepped over.
+pub(crate) fn note_mapping_line_step() {
+    MAPPING_LINE_STEPS.with(|count| return count.set(count.get() + 1));
+}
+
+/// How many mapping lines the lookups of this thread stepped over.
+pub(crate) fn mapping_line_steps() -> usize {
+    return MAPPING_LINE_STEPS.with(|count| return count.get());
+}
+
+/// Count bytes one rewrite copied into its output.
+pub(crate) fn note_rewrite_bytes(bytes: usize) {
+    REWRITE_BYTES.with(|count| return count.set(count.get() + bytes));
+}
+
+/// How many bytes the rewrites of this thread copied.
+pub(crate) fn rewrite_bytes() -> usize {
+    return REWRITE_BYTES.with(|count| return count.get());
+}
+
+/// Count bytes the newline lookup scanned.
+pub(crate) fn note_newline_scan_bytes(bytes: usize) {
+    NEWLINE_SCAN_BYTES.with(|count| return count.set(count.get() + bytes));
+}
+
+/// How many bytes the newline lookups of this thread scanned.
+pub(crate) fn newline_scan_bytes() -> usize {
+    return NEWLINE_SCAN_BYTES.with(|count| return count.get());
+}
+
+/// Count one host position query.
+pub(crate) fn note_span_query() {
+    SPAN_QUERIES.with(|count| return count.set(count.get() + 1));
+}
+
+/// How many host position queries this thread answered.
+pub(crate) fn span_queries() -> usize {
+    return SPAN_QUERIES.with(|count| return count.get());
+}
+
+/// Count one finding message the at-no-boundary rule built.
+pub(crate) fn note_message_build() {
+    MESSAGE_BUILDS.with(|count| return count.set(count.get() + 1));
+}
+
+/// How many finding messages that rule built.
+pub(crate) fn message_builds() -> usize {
+    return MESSAGE_BUILDS.with(|count| return count.get());
+}
+
+/// Count one text scan and the bytes it read.
+pub(crate) fn note_text_scan(bytes: usize) {
+    TEXT_SCANS.with(|count| return count.set(count.get() + 1));
+    TEXT_SCAN_BYTES.with(|count| return count.set(count.get() + bytes));
+}
+
+/// How many bytes those text scans read.
+pub(crate) fn text_scan_bytes() -> usize {
+    return TEXT_SCAN_BYTES.with(|count| return count.get());
+}
+
 /// Start one control from nothing counted.
 pub(crate) fn reset() {
     FOLDED_NODES.with(|count| return count.set(0));
@@ -100,4 +239,17 @@ pub(crate) fn reset() {
     HOST_INDEXES.with(|count| return count.set(0));
     HOST_INDEX_BYTES.with(|count| return count.set(0));
     SUBTREE_WALKS.with(|count| return count.set(0));
+    RUST_PARSES.with(|count| return count.set(0));
+    RUST_PARSE_BYTES.with(|count| return count.set(0));
+    MARKDOWN_PARSES.with(|count| return count.set(0));
+    MARKDOWN_PARSE_BYTES.with(|count| return count.set(0));
+    DOC_EXTRACTIONS.with(|count| return count.set(0));
+    FENCE_EXTRACTIONS.with(|count| return count.set(0));
+    MAPPING_LINE_STEPS.with(|count| return count.set(0));
+    REWRITE_BYTES.with(|count| return count.set(0));
+    NEWLINE_SCAN_BYTES.with(|count| return count.set(0));
+    SPAN_QUERIES.with(|count| return count.set(0));
+    MESSAGE_BUILDS.with(|count| return count.set(0));
+    TEXT_SCANS.with(|count| return count.set(0));
+    TEXT_SCAN_BYTES.with(|count| return count.set(0));
 }

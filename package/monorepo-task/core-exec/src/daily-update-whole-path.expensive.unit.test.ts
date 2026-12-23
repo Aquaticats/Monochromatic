@@ -178,6 +178,43 @@ await describe({
       },
     },),
     it({
+      name: 'renews the mvm images after the commits land, leaves an unusable backend out, and ends well although one backend fails',
+      fn: async () => {
+        const result = await runWholePath({
+          cargoShadowSkipsLockWrite: false,
+          ghExitCode: 0,
+          hasGlobalToolchain: true,
+          mvmFailBackends: ['podman',],
+          mvmUnusableBackends: ['beam',],
+          pnpmSkipsLockfileWrite: false,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        /**
+         Backends whose stand-in `mvm` update ran.
+         */
+        const backends = result.mvmCalls.map((call,) => call.backend,);
+        expect(backends,).toContain('podman',);
+        expect(backends,).toContain('gcloud',);
+        expect(backends,).not.toContain('beam',);
+        // Every call ran after the toolchain lock landed, with the daily update's run lock already released.
+        for (const call of result.mvmCalls) {
+          expect(call.args,).toEqual(['--backend', call.backend, 'update', '--only-what-changed',],);
+          expect(call.lockExists,).toBe(false,);
+          expect(call.lockText,).toContain('nightly-2',);
+        }
+        expect(result.journal,).toContain('mvm images: beam is left out: no Beam credentials are configured in ~/.beam/config.ini',);
+        expect(result.journal,).toContain('mvm --backend podman update --only-what-changed',);
+        expect(result.journal,).toContain('mvm: the podman update failed in the fixture',);
+        expect(result.notifications[0]?.body,).toContain('mvm images: mvm --backend podman update failed in its unit mvm-daily-image-update-podman.service with exit status 1',);
+        // The units ran at the lowest bake priority through systemd-run.
+        for (const call of result.systemdRunCalls) {
+          expect(call.args,).toContain('--property=CPUWeight=idle',);
+          expect(call.args,).toContain('--property=IOWeight=1',);
+          expect(call.args,).toContain('--collect',);
+        }
+      },
+    },),
+    it({
       name: 'lands no dependency file when an install reports success and leaves a Cargo lock stale after the floor moved',
       fn: async () => {
         const result = await runWholePath({ cargoShadowSkipsLockWrite: true, ghExitCode: 0, hasGlobalToolchain: true, pnpmSkipsLockfileWrite: false, },);
