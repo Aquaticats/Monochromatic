@@ -80,6 +80,21 @@ node package/terminal-recording/recorder/dist/final/node/cli.mjs replay <package
 
 A moved entry file or build command also needs a change in the package's `asset/readme/recordings.json`.
 
+## Next group, not started
+
+These start after the present group is reviewed.
+To hold one back,
+write it here or tell the session:
+
+- `package/claude-code-plugin/source`.
+- `package/mutation-test/cli-cargo-mutants`.
+- `package/mvm/cli`.
+- `package/nested-wayland-session/cli`.
+- `package/pi-plugin/spawn`.
+- `package/crate-release/cli`.
+- `package/monorepo-task/core-exec`.
+- `package/pi-shared/subagent-driver`.
+
 ## Coming later
 
 A package that another session is rebuilding is recorded after that work lands.
