@@ -48,9 +48,13 @@ use crate::rule::{
 /// ```
 use crate::update_following::follows_update;
 /// What:
-///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality and hash
+///     ignore letter case,
+///     unlike `String`.
 /// Why:
-///     Folder containment and file equality both compare Windows paths.
+///     `answers_for_file` asks `is_in_folder` whether the present file lies under a folder answer
+///     and compares the present path with a program answer,
+///     both without regard to letter case.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

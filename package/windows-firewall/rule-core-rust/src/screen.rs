@@ -245,9 +245,17 @@ mod uninstall_screens;
 ///     clocks and Windows.
 mod values;
 /// What:
-///     Every screen builder and public value re-exported through `exports`.
+///     `pub use exports::*` re-exports every screen builder,
+///     screen value and layout value that `screen/exports.rs` names.
 /// Why:
-///     Callers keep importing from the one `screen` module.
+///     Callers import `screen::doctor_screen`,
+///     `screen::rules_list_screen` and the rest from this one `screen` module,
+///     while the re-exports stay in a sibling file that keeps this file under the line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './exports.ts';
+/// ```
 pub use exports::*;
 
 /// What:
@@ -274,8 +282,17 @@ pub struct Screen {
     pub question: Option<Question>,
 }
 
-/// Added accepted screen controls,
-/// compiled only for a test run.
+/// What:
+///     `mod added_tests` declares the sidecar controls for the added rule-change,
+///     deletion and confirmation screens in `screen_added_tests.rs`.
+/// Why:
+///     `#[cfg(test)]` compiles these controls only in a test run,
+///     so the shipped library carries no test data.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './screen_added_tests.ts';
+/// ```
 #[cfg(test)]
 #[path = "screen_added_tests.rs"]
 mod added_tests;
@@ -294,12 +311,31 @@ mod approved_tests;
 #[cfg(test)]
 #[path = "screen_command_states_tests.rs"]
 mod command_states_tests;
-/// Extra later screen controls.
+/// What:
+///     `mod extra_tests` declares the sidecar controls for the doctor,
+///     offered-setup and firewall screens that no recording shows.
+/// Why:
+///     `#[cfg(test)]` compiles these controls only in a test run,
+///     so the shipped library carries no test data.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './screen_extra_tests.ts';
+/// ```
 #[cfg(test)]
 #[path = "screen_extra_tests.rs"]
 mod extra_tests;
-/// Shared helpers for the screen test files,
-/// compiled only for a test run.
+/// What:
+///     `mod fixture_support` declares the sidecar test module in `screen_fixture_support_tests.rs`:
+///     shared builders and the parsers for the two testdata fixture files.
+/// Why:
+///     Every screen control file uses these helpers,
+///     and `#[cfg(test)]` keeps them out of the shipped library.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './screen_fixture_support_tests.ts';
+/// ```
 #[cfg(test)]
 #[path = "screen_fixture_support_tests.rs"]
 mod fixture_support;

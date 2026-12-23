@@ -28,9 +28,11 @@ use crate::rule::{
     Networks,
 };
 /// What:
-///     `crate::screen::Screen` is the screen value these builders return.
+///     `crate::screen::Screen` is the screen value these builders return:
+///     its lines and at most one question.
 /// Why:
-///     A confirmation screen is lines plus its question at the end.
+///     The change confirmation and the managed-rule refusal each return one `Screen`
+///     with the question only on the confirmation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -38,20 +40,22 @@ use crate::rule::{
 /// ```
 use crate::screen::Screen;
 /// What:
-///     `crate::screen::layout::{ Line, Screen }` are the screen structure and layout pieces.
+///     `crate::screen::layout::Line` is one logical screen line built from spans.
 /// Why:
-///     These screens are lines plus a question at the end.
+///     The confirmation and the refusal each build their sentences as `Line` values
+///     before the `Screen` wraps them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Line } from './layout.ts';
-/// import { Screen } from './screen.ts';
 /// ```
 use crate::screen::layout::Line;
 /// What:
-///     `crate::screen::question::confirmation_question` builds the `y` or Enter question.
+///     `crate::screen::question::confirmation_question` builds the `y` or Enter question
+///     with the shared confirmation meanings.
 /// Why:
-///     The rule-change confirmation uses the shared confirmation meanings.
+///     A rule change asks before changing anything,
+///     and its question uses the same `y` and Enter meanings as every other change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -123,8 +127,12 @@ use crate::screen::values::{
 /// function futureAudiencePhrase(rule: RuleChoice): string
 /// ```
 fn future_audience_phrase(rule: &RuleChoice) -> String {
+    // `&rule.networks` borrows the network flags read-only without copying them.
     let networks: &Networks = &rule.networks;
     if networks.private && !networks.public && !networks.domain {
+        // What: `.as_deref()` lends `Option<String>` as `Option<&str>`;
+        //       `match` reads the optional address and compares it without regard to case.
+        // Why: A private rule for `LocalSubnet` means the person's own home network.
         let home: bool = match rule.address.as_deref() {
             Some(address) => address.eq_ignore_ascii_case("LocalSubnet"),
             None => false,
@@ -155,6 +163,8 @@ fn future_audience_phrase(rule: &RuleChoice) -> String {
 /// function portClauseForNewRule(rule: RuleChoice): string
 /// ```
 fn port_clause_for_new_rule(rule: &RuleChoice) -> String {
+    // What: `match` on the optional port picks the present port text or the absent empty text.
+    // Why: A rule with a protocol but no port has no port clause.
     return match port_of_rule(rule) {
         Some(port) => format!(" on port {port}"),
         None => String::new(),
@@ -215,6 +225,7 @@ fn past_port_clause(
     let new_port: Option<u16> = port_of_rule(next);
     match old_port {
         Some(port) => {
+            // `Option` values compare by `==` too; equal ports add no clause.
             if old_port != new_port {
                 return format!(" on port {port}");
             }
@@ -274,6 +285,8 @@ fn past_rule_phrase(
 /// function ruleChangeConfirmationScreen(change: RuleChangeConfirmation): Screen
 /// ```
 pub fn rule_change_confirmation_screen(change: &RuleChangeConfirmation) -> Screen {
+    // What: `Vec::new()` starts an empty owned list of `Line`.
+    // Why: The confirmation pushes the future sentence, the past sentence and a blank line.
     let mut lines: Vec<Line> = Vec::new();
     let name: String = sanitize_external(&change.name);
     let future: String = future_rule_phrase(&change.new);

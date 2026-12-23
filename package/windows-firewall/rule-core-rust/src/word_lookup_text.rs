@@ -13,9 +13,10 @@
 //! ```
 
 /// What:
-///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores letter case.
 /// Why:
-///     File names and extensions are read from Windows paths.
+///     The spelling checks read file names and extensions from a `WindowsPath`
+///     and compare product or program names without regard to letter case.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -60,6 +61,8 @@ pub(crate) fn candidate_matches_name(
     candidate: &Candidate,
     lowered_word: &str,
 ) -> bool {
+    // `if let Some(file_name) = ... && ...` runs only when a file name exists and matches;
+    // `&&` joins the pattern check and the spelling check.
     if let Some(file_name) = candidate.path.file_name()
         && file_name_matches(file_name, lowered_word)
     {
@@ -86,8 +89,10 @@ pub(crate) fn file_name_matches(
     file_name: &str,
     lowered_word: &str,
 ) -> bool {
+    // `String::from` copies the borrowed word into an owned, growable `String`.
     let mut expected: String = String::from(lowered_word);
     if !lowered_word.ends_with(PROGRAM_EXTENSION) {
+        // `.push_str` appends the borrowed extension to the owned text.
         expected.push_str(PROGRAM_EXTENSION);
     }
     return file_name.to_lowercase() == expected;
@@ -129,6 +134,9 @@ pub(crate) fn candidate_contains_word(
 /// function stripMatchingQuotes(text: string): string
 /// ```
 pub(crate) fn strip_matching_quotes(text: &str) -> &str {
+    // What: `.strip_prefix('"')` returns the text after the first quote or `None`;
+    //       `match` returns the borrowed text unchanged when either quote is absent.
+    // Why: Only one matching pair of surrounding quotes is removed.
     let without_open: &str = match text.strip_prefix('"') {
         Some(rest) => rest,
         None => return text,
@@ -193,9 +201,11 @@ pub(crate) fn has_drive_prefix(text: &str) -> bool {
 /// function isAllAsciiDigits(text: string): boolean
 /// ```
 pub(crate) fn is_all_ascii_digits(text: &str) -> bool {
+    // `.is_empty()` is true for the empty text, which names no line.
     if text.is_empty() {
         return false;
     }
+    // `chars()` walks whole Unicode characters, so no byte is mistaken for a character.
     for character in text.chars() {
         if !character.is_ascii_digit() {
             return false;
@@ -218,7 +228,11 @@ pub(crate) fn find_existing_path<'a>(
     paths: &'a [ExistingPath],
     typed: &WindowsPath,
 ) -> Option<&'a ExistingPath> {
+    // What: `'a` names the lifetime of the borrowed `paths` slice;
+    //       the returned `Option<&'a ExistingPath>` borrows from it, so it cannot outlive it.
+    // Why: The caller's existing path entry is lent back without copying it.
     for existing in paths {
+        // `&existing.path == typed` compares two borrowed `WindowsPath` values case-insensitively.
         if &existing.path == typed {
             // `Some(existing)` lends the found path entry to the caller.
             return Some(existing);

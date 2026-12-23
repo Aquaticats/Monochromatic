@@ -56,22 +56,30 @@ const NAME_PREFIX: &str = "wfwc";
 pub fn windows_rule_name(rule: &Rule) -> String {
     // `Vec::new()` starts an empty list of name parts that are joined with spaces.
     let mut parts: Vec<String> = Vec::new();
+    // `.to_string()` copies the borrowed prefix into owned text the list stores.
     parts.push(NAME_PREFIX.to_string());
     let id: String = sanitize_name_text(rule.id.as_str());
     if !id.is_empty() {
         parts.push(id);
     }
+    // What: `match rule.action` reads the stored action and picks its word;
+    //       both arms end in `.to_string()` so each produces owned `String` text.
+    // Why: The Windows rule name spells out whether the answer allows or blocks.
     let action: String = match rule.action {
         Action::Allow => "allow".to_string(),
         Action::Block => "block".to_string(),
     };
     parts.push(action);
+    // `match &rule.target` borrows the target so its path stays owned by the rule.
     match &rule.target {
         Target::Program {
             path,
             limit,
             ..
         } => {
+            // What: `match path.file_name()` picks the last path part when present
+            //       and falls back to the whole path when absent.
+            // Why: The rule name carries the file name, not the folder path.
             let program: String = match path.file_name() {
                 Some(name) => sanitize_name_text(name),
                 None => sanitize_name_text(path.as_str()),
@@ -79,6 +87,9 @@ pub fn windows_rule_name(rule: &Rule) -> String {
             if !program.is_empty() {
                 parts.push(program);
             }
+            // What: `&mut parts` lends the list so `append_limit_parts` can push limit words;
+            //       `.as_ref()` lends `Option<Limit>` as `Option<&Limit>` without moving it.
+            // Why: A port or address limit is part of the name so changed rules get a new one.
             append_limit_parts(&mut parts, limit.as_ref());
         }
         Target::Folder {
@@ -97,6 +108,7 @@ pub fn windows_rule_name(rule: &Rule) -> String {
             protocol,
         } => {
             parts.push("port".to_string());
+            // `u16::to_string()` converts the port number into owned text.
             parts.push(port.to_string());
             let protocol_word: String = match protocol {
                 PortProtocol::Tcp => "tcp".to_string(),
@@ -105,6 +117,7 @@ pub fn windows_rule_name(rule: &Rule) -> String {
             parts.push(protocol_word);
         }
     }
+    // `.join(" ")` joins the owned parts with one space between them.
     return parts.join(" ");
 }
 

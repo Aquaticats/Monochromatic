@@ -60,6 +60,10 @@ impl Signature {
     /// company(): string | undefined
     /// ```
     pub fn company(&self) -> Option<&str> {
+        // What: `match self` reads the variant without moving the value;
+        //       `Some(company.as_str())` wraps a borrowed company text,
+        //       and `None` is the absent variant for the other two states.
+        // Why: A folder scan may leave a file unchecked, and only a signed file names a company.
         return match self {
             Signature::Signed {
                 company,

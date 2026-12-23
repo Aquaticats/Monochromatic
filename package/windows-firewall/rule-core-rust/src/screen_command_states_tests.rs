@@ -1,13 +1,46 @@
-//! Controls for the command and setup screens added for piece 5.
+//! What:
+//!     Controls for the command-state and setup screens.
+//! Why:
+//!     Each state and setup screen is compared as whole text with its further-screens fixture section.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // Screens are compared through the shared test helper.
+//! ```
 
-/// Builders and fixture parsers shared by the screen test files.
+/// What:
+///     `super::fixture_support` holds the shared test builders and fixture parsers:
+///     `assert_screen_matches_section`,
+///     `path`,
+///     `program_match`,
+///     `stopped_entry` and `folder_rule`.
+/// Why:
+///     These controls build command-state and setup screen inputs
+///     and compare the rendered text with the further-screens fixture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { assertScreenMatchesSection, folderRule, path, programMatch, stoppedEntry } from './fixture_support.ts';
+/// ```
 use super::fixture_support::*;
-/// Everything visible through the screen module.
+/// What:
+///     `super::*` is the `screen` module:
+///     its `Screen` value and every command-state and setup builder under control here.
+/// Why:
+///     The controls call `still_searching_screen`,
+///     `not_as_seen_screen`,
+///     `setup_plan_screen` and the rest through the same module a command uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as screen from './screen.ts';
+/// ```
 use super::*;
 
 /// The still-searching and changed-fact screens match the file.
 #[test]
 fn command_state_screens_match_the_file() {
+    // `&still_searching_screen(...)` borrows the returned `Screen` read-only for the comparison.
     assert_screen_matches_section(
         &still_searching_screen(&path(r"C:\Program Files\Adobe")),
         "Still searching a folder",
@@ -32,8 +65,11 @@ fn command_progress_and_stopped_notes_match_the_file() {
     );
     let svchost: ProgramMatch =
         program_match(r"C:\Windows\System32\svchost.exe", None, None, 91, true);
+    // `None` is the absent variant of `Option`: this stopped entry has no last refusal time.
     let mut ports_entry: StoppedEntry = stopped_entry(svchost, None);
+    // `Vec::from([...])` builds the owned list of port numbers from a fixed array.
     ports_entry.ports = Vec::from([445, 5353, 5355]);
+    // `vec![ports_entry]` is the macro that builds a one-element `Vec`.
     let ports_list: StoppedList = StoppedList {
         entries: vec![ports_entry],
         notices: StatusNotices::all_good(),
@@ -98,6 +134,7 @@ fn command_input_screens_match_the_file() {
 /// plan and outcome screens match the file.
 #[test]
 fn setup_screens_match_the_file() {
+    // `Vec::new()` starts the empty list of setup steps.
     let empty_plan: SetupPlan = SetupPlan {
         steps: Vec::new(),
     };
@@ -134,6 +171,8 @@ fn setup_screens_match_the_file() {
         &setup_holds_screen(&holds),
         "wfwc setup, what holds at the end",
     );
+    // `.clone()` makes a full owned copy of `SetupHolds` so the original stays unchanged.
+    // `mut` allows changing this copy's adopted decision count.
     let mut with_kept: SetupHolds = holds.clone();
     with_kept.adopted_decisions = 2;
     assert_screen_matches_section(
@@ -160,7 +199,11 @@ fn own_duration_confirmation_matches_the_file() {
     };
     let screen: Screen = own_duration_confirmation_screen(&change, now);
     assert_screen_matches_section(&screen, "Changing how long one of your own answers lasts");
+    // What: `.as_ref()` lends the optional question as `Option<&Question>` without moving it,
+    //       and `.expect("duration change asks")` unwraps the present value or stops the test.
+    // Why: The test reads the question's answer meanings while the screen still owns it.
     let question: &Question = screen.question.as_ref().expect("duration change asks");
+    // `Some(AnswerMeaning::Leave)` is the present variant of `Option`, wrapping the meaning.
     assert_eq!(question.interpret(""), Some(AnswerMeaning::Leave));
     assert_eq!(question.interpret("y"), Some(AnswerMeaning::Confirm));
 }

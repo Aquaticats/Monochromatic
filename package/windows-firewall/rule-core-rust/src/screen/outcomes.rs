@@ -37,13 +37,16 @@ use crate::rule::Action;
 /// ```
 use crate::screen::Screen;
 /// What:
-///     `crate::screen::layout::{ Emphasis, Line, Screen, Span }` are the screen structure and layout pieces.
+///     `crate::screen::layout::{ Emphasis, Line, Span }`:
+///     `Line` is one logical screen line,
+///     `Span` one text run and `Emphasis` its style such as done or warning.
 /// Why:
-///     Outcome screens are lines of emphasised spans with no question.
+///     Each outcome screen is built from lines of spans,
+///     and a completed change or a failure carries its own emphasis.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Emphasis, Line, Screen, Span } from './layout.ts';
+/// import { Emphasis, Line, Span } from './layout.ts';
 /// ```
 use crate::screen::layout::{
     Emphasis,
@@ -106,6 +109,9 @@ use crate::word_lookup_types::ProgramMatch;
 /// function doneWordSpans(): Span[] { return [Span.plain('  '), Span.styled('Done.', 'done')]; }
 /// ```
 fn done_word_spans() -> Vec<Span> {
+    // What: `Vec::from([...])` turns a fixed array of spans into an owned list;
+    //       `Span::plain` is unstyled text and `Span::styled` carries the `Emphasis` style.
+    // Why: Every completed change line starts with the same `Done.` word and colour.
     return Vec::from([Span::plain("  "), Span::styled("Done.", Emphasis::Done)]);
 }
 
@@ -151,6 +157,7 @@ fn done_undo_hint_line() -> Line {
         Span::styled("wfwc undo", Emphasis::Command),
         Span::plain("  works for one minute."),
     ]);
+    // `Line::new` wraps the runs as one logical screen line before wrapping.
     return Line::new(spans);
 }
 
@@ -167,6 +174,8 @@ pub fn permission_window_screen() -> Screen {
     let lines: Vec<Line> = Vec::from([Line::plain(
         "  Windows asks for your permission in its own window.",
     )]);
+    // What: `None` is the absent variant of `Option`, here "this screen asks no question".
+    // Why: The permission window is Windows' own; wfwc only tells the person to expect it.
     return Screen::new(lines, None);
 }
 
@@ -214,6 +223,9 @@ pub fn permission_denied_screen() -> Screen {
 pub fn change_failed_screen(message: &str) -> Screen {
     let warning_spans: Vec<Span> =
         Vec::from([Span::styled("  That did not work.", Emphasis::Warning)]);
+    // What: `sanitize_external` copies the message into owned text with control characters escaped;
+    //       `format!` builds the indented `String` from it.
+    // Why: A message from Windows must not break the line or fake another screen line.
     let safe_message: String = sanitize_external(message);
     let second: String = format!("  {safe_message}");
     let lines: Vec<Line> = Vec::from([Line::new(warning_spans), Line::plain(&second)]);
@@ -234,9 +246,12 @@ pub fn done_after_program_change_screen(
     action: Action,
     program: &ProgramMatch,
 ) -> Screen {
+    // `&&` joins two conditions: the action is Allow and the program was refused at least once.
     if action == Action::Allow && program.refused_count > 0 {
         let file_name: String = program_file_name(&program.path);
+        // `strip_exe_extension` returns the name without its `.exe` suffix for the retry sentence.
         let stem: String = strip_exe_extension(&file_name);
+        // `mut` allows pushing one more span onto the owned list returned by `done_word_spans`.
         let mut first_spans: Vec<Span> = done_word_spans();
         first_spans.push(Span::plain(&format!(" Try again in {stem}.")));
         let lines: Vec<Line> = Vec::from([Line::new(first_spans), undo_hint_line()]);

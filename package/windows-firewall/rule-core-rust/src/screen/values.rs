@@ -45,9 +45,12 @@ use crate::rule::{
     Rule,
 };
 /// What:
-///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores letter case.
 /// Why:
-///     Screens show paths and folders that came from Windows records.
+///     A stopped entry,
+///     a rule entry,
+///     a blocked folder and an undo record each carry the Windows path from the stored or live record
+///     so its screen prints the original spelling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,6 +130,7 @@ impl StatusNotices {
     /// static allGood(): StatusNotices { return { service_running: true, refusals_recorded: true }; }
     /// ```
     pub const fn all_good() -> Self {
+        // `Self { ... }` builds the same struct type without repeating its name.
         return Self {
             service_running: true,
             refusals_recorded: true,
@@ -139,6 +143,7 @@ impl StatusNotices {
 impl Default for StatusNotices {
     /// Returns the all-good status.
     fn default() -> Self {
+        // `Self::all_good()` calls the const constructor of this type.
         return Self::all_good();
     }
 }
@@ -204,6 +209,7 @@ pub struct StoppedList {
 impl Default for StoppedList {
     /// Returns an empty list with all-good notices.
     fn default() -> Self {
+        // `Vec::new()` starts an empty owned list of stopped entries.
         return Self {
             entries: Vec::new(),
             notices: StatusNotices::all_good(),
@@ -317,6 +323,7 @@ pub struct RulesList {
 impl Default for RulesList {
     /// Returns an empty list with all-good notices.
     fn default() -> Self {
+        // `Vec::new()` starts an empty owned list of rule entries.
         return Self {
             entries: Vec::new(),
             notices: StatusNotices::all_good(),
@@ -555,7 +562,8 @@ pub struct FolderBlockRequest {
 /// What:
 ///     `FolderAllowRequest` is the value for allowing a whole folder.
 /// Why:
-///     The screen names the folder path and how many programs were found before the folder rule is added.
+///     Allowing a folder shows its path and how many programs were found
+///     before the folder rule is added.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -653,15 +661,18 @@ pub enum ExpiryChoice {
 /// The choices in the order the change-duration screen lists them.
 impl ExpiryChoice {
     /// What:
-    ///     `ExpiryChoice::ALL` lists the offered durations in screen order.
+    ///     `ExpiryChoice::ALL` lists the offered durations in the change-duration screen's order.
     /// Why:
-    ///     The screen rows and the line-number meaning share one order.
+    ///     The change-duration screen rows and the line-number meaning share this one order.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// static readonly ALL = ['five_minutes', 'one_hour', 'twelve_hours',
     ///   'until_restart', 'forever'] as const;
     /// ```
+    // What: `&'static [Self]` is a borrowed slice of values living for the whole program,
+    //       where `Vec<Self>` would own a growable list.
+    // Why: The fixed choices never change, so a static slice needs no allocation.
     pub const ALL: &'static [Self] = &[
         Self::FiveMinutes,
         Self::OneHour,
@@ -696,9 +707,9 @@ pub enum AudienceChoice {
 /// The choices in the order the change-audience screen lists them.
 impl AudienceChoice {
     /// What:
-    ///     `AudienceChoice::ALL` lists the offered audiences in screen order.
+    ///     `AudienceChoice::ALL` lists the offered audiences in the change-audience screen's order.
     /// Why:
-    ///     The screen rows and the line-number meaning share one order.
+    ///     The change-audience screen rows and the line-number meaning share this one order.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

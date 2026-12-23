@@ -1,7 +1,16 @@
 //! Controls for the Windows rule name one stored answer gives its Windows rules.
 
-/// Everything in the file under test,
-/// its private names included.
+/// What:
+///     `super::*` is the `answer_name` module under test:
+///     `windows_rule_name` and its private name-sanitizing helpers.
+/// Why:
+///     The controls call the rule-name builder and its private helpers
+///     as the rest of the crate does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as answerName from './answer_name.ts';
+/// ```
 use super::*;
 /// What:
 ///     `crate::{ Action, Expiry, Limit, PortLimit, PortProtocol, Rule, Target, WindowsPath }`

@@ -9,14 +9,29 @@
 //! ```
 
 /// What:
-///     `super::fixture_support::rendered_block` renders one screen at the default width.
+///     `super::fixture_support::rendered_block` renders one screen plain at the widest width
+///     and drops the final newline.
 /// Why:
-///     The controls compare whole screen text.
+///     The controls compare each removal screen's whole rendered text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { renderedBlock } from './fixture_support.ts';
+/// ```
 use super::fixture_support::rendered_block;
 /// What:
-///     `super::uninstall_screens::{ ... }` are the removal screens under control.
+///     `super::uninstall_screens` holds the removal screen builders and their count values:
+///     `uninstall_question_screen`,
+///     `uninstall_done_screen` and `UninstallDecisions`.
 /// Why:
-///     Each control builds one screen and compares its words.
+///     Each control builds one removal screen from a count or summary
+///     and compares its words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { UninstallDecisions, UninstallSummary, uninstallChoiceConfirmationScreen,
+///   uninstallDoneScreen, uninstallEndingOnlyQuestionScreen, uninstallQuestionScreen } from './uninstall_screens.ts';
+/// ```
 use super::uninstall_screens::{
     UninstallDecisions,
     UninstallSummary,
@@ -39,6 +54,7 @@ fn uninstall_question_shows_count_warning_and_answers() {
         ending: 1,
         outbound_blocked: true,
     };
+    // `&uninstall_question_screen(&counts)` borrows the built screen read-only for `rendered_block`.
     let text: String = rendered_block(&uninstall_question_screen(&counts));
     assert!(text.contains("You have 3 decisions in Windows Firewall."));
     assert!(
@@ -58,6 +74,10 @@ fn uninstall_question_shows_count_warning_and_answers() {
         outbound_blocked: false,
     };
     let many_text: String = rendered_block(&uninstall_question_screen(&many));
+    // What: `.split_whitespace()` yields the words without line breaks,
+    //       `.collect::<Vec<&str>>()` gathers them into an owned list of borrowed words,
+    //       and `.join(" ")` puts them back on one line.
+    // Why: A wrapped sentence is compared without depending on where the screen wrapped it.
     let many_joined: String = many_text
         .split_whitespace()
         .collect::<Vec<&str>>()
@@ -87,7 +107,8 @@ fn uninstall_question_is_short_when_outbound_is_allowed() {
 /// What:
 ///     The kept done screen says the decisions work on and nobody covers new programs in a folder.
 /// Why:
-///     That is the one sentence point 2 of the brief asks for.
+///     A person who keeps decisions must know that folder cover ends with wfwc,
+///     while their program and port decisions stay in Windows Firewall.
 #[test]
 fn uninstall_done_with_kept_decisions_names_the_lost_folder_watch() {
     let summary: UninstallSummary = UninstallSummary {
@@ -147,6 +168,7 @@ fn uninstall_done_with_deleted_decisions_words_it_as_deleted() {
 ///     and the removal screen must match them.
 #[test]
 fn uninstall_done_line_has_one_space_after_done() {
+    // `..UninstallSummary::default()` fills every other field from the default value.
     let summary: UninstallSummary = UninstallSummary {
         deleted: 1,
         ..UninstallSummary::default()

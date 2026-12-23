@@ -9,14 +9,15 @@
 //! ```
 
 /// What:
-///     `crate::rule::{ Action, Direction, Networks }` are the rule's action,
-///     direction and network profiles.
+///     `crate::left_alone::LeftAloneReason` names why an older rule or folder stayed untouched
+///     after take-over.
 /// Why:
-///     The choice description says what a rule lets in or blocks on which networks.
+///     A rule choice row shows the reason under its row when the rule was left alone,
+///     so the option carries the plain reason kind alongside the choice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Direction, Networks } from '../rule.ts';
+/// import { LeftAloneReason } from '../left_alone.ts';
 /// ```
 use crate::left_alone::LeftAloneReason;
 /// What:
@@ -24,7 +25,10 @@ use crate::left_alone::LeftAloneReason;
 ///     direction,
 ///     network profiles and target kind.
 /// Why:
-///     The choice description and detail words come from these shared rule values.
+///     The choice description names the action,
+///     direction and networks,
+///     and the target text picks a program,
+///     folder or port from `Target`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -37,9 +41,10 @@ use crate::rule::{
     Target,
 };
 /// What:
-///     `crate::screen::layout::{ Line, Span }` build the choice rows.
+///     `crate::screen::layout::Line` is one logical screen line and `Span` one text run inside it.
 /// Why:
-///     Choice rows are aligned logical lines before wrapping and colour.
+///     Each choice becomes one aligned `Line` built by pushing its prefix,
+///     description and detail `Span`s.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -50,10 +55,12 @@ use crate::screen::layout::{
     Span,
 };
 /// What:
-///     `crate::screen::rows` supplies shared numbering,
-///     names and safe paths.
+///     `crate::screen::rows` helpers:
+///     `max_index_digits` and `numbered_prefix` number rows,
+///     `program_file_name` names a program file and `sanitized_path` escapes a full path.
 /// Why:
-///     Choice rows use the same numbered prefix and sanitized program names as other lists.
+///     Rule choices and rule rows share the same numbered prefix,
+///     program file name and safe path as the stopped list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,10 +73,11 @@ use crate::screen::rows::{
     sanitized_path,
 };
 /// What:
-///     `crate::screen::text::{ display_width, sanitize_external }` measure columns
-///     and make external text safe.
+///     `crate::screen::text::display_width` counts terminal columns,
+///     counting wide characters as two and ignoring colour codes.
 /// Why:
-///     Choice rows pad by display columns and sanitize rule names and paths.
+///     Choice rows align their detail column and padding by displayed width,
+///     not by the number of bytes or characters.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,9 +98,10 @@ use crate::screen::text::display_width;
 /// ```
 use crate::screen::values::RuleChoice;
 /// What:
-///     `crate::windows_path::WindowsPath` is this crate's case-insensitive Windows path text.
+///     `crate::windows_path::WindowsPath` is one Windows path stored as text whose equality ignores letter case.
 /// Why:
-///     A rule choice's program path is shown with control characters escaped.
+///     A rule choice's program path is held as this path type and shown through `sanitized_path`
+///     with control characters escaped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,6 +122,8 @@ const CHOICE_DESCRIPTION_GAP: usize = 6;
 /// function networkPhrase(networks: Networks): string
 /// ```
 pub(crate) fn network_phrase(networks: &Networks) -> String {
+    // What: `!` negates the flag and `.to_string()` copies the borrowed literal into owned text.
+    // Why: Every network combination gets one spoken phrase for the description column.
     if networks.public && !networks.private && !networks.domain {
         return "any public network".to_string();
     }
@@ -180,12 +191,17 @@ pub(crate) fn rule_choice_description(rule: &RuleChoice) -> String {
 /// function ruleChoiceDetail(rule: RuleChoice): string
 /// ```
 pub(crate) fn rule_choice_detail(rule: &RuleChoice) -> String {
+    // What: `if let Some(port)` runs only when the optional port is present;
+    //       `local_port` and `remote_port` are `Option<u16>`.
+    // Why: A rule with a port shows that port in the detail column.
     if let Some(port) = rule.local_port {
         return format!("port {port}");
     }
     if let Some(port) = rule.remote_port {
         return format!("port {port}");
     }
+    // What: `.as_ref()` turns `&Option<WindowsPath>` into `Option<&WindowsPath>` without taking ownership.
+    // Why: A program rule shows its path while the rule still owns it.
     let program: Option<&WindowsPath> = rule.program_path.as_ref();
     if let Some(path) = program {
         return sanitized_path(path);
@@ -206,6 +222,9 @@ pub(crate) fn rule_choice_rows(
     choices: &[RuleChoice],
     reasons: &[Option<LeftAloneReason>],
 ) -> Vec<Line> {
+    // What: `Vec::new()` starts an empty owned list of `Line`;
+    //       `Vec<Line>` is growable where `&[Line]` would borrow and `[Line; N]` has fixed length.
+    // Why: One row is pushed for each choice, and a reason line after it when present.
     let mut lines: Vec<Line> = Vec::new();
     let max_digits: usize = max_index_digits(choices.len());
     let prefix_width: usize = 4 + max_digits + 2;
@@ -218,6 +237,7 @@ pub(crate) fn rule_choice_rows(
         }
     }
     let detail_column: usize = prefix_width + max_description_width + CHOICE_DESCRIPTION_GAP;
+    // `.iter().enumerate()` walks the choices in order and pairs each with its zero-based index.
     for (zero_based, choice) in choices.iter().enumerate() {
         let prefix: String = numbered_prefix(zero_based + 1, max_digits);
         let description: String = rule_choice_description(choice);
@@ -228,8 +248,10 @@ pub(crate) fn rule_choice_rows(
         let mut detail_span: usize = 0;
         if !detail.is_empty() {
             let description_end: usize = prefix_width + display_width(&description);
+            // `.saturating_sub` stops at zero instead of underflowing when the description is wider.
             let padding: usize = detail_column.saturating_sub(description_end);
             if padding > 0 {
+                // `.repeat` builds a new `String` of the requested count of spaces.
                 let spaces: String = " ".repeat(padding);
                 spans.push(Span::plain(&spaces));
             }
@@ -241,11 +263,14 @@ pub(crate) fn rule_choice_rows(
             row_line = row_line.with_detail_hang(detail_span, detail_column, prefix_width);
         }
         lines.push(row_line);
+        // `reasons.get(zero_based)` returns `Option<&Option<LeftAloneReason>>`;
+        // the nested `Some(Some(value))` picks a present reason and `_` covers absent or `None`.
         let reason: Option<&LeftAloneReason> = match reasons.get(zero_based) {
             Some(Some(value)) => Some(value),
             _ => None,
         };
         if let Some(found) = reason {
+            // `*found` copies the enum out of the borrowed reference; `LeftAloneReason` is `Copy`.
             lines.push(crate::screen::left_alone::left_alone_rule_line(*found));
         }
     }

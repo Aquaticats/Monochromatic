@@ -1,8 +1,35 @@
 //! Controls for putting the person's own answers first and grouping answers nobody gave.
 
-/// Builders and fixture parsers shared by the screen test files.
+/// What:
+///     `super::fixture_support` holds the shared test builders and comparison helpers:
+///     `assert_screen_matches_section`,
+///     `program_rule`,
+///     `folder_rule`,
+///     `rule_entry`,
+///     `rendered_block` and `NOW`.
+/// Why:
+///     These controls build rules lists with own and unanswered answers
+///     and compare their whole text with further-screens fixture sections.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NOW, assertScreenMatchesSection, folderRule, programRule, renderedBlock,
+///   ruleEntry } from './fixture_support.ts';
+/// ```
 use super::fixture_support::*;
-/// Everything visible through the screen module.
+/// What:
+///     `super::*` is the `screen` module:
+///     its `RuleEntry`,
+///     `FolderSummary`,
+///     `RulesList`,
+///     `StatusNotices` and `Screen` values and the `rules_list_screen` builder under control.
+/// Why:
+///     The controls build the rules list through the same module a command uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as screen from './screen.ts';
+/// ```
 use super::*;
 
 /// Builds the cargo rule the accepted rules list uses.

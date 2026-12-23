@@ -1,5 +1,15 @@
 //! Controls for the ending line that tells the console how a take-over command ended.
 
+/// What:
+///     `crate::takeover_ending` holds `TakeoverEnding` and the functions that write and read one ending JSON line,
+///     `format_takeover_ending_line` and `parse_takeover_ending_line`.
+/// Why:
+///     The controls round-trip every ending name through its own JSON line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TakeoverEnding, formatTakeoverEndingLine, parseTakeoverEndingLine } from './takeover_ending.ts';
+/// ```
 use crate::takeover_ending::{
     TakeoverEnding,
     format_takeover_ending_line,

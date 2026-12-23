@@ -1,8 +1,31 @@
 //! Controls for questions and their answer meanings.
 
-/// Builders and fixture parsers shared by the screen test files.
+/// What:
+///     `super::fixture_support::program_match` builds one matched program value
+///     for the question controls.
+/// Why:
+///     The program-choices question control needs a listed program to ask about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { programMatch } from './fixture_support.ts';
+/// ```
 use super::fixture_support::*;
-/// Everything visible through the screen module.
+/// What:
+///     `super::*` is the `screen` module:
+///     its `Question`,
+///     `AnswerMeaning`,
+///     `Screen`,
+///     `OpenPortRequest` and `WaitingProgram` values and the question builders under control.
+/// Why:
+///     The controls call `open_port_confirmation_screen`,
+///     `program_choices_screen` and `rule_action_screen` through the same module a command uses,
+///     then read each question's answer meanings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as screen from './screen.ts';
+/// ```
 use super::*;
 
 /// Each question lists its answers and gives Enter alone the leave meaning.

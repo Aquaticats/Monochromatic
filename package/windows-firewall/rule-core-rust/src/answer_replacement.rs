@@ -41,10 +41,11 @@ use crate::rule::{
 /// ```
 use crate::update_following::follows_update;
 /// What:
-///     `serde::{ Deserialize, Serialize }` are the traits that turn a value into stored data
-///     and build it back from stored data.
+///     `serde::{ Deserialize, Serialize }` are the traits that turn `ReplacedRule` and
+///     `AnswerReplacement` into stored JSON and build them back from stored JSON.
 /// Why:
-///     The replacement record is passed to undo as data.
+///     The replacement record is passed to undo as data,
+///     so undo can restore the earlier stored list after the command exits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
