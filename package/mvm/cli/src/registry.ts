@@ -1,13 +1,16 @@
 import { join, } from 'node:path';
 
 import {
+  CACHYOS_DEV_TOOLS_IMAGES,
   CACHYOS_PLAIN_IMAGES,
+  cachyosDevToolsImageForHost,
   cachyosPlainImageForHost,
 } from './cachyos-server-edition.ts';
 import {
   DATA_IMAGES_DIR,
   WINDOWS_DESKTOP_DISK_SIZE,
 } from './config.ts';
+import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
 import { pathExists, } from './path-exists.ts';
 import { PLAIN_CACHYOS_IMAGE_NAME, } from './plain-cachyos-image-name.ts';
 
@@ -186,6 +189,12 @@ export type LinuxImageSpec = LinuxGuestConfig & {
    back to the plain image when no `chromapm.lock.json` is found.
    */
   readonly devTools?: boolean;
+  /**
+   System the repository's dev-tools recipe prepares for this image: Ubuntu when
+   omitted, so a CachyOS image names `cachyos` and the same dev-tools path
+   installs pacman packages and cleans pacman caches.
+   */
+  readonly devToolsSystem?: DevToolsSystem;
   /**
    Match a fixed release, the exact filename in Ubuntu's current SHA256SUMS, or
    the exact filename in CachyOS Server Edition's release SHA256SUMS.
@@ -648,6 +657,7 @@ function allFixedImages(): readonly FixedImageSpec[] {
     ...Object.values(IMAGES,),
     ...Object.values(WINDOWS_PLAIN_IMAGES,),
     ...Object.values(CACHYOS_PLAIN_IMAGES,),
+    ...Object.values(CACHYOS_DEV_TOOLS_IMAGES,),
   ].filter(function isFixed(spec,): spec is FixedImageSpec {
     return spec.osFamily !== 'reactos';
   },);
@@ -683,11 +693,18 @@ function allFixedImages(): readonly FixedImageSpec[] {
  */
 export async function resolveImage(identifier: string,): Promise<ResolvedImage> {
   /**
-   The dev-tools CachyOS image is a later piece of work, so asking for it names
-   the plain image that works today.
+   Dev-tools CachyOS Server Edition image for this computer's processor level.
    */
-  if (identifier === 'cachyos')
-    throw new Error(`image "cachyos" is not available yet: the dev-tools CachyOS image is not built; ask for the plain CachyOS Server Edition guest with --image ${PLAIN_CACHYOS_IMAGE_NAME}`,);
+  if (identifier === 'cachyos') {
+    /**
+     Level and dev-tools image this host's glibc loader report picks.
+     */
+    const choice = await cachyosDevToolsImageForHost();
+    return {
+      kind: 'registry',
+      spec: choice.spec,
+    };
+  }
   /**
    Plain CachyOS Server Edition image for this computer's processor level.
    */
@@ -756,6 +773,7 @@ export async function resolveImage(identifier: string,): Promise<ResolvedImage> 
   const available = [
     ...Object.keys(IMAGES,),
     ...Object.keys(WINDOWS_PLAIN_IMAGES,),
+    'cachyos',
     PLAIN_CACHYOS_IMAGE_NAME,
   ].join(', ',);
   throw new Error(

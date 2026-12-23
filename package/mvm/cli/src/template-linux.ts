@@ -20,6 +20,7 @@ import {
 } from './config.ts';
 import {
   devToolsImageChoiceOf,
+  devToolsSystemOf,
   isDevToolsImage,
 } from './dev-tools-image.ts';
 import {
@@ -135,7 +136,10 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
     /**
      Which image the fallback or lock selects for this bake.
      */
-    const choice = await devToolsImageChoiceOf({ spec, },);
+    const choice = await devToolsImageChoiceOf({
+      spec,
+      system: devToolsSystemOf(spec,),
+    },);
     if (choice.kind === 'plain') {
       rl.info(choice.note,);
       effectiveSpec = choice.spec;

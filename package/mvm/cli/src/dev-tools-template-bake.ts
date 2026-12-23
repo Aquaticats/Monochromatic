@@ -9,9 +9,14 @@ import { basename, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
+  cachyosDevToolsImageForHost,
+} from './cachyos-server-edition.ts';
+import {
+  DEV_TOOLS_SYSTEM_ENV,
   devToolsImageChoiceOf,
   devToolsLockRoot,
 } from './dev-tools-image.ts';
+import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
 import {
   newestFixedImageTemplate,
   NO_FIXED_IMAGE_TEMPLATE,
@@ -58,6 +63,55 @@ export function devToolsUbuntuSpecification(): LinuxImageSpec {
 }
 
 /**
+ The registry's dev-tools image specification for one system, choosing the
+ CachyOS level this host runs.
+
+ @param system - system whose dev-tools spec is wanted
+
+ @returns the registry dev-tools specification for that system
+
+ @throws Error when the registry holds no such dev-tools image
+
+ @example
+ ```ts
+ const spec = await devToolsSpecificationOf({ system: 'cachyos' });
+ ```
+ */
+export async function devToolsSpecificationOf({
+  system,
+}: {
+  readonly system: DevToolsSystem;
+},): Promise<LinuxImageSpec> {
+  if (system === 'cachyos') {
+    /**
+     Level and CachyOS dev-tools spec this host's loader report picks.
+     */
+    const choice = await cachyosDevToolsImageForHost();
+    return choice.spec;
+  }
+  return devToolsUbuntuSpecification();
+}
+
+/**
+ The system a background bake names in its environment, Ubuntu when unset.
+
+ @returns the dev-tools system the bake prepares
+
+ @throws Error when the variable names no system this recipe prepares
+ */
+function devToolsSystemFromEnvironment(): DevToolsSystem {
+  /**
+   System word the starting create passed, empty when unset.
+   */
+  const value = process.env[DEV_TOOLS_SYSTEM_ENV] ?? '';
+  if (value === '')
+    return 'ubuntu';
+  if ((value === 'ubuntu') || (value === 'cachyos'))
+    return value;
+  throw new Error(`${DEV_TOOLS_SYSTEM_ENV} names no system the dev-tools template bake prepares: "${value}"`,);
+}
+
+/**
  Bakes the dev-tools template for the lock this process reads, unless one
  already stands.
 
@@ -65,14 +119,22 @@ export function devToolsUbuntuSpecification(): LinuxImageSpec {
  daily update bakes the new digest itself. No older template is removed here:
  only `mvm update` does that, after the new template is whole.
 
+ @param system - system the recipe prepares; defaults to the one the starting
+ create named in {@link DEV_TOOLS_SYSTEM_ENV}, Ubuntu when unset
+
  @throws Error when the lock cannot be read or the bake fails
 
  @example
  ```ts
  await bakeDevToolsTemplate();
+ await bakeDevToolsTemplate({ system: 'cachyos' });
  ```
  */
-export async function bakeDevToolsTemplate(): Promise<void> {
+export async function bakeDevToolsTemplate({
+  system = devToolsSystemFromEnvironment(),
+}: {
+  readonly system?: DevToolsSystem;
+} = {},): Promise<void> {
   /**
    Logger scoped to this call.
    */
@@ -89,9 +151,9 @@ export async function bakeDevToolsTemplate(): Promise<void> {
     return;
   }
   /**
-   The Ubuntu specification with the dev tools.
+   The system's dev-tools specification.
    */
-  const spec = devToolsUbuntuSpecification();
+  const spec = await devToolsSpecificationOf({ system, },);
   /**
    Newest dev-tools template already here, whatever digest it carries.
    */
@@ -103,7 +165,10 @@ export async function bakeDevToolsTemplate(): Promise<void> {
   /**
    Recipe and spec this bake installs.
    */
-  const choice = await devToolsImageChoiceOf({ spec, },);
+  const choice = await devToolsImageChoiceOf({
+    spec,
+    system,
+  },);
   if (choice.kind === 'plain') {
     rl.info(choice.note,);
     return;
