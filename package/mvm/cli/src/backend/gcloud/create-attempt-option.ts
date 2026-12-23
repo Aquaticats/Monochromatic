@@ -1,7 +1,8 @@
 /**
  Trying one Google Cloud create option until it makes the machine, moves to the
- next priced option on capacity or one family-and-region quota refusal, or is
- interrupted; recording family quota refusals and removing what failures left.
+ next priced option on capacity or one family-and-region quota refusal carrying
+ the refusal for the pass, or is interrupted; recording family quota refusals
+ and removing what failures left.
 
  @module
  */
@@ -11,6 +12,10 @@ import { readCreateAnswer, } from './create-answer.ts';
 import { gcloudCreateArgs, } from './create-arguments.ts';
 import { handleGcloudCapacityRefusal, } from './create-attempt-capacity.ts';
 import { recordGcloudFamilyQuotaRefusal, } from './create-attempt-quota.ts';
+import {
+  nextGcloudOptionAfterFamilyQuotaRefusal,
+  type GcloudFamilyQuotaPass,
+} from './family-quota-pass.ts';
 import {
   createMayStandSentence,
   discardFailedCreateSentence,
@@ -36,6 +41,7 @@ import {
   isZoneCapacityRefusal,
   NO_OPTION_QUOTA_REFUSAL,
   optionQuotaRefusalOf,
+  type GcloudRegionQuotaRefusal,
 } from './failure.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
@@ -71,8 +77,18 @@ export type GcloudCreateOptionAnswer =
     | {
       readonly kind: 'next-option';
       readonly quota?: {
+        /**
+         Answer that refused the option.
+         */
         readonly answer: GcloudAnswer;
+        /**
+         Provisioning model that was refused.
+         */
         readonly model: GcloudProvisioningModel;
+        /**
+         Metric and region the refusal named.
+         */
+        readonly refusal: GcloudRegionQuotaRefusal;
       };
     };
 
@@ -89,6 +105,8 @@ export type GcloudCreateOptionAnswer =
  @param bootImage - mutable boot-image state of this create
 
  @param detachSignals - removes this create's signal listeners before a throw
+
+ @param familyQuota - pass state whose refusals decide the next option asked
 
  @param fullName - full machine name with mvm's prefix
 
@@ -124,13 +142,14 @@ export type GcloudCreateOptionAnswer =
 
  @example
  ```ts
- const answer = await tryGcloudCreateOption({ abortSignal, bootImage, detachSignals, fullName: 'mvm-dev', labels: 'mvm=true', model: 'SPOT', name: 'dev', option, plan, project, publicKey, quotaWait, refusals: [], rl, route, zones });
+ const answer = await tryGcloudCreateOption({ abortSignal, bootImage, detachSignals, familyQuota, fullName: 'mvm-dev', labels: 'mvm=true', model: 'SPOT', name: 'dev', option, plan, project, publicKey, quotaWait, refusals: [], rl, route, zones });
  ```
  */
 export async function tryGcloudCreateOption({
   abortSignal,
   bootImage,
   detachSignals,
+  familyQuota,
   fullName,
   labels,
   model,
@@ -149,6 +168,7 @@ export async function tryGcloudCreateOption({
   readonly abortSignal: AbortSignal;
   readonly bootImage: GcloudBootImageState;
   readonly detachSignals: () => void;
+  readonly familyQuota: GcloudFamilyQuotaPass;
   readonly fullName: string;
   readonly labels: string;
   readonly model: GcloudProvisioningModel;
@@ -282,17 +302,15 @@ export async function tryGcloudCreateOption({
         continue;
       }
       /**
-       Options of the plan this option belongs to.
+       Next priced option this pass asks after the refusal, or absent when
+       none is left in this pass.
        */
-      const { options, } = plan;
-      /**
-       Position of this option in the plan.
-       */
-      const optionIndex = options.indexOf(option,);
-      /**
-       Next priced option in the plan, or absent when none is left.
-       */
-      const nextOption = options[optionIndex + 1];
+      const { nextOption, } = nextGcloudOptionAfterFamilyQuotaRefusal({
+        option,
+        options: plan.options,
+        pass: familyQuota,
+        quota: regionQuota,
+      },);
       // oxlint-disable-next-line no-await-in-loop -- one bounded removal and refusal line before the next priced option
       await recordGcloudFamilyQuotaRefusal({
         attempt,
@@ -311,6 +329,7 @@ export async function tryGcloudCreateOption({
         quota: {
           answer,
           model,
+          refusal: regionQuota,
         },
       };
     }

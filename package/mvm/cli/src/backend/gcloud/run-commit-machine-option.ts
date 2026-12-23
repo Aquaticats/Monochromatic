@@ -12,11 +12,20 @@ import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
 import type { GcloudCreateOption, } from './create-size.ts';
 import { describeGcloudCreate, } from './create-size-line.ts';
 import {
+  nextGcloudOptionAfterFamilyQuotaRefusal,
+  type GcloudFamilyQuotaPass,
+} from './family-quota-pass.ts';
+import {
   isQuotaExceededRefusal,
   isZoneCapacityRefusal,
   NO_OPTION_QUOTA_REFUSAL,
   optionQuotaRefusalOf,
 } from './failure.ts';
+import type {
+  GcloudRunCommitAttemptState,
+  GcloudRunCommitCandidate,
+  GcloudRunCommitOptionAnswer,
+} from './run-commit-machine-option-types.ts';
 import type {
   GcloudLog, } from './machine-presence.ts';
 import {
@@ -48,52 +57,8 @@ import {
 } from './run-commit-templates.ts';
 import {
   runGcloud,
-  type GcloudAnswer,
 } from './runner.ts';
 import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
-
-//region Shapes
-
-/**
- State accumulated across the create attempts.
- */
-export type GcloudRunCommitAttemptState = {
-  readonly refusals: string[];
-  interrupted?: NodeJS.Signals;
-  made?: {
-    readonly line: string;
-    readonly option: GcloudCreateOption;
-  };
-};
-
-/**
- Candidate disk this run created, when any.
- */
-export type GcloudRunCommitCandidate = {
-  created: boolean;
-  diskName: string;
-  zone: string;
-};
-
-/**
- Outcome of trying one priced `run-commit` option.
- */
-export type GcloudRunCommitOptionAnswer =
-  | {
-    readonly kind: 'interrupted';
-  }
-    | {
-      readonly kind: 'made';
-      readonly line: string;
-    }
-    | {
-      readonly kind: 'next-option';
-      readonly quota?: {
-        readonly answer: GcloudAnswer;
-      };
-    };
-
-//endregion Shapes
 
 //region One option
 
@@ -108,6 +73,8 @@ export type GcloudRunCommitOptionAnswer =
  @param detachSignals - removes this create's signal listeners
 
  @param dropCandidate - deletes the candidate disk and confirms it gone
+
+ @param familyQuota - pass state whose refusals decide the next option asked
 
  @param option - priced option this call tries
 
@@ -127,7 +94,7 @@ export type GcloudRunCommitOptionAnswer =
 
  @example
  ```ts
- const answer = await tryGcloudRunCommitOption({ abort, candidate, detachSignals, dropCandidate, option, quotaWait, request, rl, setup, state });
+ const answer = await tryGcloudRunCommitOption({ abort, candidate, detachSignals, dropCandidate, familyQuota, option, quotaWait, request, rl, setup, state });
  ```
  */
 export async function tryGcloudRunCommitOption({
@@ -135,6 +102,7 @@ export async function tryGcloudRunCommitOption({
   candidate,
   detachSignals,
   dropCandidate,
+  familyQuota,
   option,
   quotaWait,
   request,
@@ -146,6 +114,7 @@ export async function tryGcloudRunCommitOption({
   readonly candidate: GcloudRunCommitCandidate;
   readonly detachSignals: () => void;
   readonly dropCandidate: () => Promise<void>;
+  readonly familyQuota: GcloudFamilyQuotaPass;
   readonly option: GcloudCreateOption;
   readonly quotaWait: GcloudQuotaWaitState;
   readonly request: RunCommitCreateRequest;
@@ -305,17 +274,15 @@ export async function tryGcloudRunCommitOption({
         continue;
       }
       /**
-       Ordered options of this setup.
+       Next priced option this pass asks after the refusal, or absent when
+       none is left in this pass.
        */
-      const { ordered, } = setup;
-      /**
-       Position of this option in the ordered list.
-       */
-      const optionIndex = ordered.indexOf(option,);
-      /**
-       Next priced option in the ordered list, or absent when none is left.
-       */
-      const nextOption = ordered[optionIndex + 1];
+      const { nextOption, } = nextGcloudOptionAfterFamilyQuotaRefusal({
+        option,
+        options: setup.ordered,
+        pass: familyQuota,
+        quota: regionQuota,
+      },);
       // oxlint-disable-next-line no-await-in-loop -- bounded cleanup before the next priced option
       await recordGcloudRunCommitFamilyQuotaRefusal({
         attempt: option.attempt,
@@ -333,6 +300,7 @@ export async function tryGcloudRunCommitOption({
         kind: 'next-option',
         quota: {
           answer,
+          refusal: regionQuota,
         },
       };
     }

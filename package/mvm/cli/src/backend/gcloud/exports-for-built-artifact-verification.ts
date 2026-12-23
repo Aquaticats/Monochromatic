@@ -277,6 +277,19 @@ export {
   readGcloudQuotaLine,
 } from './quota-read.ts';
 export {
+  gcloudFamilyQuotaLeftOutLine,
+} from './create-failure-messages.ts';
+export {
+  emptyGcloudFamilyQuotaPass,
+  gcloudFamilyQuotaLeavesOptionOut,
+  gcloudMachineFamilyOf,
+  nextGcloudOptionAfterFamilyQuotaRefusal,
+  optionIsLeftOutByGcloudFamilyQuota,
+  recordGcloudFamilyQuotaRefused,
+  type GcloudFamilyQuotaPass,
+  type GcloudRefusedFamilyQuota,
+} from './family-quota-pass.ts';
+export {
   gcloudQuotaAcceptedLine,
   gcloudQuotaWaitStartLine,
   GCLOUD_MILLISECONDS_PER_SECOND,

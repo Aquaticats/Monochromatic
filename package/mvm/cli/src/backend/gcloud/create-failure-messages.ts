@@ -105,7 +105,7 @@ export function gcloudCreateFailedMessage({
 
  @param model - provisioning model the attempt asked for
 
- @param nextOption - next priced option in the plan, or absent when none is left
+ @param nextOption - next priced option the pass asks, or absent when none is left in this pass
 
  @param quota - quota metric and region the refusal named
 
@@ -133,10 +133,10 @@ export function gcloudFamilyQuotaRefusalLine({
    */
   const region = (quota.region === '') ? attempt.region : quota.region;
   /**
-   Where the create goes on, or that no priced option is left.
+   Where the create goes on, or that no priced option is left in this pass.
    */
   const nextClause = (nextOption === undefined)
-    ? 'no priced option is left'
+    ? 'no priced option is left in this pass'
     : (function nextOptionClause(): string {
       /**
        Attempt and model of the next priced option.
@@ -155,6 +155,23 @@ export function gcloudFamilyQuotaRefusalLine({
       return `trying the next priced option ${machineType} in ${zone} on ${nextModel}`;
     })();
   return `Quota '${quota.metric}' is full in region ${region} for ${attempt.machineType} in ${attempt.zone} on ${model}; ${nextClause}`;
+}
+
+/**
+ Builds the one line a create logs when a pass left later options out because
+ their family-and-region quota was refused.
+
+ @param count - how many options the pass left out
+
+ @returns the left-out line
+
+ @example
+ ```ts
+ gcloudFamilyQuotaLeftOutLine({ count: 3 });
+ ```
+ */
+export function gcloudFamilyQuotaLeftOutLine({ count, }: { readonly count: number; },): string {
+  return `left out ${String(count,)} other option${(count === 1) ? '' : 's'} of a full family-and-region quota for the rest of this pass`;
 }
 
 //endregion Attempt messages

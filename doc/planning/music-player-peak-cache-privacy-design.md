@@ -1,5 +1,14 @@
 # Peak cache privacy: design
 
+Since the owner's new plan of 2026-12-23,
+this design is for libraries that cannot be written,
+and for Android without a chosen folder.
+A library that can be written keeps its cache,
+readable,
+in the music folder itself:
+[the cache in the music folder](music-player-cache-in-the-music-folder.md),
+which is being designed.
+
 Status:
 unapproved and non-final.
 This is a design made outside the repository on 18 and 19 December 2026,
@@ -147,7 +156,9 @@ which needs your keystore or one of your locks.
   We're not aiming for perfect perfect here."
 - "people frequently put music on another disk";
   "the music player must support media on read only disks".
-  Nothing is written next to the music.
+  Nothing is written next to the music:
+  this design concluded that,
+  and for a library that can be written the owner decided otherwise on 2026-12-23.
 - Identical songs in different folders (links,
   clones,
   copies),
@@ -1587,13 +1598,27 @@ so the same switch re-measures everything.
 The same lock machinery over a folder's Opus files only,
 with salt `salt ^ 0x6f707573`,
 and member digest `XXH3-128(content ID u128 LE | size u64 LE | "opus-lock")`.
-Built from content IDs the cache already knows.
+Built from content IDs the cache already knows,
+and from nothing else:
+building or renewing a lock opens no music file.
+The owner,
+2026-12-23,
+after both apps had been found opening the library's files one by one to renew the locks
+(Android every Opus file,
+desktop every file):
+"That might have been a bad fix in the cache privacy section.
+It should never enumerate all files (or files of a kind) one by one during normal (non-big-lib switch,
+change) operation."
+So a start,
+a rescan or a listing where nothing or a few files changed opens at most the new and changed files,
+and those only when they are opened to be measured anyway.
 Opening reads the content IDs of a folder's Opus files (2 small reads each),
 deepest folders first,
 and stops at the first lock that opens.
 Ranking uses sizes alone,
-so a port could read only each lock's 10 candidates;
-the reference reads the whole folder.
+so the apps read only each lock's 10 candidates;
+the reference reads the whole folder,
+which the owner's rule rules out for them.
 Measured:
 about 10 files read where 9,846 tracks were re-measured before,
 for copies with new times and no keystore.

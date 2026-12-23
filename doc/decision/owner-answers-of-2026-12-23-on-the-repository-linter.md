@@ -64,3 +64,33 @@ needs a new release of the wrapper;
 the time for Rust files is not measured."
 
 The daily fix was not chosen.
+
+## GitHub checks the closure rule and installs the libraries its packages need
+
+Asked on 2026-12-23 how GitHub should handle `rust/avoidable-closure`,
+which its check skipped while staying green,
+the owner chose "A:
+Install the libraries":
+a job of its own checks the changed Rust packages on GitHub and installs the system libraries they need first;
+a package that still cannot be built turns the check red.
+
+What was known then:
+three errors of the rule had stood on `main` since 2026-12-21,
+all in `package/music-player/desktop-app`,
+because the runner has no `cargo-dylint` (job 158567418169 of run 51307735579).
+On a rented machine with 4 processors and 16 GiB and Rust installed by rustup,
+the driver and the library took 43 seconds once,
+a small package 33 to 52 seconds,
+`package/git-policy/cli` 267 seconds and a repeat 1 to 6 seconds.
+The longest job of the check took 46 minutes.
+The repository had 63 Rust packages;
+at least 7 desktop programs among them need system libraries,
+and the music player failed for want of `cmake`.
+
+The other choices were a daily run on this computer,
+which reports an error up to a day late,
+and a job that skips packages without their libraries,
+which leaves out the packages the three errors were in.
+
+A driver built by a `cargo` that is no rustup proxy fails;
+see `doc/troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md`.
