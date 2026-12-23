@@ -624,7 +624,11 @@ class PlaybackService : MediaSessionService() {
                         folderChanges = folderChangesAtStart,
                     )
                 }
+                TruePeakGain.registerViews(this@PlaybackService, walked)
+                analyzeNewTracks()
                 Log.i(LOG_TAG, "the unseen folder walk finished; the library was reconciled")
+            } else {
+                analyzeNewTracks()
             }
         }
     }
@@ -1453,7 +1457,6 @@ class PlaybackService : MediaSessionService() {
             if (launchReopened && controller.uiState.queueSize > 0) {
                 KeystoreNotices.firstAlbumListed()
             }
-            analyzeNewTracks()
             // What:     `if (result == FinishLoadResult.KeptUserSelectionDuringLoad) { saveSession() }`
             //           saves immediately ONLY on the kept-tap path. `==` is value equality on the
             //           enum tag; `FinishLoadResult.KeptUserSelectionDuringLoad` reads the named
@@ -1558,6 +1561,7 @@ class PlaybackService : MediaSessionService() {
                 startBackgroundWalk(heldTree, rawIndexed)
             } else {
                 controller.finishPendingSavedSelectionAfterWalk()
+                analyzeNewTracks()
             }
         }
     }
@@ -1733,11 +1737,11 @@ class PlaybackService : MediaSessionService() {
             // console.info(`[${LOG_TAG}] PlaybackService loaded ${tracks.length} tracks from picked folder`);
             // ```
             Log.i(LOG_TAG, "PlaybackService loaded ${tracks.size} tracks from picked folder")
-            analyzeNewTracks()
             if (rawIndexed != null) {
                 startBackgroundWalk(treeUri, rawIndexed)
             } else {
                 controller.finishPendingSavedSelectionAfterWalk()
+                analyzeNewTracks()
             }
         }
     }
@@ -1854,7 +1858,6 @@ class PlaybackService : MediaSessionService() {
             // console.info(`[${LOG_TAG}] PlaybackService reconciled ${tracks.length} tracks (live update)`);
             // ```
             Log.i(LOG_TAG, "PlaybackService reconciled ${tracks.size} tracks (live update)")
-            analyzeNewTracks()
             if (rawIndexed != null && heldTree != null) {
                 // What:     `val markNow: MediaStoreMark? = withContext(Dispatchers.IO) { ... }` reads the media index
                 //           version and generation of the held folder's volume after the listing.
@@ -1889,9 +1892,11 @@ class PlaybackService : MediaSessionService() {
                     startBackgroundWalk(heldTree, rawIndexed)
                 } else {
                     Log.i(LOG_TAG, "the media index and the granted folder are unchanged; the folder walk is left out")
+                    analyzeNewTracks()
                 }
             } else {
                 controller.finishPendingSavedSelectionAfterWalk()
+                analyzeNewTracks()
             }
         }
     }

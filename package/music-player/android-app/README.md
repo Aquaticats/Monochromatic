@@ -100,6 +100,9 @@ unless somebody chose another track meanwhile,
 and a walk that finished without the track drops the wait.
 A locked saved selection that opens before the walk end waits the same way,
 and one that opens after the walk end restores from the walked library.
+The peak cache views and the analysis receive the tracks the finished walk found,
+and a walk that follows an index listing starts the analysis only once the walk ends;
+a failed walk starts it with the index listing.
 
 Only rows below the chosen folder on its own volume count,
 compared as path parts,

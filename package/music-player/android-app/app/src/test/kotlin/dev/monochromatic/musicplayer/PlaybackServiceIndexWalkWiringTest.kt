@@ -131,5 +131,10 @@ class PlaybackServiceIndexWalkWiringTest {
             "the finished walk drops a saved track it did not list",
             service.contains("controller.finishPendingSavedSelectionAfterWalk()"),
         )
+        assertTrue(
+            "the finished walk registers and analyses the tracks it found",
+            service.contains("TruePeakGain.registerViews(this@PlaybackService, walked)") &&
+                service.contains("analyzeNewTracks()"),
+        )
     }
 }
