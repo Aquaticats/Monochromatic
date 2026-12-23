@@ -3889,7 +3889,7 @@ with the same force:
   "is not a working tree" once the folder is moved aside,
   and the wrapper's reading of a path whose folder is gone answers nothing for that spelling,
   which leaves the command to Git
-  (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/path_git_resolves_an_operand_to.rs`).
+  (`src/extra_working_folders_for_one_project/planning_a_worktree_add_and_what_git_made/path_git_resolves_an_operand_to.rs`).
 - An operand that reaches the worktree through a symbolic link names the real directory,
   as Git resolves it:
   Git removes the real worktree and leaves the link dangling,
@@ -3956,7 +3956,7 @@ with the same force:
   Git's own removal is no answer here:
   it unlinks the inner worktree's files and leaves its empty subvolume,
   so the wrapper never hands it such a worktree.
-  The proof is the walk the emptying makes (`subvolume_remove_walk.rs`),
+  The proof is the walk the emptying makes (`emptying_a_held_folder_step_by_step.rs`),
   which stops at the first boundary and deletes nothing;
   it opens and reads every directory below the worktree,
   the ignored ones included,
@@ -13988,7 +13988,7 @@ and the next drain that plans a try writes the file again.
 A file whose record cannot be read is kept and said,
 because a read that failed proves nothing about the plan inside it,
 while a file that was read and holds no plan is removed
-(`push_retry_store.rs`,
+(`push_retry_store_loaded.rs`,
 `load_reporting`).
 A removal that fails is said in the service's own log,
 and the file stays:
@@ -13996,7 +13996,7 @@ no later round tries that removal again,
 so a service started later finds the plan of a push that has landed and tries it once more.
 Both the write and the removal are jobs of the process's blocking pool,
 awaited by the task that decided the change
-(`push_retry_store.rs`,
+(`retry_plans_on_disk.rs`,
 `save_awaiting` and `remove_awaiting`):
 the plan's own file is storage,
 and a task that listed the journal or read a record itself would hold a worker the runtime needs,
@@ -14163,7 +14163,7 @@ of a repair tool,
 of the Markdown check,
 of the review call and of the whole review).
 
-- A Git step of a commit (`package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/watching_a_child_program.rs`,
+- A Git step of a commit (`package/starting-and-watching-programs/core-rust/src/the_watch_a_caller_starts_and_the_runs_that_use_it/child_watch_one_shot_run.rs`,
   `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/transaction_git.rs`) is judged by the push meter on
   the process the wrapper started.
   A step that has shown no sign of work for the window,
@@ -14304,7 +14304,7 @@ of the review call and of the whole review).
   `git log -1`
   and `ps` to check.
   The step writes its output into anonymous files,
-  not pipes (`package/starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/child_output_kept_in_files.rs`),
+  not pipes (`package/starting-and-watching-programs/core-rust/src/a_start_that_is_tried_again_and_output_that_outlives_the_command/output_capture.rs`),
   so it does not die of `SIGPIPE` when the command exits,
   and the system's init or subreaper reaps it.
 - The person's hook is never ended by a step the wrapper starts for itself.
@@ -14714,7 +14714,7 @@ which the owner chose to wait for and the wait's one line names.
 ##### What a stop reads about a step, and what it sends
 
 A look at a process's record (`/proc/<pid>/stat`,
-`package/starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/a_process_and_the_programs_below_it.rs`)
+`process_tree.rs`)
 answers one of three things,
 never two:
 the process is there and is the one that was found,
@@ -14740,7 +14740,7 @@ the member was found a moment ago and may have ended and been reaped since,
 and its number may belong to an unrelated process.
 The root of a step whose record could not be read is therefore never signalled:
 `member_read` answers that it is no member of the tree
-(`package/starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/a_process_and_the_programs_below_it.rs`,
+(`process_tree.rs`,
 `package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/watch_clock_marks_and_stopping.rs`),
 so no number is sent a signal,
 one line says which signal the step was not sent,
@@ -14821,7 +14821,7 @@ which the descriptor then names
 
 A one-shot query's ceiling is a deadline kept by the thread that owns the child.
 `output_of_within_bound` (`package/starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/captured_child_run_to_its_end.rs`) waits for its child
-with `wait_within` (`package/starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/child_waited_for_within_a_ceiling.rs`),
+with `wait_within` (`package/starting-and-watching-programs/core-rust/src/holding_a_child_waiting_for_it_and_reading_an_open_file_through_it/child_waited_for_within_a_ceiling.rs`),
 and its output goes to anonymous files,
 so it needs no reader at all.
 While that thread waits it has not reaped the child,
@@ -14911,7 +14911,7 @@ A step whose watcher cannot exist says so,
 and still ends at its ceiling.
 The watcher is a task of the runtime,
 and a task needs a worker thread of its own
-(`src/foundation/lazy_runtime.rs`).
+(`package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/lazy_runtime.rs`).
 When the runtime has none (the current-thread stand-in,
 or a build the system refused),
 nothing announces the wait,
@@ -14933,7 +14933,7 @@ because the refusal means no task may be reachable;
 it is one line per step.
 
 Two questions about the process's workers are read as one
-(`the_worker_answers` in `src/foundation/lazy_runtime.rs`):
+(`the_worker_answers` in `package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/lazy_runtime.rs`):
 whether a task can run now,
 and whether a build that outlasted `BUILD_DEADLINE` is still on its way.
 Asked one after the other they can describe two moments,
@@ -15452,7 +15452,7 @@ on the commit path:
   the worktree and the staged changes are as they were,
   with the hint of a stopped read rather than the hint of content that is missing from the clone
   (`STOPPED_READ_HINT`,
-  `policy/policy_events.rs`):
+  `policy_events_kinds.rs`):
   the bound's "Return with an error",
   not a rejected commit,
   and the person runs the command again.
@@ -15994,7 +15994,7 @@ on the commit path:
   the program a manager would start can be one that cannot load under the limit on open files it is given,
   which leaves the same state,
   so the sentence names that program and both limits and offers the account's own way to a manager
-  (`src/landing/service_messages_of_no_service_and_no_manager.rs`).
+  (`service_server_start_by_the_wrapper.rs`).
   None of this is a second way to commit:
   the service is the only writer,
   so a command that cannot reach it changes nothing and stops.
@@ -16183,7 +16183,7 @@ now inside these bounds:
   and a notice of a write that never ends came past its client's ceiling that way
   (`doc/troubleshooting/git-policy-cli-the-stuck-write-notice-rides-on-a-beat-that-outlives-it.md`).
   A trash's entry removals take every place of that pool but one (`places_a_round_may_take`,
-  `src/foundation/blocking_jobs_within_the_budget.rs`),
+  `package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/blocking_jobs_within_the_budget.rs`),
   so the steps that answer a client run beside a round:
   the check of which instance a commit belongs to,
   a withdrawal's decision,
@@ -16320,7 +16320,7 @@ and the journals and stage claims of a worktree add (`worktree_copy_owner.rs`,
 `worktree_copy_recovery.rs`,
 `worktree_copy_stage_claim.rs`),
 and the legacy transaction owner records
-(`transaction_owner.rs`).
+(`owner_record_of_a_folder.rs`).
 A commit is outside it:
 commits never wait for these records and never fail on them.
 The age is the modification time of the record's file read against this reader's clock,
@@ -16365,7 +16365,7 @@ and `a_claim_of_another_namespace_whose_time_is_ahead_is_refused_and_named_and_n
 
 #### Output of a step, the review runner, and releases that meet
 
-- The output of a step the wrapper started (`package/starting-and-watching-programs/core-rust/src/starting_programs_catching_signals_and_keeping_their_output/child_output_kept_in_files.rs`) is read once,
+- The output of a step the wrapper started (`package/starting-and-watching-programs/core-rust/src/a_start_that_is_tried_again_and_output_that_outlives_the_command/output_capture.rs`) is read once,
   when the step has ended or the command has stopped waiting for it,
   as a snapshot of the last `STEP_OUTPUT_LIMIT` (8 MiB) bytes of each stream as the files were
   sized when the read began.
@@ -16387,7 +16387,7 @@ and `a_claim_of_another_namespace_whose_time_is_ahead_is_refused_and_named_and_n
   and the leader is reaped within `STOP_GRACE`:
   a leader that does not end then (an uninterruptible wait for the disk) is handed to a reaper thread,
   and the command goes on.
-- The review of the commit service (`standards_review_run.rs`) admits one job at a time in one atomic step:
+- The review of the commit service (`running_a_review_end_to_end.rs`) admits one job at a time in one atomic step:
   a state of a generation and a status,
   changed by compare-and-swap,
   so two callers that arrive together are never admitted both,
@@ -16404,8 +16404,8 @@ and `a_claim_of_another_namespace_whose_time_is_ahead_is_refused_and_named_and_n
   since 0.5.28:
   on the service's thread it took the service down and the commit could not land).
   A scoped start
-  (`src/foundation/scoped_start.rs`,
-  `start_or_run`) runs the work on the calling thread when the thread is refused,
+  (`package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/starting_a_job_on_a_helper_thread.rs`,
+  `start_or_run_with`) runs the work on the calling thread when the thread is refused,
   and logs it once for the syncs of a landing;
   the second-pass input thread of a reconcile reports and stops its command instead,
   because writing the input in turn could block on a full pipe.
@@ -16516,7 +16516,7 @@ and `a_claim_of_another_namespace_whose_time_is_ahead_is_refused_and_named_and_n
 - A greeting that has not come is never,
   by itself,
   read as a service stopped inside its own process.
-  A start is given the whole start ceiling (`wait_ceilings.rs`,
+  A start is given the whole start ceiling (`longest_waits.rs`,
   `START_CEILING`,
   one minute),
   and a unit the manager reports running that has greeted nothing for that whole ceiling ends the wait there,
@@ -17020,7 +17020,7 @@ and the upstream a push follows comes from that one read.
   When the branch could not be fast-forwarded it stays behind the remote,
   and the note names the reason and `git merge --ff-only <remote>/<branch>` for when the worktree allows it.
   The report reaches the person through a record of the worktree's notice directory,
-  shown once by the next command (`record_push_report` in `push_failure_notice.rs`),
+  shown once by the next command (`record_push_report` in `push_failure_notice_reports.rs`),
   because the command that ran the push returned before the push ended:
   it holds every line the push chose to show
   (`filter_push_output` in `src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/pushing_a_landed_commit.rs`),
@@ -17100,7 +17100,7 @@ and the upstream a push follows comes from that one read.
   A push is at work,
   and not stalled,
   when the push or any process it started shows one of three signs,
-  each read from `/proc` twice a second (`SAMPLE_INTERVAL` in `push_progress.rs`):
+  each read from `/proc` twice a second (`SAMPLE_INTERVAL` in `package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/push_progress_meter.rs`):
   it moved bytes,
   which is `rchar` plus `wchar` of `/proc/<pid>/io` growing;
   it used processor time,
@@ -17618,7 +17618,7 @@ the bytes of the transport,
 in both directions,
 which are the traffic the remote really moved.
 Over a URL they are the connected socket's `tcpi_bytes_acked` plus `tcpi_bytes_received`
-(`package/starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/open_network_connections_and_bytes_sent.rs`).
+(`package/starting-and-watching-programs/core-rust/src/the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets/tcp_sockets.rs`).
 Over a path they are the bytes the run's own processes read and wrote,
 because the pipe to `receive-pack` is the whole transport there:
 the pack goes down it,
@@ -17856,8 +17856,8 @@ and holding one line per process:
 `self <pid> <identity>` for the wrapper itself,
 and `child <pid> <identity>` for every Git it starts and waits for
 (`src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/starting_git_with_the_callers_arguments.rs`,
-`package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/child_watch_one_shot_run.rs`,
-`package/starting-and-watching-programs/core-rust/src/watching_a_started_program_until_it_stops_making_progress/child_watch_output_watched_on_the_runtime.rs`,
+`package/starting-and-watching-programs/core-rust/src/the_watch_a_caller_starts_and_the_runs_that_use_it/child_watch_one_shot_run.rs`,
+`package/starting-and-watching-programs/core-rust/src/the_watch_a_caller_starts_and_the_runs_that_use_it/child_watch_output_watched_on_the_runtime.rs`,
 `src/the_background_commit_helper/after_commit_work_of_the_service/service_hold_retry.rs`).
 The record is written before the first Git of the command starts,
 so a kill at any later instruction leaves it behind,
@@ -17977,7 +17977,7 @@ A lock is abandoned when all of these hold (`src/waiting_your_turn_to_change_git
   namespace or machine is unknown and keeps the lock,
   because a Git of that namespace or machine may be the writer;
 - the file sits on one of this machine's file systems
-  (the list `stale_ref_lock_judge.rs` already keeps for reference locks);
+  (the list `stale_ref_lock_judge_limits.rs` already keeps for reference locks);
 - **nothing can write into it**:
   the kernel's own read lease is taken and refused while any program has the file open for writing,
   whatever account owns it and whether or not it is dumpable
@@ -18113,7 +18113,7 @@ and what each does:
   because a Git on another machine holds it.
 - A lock carrying the commit service's marker is not judged by this proof:
   it is handed to the service's own reclaimer
-  (`service_index_reclaim.rs`,
+  (`removing_a_stale_index_lock.rs`,
   `StaleMark::HolderIsGone`),
   which takes its claim on the file and removes it only when the holder the marker names is gone,
   so a live service's lock is waited for and a killed one's is removed by its owner.
@@ -18181,7 +18181,7 @@ which is why the removal needs no repair afterwards.
 #### Where it runs, and what it costs
 
 The full pass runs once in the wrapper's own process before a command that must take a lock reaches Git
-(`entry.rs`,
+(`abandoned_locks.rs`,
 `meet_the_locks_of_the_working_directory`),
 so every command that must take a lock meets a clear repository,
 and the commit service runs it before its landing waits for the index
@@ -19053,7 +19053,7 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
   the wrapper judges and clears before it hands over,
   and the notice (standard error) precedes Git's own words
   (`src/extra_working_folders_for_one_project/clearing_the_locks_before_a_fetch_or_push_goes_to_git/forwarded_lock_notice.rs`,
-  called from `stack_if_push` in `entry.rs`).
+  called from `stack_if_push` in `entry_push_stacking_and_lfs_upload.rs`).
   The repository is the one the wrapper's `-C` options and `GIT_DIR` name.
   A push that the wrapper runs as a child (stacked or with an LFS upload) goes through the first item.
 - A typed `clone`,
@@ -19091,7 +19091,7 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
   reference (`cannot lock ref` in output with exit 0):
   the lock itself is judged before the push starts and never after it,
   so a lock taken during the push leaves the reference behind,
-  the retry loop of `auto_push.rs` being left as it is;
+  the retry loop of `auto_push_reconcile.rs` being left as it is;
   what the person reads is Git's own refusal,
   carried by the report the service's next record shows,
   so the local view staying behind is never silent.
@@ -19116,7 +19116,7 @@ the parentheses or the backticks that line puts around the name are escaped insi
 the backslash is escaped,
 and every control character,
 every character outside printable ASCII and every line separator is written as an escape
-(`src/foundation/shown_so_it_cannot_rewrite_the_line.rs`,
+(`shown_so_it_cannot_rewrite_the_line.rs`,
 the one function that writes such a name into a line,
 and `src/checking_the_source_tree_against_the_rules/every_sentence_that_names_a_process_shows_it_tests.rs`
 holds every sentence of this program that shows a name to it).
@@ -19345,9 +19345,9 @@ the options weighed and the controls.)
   pushes,
   maintenance,
   the service's Git work).
-  The builders that set it are `git_command` in `forwarding.rs`,
+  The builders that set it are `git_command` in `starting_git_with_the_callers_arguments.rs`,
   `replace_process_with_real_git`,
-  `git_command` in `auto_push_single_flight.rs`,
+  `git_command` in `running_one_push_at_a_time.rs`,
   and the two starts with a cleared environment,
   `ask_git_var` and `status_git_dir`.
 - The marker also counts the starts of one chain:
@@ -19766,9 +19766,9 @@ The step:
   When the configuration cannot be read,
   the upload is attempted.
 - Mechanism.
-  The wrapper first decides in process which LFS objects the pushed commits introduce (`lfs_object_plan.rs`,
-  `lfs_pointer_scan.rs`,
-  `lfs_pointer.rs`,
+  The wrapper first decides in process which LFS objects the pushed commits introduce (`exact_large_files_a_push_introduces.rs`,
+  `large_files_found_in_the_commits_to_push.rs`,
+  `is_a_blob_a_large_file_pointer.rs`,
   on the in-process readers of `repo_read_*.rs`),
   and starts `git-lfs` only
   when there is something to upload.
@@ -19994,7 +19994,7 @@ The step:
   or `Server error <url> from HTTP 5xx`.
   The plan tries again every push whose failure it cannot read as final,
   and nothing in the words of a 5xx is final
-  (`push_retry.rs`,
+  (`push_retry_failure.rs`,
   `final_failure`;
   `an_lfs_server_error_is_tried_again_by_the_plan`).
   The earlier in-place retries,
@@ -20926,7 +20926,7 @@ Only events derived from the stable pass are emitted as findings.
 A check answers with findings,
 and sometimes with notes beside them
 (`PolicyOutcome::FindingsWithNotes`,
-`policy_engine.rs`).
+`running_policies_in_order.rs`).
 A note names one piece of work the check left alone and why,
 carries the file in its own `path` field,
 and never stops the command:
@@ -21863,7 +21863,7 @@ each with its reason in the code and here:
   which the service writes.
   It is held for the branch move and the index build (a median of 5 ms),
   and waited for on an event watch.
-- The mutex on the pending bytes of the journal's stream (`journald_native.rs`):
+- The mutex on the pending bytes of the journal's stream (`journald_native_the_sink.rs`):
   a stream may take a line in parts and two lines must never run together,
   so the unfinished rest of a line and the write that finishes it are one critical section of one non-blocking write;
   the waiter waits for one system call,
@@ -21901,7 +21901,7 @@ each with its reason in the code and here:
 - The reclaim of a stale `index.lock`:
   one reclaimer at a time,
   by the claim chain of placed files and process-identity judgements on every file system
-  (`service_index_claim.rs`,
+  (`choosing_one_reclaimer_of_a_stale_lock.rs`,
   reason in `take_claim`);
   the earlier `flock` on the stale lock's own file is retired.
   The claim chain has no lock primitive for the scan above to find,
@@ -22335,8 +22335,8 @@ A wave settles each item as that item's work ends,
 never after the slowest of the wave:
 a push refused at once is on record at once and its notice is written then,
 which is what matters when a silent server holds its sibling for the push deadline or the connected push's quiet window
-(`wait_ceilings.rs`).
-A panic in one item is kept as that item's answer (`src/foundation/a_panic_that_ends_one_item.rs`):
+(`longest_waits.rs`).
+A panic in one item is kept as that item's answer (`a_panic_that_ends_one_item.rs`):
 its record is settled as failed with what happened,
 its siblings finish and are settled,
 and the lane that ran it goes on looking at repositories.
@@ -22344,14 +22344,12 @@ and the lane that ran it goes on looking at repositories.
 ### The service's hold on the index lock
 
 `src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/the_hold_on_the_index_lock.rs` places `index.lock` with the service's marker in the file from the first instant.
-Its hold,
-ownership check,
-staging files,
-marker,
-watch,
-placement and attempts are in `service_index_marker.rs`,
-`service_index_watch.rs`,
-`service_index_placement.rs` and `service_index_attempts.rs`,
+Its hold and ownership check are in `holding_the_lock_after_it_is_placed.rs`
+and `is_the_lock_still_ours.rs`,
+its staging files, marker, watch and placement are in `staging_files_of_the_lock.rs`,
+`service_index_marker.rs`,
+`watching_the_lock_folder.rs` and `putting_the_marked_file_in_place_as_the_lock.rs`,
+and its attempts are in `attempts_and_waiting_for_the_index_lock.rs`,
 re-exported under the old names.
 The marker names the batch,
 the holding process and that process's birth identity.
@@ -22363,8 +22361,8 @@ The reclaim steps (read the marker,
 unlink the lock,
 place a new one) are not one atomic step.
 The removal of a stale lock is kept to one reclaimer per stale file by the claim chain beside the lock
-(`service_index_reclaim.rs`,
-`service_index_claim.rs`;
+(`removing_a_stale_index_lock.rs`,
+`choosing_one_reclaimer_of_a_stale_lock.rs`;
 below,
 "One reclaimer per stale lock");
 placing the new lock is by exclusive creation.
@@ -22637,8 +22635,8 @@ and remove the rest with `rm` (`doc/planning/cli-git-one-reclaimer-per-index.md`
 #### A violation fails loudly
 
 A holder keeps the staging file it made the lock from open for the whole hold
-(`service_index_hold.rs`,
-`service_index_ownership.rs`).
+(`holding_the_lock_after_it_is_placed.rs`,
+`is_the_lock_still_ours.rs`).
 `IndexLock::release_with` and the drop of an unreleased `IndexLock` first ask whether the path still names that file
 (same device and inode,
 read through the open descriptor) and still holds exactly the marker it placed.
@@ -22774,7 +22772,7 @@ and a log line naming the lock and the error,
 because waiting would not remove it.
 The watch on the Git directory reports the end of the watch (the directory unmounted or removed) as a wake-up,
 and the wait sets a new watch before it waits again.
-The wrapped index writer's wait for the service's hold (`service_index_wait.rs`) does the same.
+The wrapped index writer's wait for the service's hold (`waiting_for_the_services_hold.rs`) does the same.
 An ended watch is dropped before the next is set,
 because the new one may need the descriptor and the inotify quota the old one holds.
 A directory renamed aside (`IN_MOVE_SELF`) ends the watch too.
@@ -23210,7 +23208,7 @@ The next commit's staleness question finds the recorded entries clean and starts
 where the zero value cost one Git start and one hash of each file the previous commit landed.
 That question reads the index's bytes and `lstat`s each entry in contiguous slices on several threads above
 `STAT_WALK_BREAK_EVEN_ENTRIES` (`commit_index_stat_staleness.rs`),
-with the worker count of `parallel_budget.rs`,
+with the worker count of `how_many_jobs_may_run_together.rs`,
 and it takes no lock:
 it asks about the file the index names and never writes the index.
 The rename that installs the copy has the durability native Git's has,
@@ -24008,7 +24006,6 @@ and the next attempt of the same command must not be the directory that removal 
 Code:
 `src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/private_scratch_places.rs`,
 `src/asking_the_commit_service_to_save_a_commit/what_one_commit_is_made_of_and_the_record_of_its_attempt/service_prepare_ready_shapes.rs`,
-`src/landing/service_scratch_abandonment.rs`,
 `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps/service_scratch_renewal.rs`,
 `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_scratch_release_removal.rs`,
 `src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/service_scratch_trees_of_queued_requests.rs`.
@@ -24118,7 +24115,7 @@ and how long anyone waits:
   `src/asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_client.rs`).
   The record therefore counts the sends it has noted of one identity
   and spares the tree the newest of them named until the last of them is released
-  (`src/landing/service_scratch_abandonment.rs`):
+  (`service_scratch_trees_of_queued_requests.rs`):
   a release that forgot the identity took the hold off the tree the next attempt was still to read.
   The record lives in one service,
   so it covers the requests that service holds;
@@ -24226,7 +24223,7 @@ the client is killed,
 so nothing renews the tree and nothing can withdraw the request;
 a commit in another linked worktree then prepares the shared repository scratch directory,
 and the sweep takes the queued request's tree on its age alone,
-because that process's record of the trees its own requests hold in `src/landing/service_scratch_abandonment.rs`
+because that process's record of the trees its own requests hold in `service_scratch_trees_of_queued_requests.rs`
 names no request of the stopped service,
 and the tree carries nothing that would show whose it is.
 When the service resumes it does not land the request:
@@ -25918,7 +25915,7 @@ from the Git 2.56.0 source:
   where a clean pick does not;
   the continuing step is run
   with `GIT_EDITOR=:` for its Git children (the in-process variable `CLI_GIT_CHILD_SET_GIT_EDITOR`,
-  `child_environment.rs`),
+  `environment_variables_for_git_children.rs`),
   and a rebase whose remaining todo list holds `reword`,
   `squash` or `fixup -c`/`-C` is not finished,
   because the same setting would switch off the editor those steps want.
@@ -26071,7 +26068,7 @@ the variables that only trace,
 word output,
 reach a network or a tool,
 or set a limit do not,
-each checked against Git 2.56.0 in `repo_read_layout.rs`),
+each checked against Git 2.56.0 in `environment_rules_of_repository_discovery.rs`),
 which costs one Git start in that case.
 The `doc/handover/*.md merge=union` line of `.gitattributes` therefore applies in them.
 A `.gitattributes` that only the second side has is not read by `git merge-tree` itself (Git takes one tree),
@@ -27200,18 +27197,18 @@ with `step` and `status` as before,
 `engine-failure` for the wrapper's own engine failing where no step explains the stop,
 with `code` the engine failure's stable code,
 `client-failure` for a commit the command itself did not make,
-with `reason` the one word that failure goes by (`src/asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_messages.rs`,
+with `reason` the one word that failure goes by (`service_messages_of_a_failure.rs`,
 `failure_code`:
-`did-not-start` and `nothing-answered` for the start bound that ran out,
-`no-activation` and `could-not-start` for a service manager that could not be asked,
-and `no-service-and-no-manager` for a session that names a place and a program,
-where nothing listened and no manager answered
-(`src/landing/service_messages_of_no_service_and_no_manager.rs`,
-which names the program and the limit on open files instead of the account's manager,
+`did-not-start` for a wait that ended with nothing greeting it,
+`nothing-answered` for a connection that answered nothing,
+`no-activation` for a platform that cannot start the service on demand,
+and `could-not-start` for a start that failed,
+as when the service sent no greeting and the words name the program and the limit on open files
+(`service_server_start_by_the_wrapper.rs`,
 because a program that cannot load leaves exactly that state),
 `manager-did-not-answer` for an exchange with the manager that ran out of the time it was given,
 which says nothing about whether the manager is there
-(`src/landing/service_messages_of_a_manager_that_did_not_answer.rs`),
+(`service_messages_of_a_start_the_manager_did_not_finish.rs`),
 `other-release` and `no-common-version` for a service of another release that would not retire,
 `still-with-service` and `withdrawal-unconfirmed` for the answer ceiling,
 `service-silent` and `may-not-have-landed` for a service that stopped,
@@ -28183,7 +28180,7 @@ and real Git answers it,
 so an answer stays Git's byte for byte rather than nearly.
 Two shapes turn on this rule,
 and each is measured against real Git 2.56.0 in
-the differential controls of `repo_read_query_tests.rs` and `repo_read_query_refs_tests.rs`:
+the differential controls of `answers_to_the_wrappers_own_git_queries_tests.rs` and `reference_and_configuration_answers_tests.rs`:
 
 - An index carrying an optional extension the readers know nothing about.
   Git prints `ignoring <signature> extension` on standard error and answers,
@@ -29417,7 +29414,7 @@ with `git show :1:<path>`,
 `:2:<path>` and `:3:<path>` for the base and the two sides),
 and names `--no-enforce-worktree`,
 which runs the command exactly as real Git runs it and copies nothing.
-The wording is `conflicted_files_message` (`rule_linked_worktree_messages.rs`).
+The wording is `conflicted_files_message` (`rejection_texts_of_the_linked_worktree_rule.rs`).
 
 In progress means `MERGE_HEAD`,
 `CHERRY_PICK_HEAD` or `REVERT_HEAD` in the worktree's Git directory,
@@ -29979,7 +29976,7 @@ is not stopped and nothing was discarded,
 and which remedy fits:
 `LEFT_ALONE_HINT` asks the person to commit the file a copy holds or to restore it,
 and `UNPROVEN_RIPPLE_HINT` asks for the Git read that failed to answer first
-(`policy/policy_events.rs`).
+(`policy_events_kinds.rs`).
 The pass goes on whatever the policy's severity.
 The policy reports it on the commit path only:
 `git add` and every other forwarded command still apply no correction,
@@ -29997,7 +29994,7 @@ Use candidate bytes rather than incidental worktree bytes.
 Post-commit scan uses landed commit ground truth.
 Manual push runs a Git `git push --dry-run --porcelain` probe with every hook off and full object names
 (`-c core.abbrev=no`),
-parses Git's own report of the updates (`manual_push_porcelain.rs`),
+parses Git's own report of the updates (`reading_dry_run_push_output.rs`),
 reads local objects the report does not name with one `git rev-parse`,
 and validates the reported remote OIDs with `git ls-remote --refs` before policy evaluation;
 a report that does not state the remote's value (a deletion,
