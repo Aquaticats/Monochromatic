@@ -85,16 +85,23 @@ const SERVICE_ANSWER = [
  Whether two argument lists match in order.
 
  @param actual - arguments the status entry passed
+
  @param expected - arguments this stand-in answers
 
  @returns whether every argument matches
  */
-function sameArguments(
-  actual: readonly string[],
-  expected: readonly string[],
-): boolean {
+function sameArguments({
+  actual,
+  expected,
+}: {
+  readonly actual: readonly string[];
+  readonly expected: readonly string[];
+},): boolean {
   return (actual.length === expected.length)
-    && actual.every(function equalArgument(argument, index) {
+    && actual.every(function equalArgument(
+      argument,
+      index,
+    ) {
       return argument === expected[index];
     },);
 }
@@ -102,19 +109,31 @@ function sameArguments(
 /**
  Arguments after the program name.
  */
-const args = process.argv.slice(2,);
+const args = process.argv
+  .slice(2,);
 
-process.stderr.write(STAND_IN_NOTICE,);
+process.stderr
+  .write(STAND_IN_NOTICE,);
 
-if (sameArguments(args, TIMER_ARGUMENTS)) {
-  process.stdout.write(TIMER_ANSWER,);
+if (sameArguments({
+  actual: args,
+  expected: TIMER_ARGUMENTS,
+},)) {
+  process.stdout
+    .write(TIMER_ANSWER,);
 }
-else if (sameArguments(args, SERVICE_ARGUMENTS)) {
-  process.stdout.write(SERVICE_ANSWER,);
+else if (sameArguments({
+  actual: args,
+  expected: SERVICE_ARGUMENTS,
+},)) {
+  process.stdout
+    .write(SERVICE_ANSWER,);
 }
 else {
-  process.stderr.write(
-    `systemctl (stand-in): unexpected command ${args.join(' ',)}\n`,
-  );
+  process.stderr
+    .write(
+      `systemctl (stand-in): unexpected command ${args
+        .join(' ',)}\n`,
+    );
   process.exitCode = UNKNOWN_REQUEST_EXIT_CODE;
 }

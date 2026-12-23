@@ -34,16 +34,25 @@ const ZERO_TIMESPAN_ANSWER = [
 /**
  Arguments after the program name.
  */
-const args = process.argv.slice(2,);
+const args = process.argv
+  .slice(2,);
 
-process.stderr.write(STAND_IN_NOTICE,);
+process.stderr
+  .write(STAND_IN_NOTICE,);
 
-if ((args.length === 2) && (args[0] === 'timespan') && (args[1] === '0')) {
-  process.stdout.write(ZERO_TIMESPAN_ANSWER,);
+if (
+  (args.length === 2)
+  && (args[0] === 'timespan')
+  && (args[1] === '0')
+) {
+  process.stdout
+    .write(ZERO_TIMESPAN_ANSWER,);
 }
 else {
-  process.stderr.write(
-    `systemd-analyze (stand-in): unexpected command ${args.join(' ',)}\n`,
-  );
+  process.stderr
+    .write(
+      `systemd-analyze (stand-in): unexpected command ${args
+        .join(' ',)}\n`,
+    );
   process.exitCode = UNKNOWN_REQUEST_EXIT_CODE;
 }
