@@ -166,7 +166,8 @@ pub(crate) fn query_service_config() -> Result<Option<InstalledServiceConfig>, S
     // `buffer.as_mut_ptr().cast()` points at the aligned storage Windows fills with the structure.
     let config: *mut QUERY_SERVICE_CONFIGW = buffer.as_mut_ptr().cast();
     let start: usize = buffer.as_ptr() as usize;
-    let end: usize = start.saturating_add(buffer.len().saturating_mul(std::mem::size_of::<usize>()));
+    let end: usize =
+        start.saturating_add(buffer.len().saturating_mul(std::mem::size_of::<usize>()));
     // SAFETY: the buffer holds at least the requested size and stays alive while its strings are read.
     let queried = unsafe { QueryServiceConfigW(service, Some(config), needed, &raw mut needed) };
     let mut result: Option<InstalledServiceConfig> = None;
@@ -238,7 +239,8 @@ unsafe fn multi_strings(
 }
 
 /// What:
-///     `detect_older_installation` checks the old watch list, service program and dependencies.
+///     `detect_older_installation` checks the old watch list,
+///     service program and dependencies.
 /// Why:
 ///     Install refuses an older version before repairing the folder or changing the service.
 ///

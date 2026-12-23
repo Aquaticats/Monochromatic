@@ -122,11 +122,102 @@ depends on the base filtering engine and the event log,
 refuses to run from a folder ordinary users can write to,
 and says so otherwise.
 Install refuses an older wfwc installation before changing anything
-when the older watch list exists or the installed wfwc service runs another program.
+when the older watch list exists,
+when the installed wfwc service runs another program,
+or when it runs the same program without the base filtering engine and event log dependencies.
+The service configuration is read into a buffer aligned for `QueryServiceConfigW`.
 Windows restarts it after a failure,
 and start reports progress until the runtime is up;
 it reconciles every five minutes and sleeps until a real deadline or event
 so an idle service stays below a third of a percent of one core.
+
+## Taking over an older installation
+
+`wfwc-svc.exe` runs the takeover from an administrator command prompt:
+
+```powershell
+# package/windows-firewall/service-app/README.md
+wfwc-svc.exe takeover-plan
+wfwc-svc.exe takeover
+wfwc-svc.exe takeover-rollback
+```
+
+`takeover-plan` prints JSON counts and kept reasons without changing anything.
+It refuses an older watch list or data folder that is a link or junction,
+not a regular file or directory,
+owned by another account,
+inheriting its folder's permissions,
+writable or re-permissionable by an ordinary account,
+or granting no account access,
+with `trusted: false` and one problem for each fault.
+The watch list is opened without following links and checked again after opening,
+and it must be valid version 1 JSON with readable watch and manual metadata.
+
+`takeover` prints the same numbers first,
+asks for `y`,
+and records `takeover-state.json` before every step.
+The phases are `prepared`,
+`staged`,
+`stopped`,
+`rules_applied`,
+`binaries_swapped`,
+`service_configured`,
+`files_kept` and `done`.
+A killed takeover resumes from the recorded phase on the next `takeover`;
+a caught failure records `rolling_back` and restores the older version.
+New rules exist before covered old rules are removed,
+and an old rule is removed only when its fields match a new answer.
+Rule progress prints values such as `adding 0 of N rules`,
+`added 100 of N rules`,
+`removing 0 of N rules`,
+`removed 100 of N rules` and the final counts.
+
+Each older folder becomes one answer with the same action when the watch is enabled,
+recursive,
+has no exceptions or depth limit,
+watches only `.exe`,
+covers all networks,
+has an id and covers outgoing traffic.
+Otherwise its rules stay untouched and `kept_folders` names the reason:
+switched off,
+exceptions,
+depth limit,
+top folder only,
+files other than `.exe`,
+some networks only,
+incoming only,
+no direction,
+duplicate folder,
+or no id.
+Each expressible outgoing single-program rule becomes one answer with its looked-up signer;
+conflicting decisions stay with their reason in `kept`,
+and absent programs stay covered in `present` from folder scans and older watch rules.
+Service-tied,
+disabled,
+network-scoped,
+incoming-only,
+unexpressible,
+non-program,
+uncovered,
+changed and orphan-watch rules stay untouched with a reason in `kept`.
+
+Old files are renamed with `.older-wfwc` appended and named in `old_files_kept`:
+`watches.json`,
+`policy-backup.json`,
+`logs`,
+`wfwc.exe` and `wfwc-svc.exe`.
+The new answers and rules live in `service-state.json`,
+the plan is copied to `takeover-report.json`,
+and the journal is `takeover-state.json`.
+
+`takeover-rollback` stops the new service only after the old program was kept,
+puts back the old rules before removing the new ones,
+restores the old data files,
+programs,
+rights and service dependencies,
+moves the new program files aside as `.new-wfwc` instead of deleting them,
+and restarts the older service when it was running.
+A killed rollback resumes on the next `takeover-rollback` or `takeover`.
 
 The pure decision modules compile and run their branch tests on Linux:
 

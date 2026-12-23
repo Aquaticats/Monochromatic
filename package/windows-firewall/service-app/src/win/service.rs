@@ -314,9 +314,12 @@ pub fn run_command_line(arguments: &[String]) -> Result<(), Box<dyn std::error::
         "stop" => stop_service(),
         "remove" => remove_service(),
         "status" => status_service(),
+        "takeover-plan" => crate::win::takeover_command::takeover_plan_command(arguments),
+        "takeover" => crate::win::takeover_command::takeover_apply_command(arguments),
+        "takeover-rollback" => crate::win::takeover_command::takeover_rollback_command(arguments),
         "run" | "--console" => run_console(),
         other => Err(format!(
-            "unknown command {other:?}; use install, start, stop, remove, status, or run"
+            "unknown command {other:?}; use install, start, stop, remove, status, takeover-plan, takeover, takeover-rollback, or run"
         )),
     };
     return result.map_err(|message| -> Box<dyn std::error::Error> { return message.into() });

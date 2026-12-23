@@ -30,8 +30,7 @@ fn multi_string_list_reads_every_dependency() {
     let start: usize = wide.as_ptr() as usize;
     let end: usize = start + wide.len() * std::mem::size_of::<u16>();
     // SAFETY: the wide buffer stays alive and its pointer lies inside its own range.
-    let parsed: Vec<String> =
-        unsafe { multi_strings(PWSTR(wide.as_mut_ptr()), start, end) };
+    let parsed: Vec<String> = unsafe { multi_strings(PWSTR(wide.as_mut_ptr()), start, end) };
     assert_eq!(parsed, vec!["BFE".to_string(), "EventLog".to_string()]);
 }
 

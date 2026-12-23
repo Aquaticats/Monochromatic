@@ -281,6 +281,55 @@ mod service_commands;
 /// ```
 mod service_wait;
 /// What:
+///     `mod takeover_acl` declares the program and data folder rights calls.
+/// Why:
+///     New service start checks those rights and rollback restores old data rights.
+mod takeover_acl;
+/// What:
+///     `mod takeover_apply` declares the resumable takeover step.
+/// Why:
+///     Plan,
+///     apply and rollback run through the journal phases.
+mod takeover_apply;
+/// What:
+///     `mod takeover_check` declares the watch file trust and read calls.
+/// Why:
+///     Takeover checks links and rights before trusting the old watch list.
+mod takeover_check;
+/// What:
+///     `mod takeover_command` declares the takeover command-line actions.
+/// Why:
+///     A person sees plan numbers,
+///     confirms with y and can roll back.
+mod takeover_command;
+/// What:
+///     `mod takeover_files_windows` declares the file staging and ACL calls.
+/// Why:
+///     Old files keep named copies and new files replace them atomically.
+mod takeover_files_windows;
+/// What:
+///     `mod takeover_observe` declares the folder,
+///     signer and firewall observations.
+/// Why:
+///     Dry-run and apply plan from one observation of the PC.
+mod takeover_observe;
+/// What:
+///     `mod takeover_rollback` declares the rollback steps.
+/// Why:
+///     A failure or command restores the older version from the journal.
+mod takeover_rollback;
+/// What:
+///     `mod takeover_rules` declares the new-before-old rule changes.
+/// Why:
+///     New rules exist before covered old rules leave and rollback restores old rules.
+mod takeover_rules;
+/// What:
+///     `mod takeover_service` declares the service folder,
+///     state and dependency calls.
+/// Why:
+///     Takeover stops the old service only when new is ready and restores its dependencies on rollback.
+mod takeover_service;
+/// What:
 ///     `pub mod watch` declares the folder watcher.
 /// Why:
 ///     The runtime recreates it when rules change their watched roots.
