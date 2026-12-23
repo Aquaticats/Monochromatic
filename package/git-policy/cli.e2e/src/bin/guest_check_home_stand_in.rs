@@ -88,6 +88,14 @@ const RECORD_VARIABLE: &str = "GUEST_CHECK_HOME_RECORD";
 /// ```
 const RECORD_MODE: u32 = 0o600;
 
+/// The variable a check-home store control sets so the recipe step also writes the machine folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WRITE_MACHINE_STORE_VARIABLE = 'GUEST_CHECK_HOME_WRITE_MACHINE_STORE';
+/// ```
+const WRITE_MACHINE_STORE_VARIABLE: &str = "GUEST_CHECK_HOME_WRITE_MACHINE_STORE";
+
 /// Answer the name this stand-in was invoked under.
 /// What:
 ///  `program_name` reads the executable path from argv zero and takes its final component.
@@ -156,6 +164,74 @@ fn insert_field(
     record.insert(field_name.to_owned(), value);
 }
 
+/// Make the machine folders a local recipe create makes under one child's home when the control asks for them.
+/// What:
+///  `write_machine_store_if_named` reads the control variable,
+///  takes the guest name from `--name` and creates `.local/share/mvm/vms/<name>/shared` below `HOME`.
+/// Why:
+///  The long-lived check-home controls prove that a recipe write lands below the home the driver named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (process.env.GUEST_CHECK_HOME_WRITE_MACHINE_STORE === '1' && program === 'node') {
+///   mkdirSync(join(home, '.local', 'share', 'mvm', 'vms', name, 'shared'), { recursive: true });
+/// }
+/// ```
+fn write_machine_store_if_named(
+    program: &str,
+    argument_words: &[String],
+) -> Result<(), String> {
+    // Read the control variable; an unset control writes no store.
+    // Why: Every other control records calls only.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const writeStore = process.env.GUEST_CHECK_HOME_WRITE_MACHINE_STORE;
+    // ```
+    let write_store: Option<String> = std::env::var(WRITE_MACHINE_STORE_VARIABLE).ok();
+    if write_store.as_deref() != Some("1") || program != "node" {
+        return Ok(());
+    }
+    // Find the guest name in the recipe arguments.
+    // Why: The machine folder is named after the guest the create step asked for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const at = args.indexOf('--name'); const name = at === -1 ? '' : args[at + 1];
+    // ```
+    let mut guest_name: String = String::new();
+    let mut index: usize = 0;
+    while index + 1 < argument_words.len() {
+        if argument_words[index] == "--name" {
+            guest_name = argument_words[index + 1].clone();
+        }
+        index = index.saturating_add(1);
+    }
+    // Read the home the child was given and build the store folder below it.
+    // Why: The test asserts the store appeared under the checked home.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const store = join(process.env.HOME ?? '', '.local', 'share', 'mvm', 'vms', name, 'shared');
+    // ```
+    let home: String = std::env::var("HOME").unwrap_or_default();
+    let store: std::path::PathBuf = Path::new(home.as_str())
+        .join(".local")
+        .join("share")
+        .join("mvm")
+        .join("vms")
+        .join(guest_name.as_str())
+        .join("shared");
+    // Create the folder tree and report a failure to the caller.
+    // Why: A missing store would look like a driver that wrote nowhere.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(store, { recursive: true });
+    // ```
+    return std::fs::create_dir_all(store.as_path()).map_err(|error| return error.to_string());
+}
+
 /// Append one invocation record to the configured file.
 /// What:
 ///  `record_invocation` reads the record path from the environment,
@@ -205,17 +281,44 @@ fn record_invocation() -> Result<(), String> {
     // ```ts
     // const args = process.argv.slice(2);
     // ```
-    let mut argument_values: Vec<Value> = Vec::new();
+    let mut argument_words: Vec<String> = Vec::new();
     for argument_word in std::env::args().skip(1) {
-        // Keep one argument word as JSON text.
-        // Why: The record keeps the exact command line in order.
+        // Keep one argument word as plain text.
+        // Why: The record and the optional store folder read the same words.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // args.push(word);
         // ```
-        argument_values.push(Value::String(argument_word));
+        argument_words.push(argument_word);
     }
+    // Read the name this stand-in was invoked under.
+    // Why: Both the record and the optional store folder name the program role.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = basename(process.argv[1] ?? '');
+    // ```
+    let invoked_name: String = program_name();
+    // Let the store-writing control make the recipe step's machine folders.
+    // Why: The check-home tests read where those folders landed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeMachineStoreIfNamed(program, args);
+    // ```
+    write_machine_store_if_named(invoked_name.as_str(), argument_words.as_slice())?;
+    // Turn the argument words into JSON string values for the record.
+    // Why: The recorded call line carries a JSON array of strings.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const argumentValues = args.map((word) => word);
+    // ```
+    let argument_values: Vec<Value> = argument_words
+        .into_iter()
+        .map(|argument_word| return Value::String(argument_word))
+        .collect();
     // Build the complete record object.
     // Why: One JSON line names the program, its arguments and its environment.
     //
@@ -224,7 +327,7 @@ fn record_invocation() -> Result<(), String> {
     // const record = { program, args, environment };
     // ```
     let mut record = Map::new();
-    insert_field(&mut record, "program", Value::String(program_name()));
+    insert_field(&mut record, "program", Value::String(invoked_name));
     insert_field(&mut record, "args", Value::Array(argument_values));
     insert_field(&mut record, "environment", Value::Object(environment));
     // Serialize the record to one line of JSON text.
