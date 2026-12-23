@@ -145,6 +145,137 @@ pub const THE_LINE_LIMIT: u64 = 64 * 1024;
 pub const THE_TASKS_LIMIT: u64 = 64 * 1024;
 
 /// What:
+///  The command's own control-group line a control states for this thread,
+///  with the tasks a kernel would list in the unit it names.
+/// Why:
+///  The unit and the control group the removal spares come from the command's own line,
+///  and a control that states the line and its tasks decides both answers wherever the test runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ACommandOwnLineAControlStates = { line: string; tasks: number[] };
+/// ```
+#[cfg(test)]
+#[derive(Clone)]
+struct ACommandOwnLineAControlStates {
+    /// The control-group file's text the command's own read answers.
+    line: String,
+    /// The process numbers the unit's tasks file lists.
+    tasks: Vec<i32>,
+}
+
+/// What:
+///  The command's own control-group line and tasks a control stated for this thread,
+///  or nothing when a read goes to the machine's own files.
+/// Why:
+///  `read_the_requesters_unit` and `read_the_command_own_cgroup_path` both answer from this one value,
+///  so a control states one line and the two answers cannot disagree about it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let statedCommandOwnLine: ACommandOwnLineAControlStates | undefined = undefined; // this thread only
+/// ```
+#[cfg(test)]
+thread_local! {
+    /// The command's own line and tasks a control stated for this thread,
+    /// or nothing.
+    static STATED_COMMAND_OWN_LINE: std::cell::RefCell<Option<ACommandOwnLineAControlStates>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// What:
+///  What a control's stated command line was before this control replaced it,
+///  restored when the value goes.
+/// Why:
+///  A guard restores the thread's line however the control ends,
+///  so a failed assertion does not leave the next test reading a line it did not state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ACommandOwnLineStatedByAControl = { before: ACommandOwnLineAControlStates | undefined };
+/// ```
+#[cfg(test)]
+pub(crate) struct ACommandOwnLineStatedByAControl {
+    /// What the thread's line was before this control stated one.
+    before: Option<ACommandOwnLineAControlStates>,
+}
+
+/// What:
+///  State the command's own control-group line and tasks every read answers on this thread,
+///  and answer the guard that puts the previous line back.
+/// Why:
+///  The removal spares the command's own unit and control group from that line,
+///  so a control states it rather than the machine the test happens to run on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCommandOwnLineAControlStates(line: string, tasks: number[]): ACommandOwnLineStatedByAControl {
+///   const before = STATED_COMMAND_OWN_LINE.get();
+///   STATED_COMMAND_OWN_LINE.set({ line, tasks });
+///   return { before };
+/// }
+/// ```
+#[cfg(test)]
+pub(crate) fn a_command_own_line_a_control_states(
+    line: &str,
+    tasks: &[i32],
+) -> ACommandOwnLineStatedByAControl {
+    return ACommandOwnLineStatedByAControl {
+        // What: the guard's saved answer, which is the line and tasks the thread held before this call.
+        // Why:  the guard restores exactly this value when it goes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // before: STATED_COMMAND_OWN_LINE.replace(Some({ line: String(line), tasks: [...tasks] }))
+        // ```
+        before: STATED_COMMAND_OWN_LINE.with(|stated| {
+            return stated.replace(Some(ACommandOwnLineAControlStates {
+                line: String::from(line),
+                tasks: tasks.to_vec(),
+            }));
+        }),
+    };
+}
+
+/// What:
+///  Restore the command line this thread held before the control stated one.
+/// Why:
+///  The line belongs to one control,
+///  so it ends with the control that stated it even when an assertion stops the control early.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// finally { STATED_COMMAND_OWN_LINE.set(this.before); }
+/// ```
+#[cfg(test)]
+impl Drop for ACommandOwnLineStatedByAControl {
+    /// Put the thread's previous line and tasks back,
+    /// which is the only thing this guard does.
+    fn drop(&mut self) {
+        STATED_COMMAND_OWN_LINE.with(|stated| {
+            let _put_back: Option<ACommandOwnLineAControlStates> =
+                stated.replace(self.before.clone());
+        });
+    }
+}
+
+/// What:
+///  The command's own control-group line and tasks a control stated on this thread,
+///  or nothing when this read goes to the machine's own files.
+/// Why:
+///  Both reads of that file ask this one value,
+///  so a control's stated line reaches each answer and no read reaches the machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stated = STATED_COMMAND_OWN_LINE.get();
+/// ```
+#[cfg(test)]
+fn the_command_own_line_a_control_stated() -> Option<ACommandOwnLineAControlStates> {
+    return STATED_COMMAND_OWN_LINE.with(|stated| return stated.borrow().clone());
+}
+
+/// What:
 ///  The unit a control-group line names,
 ///  with the control-group path that line printed.
 /// Why:
@@ -458,6 +589,20 @@ pub(crate) enum NoGroupNamesThisCommand {
 /// const own = readTheCommandOwnCgroupPath(); // throws NoGroupNamesThisCommand
 /// ```
 pub(crate) fn read_the_command_own_cgroup_path() -> Result<String, NoGroupNamesThisCommand> {
+    // What: the line a control stated for this thread, when one did.
+    // Why:  a control states the unit and control group the removal reads,
+    //  so no test reads them from the machine it happens to run on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stated = theCommandOwnLineAControlStated();
+    // if (stated !== undefined) return thePathTheLinePrints(stated.line) ?? throw NoUnifiedLine;
+    // ```
+    #[cfg(test)]
+    if let Some(stated) = the_command_own_line_a_control_stated() {
+        return the_path_the_line_prints(stated.line.as_str())
+            .ok_or(NoGroupNamesThisCommand::NoUnifiedLine);
+    }
     // What: the read of the kernel's own file, through the one body a control also reads a text of its own with.
     // Why:  the release names the kernel's path and a control names a file it wrote,
     //  so the bound and the refusals are decided in one place.
@@ -600,6 +745,27 @@ pub fn the_tasks_the_kernel_lists(text: &str) -> Option<Vec<i32>> {
 /// const unit = readTheRequestersUnit(); // throws NoUnitNamesThisCommand
 /// ```
 pub fn read_the_requesters_unit() -> Result<TheRequestersUnit, NoUnitNamesThisCommand> {
+    // What: the line and tasks a control stated for this thread, when one did.
+    // Why:  a control states the unit and control group the removal reads,
+    //  so no test reads them from the machine it happens to run on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stated = theCommandOwnLineAControlStated();
+    // if (stated !== undefined) {
+    //   const named = theUnitTheLineNames(stated.line);   // throws NoUnitNamesThisCommand
+    //   return { unit: named.unit, cgroup: named.cgroup, tasks: stated.tasks };
+    // }
+    // ```
+    #[cfg(test)]
+    if let Some(stated) = the_command_own_line_a_control_stated() {
+        let named: TheUnitOfTheLine = the_unit_the_line_names(stated.line.as_str())?;
+        return Ok(TheRequestersUnit {
+            unit: named.unit,
+            cgroup: named.cgroup,
+            tasks: stated.tasks,
+        });
+    }
     // What: this process's own control-group file as text.
     // Why:  the refusal of a read names what the operating system answered, so a person knows what to look at.
     //

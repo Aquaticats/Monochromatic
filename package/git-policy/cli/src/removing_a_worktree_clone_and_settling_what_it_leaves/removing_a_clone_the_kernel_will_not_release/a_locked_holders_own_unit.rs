@@ -59,6 +59,113 @@ pub const ACCOUNT_MANAGER_SEGMENT: &str = "user@";
 pub const SERVICE_UNIT_SUFFIX: &str = ".service";
 
 /// What:
+///  The holder's control-group line a control states for this thread,
+///  or nothing when a read goes to the machine's own process tree.
+/// Why:
+///  A holder a control starts is a child of the test process,
+///  so on a machine where the test runs inside a service unit its line ends `.service`
+///  and the removal takes the route that stops that unit through the user's manager;
+///  a control that states the line decides which route the holder takes wherever the test runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let statedHolderCgroupLine: string | undefined = undefined; // this thread only
+/// ```
+#[cfg(test)]
+thread_local! {
+    /// The holder's control-group line a control stated for this thread,
+    /// or nothing.
+    static STATED_HOLDER_CGROUP_LINE: std::cell::RefCell<Option<String>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// What:
+///  What a control's stated holder line was before this control replaced it,
+///  restored when the value goes.
+/// Why:
+///  A guard restores the thread's line however the control ends,
+///  so a failed assertion does not leave the next test reading a line it did not state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AHolderCgroupLineStatedByAControl = { before: string | undefined };
+/// ```
+#[cfg(test)]
+pub(crate) struct AHolderCgroupLineStatedByAControl {
+    /// What the thread's line was before this control stated one.
+    before: Option<String>,
+}
+
+/// What:
+///  State the control-group line every holder task reads on this thread until the answer goes,
+///  and answer the guard that puts the previous line back.
+/// Why:
+///  The holder's unit is read from that line,
+///  so a control states the line rather than the machine the test happens to run on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aHolderCgroupLineAControlStates(line: string): AHolderCgroupLineStatedByAControl {
+///   const before = STATED_HOLDER_CGROUP_LINE.get();
+///   STATED_HOLDER_CGROUP_LINE.set(line);
+///   return { before };
+/// }
+/// ```
+#[cfg(test)]
+pub(crate) fn a_holder_cgroup_line_a_control_states(
+    line: &str
+) -> AHolderCgroupLineStatedByAControl {
+    return AHolderCgroupLineStatedByAControl {
+        // What: the guard's saved answer, which is the line the thread held before this call.
+        // Why:  the guard restores exactly this value when it goes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // before: STATED_HOLDER_CGROUP_LINE.replace(Some(String(line)))
+        // ```
+        before: STATED_HOLDER_CGROUP_LINE
+            .with(|stated| return stated.replace(Some(String::from(line)))),
+    };
+}
+
+/// What:
+///  Restore the holder line this thread held before the control stated one.
+/// Why:
+///  The line belongs to one control,
+///  so it ends with the control that stated it even when an assertion stops the control early.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// finally { STATED_HOLDER_CGROUP_LINE.set(this.before); }
+/// ```
+#[cfg(test)]
+impl Drop for AHolderCgroupLineStatedByAControl {
+    /// Put the thread's previous line back,
+    /// which is the only thing this guard does.
+    fn drop(&mut self) {
+        STATED_HOLDER_CGROUP_LINE.with(|stated| {
+            let _put_back: Option<String> = stated.replace(self.before.clone());
+        });
+    }
+}
+
+/// What:
+///  The holder's control-group line a control stated on this thread,
+///  or nothing when this read goes to the machine's own process tree.
+/// Why:
+///  The holder's process table reads the line from that state,
+///  so the unit the removal reads from it is the control's and not the machine's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = STATED_HOLDER_CGROUP_LINE.get();
+/// ```
+#[cfg(test)]
+pub(crate) fn the_holder_cgroup_line_a_control_stated() -> Option<String> {
+    return STATED_HOLDER_CGROUP_LINE.with(|stated| return stated.borrow().clone());
+}
+
+/// What:
 ///  Why a locked holder is not a service unit this account's own user manager may stop.
 /// Why:
 ///  Each answer names a different next act for the person:
