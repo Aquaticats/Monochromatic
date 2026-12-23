@@ -43,6 +43,10 @@ use crate::service_views::UnitView;
 /// View registration and lock operations for the actor.
 #[path = "service_actor_views.rs"]
 mod views;
+/// View registration,
+/// relocking and observation for the actor.
+#[path = "service_actor_view_registration.rs"]
+mod view_registration;
 /// Page lookups for the actor.
 #[path = "service_actor_pages.rs"]
 mod pages;
