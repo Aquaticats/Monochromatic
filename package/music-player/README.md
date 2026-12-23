@@ -847,8 +847,8 @@ Search and playback keep working.
 Desktop shows a notice with an Unlock button while true peaks wait for the keyring.
 Both apps show a notice when an older cache could not be opened and rows measure again.
 Android's keystore needs no user unlock,
-so it shows no waiting notice,
-and its Settings shows when no keystore answered.
+so it shows no waiting notice;
+both apps' Settings show when no keystore answered.
 When the old cache's key is lost,
 a new cache starts beside it,
 and the old measurements return if its key opens later.
@@ -1411,6 +1411,8 @@ from `symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg` at commit `49d
   for the Auto-play on select row,
   and `check` and `close`,
   for the marks in the switch thumb.
+- `memory`,
+  for the Memory for track levels row of both apps.
 - `license`,
   for the Licenses row of both apps.
 
