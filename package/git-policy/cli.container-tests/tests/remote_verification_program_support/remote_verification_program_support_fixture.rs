@@ -8,9 +8,76 @@ use std::path::{
     PathBuf,
 };
 
+use git_policy_cli_container_tests::container_image_gate_limits::{
+    GATE_SUITE_MEMORY,
+    gate_suite_memory_for_test_threads,
+};
 use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
+use git_policy_cli_container_tests::remote_verdict_program_bounds::rented_machine_processor_count;
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::CPU_PERIOD_MICROSECONDS;
 use serde_json::Value;
 use tempfile::TempDir;
+
+/// The processor count the captured TypeScript build cases were recorded at.
+const CAPTURED_BUILD_CASE_CPUS: u32 = 4;
+
+/// What:
+///     `expected_calls_with_this_machines_build_bounds` rewrites the captured podman build bounds to this machine's processor count.
+/// Why:
+///     The captured build cases were recorded at four processors,
+///     while the rented gate's image builds now take the machine's own count,
+///     including the suite memory bound the derived base build shares.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function expectedCallsWithThisMachinesBuildBounds(calls, captured, current) {
+///   return calls.map((call) => ({ ...call, args: call.args.map((arg) => captured.get(arg) ?? arg) }));
+/// }
+/// ```
+pub fn expected_calls_with_this_machines_build_bounds(expected_calls: &Value) -> Value {
+    let processors: u32 = rented_machine_processor_count();
+    let captured_quota: String = format!(
+        "--cpu-quota={}",
+        u64::from(CAPTURED_BUILD_CASE_CPUS) * CPU_PERIOD_MICROSECONDS
+    );
+    let current_quota: String = format!(
+        "--cpu-quota={}",
+        u64::from(processors) * CPU_PERIOD_MICROSECONDS
+    );
+    let captured_memory: String = format!("--memory={GATE_SUITE_MEMORY}");
+    let current_memory: String = format!(
+        "--memory={}",
+        gate_suite_memory_for_test_threads(f64::from(processors))
+    );
+    let mut rewritten: Value = expected_calls.clone();
+    if let Value::Array(call_records) = &mut rewritten {
+        for record in call_records.iter_mut() {
+            if let Value::Object(fields) = record {
+                if let Some(Value::Array(args)) = fields.get_mut("args") {
+                    for argument in args.iter_mut() {
+                        let replacement: Option<String> = {
+                            if let Value::String(text) = argument {
+                                if text == &captured_quota {
+                                    Some(current_quota.clone())
+                                } else if text == &captured_memory {
+                                    Some(current_memory.clone())
+                                } else {
+                                    None
+                                }
+                            } else {
+                                None
+                            }
+                        };
+                        if let Some(replacement) = replacement {
+                            *argument = Value::String(replacement);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return rewritten;
+}
 
 /// Root folder of the committed remote verification program fixtures.
 pub fn fixture_root() -> PathBuf {
