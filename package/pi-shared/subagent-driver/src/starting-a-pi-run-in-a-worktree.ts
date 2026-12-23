@@ -47,8 +47,8 @@ import { runUnitOf, } from './unit-command-of-a-run.ts';
 import type {
   WorktreeStartRequest,
   WorktreeStartResult,
-  WorktreeWakeStart,
 } from './worktree-start-request.ts';
+import { wakeStartOfARun, } from './wake-start-of-a-run.ts';
 import { sayWhatEveryRunGoingNowHoldsOpen, } from './overdue-calls-of-running-runs.ts';
 import { makeWorktree, } from './worktree-of-a-run.ts';
 import { relinkQueueLineOf, } from './the-line-a-launcher-prints-about-a-relinks-queue-state.ts';
@@ -469,29 +469,11 @@ export async function startAPiRunInAWorktree(request: WorktreeStartRequest,): Pr
    The typed start a wake repeats: this run's settings without its prompt or run number, the placement it took, and the shared
    start sequence the wake calls again.
    */
-  const wake: WorktreeWakeStart = {
-    options: {
-      name: options.name,
-      branch: options.branch,
-      base: options.base,
-      cpuPercent: options.cpuPercent,
-      memory: options.memory,
-      taskCount: options.taskCount,
-      ...((options.turnCap === undefined) ? {} : { turnCap: options.turnCap }),
-      idleSeconds: options.idleSeconds,
-      runsFolder: options.runsFolder,
-      checkoutFolder: options.checkoutFolder,
-      waitForTheGitWrapper: options.waitForTheGitWrapper,
-    },
-    placement: {
-      provider: placed.provider,
-      model: placed.model,
-      wallSeconds: placed.wallSeconds,
-      noEnforceTaskTimeLimit: placed.noEnforceTaskTimeLimit,
-      lines: [],
-    },
+  const wake = wakeStartOfARun({
+    options,
+    placement: placed,
     start: startAPiRunInAWorktree,
-  };
+  },);
 
   /**
    What finishing the run answered, which is the status this command exits with.

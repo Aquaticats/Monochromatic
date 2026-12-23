@@ -561,7 +561,11 @@ export function optionWordsOf({
 /**
  Writes the words of one retrying start: its own deadline and period, the separator, and the launcher's words for the run.
 
- @param request - the retrying start's deadline and period, and the launcher values the run names
+ @param deadlineSeconds - how long the retrying start keeps asking for a slot
+
+ @param periodSeconds - how long the retrying start waits between asks
+
+ @param launcher - the launcher values the run names
 
  @returns the retrying start's words, each kept whole
 

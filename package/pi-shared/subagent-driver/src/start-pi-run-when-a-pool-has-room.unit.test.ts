@@ -1000,7 +1000,7 @@ async function writeWakeStandIns({ folder, }: { readonly folder: BareFolder },):
       'runFolder=""',
       'for word in "$@"; do',
       '  case "$word" in',
-      '    --run-folder=*) runFolder="${word#--run-folder=}" ;;',
+      `    --run-folder=*) runFolder="\${word#--run-folder=}" ;;`,
       '  esac',
       'done',
       `printf '%s\\n' '${summary}' > "$runFolder/summary.json"`,

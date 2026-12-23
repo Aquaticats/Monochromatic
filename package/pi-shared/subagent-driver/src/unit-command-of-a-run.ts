@@ -245,6 +245,28 @@ export function unitWordsOf(request: UnitWordsRequest,): readonly string[] {
    Whether the unit is waited for, which is false for a unit that outlives its caller.
    */
   const wait = request.wait === true;
+  /**
+   The caps the unit carries.
+   */
+  const { limits, } = request;
+  /**
+   The folder the unit works in, when it names one.
+   */
+  const { workingDirectory, } = request;
+  /**
+   Where standard output goes, when a file takes it.
+   */
+  const { standardOutput, } = request;
+  /**
+   Where standard error goes, when it is not inherited.
+   */
+  const { standardError, } = request;
+  /**
+   The standard error word, which inherits unless a file takes it.
+   */
+  const standardErrorWord = (standardError === undefined)
+    ? undefined
+    : ((standardError === 'inherit') ? 'inherit' : `${standardError.mode}:${standardError.file}`);
   return [
     '--user',
     ...leading.flatMap(function optionWords(option,) {
@@ -263,23 +285,21 @@ export function unitWordsOf(request: UnitWordsRequest,): readonly string[] {
       return ['--expand-environment=no',];
     },),
     ...((request.runtimeMaxSeconds === undefined) ? [] : [`--property=RuntimeMaxSec=${String(request.runtimeMaxSeconds,)}`,]),
-    `--property=MemoryMax=${request.limits.memory}`,
-    `--property=MemorySwapMax=${swapCapOf({ memory: request.limits.memory, },)}`,
-    `--property=CPUQuota=${String(request.limits.cpuPercent,)}%`,
-    `--property=TasksMax=${String(request.limits.taskCount,)}`,
-    `--property=IOWeight=${String(request.limits.ioWeight,)}`,
+    `--property=MemoryMax=${limits.memory}`,
+    `--property=MemorySwapMax=${swapCapOf({ memory: limits.memory, },)}`,
+    `--property=CPUQuota=${String(limits.cpuPercent,)}%`,
+    `--property=TasksMax=${String(limits.taskCount,)}`,
+    `--property=IOWeight=${String(limits.ioWeight,)}`,
     ...((request.oomPolicy === undefined) ? [] : [`--property=OOMPolicy=${request.oomPolicy}`,]),
-    ...((request.workingDirectory?.style === 'property') ? [`--property=WorkingDirectory=${request.workingDirectory.path}`,] : []),
+    ...((workingDirectory?.style === 'property') ? [`--property=WorkingDirectory=${workingDirectory.path}`,] : []),
     ...((request.fileSystem === undefined) ? [] : fileSystemPropertiesOf(request.fileSystem,)),
-    ...((request.standardOutput === undefined) ? [] : [`--property=StandardOutput=${request.standardOutput.mode}:${request.standardOutput.file}`,]),
-    ...((request.standardError === undefined)
-      ? []
-      : [`--property=StandardError=${(request.standardError === 'inherit') ? 'inherit' : `${request.standardError.mode}:${request.standardError.file}`}`]),
+    ...((standardOutput === undefined) ? [] : [`--property=StandardOutput=${standardOutput.mode}:${standardOutput.file}`,]),
+    ...((standardErrorWord === undefined) ? [] : [`--property=StandardError=${standardErrorWord}`,]),
     `--setenv=PATH=${request.pathOfSession}`,
     `--setenv=HOME=${request.home}`,
     ...((request.poolLimits === undefined) ? [] : [`--setenv=${POOL_LIMITS_VARIABLE}=${request.poolLimits}`,]),
     ...((request.runtimeDirectory === undefined) ? [] : [`--setenv=XDG_RUNTIME_DIR=${request.runtimeDirectory}`,]),
-    ...((request.workingDirectory?.style === 'option') ? [`--working-directory=${request.workingDirectory.path}`,] : []),
+    ...((workingDirectory?.style === 'option') ? [`--working-directory=${workingDirectory.path}`,] : []),
     request.node,
     request.entry,
     ...request.arguments,

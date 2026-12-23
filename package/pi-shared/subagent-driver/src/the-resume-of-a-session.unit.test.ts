@@ -216,7 +216,7 @@ await describe({
             /**
              The one typed request the wake passed.
              */
-            const request = requests[0];
+            const [request,] = requests;
             expect(request,).toEqual({
               options: {
                 name: 'a-round',

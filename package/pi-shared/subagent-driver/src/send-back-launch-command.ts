@@ -236,29 +236,56 @@ export function sendBackLaunchCommandOf(request: SendBackLaunchRequest,): {
   readonly command: string;
   readonly words: readonly string[]
 } {
+  /**
+   The run settings the launcher is given.
+   */
+  const { run, } = request;
+  /**
+   The launch unit's own name and caps.
+   */
+  const { unit, } = request;
+  /**
+   The run's settings, destructured once so a value is never read through two dots in a word.
+   */
+  const {
+    checkoutFolder,
+    runsFolder,
+    name,
+    newRunNumber,
+    branch,
+    promptFile,
+    sessionFile,
+    turnCap,
+    cpuPercent,
+    memory,
+    taskCount,
+    wallSeconds,
+    provider,
+    model,
+  } = run;
   checkRunSettings({
     values: {
-      name: request.run.name,
-      branch: request.run.branch,
-      promptFile: request.run.promptFile,
-      session: request.run.sessionFile,
-      runNumber: request.run.newRunNumber,
-      cpuPercent: request.run.cpuPercent,
-      memory: request.run.memory,
-      taskCount: request.run.taskCount,
-      wallSeconds: request.run.wallSeconds,
-      provider: request.run.provider,
-      model: request.run.model,
-      turnCap: request.run.turnCap,
-      runsFolder: request.run.runsFolder,
-      checkoutFolder: request.run.checkoutFolder,
+      name,
+      branch,
+      promptFile,
+      session: sessionFile,
+      runNumber: newRunNumber,
+      cpuPercent,
+      memory,
+      taskCount,
+      wallSeconds,
+      provider,
+      model,
+      turnCap,
+      runsFolder,
+      checkoutFolder,
     },
     errorOf: Error,
   },);
   return {
     command: 'systemd-run',
     words: unitWordsOf({
-      unitName: request.unit.name,
+      unitName: unit.name,
       optionOrder: [
         'unit',
         'collect',
@@ -266,21 +293,21 @@ export function sendBackLaunchCommandOf(request: SendBackLaunchRequest,): {
         'expand',
       ],
       limits: {
-        cpuPercent: request.unit.cpuPercent,
-        memory: request.unit.memory,
-        taskCount: request.unit.taskCount,
-        ioWeight: request.unit.ioWeight,
+        cpuPercent: unit.cpuPercent,
+        memory: unit.memory,
+        taskCount: unit.taskCount,
+        ioWeight: unit.ioWeight,
       },
       workingDirectory: {
         path: join(
-          request.run.checkoutFolder,
+          checkoutFolder,
           ...PACKAGE_FOLDER_IN_CHECKOUT,
         ),
         style: 'property',
       },
       standardOutput: {
         mode: 'truncate',
-        file: `${request.run.promptFile}.out`,
+        file: `${promptFile}.out`,
       },
       standardError: 'inherit',
       pathOfSession: request.sessionPath,
@@ -290,20 +317,20 @@ export function sendBackLaunchCommandOf(request: SendBackLaunchRequest,): {
       arguments: optionWordsOf({
         names: LAUNCHER_OPTION_NAMES,
         values: {
-          name: request.run.name,
-          branch: request.run.branch,
-          promptFile: request.run.promptFile,
-          session: request.run.sessionFile,
-          runNumber: request.run.newRunNumber,
-          cpuPercent: request.run.cpuPercent,
-          memory: request.run.memory,
-          taskCount: request.run.taskCount,
-          wallSeconds: request.run.wallSeconds,
-          provider: request.run.provider,
-          model: request.run.model,
-          turnCap: request.run.turnCap,
-          runsFolder: request.run.runsFolder,
-          checkoutFolder: request.run.checkoutFolder,
+          name,
+          branch,
+          promptFile,
+          session: sessionFile,
+          runNumber: newRunNumber,
+          cpuPercent,
+          memory,
+          taskCount,
+          wallSeconds,
+          provider,
+          model,
+          turnCap,
+          runsFolder,
+          checkoutFolder,
         },
       },),
     },),
