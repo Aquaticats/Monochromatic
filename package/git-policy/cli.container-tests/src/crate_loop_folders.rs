@@ -16,11 +16,40 @@ use crate::crate_loop_json_order::OrderedJson;
 /// Import the use record shared with the graph steps.
 use crate::crate_loop_use_shapes::Use;
 
-// The member names a group member may carry its group under.
+/// What:
+///  `GROUP_MEMBER_NAMES` are the three member names a group row may carry its group text under
+///  (`group`,
+///  `the group`,
+///  `in the group`).
+/// Why:
+///  `groups_in` accepts any of these spellings when the row itself holds no plain text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GROUP_MEMBER_NAMES = ['group', 'the group', 'in the group'];
+/// ```
 const GROUP_MEMBER_NAMES: [&str; 3] = ["group", "the group", "in the group"];
-// The member of the group data that holds each target folder.
+/// What:
+///  `TARGET_FOLDERS_MEMBER` is the member name under which rows name each target folder and its shelf.
+/// Why:
+///  `groups_in` reads that member first,
+///  so a row there gives a folder's group without walking nested objects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TARGET_FOLDERS_MEMBER = 'target_folders';
+/// ```
 const TARGET_FOLDERS_MEMBER: &str = "target_folders";
-// The member of one target folder that names the shelf it stands under.
+/// What:
+///  `THE_SHELF_MEMBER` is the member name in one target-folder row that holds the shelf it stands under,
+///  which is its group.
+/// Why:
+///  `groups_in` reads each row's shelf text as the folder's group.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SHELF_MEMBER = 'stands_under';
+/// ```
 const THE_SHELF_MEMBER: &str = "stands_under";
 
 /// The folder of one file after the move,
@@ -52,7 +81,17 @@ pub fn crate_of_folder(folder: &str) -> String {
     return folder[..cut].to_string();
 }
 
-// Set one map entry, keeping first-seen order like a JavaScript Map.
+/// What:
+///  set the value of `key` in an ordered key-value list,
+///  replacing the held value or appending a new pair at the end.
+/// Why:
+///  `groups_in` keeps first-seen folder order like a JavaScript `Map`,
+///  while a later spelling of the same folder overwrites the earlier group.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// groups.set(key, value);
+/// ```
 fn set_group(groups: &mut Vec<(String, String)>, key: String, value: String) {
     for (existing, held) in groups.iter_mut() {
         if *existing == key {
@@ -63,7 +102,17 @@ fn set_group(groups: &mut Vec<(String, String)>, key: String, value: String) {
     groups.push((key, value));
 }
 
-// Find one member of an ordered JSON value by name.
+/// What:
+///  find the first member of an ordered JSON object whose key equals one of `names`,
+///  and answer its value.
+/// Why:
+///  `groups_in` reads `target_folders`,
+///  `stands_under` and the three group spellings through one lookup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Object.entries(value).find(([k]) => names.includes(k))?.[1];
+/// ```
 fn member_named<'value>(
     value: &'value OrderedJson,
     names: &[&str],
