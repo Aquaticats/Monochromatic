@@ -1408,6 +1408,25 @@ which is no load on the machine.
 On this drive both arms are fast,
 so the ratio hides the same thing.
 
+#### Before editing code: why an fsync needs a reason (FSY)
+
+On 2026-12-23 the owner read about an `fsync` in the music player's session file and answered:
+"That fsync is unnecessary.",
+and then:
+"In fact,
+as a general observation,
+most fsync in most software is unncessary."
+
+An atomic rename already keeps a crash or a kill from leaving half a file.
+What an `fsync` adds is only for a power loss,
+and for finding out that a write failed where nothing else says so:
+a full SD card on Android accepts every write and refuses the `fsync`.
+A cache that can be made again,
+a last position or a notice that was shown needs neither.
+Its price is hidden on this machine's drive (rule `DSK`)
+and paid by everybody with a hard disk,
+a USB stick or a phone.
+
 #### Before editing code: why concurrency locks are kept as few as possible (NLK)
 
 The rule said "lock-free first" and bounded a lock that could not be avoided;
