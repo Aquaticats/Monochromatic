@@ -100,6 +100,14 @@ Known now:
   the new package `package/windows-firewall/command-app` replaces it,
   on branch `feat/windows-firewall-commands`.
   The new one is recorded after its session says that its output has settled and that it is on `main`.
+  Its commands are not final;
+  that session named `wfwc`,
+  `allow`,
+  `block`,
+  `open`,
+  `rules`,
+  `undo` and `doctor`,
+  with no setup command because `wfwc` offers to set itself up on its first run.
   It runs only on Windows,
   so its recording needs a Windows machine,
   which the recorder does not support yet.
