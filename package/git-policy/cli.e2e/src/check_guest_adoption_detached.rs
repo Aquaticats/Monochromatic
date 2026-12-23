@@ -171,9 +171,8 @@ use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 ///     and `GuestStepCommandRequest` the same for a logged required run;
 ///     their sibling loose arguments would lose the logged step record.
 /// Why:
-///     the closures handed to `pull_guest_log` and `start_detached_guest_script` receive these request
-///     records,
-///     so both request types are named here.
+///     the shared helpers pass these two request types to their callbacks,
+///     so both types are named here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
