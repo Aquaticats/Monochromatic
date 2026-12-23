@@ -170,6 +170,41 @@ so nothing is re-measured.
 `FolderWalkResultTest`,
 `SafTreeSourceWalkTest` and `PlaybackServiceIndexWalkWiringTest` pin these cases.
 
+## The last track and position
+
+With a chosen folder,
+the app keeps the last track,
+its path below the root,
+the position and the time of writing in this installation's listening-state file in the music folder,
+for each folder its own.
+[`core/LastPlaceKeeper.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/LastPlaceKeeper.kt)
+writes it when playback pauses or stops,
+when the track changes and when the app leaves the front,
+never by the second and not for an unchanged place.
+The app's own storage follows the position by the second while audio plays,
+with the library it belongs to and the time.
+
+A start takes the place written last
+([`core/LastPlace.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/LastPlace.kt)):
+on equal times the folder's,
+which needs no key store,
+and the app's own only when it is newer,
+whose sealed track is then waited for,
+so the folder's older track never stands in.
+[`FolderPlaceRestore.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FolderPlaceRestore.kt)
+loads it paused after the list is up,
+unless the person has chosen something meanwhile.
+A folder that has not answered after `FOLDER_ANSWER_GRACE_MILLIS` leaves the app's own place in use.
+A headset's or notification's play request starts with the same place.
+Volume,
+playback mode and the files that cannot be played stay in the app's own storage,
+and so does the whole place with Android's media library.
+`LastPlaceKeeperTest`,
+`FolderPlaceRestoreTest`,
+`SavedSessionResumeFolderTest`,
+`SessionStoreLastPlaceTest` and `MusicFolderOwnerTest` pin these rules with stand-ins;
+nothing of this has run on a device or an emulator.
+
 ## Music-folder cache operations
 
 [`MusicFolderCache.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderCache.kt) serves truepeak-core's
