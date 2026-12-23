@@ -4,7 +4,7 @@
 //! Why:
 //!     The markup only paints properties;
 //!     this module owns the cleaning and wording choices that feed them.
-//! 
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function publishInitial(shared: Shared): void;
@@ -20,7 +20,7 @@
 /// `message_sentence` and `signer_sentence`.
 /// Why:
 ///     Stranger names and paths are cleaned and long paths shortened here before they reach Slint.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { clean_display_text, display_path, message_sentence, signer_sentence } from './display_text';
@@ -32,12 +32,36 @@ use crate::display_text::{
     signer_sentence,
 };
 
+/// Import `Instant` for the readiness check moment.
+/// What:
+///     `std::time::Instant` is the current time used to measure window age and pointer rest.
+/// Why:
+///     Each readiness update asks both buttons at the same instant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Instant } from 'node:timers';
+/// ```
+use std::time::Instant;
+
+/// Import the action button names.
+/// What:
+///     `crate::click_guard::ActionButton` names Allow and Block.
+/// Why:
+///     The readiness publisher asks the shared record about each button separately.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ActionButton } from './click_guard';
+/// ```
+use crate::click_guard::ActionButton;
+
 /// Import the shared window record.
 /// What:
 ///     `crate::app::shared::Shared` holds the weak window handle and the prompt state.
 /// Why:
 ///     Publishers upgrade the weak handle and read the state through it.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Shared } from './shared';
@@ -52,7 +76,7 @@ use crate::app::shared::Shared;
 ///     sentence,
 ///     path,
 ///     signature line and labels.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function publishInitial(shared: Shared): void
@@ -188,7 +212,7 @@ pub(crate) fn publish_initial(shared: &Shared) {
 ///     `fn publish_prompt(shared: &Shared)` updates the choice labels and the Block label after a scope or time pick.
 /// Why:
 ///     Picking a list row changes the button words and the eventual answer.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function publishPrompt(shared: Shared): void
@@ -264,7 +288,7 @@ pub(crate) fn publish_prompt(shared: &Shared) {
 ///     `fn publish_block(shared: &Shared)` updates only the Block button's label.
 /// Why:
 ///     The one-second countdown tick should touch just the number that changes.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function publishBlock(shared: Shared): void
@@ -336,7 +360,7 @@ pub(crate) fn publish_block(shared: &Shared) {
 /// Why:
 ///     The pop-up follows Windows' light or dark setting both at start-up and
 ///     when the setting changes while the window is open.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function publishTheme(shared: Shared): void
@@ -392,4 +416,68 @@ pub(crate) fn publish_theme(shared: &Shared) {
         // ```
         list.set_dark(dark);
     }
+}
+
+/// What:
+///     `fn publish_readiness(shared: &Shared)` updates whether Allow and Block look ready.
+/// Why:
+///     The person needs a quiet sign that an action click will not count yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function publishReadiness(shared: Shared): void
+/// ```
+pub(crate) fn publish_readiness(shared: &Shared) {
+    // What: Read the same instant for both buttons.
+    // Why: Their rest and window ages are compared at one moment.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const now = Instant.now();
+    // ```
+    let now = Instant::now();
+    // What: Ask the shared guard about Allow and Block.
+    // Why: Each button has its own pointer rest and readiness.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const allowReady = shared.buttonLooksReady('allow', now);
+    // const blockReady = shared.buttonLooksReady('block', now);
+    // ```
+    let allow_ready = shared.button_looks_ready(ActionButton::Allow, now);
+    let block_ready = shared.button_looks_ready(ActionButton::Block, now);
+    // What: Upgrade the weak main window handle and return when it is gone.
+    // Why: A destroyed window has no buttons to update.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ui = shared.popup.upgrade(); if (!ui) return;
+    // ```
+    let ui = match shared.popup.upgrade() {
+        // What: Use the live window handle.
+        // Why: The readiness setters need it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Some(handle) => handle
+        // ```
+        Some(handle) => handle,
+        // What: Return when the window is gone.
+        // Why: There is nothing left to repaint.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // None => return
+        // ```
+        None => return,
+    };
+    // What: Set both readiness properties.
+    // Why: The markup dims each button until its click may count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ui.set_allow_ready(allowReady); ui.set_block_ready(blockReady);
+    // ```
+    ui.set_allow_ready(allow_ready);
+    ui.set_block_ready(block_ready);
 }

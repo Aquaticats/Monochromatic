@@ -34,6 +34,18 @@
 mod answer;
 
 /// What:
+///     `mod click_guard;` declares the pure readiness check for Allow and Block clicks.
+/// Why:
+///     The window must ignore early clicks and pointers placed by another program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as click_guard from './click_guard';
+/// ```
+#[cfg(any(windows, test))]
+mod click_guard;
+
+/// What:
 ///     `mod display_text;` declares text cleaning and the fixed visible sentences.
 /// Why:
 ///     Stranger-supplied names and paths must be made safe before display.

@@ -269,13 +269,25 @@ const PLACEMENT_RETRY_MS: u64 = 10;
 /// What:
 ///     `const PLACEMENT_RETRY_LIMIT: u32` bounds the main placement retries so a missing window cannot retry forever.
 /// Why:
-///     One second of retries is plenty for a window Slint was asked to show.
+///     Three seconds of retries gives a busy machine time to create the window,
+///     and a window that never appears then ends with an error instead of a countdown answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const PLACEMENT_RETRY_LIMIT = 100;
+/// const PLACEMENT_RETRY_LIMIT = 300;
 /// ```
-const PLACEMENT_RETRY_LIMIT: u32 = 100;
+const PLACEMENT_RETRY_LIMIT: u32 = 300;
+
+/// What:
+///     `const READINESS_TICK_MS: u64` is how often the action buttons' ready look is refreshed.
+/// Why:
+///     The quiet appearance must light up soon after the settle and rest times pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const READINESS_TICK_MS = 50;
+/// ```
+const READINESS_TICK_MS: u64 = 50;
 
 /// What:
 ///     `fn run_popup(question: Question) -> Result<Answer, AppError>` shows the
@@ -592,6 +604,43 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
         // ```
         callbacks::handle_tick(&tick_shared);
     });
+    // What: Create a fast timer for the quiet action readiness appearance.
+    // Why: The buttons become ready within a moment after the one-second settle and pointer rest.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const readiness = new Timer();
+    // ```
+    let readiness = Timer::default();
+    // What: Share the record with the readiness callback.
+    // Why: The publisher reads the same shown time and pointer rests as the click check.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const readinessShared = shared;
+    // ```
+    let readiness_shared = Rc::clone(&shared);
+    // What: Start the repeating readiness timer.
+    // Why: The person sees each button become ready without hovering again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readiness.start(TimerMode.Repeated, READINESS_TICK_MS, () => publishReadiness(readinessShared));
+    // ```
+    readiness.start(
+        TimerMode::Repeated,
+        Duration::from_millis(READINESS_TICK_MS),
+        move || {
+            // What: Refresh both action buttons' ready properties.
+            // Why: The click guard and the quiet look use the same decision.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // publishReadiness(readinessShared);
+            // ```
+            props::publish_readiness(&readiness_shared);
+        },
+    );
     // What: Run the Slint event loop until a callback records the answer and
     //       stops it.
     // Why: All clicks, ticks and window close requests arrive here.
@@ -617,6 +666,23 @@ pub(crate) fn run_popup(question: Question) -> Result<Answer, AppError> {
         // return Err(new AppError(reason));
         // ```
         return Err(AppError::new(&reason));
+    }
+    // What: Check whether the window failed to appear before the loop ended.
+    // Why: A window that was never seen must end with an error, not a countdown answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const failure = shared.startupFailure();
+    // ```
+    if let Some(message) = shared.startup_failure() {
+        // What: Return the stored start-up failure.
+        // Why: The caller prints it and exits with the window-failed code.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return Err(new AppError(message));
+        // ```
+        return Err(AppError::new(&message));
     }
     // What: Copy the recorded answer out of the shared slot.
     // Why: The loop ends only after a callback stores one.
@@ -702,6 +768,22 @@ fn schedule_main_placement(
             // shared.mainRect.value = rect;
             // ```
             *shared.main_rect.borrow_mut() = Some(rect);
+            // What: Mark the moment the placed window is on screen.
+            // Why: The one-second settle and readiness look measure from here.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // shared.markShown();
+            // ```
+            shared.mark_shown();
+            // What: Publish the initial not-ready look.
+            // Why: Both buttons start dimmed until settled and rested.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // publishReadiness(shared);
+            // ```
+            props::publish_readiness(&shared);
             // What: Stop retrying after success.
             // Why: The window is styled and placed.
             //
@@ -736,13 +818,31 @@ fn schedule_main_placement(
             // ```
             return;
         }
-        // What: Report the final placement failure on standard error.
-        // Why: The window is shown, but its no-activate style could not be set.
+        // What: Record that the window never appeared and stop the event loop.
+        // Why: The program must exit with an error instead of answering from a countdown.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // console.error('wfwc-popup: cannot place the window in the corner');
+        // shared.recordStartupFailure('the pop-up window did not appear');
+        // slint.quitEventLoop();
         // ```
-        eprintln!("wfwc-popup: cannot place the window in the corner");
+        shared.record_startup_failure("the pop-up window did not appear");
+        // What: Stop the event loop so the error can be returned.
+        // Why: No countdown answer may be produced for a window nobody saw.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // slint.quitEventLoop();
+        // ```
+        if let Err(error) = slint::quit_event_loop() {
+            // What: Report a failure to stop the event loop.
+            // Why: The program still exits with the stored start-up error.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // console.error(error);
+            // ```
+            eprintln!("wfwc-popup: cannot stop the event loop: {error}");
+        }
     });
 }

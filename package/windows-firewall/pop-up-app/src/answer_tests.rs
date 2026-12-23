@@ -5,7 +5,7 @@
 //! Why:
 //!     The service reads these exact field and enum names,
 //!     so the protocol text is pinned by tests.
-//! 
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! describe('answer', () => { ... });
@@ -16,7 +16,7 @@
 ///     `crate::answer` holds the answer value types and `to_json` from this crate's answer module.
 /// Why:
 ///     Tests build answers and compare their serialized forms.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Answer, AnsweredBy, Decision, DurationOption, Scope, to_json } from './answer';
@@ -35,7 +35,7 @@ use crate::answer::{
 ///     `crate::question::Protocol` names TCP or UDP.
 /// Why:
 ///     The port-scope tests build answers with a concrete protocol.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Protocol } from './question';
@@ -47,7 +47,7 @@ use crate::question::Protocol;
 ///     default position and display labels.
 /// Why:
 ///     The owner fixed the order and every word shown in the list.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('duration order and labels', () => { ... });
@@ -84,7 +84,7 @@ fn duration_order_and_labels_match_the_owner_words() {
 ///     Checks that "until the PC restarts" is the starting lifetime.
 /// Why:
 ///     Design G says the time list starts there.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('default lifetime', () => { ... });
@@ -109,7 +109,7 @@ fn default_duration_is_until_pc_restarts() {
 /// Why:
 ///     Every field name,
 ///     spelling and object shape the service reads is pinned here.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('allow JSON', () => { ... });
@@ -149,7 +149,7 @@ fn allow_answer_json_has_the_documented_shape() {
 /// Why:
 ///     Covers the block decision,
 ///     every duration spelling family and the port scope.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('block port JSON', () => { ... });
@@ -189,7 +189,7 @@ fn block_answer_json_carries_port_and_countdown() {
 ///     Checks the address scope and the needs-permission author mark.
 /// Why:
 ///     A non-hardware click must be recognizable by the service without ambiguity.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('needs permission JSON', () => { ... });
@@ -221,7 +221,7 @@ fn needs_permission_answer_uses_address_scope() {
 ///     Checks every duration's JSON spelling in one table-driven test.
 /// Why:
 ///     A typo in one serde rename would otherwise only show up in the service.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('duration spellings', () => { ... });
@@ -269,7 +269,7 @@ fn every_duration_serializes_with_its_documented_name() {
 ///     Checks that a printed answer parses back into the same typed answer.
 /// Why:
 ///     Both sides of the protocol stay in step.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('round trip', () => { ... });
@@ -314,7 +314,7 @@ fn answer_round_trips_through_json() {
 ///     Checks that a port scope answer carries the protocol alongside the port.
 /// Why:
 ///     The service needs the protocol to create the port rule.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('port scope carries protocol', () => { ... });

@@ -2,7 +2,7 @@
 //!     The answer a pop-up hands back to the service on standard output.
 //! Why:
 //!     The service applies firewall rules from these plain values and never reads the window's internals.
-//! 
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type Answer = { decision: 'allow' | 'block'; duration: DurationOption; scope: Scope; answered_by: AnsweredBy };
@@ -15,7 +15,7 @@
 /// Why:
 ///     The service reads one compact JSON line,
 /// so the answer types derive it instead of building JSON strings by hand.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { serialize } from './json-writer';
@@ -28,7 +28,7 @@ use serde::Serialize;
 /// tests use it to parse the printed answer back into the typed value.
 /// Why:
 ///     A round-trip test proves the printed JSON has every field the service expects under the documented names.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { deserialize } from './json-reader';
@@ -40,7 +40,7 @@ use serde::Deserialize;
 ///     `crate::question::Protocol` is TCP or UDP as the question reported it.
 /// Why:
 ///     A port-scoped answer carries the same protocol so the service can build the rule.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Protocol } from './question';
@@ -52,7 +52,7 @@ use crate::question::Protocol;
 ///     let the program through or keep it blocked.
 /// Why:
 ///     Allow and Block are the only two outcomes a question can resolve to.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Decision = 'allow' | 'block';
@@ -81,7 +81,7 @@ pub enum Decision {
 /// Why:
 ///     The list,
 ///     the snapshot stored in each answer and the labels all come from this one enum so they cannot disagree.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type DurationOption = '30-seconds' | '5-minutes' | '15-minutes' | '30-minutes' | '1-hour' | '12-hours' | 'until-restart' | 'forever';
@@ -143,7 +143,7 @@ pub enum DurationOption {
 /// Why:
 ///     Both the time list widget and the answer builder call these methods,
 ///     so the shown period and the answered period stay identical.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// namespace DurationOption { export const all = [...]; export function label(d: DurationOption): string; }
@@ -218,7 +218,7 @@ impl DurationOption {
 ///     or the program to one address.
 /// Why:
 ///     The service must know whether to create a program rule or a narrower rule.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Scope = { kind: 'program' } | { kind: 'program-port'; port: number; protocol: Protocol } | { kind: 'program-address'; address: string };
@@ -269,7 +269,7 @@ pub enum Scope {
 /// Why:
 ///     The service must not treat a remote or injected click as the person's answer,
 ///     and it must ask Windows for permission when the mark asks it.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type AnsweredBy = 'person' | 'countdown' | 'needs_permission';
@@ -303,7 +303,7 @@ pub enum AnsweredBy {
 ///     It bundles the decision,
 ///     lifetime,
 ///     scope and author in the one shape the service reads.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Answer = { decision: Decision; duration: DurationOption; scope: Scope; answered_by: AnsweredBy };
@@ -340,7 +340,7 @@ pub struct Answer {
 ///     Standard output carries exactly one line,
 ///     so the caller appends the newline
 ///     and the tests compare the compact text.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function toJson(answer: Answer): string
@@ -369,7 +369,7 @@ pub fn to_json(answer: &Answer) -> String {
 ///     `mod tests;` pulls in the sidecar test file for this module.
 /// Why:
 ///     The repository keeps unit tests in `*_tests.rs` records beside the code.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // import './answer.test';

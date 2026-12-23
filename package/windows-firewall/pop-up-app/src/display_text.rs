@@ -9,7 +9,7 @@
 //!     the layout must stay exactly one heading,
 //!     one sentence,
 //!     one path area and one signer line.
-//! 
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function cleanDisplayText(input: string): string;
@@ -26,7 +26,7 @@
 ///     The sentence depends on the connection's address,
 /// port and protocol,
 ///     so it must see the parsed connection rather than a loose string.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Connection, Protocol } from './question';
@@ -41,7 +41,7 @@ use crate::question::{
 /// Why:
 ///     Control and direction characters are handled differently from ordinary characters,
 ///     and a tiny enum keeps that decision in one match.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Cleaned = { kind: 'keep'; value: string } | { kind: 'space' } | { kind: 'drop' };
@@ -98,7 +98,7 @@ enum Cleaned {
 ///     `fn classify(character: char) -> Cleaned` decides the display fate of one character.
 /// Why:
 ///     Separating the decision from the accumulation loop makes the character ranges reviewable in one place.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function classify(c: string): Cleaned
@@ -157,7 +157,7 @@ fn classify(character: char) -> Cleaned {
 /// Why:
 ///     These characters are invisible in source but change text order or hide content,
 ///     so cleaning strips them without a trace.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function isDirectionOrFormatMark(c: string): boolean
@@ -214,7 +214,7 @@ fn is_direction_or_format_mark(character: char) -> bool {
 ///     Names and paths come from strangers' files;
 ///     this keeps their visible text
 ///     while guaranteeing one line's worth of layout for every input.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function cleanDisplayText(input: string): string
@@ -349,7 +349,7 @@ pub fn clean_display_text(input: &str) -> String {
 /// Why:
 ///     Four lines of twelve-pixel text fit comfortably below this count,
 ///     so the end of a shortened path stays visible.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const PATH_DISPLAY_MAX_CHARS = 140;
@@ -361,7 +361,7 @@ const PATH_DISPLAY_MAX_CHARS: usize = 140;
 /// Why:
 ///     Keeping the drive and first folders identifies the path,
 ///     while leaving the rest for the last folder and file name.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const PATH_HEAD_TARGET_CHARS = 44;
@@ -372,7 +372,7 @@ const PATH_HEAD_TARGET_CHARS: usize = 44;
 ///     `const PATH_MIDDLE_MARKER` marks where path text was left out.
 /// Why:
 ///     The three dots show the middle was shortened without using a glyph fonts may miss.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const PATH_MIDDLE_MARKER = '...';
@@ -383,7 +383,7 @@ const PATH_MIDDLE_MARKER: &str = "...";
 ///     `fn is_path_separator(character: char) -> bool` recognises both Windows and slash separators.
 /// Why:
 ///     Shortening cuts at a folder boundary so no folder name is split in half.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function isPathSeparator(c: string): boolean
@@ -406,7 +406,7 @@ fn is_path_separator(character: char) -> bool {
 ///     The path area has a fixed four-line height;
 ///     a path longer than that would lose its end,
 ///     which is the part that names the program.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function displayPath(input: string): string
@@ -593,7 +593,7 @@ pub fn display_path(input: &str) -> String {
 /// Why:
 ///     The person must see the address and port that was refused,
 ///     and UDP where naming it helps.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function messageSentence(connection: Connection): string
@@ -650,7 +650,7 @@ pub fn message_sentence(connection: &Connection) -> String {
 ///     The owner fixed both wordings,
 ///     and the signer text itself is stranger data
 ///     that needs the same cleaning as a name.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function signerSentence(signer: string | null): string
@@ -703,7 +703,7 @@ pub fn signer_sentence(signer: Option<&str>) -> String {
 ///     `mod tests;` pulls in the sidecar tests for text cleaning and sentences.
 /// Why:
 ///     The repository keeps unit tests in `*_tests.rs` records beside the code.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // import './display_text.test';

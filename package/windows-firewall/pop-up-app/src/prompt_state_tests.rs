@@ -7,7 +7,7 @@
 //! Why:
 //!     This logic runs without a window on Linux,
 //!     so the rules the owner fixed must be proven here.
-//! 
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! describe('prompt state', () => { ... });
@@ -20,7 +20,7 @@
 /// list kinds and the countdown constant from this crate.
 /// Why:
 ///     Tests drive every transition through the public methods.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { ListKind, PromptState, ScopeChoice, COUNTDOWN_SECONDS } from './prompt_state';
@@ -37,7 +37,7 @@ use crate::prompt_state::{
 ///     `crate::question` holds `Question` and `Connection`.
 /// Why:
 ///     Each test starts from a realistic outgoing question.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Connection, Question } from './question';
@@ -58,7 +58,7 @@ use crate::question::{
 /// Why:
 ///     Tests assert exact answer values after clicks,
 /// ticks and closing.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Answer, AnsweredBy, Decision, DurationOption, Scope } from './answer';
@@ -76,7 +76,7 @@ use crate::answer::{
 ///     `crate::input_source::ClickSource` distinguishes hardware clicks from others.
 /// Why:
 ///     The hardware-only person rule is central to these tests.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { ClickSource } from './input_source';
@@ -87,7 +87,7 @@ use crate::input_source::ClickSource;
 ///     `fn outgoing_question` builds a fixed outgoing TCP question.
 /// Why:
 ///     Most tests share one realistic outgoing fixture.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function outgoingQuestion(): Question
@@ -116,7 +116,7 @@ fn outgoing_question() -> Question {
 ///     Checks the owner's starting choices and countdown value.
 /// Why:
 ///     The first shown labels and "Block (30)" come from this initial state.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('defaults', () => { ... });
@@ -146,7 +146,7 @@ fn defaults_are_this_program_until_restart_and_thirty_seconds() {
 ///     and scope and the countdown author mark.
 /// Why:
 ///     This is the owner's "at its end the answer is block for the time shown".
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('countdown answer', () => { ... });
@@ -220,7 +220,7 @@ fn countdown_answers_block_after_thirty_ticks() {
 ///     countdown answer Block with that chosen time.
 /// Why:
 ///     "for the time shown" means the chosen lifetime at the end.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('countdown uses chosen time', () => { ... });
@@ -299,7 +299,7 @@ fn countdown_uses_the_chosen_time_and_scope() {
 /// Why:
 ///     The owner requires the stop to last for good,
 ///     even after closing the list.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('opening choice stops countdown', () => { ... });
@@ -368,7 +368,7 @@ fn opening_a_choice_stops_the_countdown_for_good() {
 ///     Checks toggling the same list closed and switching from one list to the other.
 /// Why:
 ///     Opening one of two choices must work predictably under the non-activating window condition.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('list toggling', () => { ... });
@@ -399,7 +399,7 @@ fn opening_the_same_choice_closes_and_the_other_switches() {
 /// Why:
 ///     The lists report row numbers,
 ///     so mapping rows to labels and answers is what makes both lists work.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('picking list rows', () => { ... });
@@ -463,7 +463,7 @@ fn picking_rows_selects_scope_and_duration() {
 ///     Checks that a hardware click is a person and any other click is marked as needing permission on both buttons.
 /// Why:
 ///     This is the security rule the attacker test also checks on Windows.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('click source rule', () => { ... });
@@ -516,7 +516,7 @@ fn hardware_clicks_are_people_and_other_clicks_need_permission() {
 ///     Checks that closing the window answers Block as the countdown's end.
 /// Why:
 ///     The owner requires closing to count as the countdown's end at once.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('closing answers block', () => { ... });
@@ -555,7 +555,7 @@ fn closing_answers_block_as_the_countdown_end() {
 ///     Checks that each tick updates the Block label's number.
 /// Why:
 ///     The visible countdown is what tells the person time is running.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('block label counts down', () => { ... });
@@ -586,7 +586,7 @@ fn block_label_counts_down_each_tick() {
 ///     Checks that the scope button names the concrete port or address.
 /// Why:
 ///     The person must be able to tell two narrowed choices apart before choosing.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('scope labels name port and address', () => { ... });
@@ -619,7 +619,7 @@ fn scope_label_names_the_port_and_address() {
 /// Why:
 ///     A stopped countdown is only "Block";
 ///     keeping "Block (29)" looks like it still runs.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('stopped countdown label is only Block', () => { ... });
@@ -644,7 +644,7 @@ fn stopped_countdown_label_is_only_block() {
 ///     Checks that UDP is named in the sentence and port scope label while TCP stays plain.
 /// Why:
 ///     The protocol belongs in the response only where saying it helps.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('udp is named in port choice', () => { ... });
@@ -681,7 +681,7 @@ fn udp_is_named_in_the_port_choice_but_tcp_is_not() {
 ///     Checks that a UDP port answer carries UDP and keeps the address and port.
 /// Why:
 ///     A firewall rule for one port needs the protocol it applies to.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('udp port answer', () => { ... });

@@ -68,6 +68,50 @@ use crate::answer::Answer;
 /// ```
 use std::cell::Cell;
 
+/// Import `Instant` for the click readiness times.
+/// What:
+///     `Instant` marks when the window appeared and when the pointer arrived.
+/// Why:
+///     The action buttons need the window age and the pointer rest at click time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Instant } from 'node:timers';
+/// ```
+use std::time::Instant;
+
+/// Import the click guard values used by the per-button pointer tracking.
+/// What:
+///     `crate::click_guard` holds `ActionButton`,
+/// `Arrival`,
+/// `HoverState` and `button_ready`.
+/// Why:
+///     Each button stores how the pointer arrived and asks the guard when a click comes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ActionButton, Arrival, HoverState, button_ready } from './click_guard';
+/// ```
+use crate::click_guard::{
+    ActionButton,
+    Arrival,
+    HoverState,
+    button_looks_ready,
+    button_ready,
+};
+
+/// Import the click source classification.
+/// What:
+///     `crate::input_source::ClickSource` says whether the pointer movement was HARDWARE.
+/// Why:
+///     Only hardware movement may satisfy the pointer arrival rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ClickSource } from './input_source';
+/// ```
+use crate::input_source::ClickSource;
+
 /// Import Slint's component-handle trait for creating a weak reference.
 /// What:
 ///     `slint::ComponentHandle` provides `as_weak`,
@@ -170,6 +214,79 @@ pub(crate) struct Shared {
     pub(crate) main_rect: RefCell<Option<PixelRect>>,
     /// The Windows dark-mode value currently painted on the windows.
     pub(crate) dark: Cell<bool>,
+    /// What:
+    ///     `shown_at: Cell<Option<Instant>>` marks when the placed window became visible.
+    /// Why:
+    ///     Action clicks are refused until one second after this moment.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // shownAt: Instant | null
+    /// ```
+    pub(crate) shown_at: Cell<Option<Instant>>,
+    /// What:
+    ///     `allow_hover: Cell<Option<PointerEntry>>` is the pointer rest observed on Allow.
+    /// Why:
+    ///     Allow's readiness and the connection to how the pointer arrived live here.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // allowHover: PointerEntry | null
+    /// ```
+    pub(crate) allow_hover: Cell<Option<PointerEntry>>,
+    /// What:
+    ///     `block_hover: Cell<Option<PointerEntry>>` is the pointer rest observed on Block.
+    /// Why:
+    ///     Block tracks its own pointer rest separately from Allow.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // blockHover: PointerEntry | null
+    /// ```
+    pub(crate) block_hover: Cell<Option<PointerEntry>>,
+    /// What:
+    ///     `startup_failure: RefCell<Option<String>>` stores a failure to show the window.
+    /// Why:
+    ///     A window that was never seen must return an error instead of a countdown answer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // startupFailure: string | null
+    /// ```
+    pub(crate) startup_failure: RefCell<Option<String>>,
+}
+
+/// What:
+///     `struct PointerEntry` stores when the pointer arrived on one button and how.
+/// Why:
+///     Both buttons need the same two values to decide readiness.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PointerEntry = { started: Instant; arrival: Arrival };
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct PointerEntry {
+    /// What:
+    ///     `started: Instant` is when the pointer last moved onto the button.
+    /// Why:
+    ///     The rest duration is measured from this moment.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // started: Instant
+    /// ```
+    pub(crate) started: Instant,
+    /// What:
+    ///     `arrival: Arrival` says whether that movement came from Windows HARDWARE.
+    /// Why:
+    ///     A pointer placed by another program must not satisfy the rest rule.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // arrival: Arrival
+    /// ```
+    pub(crate) arrival: Arrival,
 }
 
 /// What:
@@ -249,6 +366,17 @@ impl Shared {
         // const darkCell = { value: dark };
         // ```
         let dark_cell = Cell::new(dark);
+        // What: Start with no recorded show time and no pointer rests.
+        // Why: The window marks shown only after placement succeeds and pointer events arrive later.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const shownAt = null; const allowHover = null; const blockHover = null;
+        // ```
+        let shown_at = Cell::new(None);
+        let allow_hover = Cell::new(None);
+        let block_hover = Cell::new(None);
+        let startup_failure = RefCell::new(None);
         // What: Return the completed shared record.
         // Why: Callers capture this one value in every callback.
         //
@@ -265,6 +393,447 @@ impl Shared {
             list_title,
             main_rect: rect_cell,
             dark: dark_cell,
+            shown_at,
+            allow_hover,
+            block_hover,
+            startup_failure,
         };
+    }
+
+    /// What:
+    ///     `fn mark_shown(&self)` records when the placed window became visible.
+    /// Why:
+    ///     The one-second settle starts from the moment the person can see the window.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function markShown(): void
+    /// ```
+    pub(crate) fn mark_shown(&self) {
+        // What: Store the current time as the show moment.
+        // Why: Readiness later measures the window age from here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.shownAt = Instant.now();
+        // ```
+        self.shown_at.set(Some(Instant::now()));
+    }
+
+    /// What:
+    ///     `fn record_pointer(&self, button, inside, moving, source)` updates one button's pointer rest.
+    /// Why:
+    ///     Only a hardware movement that stops on the button starts a usable rest.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function recordPointer(button: ActionButton, inside: boolean, moving: boolean, source: ClickSource): void
+    /// ```
+    pub(crate) fn record_pointer(
+        &self,
+        button: ActionButton,
+        inside: bool,
+        moving: bool,
+        source: ClickSource,
+    ) {
+        // What: Choose the hover cell belonging to the button.
+        // Why: Allow and Block rest independently.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const cell = button === 'allow' ? this.allowHover : this.blockHover;
+        // ```
+        let cell = match button {
+            // What: Use the Allow cell.
+            // Why: Allow's pointer rest is separate from Block's.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            ActionButton::Allow => &self.allow_hover,
+            // What: Use the Block cell.
+            // Why: Block's pointer rest is separate from Allow's.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            ActionButton::Block => &self.block_hover,
+        };
+        // What: Clear the rest when the pointer leaves the button.
+        // Why: A pointer that left has not rested on this button.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!inside) { cell.set(null); return; }
+        // ```
+        if !inside {
+            // What: Remove the stored rest.
+            // Why: A later click without re-entry must fail the rest rule.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // cell = null;
+            // ```
+            cell.set(None);
+            // What: Finish after clearing.
+            // Why: Nothing else applies to a pointer outside the button.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return;
+            // ```
+            return;
+        }
+        // What: Convert the source into a hardware or other arrival.
+        // Why: The readiness guard accepts only hardware arrival.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const arrival = Arrival.fromSource(source);
+        // ```
+        let arrival = Arrival::from_source(source);
+        // What: Start a new rest on every movement inside the button.
+        // Why: Keeping still is what makes the pointer rest.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const entry = { started: Instant.now(), arrival };
+        // ```
+        if moving {
+            // What: Keep an existing hardware arrival when a synthetic move arrives on top of it.
+            // Why: A posted window message must not erase the person's pointer arrival while the pointer stays.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (arrival !== 'hardware' && cell.get()?.arrival === 'hardware') return;
+            // ```
+            if arrival != Arrival::Hardware {
+                // What: Read the current hover entry.
+                // Why: It tells whether the pointer already reached the button by hardware movement.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const existing = cell.get();
+                // ```
+                let existing = cell.get();
+                // What: Keep that hardware arrival unchanged.
+                // Why: A synthetic movement is not a real pointer movement.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (existing && existing.arrival === 'hardware') return;
+                // ```
+                if let Some(value) = existing {
+                    // What: Check whether the stored arrival was hardware.
+                    // Why: Only a real arrival needs protection from synthetic moves.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (value.arrival === 'hardware') return;
+                    // ```
+                    if value.arrival == Arrival::Hardware {
+                        // What: Leave the hardware rest untouched.
+                        // Why: The pointer stayed on the button.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // return;
+                        // ```
+                        return;
+                    }
+                }
+            }
+            // What: Replace the rest with a fresh entry.
+            // Why: Moving resets the rest duration and records the movement's source.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // cell = { started: Instant.now(), arrival };
+            // ```
+            cell.set(Some(PointerEntry {
+                started: Instant::now(),
+                arrival,
+            }));
+            // What: Finish after recording movement.
+            // Why: The entry is already stored.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return;
+            // ```
+            return;
+        }
+        // What: Record entry on the button only when none is stored yet.
+        // Why: A hover change while already resting must not reset the rest.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (cell.get() === null) cell = { started: Instant.now(), arrival };
+        // ```
+        if cell.get().is_none() {
+            // What: Store the first hover entry.
+            // Why: A pointer already over the button still needs an arrival record.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // cell = { started: Instant.now(), arrival };
+            // ```
+            cell.set(Some(PointerEntry {
+                started: Instant::now(),
+                arrival,
+            }));
+        }
+    }
+
+    /// What:
+    ///     `fn button_ready(&self, button: ActionButton, now: Instant) -> bool` says whether a click may count.
+    /// Why:
+    ///     The click callbacks ask this before building any Allow or Block answer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function buttonReady(button: ActionButton, now: Instant): boolean
+    /// ```
+    pub(crate) fn button_ready(
+        &self,
+        button: ActionButton,
+        now: Instant,
+    ) -> bool {
+        // What: Read the window age or fail when the window was never marked shown.
+        // Why: An unseen window's buttons must not count clicks.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const shown = this.shownAt;
+        // ```
+        let shown = match self.shown_at.get() {
+            // What: Use the recorded show time.
+            // Why: The age is measured from it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            Some(value) => value,
+            // What: Refuse readiness when the window was never shown.
+            // Why: No click can count before the window is on screen.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // None => return false
+            // ```
+            None => return false,
+        };
+        // What: Measure how long the window has been shown.
+        // Why: The settle rule compares this with one second.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const windowAge = now.durationSince(shown);
+        // ```
+        let window_age = now.saturating_duration_since(shown);
+        // What: Choose the button's stored hover entry.
+        // Why: Each button has its own pointer rest.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const entry = button === 'allow' ? this.allowHover : this.blockHover;
+        // ```
+        let entry = match button {
+            // What: Read Allow's hover entry.
+            // Why: Allow has its own pointer rest.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            ActionButton::Allow => self.allow_hover.get(),
+            // What: Read Block's hover entry.
+            // Why: Block has its own pointer rest.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            ActionButton::Block => self.block_hover.get(),
+        };
+        // What: Build the measured hover state for the guard.
+        // Why: The guard works on plain values without sharing cells.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const hover = entry ? { rested: now.durationSince(entry.started), arrival: entry.arrival } : undefined;
+        // ```
+        let hover = entry.map(|value| {
+            return HoverState {
+                rested: now.saturating_duration_since(value.started),
+                arrival: value.arrival,
+            };
+        });
+        // What: Ask the guard whether both rules hold.
+        // Why: One pure function owns the thresholds and arrival check.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return buttonReady(windowAge, hover);
+        // ```
+        return button_ready(window_age, hover);
+    }
+
+    /// What:
+    ///     `fn button_looks_ready(&self, button: ActionButton, now: Instant) -> bool` says whether to paint full strength.
+    /// Why:
+    ///     The quiet look dims buttons while settling or while hovered before ready.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function buttonLooksReady(button: ActionButton, now: Instant): boolean
+    /// ```
+    pub(crate) fn button_looks_ready(
+        &self,
+        button: ActionButton,
+        now: Instant,
+    ) -> bool {
+        // What: Read the recorded show time or say dim when none exists.
+        // Why: An unshown window is not ready for any look.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const shown = this.shownAt;
+        // ```
+        let shown = match self.shown_at.get() {
+            // What: Use the recorded show time.
+            // Why: The age is measured from it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            Some(value) => value,
+            // What: Report a dim look when the window never showed.
+            // Why: No click is ready before the window is on screen.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // None => return false
+            // ```
+            None => return false,
+        };
+        // What: Measure how long the window has been shown.
+        // Why: The settle threshold uses this age.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const windowAge = now.durationSince(shown);
+        // ```
+        let window_age = now.saturating_duration_since(shown);
+        // What: Read the chosen button's hover entry.
+        // Why: Each button dims on its own pointer wait.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const entry = button === 'allow' ? this.allowHover : this.blockHover;
+        // ```
+        let entry = match button {
+            // What: Read Allow's hover entry.
+            // Why: Allow has its own pointer rest.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            ActionButton::Allow => self.allow_hover.get(),
+            // What: Read Block's hover entry.
+            // Why: Block has its own pointer rest.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // Some(value) => value
+            // ```
+            ActionButton::Block => self.block_hover.get(),
+        };
+        // What: Build the pure hover state for the look decision.
+        // Why: The look helper shares thresholds with the click guard.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const hover = entry ? { rested: now.durationSince(entry.started), arrival: entry.arrival } : undefined;
+        // ```
+        let hover = entry.map(|value| {
+            return HoverState {
+                rested: now.saturating_duration_since(value.started),
+                arrival: value.arrival,
+            };
+        });
+        // What: Ask the look helper whether the button is ready to paint full strength.
+        // Why: One rule decides both the quiet look and click readiness.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return buttonLooksReady(windowAge, hover);
+        // ```
+        return button_looks_ready(window_age, hover);
+    }
+
+    /// What:
+    ///     `fn record_startup_failure(&self, message: &str)` stores the first window-showing failure.
+    /// Why:
+    ///     The event loop stops and the program then exits with an error instead of a countdown answer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function recordStartupFailure(message: string): void
+    /// ```
+    pub(crate) fn record_startup_failure(
+        &self,
+        message: &str,
+    ) {
+        // What: Borrow the failure slot.
+        // Why: Only the first failure explains why the window never showed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const slot = this.startupFailure;
+        // ```
+        let mut slot = self.startup_failure.borrow_mut();
+        // What: Store the message only when the slot is empty.
+        // Why: The first failure is the root cause.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (slot === null) slot = message;
+        // ```
+        if slot.is_none() {
+            // What: Copy the message into the slot.
+            // Why: The caller returns it as the start-up error.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // slot.value = message;
+            // ```
+            *slot = Some(message.to_string());
+        }
+    }
+
+    /// What:
+    ///     `fn startup_failure(&self) -> Option<String>` reads the stored window-showing failure.
+    /// Why:
+    ///     The app checks it after the event loop ends before returning any recorded answer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function startupFailure(): string | undefined
+    /// ```
+    pub(crate) fn startup_failure(&self) -> Option<String> {
+        // What: Clone the optional failure out of the borrow.
+        // Why: The borrow ends before the caller builds an error.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.startupFailure;
+        // ```
+        return self.startup_failure.borrow().clone();
     }
 }

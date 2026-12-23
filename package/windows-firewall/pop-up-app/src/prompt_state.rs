@@ -7,7 +7,7 @@
 //! Why:
 //!     This pure logic runs under Linux tests without a window,
 //!     while the Windows layer only paints it and turns hardware clicks into calls here.
-//! 
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! class PromptState { ... }
@@ -23,7 +23,7 @@
 /// Why:
 ///     The state machine's whole job is to pick these values,
 /// so it names them directly.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Answer, Decision, DurationOption, Scope, AnsweredBy } from './answer';
@@ -42,7 +42,7 @@ use crate::answer::{
 /// the parsed JSON input.
 /// Why:
 ///     Scope choices and the answer's port or address come from the question.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Question, Connection } from './question';
@@ -58,7 +58,7 @@ use crate::question::{
 ///     `crate::input_source::ClickSource` says whether Windows called a click HARDWARE or something else.
 /// Why:
 ///     Only a hardware click may count as the person's answer.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { ClickSource } from './input_source';
@@ -70,7 +70,7 @@ use crate::input_source::ClickSource;
 /// Why:
 ///     The button starts as "Block (30)" and the countdown answers when it reaches zero,
 ///     so the starting number and the tick count share one constant.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const COUNTDOWN_SECONDS = 30;
@@ -82,7 +82,7 @@ pub const COUNTDOWN_SECONDS: u32 = 30;
 /// Why:
 ///     The list shows them by label and the answer's `Scope` is derived from the
 ///     selected choice plus the question's port or address.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type ScopeChoice = 'program' | 'program-port' | 'program-address';
@@ -112,7 +112,7 @@ pub enum ScopeChoice {
 /// Why:
 ///     Opening either list stops the countdown for good,
 ///     and clicking the same choice again closes it.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type ListKind = 'scope' | 'time';
@@ -139,7 +139,7 @@ pub enum ListKind {
 /// Why:
 ///     All transitions happen in methods here so Linux tests can prove the countdown,
 ///     closing and click rules without painting a window.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type PromptState = { question: Question; scope: ScopeChoice; duration: DurationOption; secondsLeft: number; countdownStopped: boolean; openList: ListKind | null };
@@ -175,7 +175,7 @@ pub struct PromptState {
 ///     `impl PromptState` contains the whole pop-up state machine.
 /// Why:
 ///     Keeping every transition here lets tests assert answers directly.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// class PromptState { ... }
@@ -817,7 +817,7 @@ impl PromptState {
 /// Why:
 ///     Every refused outgoing attempt has a port and a remote address,
 ///     so the scope list always offers all three choices.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const outgoing = ['program', 'program-port', 'program-address'];
@@ -835,7 +835,7 @@ const OUTGOING: [ScopeChoice; 3] = [
 /// Why:
 ///     The list window and the button need the same words,
 ///     and the person needs to know which port or address a choice covers.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function scopeChoiceLabel(scope: ScopeChoice, connection: Connection): string
@@ -928,7 +928,7 @@ pub fn scope_choice_label(
 /// Why:
 ///     Both choice buttons use the same open-and-close rule,
 ///     so it lives in one small function.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function toggleList(current: ListKind | undefined, wanted: ListKind): ListKind | undefined
@@ -968,7 +968,7 @@ fn toggle_list(
 ///     `fn author_for(source: ClickSource) -> AnsweredBy` turns the click source into the answer's author mark.
 /// Why:
 ///     The hardware-only person rule is the security core of the pop-up.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function authorFor(source: ClickSource): AnsweredBy
@@ -1008,7 +1008,7 @@ fn author_for(source: ClickSource) -> AnsweredBy {
 ///     The service needs the exact port,
 ///     protocol or address,
 ///     not the menu row.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function scopeValue(scope: ScopeChoice, connection: Connection): Scope
@@ -1079,7 +1079,7 @@ fn scope_value(
 ///     `mod tests;` pulls in the sidecar tests for the state machine.
 /// Why:
 ///     The repository keeps unit tests in `*_tests.rs` records beside the code.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // import './prompt_state.test';

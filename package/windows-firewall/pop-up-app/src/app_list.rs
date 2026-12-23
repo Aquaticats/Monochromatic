@@ -5,7 +5,7 @@
 //! Why:
 //!     The two lists are separate never-active windows so they work while the main
 //!     window cannot take the keyboard or become active.
-//! 
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function syncList(shared: Shared): void;
@@ -19,7 +19,7 @@
 /// Why:
 ///     Slint creates a newly shown window on the next event-loop turn,
 /// so its Win32 style and position are applied on a short timer afterwards.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Duration } from 'node:timers';
@@ -31,7 +31,7 @@ use std::time::Duration;
 ///     `std::rc::Rc` is a single-threaded reference-counted pointer.
 /// Why:
 ///     The Slint click callback must own a handle to the same shared state.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // a ref-counted shared object
@@ -48,7 +48,7 @@ use std::rc::Rc;
 /// Why:
 ///     The list window's items property takes a model of strings,
 /// and its style is applied after Slint creates the window.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { ComponentHandle, ModelRc, SharedString, Timer, VecModel } from 'slint';
@@ -66,7 +66,7 @@ use slint::{
 ///     `crate::answer::DurationOption` holds the eight ordered lifetimes and their labels.
 /// Why:
 ///     The time list rows are built from its fixed order.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { DurationOption } from './answer';
@@ -78,7 +78,7 @@ use crate::answer::DurationOption;
 ///     `crate::input_source` gives the current click source and its hardware variant.
 /// Why:
 ///     A non-hardware click on a list row must not change the selection.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { current_click_source, ClickSource } from './input_source';
@@ -94,7 +94,7 @@ use crate::input_source::{
 /// the list row height and the position arithmetic.
 /// Why:
 ///     The list window anchors to the choice button that opened it.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { ListAnchor, CHOICE_HEIGHT, CHOICE_ROW_Y, LIST_GAP, SCOPE_CHOICE_WIDTH, SCOPE_CHOICE_X, SCREEN_MARGIN, TIME_CHOICE_WIDTH, TIME_CHOICE_X, list_height_logical, list_position } from './layout';
@@ -120,7 +120,7 @@ use crate::layout::{
 /// Why:
 ///     The row labels,
 /// selected row and pick action all come from these values.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { ListKind, ScopeChoice, scope_choice_label } from './prompt_state';
@@ -136,7 +136,7 @@ use crate::prompt_state::{
 /// Why:
 ///     This module creates,
 /// shows and hides that component.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { ChoiceList } from './app';
@@ -148,7 +148,7 @@ use crate::app::ChoiceList;
 ///     `crate::app::props::publish_prompt` updates the choice button labels.
 /// Why:
 ///     Picking a row changes the shown choices.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { publish_prompt } from './app_props';
@@ -161,7 +161,7 @@ use crate::app::props::publish_prompt;
 /// prompt state and answer slot.
 /// Why:
 ///     This module reads the state and stores the created list window there.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Shared } from './shared';
@@ -174,7 +174,7 @@ use crate::app::shared::Shared;
 /// the list placement call and the hide order reset.
 /// Why:
 ///     The list window needs the same never-activate style and topmost placement.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { hide_topmost, place_list_window, work_area } from './window_placement';
@@ -189,7 +189,7 @@ use crate::window_placement::{
 ///     `fn sync_list(shared: &Rc<Shared>)` shows the open list at its button or hides the list when no choice is open.
 /// Why:
 ///     Every choice button click and list row click updates the list window through this one function.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function syncList(shared: Shared): void
@@ -269,7 +269,7 @@ pub(crate) fn sync_list(shared: &Rc<Shared>) {
 /// Why:
 ///     After a pick,
 ///     a toggle or closing the main window the list must disappear.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function hideList(shared: Shared): void
@@ -325,7 +325,7 @@ pub(crate) fn hide_list(shared: &Shared) {
 /// Why:
 ///     Creating the second window only when a choice opens keeps start-up lean,
 ///     and its row callback is attached exactly once.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function ensureList(shared: Shared): ChoiceList | undefined
@@ -471,7 +471,7 @@ fn ensure_list(shared: &Rc<Shared>) -> Option<Rc<ChoiceList>> {
 /// Why:
 ///     Both lists use one window with different item strings,
 ///     widths and anchors.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function showList(shared: Shared, kind: ListKind): boolean
@@ -982,7 +982,7 @@ fn show_list(
 /// Why:
 ///     Slint creates windows on the next event-loop turn;
 ///     ten milliseconds is enough for one turn without a visible delay.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const PLACEMENT_RETRY_MS = 10;
@@ -994,7 +994,7 @@ const PLACEMENT_RETRY_MS: u64 = 10;
 /// Why:
 ///     A missing window must not leave a timer retrying forever;
 ///     one second of retries is plenty for a window Slint was just asked to show.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const PLACEMENT_RETRY_LIMIT = 100;
@@ -1008,7 +1008,7 @@ const PLACEMENT_RETRY_LIMIT: u32 = 100;
 ///     A list window created on the event-loop turn after show() has no handle
 ///     until then,
 ///     so the style and topmost placement must wait for it.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function scheduleListPlacement(shared: Shared, kind: ListKind, x: number, y: number, attempt: number): void
@@ -1137,7 +1137,7 @@ fn schedule_list_placement(
 /// Why:
 ///     The list row click is where the person chooses a scope or time,
 ///     and only a HARDWARE click may change it.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function handleItemClicked(shared: Shared, index: number): void

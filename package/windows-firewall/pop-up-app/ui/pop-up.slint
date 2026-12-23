@@ -11,9 +11,12 @@ component ActionFace inherits Rectangle {
     in property <string> label;
     in property <bool> primary;
     in property <bool> dark;
+    in property <bool> ready;
     callback activated;
+    callback pointer-activity(bool, bool);
 
     height: 48px;
+    opacity: root.ready ? 1.0 : 0.55;
     border-radius: 6px;
     border-width: root.primary ? 0px : 1px;
     border-color: root.dark ? #8c8c8c : #6f6f6f;
@@ -57,7 +60,15 @@ component ActionFace inherits Rectangle {
     }
 
     touch := TouchArea {
-        mouse-cursor: pointer;
+        mouse-cursor: root.ready ? MouseCursor.pointer : MouseCursor.default;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.move {
+                root.pointer-activity(true, true);
+            }
+        }
+        changed has-hover => {
+            root.pointer-activity(self.has-hover, false);
+        }
         clicked => { root.activated(); }
     }
 }
@@ -124,11 +135,15 @@ export component PopUp inherits Window {
     in property <string> scope-label;
     in property <string> time-label;
     in property <string> block-label;
+    in property <bool> allow-ready;
+    in property <bool> block-ready;
 
     callback allow-clicked();
     callback block-clicked();
     callback scope-clicked();
     callback time-clicked();
+    callback allow-pointer(bool, bool);
+    callback block-pointer(bool, bool);
 
     title: root.window-title;
     width: 440px;
@@ -163,7 +178,7 @@ export component PopUp inherits Window {
         x: 16px;
         y: 38px;
         width: 408px;
-        height: 32px;
+        height: 36px;
         text: root.message-line;
         color: root.dark ? #e6e6e6 : #242424;
         font-size: 13px;
@@ -175,9 +190,9 @@ export component PopUp inherits Window {
 
     Text {
         x: 16px;
-        y: 72px;
+        y: 76px;
         width: 408px;
-        height: 60px;
+        height: 58px;
         text: root.path-line;
         color: root.dark ? #b8b8b8 : #555555;
         font-size: 12px;
@@ -189,7 +204,7 @@ export component PopUp inherits Window {
 
     Text {
         x: 16px;
-        y: 134px;
+        y: 136px;
         width: 408px;
         height: 18px;
         text: root.signer-line;
@@ -224,6 +239,8 @@ export component PopUp inherits Window {
         label: "Allow";
         primary: true;
         dark: root.dark;
+        ready: root.allow-ready;
+        pointer-activity(inside, moving) => { root.allow-pointer(inside, moving); }
         activated => { root.allow-clicked(); }
     }
 
@@ -234,6 +251,8 @@ export component PopUp inherits Window {
         label: root.block-label;
         primary: false;
         dark: root.dark;
+        ready: root.block-ready;
+        pointer-activity(inside, moving) => { root.block-pointer(inside, moving); }
         activated => { root.block-clicked(); }
     }
 }

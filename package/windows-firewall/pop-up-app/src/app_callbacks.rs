@@ -40,6 +40,30 @@ use slint::{
     ComponentHandle,
 };
 
+/// Import `Instant` for readiness checks at click time.
+/// What:
+///     `std::time::Instant` is the moment a click arrives.
+/// Why:
+///     The guard compares the window age and pointer rest at this moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Instant } from 'node:timers';
+/// ```
+use std::time::Instant;
+
+/// Import the action button names and pointer guard.
+/// What:
+///     `crate::click_guard::ActionButton` names Allow and Block.
+/// Why:
+///     Both action buttons share the prompt state but keep separate readiness.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ActionButton } from './click_guard';
+/// ```
+use crate::click_guard::ActionButton;
+
 /// Import the click-source check.
 /// What:
 ///     `crate::input_source` reports the current message's origin,
@@ -96,18 +120,20 @@ use crate::app::list::{
 /// Import the property publishers.
 /// What:
 ///     `crate::app::props` gives `publish_block`,
-/// `publish_prompt` and `publish_theme`.
+/// `publish_prompt`,
+/// `publish_readiness` and `publish_theme`.
 /// Why:
 ///     Countdown ticks update the Block label and theme,
-/// and choices update the buttons.
+///     pointer events update readiness and choices update the buttons.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { publish_block, publish_prompt, publish_theme } from './app_props';
+/// import { publish_block, publish_prompt, publish_readiness, publish_theme } from './app_props';
 /// ```
 use crate::app::props::{
     publish_block,
     publish_prompt,
+    publish_readiness,
     publish_theme,
 };
 
@@ -258,6 +284,56 @@ pub(crate) fn attach(shared: &Rc<Shared>) {
         // ```
         handle_time_choice(&time_shared);
     });
+    // What: Share the record with Allow's pointer callback.
+    // Why: Allow's pointer rest and arrival decide its readiness.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const allowPointerShared = shared;
+    // ```
+    let allow_pointer_shared = Rc::clone(shared);
+    // What: Register the Allow pointer activity callback.
+    // Why: Slint reports pointer moves and hover changes on the button.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ui.onAllowPointer((inside, moving) => handlePointer(allowPointerShared, 'allow', inside, moving));
+    // ```
+    ui.on_allow_pointer(move |inside, moving| {
+        // What: Update Allow's pointer rest from this activity.
+        // Why: Readiness uses the stored arrival and rest time.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // handlePointer(allowPointerShared, 'allow', inside, moving);
+        // ```
+        handle_pointer(&allow_pointer_shared, ActionButton::Allow, inside, moving);
+    });
+    // What: Share the record with Block's pointer callback.
+    // Why: Block's pointer rest and arrival decide its readiness.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const blockPointerShared = shared;
+    // ```
+    let block_pointer_shared = Rc::clone(shared);
+    // What: Register the Block pointer activity callback.
+    // Why: Slint reports pointer moves and hover changes on the button.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ui.onBlockPointer((inside, moving) => handlePointer(blockPointerShared, 'block', inside, moving));
+    // ```
+    ui.on_block_pointer(move |inside, moving| {
+        // What: Update Block's pointer rest from this activity.
+        // Why: Readiness uses the stored arrival and rest time.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // handlePointer(blockPointerShared, 'block', inside, moving);
+        // ```
+        handle_pointer(&block_pointer_shared, ActionButton::Block, inside, moving);
+    });
     // What: Share the record with the window close request handler.
     // Why: Closing the window becomes the countdown's Block answer.
     //
@@ -294,10 +370,52 @@ pub(crate) fn attach(shared: &Rc<Shared>) {
 }
 
 /// What:
-///     `fn handle_allow(shared: &Shared)` turns an Allow click into an answer.
+///     `fn handle_pointer(shared, button, inside, moving)` records pointer activity on one action button.
+/// Why:
+///     Only hardware movement resting on the button may make its click count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function handlePointer(shared: Shared, button: ActionButton, inside: boolean, moving: boolean): void
+/// ```
+fn handle_pointer(
+    shared: &Shared,
+    button: ActionButton,
+    inside: bool,
+    moving: bool,
+) {
+    // What: Read Windows' classification of the message causing this pointer activity.
+    // Why: Only hardware movement may satisfy the pointer arrival rule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const source = currentClickSource();
+    // ```
+    let source = current_click_source();
+    // What: Update the chosen button's pointer rest and arrival.
+    // Why: Moving resets the rest and leaving clears it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // shared.recordPointer(button, inside, moving, source);
+    // ```
+    shared.record_pointer(button, inside, moving, source);
+    // What: Repaint the quiet readiness appearance.
+    // Why: The person sees when an action click may count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // publishReadiness(shared);
+    // ```
+    publish_readiness(shared);
+}
+
+/// What:
+///     `fn handle_allow(shared: &Shared)` turns a ready Allow click into an answer.
 /// Why:
 ///     A HARDWARE click is a person's answer;
-///     any other click is marked as needing Windows' permission window.
+///     any other click is marked as needing Windows' permission window,
+///     and a click before the button is ready is ignored.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -312,6 +430,23 @@ fn handle_allow(shared: &Shared) {
     // const source = currentClickSource();
     // ```
     let source = current_click_source();
+    // What: Refuse the click until Allow has settled and the pointer rested on it by hardware movement.
+    // Why: A click meant for another window or a pointer placed by a program must not answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!shared.buttonReady('allow', Instant.now())) return;
+    // ```
+    if !shared.button_ready(ActionButton::Allow, Instant::now()) {
+        // What: Ignore the click while Allow is not ready.
+        // Why: The window stays open for a real, deliberate click.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return;
+        // ```
+        return;
+    }
     // What: Build the answer from the current scope and duration.
     // Why: The click applies what the buttons show.
     //
@@ -365,6 +500,23 @@ fn handle_block(shared: &Shared) {
     // const source = currentClickSource();
     // ```
     let source = current_click_source();
+    // What: Refuse the click until Block has settled and the pointer rested on it by hardware movement.
+    // Why: A click meant for another window or a pointer placed by a program must not answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!shared.buttonReady('block', Instant.now())) return;
+    // ```
+    if !shared.button_ready(ActionButton::Block, Instant::now()) {
+        // What: Ignore the click while Block is not ready.
+        // Why: The window stays open for a real, deliberate click.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return;
+        // ```
+        return;
+    }
     // What: Build the Block answer from the current scope and duration.
     // Why: The click applies what the buttons show.
     //

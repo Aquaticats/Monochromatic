@@ -3,7 +3,7 @@
 //! Why:
 //!     The service starts one window per refused outgoing program and describes that program,
 //!     its signer and the connection here.
-//! 
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type Question = { name: string; path: string; signer?: string | null; connection: Connection };
@@ -15,7 +15,7 @@
 ///     so missing fields and wrong shapes fail before a window opens.
 /// Why:
 ///     A confusing answer must never be produced from an unreadable question.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { deserialize } from './json-reader';
@@ -28,7 +28,7 @@ use serde::Deserialize;
 /// tests use it to build fixture strings from the typed value.
 /// Why:
 ///     Tests compare the parser against JSON with exact field names without spelling the whole line by hand each time.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { serialize } from './json-writer';
@@ -40,7 +40,7 @@ use serde::Serialize;
 ///     `std::fmt::Display` is the standard Rust trait for a user-facing message.
 /// Why:
 ///     The service log can show why a question was refused.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // interface { toString(): string }
@@ -52,7 +52,7 @@ use std::fmt;
 ///     `std::error::Error` is the marker trait that lets `?` and error boxes carry our failure type.
 /// Why:
 ///     Callers can propagate the error without knowing its concrete type.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // class QuestionError extends Error
@@ -65,7 +65,7 @@ use std::error::Error;
 /// Why:
 ///     A rule limited to a port needs the protocol,
 ///     and only UDP is named in the window where it helps.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Protocol = 'tcp' | 'udp';
@@ -102,7 +102,7 @@ pub enum Protocol {
 /// Why:
 ///     The sentence,
 ///     the scope choices and the answer's scope all read these fields.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Connection = { protocol: 'tcp' | 'udp'; port: number; address: string };
@@ -130,7 +130,7 @@ pub struct Connection {
 ///     `struct Question` holds every plain value one pop-up needs from the service.
 /// Why:
 ///     One typed value crosses the process boundary instead of several loose strings that could drift out of order.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Question = { name: string; path: string; signer: string | null; connection: Connection };
@@ -164,7 +164,7 @@ pub struct Question {
 /// Why:
 ///     The program prints no answer for an unusable question and exits with a distinct status,
 ///     so the reason must be readable.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// class QuestionError extends Error {}
@@ -187,7 +187,7 @@ pub struct QuestionError {
 ///     `impl QuestionError` gives the error type its constructor and text.
 /// Why:
 ///     Validation sites build one from a static reason without repeating fields.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// namespace QuestionError { function new(reason: string): QuestionError; }
@@ -229,7 +229,7 @@ impl QuestionError {
 ///     `impl fmt::Display for QuestionError` prints the stored reason.
 /// Why:
 ///     `eprintln!` and callers that format errors need the plain sentence.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// QuestionError.prototype.toString = function () { return this.message; };
@@ -263,7 +263,7 @@ impl fmt::Display for QuestionError {
 ///     `impl Error for QuestionError` marks the type as a standard Rust error.
 /// Why:
 ///     Callers can use `?` on parsing without naming the concrete error type.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // QuestionError implements Error
@@ -275,7 +275,7 @@ impl Error for QuestionError {}
 /// Why:
 ///     Every refusal of bad input happens before the window opens,
 ///     so no answer line is ever guessed.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function parseLine(line: string): Question // throws QuestionError
@@ -363,7 +363,7 @@ pub fn parse_line(line: &str) -> Result<Question, QuestionError> {
 ///     the fields whose values the window cannot show correctly.
 /// Why:
 ///     Rejecting impossible inputs early keeps the answer meaningful.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function validate(question: Question): Question
@@ -443,7 +443,7 @@ fn validate(question: Question) -> Result<Question, QuestionError> {
 ///     `mod tests;` pulls in the sidecar test file for this module.
 /// Why:
 ///     The repository keeps unit tests in `*_tests.rs` records beside the code.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // import './question.test';

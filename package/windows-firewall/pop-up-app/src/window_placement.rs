@@ -59,6 +59,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetWindowRect,
     HWND_NOTOPMOST,
     HWND_TOPMOST,
+    IsWindowVisible,
     SPI_GETWORKAREA,
     SWP_NOACTIVATE,
     SWP_NOMOVE,
@@ -607,6 +608,23 @@ pub fn place_main_window(
     // const rect = windowRect(handle);
     // ```
     let rect = window_rect(handle)?;
+    // What: Refuse a zero-sized window rectangle.
+    // Why: A window without an area cannot be seen by the person.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (rect.width() <= 0 || rect.height() <= 0) return undefined;
+    // ```
+    if rect.width() <= 0 || rect.height() <= 0 {
+        // What: Report no placed window.
+        // Why: The placement retry then keeps waiting or ends with an error.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return undefined;
+        // ```
+        return None;
+    }
     // What: Compute the right-aligned x position.
     // Why: The window's right edge keeps the margin from the work area's right.
     //
@@ -685,7 +703,32 @@ pub fn place_main_window(
     // ```
     if ok == 0 {
         // What: Return the absent rectangle.
-        // Why: The caller can still keep the shown window.
+        // Why: The caller retries or reports that the window never appeared.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return undefined;
+        // ```
+        return None;
+    }
+    // What: Ask Windows whether the placed window is actually visible.
+    // Why: A hidden window must count as never seen so the program can error instead of answering.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!IsWindowVisible(handle)) return undefined;
+    // ```
+    let visible = unsafe { IsWindowVisible(handle) };
+    // What: Refuse to report success for a hidden window.
+    // Why: The retry loop then keeps trying or ends with the startup error.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (visible === 0) return undefined;
+    // ```
+    if visible == 0 {
+        // What: Return no placed window.
+        // Why: The caller treats a hidden window as not yet shown.
         //
         // In TS you'd write (pseudocode):
         // ```ts

@@ -3,7 +3,7 @@
 //! Why:
 //!     Hostile file names must not add lines,
 //!     reorder text or grow the layout.
-//! 
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! describe('display text', () => { ... });
@@ -15,7 +15,7 @@
 /// the path display helper and the message and signer sentences from this crate.
 /// Why:
 ///     Tests call each helper directly with hostile input.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { clean_display_text, display_path, message_sentence, signer_sentence } from './display_text';
@@ -32,7 +32,7 @@ use crate::display_text::{
 ///     `crate::question::parse_line` turns a question JSON line into typed values.
 /// Why:
 ///     Sentence tests use complete question lines so protocol and address stay in one place.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { parse_line } from './question';
@@ -44,7 +44,7 @@ use crate::question::parse_line;
 ///     tabs and control characters become collapsed spaces.
 /// Why:
 ///     A file name with newlines must not fake a second visual line.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('line breaks and controls become spaces', () => { ... });
@@ -66,7 +66,7 @@ fn line_breaks_and_controls_collapse_to_spaces() {
 ///     Checks that leading and trailing whitespace is removed and repeated spaces collapse.
 /// Why:
 ///     The layout must not shift because of padding characters in a name.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('whitespace trimmed and collapsed', () => { ... });
@@ -90,7 +90,7 @@ fn surrounding_and_repeated_whitespace_is_trimmed() {
 ///     zero-width joiners and byte-order marks disappear without leaving gaps.
 /// Why:
 ///     These invisible characters could reorder the path or hide text.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('direction marks removed', () => { ... });
@@ -112,7 +112,7 @@ fn invisible_direction_and_format_marks_are_removed() {
 ///     Checks that line and paragraph separators also become spaces.
 /// Why:
 ///     Unicode separators render as line breaks in some fonts.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('unicode separators become spaces', () => { ... });
@@ -133,7 +133,7 @@ fn unicode_line_and_paragraph_separators_become_spaces() {
 ///     Checks that multi-byte characters survive cleaning whole.
 /// Why:
 ///     A byte-wise cleaning pass would split `é` and produce broken UTF-8.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('multi-byte characters survive', () => { ... });
@@ -158,7 +158,7 @@ fn multi_byte_characters_are_kept_whole() {
 /// Why:
 ///     Cleaning must stay a linear pass;
 ///     the fixed path area and elision handle the visual fit without cutting valid path text here.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('very long text', () => { ... });
@@ -195,7 +195,7 @@ fn very_long_text_is_cleaned_linearly_and_kept_whole() {
 ///     including cleaning of the signer text and the blank-signer fallback.
 /// Why:
 ///     Both owner wordings and hostile signer text matter for layout safety.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('signer sentences', () => { ... });
@@ -233,7 +233,7 @@ fn signer_sentences_cover_signed_unsigned_and_hostile() {
 ///     and UDP when it is UDP.
 /// Why:
 ///     The person must see what was refused before choosing a narrower scope.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('sentence names address and port', () => { ... });
@@ -272,7 +272,7 @@ fn sentence_names_address_and_port_for_tcp_and_udp() {
 ///     Checks that a long IPv6 address appears whole in the sentence.
 /// Why:
 ///     The window layout must not cut the address the person is deciding about.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('long ipv6 appears whole', () => { ... });
@@ -299,7 +299,7 @@ fn long_ipv6_address_appears_whole_in_the_sentence() {
 ///     first folders and its file name.
 /// Why:
 ///     The end of a long path names the program and must not be cut off.
-/// 
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('long path shortened in middle', () => { ... });
