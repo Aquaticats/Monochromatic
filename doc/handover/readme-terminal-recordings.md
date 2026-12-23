@@ -8,9 +8,7 @@ The design and the whole list are in
 
 ## Held now
 
-No package's README is held.
-The branch `feat/terminal-recording-windows-desktop-video` adds `package/terminal-recording/windows-desktop-video`
-and changes `package/terminal-recording/recorder` until it is merged.
+No package is held.
 
 ## Recorded and merged
 

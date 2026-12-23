@@ -90,7 +90,7 @@ overflow-checks = true
 clap = ">=4.6.10"
 portable-pty = { git = "https://github.com/wezterm/wezterm", rev = "f78f72f2f18bf459561e3681f016365273d3e281" }
 regex = ">=1.13.2"
-rustix = ">=1.1.6"
+rustix = ">=1.1.7"
 serde = ">=1.0.230"
 tempfile = ">=3.27.0"
 tree-sitter = ">=0.27.3"

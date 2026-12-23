@@ -72,9 +72,17 @@ const SYNTHETIC_CAPTURE_BOUND = 2 ** 16;
 const CALLER_ABORT_CHILD_LIFETIME_MS = 1_500;
 
 /**
- How long after the caller abort the test waits before inspecting the child.
+ How often the test looks for a synthetic child's process id marker while it
+ waits for the child to start. One hundredth of the child's finite lifetime,
+ so a started child is seen long before it ends itself.
  */
-const CALLER_ABORT_SETTLE_MS = 100;
+const CHILD_PID_POLL_INTERVAL_MS = CALLER_ABORT_CHILD_LIFETIME_MS / 100;
+
+/**
+ How long the test waits for a synthetic child to record its process id. The
+ product's own sops timeout bounds the same run.
+ */
+const CHILD_PID_WAIT_TIMEOUT_MS = SOPS_TIMEOUT_MS;
 
 /**
  Extra time a late-reply child lives past the real sops timeout.
@@ -174,7 +182,8 @@ type SyntheticChildPaths = {
   readonly executablePath: string;
 
   /**
-   File holding the child's own process id from when it started.
+   File holding the child's own process id, written once its SIGTERM handler is
+   installed.
    */
   readonly pidPath: string;
 
@@ -185,8 +194,9 @@ type SyntheticChildPaths = {
 };
 
 /**
- Writes a finite synthetic executable that ignores SIGTERM, prints a fixed
- reply, records its process id, and marks only a natural end.
+ Writes a finite synthetic executable that ignores SIGTERM, records its process
+ id once that handler is installed, prints a fixed reply, and marks only a
+ natural end.
 
  @param root - disposable directory holding the executable and markers
 
@@ -243,9 +253,9 @@ async function writeSyntheticSops({
     '#!/usr/bin/env node',
     'import { writeFileSync } from "node:fs";',
     `const root = ${JSON.stringify(root,)};`,
-    `writeFileSync(root + '/${fileName}.pid', String(process.pid));`,
     `process.on('SIGTERM', () => { writeFileSync(root + '/${fileName}.sigterm', String(Date.now())); });`,
     'process.stdout.on(\'error\', () => {});',
+    `writeFileSync(root + '/${fileName}.pid', String(process.pid));`,
     `process.stdout.write(${JSON.stringify(stdoutText,)});`,
     `setTimeout(() => { writeFileSync(root + '/${fileName}.finished', String(Date.now())); process.exitCode = 0; }, ${String(lifetimeMilliseconds,)});`,
     '',
@@ -320,6 +330,51 @@ async function childPid(pidPath: string,): Promise<number> {
       pidPath,
       'utf8',
     ),
+  );
+}
+
+/**
+ Waits, bounded, for a synthetic child to record its process id.
+
+ @param pidPath - pid marker path
+
+ @param timeoutMilliseconds - bound on the wait
+
+ @returns numeric process id
+
+ @throws Error when the marker is still absent at the bound
+ */
+async function waitForChildPid(
+  pidPath: string,
+  timeoutMilliseconds: number,
+): Promise<number> {
+  /**
+   Moment the bounded wait started.
+   */
+  const startedAt = performance.now();
+  /* oxlint-disable eslint/no-await-in-loop -- the marker is written by another process, so the test looks again after a pause. */
+  while ((performance.now() - startedAt) <= timeoutMilliseconds) {
+    try {
+      /**
+       Process id the child wrote at startup.
+       */
+      const pid = await childPid(pidPath,);
+      if (Number.isSafeInteger(pid,) && (pid > 0))
+        return pid;
+    }
+    catch (error) {
+      if (!(Error.isError(error,)))
+        throw error;
+      if (!('code' in error))
+        throw error;
+      if (error.code !== 'ENOENT')
+        throw error;
+    }
+    await delay(CHILD_PID_POLL_INTERVAL_MS,);
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  throw new Error(
+    `synthetic child did not record its pid at ${pidPath} within ${String(timeoutMilliseconds,)} ms`,
   );
 }
 
@@ -613,19 +668,29 @@ await describe({
           lifetimeMilliseconds: CALLER_ABORT_CHILD_LIFETIME_MS,
         },);
         const controller = new AbortController();
-        const abortTimer = setTimeout(
-          function abortCaller() {
-            controller.abort(new Error('synthetic caller abort'),);
-          },
-          CALLER_ABORT_SETTLE_MS,
-        );
-        const error = await captureDecryptError({
+        /**
+         Rejection of the decrypt run started before the caller abort.
+         */
+        const decrypt = captureDecryptError({
           sopsPath: fake.executablePath,
           storePath,
           childEnv: readerEnvironment({ home: temp.root, }),
           signal: controller.signal,
         },);
-        clearTimeout(abortTimer,);
+        /**
+         Process id the child leaves behind, taken only once it has recorded it.
+         */
+        let pid: number;
+        try {
+          pid = await waitForChildPid(fake.pidPath, CHILD_PID_WAIT_TIMEOUT_MS,);
+        }
+        catch (error) {
+          controller.abort(new Error('synthetic caller abort',),);
+          await Promise.allSettled([decrypt,],);
+          throw error;
+        }
+        controller.abort(new Error('synthetic caller abort',),);
+        const error = await decrypt;
         expect(error instanceof EnvLocalJsonDecryptError,)
           .toBe(true,);
         if (!(error instanceof EnvLocalJsonDecryptError))
@@ -634,10 +699,6 @@ await describe({
           .toBe('aborted',);
         expect(error.message,)
           .not.toContain(SYNTHETIC_REPLY_MARKER,);
-        /**
-         Process id the child left behind.
-         */
-        const pid = await childPid(fake.pidPath,);
         /**
          Whether the child still exists after the aborted read settled.
          */

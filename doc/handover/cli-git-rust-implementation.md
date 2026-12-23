@@ -66,7 +66,23 @@ the type check and every test of `cli.container-tests`,
 `cli.e2e` and `cli.mutation`.
 Still open:
 
-- The push check of `main` has to pass with the Rust tests it runs now.
+- The push check of `main` is red for reasons that only its job "one status for this commit" names,
+  because the other jobs end as passed when a check inside them failed.
+  Of nine failing parts six were repaired on 2026-12-23
+  and wait for a finished run:
+  the wrapper's tests,
+  `container-limit`,
+  the linter's tests,
+  the plugin bundles,
+  the `pnpr` list and the Oxlint job.
+  `fix/cargo-shadow-cli-suite-passes-on-githubs-machines` and
+  `fix/packages-three-unit-suites-pass-on-githubs-machines` work on two more.
+  The ninth,
+  `lint`,
+  stays red until [issue 6267](https://github.com/Aquaticats/Monochromatic/issues/6267) is decided.
+- The wrapper's test packages lack about 5,170 descriptions the linter asks for.
+  Six writers work on `docs/git-policy-describe-every-item-of-the-test-packages`.
+  Afterwards the lint tasks of these packages have to start `monochromatic-lint`.
 - [Issue 7138](https://github.com/Aquaticats/Monochromatic/issues/7138):
   a new worktree waits a minute or more while every file is recorded,
   and a file a person saves before such a record ends can be lost when the add is interrupted.

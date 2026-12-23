@@ -516,11 +516,18 @@ await describe({
       },
     },),
     it({
-      name: 'isIapNotReadyFailure recognises the two IAP markers and refuses an SSH permission failure',
+      name: 'isIapNotReadyFailure recognises answers from before a command started and refuses every other SSH failure',
       fn: async () => {
         expect(isIapNotReadyFailure("error while connecting [4047: 'failed to lookup instance']",),).toBe(true,);
         expect(isIapNotReadyFailure("error while connecting [4003: 'failed to connect to backend']",),).toBe(true,);
         expect(isIapNotReadyFailure('Permission denied (publickey).',),).toBe(false,);
+        expect(
+          isIapNotReadyFailure('connection timed out during banner exchange\nconnection to unknown port 65535 timed out',),
+        ).toBe(true,);
+        // An `ssh` the caller's own command runs on the machine: that command has started and must not run again.
+        expect(
+          isIapNotReadyFailure('connection timed out during banner exchange\nconnection to 192.0.2.7 port 22 timed out',),
+        ).toBe(false,);
       },
     },),
     it({

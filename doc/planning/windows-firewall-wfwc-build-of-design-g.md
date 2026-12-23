@@ -293,6 +293,16 @@ and how each piece is shown to work.
     so whatever they showed there has to be shown again with the mended service.
   - The record of an unfinished take-over was believed without checking who wrote it.
   - A restart of the PC in the middle would have started the older service again.
+  All three are mended and were shown on 2026-12-23 at `ab5c24661f3`:
+  setting up and taking over with `C:\` as Windows sets it and as the owner's PC has it,
+  the made-up record refused or put aside,
+    and a real restart in each of the five steps where the older service is stopped.
+  The numbers come in under a second now,
+    taking over takes 80 to 95 s,
+    and going back 10 to 25 s.
+  A blocked program never got through meanwhile (361 tries).
+    An allowed one failed twice in 328 tries,
+    which is being explained.
 - Signing `wfwc.exe` is settled by [the decision for the desktop app](../decision/desktop-app-code-signing.md):
   as the registered organization,
   never with the maintainer's name,
@@ -302,16 +312,9 @@ and how each piece is shown to work.
   Until then `wfwc` goes out unsigned,
   as the desktop app does,
   and its README says why Windows calls the publisher unknown.
-  An option that decision does not mention,
-  read on 2026-12-23:
-  [SignPath Foundation](https://signpath.org/terms.html) signs open source programs for free,
-  and Windows then names "SignPath Foundation" as the publisher,
-  so no personal name shows either.
-  It asks for a program that is released already,
-  built from its source by an automated build,
-  a manual yes for each release,
-  a page about the signing,
-  and a way to uninstall.
+  Free signing by SignPath Foundation is not open to us yet,
+  because it asks for proof of wide use;
+  the decision says more.
 - Removing `wfwc` is being built since 2026-12-23 on branch `feat/windows-firewall-uninstall`:
   an entry in Installed apps and the command `wfwc uninstall`,
   with one question about the decisions.
