@@ -25,6 +25,8 @@ use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
+/// Import the shared ownership,
+/// condition variable and mutex used between the handle and actor thread.
 use std::sync::{
     Arc,
     Condvar,
