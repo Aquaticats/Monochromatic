@@ -24,10 +24,7 @@
 
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
-import {
-  access,
-  readFile,
-} from 'node:fs/promises';
+import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -37,6 +34,11 @@ import {
 } from './ci-push-checks-types.ts';
 import { rustToolchainChannelFromLock, } from './rust-toolchain-file.ts';
 import { rustLockDirectoriesForLint, } from './lint-monochromatic-lint-rust-locks.ts';
+import {
+  isProgramFile,
+  proxyDirectory,
+  warmDylintDriver,
+} from './lint-monochromatic-lint-warm.ts';
 import { runFetchTask, } from './fetch-rust-dependencies-that-are-missing.ts';
 
 /**
@@ -61,71 +63,11 @@ const LOCK_PATH = 'chromapm.lock.json';
 const WARM_CONFIG_PROBE_FILE = 'package/wg/cli-quicker-exempt/src/main.rs';
 
 /**
- The manifest the warm run lints: the smallest package that exercises the rule, and the one the linter's own ignored host
- test (`host_real_run_over_wg_quicker_exempt`) and the proposal's measurement arms use.
- */
-const WARM_MANIFEST_PATH = 'package/wg/cli-quicker-exempt/Cargo.toml';
-
-/**
- The program that makes a directory of rustup proxies reachable before the repository's shadows.
- */
-const PROXY_PROGRAM = 'rustup';
-
-/**
  The rule options `--print-config` answers with, as far as this program reads them.
  */
 type PrintedConfig = {
   readonly rules?: Readonly<Record<string, { readonly library?: unknown }>>;
 };
-
-/**
- Finds the directory holding the rustup proxies, which is the first `PATH` entry that holds `rustup` itself.
-
- The repository's shadows come earlier on the checkout `PATH`, and a shadow restores no toolchain for the children `cargo
- dylint` starts; the proxies do, from the library directory's toolchain file.
-
- @param pathValue - a `PATH` value
-
- @param holdsProgram - whether a directory holds the program
-
- @returns the first such directory, or {@link NOTHING_FOUND} when `PATH` names none
-
- @example
- ```ts
- const proxies = await proxyDirectory({ pathValue: process.env.PATH ?? '', holdsProgram });
- ```
- */
-export async function proxyDirectory({
-  pathValue,
-  holdsProgram,
-}: {
-  readonly pathValue: string;
-  readonly holdsProgram: (program: string,) => Promise<boolean>;
-},): Promise<Absence<string>> {
-  /**
-   Every directory on `PATH`, in order.
-   */
-  const entries = pathValue.split(':',);
-  /**
-   Whether each directory holds the program, in the same order.
-   */
-  const held = await Promise.all(entries.map(function testEntry(entry,) {
-    return entry === '' ? Promise.resolve(false,) : holdsProgram(join(
-      entry,
-      PROXY_PROGRAM,
-    ),);
-  },),);
-  /**
-   Position of the first directory that holds it.
-   */
-  const at = held.indexOf(true,);
-  if (at === (-1)) return NOTHING_FOUND;
-  /**
-   The first such directory.
-   */
-  const found = entries[at];
-  return found === undefined ? NOTHING_FOUND : present(found,);
-}
 
 /**
  Runs one program and returns its status.
@@ -325,50 +267,6 @@ function isPrintedConfig(value: unknown,): value is PrintedConfig {
 }
 
 /**
- Builds the driver by running the linter's own warm command: `cargo dylint` over the warm package, with the network
- allowed and the lock's toolchain in the environment.
-
- @param library - the closure rule's configured library directory
-
- @param environment - the whole environment the child gets
-
- @returns the warm run's exit status
-
- @example
- ```ts
- const status = await warmDriver({ library: 'package/linter/monochromatic-lint-closure', environment });
- ```
- */
-async function warmDriver({
-  library,
-  environment,
-}: {
-  readonly library: string;
-  readonly environment: NodeJS.ProcessEnv;
-},): Promise<number> {
-  /**
-   The warm environment: the same one the linter gets, minus the offline setting, because this step is the run that fills
-   the caches its children read offline.
-   */
-  const warmEnvironment: NodeJS.ProcessEnv = { ...environment };
-  delete warmEnvironment.CARGO_NET_OFFLINE;
-  return await run({
-    command: [
-      'cargo',
-      'dylint',
-      '--path',
-      library,
-      '--manifest-path',
-      WARM_MANIFEST_PATH,
-      '--',
-      '--locked',
-    ],
-    environment: warmEnvironment,
-    streams: 'quiet',
-  },);
-}
-
-/**
  The repository root: the working directory the target runs in.
  */
 const repository = process.cwd();
@@ -398,29 +296,6 @@ const lockText = await readFile(
  The toolchain the lock installs: the compiler of the library and of its driver.
  */
 const toolchain = rustToolchainChannelFromLock(lockText,);
-
-/**
- Whether a program is a file at that path.
-
- @param program - the program's absolute path
-
- @returns true when the path can be reached
-
- @example
- ```ts
- await isProgramFile('/usr/bin/rustup');
- ```
- */
-async function isProgramFile(program: string,): Promise<boolean> {
-  try {
-    await access(program,);
-    return true;
-  }
-  catch (error) {
-    void String(error,);
-    return false;
-  }
-}
 
 /**
  Where the rustup proxies are, or {@link NOTHING_FOUND} when this machine's `PATH` holds none.
@@ -463,9 +338,10 @@ if (library.present) {
   /**
    The warm run's exit status.
    */
-  const warmStatus = await warmDriver({
+  const warmStatus = await warmDylintDriver({
     library: library.value,
     environment,
+    cwd: repository,
   },);
   if (warmStatus !== 0) {
     console.error(`lint:monochromatic-lint: the Dylint driver warm step exited ${String(warmStatus,)}; the lint run `

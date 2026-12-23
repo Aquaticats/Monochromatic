@@ -32,7 +32,7 @@ export type LintFinding = {
  The severity the linter gives a finding that does not fail a run
  (`Severity` in `package/linter/monochromatic-lint/src/diagnostic.rs`).
  */
-const WARNING_SEVERITY = 'warn';
+export const WARNING_SEVERITY = 'warn';
 
 /**
  The severity the linter gives a finding that fails a run.
