@@ -526,7 +526,8 @@ while every check of the subject stayed green.
 Now the rented check action compiles this package after the subject's own cargo line,
 with the first command of this package's `lint.types` task,
 and `package/git-policy/cli.container-tests/src/remote_prepare_sidecar_check.rs`
-(`sidecar_check_lines_of`, over `SIDECAR_CHECK_WORDS`) holds those words beside its own;
+(`sidecar_check_lines_of`,
+over `SIDECAR_CHECK_WORDS`) holds those words beside its own;
 the action's snapshot carries this package's manifest,
 lock,
 sources,

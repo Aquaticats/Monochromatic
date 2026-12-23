@@ -4364,7 +4364,7 @@ written up in `doc/runbook/zfs-checkout-migration-and-boot-setup.md`.
 `doctor` prints the root-once commands and runs none,
 and `zfs-root shutdown-unmount` runs the pass the gate's `ExecStopPost` stops the machine with.
 The texts themselves are read by a real manager in a throwaway guest only:
-`e2e/zfs-step-19-guest.ts` writes the plan where systemd reads it,
+the checkout boot check (`pants --no-pantsd run //package/git-policy/cli:e2e.zfs-checkout-boot`) writes the plan where systemd reads it,
 has the guest's `systemd-analyze verify` parse each unit file,
 reads each drop-in back from the guest's manager,
 and reboots the guest to read what the boot made of it,
@@ -4582,7 +4582,7 @@ in the order the design gives
 
 The proof is one guest arm
 (`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_shutdown_unmount_guest_tests.rs`,
-driven by `e2e/step-19-guest-arms/shutdown.ts`):
+driven by `package/git-policy/cli.e2e/src/check_guest_checkout_boot_shutdown.rs`):
 an idle clone's mount is unmounted,
 a busy one's is kept and named,
 this boot's readiness is withdrawn before either,
@@ -4634,9 +4634,6 @@ because every root run and boot would make the checkout private again.
 No command opens `/dev/zfs` or writes a checkout for this,
 so nothing here runs on your machine,
 and the guest arm beside the folder proves the kernel half.
-The `changeover` arm of `e2e/zfs-step-19-guest.ts` rehearses replacing an older root copy,
-the shared checkout and a removal under a following copy,
-the next boot and the way back.
 Whether the provisional systemd trigger stays is the guest measurement the accepted design asks for,
 and this release ships neither the trigger nor its findings.
 
@@ -10127,7 +10124,8 @@ and the command that finishes it says nothing about what its copy left out.
 The commands below run in the repository that holds the crate,
 [Aquaticat/Monochromatic][repository],
 from the repository top level.
-Every task runs through `pants --no-pantsd`, with `export-codegen` for an `adhoc_tool` target and `run` for a `run_shell_command` target.
+Every task runs through `pants --no-pantsd`,
+with `export-codegen` for an `adhoc_tool` target and `run` for a `run_shell_command` target.
 
 ```sh
 # Run from the repository top level.
@@ -10240,11 +10238,15 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   and the gate's image and the guests' release builds set their own settings,
   so neither of those is reached by these two tables.
 - This package formats with the root `rustfmt.toml` through its `format.rust` task
-  (`pants --no-pantsd export-codegen //package/git-policy/cli:format.rust`, an `adhoc_tool` running `cargo fmt`),
+  (`pants --no-pantsd export-codegen //package/git-policy/cli:format.rust`,
+  an `adhoc_tool` running `cargo fmt`),
   unlike the Rust packages that carry a `lint.rustfmt` task.
-  Its sources were not laid out that way before: `cargo fmt --check` in the gate image reported 1975 files on 2026-11-19,
+  Its sources were not laid out that way before:
+  `cargo fmt --check` in the gate image reported 1975 files on 2026-11-19,
   on `main` as much as on any branch.
-  The checks this package keeps are the tasks listed here, `format.rust`, and the repository linter.
+  The checks this package keeps are the tasks listed here,
+  `format.rust`,
+  and the repository linter.
 - Every process a unit test starts dies with the test thread,
   however the test ends:
   start helpers with `spawn_owned` in `src/the_real_git_and_the_stand_ins_a_control_starts/git_fixtures_shared_by_the_controls.rs`,
@@ -10667,9 +10669,9 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   which writes a lockfile before it checks again.
   It exits nonzero when any locked check failed.
 - `native.ts-checks` runs this package's checks:
-  `test.unit` (the Rust tests of `cli.container-tests`, `cli.e2e` and `cli.mutation`;
-  the package has no TypeScript unit test any more),
-  its type check `lint.types` and its lint `lint.oxlint`,
+  `test.unit` (the Rust tests of `cli.container-tests`,
+  `cli.e2e` and `cli.mutation`)
+  and its type check `lint.types`,
   or any tasks the command line names,
   each in its own capped systemd scope and all at once,
   and prints one line per check.
@@ -10856,10 +10858,8 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
   or `GIT_POLICY_GATE_WORKTREE`) at the commit `main` points at now,
   then starts a gate there labelled `<worktree name minus gate->-on-<sha>`,
   so the log names the commit it tested,
-  and starts the package's three checks on that same worktree:
-  `test.unit`,
-  `lint.types`,
-  and `lint.oxlint`,
+  and starts the package's two checks on that same worktree,
+  `test.unit` and `lint.types`,
   which is the owner's answer of 2026-11-30
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   "Where the wrapper package's TypeScript checks start").
@@ -10904,7 +10904,7 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
   whatever that status was:
   the gate's own answer is that line,
   never this command's exit status.
-  After the gate's lines come the answers of the three checks started beside it,
+  After the gate's lines come the answers of the two checks started beside it,
   read from the folder the gate's own unit names,
   so a gate with no checks beside it,
   which is every gate started by hand or by an older command,
@@ -10936,7 +10936,7 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
 ### The gate on a rented machine
 
 One task runs the same four steps of the gate on a machine this round rents,
-with the package's three checks beside them,
+with the package's two checks beside them,
 and answers with the gate's own status:
 `native.rented.gate`
 (`package/git-policy/cli.container-tests/src/bin/run_remote_gate.rs`).
@@ -10979,12 +10979,12 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   refuses an unpushed commit here with the command that pushes it,
   falls back to pushing this worktree's tracked files with one line when the remote does not answer,
   runs the gate's own steps there,
-  starts the package's three checks beside them,
+  starts the package's two checks beside them,
   streams the machine's output
   and ends with the status of the whole thing:
   zero only when the gate's own program,
   the four controls of a PID namespace its suite's container cannot run,
-  and all three checks answered zero.
+  and both checks answered zero.
   A check that ended non-zero,
   one stopped at the deadline it was given,
   and one that left no answer at all are each printed with the check's own name
@@ -11073,7 +11073,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   (`package/git-policy/cli.container-tests/src/container_image_gate_limits.rs`);
   what a rented run does not carry is this workstation's systemd unit caps,
   which exist because that machine is shared.
-- `checks <machine>` runs only the three checks,
+- `checks <machine>` runs only the two checks,
   which is what a round runs while it mends one.
   It lays the tree down itself by checking out the full commit from the anonymous remote (or unpacking the pushed
   snapshot when the remote did not answer),
@@ -11087,7 +11087,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   as `gate_stream_log_of` in `package/git-policy/cli.container-tests/src/remote_machine_log_names.rs` builds it,
   so a `gate` call and a `checks` call of one machine at once never read each other's lines or status line.
   A call destroys its machine once its verdict is known and its logs are copied off,
-  for a green call, a red call and a call that stops with an error after the machine was made or found,
+  for a green call,
+  a red call and a call that stops with an error after the machine was made or found,
   because a rented machine bills by the second until it is destroyed;
   `--keep-machine` keeps it for a caller that will use it again at once,
   and the call's last line says the machine is billed until it is destroyed.
@@ -11112,7 +11113,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   because the log,
   the samples
   and the timeline on a machine a gate has run on are that run's,
-  so what a checks call reports is its three checks' own answers,
+  so what a checks call reports is its two checks' own answers,
   as `remote_gate_main` in `package/git-policy/cli.container-tests/src/remote_verdict_gate.rs` decides it.
   The status line prints the status the script stamped into the log as the run's end mark,
   so it shows the run's status whenever the run finished;
@@ -11264,15 +11265,14 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   A check that passed prints its status alone;
   a check that failed prints its status and then the lines that name the failure and the tail of its output,
   which is what a person reads.
-  The tasks are this package's three checks when the command line names none:
-  `test.unit` (the Rust tests of `cli.container-tests`, `cli.e2e` and `cli.mutation`),
-  `lint.types`,
-  and `lint.oxlint`,
-  which are the three a batch gate's launcher starts beside the gate.
+  The tasks are this package's two checks when the command line names none:
+  `test.unit` (the Rust tests of `cli.container-tests`,
+  `cli.e2e` and `cli.mutation`) and `lint.types`,
+  which are the two a batch gate's launcher starts beside the gate.
   Every positional argument is a task to run instead,
   so the same run serves any package a change touched.
   `--results-directory <path>` makes the run leave its answer where a workstation gate's verdict reads it:
-  a rented gate reads the same three answers out of the marks the checks write into their own log,
+  a rented gate reads the same two answers out of the marks the checks write into their own log,
   because a rented machine has no user manager for these scopes,
   which `checks_answer_lines_of` in `package/git-policy/cli.container-tests/src/remote_verdict_verdict.rs` reads,
   and what it makes of them is in `doc/a-rented-gates-exit-status-counts-its-run-and-its-checks-2026-12-06.md`:

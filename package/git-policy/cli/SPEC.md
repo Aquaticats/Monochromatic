@@ -22360,7 +22360,9 @@ and the lane that ran it goes on looking at repositories.
 `src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/the_hold_on_the_index_lock.rs` places `index.lock` with the service's marker in the file from the first instant.
 Its hold and ownership check are in `holding_the_lock_after_it_is_placed.rs`
 and `is_the_lock_still_ours.rs`,
-its staging files, marker, watch and placement are in `staging_files_of_the_lock.rs`,
+its staging files,
+marker,
+watch and placement are in `staging_files_of_the_lock.rs`,
 `service_index_marker.rs`,
 `watching_the_lock_folder.rs` and `putting_the_marked_file_in_place_as_the_lock.rs`,
 and its attempts are in `attempts_and_waiting_for_the_index_lock.rs`,

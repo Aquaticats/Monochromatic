@@ -515,8 +515,8 @@ Each scenario's fixture modules under `package/git-policy/cli.e2e/src/` keep tha
 such as `scenario_kept_evidence_git_fixture.rs` and `scenario_claim_settlement_fixture.rs`,
 rather than one shared declaration.
 A rename source is a selected path for the trace replay's planned operations
-(`trace_replay_planning.rs`, `trace_replay_execution.rs`)
-and a removed path as well,
+(`trace_replay_planning.rs`,
+`trace_replay_execution.rs`) and a removed path as well,
 so a fixture that names both keeps them in first-seen order.
 
 ## A control of a migrated tree expects the program's own record folder to change
@@ -551,7 +551,8 @@ which hands a commit to the commit service of the checkout it runs in,
 has this account's user manager start one for that checkout,
 and points the shared program link at itself as it does.
 Measured 2026-11-27 (issue 6620):
-the package's TypeScript checks task (then run through `mise`, now `pants --no-pantsd run //package/git-policy/cli:native.ts-checks`) committed in four fixture checkouts,
+the package's TypeScript checks task (then run through `mise`,
+now `pants --no-pantsd run //package/git-policy/cli:native.ts-checks`) committed in four fixture checkouts,
 each at `~/temp/agent/git-policy-gate-main-tip-<random>/repo`,
 through that wrapper;
 the manager started four `monochromatic-git-policy-cli@<instance>` services for them at 14:31:32,
@@ -570,8 +571,7 @@ because the service is the only writer of a commit.
 So a fixture that commits starts the standing Git and never the wrapper,
 in an environment that names neither `DBUS_SESSION_BUS_ADDRESS` nor `XDG_RUNTIME_DIR`,
 and that gives a runtime directory of the fixture's own where the fixture has one to name.
-`bin/fixture-git-environment-for-tests.ts` re-exports the one definition of it,
-`package/test-harness/core/src/git-fixture-environment-for-tests.ts`,
+The one definition of it for TypeScript is `package/test-harness/core/src/git-fixture-environment-for-tests.ts`,
 which every package's tests can import at `@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts`;
 that module is the shared answer,
 as `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/reaching_the_service_of_a_worktree/session_runtime_directory_and_bus_address.rs` is for the controls.
@@ -1680,7 +1680,9 @@ so the writer runs this test before the commit;
 the push check runs this suite after a push changes what it reads,
 and a new file left unplaced would make that check red.
 When the placement reader in `package/git-policy/cli.container-tests/src/source_placement_the_row_of_a_files_own_module.rs` lists a module with no placement or one naming another folder,
-it refuses a file with no row of the planning data, no module of its folder whose name it begins, no one target for its folder and no row under `package/git-policy/cli/layout-placement/decided/`.
+it refuses a file with no row of the planning data,
+no module of its folder whose name it begins,
+no one target for its folder and no row under `package/git-policy/cli/layout-placement/decided/`.
 Add the decided row to a file under `package/git-policy/cli/layout-placement/decided/`,
 keyed by the path with the data's `native/` level in front.
 and sharpen its `why` when the file's reason is narrower than the folder's sentence.
@@ -1787,7 +1789,9 @@ ten bindings that shadowed another or did not need their box in the library,
 and a `return` its tests left out (issue 6705).
 
 A round that writes or moves a line behind a feature name runs that feature's task
-(`native.clippy.test-only-switches`, `native.clippy.start-probe-raised-deadline`, `native.clippy.measurement` or `native.clippy.without-zfs-retry` in `package/git-policy/cli/BUILD`)
+(`native.clippy.test-only-switches`,
+`native.clippy.start-probe-raised-deadline`,
+`native.clippy.measurement` or `native.clippy.without-zfs-retry` in `package/git-policy/cli/BUILD`)
 as well as the plain `pants --no-pantsd export-codegen //package/git-policy/cli:native.clippy`
 (`cargo clippy --locked --offline --all-targets -- -D warnings`),
 because the gate's Clippy step and every plain run compile without a feature
@@ -2486,8 +2490,11 @@ so each count below is the controls one fact removed from that figure:
 
 - **a `pants` and a `launcher` a task can start.**
   The built-file conflict controls rebuild conflicted files by running a configured task in a separate folder
-  (`binary_built_files_in_conflict_tests.rs`, whose fixture stands in a `pants` program),
-  and the package's tasks start `pants` and, on the gate machine, `launcher`.
+  (`binary_built_files_in_conflict_tests.rs`,
+  whose fixture stands in a `pants` program),
+  and the package's tasks start `pants` and,
+  on the gate machine,
+  `launcher`.
   The shared preparation installs the Pants release `chromapm.lock.json` pins
   (`pants_lines_of` in `package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_lines.rs`),
   links it at `/usr/local/bin/pants` and `/usr/bin/pants`,
@@ -2902,7 +2909,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend b
 ```
 
 A gate call destroys its machine once the verdict is known and the logs are copied off,
-for a green call, a red call and a call that stops with an error after the machine was made or found,
+for a green call,
+a red call and a call that stops with an error after the machine was made or found,
 because a rented machine bills by the second until it is destroyed.
 `--keep-machine` keeps it for a caller that will use it again at once,
 and the call's last line says it is billed until it is destroyed.
@@ -2919,7 +2927,7 @@ A whole gate's call ends with the status of three parts,
 and zero means all three answered zero.
 The three are the gate's own program,
 the four controls of a PID namespace its suite's container cannot run,
-and the package's three checks.
+and the package's two checks.
 Each check's answer is the mark its own subshell writes as it ends.
 So a check that ended non-zero,
 one the deadline stopped,
@@ -2980,7 +2988,7 @@ as they are in the gate's script:
 root unpacking the tree,
 or installing the workspace's dependencies with the account's home in `HOME`,
 leaves files under that home that the account's own tools cannot write,
-and each of the three checks then answers,
+and each of the two checks then answers,
 rather than running,
 `failed create_dir_all: ~/.local/state/mise/trusted-configs` and `Permission denied (os error 13)`.
 The other way the defect could have been answered is a refusal that names the call which prepares the machine,
@@ -3115,11 +3123,12 @@ and each needs a program the four everyday actions never start:
   (both answered `podman version 6.2.1` on 2026-12-01),
   and copies its own seccomp profile to `/usr/share/containers/seccomp.json`,
   which is the file the gate's containers derive theirs from.
-- the three checks are the workspace's tasks,
+- the two checks are the workspace's tasks,
   started by `pants --no-pantsd` through the environment launcher:
-  `test.unit` runs the Rust tests of `cli.container-tests`, `cli.e2e` and `cli.mutation`
-  (the package has no TypeScript unit test any more),
-  while `lint.types` and `lint.oxlint` run the workspace's TypeScript tools through Node,
+  `test.unit` runs the Rust tests of `cli.container-tests`,
+  `cli.e2e` and `cli.mutation`,
+  and `lint.types` runs `cargo check`.
+  Two of those tests start Node programs of this repository,
   so the machine needs the Node release `chromapm.lock.json` pins (`node_lines` in `package/git-policy/cli.container-tests/src/remote_prepare_gate_prepare_script.rs`),
   the `pnpm` release that lock pins (the same tarball the shared preparation already unpacks),
   and the Pants release and environment launcher the shared preparation already installs.
