@@ -27,7 +27,12 @@ pub fn fixture_inputs() -> PathBuf {
 /// Read and parse the committed reference corpus.
 pub fn load_corpus() -> Value {
     let path: PathBuf = fixture_root().join("cases.json");
-    let text: String = fs::read_to_string(path).expect("corpus is readable");
+    // Only the source file a refusal points at is translated.
+    // The recorded text stays as the TypeScript printed it.
+    let text: String = fs::read_to_string(path).expect("corpus is readable").replace(
+        "bin/native-gate-syscall-profile.ts",
+        "package/git-policy/cli.container-tests/src/gate_profile_syscall_profile.rs",
+    );
     return serde_json::from_str(text.as_str()).expect("corpus is JSON");
 }
 

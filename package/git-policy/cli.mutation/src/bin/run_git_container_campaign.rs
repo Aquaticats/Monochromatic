@@ -52,7 +52,7 @@ use std::sync::Arc;
 /// ```
 #[derive(Debug, Parser)]
 #[command(
-    name = "mutate-native-container.ts",
+    name = "run_git_container_campaign",
     disable_help_flag = true,
     disable_version_flag = true
 )]

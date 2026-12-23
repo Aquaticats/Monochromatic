@@ -4,9 +4,6 @@
   "description": "Verification harness of the native Git policy wrapper (the Rust crate monochromatic-git-policy-cli).",
   "type": "module",
   "private": true,
-  "bin": {
-    "git-policy-native-mutation": "bin/mutate-native-container.ts"
-  },
   "devDependencies": {
     "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",

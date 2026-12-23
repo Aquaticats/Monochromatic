@@ -1,9 +1,7 @@
 //! Digest and size checks for the committed gate live build reference corpus.
 
 use std::fs;
-use std::path::PathBuf;
 
-use git_policy_cli_container_tests::container_image_base_image_constants::repository_root;
 use git_policy_cli_container_tests::container_image_sha256::sha256_hex;
 use serde_json::Value;
 
@@ -28,17 +26,14 @@ fn check_entries(
 }
 
 #[test]
-fn fixture_index_digests_match_sources_and_committed_files() {
+fn fixture_index_digests_match_committed_files() {
     let index: Value = read_fixture_json("index.json");
     assert_eq!(
         index["captureRevision"].as_str(),
         Some("ed8b96805ecc855b16cfc8b14467d8f2feaca7a6"),
         "capture revision"
     );
-    let sources: &Vec<Value> = index["sources"].as_array().expect("sources are an array");
-    check_entries(sources, repository_root().as_path());
     let fixtures: &Vec<Value> =
         index["fixtures"].as_array().expect("fixtures are an array");
     check_entries(fixtures, fixture_directory().as_path());
-    let _root: PathBuf = repository_root();
 }

@@ -3,9 +3,8 @@
  the command running.
 
  The command must lead a process group of its own, which is what `detached: true` gives it when it is spawned: a signal
- sent to a group reaches the helpers the command started, and one sent to the command alone leaves them running. Two
- callers rely on that, and both spawn their commands detached for this reason
- (`package/git-policy/cli/bin/native-release-host-control-run.ts`, `native-verification-process.ts`).
+ sent to a group reaches the helpers the command started, and one sent to the command alone leaves them running.
+ `native-verification-process.ts` relies on that and spawns its commands detached for this reason.
  */
 import type { ChildProcess, } from 'node:child_process';
 
