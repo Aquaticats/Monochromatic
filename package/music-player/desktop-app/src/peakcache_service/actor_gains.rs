@@ -163,7 +163,8 @@ pub(super) struct GainFillState {
     /// What:
     ///     `preload_pending_after_unlock` says a limit raised while locked owes a preload when the cache unlocks.
     /// Why:
-    ///     Nothing may preload against a locked cache, and the unlock must still run the preload and walk.
+    ///     Nothing may preload against a locked cache,
+    ///     and the unlock must still run the preload and walk.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -894,7 +895,9 @@ impl ActorState {
     ///     `fn requeue_startable_tracks(&mut self)` rebuilds the pending priority path list from the remembered preference.
     /// Why:
     ///     After a lock or a raised limit the page keys stay cached,
-    ///     and only missing startable paths are queued in saved track, page, then visible order.
+    ///     and only missing startable paths are queued in saved track,
+    ///     page,
+    ///     then visible order.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

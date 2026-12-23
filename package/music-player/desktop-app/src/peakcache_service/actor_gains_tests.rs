@@ -799,7 +799,8 @@ fn locked_lookup_fills_the_startable_track_first(
 /// What:
 ///     `a_locked_lookup_keeps_the_startable_queue_when_the_table_is_empty` starts with no table entry.
 /// Why:
-///     Even an empty table cleared the startable queue, so the unlock walked in listing order.
+///     Even an empty table cleared the startable queue,
+/// so the unlock walked in listing order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
