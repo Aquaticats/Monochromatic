@@ -83,6 +83,24 @@ import android.content.pm.ServiceInfo
 // ```
 import android.os.Build
 
+// What:     `import androidx.annotation.OptIn` declares that this file knowingly uses media3's unstable API.
+// Why:      `DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID` is marked unstable.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { OptIn } from "androidx/annotation";
+// ```
+import androidx.annotation.OptIn
+
+// What:     `import androidx.media3.common.util.UnstableApi` names the marker annotation for unstable media3 API.
+// Why:      the notification id constant carries that marker.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { UnstableApi } from "media3/common/util";
+// ```
+import androidx.media3.common.util.UnstableApi
+
 // What:     `import androidx.core.app.NotificationCompat` builds notifications compatibly back to API 26.
 // Why:      the minSdk is 26, below the platform builder's modern API levels.
 //
@@ -111,15 +129,16 @@ import androidx.core.app.ServiceCompat
 // ```
 import androidx.media3.session.DefaultMediaNotificationProvider
 
-// What:     `private val PLAYBACK_RESUME_NOTIFICATION_ID` is the notification id the service posts while waiting.
-// Why:      one named value keeps the promotion and media3's replacement on the same notification id.
+// What:     `private fun playbackResumeNotificationId()` reads media3's default notification id.
+// Why:      one function keeps the promotion and media3's replacement on the same notification id.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const PLAYBACK_RESUME_NOTIFICATION_ID = DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID;
+// function playbackResumeNotificationId(): number { return DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID; }
 // ```
-/** Notification id of the short foreground notice, shared with media3's default media notification. */
-private val PLAYBACK_RESUME_NOTIFICATION_ID: Int = DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID
+@OptIn(UnstableApi::class)
+/** Returns media3's default media notification id, shared with the waiting foreground notice. */
+private fun playbackResumeNotificationId(): Int = DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID
 
 // What:     `private const val PLAYBACK_RESUME_CHANNEL_ID` names this notice's own silent channel.
 // Why:      it keeps the waiting notice apart from media3's channel and from the analysis channel.
@@ -226,7 +245,7 @@ internal fun promoteMediaButtonStartToForeground(service: Service) {
     }
     ServiceCompat.startForeground(
         service,
-        PLAYBACK_RESUME_NOTIFICATION_ID,
+        playbackResumeNotificationId(),
         buildPlaybackResumeNotification(service),
         foregroundType,
     )
