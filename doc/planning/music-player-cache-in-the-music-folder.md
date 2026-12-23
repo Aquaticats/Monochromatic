@@ -162,34 +162,165 @@ So one text serves both readers:
 - Encryption and the keystore stay on the page:
   they change nothing the reader has to know here.
 
-Drafts of the texts,
+The owner:
+"Different situation gets a different message."
+So each has a text of its own,
+and the app says only what it knows:
+the system's error,
+the kind of file system and how it is connected tell most of them apart.
+Where they do not,
+the last text is used,
+and no cause is guessed.
+
+Drafts,
 each with **OK** and **Learn more**:
 
-- Android's media library.
-  "Playing from Android's media library.
-  Track levels and your place stay in this app,
-  on this phone.
-  To keep them with your music and use them on your other devices,
-  open your music folder instead."
-- A disc.
-  "Playing from a disc.
-  Track levels and your place stay in this app,
-  and are there again when you insert this disc."
-- A shared folder,
-  a disk mounted read-only,
-  or a folder of someone else.
-  "This folder is read-only.
-  Track levels and your place stay in this app,
-  on this device.
-  If the folder becomes writable,
-  they are kept with your music and your other devices can use them."
-- Android,
-  a folder for which only reading was allowed.
-  "This app can read this folder but not change it.
-  Track levels and your place stay in this app,
-  on this phone.
-  To keep them with your music,
-  open the folder again and allow changes."
+#### Android's media library
+
+Recognized by no folder being chosen.
+
+> **Playing from Android's media library.**
+> Track levels and your place stay in this app,
+> on this phone.
+> To keep them with your music and use them on your other devices,
+> open your music folder instead.
+
+#### A folder that Android lets the app read only
+
+Recognized by a folder grant without writing,
+from a storage that could be written.
+
+> **This app may read this folder,
+> but not change it.**
+> Track levels and your place stay in this app,
+> on this phone.
+> To keep them with your music,
+> open the folder again and allow changes.
+
+#### A folder of an app that takes no files
+
+Recognized by the document provider not offering to create files;
+the text names that app.
+
+> **Files from this app can be played,
+> but not added to.**
+> Track levels and your place stay in the player,
+> on this phone.
+
+#### A disc
+
+Recognized by the file system of a disc,
+or a disc drive.
+
+> **Playing from a disc.**
+> Track levels and your place stay in this app,
+> and are there again when you insert this disc.
+
+#### A snapshot or a disk image
+
+Recognized by a snapshot folder,
+a read-only subvolume,
+or an image connected as a drive.
+
+> **This is a snapshot,
+> so nothing in it can change.**
+> Track levels and your place stay in this app,
+> on this computer.
+
+For an image the first words are "This is a disk image".
+
+#### A shared folder
+
+Recognized by a network file system,
+with the write refused.
+
+> **This shared folder is read-only for you.**
+> Track levels and your place stay in this app,
+> on this computer.
+> If whoever shares it lets you add files,
+> the levels are kept with the music,
+> for everyone who plays from it.
+
+#### A drive connected read-only
+
+Recognized by the connection itself being read-only,
+never seen otherwise.
+
+> **This drive is connected read-only.**
+> Track levels and your place stay in this app,
+> on this computer.
+> Once it is connected with write access,
+> they are kept with your music.
+
+#### A card or stick with its lock on
+
+Recognized by the device itself reporting write protection.
+
+> **This card is write-protected.**
+> Track levels and your place stay in this app.
+> To keep them with your music,
+> slide the lock on its side and insert it again.
+
+#### A format the system cannot write
+
+Recognized by the file system being one this system only reads,
+such as NTFS on macOS.
+
+> **This system can read this drive's format,
+> but not write it.**
+> Track levels and your place stay in this app,
+> on this computer.
+
+#### Another account's folder
+
+Recognized by the write refused by permissions on a local drive that can be written.
+
+> **This folder belongs to another account.**
+> Track levels and your place stay in this app,
+> in your account.
+
+#### Anything else
+
+Recognized by none of the others.
+
+> **The app can't add files to this folder.**
+> Track levels and your place stay in this app,
+> on this device.
+> The system's reason:
+> Permission denied.
+
+The last words are the system's own message.
+
+Three more are changes that somebody may not know of,
+so their texts say what has happened,
+and come each time it happens:
+
+#### A drive that turned read-only while in use
+
+Recognized by a write failing with the read-only error after earlier ones worked.
+
+> **This drive has just become read-only.**
+> Your music keeps playing,
+> and new track levels stay in this app for now.
+> Systems can do this when a drive reports errors,
+> so it is worth checking the drive and your backup.
+
+#### A folder that could be written before
+
+Recognized by a refused write where this installation has a cache file.
+
+> **The app can no longer add files to this folder.**
+> It still uses the track levels that are there.
+> New ones,
+> and your place,
+> stay in this app until it can.
+
+#### A full drive
+
+Recognized by the system's error for no space or an exceeded quota.
+
+> **This drive is full.**
+> New track levels and your place stay in this app until there is room.
 
 It comes once for a place:
 once for the media library,
@@ -200,11 +331,6 @@ nothing has to be ticked.
 What was closed is remembered without a readable folder name.
 Settings states it in one line for as long as it is true,
 with the same link and without a warning sign.
-
-Two cases are faults and get a message of their own,
-which does say what helps:
-a folder that could be written before and no longer can,
-and a disk that is full.
 
 **Learn more** opens a page of this repository on GitHub,
 written for people who use the player and not for its developers.
@@ -244,6 +370,17 @@ But it has no folder that is the library,
 so there is no place for the cache beside the music.
 
 How it looks is shown to the owner in pictures from the running apps before it is settled.
+
+## Open: a shared folder that can be written
+
+The listening state goes into the music folder,
+readable,
+by the owner's decision.
+In a folder that several people write to,
+each of them can then see what the others played last.
+The device's file carries a random number and no name,
+but in a household that hides little.
+This is put to the owner before anything is built.
 
 ## What has to be tried before it is built
 
