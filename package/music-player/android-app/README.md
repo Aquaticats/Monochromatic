@@ -276,6 +276,28 @@ They cover the Compose call sites that no pure function can reach:
   and the icon-only button keeps a 48 dp target and speaks `Open`.
   The header measures a probe of the labelled action before it decides,
   so the cases count only the placed nodes.
+- the Memory for track levels setting (D144),
+  in `TrackLevelMemorySettingWiringTest` on the folded cover,
+  the unfolded inner panel and the dark scheme,
+  at 100 and 200 percent text,
+  and in `TrackLevelMemoryLimitRuntimeTest` and `TrackLevelMemoryLimitTest`:
+  the supporting line,
+  the Automatic size,
+  the power-of-two steps,
+  the typed number and its selection,
+  Enter,
+  Done,
+  leaving the field,
+  Escape and Back,
+  the digit-only rule,
+  the range clamp,
+  the reset state,
+  the 48 dp targets,
+  the outline at rest,
+  the spoken names,
+  the keyboard reaching every control,
+  the player shortcuts staying off while typing,
+  and the one applier function called at start and at each change and not otherwise.
 
 The waits for a scroll or for a background measure pass use `waitUntil` with a wall-clock limit,
 and every `@Test` has a `timeout`,
@@ -299,6 +321,31 @@ The wiring cases add about 13 s to the full unit run (measured from the result f
 The rule is to measure and cache on disk and cache in memory aggressively,
 and only evict what doesn't fit.
 [The shared core](../truepeak-core/README.md#peak-cache) names the memory cap.
+
+`TruePeakGain.setMemoryLimit(megabytes)` takes whole megabytes or `null` for Automatic
+and sends a non-waiting message to the native service actor.
+The actor applies `PrivacyCacheLibrary::set_cap` and the gain table's `set_budget`
+from the same `cache_budget::split` budget.
+`TruePeakGain.memoryLimitSizesMegabytes()` returns the automatic whole-MB size
+and the largest whole-MB size the device allows without opening the service.
+A limit chosen before the service exists stays in memory
+and is used from the first cache opening.
+The limit is not persisted by these functions.
+
+Lowering the limit evicts cache chunks and gain-table entries at once.
+Raising it preloads cache records again at idle
+and restarts the library walk when the gain table had been full.
+A failed save during the change is logged
+and the chosen limit stays in force.
+
+The actor caches the startable keys of the playing and open pages
+while the page,
+listing,
+saved track and visible Search rows stay unchanged,
+so a scroll derives keys only for what changed.
+A failed cache-records preload keeps held gains,
+lets the library walk continue with ordinary lookups,
+and retries preload at the next save.
 
 ## Early cache start and locked selections
 
@@ -413,6 +460,38 @@ Turn it on to use the light palette while the system is dark and the dark palett
 The player remembers the switch in its session preferences and follows subsequent system changes.
 Text stays at the system size.
 
+## Memory for track levels in Settings
+
+A Memory group holds the **Memory for track levels** row.
+Its supporting line reads **Automatic,
+up to N MB on this device** while Automatic holds the setting,
+or **Up to N MB** once a size was chosen.
+Automatic is the smaller of 100 MB and one hundred twenty-eighth of the device's memory,
+and the setting's range runs from 1 MB to the device's memory.
+The control has a minus button,
+an outlined number cell with the unit MB that can be typed,
+a plus button and **Reset to Automatic**,
+which is active only while a size was chosen.
+Minus and plus move to the next smaller or larger power of two in MB.
+A tap selects the old number;
+Done,
+Enter or leaving the field applies it;
+Escape and Back put the old one back;
+only digits are accepted,
+an out-of-range number becomes the nearest allowed one,
+and an empty field keeps the old value.
+While Automatic holds,
+the number shows Automatic's size,
+and touching a button or typing chooses a size.
+The choice is stored in the session preferences,
+where a missing or unreadable value reads as Automatic,
+and is applied once at start and at each change through `applyTrackLevelMemoryLimit` in
+[`TrackLevelMemoryLimitApplier.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackLevelMemoryLimitApplier.kt).
+Every target is at least 48 by 48 dp,
+TalkBack reads the number with its name,
+value and unit and each button with its action and target size,
+and the player's shortcuts do not fire while the number is being typed.
+
 ## Licenses in Settings
 
 Settings ends with an About group whose Licenses row opens the license notices of the app.
@@ -447,12 +526,15 @@ Select a template to switch back or use Back or Escape to close Settings.
 Each group uses a fixed circle with a darker symbol of the same hue.
 Templates uses cyan,
 Playback pink,
-Appearance orange and About blue.
+Appearance orange,
+Memory purple and About blue.
 Invert theme has a half-filled circle.
 
 The Settings rows carry the Material Symbols `queue_music`,
 `play_circle`,
-`autoplay` and `license` icons,
+`autoplay`,
+`memory` and `license` icons,
+the memory stepper's buttons carry `remove` and `add`,
 and the switch thumb carries `check` and `close`,
 embedded as vector path data in [`SettingsIcons.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsIcons.kt).
 The icons are Apache License 2.0 material from `google/material-design-icons`,

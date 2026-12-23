@@ -383,4 +383,82 @@ impl PageCatalog {
         return out;
     }
 
+    /// What:
+    ///     `pub(super) fn page_count(&self) -> usize` reports how many pages the current scan listed.
+    /// Why:
+    ///     The gain-table fill walks the catalog page by page and stops after the last page.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pageCount(): number { return this.pages.length; }
+    /// ```
+    pub(super) fn page_count(&self) -> usize {
+        // What:     Return the number of stored pages.
+        // Why:      The walk's cursor compares against this count.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.pages.length;
+        // ```
+        return self.pages.len();
+    }
+
+    /// What:
+    ///     `pub(super) fn path_at(&self, page_slot: usize, row_index: usize) -> Option<&PathBuf>` borrows one row's path.
+    /// Why:
+    ///     The gain-table fill reads paths in catalog order without copying the whole listing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pathAt(pageSlot: number, rowIndex: number): string | undefined { return this.pages[pageSlot]?.rows[rowIndex]?.path; }
+    /// ```
+    pub(super) fn path_at(
+        &self,
+        page_slot: usize,
+        row_index: usize,
+    ) -> Option<&PathBuf> {
+        // What:     Look up the page and then the row, answering absence when either is missing.
+        // Why:      The fill cursor may run past the end of the current listing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.pages[pageSlot]?.rows[rowIndex]?.path;
+        // ```
+        return self
+            .pages
+            .get(page_slot)
+            .and_then(|page| return page.rows.get(row_index))
+            .map(|row| return &row.path);
+    }
+
+    /// What:
+    ///     `pub(super) fn listed_of_path(&self, path: &Path) -> Option<&PrivacyCacheListed>` borrows the listing of a
+    ///     listed path.
+    /// Why:
+    ///     A fresh folder listing can be compared with the old row so a changed file drops its gain-table entry.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// listedOfPath(path: string): PrivacyCacheListed | undefined {
+    ///   const slot = this.rowOfPath.get(path); return slot ? this.pages[slot[0]].rows[slot[1]].listed : undefined;
+    /// }
+    /// ```
+    pub(super) fn listed_of_path(
+        &self,
+        path: &Path,
+    ) -> Option<&PrivacyCacheListed> {
+        // What:     Find the row slot and borrow its stored listing.
+        // Why:      The caller compares sizes and modified times before dropping a gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const slot = this.rowOfPath.get(path); return slot ? this.pages[slot[0]].rows[slot[1]].listed : undefined;
+        // ```
+        let (page_slot, row_index) = self.row_of_path(path)?;
+        return self
+            .pages
+            .get(page_slot)
+            .and_then(|page| return page.rows.get(row_index))
+            .map(|row| return &row.listed);
+    }
 }

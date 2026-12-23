@@ -24,7 +24,6 @@ use crate::service_views::{
     UnitView,
     ViewPayload,
 };
-use super::gain_table::ViewListingRow;
 
 /// Import the actor state this module extends.
 use super::ActorState;
@@ -323,40 +322,27 @@ impl ActorState {
         payload: ViewPayload,
     ) -> bool {
         let unit = payload.unit.clone();
-        let count = payload.listed.len();
-        // What:     Copy the previous view's address and metadata pairs before it is replaced.
-        // Why:      Files whose metadata changed or that left the view must lose their gain-table entries.
+        // What:     Build the new view and take the previous view back out of the map.
+        // Why:      Comparing the two views directly avoids copying every old row's address,
+        //           metadata and page at each rescan.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const oldEntries = this.views.get(unit)?.listed.map((listed, i) => [uris[i], listed]) ?? [];
+        // const nextView = new UnitView(payload);
+        // const oldView = this.views.remove(unit);
         // ```
-        let old_entries: Vec<ViewListingRow> = match self.views.get(&unit) {
-            Some(view) => {
-                let mut collected: Vec<ViewListingRow> = Vec::with_capacity(view.listed.len());
-                for (index, listed) in view.listed.iter().enumerate() {
-                    let (Some(uri), Some(page)) = (view.uris.get(index), view.page_of_index(index)) else {
-                        continue;
-                    };
-                    collected.push(ViewListingRow {
-                        uri: uri.clone(),
-                        listed: listed.clone(),
-                        page: page.to_owned(),
-                    });
-                }
-                collected
-            }
-            None => Vec::new(),
-        };
-        self.views.insert(unit.clone(), UnitView::new(payload));
+        let next_view: UnitView = UnitView::new(payload);
+        let count: usize = next_view.listed.len();
+        let old_view: Option<UnitView> = self.views.remove(&unit);
+        self.views.insert(unit.clone(), next_view);
         // What:     Drop stale gain-table entries and restart this unit's table fill for the new view.
         // Why:      A replaced or removed file must stop answering its old gain.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.noteGainTableViewChanged(unit, oldEntries);
+        // this.noteGainTableViewChanged(unit, oldView);
         // ```
-        self.note_gain_table_view_changed(&unit, &old_entries);
+        self.note_gain_table_view_changed(&unit, old_view.as_ref());
         tracing::info!(unit = %unit, files = count, "android cache view registered");
         if self.unlocked {
             return true;

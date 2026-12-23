@@ -253,17 +253,16 @@ fn the_sizes_serialize_under_their_session_keys() {
     }
 }
 
-/// The compact summary lists all four sizes in row order and fits the Settings row;
-/// the spoken summary names each text with its size.
+/// The summary says whether the sizes are the defaults while the spoken summary names each text with its size.
 #[test]
-fn the_summary_lists_all_four_sizes_in_row_order() {
-    assert_eq!(TextSizes::default().summary(), "20 · 20 · 14 · 14 px");
+fn the_summary_says_default_or_custom_and_the_spoken_summary_names_each_size() {
+    assert_eq!(TextSizes::default().summary(), "Default sizes");
     assert_eq!(
         TextSizes::default().spoken_summary(),
         "Pane titles 20 pixels, Group heading letter 20 pixels, Folder names 14 pixels, Track titles 14 pixels"
     );
     let changed = TextSizes::default().with(TextElement::TrackTitle, MAX_TEXT_SIZE_PX);
-    assert_eq!(changed.summary(), "20 · 20 · 14 · 32 px");
+    assert_eq!(changed.summary(), "Custom sizes");
     assert!(
         changed
             .spoken_summary()

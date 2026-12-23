@@ -35,6 +35,9 @@ pub(crate) enum Read {
         path: PathBuf,
         /// One-shot channel carrying the answer.
         reply: SyncSender<Option<Decision>>,
+        /// Controller thread to wake after the answer is sent,
+        /// or `None` when the caller waits on the reply channel itself.
+        wake: Option<Thread>,
     },
     /// Check which of `paths` already carry an exact cached decision.
     KnownPaths {
@@ -75,6 +78,17 @@ pub(crate) enum Read {
     RefreshListings {
         /// Paths whose current metadata should replace their catalog listing.
         paths: Vec<PathBuf>,
+    },
+    /// Replace the tracks that can start next and queue their gain-table fill.
+    SetStartableTracks {
+        /// The saved or playing track,
+        /// or `None` when no track is selected.
+        current: Option<PathBuf>,
+        /// One track path on the open page,
+        /// or `None` when no page is open.
+        page_anchor: Option<PathBuf>,
+        /// Visible search-result tracks.
+        visible: Vec<PathBuf>,
     },
     /// Look up a page's rows as one view using its full-listing clusters.
     LookupPage {
@@ -171,5 +185,15 @@ pub(crate) enum Read {
         entered: SyncSender<()>,
         /// Channel whose message or close ends the hold.
         release: std::sync::mpsc::Receiver<()>,
+    },
+    #[cfg(test)]
+    /// Store one test-seeded gain in the actor's table and reply once it is visible.
+    SeedGainForTest {
+        /// Path whose gain is seeded.
+        path: PathBuf,
+        /// Linear gain stored for the path.
+        gain: f32,
+        /// One-shot channel answered after the table write.
+        reply: SyncSender<()>,
     },
 }

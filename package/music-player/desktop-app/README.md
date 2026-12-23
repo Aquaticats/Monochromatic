@@ -106,8 +106,13 @@ a single watched Source Root and broad codec coverage.
    per-track true-peak normalization,
    always on.
    Each track's true (inter-sample) peak is measured by oversampling,
-   and the track plays at a single constant gain that brings that peak down to a
+   and the track plays at the gain that brings that peak down to a
   -1 dBTP ceiling (the EBU R128 / ATSC A/85 true-peak ceiling).
+   A new track,
+   a staged next track and a reload start at their own gain at once;
+   a gain that arrives during a track moves the playing level by at most 1 dB per second of played sound,
+   up or down,
+   and the user's volume stays immediate.
    Normalization is attenuate-only:
    tracks already below the ceiling are left untouched,
    and a quiet track is never boosted (which would risk a sudden loud level).
@@ -134,12 +139,42 @@ a single watched Source Root and broad codec coverage.
    On a wider page they read the folders on screen,
    with read-ahead two screens in the scroll direction and one behind.
    Writes save about two seconds after the last change and at most ten seconds after the first.
-   The current track never makes playback wait.
-   On a cache miss it starts at once with the safe -1 dBTP ceiling gain while a dedicated worker measures it
-   (`src/peak_swap.rs`).
-   When the measured gain lands,
-   future decoded samples swap to it,
-   and already-buffered fallback-gain samples are not flushed.
+   The cache actor fills an in-memory table of measured track gains as soon as the cache unlocks,
+   in this order:
+   the saved track,
+   the folder being played,
+   the open page,
+   visible search results,
+   then the rest of the library in slices that visit a bounded number of rows
+   and leave other actor requests answered in between.
+   The table is bounded by its share of the cache cap from `truepeak_core::cache_budget::split`,
+   keys each track by its path bytes so names with invalid bytes stay apart,
+   keeps the tracks that can start next at the bound,
+   and is read on a track start's own thread without waiting for the actor.
+   The startable message names the current track and one open-page anchor and carries only visible rows;
+   a cached page is not looked up again,
+   and a scroll adds at most newly visible rows.
+   A new measurement replaces its entry,
+   and a file that was replaced or removed drops it.
+   A locked cache leaves the table empty and never records an unmeasured answer.
+   The sweep's page reads already fill the table from the decisions the cache returns.
+   At idle after the first screen and the gains of the tracks that can start next,
+   the actor calls `Library::preload` one bounded slice at a time,
+   and again at idle after a save,
+   then fills the rest of the table from the records it brought in without restarting a finished walk.
+   A failed preload read keeps the held gains and retries at the next save.
+   A track start never waits for the cache actor.
+   A start that finds its saved gain in the table begins at that gain and asks the cache for the cached peak
+   by message so the deck line still shows it.
+   On a table miss it starts at once at the safe -1 dBTP ceiling gain while a dedicated worker asks the cache
+   and measures the file only when the cache has nothing (`src/peak_swap.rs`).
+   A gain that lands after the start moves the playing level through `LateGainChange` by at most 1 dB per second;
+   already-buffered samples drain at their own level,
+   and pausing,
+   seeking or changing the volume stays immediate.
+   The staged next track takes its gain from the table when it is staged and is not moved by the current track's
+   late gain;
+   a seek back to the audible track resumes its limited level change instead of jumping to its table gain.
    The background sweep measures the queue's non-current tracks with one worker per logical core at idle scheduling
   priority,
    skips exact cached results,
@@ -996,7 +1031,8 @@ except while a number is being typed,
 when Escape restores the old number first.
 Changing the window width while the page is open switches between the two forms without closing the page.
 Selecting another Settings row from the wide list leaves the Text size page for that row's editor.
-The summary line under the row names all four current sizes and follows every change at once.
+The summary line under the row says `Default sizes` while all four are at their defaults and `Custom sizes` otherwise,
+and follows every change at once.
 
 The Playback group is one switch row in the same 72 px form:
 the `autoplay` icon circle,
@@ -1055,8 +1091,9 @@ while in a narrow window the page fills the window with a Back control.
 Back and Escape leave the page as they do the Licenses page,
 except that Escape while a number is being typed restores that number first.
 Resizing the window while the page is open switches between the two forms with the same page state.
-The list row's supporting line shows the four sizes in force in row order (such as `20 · 20 · 14 · 14 px`) and updates with every change in the page,
-and its spoken description names each text and its size.
+The list row's supporting line says `Default sizes` while all four are at their defaults and `Custom sizes` otherwise,
+and updates with every change in the page,
+and its spoken description still names each text and its size.
 
 The page has one row for each of the four texts:
 
@@ -1072,13 +1109,25 @@ The page has one row for each of the four texts:
 Each row is the shared `NumberStepper` component in `ui/number_stepper.slint`,
 which knows nothing about text sizes and takes its label,
 unit,
+spoken unit,
 value,
-limits and fixed cell widths from its caller,
+limits,
+fixed cell width,
+step and button descriptions from its caller,
 so the memory setting (D144) can reuse it.
 It has a 48 by 48 px minus button,
-a 60 by 48 px number cell showing the value and its `px` unit,
+a 60 by 48 px number cell showing the value and its `px` unit centred together with even space on both sides,
 and a 48 by 48 px plus button,
 in a fixed 156 px row width so no digits or value changes move anything and the four rows line up.
+The caller gives the cell width for what it shows:
+six digits with `MB` needs a wider cell,
+and the number and unit centre in that width in the same way.
+The number cell has a 1 px outline in the `outline` role at rest,
+the role the player uses for unselected controls,
+and while a number is being typed it changes to a 2 px `primary` outline over a `surface-high` fill,
+so the field reads as an input before focus and typing differs from rest by color,
+weight and fill;
+keyboard focus still draws the player's focus ring and changes nothing else (D117).
 In a page under 404 px wide the stepper sits under the name and the row grows to hold both.
 The Reset text sizes row sits under the four sizes and puts them all back to their defaults with one save;
 at the defaults it is faded,
@@ -1118,6 +1167,9 @@ and on the number,
 whose role is a spinbox,
 a name and value such as "Track titles,
 14 pixels" with the value "14 pixels" and the 10 to 32 limits.
+The stepper's step for assistive technology and each button's spoken description are properties its caller sets,
+so the memory setting can pass a step and wording such as "Larger,
+to 128 megabytes".
 The four sizes are four flat keys of the session file (`text_size_pane_title_px`,
 `text_size_group_heading_px`,
 `text_size_folder_name_px` and `text_size_track_title_px`).
@@ -1162,8 +1214,14 @@ the saves,
 the target sizes,
 the fixed row geometry,
 and the layout at 10 and at 32 px in both forms.
-The `text-size` session of the `desktop-e2e` package still drives the earlier in-place stepper row and was not changed with the desktop app
-in this worktree.
+`ui_number_stepper_window_tests.rs` checks the centring of the number and unit for a text size and for six-digit megabytes in the caller's width,
+and the step and button descriptions the caller sets.
+The `text-size` session of the `desktop-e2e` package drives the Text size page in the nested compositor,
+steps sizes with Left and Right,
+types a number,
+clamps one and restores one with Escape,
+resets with the Reset row,
+and checks the saved sizes after a restart.
 
 ## Search and scale
 

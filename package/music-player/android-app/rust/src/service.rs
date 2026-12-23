@@ -45,6 +45,9 @@ use crate::service_views::ViewPayload;
 /// Handle methods that queue requests for the actor.
 #[path = "service_handle.rs"]
 mod handle;
+/// Handle method that queues the memory limit change without waiting for a reply.
+#[path = "service_handle_memory.rs"]
+mod handle_memory;
 /// Handle methods that queue page reads for the actor.
 #[path = "service_handle_pages.rs"]
 mod handle_pages;
@@ -213,6 +216,13 @@ pub(crate) enum Read {
         /// Named pages plus the saved track and visible rows that can start next.
         request: StartableRequest,
     },
+    /// The memory limit for the cache and gain table,
+    /// sent without a reply.
+    SetMemoryLimit {
+        /// Chosen whole megabytes,
+        /// or `None` for Automatic.
+        megabytes: Option<usize>,
+    },
     /// A host-test hold that keeps the actor busy until the test drops its release sender.
     #[cfg(test)]
     Hold {
@@ -341,6 +351,12 @@ pub struct TruePeakService {
     /// Why:
     ///     A track start asks this handle for its saved gain at once without sending a message or waiting.
     gain_table_reader: GainsOfTracksReader,
+    /// What:
+    ///     Resident cache cap in bytes this service opened with in a test build.
+    /// Why:
+    ///     The pre-service limit test checks the service's first opening used the pending chosen cap.
+    #[cfg(test)]
+    opened_with_cap: usize,
 }
 
 /// Read one track's saved gain from the table without waiting for the actor thread.
@@ -369,6 +385,51 @@ impl TruePeakService {
         // return this.gainTableReader.gain(trackGainKey(address));
         // ```
         return self.gain_table_reader.gain(track_gain_key(address));
+    }
+
+    /// Report the gain table's current entry capacity in a test build.
+    /// What:
+    ///     `pub(crate) fn gain_table_capacity_for_test(&self) -> usize` reads the capacity carried by the current
+    ///     table snapshot.
+    /// Why:
+    ///     The async memory-limit test waits until the actor's queued limit changed the table bound.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// gainTableCapacityForTest(): number { return this.gainTableReader.entryCapacity(); }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn gain_table_capacity_for_test(&self) -> usize {
+        // What:     Read the entry capacity from the handle's lock-free table reader.
+        // Why:      The reader observes the actor's resized snapshot without a queue message.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.gainTableReader.entryCapacity();
+        // ```
+        return self.gain_table_reader.entry_capacity();
+    }
+
+    /// Report the resident cache cap this service opened with in a test build.
+    /// What:
+    ///     `pub(crate) fn opened_cap_for_test(&self) -> usize` returns the byte cap chosen before the service opened.
+    /// Why:
+    ///     The pre-service limit test proves the first cache opening used the pending limit.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// openedCapForTest(): number { return this.openedWithCap; }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn opened_cap_for_test(&self) -> usize {
+        // What:     Copy the stored initial cap out for the test to compare with the chosen limit.
+        // Why:      The cap value is the one the actor passed to the cache library's open call.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.openedWithCap;
+        // ```
+        return self.opened_with_cap;
     }
 }
 

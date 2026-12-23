@@ -13,15 +13,18 @@ package dev.monochromatic.musicplayer
 import android.content.Context
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowLog
 
 /** Bounded seconds the case waits for the application's worker to reach the cache start. */
 private const val START_LIMIT_SECONDS: Long = 5L
@@ -39,6 +42,9 @@ private class RecordingApplication : MusicPlayerApplication() {
     /** Thread that ran the cache service start, or null before it ran. */
     val startThread: AtomicReference<Thread?> = AtomicReference(null)
 
+    /** Memory limits applied before the cache service start ran, as the applier logged them. */
+    val limitsAppliedBefore: AtomicReference<List<String>> = AtomicReference(emptyList())
+
     /** Latched when the cache service start runs. */
     val started: CountDownLatch = CountDownLatch(1)
 
@@ -49,6 +55,7 @@ private class RecordingApplication : MusicPlayerApplication() {
     /** Records the thread on which the application asked the cache service to start. */
     override fun startCacheService() {
         startThread.set(Thread.currentThread())
+        limitsAppliedBefore.set(ShadowLog.getLogsForTag("TrackLevelMemoryLimit").map { line -> line.msg })
         started.countDown()
     }
 
@@ -76,5 +83,25 @@ class MusicPlayerApplicationCacheStartTest {
         val observed: Thread? = app.startThread.get()
         assertNotNull("the cache service start ran", observed)
         assertNotEquals("the cache service start ran on the main thread", Looper.getMainLooper().thread, observed)
+    }
+
+    /** The saved memory limit is applied before the cache service starts, so the cache opens under it. */
+    @Test(timeout = 10_000L)
+    fun theSavedMemoryLimitIsAppliedBeforeTheCacheServiceStarts() {
+        TrackLevelMemoryLimitProcess.resetForTests()
+        SessionStore.saveTrackLevelMemoryLimit(context, TrackLevelMemoryLimit.Chosen(megabytes = 64))
+        ShadowLog.clear()
+        /** Application under test with a recording cache start. */
+        val app = RecordingApplication()
+        try {
+            app.attach(context)
+            app.onCreate()
+            assertTrue("the application asked the cache service to start", app.started.await(START_LIMIT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(listOf("apply track level memory limit given=64 MB"), app.limitsAppliedBefore.get())
+        } finally {
+            SessionStore.saveTrackLevelMemoryLimit(context, TrackLevelMemoryLimit.Automatic)
+            TrackLevelMemoryLimitProcess.resetForTests()
+            TruePeakGain.setMemoryLimit(megabytes = null)
+        }
     }
 }

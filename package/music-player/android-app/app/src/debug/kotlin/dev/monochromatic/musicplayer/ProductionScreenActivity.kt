@@ -234,6 +234,17 @@ private const val SCENE_SEARCH_NONE: String = "search-none"
 /** Scene name of the Settings page. */
 private const val SCENE_SETTINGS: String = "settings"
 
+// What:     `private const val SAMPLE_DEVICE_MEMORY_MB: Int = 8_192` is the invented memory the debug Settings
+//           page shows.
+// Why:      The debug host holds no real device memory read, so the invented page shows Automatic at 64 MB.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SAMPLE_DEVICE_MEMORY_MB = 8192;
+// ```
+/** Invented device memory in megabytes that bounds the debug Settings page's memory setting. */
+private const val SAMPLE_DEVICE_MEMORY_MB: Int = 8_192
+
 // What:     `private const val SCENE_TEMPLATE_EDITOR: String = "template-editor"` draws the Track rows editor.
 // Why:      The captures need the editor open on the Track rows template with the stand-in values.
 //
@@ -648,6 +659,10 @@ private fun productionScreenHost(startWithPicker: Boolean, scene: String) {
                 onBack = {},
                 onOpenTemplate = {},
                 onOpenLicenses = {},
+                trackLevelMemoryLimit = dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit.Automatic,
+                deviceMemoryMb = SAMPLE_DEVICE_MEMORY_MB,
+                onChooseTrackLevelMemoryLimit = {},
+                onTrackLevelMemoryEdit = {},
             )
             SCENE_TEMPLATE_EDITOR -> templateEditor(
                 state = TemplateEditorState.initial(emptyList()).open(TemplateKind.TRACK_ROWS),

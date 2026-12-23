@@ -239,7 +239,15 @@ impl Controller {
             );
             return false;
         }
-        self.prepare_peak_for_path(&path);
+        // What:     Keep the audible track's gain movement state before preparing the staged track.
+        // Why:      A seek back to the audible track restores this state so its level keeps moving at 1 dB/s.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const previousGainChange = this.gainChange.clone();
+        // ```
+        let previous_gain_change = self.gain_change.clone();
+        self.prepare_peak_for_path(&path, spec);
         self.source = Some(source);
         self.spec = Some(spec);
         self.clock.mark_boundary();
@@ -252,6 +260,7 @@ impl Controller {
             path,
             spec,
             previous_spec,
+            previous_gain_change,
         });
         return true;
     }
@@ -291,6 +300,14 @@ impl Controller {
         tracing::info!(path = %staged.path.display(), "the next track is audible now");
         self.clock.cross_boundary();
         self.emit_now_playing(&staged.path, staged.spec.duration_secs);
+        // What:     Tell the actor which tracks can now start next after the hand-over moved the current track.
+        // Why:      The table keeps the newly playing folder and page ahead of the rest of the library.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.tellStartableTracks();
+        // ```
+        self.tell_startable_tracks();
         return true;
     }
 
@@ -324,7 +341,25 @@ impl Controller {
             }
         };
         tracing::info!(path = %path.display(), "seek while the next track was staged; back to the audible track");
-        self.prepare_peak_for_path(&path);
+        // What:     Retire the staged track's pending measurement and invalidate its generation.
+        // Why:      Its worker belongs to the cancelled next track and must not change the audible track's gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.peakGeneration += 1; this.retirePendingPeak(); this.pendingPeak = null;
+        // ```
+        self.peak_generation = self.peak_generation.wrapping_add(1);
+        self.retire_pending_peak();
+        self.pending_peak = None;
+        self.pending_start_decision = None;
+        // What:     Restore the audible track's gain movement state that was saved when staging started.
+        // Why:      The level continues from where it was toward its late target instead of jumping to the table gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.gainChange = staged.previousGainChange;
+        // ```
+        self.gain_change = staged.previous_gain_change;
         self.source = Some(source);
         self.spec = Some(staged.previous_spec);
         return true;

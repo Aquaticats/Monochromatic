@@ -194,6 +194,18 @@ mod error;
 #[cfg(target_os = "android")]
 mod fingerprint;
 /// What:
+///      `mod cache_budget_jni;` declares the JNI export answering the automatic and largest memory-limit MB sizes.
+///  It compiles on host too so the Robolectric suite checks the same Kotlin sizes call the device uses.
+/// Why:
+///       Settings needs the limit range without a cache service,
+///      and the memory rule stays in the shared core.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as cacheBudgetJni from "./cache_budget_jni";
+/// ```
+mod cache_budget_jni;
+/// What:
 ///      `mod jni_call;` declares the JNI environment helper submodule (the sibling file `jni_call.rs`).
 /// Why:
 ///       jni 0.22 only lends an `Env` inside a closure;
@@ -204,6 +216,17 @@ mod fingerprint;
 /// import * as jniCall from "./jni_call";
 /// ```
 mod jni_call;
+/// What:
+///      `mod service_memory_limit;` declares the whole-MB memory limit to byte budget conversion.
+///  It compiles on host too because the sizes JNI export and host tests use the same rule.
+/// Why:
+///       Service creation and the actor's limit message must split the chosen cap with one calculation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as serviceMemoryLimit from "./service_memory_limit";
+/// ```
+mod service_memory_limit;
 /// What:
 ///      `mod logging;` declares the logcat subscriber submodule (the sibling file `logging.rs`).
 ///  It installs the `tracing` -> Android logcat sink once,

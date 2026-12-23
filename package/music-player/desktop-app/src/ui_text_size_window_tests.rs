@@ -386,7 +386,7 @@ fn show_sizes(
 fn the_text_size_row_opens_the_page_beside_the_list_in_a_wide_window() {
     let app = settings_at(WIDE_WIDTH);
     let summary = app.get_text_size_summary().to_string();
-    assert_eq!(summary, "20 · 20 · 14 · 14 px", "the list row summarizes the four sizes compactly");
+    assert_eq!(summary, "Default sizes", "the list row says the sizes are the defaults");
     let spoken = app.get_text_size_spoken().to_string();
     assert!(spoken.contains("Pane titles 20 pixels"), "the row speaks each name, got {spoken:?}");
     assert!(spoken.contains("Track titles 14 pixels"), "the row speaks the last size, got {spoken:?}");
@@ -521,7 +521,7 @@ fn the_page_follows_a_width_change_between_its_two_forms() {
 #[test]
 fn a_size_change_shows_at_once_in_the_page_and_the_list_beside_it() {
     let app = page_at(WIDE_WIDTH);
-    assert_eq!(app.get_text_size_summary(), "20 · 20 · 14 · 14 px");
+    assert_eq!(app.get_text_size_summary(), "Default sizes");
     assert!(
         labelled(&app, "Text size")
             .accessible_description()
@@ -534,7 +534,7 @@ fn a_size_change_shows_at_once_in_the_page_and_the_list_beside_it() {
     assert_eq!(number_of(&app, row(0), 21).accessible_value().as_deref(), Some("21 pixels"));
     let summary = labelled(&app, "Text size").accessible_description().unwrap_or_default();
     assert!(summary.contains("Pane titles 21 pixels"), "the list row speaks the new value at once, got {summary:?}");
-    assert_eq!(app.get_text_size_summary(), "21 · 20 · 14 · 14 px", "the list row shows the new value at once");
+    assert_eq!(app.get_text_size_summary(), "Custom sizes", "the list row says the sizes are custom at once");
 }
 
 /// What:
@@ -569,7 +569,7 @@ fn clicking_the_number_starts_typing_with_the_old_value_selected_and_enter_appli
     assert_eq!(sizes().get(TextElement::PaneTitle), 15);
     assert_eq!(saves(), vec![TextSizes::default().with(TextElement::PaneTitle, 15)]);
     assert_eq!(focus_label(&app), "text-size-0-number");
-    assert_eq!(app.get_text_size_summary(), "15 · 20 · 14 · 14 px");
+    assert_eq!(app.get_text_size_summary(), "Custom sizes");
     assert!(
         labelled(&app, "Text size")
             .accessible_description()
@@ -892,7 +892,7 @@ fn a_saved_typed_size_is_the_same_record_as_a_button_change() {
     tap(&app, "Enter");
     assert_eq!(saves(), vec![TextSizes::default().with(TextElement::FolderName, 17)]);
     assert_eq!(number_of(&app, row(2), 17).accessible_label().as_deref(), Some("Folder names, 17 pixels"));
-    assert_eq!(app.get_text_size_summary(), "20 · 20 · 17 · 14 px");
+    assert_eq!(app.get_text_size_summary(), "Custom sizes");
     assert!(
         labelled(&app, "Text size")
             .accessible_description()
@@ -927,8 +927,10 @@ fn the_window_starts_at_the_default_sizes_and_saves_nothing() {
     assert_eq!(global_sizes(&app), [20.0, 20.0, 14.0, 14.0]);
     assert_eq!(sizes(), TextSizes::default());
     assert!(app.get_text_sizes_default());
-    assert_eq!(app.get_text_size_summary(), "20 · 20 · 14 · 14 px");
+    assert_eq!(app.get_text_size_summary(), "Default sizes");
     assert!(app.get_text_size_spoken().contains("Pane titles 20 pixels"));
+    assert!(app.get_text_size_spoken().contains("Group heading letter 20 pixels"));
+    assert!(app.get_text_size_spoken().contains("Folder names 14 pixels"));
     assert!(app.get_text_size_spoken().contains("Track titles 14 pixels"));
     assert!(saves().is_empty());
 }

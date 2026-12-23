@@ -70,6 +70,72 @@ pub fn transient_for(
     return floor.max(spare);
 }
 
+/// Compute the transient sort budget for any chosen resident cap from the device's current memory.
+/// What:
+///     `pub fn transient_for_cap(cap: usize) -> usize` reads the available memory once
+///     and returns `transient_for(cap, available)`,
+///     or `cap / 4` when `sysinfo` fails to answer.
+/// Why:
+///     The settings screen can choose a cap other than the automatic one,
+///     and the chosen cap still needs the same transient rule as the automatic cap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function transientForCap(cap: number): number {
+///   const ram = readRam();
+///   return ram === undefined ? Math.floor(cap / 4) : transientFor(cap, ram[1]);
+/// }
+/// ```
+pub fn transient_for_cap(cap: usize) -> usize {
+    // What:     Read the current RAM snapshot once.
+    // Why:      The chosen cap's transient budget follows the available memory of this device.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ram = readRam();
+    // ```
+    let ram: Option<(u64, u64)> = read_ram();
+    // What:     Answer the transient budget through the shared fallback helper.
+    // Why:      One helper keeps the automatic and chosen paths' failed-read fallback equal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return transientForCapFor(cap, ram);
+    // ```
+    return transient_for_cap_for(cap, ram);
+}
+
+/// Compute the transient sort budget for a resident cap from a possibly failed RAM snapshot.
+/// What:
+///     `transient_for_cap_for(cap, Some((total, available)))` returns `transient_for(cap, available)`;
+///     `transient_for_cap_for(cap, None)` returns `cap / 4`.
+///     The `Option<(u64, u64)>` (sibling returning a sentinel pair) keeps a failed read distinct from a real size.
+/// Why:
+///     Separating the failed-read case from the OS query lets tests check the fallback without a failing system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function transientForCapFor(cap: number, ram: [bigint, bigint] | undefined): number {
+///   return ram === undefined ? Math.floor(cap / 4) : transientFor(cap, ram[1]);
+/// }
+/// ```
+pub(crate) fn transient_for_cap_for(
+    cap: usize,
+    ram: Option<(u64, u64)>,
+) -> usize {
+    // What:     Match the RAM snapshot and choose the available-memory or floor budget.
+    // Why:      A missing answer must still give the documented quarter-cap floor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return ram === undefined ? cap / 4 : transient_for(cap, ram[1]);
+    // ```
+    return match ram {
+        Some((_total, available)) => transient_for(cap, available),
+        None => cap / 4,
+    };
+}
+
 /// Read total and available RAM from the operating system.
 /// What:
 ///     `read_ram` returns `Some((total, available))` in bytes when `sysinfo` answers,

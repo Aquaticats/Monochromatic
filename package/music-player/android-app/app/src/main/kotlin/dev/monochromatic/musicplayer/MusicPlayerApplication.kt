@@ -53,6 +53,15 @@ open class MusicPlayerApplication : Application() {
 
     /** Loads the native library and reads the preference files, logging each step's outcome and time. */
     private fun warmUp() {
+        // What:     `SessionStore.startReading(this)` has Android read the settings file on a thread of its own.
+        // Why:      The saved memory limit must be known before the cache service starts, and that start must not wait
+        //           for the disk: the file is read while the native library loads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const settings = storage.readAll(); // not awaited here
+        // ```
+        SessionStore.startReading(this)
         /** Start of the native library load. */
         val nativeStart: Long = System.nanoTime()
         /** Whether the native library loaded, which the cache service needs before it can exist. */
@@ -67,6 +76,24 @@ open class MusicPlayerApplication : Application() {
                 "native library load failed ms=${(System.nanoTime() - nativeStart) / NANOS_PER_MILLI}",
                 expectedFailure,
             )
+        }
+        // What:     `TrackLevelMemoryLimitProcess.ensureStarted(...)` applies the saved memory limit once at start.
+        // Why:      D144 applies the saved limit at process start, and the process-wide runtime later serves every
+        //           change and every activity recreation without applying the start limit again. It comes before the
+        //           cache service, so the cache opens under the saved limit and fills no more than that.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { startMemoryLimit(this, deviceMemoryMegabytes(this)); }
+        // catch (e) { Log.e(TAG, "memory limit start failed", e); }
+        // ```
+        try {
+            TrackLevelMemoryLimitProcess.ensureStarted(
+                context = this,
+                deviceMemoryMb = deviceMemoryMegabytes(this),
+            )
+        } catch (expectedFailure: Throwable) {
+            Log.e(WARM_UP_TAG, "memory limit start failed", expectedFailure)
         }
         // What:     `if (nativeLoaded) { startCacheService() }` creates the cache service after the library loads.
         // Why:      the cache unlocks and fills its gain table as early as the process allows, all on this worker.

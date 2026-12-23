@@ -662,3 +662,43 @@ fn newer_visible_lookup_request_wins_and_bursts_do_not_pile_up() {
     drop(cache);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// The startable message carries the current track and visible rows,
+/// never every path on the open page.
+/// What:
+///     `the_startable_message_carries_only_the_current_track_and_visible_rows` counts the paths the actor received.
+/// Why:
+///     Copying every page path on the controller's thread made a scroll and a start grow with page and library size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Queue 120 tracks with all 120 on the open page, send 4 visible rows, count carried path entries == 5.
+/// ```
+#[test]
+fn the_startable_message_carries_only_the_current_track_and_visible_rows() {
+    const PAGE_TRACKS: usize = 120;
+    const VISIBLE_ROWS: usize = 4;
+    let root = unique_visible_root("startable-paths");
+    let cache = CacheHandle::open_at(root.join("cache"));
+    let mut controller = Controller::new(Box::new(|_| {}), None, cache.clone());
+    let tracks: Vec<PathBuf> = (0..PAGE_TRACKS)
+        .map(|index| return root.join(format!("track{index:03}.flac")))
+        .collect();
+    controller.queue.set_tracks(tracks.clone());
+    controller.queue.play_index(10);
+    controller
+        .queue
+        .set_page_scope((0..PAGE_TRACKS).collect());
+    controller.visible_paths = tracks[20..20 + VISIBLE_ROWS].to_vec();
+    let before = cache.read_stats();
+    controller.tell_startable_tracks();
+    let after = cache.read_stats();
+    assert_eq!(
+        after.startable_path_entries_received - before.startable_path_entries_received,
+        (1 + VISIBLE_ROWS) as u64,
+        "the compact message carries one current track and the visible rows only"
+    );
+    drop(controller);
+    drop(cache);
+    let _ = std::fs::remove_dir_all(&root);
+}

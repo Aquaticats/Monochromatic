@@ -66,15 +66,15 @@ impl ActorState {
         // const { gainTable } = cacheBudget.split(cacheBudget.current()[0]);
         // const table = GainsOfTracksHeldInMemory.new(gainTable);
         // ```
-        let (cap, _transient) = cache_budget::current();
+        let (cap, transient) = cache_budget::current();
         let gain_table: GainsOfTracksHeldInMemory =
             GainsOfTracksHeldInMemory::new(cache_budget::split(cap).gain_table);
-        // What:     Delegate to the constructor that accepts the prepared gain table.
+        // What:     Delegate to the constructor that accepts the prepared gain table and initial cap.
         // Why:      One state layout serves production's shared reader and tests' default table.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return ActorState.newWithGainTable(library, keystore, known, source, clock, sink, table);
+        // return ActorState.newWithGainTable(library, keystore, known, source, clock, sink, table, cap);
         // ```
         return Self::new_with_gain_table(
             library,
@@ -84,6 +84,8 @@ impl ActorState {
             retry_clock,
             keystore_answer_sink,
             gain_table,
+            cap,
+            transient,
         );
     }
 
@@ -106,6 +108,8 @@ impl ActorState {
         retry_clock: KeystoreRetryClock,
         keystore_answer_sink: KeystoreAnswerSink,
         gain_table: GainsOfTracksHeldInMemory,
+        memory_cap: usize,
+        memory_transient: usize,
     ) -> Self {
         // What:     `let gain_table_reader = gain_table.reader();` clones a read handle before the writer moves in.
         // Why:      The actor keeps a reader for presence checks, and production's service handle keeps its own.
@@ -148,6 +152,8 @@ impl ActorState {
             gain_table,
             gain_table_reader,
             gain_table_fill: super::gain_table::GainTableFill::new(),
+            memory_cap,
+            memory_transient,
             service_started: Instant::now(),
             #[cfg(test)]
             track_lookups: 0,
@@ -157,6 +163,12 @@ impl ActorState {
             gain_rows_looked_up: 0,
             #[cfg(test)]
             preload_calls: 0,
+            #[cfg(test)]
+            startable_keys_built: 0,
+            #[cfg(test)]
+            view_rows_copied: 0,
+            #[cfg(test)]
+            memory_limit_save_failures: 0,
         };
     }
 }

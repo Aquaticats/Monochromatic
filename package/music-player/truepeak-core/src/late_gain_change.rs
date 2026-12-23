@@ -201,6 +201,7 @@ fn step_factor_for(
 ///   stepFactor: number;
 /// };
 /// ```
+#[derive(Clone)]
 pub struct LateGainChange {
     /// What:
     ///     `sample_rate: u32`.

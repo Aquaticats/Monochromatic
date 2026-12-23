@@ -81,6 +81,14 @@ impl ActorState {
         // What:     Clear pending wide-page read-ahead rows with the catalog rows they name.
         // Why:      Their page slots and row indices no longer name the new listing's rows.
         self.read_ahead.reset();
+        // What:     Rewind the gain-table library cursor for the fresh page catalog.
+        // Why:      Catalog rows belong to one listing, so an old cursor cannot walk the new rows.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.resetLibraryFillForNewListing();
+        // ```
+        self.reset_library_fill_for_new_listing();
         #[cfg(test)]
         {
             self.folder_lock_attempts = 0;
@@ -91,6 +99,14 @@ impl ActorState {
     /// releasing any earlier unlock mark so the attempt really runs.
     pub(super) fn retry_unlock(&mut self) {
         self.unlocked = false;
+        // What:     Empty the gain table while the store is locked again.
+        // Why:      A locked cache leaves the table empty and never means "unmeasured".
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.clearGains();
+        // ```
+        self.clear_gains();
         let paths: std::sync::Arc<[PathBuf]> = std::sync::Arc::from(Vec::<PathBuf>::new());
         let _ = self.ensure_unlocked(&paths, &[]);
     }

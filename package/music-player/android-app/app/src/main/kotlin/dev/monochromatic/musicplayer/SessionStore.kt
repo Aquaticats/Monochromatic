@@ -74,10 +74,13 @@ import android.util.Log
 // ```
 import dev.monochromatic.musicplayer.core.PlayingTrackFields
 import dev.monochromatic.musicplayer.core.TEMPLATE_SAMPLE_TRACKS
+import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_MIN_MB
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TemplateResult
 import dev.monochromatic.musicplayer.core.TemplateTrack
 import dev.monochromatic.musicplayer.core.TrackFields
+import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
+import dev.monochromatic.musicplayer.core.clampTrackLevelMemoryLimitMb
 import dev.monochromatic.musicplayer.core.evaluateTemplate
 import dev.monochromatic.musicplayer.core.parseTemplate
 import java.util.concurrent.ConcurrentHashMap
@@ -170,6 +173,18 @@ object SessionStore {
 
     /** Whether to use the opposite of the current system theme. */
     private const val KEY_INVERT_THEME: String = "invert_theme"
+
+    // What:     `private const val KEY_TRACK_LEVEL_MEMORY_LIMIT: String = "track_level_memory_limit"` names the
+    //           preference key that holds a chosen memory limit.
+    // Why:      D144 stores the setting in this preference file, and an absent key means Automatic, so a fresh
+    //           install and a reset both need no stored marker.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const KEY_TRACK_LEVEL_MEMORY_LIMIT = "track_level_memory_limit";
+    // ```
+    /** Preference key of the chosen memory limit for track levels, absent while Automatic holds. */
+    private const val KEY_TRACK_LEVEL_MEMORY_LIMIT: String = "track_level_memory_limit"
 
     // What:     `private val TEMPLATE_VALIDATION_TRACKS` are the stand-in tracks plus one track with no values.
     // Why:      A stored template must apply to a track whose duration and peak are unknown, which is every row
@@ -404,6 +419,18 @@ object SessionStore {
         }
     }
 
+    // What:     `fun startReading(context: Context)` opens the session file, which Android then reads on its own thread.
+    // Why:      The process start needs one saved value early and has other work to do while the file is read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function startReading(): void { void storage.readAll(); }
+    // ```
+    /** Starts reading the saved session values without waiting for them. */
+    fun startReading(context: Context) {
+        prefs(context)
+    }
+
     // What:     `fun warmUp(context: Context)` reads the session file in full.
     // Why:      The first-run decision and the restore read it on the main thread; reading it first on a worker thread
     //           leaves it in memory, so those reads do not touch the disk (StrictMode flagged 529 ms there).
@@ -497,6 +524,73 @@ object SessionStore {
     fun saveAutoPlayOnSelect(context: Context, enabled: Boolean) {
         prefs(context).edit {
             putBoolean(KEY_AUTO_PLAY_ON_SELECT, enabled)
+        }
+    }
+
+    // What:     `fun loadTrackLevelMemoryLimit(context, deviceMemoryMb)` reads the memory limit setting.
+    // Why:      D144 stores a chosen whole-MB size in the session preferences; a missing or unreadable value means
+    //           Automatic, and a readable size above this device's memory is clamped to the device's own memory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function loadMemoryLimit(context: Context, deviceMemoryMb: number): TrackLevelMemoryLimit {
+    //   const raw = preferences.all["track_level_memory_limit"];
+    //   if (typeof raw !== "number" || raw < 1) return Automatic;
+    //   return Chosen(clamp(raw, deviceMemoryMb));
+    // }
+    // ```
+    /** Returns the saved memory limit for track levels, or Automatic when the value is missing or unreadable. */
+    fun loadTrackLevelMemoryLimit(context: Context, deviceMemoryMb: Int): TrackLevelMemoryLimit {
+        // What:     `stored` is the raw preference value as the preference file holds it, or null when absent.
+        // Why:      Reading the raw value lets a wrong-typed entry be recognized as unreadable without throwing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stored: unknown = preferences.all[KEY];
+        // ```
+        /** `stored` is the raw preference value as the preference file holds it, or null when absent. */
+        val stored: Any? = prefs(context).all[KEY_TRACK_LEVEL_MEMORY_LIMIT]
+        if (stored == null) {
+            return TrackLevelMemoryLimit.Automatic
+        }
+        if (stored !is Int) {
+            Log.w(LOG_TAG, "stored memory limit is unreadable; using Automatic")
+            return TrackLevelMemoryLimit.Automatic
+        }
+        if (stored < TRACK_LEVEL_MEMORY_MIN_MB) {
+            Log.w(LOG_TAG, "stored memory limit is below one megabyte; using Automatic")
+            return TrackLevelMemoryLimit.Automatic
+        }
+        // What:     `TrackLevelMemoryLimit.Chosen(clamped)` wraps the clamped whole-MB size as a chosen limit.
+        // Why:      A readable size outside this device's range becomes the nearest allowed one, as D144 asks.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { kind: "chosen", megabytes: clamp(stored, deviceMemoryMb) };
+        // ```
+        return TrackLevelMemoryLimit.Chosen(
+            megabytes = clampTrackLevelMemoryLimitMb(megabytes = stored, deviceMemoryMb = deviceMemoryMb),
+        )
+    }
+
+    // What:     `fun saveTrackLevelMemoryLimit(context, limit)` writes the memory limit setting.
+    // Why:      The Settings control saves each choice; Automatic removes the key so a reset stores no size, and a
+    //           chosen size survives a restart under its own key outside the session record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function saveMemoryLimit(context: Context, limit: TrackLevelMemoryLimit): void {
+    //   if (limit.kind === "automatic") preferences.edit().remove(KEY).apply();
+    //   else preferences.edit().putInt(KEY, limit.megabytes).apply();
+    // }
+    // ```
+    /** Persists the memory limit for track levels, removing the key when the choice is Automatic. */
+    fun saveTrackLevelMemoryLimit(context: Context, limit: TrackLevelMemoryLimit) {
+        prefs(context).edit {
+            when (limit) {
+                TrackLevelMemoryLimit.Automatic -> remove(KEY_TRACK_LEVEL_MEMORY_LIMIT)
+                is TrackLevelMemoryLimit.Chosen -> putInt(KEY_TRACK_LEVEL_MEMORY_LIMIT, limit.megabytes)
+            }
         }
     }
 

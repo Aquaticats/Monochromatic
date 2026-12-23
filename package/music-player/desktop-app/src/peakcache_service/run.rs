@@ -10,6 +10,7 @@ use std::sync::Arc;
 /// and budget types shared with `truepeak-core`.
 use truepeak_core::{
     CacheIdentity,
+    GainsOfTracksHeldInMemory,
     PrivacyCacheLibrary,
     cache_budget,
 };
@@ -77,18 +78,20 @@ pub(super) fn run(
     retry_clock: RetryClock,
     shared: Arc<SharedQueues>,
     events: KeystoreNoticeSink,
+    gains: GainsOfTracksHeldInMemory,
 ) {
     let identity = crate::peakcache::cache_identity();
     let library = open_library(root, cleanup_legacy, identity);
     let degraded = library.is_none();
-    let wake = WakeSender::from_shared(&shared);
+    let wake_sender = WakeSender::from_shared(&shared);
     let mut actor = ActorState::new(
         library,
         keystore_source,
         keystore_is_test,
         retry_clock,
         events,
-        wake,
+        wake_sender,
+        gains,
     );
     tracing::info!(degraded, "encrypted peak cache actor started");
     loop {
@@ -100,13 +103,19 @@ pub(super) fn run(
             save_deadline,
             retry_deadline,
             actor.read_ahead_wants_work(),
+            actor.gain_fill_wants_work(),
+            actor.preload_wants_work(),
         ) {
             NextWork::Read(request) => match request {
                 Read::GetPath {
                     path,
                     reply,
+                    wake,
                 } => {
                     let _ = reply.send(actor.get_path(&path));
+                    if let Some(thread) = wake {
+                        thread.unpark();
+                    }
                 }
                 Read::KnownPaths {
                     paths,
@@ -133,6 +142,11 @@ pub(super) fn run(
                 Read::RefreshListings {
                     paths,
                 } => actor.refresh_listings(&paths),
+                Read::SetStartableTracks {
+                    current,
+                    page_anchor,
+                    visible,
+                } => actor.set_startable_tracks(current, page_anchor, visible),
                 Read::LookupPage {
                     paths,
                     reply,
@@ -186,6 +200,15 @@ pub(super) fn run(
                     let _ = entered.send(());
                     let _ = release.recv();
                 }
+                #[cfg(test)]
+                Read::SeedGainForTest {
+                    path,
+                    gain,
+                    reply,
+                } => {
+                    actor.record_measured_gain(&path, gain);
+                    let _ = reply.send(());
+                }
                 Read::SealSelected {
                     plaintext,
                     reply,
@@ -229,6 +252,8 @@ pub(super) fn run(
             NextWork::ReadAhead => {
                 let _ = actor.run_read_ahead_step();
             }
+            NextWork::GainFill => actor.run_gain_fill_slice(),
+            NextWork::Preload => actor.run_gain_preload(),
             NextWork::WriteBatch(batch) => actor.put_batch(batch),
             #[cfg(test)]
             NextWork::FlushBarrier {

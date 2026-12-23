@@ -212,10 +212,15 @@ object NativeBridge {
 
     /**
      * Opens the native encrypted true-peak cache service with a quiet keystore loader it calls on worker threads.
+     *
+     * @param cacheRoot absolute path of the encrypted peak-cache directory
+     * @param loader quiet keystore loader the native service calls on worker threads
+     * @param memoryLimitMegabytes initial whole-MB limit, or 0 for Automatic
      */
     external fun nativeTruePeakServiceCreateWithKeystore(
         cacheRoot: String,
         loader: PeakKeystoreLoader,
+        memoryLimitMegabytes: Int,
     ): Long
 
     /**
@@ -528,6 +533,41 @@ object NativeBridge {
         visiblePage: Array<String>,
         visibleSearch: Array<String>,
     )
+
+    // What:     `external fun nativeSetMemoryLimit(handle: Long, megabytes: Int)` sends a new memory limit
+    //           for the peak cache records and gain table to the native actor; `0` means Automatic and a positive
+    //           value is a whole number of megabytes. It returns without waiting for a reply.
+    // Why:      The settings control applies a new limit while the app runs, and the actor evicts, preloads and
+    //           walks the library on its own thread without blocking the UI.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeSetMemoryLimit(handle: bigint, megabytes: number): void;
+    // ```
+    /**
+     * Sends the memory limit in whole megabytes, or `0` for Automatic, to the native cache actor without waiting.
+     *
+     * @param handle native cache-service handle
+     * @param megabytes whole-MB limit, or 0 for Automatic
+     */
+    external fun nativeSetMemoryLimit(handle: Long, megabytes: Int)
+
+    // What:     `external fun nativeMemoryLimitSizes(): LongArray` answers two whole-MB sizes from the shared
+    //           cache budget without creating or waiting for the cache service: the automatic size first and the
+    //           largest size a person may choose second.
+    // Why:      Settings shows the Automatic default and clamps a typed number against the device's memory before
+    //           any playback or cache service exists.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeMemoryLimitSizes(): bigint[]; // [automaticMb, largestMb]
+    // ```
+    /**
+     * Answers the automatic and largest allowed memory limits in whole megabytes, without the cache service.
+     *
+     * @return a two-element array holding the automatic MB size first and the largest allowed MB size second
+     */
+    external fun nativeMemoryLimitSizes(): LongArray
 
     // What:     `external fun nativeEngineCreate(): Long` is a JNI native function returning a `Long`
     //           (64-bit signed integer). The `Long` is an OPAQUE HANDLE: a native pointer/address

@@ -246,11 +246,22 @@ impl ActorState {
         let mut paths_vec: Vec<PathBuf> = Vec::with_capacity(batch.len());
         let mut listed: Vec<PrivacyCacheListed> = Vec::with_capacity(batch.len());
         let mut decisions: Vec<Decision> = Vec::with_capacity(batch.len());
+        // What:     Collect table changes to apply once the library borrow ends.
+        // Why:      A stored measurement replaces its entry and a vanished file drops its gain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const gainUpdates: [string, number | null][] = [];
+        // ```
+        let mut gain_updates: Vec<(PathBuf, Option<f32>)> = Vec::new();
         for item in batch {
-            if let Some(meta) = self.fresh_listing_and_update(&item.path) {
-                paths_vec.push(item.path);
-                listed.push(meta);
-                decisions.push(item.decision);
+            match self.fresh_listing_and_update(&item.path) {
+                Some(meta) => {
+                    paths_vec.push(item.path);
+                    listed.push(meta);
+                    decisions.push(item.decision);
+                }
+                None => gain_updates.push((item.path, None)),
             }
         }
         if paths_vec.is_empty() {
@@ -309,9 +320,11 @@ impl ActorState {
                 Some(track) => track.content,
                 None => {
                     let Ok(reader) = FileReadAt::open(&kept_paths[idx]) else {
+                        gain_updates.push((kept_paths[idx].clone(), None));
                         continue;
                     };
                     let Ok((resolved_cid, _)) = content_id(&reader, ContentFormat::from_name(&kept_listed[idx].name)) else {
+                        gain_updates.push((kept_paths[idx].clone(), None));
                         continue;
                     };
                     let _ = lib.resolve(&kept_listed, &clusters, idx, resolved_cid);
@@ -350,6 +363,14 @@ impl ActorState {
                     kept_paths[idx].clone(),
                     (kept_listed[idx].size, kept_listed[idx].mtime_ns, kept_decisions[idx]),
                 );
+                // What:     Schedule the new gain to replace its table entry once the library borrow ends.
+                // Why:      A new measurement must answer the next start immediately.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // gainUpdates.push([keptPaths[idx], keptDecisions[idx].gain]);
+                // ```
+                gain_updates.push((kept_paths[idx].clone(), Some(kept_decisions[idx].gain)));
             }
         }
         let now = Instant::now();
@@ -360,6 +381,20 @@ impl ActorState {
         self.last_dirty = Some(now);
         if over_threshold {
             self.flush();
+        }
+        // What:     Apply every collected table change after the library borrow ended.
+        // Why:      The table writer and the library live in separate fields, and the updates must reflect
+        //           the measurements and removals this batch saw.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const [path, gain] of gainUpdates) { if (gain === null) this.gains.remove(keyOfPath(path)); else this.gains.record(keyOfPath(path), gain); }
+        // ```
+        for (path, gain) in gain_updates {
+            match gain {
+                Some(value) => self.record_measured_gain(&path, value),
+                None => self.forget_gain(&path),
+            }
         }
     }
 
@@ -374,9 +409,12 @@ impl ActorState {
         let mut valid_paths_vec: Vec<PathBuf> = Vec::with_capacity(paths.len());
         let mut listed: Vec<PrivacyCacheListed> = Vec::with_capacity(paths.len());
         for path in paths {
-            if let Some(meta) = self.fresh_listing_and_update(path) {
-                valid_paths_vec.push(path.clone());
-                listed.push(meta);
+            match self.fresh_listing_and_update(path) {
+                Some(meta) => {
+                    valid_paths_vec.push(path.clone());
+                    listed.push(meta);
+                }
+                None => self.forget_gain(path),
             }
         }
         if valid_paths_vec.is_empty() {
