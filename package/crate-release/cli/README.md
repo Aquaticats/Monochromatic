@@ -815,6 +815,45 @@ The command
     with a line per look naming the jobs it is still running,
     until the look limit.
 
+### A job GitHub had no machine for
+
+GitHub sometimes cancels a job because no hosted runner took it,
+with the run then completed with failure and the jobs that needed it skipped.
+The await command names each such job,
+starts the failed part of the run again with `gh run rerun <run> --failed` and goes on waiting:
+
+```text
+cargo-publish.yml run 51442259610: GitHub had no machine for job chromapm-build-binary (aarch64-apple-darwin, macos-latest); starting the failed jobs again: gh run rerun 51442259610 --failed
+```
+
+It does so for the release run and for the publish run,
+only when all of these hold:
+
+- the run concluded `failure`,
+  so a run a person canceled (conclusion `cancelled`) is left alone,
+  also when one of its jobs was still waiting for a machine;
+- every job that did not pass was cancelled and reports no step,
+  so one job that ran and failed,
+  or that was canceled while it ran,
+  ends the wait as before;
+- GitHub's annotation on each of those jobs
+  (`gh api repos/{owner}/{repo}/check-runs/<job>/annotations`)
+  says `The job was not acquired by Runner of type hosted even after multiple attempts`.
+
+Nothing is added to the time the wait allows:
+the new attempt is followed with the looks the run has left (`--follow-attempts`),
+and there is no separate limit on how often jobs are started again,
+because each start uses at least one look.
+GitHub's answer may still show the old attempt right after the rerun,
+so the command reads the run's attempt number and ignores the old one.
+When annotations cannot be read,
+the next look asks again.
+A wait that gives up,
+because the looks are used up,
+`gh run rerun` was refused or the annotations stayed unreadable,
+says what it did and prints the line to go on by hand.
+The wait command (`release.wait.commit`) does not start jobs again.
+
 It exits 0 only when every part succeeded,
 and its last line names the release it found,
 for example `PUBLISHED monochromatic-git-policy-cli-v0.6.1-alpha.9`.

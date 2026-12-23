@@ -159,6 +159,12 @@ and the rules here answer them.
   and the device's own before another's.
 - A file is recognized by path,
   size and time.
+  Two times are compared as finely as the coarser of them was given:
+  the desktop sees a file's time in nanoseconds,
+  Android's document providers in milliseconds,
+  a FAT drive or an archive in seconds.
+  Compared exactly,
+  no level of the desktop would count on the phone.
   Where the time does not fit,
   the rules of the private cache hold,
   which are built and tested:
@@ -324,7 +330,7 @@ and no cause is guessed.
 Drafts,
 each with **Learn more**:
 
-#### Android's media library
+### Android's media library
 
 Recognized by no folder being chosen.
 
@@ -334,7 +340,7 @@ Recognized by no folder being chosen.
 > To keep them with your music and use them on your other devices,
 > open your music folder instead.
 
-#### A folder of an app that takes no files
+### A folder of an app that takes no files
 
 Recognized by the document provider not offering to create files;
 the text names that app.
@@ -344,7 +350,7 @@ the text names that app.
 > Track levels and your place stay in the player,
 > on this phone.
 
-#### A disc
+### A disc
 
 Recognized by a disc drive (device type 5 on Linux).
 
@@ -352,7 +358,7 @@ Recognized by a disc drive (device type 5 on Linux).
 > Track levels and your place stay in this app,
 > and are there again when you insert this disc.
 
-#### A snapshot or a disk image
+### A snapshot or a disk image
 
 Recognized by the read-only flag of a btrfs subvolume,
 which is the only sign of it,
@@ -366,7 +372,7 @@ SquashFS) on something that is no disc drive.
 
 For an image the first words are "This is a disk image".
 
-#### A shared folder
+### A shared folder
 
 Recognized by a network file system refusing the write,
 whatever the error is.
@@ -380,7 +386,7 @@ whatever the error is.
 
 On Android the first sentence ends with "on this phone".
 
-#### A drive connected read-only
+### A drive connected read-only
 
 Recognized by the connection being read-only while the device itself is not (`ro=0` on Linux).
 
@@ -390,7 +396,7 @@ Recognized by the connection being read-only while the device itself is not (`ro
 > Once it is connected with write access,
 > they are kept with your music.
 
-#### A card or stick with its lock on
+### A card or stick with its lock on
 
 Recognized by the device itself being write-protected (`ro=1` on Linux) and being a card reader or a removable drive.
 
@@ -399,7 +405,7 @@ Recognized by the device itself being write-protected (`ro=1` on Linux) and bein
 > To keep them with your music,
 > slide the lock on its side and insert it again.
 
-#### A format the system cannot write
+### A format the system cannot write
 
 Recognized by the file system being one this system only reads,
 such as NTFS on macOS.
@@ -409,7 +415,7 @@ such as NTFS on macOS.
 > Track levels and your place stay in this app,
 > on this computer.
 
-#### Another account's folder
+### Another account's folder
 
 Recognized by the write refused by permissions,
 and the folder having another owner.
@@ -418,7 +424,7 @@ and the folder having another owner.
 > Track levels and your place stay in this app,
 > in your account.
 
-#### Anything else
+### Anything else
 
 Recognized by none of the others.
 
@@ -434,7 +440,7 @@ Three more are changes that somebody may not know of,
 so their texts say what has happened,
 and come each time it happens:
 
-#### A drive that turned read-only while in use
+### A drive that turned read-only while in use
 
 Recognized by a write failing with the read-only error or an input/output error after earlier ones worked.
 
@@ -444,7 +450,7 @@ Recognized by a write failing with the read-only error or an input/output error 
 > Systems can do this when a drive reports errors,
 > so it is worth checking the drive and your backup.
 
-#### A folder that could be written before
+### A folder that could be written before
 
 Recognized by a refused write where this installation has a cache file.
 
@@ -454,7 +460,7 @@ Recognized by a refused write where this installation has a cache file.
 > and your place,
 > stay in this app until it can.
 
-#### A full drive
+### A full drive
 
 Recognized by the system's error for no space or an exceeded quota,
 which comes with the first bytes and not when the file is made.

@@ -84,6 +84,16 @@ use crate::core::ServiceCore;
 /// ```
 use crate::data::ServiceData;
 /// What:
+///     `crate::folder_checks::FolderCheck` is one look at a watched folder.
+/// Why:
+///     The core says which one is next and the runtime starts it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FolderCheck } from '../folder_checks.ts';
+/// ```
+use crate::folder_checks::FolderCheck;
+/// What:
 ///     `crate::reconcile::FirewallPlan` is the exact additions and removals for one change.
 /// Why:
 ///     The runtime saves the wanted state before applying one plan and records it after.
@@ -103,6 +113,16 @@ use crate::reconcile::FirewallPlan;
 /// import { RefusalOutcome, removeEndedRules } from '../refusals';
 /// ```
 use crate::refusals::remove_ended_rules;
+/// What:
+///     `crate::win::folder_looks::look_at_folder` does one look on the disk.
+/// Why:
+///     It runs on a thread that the runtime starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lookAtFolder } from './folder_looks.ts';
+/// ```
+use crate::win::folder_looks::look_at_folder;
 /// What:
 ///     `crate::win::{ eventlog, runtime_files, runtime_requests }`
 ///     are the Windows boundary pieces this runtime drives.
@@ -250,21 +270,29 @@ impl Runtime {
             RuntimeEvent::ChangeReady {
                 change,
             } => runtime_requests::apply_ready_change(self, *change),
-            RuntimeEvent::FolderScanDone {
-                folder,
+            RuntimeEvent::FolderCheckDone {
+                check,
                 result,
                 signature_cache,
                 now_unix_seconds,
             } => {
                 self.scan_in_progress = false;
-                if self.apply_folder_scan_done(&folder, result, signature_cache, now_unix_seconds) {
+                if self.apply_folder_check_done(&check, result, signature_cache, now_unix_seconds) {
                     match self.sync_rules() {
                         Ok(()) => self.report_trouble("reconcile", None),
                         Err(error) => self.report_trouble("reconcile", Some(error.as_str())),
                     }
+                    // Counted from the end of the change, because that is what takes the time.
+                    self.core.rules_changed_at = wfwc_windows_access::now_unix_seconds().ok();
                 }
             }
-            RuntimeEvent::FoldersRescan => self.rescan_all_folders(),
+            RuntimeEvent::FolderWatchEnded {
+                folders,
+            } => {
+                if let Some(watcher) = &mut self.watcher {
+                    watcher.watch_ended(folders.as_slice());
+                }
+            }
             RuntimeEvent::PopupFinished {
                 number,
                 result,
@@ -319,19 +347,22 @@ impl Runtime {
             need_reconcile = true;
         }
         if !self.scan_in_progress
-            && let Some(folder) = self.core.next_folder_to_check(now)
+            && let Some(check) = self.core.next_folder_to_check(now)
         {
-            self.start_folder_scan(folder, now);
+            self.start_folder_check(check, now);
         }
         if let Some(watcher) = &mut self.watcher
             && watcher.has_missing()
         {
-            watcher.rearm_missing();
+            watcher.watch_missing();
         }
         if need_reconcile
             || now.saturating_sub(self.last_reconcile_unix) >= RECONCILE_INTERVAL_SECONDS
         {
             self.last_reconcile_unix = now;
+            if let Some(watcher) = &mut self.watcher {
+                watcher.forget_replaced();
+            }
             match self.sync_rules() {
                 Ok(()) => self.report_trouble("reconcile", None),
                 Err(error) => self.report_trouble("reconcile", Some(error.as_str())),
@@ -349,34 +380,29 @@ impl Runtime {
     }
 
     /// What:
-    ///     `start_folder_scan` starts one worker scan for a due folder and marks it in progress.
+    ///     `start_folder_check` starts one look at a watched folder on a thread of its own.
     /// Why:
-    ///     Slow folder scans and signature checks run off the state thread while it keeps answering.
+    ///     Reading folders and signatures is slow,
+    ///     and the service keeps answering while it goes on.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// startFolderScan(folder: WindowsPath, now: number): void
+    /// startFolderCheck(check: FolderCheck, now: number): void
     /// ```
-    fn start_folder_scan(
+    fn start_folder_check(
         &mut self,
-        folder: WindowsPath,
+        check: FolderCheck,
         now_unix_seconds: i64,
     ) {
         self.scan_in_progress = true;
         let mut worker_core: ServiceCore = self.core.clone();
         let sender: Sender<RuntimeEvent> = self.sender.clone();
-        let scan_folder: WindowsPath = folder.clone();
         let _worker = std::thread::spawn(move || {
-            let result = runtime_files::present_files_for_folder_with_progress(
-                &mut worker_core,
-                &scan_folder,
-                |_found| {},
-                &std::sync::atomic::AtomicBool::new(false),
-            );
+            let result = look_at_folder(&mut worker_core, &check);
             let signature_cache: Vec<crate::data::SignatureCacheEntry> =
                 worker_core.data.signature_cache;
-            let _ = sender.send(RuntimeEvent::FolderScanDone {
-                folder: scan_folder,
+            let _ = sender.send(RuntimeEvent::FolderCheckDone {
+                check,
                 result,
                 signature_cache,
                 now_unix_seconds,

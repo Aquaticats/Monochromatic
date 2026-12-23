@@ -107,7 +107,6 @@
           "defaultLogDirEndsWithTarget": true,
           "worktreeRootIsRepositoryRoot": true,
           "pageEndMarker": "RENTED-MACHINE-PAGE-END",
-          "followPageLines": 4000,
           "followPageBytes": 8000000,
           "followIntervalMs": 2000,
           "rentedMachineErrorName": "RentedMachineError"
@@ -2079,7 +2078,7 @@
       },
       "expected": {
         "kind": "ok",
-        "value": "tail --lines=+1 '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+        "value": "tail --lines=+1 '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log' | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
       }
     },
     {
@@ -2093,7 +2092,7 @@
       },
       "expected": {
         "kind": "ok",
-        "value": "tail --lines=+6 '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+        "value": "tail --lines=+6 '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log' | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
       }
     },
     {
@@ -2107,7 +2106,7 @@
       },
       "expected": {
         "kind": "ok",
-        "value": "tail --lines=+100 '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+        "value": "tail --lines=+100 '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log' | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
       }
     },
     {

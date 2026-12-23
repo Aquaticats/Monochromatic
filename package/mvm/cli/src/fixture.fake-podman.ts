@@ -45,6 +45,10 @@ type FakeState = {
   builds: string[];
   containers: FakeContainer[];
   images: FakeImage[];
+  /**
+   Image names whose `build` a test wants refused.
+   */
+  refusedBuildsOf?: string[];
 };
 
 //endregion Shapes
@@ -335,6 +339,14 @@ async function buildOf({
   const reference = (tagAt !== (-1)) ? (args[tagAt + 1] ?? '') : '';
   state.builds
     .push(args.join(' ',),);
+  if ((state.refusedBuildsOf ?? []).some(function refuses(name,) {
+    return reference.startsWith(`${name}:`,);
+  },)) {
+    // Stand-in words and status, not captured from Podman: a test only needs a build that fails.
+    process.stderr
+      .write(`Error: the stand-in refuses to build ${reference}\n`,);
+    return 125;
+  }
   if ((reference !== '') && (imageIndex({
     reference,
     state,

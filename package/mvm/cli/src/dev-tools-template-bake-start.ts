@@ -1,13 +1,17 @@
 /**
  Starting one local libvirt dev-tools template bake in a transient user unit of
  its own, so it survives the create that started it and never holds that create
- up. One fixed unit name with `--collect` keeps one bake per backend at a time,
- and the bake stays in the background until the daily update or a later create
- uses the template it publishes.
+ up. One fixed unit name per system with `--collect` keeps one bake of that
+ system at a time, and the bake stays in the background until the daily update
+ or a later create uses the template it publishes.
  */
 
 import { VM_PREFIX, } from './config.ts';
-import { DEV_TOOLS_LOCK_ROOT_ENV, } from './dev-tools-image.ts';
+import {
+  DEV_TOOLS_LOCK_ROOT_ENV,
+  DEV_TOOLS_SYSTEM_ENV,
+} from './dev-tools-image.ts';
+import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
 import {
   imageBakeUnitCouldNotStartLine,
   startImageBakeInItsOwnUnit,
@@ -20,6 +24,26 @@ import {
  without `.service`.
  */
 export const DEV_TOOLS_TEMPLATE_BAKE_UNIT: string = `${VM_PREFIX}libvirt-dev-tools-template-bake`;
+
+/**
+ Name of the transient user unit one local dev-tools template bake of a system
+ runs in, without `.service`. The Ubuntu name stays the one every earlier mvm
+ started; another system adds its name so its bake never collides with it.
+
+ @param system - system whose dev-tools template the unit bakes
+
+ @returns the unit name without `.service`
+
+ @example
+ ```ts
+ devToolsTemplateBakeUnitOf('cachyos'); // 'mvm-libvirt-dev-tools-template-bake-cachyos'
+ ```
+ */
+export function devToolsTemplateBakeUnitOf(system: DevToolsSystem,): string {
+  return (system === 'ubuntu')
+    ? DEV_TOOLS_TEMPLATE_BAKE_UNIT
+    : `${DEV_TOOLS_TEMPLATE_BAKE_UNIT}-${system}`;
+}
 
 /**
  Environment keys the create passes into the unit's process, because a user
@@ -56,6 +80,8 @@ const SUBJECT = 'the dev-tools template bake';
 
  @param started - whether the background bake unit started
 
+ @param system - system the background bake prepares; Ubuntu when omitted
+
  @returns one line with no newline
 
  @example
@@ -67,17 +93,23 @@ export function devToolsPlainFallbackLine({
   plainTemplatePath,
   root,
   started,
+  system = 'ubuntu',
 }: {
   readonly plainTemplatePath: string;
   readonly root: string;
   readonly started: boolean;
+  readonly system?: DevToolsSystem;
 },): string {
+  /**
+   Unit name the background bake runs in.
+   */
+  const unitName = devToolsTemplateBakeUnitOf(system,);
   /**
    What the line says about the plain template.
    */
   const head = `no dev-tools template stands for ${root}, so this create uses the plain template ${plainTemplatePath}`;
   return started
-    ? `${head} and started a dev-tools template bake in the background unit ${DEV_TOOLS_TEMPLATE_BAKE_UNIT}.service`
+    ? `${head} and started a dev-tools template bake in the background unit ${unitName}.service`
     : `${head}; the dev-tools template bake could not start`;
 }
 
@@ -93,21 +125,26 @@ export function devToolsPlainFallbackLine({
 
  @param rl - logger the start reports failures through at debug level
 
+ @param system - system whose dev-tools template the bake makes; Ubuntu when omitted
+
  @returns whether a unit start was spawned; false when `systemd-run` or the entry path is missing
 
  @example
  ```ts
  await startDevToolsTemplateBake({ rl, root: '/work/monochromatic' });
+ await startDevToolsTemplateBake({ rl, root: '/work/monochromatic', system: 'cachyos' });
  ```
  */
 export async function startDevToolsTemplateBake({
   rl,
   root,
+  system = 'ubuntu',
 }: {
   readonly rl: {
     readonly debug: (message: string,) => void;
   };
   readonly root: string;
+  readonly system?: DevToolsSystem;
 },): Promise<boolean> {
   /**
    Environment settings the unit receives.
@@ -123,6 +160,8 @@ export async function startDevToolsTemplateBake({
     environment[key] = value;
   }
   environment[DEV_TOOLS_LOCK_ROOT_ENV] = root;
+  if (system !== 'ubuntu')
+    environment[DEV_TOOLS_SYSTEM_ENV] = system;
   /**
    What starting the background bake answered.
    */
@@ -135,7 +174,7 @@ export async function startDevToolsTemplateBake({
     environment,
     rl,
     subject: SUBJECT,
-    unitName: DEV_TOOLS_TEMPLATE_BAKE_UNIT,
+    unitName: devToolsTemplateBakeUnitOf(system,),
   },);
   if (!outcome.started) {
     rl.debug(imageBakeUnitCouldNotStartLine({

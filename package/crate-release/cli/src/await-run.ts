@@ -203,7 +203,8 @@ async function findPublishRun({
  workflow ends at once with a refusal naming that workflow, because following it would report the wrong run and could
  take another workflow's run for the publish run. The release run is then followed to its own end, and the verdict is
  what the run says about itself, never the exit status of a watcher: `gh run watch --exit-status` exits 1 for its own
- failures too. When the run failed, the publish run is never looked for, because a failed release run starts none; the
+ failures too. A release run or publish run that failed only because GitHub had no machine for some of its jobs has
+ those jobs started again and is followed on, within the same bound (see `startJobsWithoutMachineAgain`). When the run failed, the publish run is never looked for, because a failed release run starts none; the
  report names the failing job and step and the run whose log names it. When it succeeded, the publish run is the
  earliest manually started run of the publish workflow that was created at or after the release run and was built from
  a commit whose crate manifest holds the version being released (see `selectPublishRun`), so a publish run that
@@ -269,7 +270,9 @@ export async function awaitRelease({
     print,
     workflow: releaseWorkflow,
     runId: options.releaseRunId,
-    alreadyRead: firstAnswer
+    alreadyRead: firstAnswer,
+    // Safe for the release run: a job that got no machine ran no step, so it pushed, published and dispatched nothing.
+    startAgain: true
   });
   if (!release.found) {
     print(`RELEASE RUN NOT FINISHED: ${release.reason}`);
@@ -319,6 +322,8 @@ export async function awaitRelease({
     sleep,
     runId: publishRun.value
       .runId,
-    print
+    print,
+    // The publish run too: the jobs started again never ran, and they are what the missing crate or archives wait on.
+    startAgain: true
   });
 }

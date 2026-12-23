@@ -71,6 +71,7 @@ use git_policy_cli_container_tests::rented_options_machine_image::{
 use git_policy_cli_container_tests::rented_options_machine_size::{
     RENTED_GATE_BEAM_VCPUS,
     RENTED_GATE_DEFAULT_OVH_FLAVOR,
+    RENTED_GATE_GCLOUD_MEMORY_GIB,
     RENTED_GATE_GCLOUD_VCPUS,
     RENTED_GATE_MEMORY_GIB,
     RENTED_GATE_VCPUS,
@@ -184,6 +185,11 @@ fn replay_configuration(expected: &Value) {
     assert_number(
         f64::from(RENTED_GATE_MEMORY_GIB),
         &expected["memoryGib"],
+        id,
+    );
+    assert_number(
+        f64::from(RENTED_GATE_GCLOUD_MEMORY_GIB),
+        &expected["gcloudMemoryGib"],
         id,
     );
     assert_eq!(
