@@ -110,22 +110,11 @@ and each round's faults were mended before the next.
 
 ## What is left
 
-- `wfwc allow` says that a program can use the internet
-  while a rule of Windows or of another program still blocks it.
-  It has to name that rule,
-  delete it with the same yes,
-  and bring it back on `wfwc undo`,
-  as `wfwc open` does.
-  Branch `fix/windows-firewall-allow-removes-the-rule-in-the-way`.
 - After a restart near the end of taking over,
   `wfwc` without raised rights does not see that the taking over is unfinished.
   Blocked programs stay blocked meanwhile,
   but the words on the screen and in `wfwc doctor` are wrong.
   Branch `fix/windows-firewall-a-cut-off-take-over-is-recognised`.
-- Blocking a folder that leads into the folder of Windows,
-  or that folder itself,
-  shows only a number.
-  The question has to say that it is Windows itself.
 - The program on the owner's PC is still the first `wfwc`.
   The owner says when it is replaced.
   Windows 11 is looked at then,
