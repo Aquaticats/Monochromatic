@@ -47,6 +47,7 @@ export const GUEST_AGENT_DROP_IN_PATH =
  */
 function guestAgentUnconfinedDropInEntry(): string {
   return `  - path: ${GUEST_AGENT_DROP_IN_PATH}
+    owner: root:root
     content: |
       [Service]
       ExecStart=
@@ -91,6 +92,7 @@ export const GUEST_AGENT_COMMAND_OOM_DROP_IN_PATH =
  */
 function guestAgentCommandOomDropInEntry(): string {
   return `  - path: ${GUEST_AGENT_COMMAND_OOM_DROP_IN_PATH}
+    owner: root:root
     content: |
       [Service]
       OOMPolicy=continue`;
@@ -177,6 +179,7 @@ function scriptEntry({
     },)
     .join('\n',);
   return `  - path: ${scriptPath}
+    owner: root:root
     permissions: '0755'
     content: |
 ${body}`;

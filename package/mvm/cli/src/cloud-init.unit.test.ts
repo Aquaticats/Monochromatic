@@ -289,6 +289,35 @@ await describe({
           },
         },),
         it({
+          name: 'writes every template file as root so a default user that does not exist yet does not fail write_files',
+          fn: async () => {
+            /**
+             User-data a dev-tools bake writes, with both scripts.
+             */
+            const userData = templateUserData({
+              devTools: {
+                script: '#!/bin/sh\nset -eu\necho recipe\n',
+                scriptPath: '/root/mvm-dev-tools-recipe.sh',
+              },
+              guest: UNCONFINED_GUEST,
+              machineTraces: {
+                script: '#!/bin/sh\nset -eu\necho cleanup\n',
+                scriptPath: '/root/mvm-machine-traces-removal.sh',
+              },
+              name: TEMPLATE_HOSTNAME,
+            },);
+            /**
+             Number of write_files entries that name root as their owner.
+             */
+            const owners = userData.split('owner: root:root',)
+              .length - 1;
+            expect(owners,).toBe(3,);
+            expect(userData,).toContain(`  - path: ${GUEST_AGENT_COMMAND_OOM_DROP_IN_PATH}\n    owner: root:root`,);
+            expect(userData,).toContain('  - path: /root/mvm-dev-tools-recipe.sh\n    owner: root:root',);
+            expect(userData,).toContain('  - path: /root/mvm-machine-traces-removal.sh\n    owner: root:root',);
+          },
+        },),
+        it({
           name: 'writes the bake-ready marker only after the recipe, cleanup and agent start',
           fn: async () => {
             /**
